@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.world.underway;
 
+import net.voxelindustry.voidheart.common.world.atelier.Ateliers;
 import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import org.junit.jupiter.api.Test;
@@ -55,7 +56,7 @@ class UnderwayFortTest
             for (int x = 0; x < SEARCH; x++)
             {
                 var pos = new DistrictPos(x, z);
-                if (UnderwayNetwork.nodeAt(seed, pos) == node && UnderwayNetwork.ruinAt(seed, pos) == ruin)
+                if (UnderwayNetwork.nodeAt(seed, pos) == node && UnderwayNetwork.ruinAt(seed, pos) == ruin && Ateliers.at(seed, pos) == null)
                     return pos;
             }
         }
@@ -64,6 +65,8 @@ class UnderwayFortTest
 
     private static void assertWalkable(long seed, DistrictPos pos)
     {
+        if (Ateliers.at(seed, pos) != null)
+            return;
         var fort = UnderwayPlans.fort(seed, pos);
         var frame = fort.frame();
         var canvas = paint(seed, pos, 1, 1);
@@ -164,7 +167,7 @@ class UnderwayFortTest
             for (int x = -RANGE; x <= RANGE; x += 2)
             {
                 var pos = new DistrictPos(x, z);
-                if (UnderwayNetwork.nodeAt(SEEDS[0], pos).isOnLine())
+                if (UnderwayNetwork.nodeAt(SEEDS[0], pos).isOnLine() || Ateliers.at(SEEDS[0], pos) != null)
                     continue;
                 var station = UnderwayNetwork.stationOf(SEEDS[0], pos);
                 var from = new DistrictPos(Math.min(pos.x(), station.x()), Math.min(pos.z(), station.z()));

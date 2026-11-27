@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/atelier_star_floor_0"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_1"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_2"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_3"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_4"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_5"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_6"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_7"
+      }
+    ]
+  }
+}

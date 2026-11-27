@@ -1,0 +1,25 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/atelier_flags_0",
+        "weight": 8
+      },
+      {
+        "model": "voidheart:block/atelier_flags_1",
+        "weight": 8
+      },
+      {
+        "model": "voidheart:block/atelier_flags_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/atelier_flags_3",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/atelier_flags_4"
+      }
+    ]
+  }
+}

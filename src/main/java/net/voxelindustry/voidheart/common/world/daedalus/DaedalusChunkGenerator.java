@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.world.daedalus;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.Holder;
+import net.minecraft.util.Util;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.WorldGenRegion;
@@ -51,6 +52,18 @@ public final class DaedalusChunkGenerator extends EmptyChunkGenerator
     protected MapCodec<? extends ChunkGenerator> codec()
     {
         return CODEC;
+    }
+
+    /** Ateliers stand where the seed puts them, so biomes are filled knowing it. */
+    @Override
+    public CompletableFuture<ChunkAccess> createBiomes(RandomState randomState, Blender blender, StructureManager structureManager, ChunkAccess chunk)
+    {
+        var resolver = ((DaedalusBiomeSource) getBiomeSource()).resolver(randomState.seed());
+        return CompletableFuture.supplyAsync(() ->
+        {
+            chunk.fillBiomesFromNoise(resolver);
+            return chunk;
+        }, Util.backgroundExecutor().forName("createBiomes"));
     }
 
     @Override

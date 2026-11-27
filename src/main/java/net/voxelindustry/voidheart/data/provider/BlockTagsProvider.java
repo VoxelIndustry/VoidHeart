@@ -53,6 +53,11 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
         var walls = builder(BlockTags.WALLS)
                 .setReplace(false);
 
+        // A railing joins the railings beside it as a fence does
+        builder(BlockTags.FENCES)
+                .setReplace(false)
+                .add(VoidHeartBlocks.ATELIER_RAILING.builtInRegistryHolder().key());
+
         for (var block : VoidHeartBlocks.MINEABLE_BLOCKS)
         {
             pickaxeMineable.add(block.builtInRegistryHolder().key());

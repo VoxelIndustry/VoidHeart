@@ -69,8 +69,8 @@ final class StationPlanner
         var builder = new FortBuilder(seed, pos, UnderwayNetwork.isLineRow(seed, pos.z()), SALT, PROGRAM);
         boolean wing = builder.roll(PERCENT) < WING_PERCENT;
         boolean outer = !wing || builder.roll(PERCENT) < OUTER_PERCENT;
-        boolean accessLow = UnderwayNetwork.galleryBetween(seed, pos, builder.frame.compass(0, -1));
-        boolean accessHigh = UnderwayNetwork.galleryBetween(seed, pos, builder.frame.compass(0, 1));
+        boolean accessLow = UnderwayNetwork.galleryDug(seed, pos, builder.frame.compass(0, -1));
+        boolean accessHigh = UnderwayNetwork.galleryDug(seed, pos, builder.frame.compass(0, 1));
 
         var core = builder.shaft(CORE_ALONG, CORE_ACROSS, PLATFORM_FLOOR, ENTRY_FLOOR, false, false, true, LIVING_FLOOR + 2);
         hall(builder);

@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.world.underway;
 
+import net.voxelindustry.voidheart.common.world.atelier.Ateliers;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import org.junit.jupiter.api.Test;
 
@@ -35,6 +36,8 @@ class UnderwaySecurityPlanTest
                 for (int x = -RANGE; x <= RANGE; x++)
                 {
                     var pos = new DistrictPos(x, z);
+                    if (Ateliers.at(seed, pos) != null)
+                        continue;
                     var fort = UnderwayPlans.fort(seed, pos);
                     var canvas = paint(seed, pos);
                     var frame = fort.frame();
@@ -76,6 +79,8 @@ class UnderwaySecurityPlanTest
                 for (int x = -RANGE; x <= RANGE; x++)
                 {
                     var pos = new DistrictPos(x, z);
+                    if (Ateliers.at(seed, pos) != null)
+                        continue;
                     var fort = UnderwayPlans.fort(seed, pos);
                     var canvas = paint(seed, pos);
                     var frame = fort.frame();

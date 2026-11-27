@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/atelier_panel_0",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/atelier_panel_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/atelier_panel_2",
+        "weight": 5
+      },
+      {
+        "model": "voidheart:block/atelier_panel_3",
+        "weight": 3
+      }
+    ]
+  }
+}

@@ -1,0 +1,96 @@
+package net.voxelindustry.voidheart.common.world.atelier;
+
+import net.voxelindustry.voidheart.common.world.daedalus.Compass;
+
+import java.util.ArrayDeque;
+import java.util.HashSet;
+import java.util.Set;
+
+/** Finds everywhere a player on foot gets to in the atelier from a starting point, climbing one block at a time and dropping up to three. */
+final class AtelierWalker
+{
+    private static final int MAX_DROP = 3;
+
+    interface Place
+    {
+        boolean test(int x, int y, int z);
+    }
+
+    private final AtelierPlan plan;
+    private final boolean doorOpen;
+    private final boolean gatesOpen;
+    private final Set<Long> reached = new HashSet<>();
+
+    AtelierWalker(AtelierPlan plan, int startX, int startY, int startZ, boolean doorOpen, boolean gatesOpen)
+    {
+        this.plan = plan;
+        this.doorOpen = doorOpen;
+        this.gatesOpen = gatesOpen;
+        if (!canStand(startX, startY, startZ))
+            throw new IllegalArgumentException("Nowhere to stand at " + startX + " " + startY + " " + startZ);
+
+        var open = new ArrayDeque<int[]>();
+        open.add(new int[] { startX, startY, startZ });
+        reached.add(key(startX, startY, startZ));
+        while (!open.isEmpty())
+        {
+            int[] at = open.poll();
+            for (int direction = 0; direction < Compass.COUNT; direction++)
+            {
+                int x = at[0] + Compass.dx(direction);
+                int z = at[2] + Compass.dz(direction);
+                for (int y = at[1] + 1; y >= at[1] - MAX_DROP; y--)
+                {
+                    // Climbing needs room over the head before the step
+                    if (y == at[1] + 1 && !isOpen(at[0], at[1] + 2, at[2]))
+                        continue;
+                    if (!canStand(x, y, z))
+                    {
+                        if (y <= at[1] && !isOpen(x, y + 1, z))
+                            break;
+                        continue;
+                    }
+                    if (reached.add(key(x, y, z)))
+                        open.add(new int[] { x, y, z });
+                    break;
+                }
+            }
+        }
+    }
+
+    boolean reaches(int x, int y, int z)
+    {
+        return reached.contains(key(x, y, z));
+    }
+
+    boolean reachesAny(Place place)
+    {
+        for (long key : reached)
+        {
+            if (place.test((int) (key >> 40), (int) (key & 0xFFFFF), (int) (key >> 20 & 0xFFFFF)))
+                return true;
+        }
+        return false;
+    }
+
+    boolean reachesOnly(Place place)
+    {
+        return !reachesAny((x, y, z) -> !place.test(x, y, z));
+    }
+
+    boolean canStand(int x, int y, int z)
+    {
+        return isOpen(x, y, z) && isOpen(x, y + 1, z) && !isOpen(x, y - 1, z);
+    }
+
+    private boolean isOpen(int x, int y, int z)
+    {
+        var material = plan.material(x, y, z);
+        return material == AtelierMaterial.AIR || doorOpen && material == AtelierMaterial.DOOR || gatesOpen && material == AtelierMaterial.TUBE_GATE;
+    }
+
+    private static long key(int x, int y, int z)
+    {
+        return ((long) x << 40) | ((long) z << 20) | y;
+    }
+}

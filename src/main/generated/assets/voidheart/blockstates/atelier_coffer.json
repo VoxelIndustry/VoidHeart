@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/atelier_coffer_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/atelier_coffer_1",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/atelier_coffer_2",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/atelier_coffer_3",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/atelier_coffer_4",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/atelier_coffer_5",
+        "weight": 2
+      }
+    ]
+  }
+}

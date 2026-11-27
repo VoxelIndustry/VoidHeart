@@ -40,6 +40,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.AmethystClusterBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CarpetBlock;
+import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
@@ -341,6 +342,19 @@ public class VoidHeartBlocks
     public static Block UNDERWAY_BALLAST;
     public static Block UNDERWAY_RUBBLE;
     public static Block UNDERWAY_DOOR;
+
+    public static Block ATELIER_ASHLAR;
+    public static Block ATELIER_FLAGS;
+    public static Block ATELIER_PLATE;
+    public static Block ATELIER_STAR_FLOOR;
+    public static Block ATELIER_STEAM_BED;
+    public static Block ATELIER_PANEL;
+    public static Block ATELIER_PIER;
+    public static Block ATELIER_BRASS;
+    public static Block ATELIER_COFFER;
+    public static Block ATELIER_RAILING;
+    public static Block ATELIER_STAIRS;
+    public static Block ATELIER_PLINTH;
 
     public static final List<Block> MINEABLE_BLOCKS = new ArrayList<>();
 
@@ -762,6 +776,7 @@ public class VoidHeartBlocks
         registerDepthsBlocks();
         registerDaedalusProps();
         registerUnderwayProps();
+        registerAtelierBlocks();
         registerAthanorBlocks();
 
         SMALL_AZURIUM_BUNDLE = registerSmallBundle("azurium", MapColor.COLOR_BLUE, 1, 6);
@@ -1002,6 +1017,24 @@ public class VoidHeartBlocks
             else
                 UNDERWAY_PROPS.put(prop, registerBlock(prop.id(), blockProperties -> new UnderwayPropBlock(blockProperties, prop), properties, true));
         }
+    }
+
+    /** What the Kernacian Atelier is built of, as unbreakable as the Underway's shell so its gates and door bar the way. */
+    private static void registerAtelierBlocks()
+    {
+        ATELIER_ASHLAR = registerBlock("atelier_ashlar", Block::new, underwayShell(MapColor.COLOR_BLACK, SoundType.DEEPSLATE_BRICKS), true);
+        ATELIER_FLAGS = registerBlock("atelier_flags", Block::new, underwayShell(MapColor.COLOR_BLACK, SoundType.DEEPSLATE_TILES), true);
+        ATELIER_PLATE = registerBlock("atelier_plate", Block::new, underwayShell(MapColor.METAL, SoundType.NETHERITE_BLOCK), true);
+        ATELIER_STAR_FLOOR = registerBlock("atelier_star_floor", Block::new, underwayShell(MapColor.COLOR_BLUE, SoundType.DEEPSLATE_TILES), true);
+        ATELIER_STEAM_BED = registerBlock("atelier_steam_bed", Block::new, underwayShell(MapColor.COLOR_ORANGE, SoundType.COPPER), true);
+        ATELIER_PANEL = registerBlock("atelier_panel", Block::new, underwayShell(MapColor.COLOR_BROWN, SoundType.WOOD), true);
+        ATELIER_PIER = registerBlock("atelier_pier", RotatedPillarBlock::new, underwayShell(MapColor.COLOR_BLACK, SoundType.DEEPSLATE_BRICKS), true);
+        ATELIER_BRASS = registerBlock("atelier_brass", Block::new, underwayShell(MapColor.GOLD, SoundType.COPPER), true);
+        ATELIER_COFFER = registerBlock("atelier_coffer", Block::new, underwayShell(MapColor.COLOR_PURPLE, SoundType.DEEPSLATE_TILES), true);
+        ATELIER_RAILING = registerBlock("atelier_railing", FenceBlock::new, underwayShell(MapColor.GOLD, SoundType.COPPER).noOcclusion(), true);
+        ATELIER_STAIRS = registerBlock("atelier_stairs", properties -> new CustomStairsBlock(ATELIER_FLAGS.defaultBlockState(), properties),
+                underwayShell(MapColor.COLOR_BLACK, SoundType.DEEPSLATE_TILES), true);
+        ATELIER_PLINTH = registerBlock("atelier_plinth", Block::new, underwayShell(MapColor.COLOR_BLACK, SoundType.POLISHED_DEEPSLATE), true);
     }
 
     private static void registerAthanorBlocks()
