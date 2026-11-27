@@ -202,6 +202,10 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(VoidHeartTiles.FUNERARY_ORB, FuneraryOrbRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.SARCOPHAGUS, SarcophagusRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.VOID_ALTAR, VoidAltarRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.atelier.AtelierContent.TUBE_LATTICE_TILE,
+                net.voxelindustry.voidheart.client.render.atelier.TubeLatticeRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.atelier.AtelierContent.ATELIER_LOCK_TILE,
+                net.voxelindustry.voidheart.client.render.atelier.AtelierLockRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.hoard.HoardContent.HOARD_COFFER_TILE,
                 net.voxelindustry.voidheart.client.render.HoardCofferRender::new);
         // The tool floats where the void altar's item does, the mending altar being its shape in amber
