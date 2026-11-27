@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.world.atelier;
 
+import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayLevels;
 import org.junit.jupiter.api.Test;
@@ -100,6 +101,19 @@ class AtelierPlanTest
                         assertThat(plan.material(x, y, z)).isEqualTo(AtelierMaterial.TUBE_GATE);
             assertThat(gate.y0()).isEqualTo(FOUNDRY_FLOOR + 1);
         }
+    }
+
+    /** Every gate looks into the hall, and its lattice is held from one of its own blocks. */
+    @Test
+    void gatesLookIntoTheHall()
+    {
+        for (var gate : plan.gates())
+        {
+            assertThat(gate.contains(gate.masterX(), gate.y0(), gate.masterZ())).isTrue();
+            assertThat(onStarFloor(gate.x0() + Compass.dx(gate.front()), gate.z0() + Compass.dz(gate.front()))).isTrue();
+        }
+        assertThat(plan.material(DOOR_MASTER_X, DOOR_Y0, DOOR_Z)).isEqualTo(AtelierMaterial.DOOR);
+        assertThat(plan.material(DOOR_MASTER_X + 1, DOOR_Y0, DOOR_Z)).isNotEqualTo(AtelierMaterial.DOOR);
     }
 
     /** Once the door is open, every room is reached on foot from the forecourt, the vault and the study too while the gates stand open. */

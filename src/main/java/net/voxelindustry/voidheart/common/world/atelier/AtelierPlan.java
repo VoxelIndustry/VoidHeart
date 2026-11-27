@@ -41,6 +41,8 @@ public final class AtelierPlan
     public static final int ENTRY_X = CENTRE_X, ENTRY_Y = GALLERY_FLOOR + 1, ENTRY_Z = 115;
 
     public static final int DOOR_X0 = 52, DOOR_X1 = 60, DOOR_Y0 = GALLERY_FLOOR + 1, DOOR_Y1 = GALLERY_FLOOR + 9, DOOR_Z = 110;
+    /** The door's front looks out to the forecourt, so its lattice is held from its lowest block on the east, at the left seen from there. */
+    public static final int DOOR_FRONT = Compass.SOUTH, DOOR_MASTER_X = DOOR_X1;
     /** The lock on the door's right jamb seen from the forecourt, at chest height, looking south. */
     public static final int LOCK_X = 63, LOCK_Y = GALLERY_FLOOR + 2, LOCK_Z = 111;
     /** Where the Atelier Gallery from the hub meets the plan's south face. */
@@ -73,9 +75,21 @@ public final class AtelierPlan
      *
      * @param lockdown whether it shuts the hall during the fight, rather than keeping the vault
      * @param alongX   whether it spans along x, so it is passed going north or south
+     * @param front    the way its front looks, towards the hall
      */
-    public record Gate(boolean lockdown, boolean alongX, int x0, int y0, int z0)
+    public record Gate(boolean lockdown, boolean alongX, int x0, int y0, int z0, int front)
     {
+        /** @return the block its lattice is held from, the lowest at its left seen from the hall */
+        public int masterX()
+        {
+            return front == Compass.SOUTH ? x1() : x0;
+        }
+
+        public int masterZ()
+        {
+            return front == Compass.EAST ? z0 : front == Compass.WEST ? z1() : z0;
+        }
+
         public int x1()
         {
             return alongX ? x0 + TUBE_GATE_WIDTH - 1 : x0;
@@ -342,8 +356,8 @@ public final class AtelierPlan
         passage(26, gateZ, 33, gateZ + 2, FOUNDRY_FLOOR, TUBE_GATE_HEIGHT);
         passage(mirror(33), gateZ, mirror(26), gateZ + 2, FOUNDRY_FLOOR, TUBE_GATE_HEIGHT);
         fillBoth(26, FOUNDRY_FLOOR, gateZ, 33, FOUNDRY_FLOOR, gateZ + 2, PLATE);
-        gate(true, false, 33, gateZ);
-        gate(true, false, mirror(33), gateZ);
+        gate(true, false, 33, gateZ, Compass.EAST);
+        gate(true, false, mirror(33), gateZ, Compass.WEST);
 
         // From the balcony, a window over each of the factory's halls
         passage(26, CENTRE_Z - 2, 28, CENTRE_Z + 2, GALLERY_FLOOR, 6);
@@ -416,7 +430,7 @@ public final class AtelierPlan
                     set(at, GALLERY_STAND, z0 - 1, RAILING);
             }
         }
-        gate(true, true, CENTRE_X - 1, z0 - 1);
+        gate(true, true, CENTRE_X - 1, z0 - 1, Compass.NORTH);
     }
 
     /** A stair tower behind each southern corner of the hall, from the factory's floor to the observatory, with a door onto the balcony. */
@@ -455,7 +469,7 @@ public final class AtelierPlan
         int gateZ = (int) Math.ceil(CENTRE_Z - ARENA_RADIUS) - 1;
         passage(CENTRE_X - 1, 25, CENTRE_X + 1, gateZ, FOUNDRY_FLOOR, TUBE_GATE_HEIGHT);
         fill(CENTRE_X - 1, FOUNDRY_FLOOR, 25, CENTRE_X + 1, FOUNDRY_FLOOR, gateZ, FLAGS);
-        gate(false, true, CENTRE_X - 1, gateZ);
+        gate(false, true, CENTRE_X - 1, gateZ, Compass.SOUTH);
         spiral(62, 6, List.of(new Landing(FOUNDRY_STAND, Compass.WEST), new Landing(OBSERVATORY_STAND, Compass.SOUTH)), OBSERVATORY_STAND);
     }
 
@@ -518,9 +532,9 @@ public final class AtelierPlan
         }
     }
 
-    private void gate(boolean lockdown, boolean alongX, int x0, int z0)
+    private void gate(boolean lockdown, boolean alongX, int x0, int z0, int front)
     {
-        var gate = new Gate(lockdown, alongX, x0, FOUNDRY_STAND, z0);
+        var gate = new Gate(lockdown, alongX, x0, FOUNDRY_STAND, z0, front);
         fill(gate.x0(), gate.y0(), gate.z0(), gate.x1(), gate.y1(), gate.z1(), TUBE_GATE);
         gates.add(gate);
     }

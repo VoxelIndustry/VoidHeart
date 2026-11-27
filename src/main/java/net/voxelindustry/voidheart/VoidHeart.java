@@ -58,6 +58,7 @@ import net.voxelindustry.voidheart.common.content.kleinstar.RadiantCover;
 import net.voxelindustry.voidheart.common.content.wraithveil.WallPassagePayloads;
 import net.voxelindustry.voidheart.common.content.sanctum.Sanctums;
 import net.voxelindustry.voidheart.common.world.atelier.Ateliers;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
 import net.voxelindustry.voidheart.common.content.wraithveil.WallPassages;
 import net.voxelindustry.voidheart.common.curse.Curses;
 import net.voxelindustry.voidheart.common.command.VoidHeartCommands;
@@ -178,6 +179,7 @@ public class VoidHeart implements ModInitializer
         CrystalContent.register();
         VoidArmorContent.register();
         HoardContent.register();
+        AtelierContent.register();
         WorksContent.register();
 
         ITEMGROUP = Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, Identifier.fromNamespaceAndPath(MODID, "item_group"), FabricCreativeModeTab.builder()

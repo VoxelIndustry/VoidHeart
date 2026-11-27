@@ -11,6 +11,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.random.Weighted;
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 
 import java.util.ArrayList;
@@ -58,6 +60,16 @@ final class AtelierModels
         var side = ModelTemplates.FENCE_SIDE.create(railing, brass, generator.modelOutput);
         generator.blockStateOutput.accept(BlockModelGenerators.createFence(railing, plainVariant(post), plainVariant(side)));
         generator.registerSimpleItemModel(railing, ModelTemplates.FENCE_INVENTORY.create(railing, brass, generator.modelOutput));
+
+        // The door and gates draw themselves from their master block; their blocks only need a texture for the dust they kick up
+        for (var lattice : new Block[] { AtelierContent.ATELIER_DOOR, AtelierContent.ATELIER_TUBE_GATE })
+        {
+            var particles = ModelTemplates.PARTICLE_ONLY.create(lattice, TextureMapping.particle(texture("atelier/tube")), generator.modelOutput);
+            generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(lattice, plainVariant(particles)));
+        }
+        var lock = AtelierContent.ATELIER_LOCK;
+        var lockModel = ModelTemplates.CUBE_ALL.create(lock, TextureMapping.cube(texture("atelier/ashlar_0")), generator.modelOutput);
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(lock, plainVariant(lockModel)));
 
         var stairs = VoidHeartBlocks.ATELIER_STAIRS;
         var tread = texture("atelier/flags_0");

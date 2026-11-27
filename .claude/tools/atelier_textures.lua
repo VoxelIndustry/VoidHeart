@@ -364,6 +364,62 @@ do
   save(top, "plinth_top")
 end
 
+-- The machines' parts, drawn by their renderers rather than laid as blocks: gunmetal tube, the astrolabe's plate, its socket and the Core in it
+do
+  local r = random(1000)
+  local tube = Image(16, 16, ColorMode.RGB)
+  for y = 0, 15 do
+    -- Rows a shade lighter and darker along the tube, so its length reads as drawn steel
+    local row = 6 + ((y % 8 == 2 or y % 8 == 3) and 1 or 0) - ((y % 8 == 6) and 1 or 0)
+    for x = 0, 15 do
+      local t = row
+      if r(100) < 8 then t = t + (r(2) == 0 and 1 or -1) end
+      tube:drawPixel(x, y, STEEL[clamp(t, 2, 8)])
+    end
+  end
+  save(tube, "tube")
+
+  local plate = Image(16, 16, ColorMode.RGB)
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local dx, dy = x - 7.5, y - 7.5
+      local d = math.sqrt(dx * dx + dy * dy)
+      local t = 6
+      if math.abs(d - 7) < 0.6 or math.abs(d - 4.6) < 0.55 then t = 3 end
+      -- Hour marks round the rim, every eighth of a turn
+      local angle = math.atan(dy, dx)
+      local mark = math.abs(((angle / (math.pi / 4)) + 0.5) % 1 - 0.5)
+      if d > 5.4 and d < 6.6 and mark < 0.12 then t = 4 end
+      if d > 7.6 then t = 5 end
+      if r(100) < 8 then t = t + (r(2) == 0 and 1 or -1) end
+      plate:drawPixel(x, y, BRASS[clamp(t, 1, 9)])
+    end
+  end
+  save(plate, "astrolabe")
+
+  local socket = Image(16, 16, ColorMode.RGB)
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local edge = math.max(math.abs(x - 7.5), math.abs(y - 7.5))
+      local color = hex("120C16")
+      if edge > 6 then color = BRASS[3] elseif edge > 4.5 and edge < 5.6 then color = hex("6E5A96") end
+      socket:drawPixel(x, y, color)
+    end
+  end
+  save(socket, "socket")
+
+  local core = Image(16, 16, ColorMode.RGB)
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local d = math.sqrt((x - 7.5) ^ 2 + (y - 7.5) ^ 2)
+      local color = hex("8A3DF0")
+      if d < 2.5 then color = hex("F4E8FF") elseif d < 4.5 then color = hex("D9C8FF") elseif d < 6.5 then color = hex("BFA9E8") end
+      core:drawPixel(x, y, color)
+    end
+  end
+  save(core, "core")
+end
+
 -- Samples of each surface, ten blocks square, each block a variant drawn by weight as the game would
 if PREVIEW then
   local groups = {}

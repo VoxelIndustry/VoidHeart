@@ -8,7 +8,12 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierLockTile;
+import net.voxelindustry.voidheart.common.content.atelier.TubeLattice;
+import net.voxelindustry.voidheart.common.content.atelier.TubeLatticeTile;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierPlan;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierSite;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierWriter;
@@ -68,18 +73,7 @@ public class AtelierClientTest implements FabricClientGameTest
             });
 
             server.runCommand("effect give @a minecraft:night_vision infinite 0 true");
-            shot(context, world, site, "forecourt-door", ENTRY_X, ENTRY_Y, ENTRY_Z + 1, CENTRE_X, DOOR_Y0 + 4, DOOR_Z);
-            shot(context, world, site, "lock", LOCK_X - 2, ENTRY_Y, LOCK_Z + 3, LOCK_X, LOCK_Y, LOCK_Z);
-
-            server.runCommand("execute as @a run voidheart atelier door");
-            context.waitTicks(5);
-            server.runOnServer(minecraft ->
-            {
-                var level = VoidDaedalus.level(minecraft);
-                for (int x = DOOR_X0; x <= DOOR_X1; x++)
-                    for (int y = DOOR_Y0; y <= DOOR_Y1; y++)
-                        expect(level.getBlockState(world(site, x, y, DOOR_Z)).isAir(), "The door still stands at " + x + " " + y + " of the plan");
-            });
+            openTheDoor(context, world, site);
             shot(context, world, site, "hall-of-instruments", CENTRE_X, GALLERY_FLOOR + 1, 107, CENTRE_X, GALLERY_FLOOR + 4, 80);
             shot(context, world, site, "balcony-over-the-hall", CENTRE_X, GALLERY_FLOOR + 1, 85, MESS_X, MESS_Y, MESS_Z);
             shot(context, world, site, "balcony-round", CENTRE_X + 18, GALLERY_FLOOR + 1, CENTRE_Z + 19, CENTRE_X - 20, GALLERY_FLOOR + 3, CENTRE_Z - 10);
@@ -92,6 +86,7 @@ public class AtelierClientTest implements FabricClientGameTest
             shot(context, world, site, "study", 48, OBSERVATORY_FLOOR + 1, 20, 64, OBSERVATORY_FLOOR + 3, 8);
             shot(context, world, site, "calculating-engine", 18, OBSERVATORY_FLOOR + 1, 102, 46, OBSERVATORY_FLOOR + 2, 96);
             shot(context, world, site, "drafting-hall", 108, GALLERY_FLOOR + 1, 25, 74, GALLERY_FLOOR + 4, 4);
+            workTheGates(context, world, site);
 
             server.runCommand("execute as @a run voidheart atelier gallery");
             context.waitTicks(20);
@@ -109,6 +104,109 @@ public class AtelierClientTest implements FabricClientGameTest
             if (!hudWasHidden)
                 context.getInput().pressKey(InputConstants.KEY_F1);
         }
+    }
+
+    /**
+     * Sets a Core in the lock by hand, as a player would, and watches the door open from the forecourt: the rings coming into line, the
+     * collars unlocking, the rows and then the upright tubes drawing back, and the boss parting last. Then the doorway must be clear.
+     */
+    private static void openTheDoor(ClientGameTestContext context, TestSingleplayerContext world, AtelierSite site)
+    {
+        var server = world.getServer();
+        var lock = world(site, LOCK_X, LOCK_Y, LOCK_Z);
+        var master = world(site, DOOR_MASTER_X, DOOR_Y0, DOOR_Z);
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            expect(level.getBlockEntity(master) instanceof TubeLatticeTile door && door.getMotion() == TubeLatticeTile.Motion.STILL, "The Atelier Door is not standing shut");
+            expect(level.getBlockEntity(lock) instanceof AtelierLockTile tile && !tile.hasCore(), "The lock does not stand empty");
+        });
+        shot(context, world, site, "door-shut", CENTRE_X, ENTRY_Y, ENTRY_Z + 2, CENTRE_X, DOOR_Y0 + 4, DOOR_Z);
+        shot(context, world, site, "lock-empty", LOCK_X - 1, LOCK_Y - 1, LOCK_Z + 2, LOCK_X, LOCK_Y, LOCK_Z);
+
+        server.runCommand("gamemode survival @a");
+        server.runCommand("item replace entity @a weapon.mainhand with voidheart:kernacian_core");
+        long setAt = server.computeOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            useOn(player, lock);
+            var level = VoidDaedalus.level(minecraft);
+            expect(level.getBlockEntity(lock) instanceof AtelierLockTile tile && tile.hasCore(), "The lock did not take the Core");
+            expect(!player.getMainHandItem().is(VoidHeartItems.KERNACIAN_CORE), "The Core stayed in hand");
+            expect(level.getBlockEntity(master) instanceof TubeLatticeTile door && door.getMotion() == TubeLatticeTile.Motion.OPENING, "The door did not start to open");
+            return level.getGameTime();
+        });
+        server.runCommand("gamemode spectator @a");
+        moment(context, world, site, setAt, 18, "lock-aligning", LOCK_X - 1, LOCK_Y - 1, LOCK_Z + 2, LOCK_X, LOCK_Y, LOCK_Z);
+        int[] moments = { 42, 75, 125, 162, 178 };
+        String[] names = { "door-unlocking", "door-rows", "door-uprights", "door-boss-parting", "door-boss-withdrawing" };
+        for (int i = 0; i < moments.length; i++)
+            moment(context, world, site, setAt, moments[i], names[i], CENTRE_X, ENTRY_Y, ENTRY_Z + 2, CENTRE_X, DOOR_Y0 + 4, DOOR_Z);
+        waitFor(context, server, 120, "The door never cleared its doorway", minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            for (int x = DOOR_X0; x <= DOOR_X1; x++)
+                for (int y = DOOR_Y0; y <= DOOR_Y1; y++)
+                    if (!level.getBlockState(world(site, x, y, DOOR_Z)).isAir())
+                        return false;
+            return true;
+        });
+        moment(context, world, site, setAt, 0, "door-open", CENTRE_X, ENTRY_Y, ENTRY_Z + 2, CENTRE_X, DOOR_Y0 + 4, DOOR_Z);
+        shot(context, world, site, "lock-set", LOCK_X - 1, LOCK_Y - 1, LOCK_Z + 2, LOCK_X, LOCK_Y, LOCK_Z);
+    }
+
+    /**
+     * Shuts the hall's gates and opens them again from its floor, and checks the vault's gate stands shut until it is opened.
+     */
+    private static void workTheGates(ClientGameTestContext context, TestSingleplayerContext world, AtelierSite site)
+    {
+        var server = world.getServer();
+        var stair = AtelierPlan.get().gates().stream().filter(gate -> gate.lockdown() && gate.alongX()).findFirst().orElseThrow();
+        var vault = AtelierPlan.get().gates().stream().filter(gate -> !gate.lockdown()).findFirst().orElseThrow();
+        var stairMaster = world(site, stair.masterX(), stair.y0(), stair.masterZ());
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            expect(level.getBlockState(stairMaster).isAir(), "The gate at the foot of the stair stands shut before any fight");
+            expect(level.getBlockState(world(site, vault.masterX(), vault.y0(), vault.masterZ())).is(AtelierContent.ATELIER_TUBE_GATE), "The vault gate stands open");
+        });
+        shot(context, world, site, "vault-gate", CENTRE_X, FOUNDRY_FLOOR + 1, vault.z0() + 6, CENTRE_X, FOUNDRY_FLOOR + 2, vault.z0());
+
+        server.runCommand("execute in voidheart:daedalus run tp @a " + aimedPose(site.worldX(CENTRE_X, stair.z0() - 6) + 0.5, UnderwayLevels.MIN_Y + FOUNDRY_FLOOR + 1,
+                site.worldZ(CENTRE_X, stair.z0() - 6) + 0.5, site.worldX(CENTRE_X, stair.z0()) + 0.5, UnderwayLevels.MIN_Y + FOUNDRY_FLOOR + 2.5, site.worldZ(CENTRE_X, stair.z0()) + 0.5));
+        context.waitTicks(10);
+        server.runCommand("execute as @a run voidheart atelier gate close");
+        long closedAt = server.computeOnServer(minecraft -> VoidDaedalus.level(minecraft).getGameTime());
+        context.waitTicks(TubeLattice.GATE.duration() / 2);
+        context.takeScreenshot(TestScreenshotOptions.of("atelier-gate-closing").withSize(1280, 720));
+        waitFor(context, server, 80, "The gates never finished closing", minecraft ->
+                VoidDaedalus.level(minecraft).getBlockEntity(stairMaster) instanceof TubeLatticeTile gate && gate.getMotion() == TubeLatticeTile.Motion.STILL);
+        context.takeScreenshot(TestScreenshotOptions.of("atelier-gate-shut").withSize(1280, 720));
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            for (var gate : AtelierPlan.get().gates())
+                for (int y = gate.y0(); y <= gate.y1(); y++)
+                    for (int z = gate.z0(); z <= gate.z1(); z++)
+                        for (int x = gate.x0(); x <= gate.x1(); x++)
+                            expect(level.getBlockState(world(site, x, y, z)).is(AtelierContent.ATELIER_TUBE_GATE), "A gate is open at " + x + " " + y + " " + z);
+            expect(level.getGameTime() - closedAt <= TubeLattice.GATE.duration() + 2, "The gates took too long to close");
+        });
+        server.runCommand("execute as @a run voidheart atelier gate open");
+        waitFor(context, server, 80, "The gates never opened again", minecraft -> VoidDaedalus.level(minecraft).getBlockState(stairMaster).isAir());
+    }
+
+    /** Waits until a moment after something began, then looks from one place of the plan at another. A moment already past is taken now. */
+    private static void moment(ClientGameTestContext context, TestSingleplayerContext world, AtelierSite site, long since, int ticks, String name, int x, int y, int z, int toX, int toY,
+                               int toZ)
+    {
+        var server = world.getServer();
+        server.runCommand("execute in voidheart:daedalus run tp @a " + aimedPose(site.worldX(x, z) + 0.5, UnderwayLevels.MIN_Y + y, site.worldZ(x, z) + 0.5,
+                site.worldX(toX, toZ) + 0.5, UnderwayLevels.MIN_Y + toY + 0.5, site.worldZ(toX, toZ) + 0.5));
+        long now = server.computeOnServer(minecraft -> VoidDaedalus.level(minecraft).getGameTime());
+        if (since + ticks > now)
+            context.waitTicks((int) (since + ticks - now));
+        context.takeScreenshot(TestScreenshotOptions.of("atelier-" + name).withSize(1280, 720));
     }
 
     /** Every block of the plan's volume is the one the plan asks for, rails and stairs counted by their block alone. */
