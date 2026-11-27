@@ -26,6 +26,7 @@ public class VoidHeartCommands
         DaedalusCommands.register(builder);
         UnderwayCommands.register(builder);
         SanctumCommands.register(builder);
+        AtelierCommands.register(builder);
         ArmillaryCommands.register(builder);
         LeyCommands.register(builder);
         CurseCommands.register(builder);

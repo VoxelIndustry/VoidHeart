@@ -12,6 +12,8 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
+import net.voxelindustry.voidheart.common.world.atelier.AtelierPlan;
+import net.voxelindustry.voidheart.common.world.atelier.Ateliers;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -32,6 +34,7 @@ public final class DaedalusBiomeSource extends BiomeSource implements BiomeResol
     private static final ResourceKey<Biome> STAIRWELL = key("daedalus_stairwell");
     private static final ResourceKey<Biome> WRITHING = key("daedalus_writhing");
     public static final ResourceKey<Biome> UNDERWAY = key("underway");
+    public static final ResourceKey<Biome> ATELIER = key("atelier");
 
     public static final MapCodec<DaedalusBiomeSource> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                     RegistryOps.retrieveElement(CHASM),
@@ -41,11 +44,13 @@ public final class DaedalusBiomeSource extends BiomeSource implements BiomeResol
                     RegistryOps.retrieveElement(CISTERN),
                     RegistryOps.retrieveElement(STAIRWELL),
                     RegistryOps.retrieveElement(WRITHING),
-                    RegistryOps.retrieveElement(UNDERWAY))
+                    RegistryOps.retrieveElement(UNDERWAY),
+                    RegistryOps.retrieveElement(ATELIER))
             .apply(instance, instance.stable(DaedalusBiomeSource::new)));
 
     private final Holder<Biome> chasm;
     private final Holder<Biome> underway;
+    private final Holder<Biome> atelier;
     private final Map<DaedalusTheme, Holder<Biome>> byTheme = new EnumMap<>(DaedalusTheme.class);
 
     private DaedalusBiomeSource(Holder<Biome> chasm,
@@ -55,10 +60,12 @@ public final class DaedalusBiomeSource extends BiomeSource implements BiomeResol
                                 Holder<Biome> cistern,
                                 Holder<Biome> stairwell,
                                 Holder<Biome> writhing,
-                                Holder<Biome> underway)
+                                Holder<Biome> underway,
+                                Holder<Biome> atelier)
     {
         this.chasm = chasm;
         this.underway = underway;
+        this.atelier = atelier;
         byTheme.put(DaedalusTheme.ARCHIVE, archive);
         byTheme.put(DaedalusTheme.WARREN, warren);
         byTheme.put(DaedalusTheme.GALLERY, gallery);
@@ -81,13 +88,33 @@ public final class DaedalusBiomeSource extends BiomeSource implements BiomeResol
     @Override
     protected Stream<Holder<Biome>> collectPossibleBiomes()
     {
-        return Stream.concat(Stream.of(chasm, underway), byTheme.values().stream());
+        return Stream.concat(Stream.of(chasm, underway, atelier), byTheme.values().stream());
     }
 
     @Override
     public BiomeResolver createResolver(Climate.Sampler sampler)
     {
         return this;
+    }
+
+    /** @return where each place's biome comes from in a world of that seed, where ateliers have their own under the districts */
+    public BiomeResolver resolver(long seed)
+    {
+        return (quartX, quartY, quartZ) ->
+        {
+            if (quartY < 0)
+            {
+                int x = QuartPos.toBlock(quartX);
+                int z = QuartPos.toBlock(quartZ);
+                if (DistrictPos.isInsideDistrict(x, z))
+                {
+                    var site = Ateliers.at(seed, DistrictPos.at(x, z));
+                    if (site != null && AtelierPlan.inside(site.planX(x, z), 0, site.planZ(x, z)))
+                        return atelier;
+                }
+            }
+            return getNoiseBiome(quartX, quartY, quartZ);
+        };
     }
 
     @Override

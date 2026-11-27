@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.world.underway;
 
+import net.voxelindustry.voidheart.common.world.atelier.Ateliers;
 import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusHash;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
@@ -116,6 +117,13 @@ public final class UnderwayNetwork
     {
         var next = new DistrictPos(pos.x() + Compass.dx(direction), pos.z() + Compass.dz(direction));
         return galleryArrives(seed, pos, direction) || galleryArrives(seed, next, Compass.opposite(direction));
+    }
+
+    /** @return whether a gallery is dug across the chasm on that side: one that would lead to a post an atelier took the place of is not */
+    public static boolean galleryDug(long seed, DistrictPos pos, int direction)
+    {
+        var next = new DistrictPos(pos.x() + Compass.dx(direction), pos.z() + Compass.dz(direction));
+        return galleryBetween(seed, pos, direction) && Ateliers.at(seed, pos) == null && Ateliers.at(seed, next) == null;
     }
 
     /** @return the trunk tunnel leaving a district towards its neighbour, the same seen from either end */

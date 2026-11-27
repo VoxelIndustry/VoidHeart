@@ -29,8 +29,8 @@ final class GalleryPainter
         var brush = new UnderwayBrush(canvas, UnderwayFrame.ofLine(pos, alongX));
         var lamp = UnderwayNetwork.regionRuin(seed, pos) == UnderwayRuin.SEALED ? UnderwayMaterial.LAMP : UnderwayMaterial.EMERGENCY_LAMP;
         boolean post = !UnderwayNetwork.nodeAt(seed, pos).isOnLine();
-        boolean onwards = UnderwayNetwork.galleryBetween(seed, pos, alongX ? Compass.EAST : Compass.SOUTH);
-        if (post && UnderwayNetwork.galleryBetween(seed, pos, alongX ? Compass.WEST : Compass.NORTH))
+        boolean onwards = UnderwayNetwork.galleryDug(seed, pos, alongX ? Compass.EAST : Compass.SOUTH);
+        if (post && UnderwayNetwork.galleryDug(seed, pos, alongX ? Compass.WEST : Compass.NORTH))
             stretch(brush, 0, MIDDLE - 1, lamp);
         if (post && onwards)
             stretch(brush, MIDDLE, DistrictPos.SIZE - 1, lamp);

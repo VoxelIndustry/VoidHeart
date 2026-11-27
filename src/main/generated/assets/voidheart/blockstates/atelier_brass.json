@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/atelier_brass_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/atelier_brass_1",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/atelier_brass_2",
+        "weight": 3
+      }
+    ]
+  }
+}

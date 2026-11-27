@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.world.daedalus;
 
+import net.voxelindustry.voidheart.common.world.atelier.Ateliers;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayPlans;
@@ -109,6 +110,8 @@ class DaedalusDistrictTest
             {
                 for (var pos : districtsOf(theme, PER_THEME))
                 {
+                    if (Ateliers.at(seed, pos) != null)
+                        continue;
                     var plan = DistrictPlanner.generate(seed, pos);
                     var fort = UnderwayPlans.fort(seed, pos);
                     String where = theme + " " + pos + " seed " + seed;

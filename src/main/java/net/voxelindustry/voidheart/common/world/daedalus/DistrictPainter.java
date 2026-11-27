@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.world.daedalus;
 
+import net.voxelindustry.voidheart.common.world.atelier.Ateliers;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayPlans;
 
 import static net.voxelindustry.voidheart.common.world.daedalus.DaedalusMaterial.*;
@@ -130,6 +131,8 @@ final class DistrictPainter
     /** The hatch of the fort below fills its cell of the lowest floor, with nothing standing on it. */
     private void paintHatch()
     {
+        if (Ateliers.at(plan.worldSeed, plan.pos) != null)
+            return;
         var fort = UnderwayPlans.fort(plan.worldSeed, plan.pos);
         int x = fort.hatchX();
         int z = fort.hatchZ();

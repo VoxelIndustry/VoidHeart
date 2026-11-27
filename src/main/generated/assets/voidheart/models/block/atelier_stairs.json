@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "voidheart:block/atelier/flags_0",
+    "side": "voidheart:block/atelier/flags_0",
+    "top": "voidheart:block/atelier/flags_0"
+  }
+}

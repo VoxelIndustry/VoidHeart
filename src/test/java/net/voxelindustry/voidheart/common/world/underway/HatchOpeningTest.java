@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.world.underway;
 
+import net.voxelindustry.voidheart.common.world.atelier.Ateliers;
 import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import net.voxelindustry.voidheart.common.world.underway.HatchOpening.Change;
@@ -43,6 +44,8 @@ class HatchOpeningTest
         {
             for (int x = -RANGE; x <= RANGE; x++)
             {
+                if (Ateliers.at(SEED, new DistrictPos(x, z)) != null)
+                    continue;
                 var fort = UnderwayPlans.fort(SEED, new DistrictPos(x, z));
                 canvas.reset(fort.hatchX(), fort.hatchZ());
                 UnderwayPlans.paint(SEED, canvas);
