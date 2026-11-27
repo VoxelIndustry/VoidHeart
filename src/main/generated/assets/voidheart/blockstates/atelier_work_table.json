@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "voidheart:block/atelier_work_table",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "voidheart:block/atelier_work_table"
+    },
+    "facing=south": {
+      "model": "voidheart:block/atelier_work_table",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voidheart:block/atelier_work_table",
+      "y": 270
+    }
+  }
+}

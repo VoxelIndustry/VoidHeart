@@ -1,0 +1,205 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#glass_dark"
+        },
+        "east": {
+          "texture": "#glass_dark"
+        },
+        "north": {
+          "texture": "#glass_dark"
+        },
+        "south": {
+          "texture": "#glass_dark"
+        },
+        "up": {
+          "texture": "#glass_dark"
+        },
+        "west": {
+          "texture": "#glass_dark"
+        }
+      },
+      "from": [
+        3,
+        0,
+        4
+      ],
+      "to": [
+        7,
+        3,
+        8
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#iron"
+        },
+        "east": {
+          "texture": "#iron"
+        },
+        "north": {
+          "texture": "#iron"
+        },
+        "south": {
+          "texture": "#iron"
+        },
+        "up": {
+          "texture": "#iron"
+        },
+        "west": {
+          "texture": "#iron"
+        }
+      },
+      "from": [
+        4,
+        3,
+        5
+      ],
+      "to": [
+        6,
+        4,
+        7
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#vellum"
+        },
+        "east": {
+          "texture": "#vellum"
+        },
+        "north": {
+          "texture": "#vellum"
+        },
+        "south": {
+          "texture": "#vellum"
+        },
+        "up": {
+          "texture": "#vellum"
+        },
+        "west": {
+          "texture": "#vellum"
+        }
+      },
+      "from": [
+        5,
+        4,
+        6
+      ],
+      "to": [
+        6,
+        11,
+        7
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#vellum"
+        },
+        "east": {
+          "texture": "#vellum"
+        },
+        "north": {
+          "texture": "#vellum"
+        },
+        "south": {
+          "texture": "#vellum"
+        },
+        "up": {
+          "texture": "#vellum"
+        },
+        "west": {
+          "texture": "#vellum"
+        }
+      },
+      "from": [
+        9,
+        0,
+        3
+      ],
+      "to": [
+        15,
+        1,
+        11
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#plans"
+        },
+        "east": {
+          "texture": "#plans"
+        },
+        "north": {
+          "texture": "#plans"
+        },
+        "south": {
+          "texture": "#plans"
+        },
+        "up": {
+          "texture": "#plans"
+        },
+        "west": {
+          "texture": "#plans"
+        }
+      },
+      "from": [
+        10,
+        1,
+        4
+      ],
+      "to": [
+        14,
+        2,
+        6
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#brass_dark"
+        },
+        "east": {
+          "texture": "#brass_dark"
+        },
+        "north": {
+          "texture": "#brass_dark"
+        },
+        "south": {
+          "texture": "#brass_dark"
+        },
+        "up": {
+          "texture": "#brass_dark"
+        },
+        "west": {
+          "texture": "#brass_dark"
+        }
+      },
+      "from": [
+        11,
+        0,
+        12
+      ],
+      "to": [
+        14,
+        2,
+        14
+      ]
+    }
+  ],
+  "textures": {
+    "brass_dark": "voidheart:block/atelier/prop/brass_dark",
+    "glass_dark": "voidheart:block/underway/glass_dark",
+    "iron": "voidheart:block/atelier/prop/iron",
+    "particle": "voidheart:block/underway/glass_dark",
+    "plans": "voidheart:block/atelier/prop/plans",
+    "vellum": "voidheart:block/atelier/prop/vellum"
+  }
+}

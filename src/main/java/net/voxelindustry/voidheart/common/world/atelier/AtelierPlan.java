@@ -1,7 +1,9 @@
 package net.voxelindustry.voidheart.common.world.atelier;
 
+import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayLevels;
+import net.voxelindustry.voidheart.common.world.underway.UnderwayProp;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -111,14 +113,20 @@ public final class AtelierPlan
         }
     }
 
+    /** What {@link #prop} gives where no prop stands. */
+    public static final int NO_PROP = -1;
+
     private static AtelierPlan instance;
 
     private final byte[] cells = new byte[WIDTH * LENGTH * HEIGHT];
+    /** The props standing in the air of the plan, by place: which prop, which of its pieces, and the way it faces. */
+    private final Int2IntOpenHashMap props = new Int2IntOpenHashMap();
     private final List<AtelierRoom> rooms = new ArrayList<>();
     private final List<Gate> gates = new ArrayList<>();
 
     private AtelierPlan()
     {
+        props.defaultReturnValue(NO_PROP);
     }
 
     /** @return the one plan every atelier is built from */
@@ -143,6 +151,113 @@ public final class AtelierPlan
         if (!inside(x, y, z))
             return SHELL;
         return AtelierMaterial.of(cells[index(x, y, z)]);
+    }
+
+    /** @return the prop standing at a place, read with {@link #isUnderwayProp}, {@link #propOrdinal}, {@link #propPiece} and {@link #propFacing}, or {@link #NO_PROP} */
+    public int prop(int x, int y, int z)
+    {
+        if (!inside(x, y, z))
+            return NO_PROP;
+        return props.get(index(x, y, z));
+    }
+
+    public static boolean isUnderwayProp(int placed)
+    {
+        return (placed >> 24 & 1) == 1;
+    }
+
+    public static int propOrdinal(int placed)
+    {
+        return placed >> 12 & 0xFFF;
+    }
+
+    public static int propPiece(int placed)
+    {
+        return placed >> 4 & 0xFF;
+    }
+
+    /** @return the way the prop's front looks, in the plan */
+    public static int propFacing(int placed)
+    {
+        return placed & 3;
+    }
+
+    /** @return how many places hold part of a prop */
+    public int propCount()
+    {
+        return props.size();
+    }
+
+    /** @return whether nothing stands at a place: open air with no prop in it */
+    public boolean isFree(int x, int y, int z)
+    {
+        return inside(x, y, z) && material(x, y, z) == AIR && prop(x, y, z) == NO_PROP;
+    }
+
+    /**
+     * Stands a prop with the least corner of its footprint at a place, turned to face a way, if every block it fills is free and what it is
+     * mounted on is there: the ground under a floor prop, which may be a table, the wall behind a wall prop, the ceiling over a ceiling prop.
+     *
+     * @return whether it was placed
+     */
+    boolean place(AtelierProp prop, int x0, int y0, int z0, int facing)
+    {
+        for (var piece : prop.pieces())
+        {
+            int[] at = prop.turned(piece.x(), piece.z(), facing);
+            int x = x0 + at[0], y = y0 + piece.y(), z = z0 + at[1];
+            if (!isFree(x, y, z) || !mounted(prop.mount(), facing, x, y, z, piece.y() == 0, piece.z() == prop.depth() - 1, piece.y() == prop.height() - 1))
+                return false;
+        }
+        for (var piece : prop.pieces())
+        {
+            int[] at = prop.turned(piece.x(), piece.z(), facing);
+            props.put(index(x0 + at[0], y0 + piece.y(), z0 + at[1]), prop.ordinal() << 12 | piece.index() << 4 | facing);
+        }
+        return true;
+    }
+
+    /** Stands one of the Underway's props, which the same people made, if its block is free and it is mounted. */
+    boolean place(UnderwayProp prop, int x, int y, int z, int facing)
+    {
+        var mount = switch (prop.mount())
+        {
+            case FLOOR -> AtelierProp.Mount.FLOOR;
+            case WALL -> AtelierProp.Mount.WALL;
+            case CEILING -> AtelierProp.Mount.CEILING;
+        };
+        if (!isFree(x, y, z) || !mounted(mount, facing, x, y, z, true, true, true))
+            return false;
+        props.put(index(x, y, z), 1 << 24 | prop.ordinal() << 12 | facing);
+        return true;
+    }
+
+    private boolean mounted(AtelierProp.Mount mount, int facing, int x, int y, int z, boolean bottom, boolean back, boolean top)
+    {
+        return switch (mount)
+        {
+            case FLOOR -> !bottom || material(x, y - 1, z) != AIR || prop(x, y - 1, z) != NO_PROP;
+            case WALL ->
+            {
+                int behind = Compass.opposite(facing);
+                yield !back || isWall(x + Compass.dx(behind), y, z + Compass.dz(behind));
+            }
+            case CEILING -> !top || isWall(x, y + 1, z) || hangsFrom(x, y + 1, z);
+        };
+    }
+
+    /** @return whether a ceiling prop stands at a place, which another can hang under, as a lamp on a chain */
+    private boolean hangsFrom(int x, int y, int z)
+    {
+        int placed = prop(x, y, z);
+        return placed != NO_PROP && !isUnderwayProp(placed) && AtelierProp.of(propOrdinal(placed)).mount() == AtelierProp.Mount.CEILING;
+    }
+
+    /** @return whether a place is masonry, panelling or plate that a prop can hang on */
+    private boolean isWall(int x, int y, int z)
+    {
+        var material = material(x, y, z);
+        return material != AIR && material != RAILING && material != DOOR && material != TUBE_GATE && material != LOCK && !material.isStairs() && prop(x, y, z) == NO_PROP;
     }
 
     public List<AtelierRoom> rooms()
@@ -241,6 +356,7 @@ public final class AtelierPlan
         door();
         dress();
         shell();
+        AtelierFurnisher.furnish(this);
     }
 
     /** The Orrery Hall: the star chart over its steam line, the drum round it, the balcony, the piers and the plinths that give cover. */

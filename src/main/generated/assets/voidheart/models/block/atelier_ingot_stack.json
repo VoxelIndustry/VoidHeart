@@ -1,0 +1,201 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#void_metal"
+        },
+        "east": {
+          "texture": "#void_metal"
+        },
+        "north": {
+          "texture": "#void_metal"
+        },
+        "south": {
+          "texture": "#void_metal"
+        },
+        "up": {
+          "texture": "#void_metal"
+        },
+        "west": {
+          "texture": "#void_metal"
+        }
+      },
+      "from": [
+        2,
+        0,
+        2
+      ],
+      "to": [
+        7,
+        2,
+        14
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#void_metal"
+        },
+        "east": {
+          "texture": "#void_metal"
+        },
+        "north": {
+          "texture": "#void_metal"
+        },
+        "south": {
+          "texture": "#void_metal"
+        },
+        "up": {
+          "texture": "#void_metal"
+        },
+        "west": {
+          "texture": "#void_metal"
+        }
+      },
+      "from": [
+        9,
+        0,
+        2
+      ],
+      "to": [
+        14,
+        2,
+        14
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#void_metal"
+        },
+        "east": {
+          "texture": "#void_metal"
+        },
+        "north": {
+          "texture": "#void_metal"
+        },
+        "south": {
+          "texture": "#void_metal"
+        },
+        "up": {
+          "texture": "#void_metal"
+        },
+        "west": {
+          "texture": "#void_metal"
+        }
+      },
+      "from": [
+        2,
+        2,
+        2
+      ],
+      "to": [
+        14,
+        4,
+        7
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#void_metal"
+        },
+        "east": {
+          "texture": "#void_metal"
+        },
+        "north": {
+          "texture": "#void_metal"
+        },
+        "south": {
+          "texture": "#void_metal"
+        },
+        "up": {
+          "texture": "#void_metal"
+        },
+        "west": {
+          "texture": "#void_metal"
+        }
+      },
+      "from": [
+        2,
+        2,
+        9
+      ],
+      "to": [
+        14,
+        4,
+        14
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#void_metal"
+        },
+        "east": {
+          "texture": "#void_metal"
+        },
+        "north": {
+          "texture": "#void_metal"
+        },
+        "south": {
+          "texture": "#void_metal"
+        },
+        "up": {
+          "texture": "#void_metal"
+        },
+        "west": {
+          "texture": "#void_metal"
+        }
+      },
+      "from": [
+        2,
+        4,
+        2
+      ],
+      "to": [
+        7,
+        6,
+        14
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#void_metal"
+        },
+        "east": {
+          "texture": "#void_metal"
+        },
+        "north": {
+          "texture": "#void_metal"
+        },
+        "south": {
+          "texture": "#void_metal"
+        },
+        "up": {
+          "texture": "#void_metal"
+        },
+        "west": {
+          "texture": "#void_metal"
+        }
+      },
+      "from": [
+        9,
+        4,
+        2
+      ],
+      "to": [
+        14,
+        6,
+        14
+      ]
+    }
+  ],
+  "textures": {
+    "particle": "voidheart:block/atelier/prop/void_metal",
+    "void_metal": "voidheart:block/atelier/prop/void_metal"
+  }
+}

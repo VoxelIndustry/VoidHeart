@@ -1,0 +1,236 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#iron"
+        },
+        "east": {
+          "texture": "#iron"
+        },
+        "north": {
+          "texture": "#iron"
+        },
+        "south": {
+          "texture": "#iron"
+        },
+        "up": {
+          "texture": "#iron"
+        },
+        "west": {
+          "texture": "#iron"
+        }
+      },
+      "from": [
+        0,
+        14,
+        12
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#walnut_dark"
+        },
+        "east": {
+          "texture": "#walnut_dark"
+        },
+        "north": {
+          "texture": "#walnut_dark"
+        },
+        "south": {
+          "texture": "#walnut_dark"
+        },
+        "up": {
+          "texture": "#walnut_dark"
+        },
+        "west": {
+          "texture": "#walnut_dark"
+        }
+      },
+      "from": [
+        0,
+        0,
+        15
+      ],
+      "to": [
+        16,
+        14,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#gear_drum"
+        },
+        "east": {
+          "texture": "#gear_drum"
+        },
+        "north": {
+          "texture": "#gear_drum"
+        },
+        "south": {
+          "texture": "#gear_drum"
+        },
+        "up": {
+          "texture": "#gear_drum"
+        },
+        "west": {
+          "texture": "#gear_drum"
+        }
+      },
+      "from": [
+        0,
+        0,
+        9
+      ],
+      "to": [
+        9,
+        1,
+        15
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#gear_drum"
+        },
+        "east": {
+          "texture": "#gear_drum"
+        },
+        "north": {
+          "texture": "#gear_drum"
+        },
+        "south": {
+          "texture": "#gear_drum"
+        },
+        "up": {
+          "texture": "#gear_drum"
+        },
+        "west": {
+          "texture": "#gear_drum"
+        }
+      },
+      "from": [
+        11,
+        0,
+        9
+      ],
+      "to": [
+        16,
+        1,
+        15
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#gear_drum"
+        },
+        "east": {
+          "texture": "#gear_drum"
+        },
+        "north": {
+          "texture": "#gear_drum"
+        },
+        "south": {
+          "texture": "#gear_drum"
+        },
+        "up": {
+          "texture": "#gear_drum"
+        },
+        "west": {
+          "texture": "#gear_drum"
+        }
+      },
+      "from": [
+        0,
+        4,
+        9
+      ],
+      "to": [
+        9,
+        12,
+        15
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        }
+      },
+      "from": [
+        9,
+        5,
+        10
+      ],
+      "to": [
+        11,
+        11,
+        14
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#gear_drum"
+        },
+        "east": {
+          "texture": "#gear_drum"
+        },
+        "north": {
+          "texture": "#gear_drum"
+        },
+        "south": {
+          "texture": "#gear_drum"
+        },
+        "up": {
+          "texture": "#gear_drum"
+        },
+        "west": {
+          "texture": "#gear_drum"
+        }
+      },
+      "from": [
+        11,
+        4,
+        9
+      ],
+      "to": [
+        16,
+        12,
+        15
+      ]
+    }
+  ],
+  "textures": {
+    "brass": "voidheart:block/atelier/prop/brass",
+    "gear_drum": "voidheart:block/atelier/prop/gear_drum",
+    "iron": "voidheart:block/atelier/prop/iron",
+    "particle": "voidheart:block/atelier/prop/iron",
+    "walnut_dark": "voidheart:block/atelier/prop/walnut_dark"
+  }
+}

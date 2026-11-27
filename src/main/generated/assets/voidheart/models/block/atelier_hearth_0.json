@@ -1,0 +1,173 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#ashlar_0"
+        },
+        "east": {
+          "texture": "#ashlar_0"
+        },
+        "north": {
+          "texture": "#ashlar_0"
+        },
+        "south": {
+          "texture": "#ashlar_0"
+        },
+        "up": {
+          "texture": "#ashlar_0"
+        },
+        "west": {
+          "texture": "#ashlar_0"
+        }
+      },
+      "from": [
+        0,
+        0,
+        8
+      ],
+      "to": [
+        16,
+        2,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#ashlar_1"
+        },
+        "east": {
+          "texture": "#ashlar_1"
+        },
+        "north": {
+          "texture": "#ashlar_1"
+        },
+        "south": {
+          "texture": "#ashlar_1"
+        },
+        "up": {
+          "texture": "#ashlar_1"
+        },
+        "west": {
+          "texture": "#ashlar_1"
+        }
+      },
+      "from": [
+        0,
+        2,
+        8
+      ],
+      "to": [
+        6,
+        16,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#steel_dark"
+        },
+        "east": {
+          "texture": "#steel_dark"
+        },
+        "north": {
+          "texture": "#steel_dark"
+        },
+        "south": {
+          "texture": "#steel_dark"
+        },
+        "up": {
+          "texture": "#steel_dark"
+        },
+        "west": {
+          "texture": "#steel_dark"
+        }
+      },
+      "from": [
+        6,
+        2,
+        14
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#ash"
+        },
+        "east": {
+          "texture": "#ash"
+        },
+        "north": {
+          "texture": "#ash"
+        },
+        "south": {
+          "texture": "#ash"
+        },
+        "up": {
+          "texture": "#ash"
+        },
+        "west": {
+          "texture": "#ash"
+        }
+      },
+      "from": [
+        9,
+        2,
+        10
+      ],
+      "to": [
+        16,
+        3,
+        13
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#iron"
+        },
+        "east": {
+          "texture": "#iron"
+        },
+        "north": {
+          "texture": "#iron"
+        },
+        "south": {
+          "texture": "#iron"
+        },
+        "up": {
+          "texture": "#iron"
+        },
+        "west": {
+          "texture": "#iron"
+        }
+      },
+      "from": [
+        10,
+        3,
+        10
+      ],
+      "to": [
+        12,
+        6,
+        11
+      ]
+    }
+  ],
+  "textures": {
+    "ash": "voidheart:block/underway/ash",
+    "ashlar_0": "voidheart:block/atelier/ashlar_0",
+    "ashlar_1": "voidheart:block/atelier/ashlar_1",
+    "iron": "voidheart:block/atelier/prop/iron",
+    "particle": "voidheart:block/atelier/ashlar_0",
+    "steel_dark": "voidheart:block/underway/steel_dark"
+  }
+}

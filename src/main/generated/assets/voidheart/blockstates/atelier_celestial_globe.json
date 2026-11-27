@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=east,piece=0": {
+      "model": "voidheart:block/atelier_celestial_globe_0",
+      "y": 90
+    },
+    "facing=east,piece=1": {
+      "model": "voidheart:block/atelier_celestial_globe_1",
+      "y": 90
+    },
+    "facing=north,piece=0": {
+      "model": "voidheart:block/atelier_celestial_globe_0"
+    },
+    "facing=north,piece=1": {
+      "model": "voidheart:block/atelier_celestial_globe_1"
+    },
+    "facing=south,piece=0": {
+      "model": "voidheart:block/atelier_celestial_globe_0",
+      "y": 180
+    },
+    "facing=south,piece=1": {
+      "model": "voidheart:block/atelier_celestial_globe_1",
+      "y": 180
+    },
+    "facing=west,piece=0": {
+      "model": "voidheart:block/atelier_celestial_globe_0",
+      "y": 270
+    },
+    "facing=west,piece=1": {
+      "model": "voidheart:block/atelier_celestial_globe_1",
+      "y": 270
+    }
+  }
+}
