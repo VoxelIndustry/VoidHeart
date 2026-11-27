@@ -21,6 +21,8 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusProp;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayProp;
+import net.voxelindustry.voidheart.common.world.atelier.AtelierProp;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
 
 import java.util.Arrays;
 import java.util.List;
@@ -82,6 +84,8 @@ public class VoidHeartREIPlugin implements REIClientPlugin
                 Arrays.stream(DaedalusProp.values()).map(prop -> EntryStacks.of(VoidHeartBlocks.daedalusProp(prop))).toList());
         registry.group(Identifier.fromNamespaceAndPath(MODID, "underway_props"), Component.translatable("voidheart.rei.group.underway_props"),
                 Arrays.stream(UnderwayProp.values()).map(prop -> EntryStacks.of(VoidHeartBlocks.underwayProp(prop))).toList());
+        registry.group(Identifier.fromNamespaceAndPath(MODID, "atelier_props"), Component.translatable("voidheart.rei.group.atelier_props"),
+                Arrays.stream(AtelierProp.values()).filter(AtelierProp::isSingle).map(prop -> EntryStacks.of(AtelierContent.prop(prop))).toList());
     }
 
     @Override

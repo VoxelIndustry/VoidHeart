@@ -1,0 +1,363 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        }
+      },
+      "from": [
+        7,
+        14,
+        7
+      ],
+      "to": [
+        9,
+        16,
+        9
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#brass_dark"
+        },
+        "east": {
+          "texture": "#brass_dark"
+        },
+        "north": {
+          "texture": "#brass_dark"
+        },
+        "south": {
+          "texture": "#brass_dark"
+        },
+        "up": {
+          "texture": "#brass_dark"
+        },
+        "west": {
+          "texture": "#brass_dark"
+        }
+      },
+      "from": [
+        6,
+        11,
+        6
+      ],
+      "to": [
+        10,
+        14,
+        10
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        }
+      },
+      "from": [
+        2,
+        11,
+        7
+      ],
+      "to": [
+        6,
+        12,
+        9
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        }
+      },
+      "from": [
+        10,
+        11,
+        7
+      ],
+      "to": [
+        14,
+        12,
+        9
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        }
+      },
+      "from": [
+        7,
+        11,
+        2
+      ],
+      "to": [
+        9,
+        12,
+        6
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        }
+      },
+      "from": [
+        7,
+        11,
+        10
+      ],
+      "to": [
+        9,
+        12,
+        14
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#lamp_lit"
+        },
+        "east": {
+          "texture": "#lamp_lit"
+        },
+        "north": {
+          "texture": "#lamp_lit"
+        },
+        "south": {
+          "texture": "#lamp_lit"
+        },
+        "up": {
+          "texture": "#lamp_lit"
+        },
+        "west": {
+          "texture": "#lamp_lit"
+        }
+      },
+      "from": [
+        1,
+        12,
+        7
+      ],
+      "to": [
+        3,
+        15,
+        9
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#lamp_lit"
+        },
+        "east": {
+          "texture": "#lamp_lit"
+        },
+        "north": {
+          "texture": "#lamp_lit"
+        },
+        "south": {
+          "texture": "#lamp_lit"
+        },
+        "up": {
+          "texture": "#lamp_lit"
+        },
+        "west": {
+          "texture": "#lamp_lit"
+        }
+      },
+      "from": [
+        13,
+        12,
+        7
+      ],
+      "to": [
+        15,
+        15,
+        9
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#lamp_lit"
+        },
+        "east": {
+          "texture": "#lamp_lit"
+        },
+        "north": {
+          "texture": "#lamp_lit"
+        },
+        "south": {
+          "texture": "#lamp_lit"
+        },
+        "up": {
+          "texture": "#lamp_lit"
+        },
+        "west": {
+          "texture": "#lamp_lit"
+        }
+      },
+      "from": [
+        7,
+        12,
+        1
+      ],
+      "to": [
+        9,
+        15,
+        3
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#lamp_lit"
+        },
+        "east": {
+          "texture": "#lamp_lit"
+        },
+        "north": {
+          "texture": "#lamp_lit"
+        },
+        "south": {
+          "texture": "#lamp_lit"
+        },
+        "up": {
+          "texture": "#lamp_lit"
+        },
+        "west": {
+          "texture": "#lamp_lit"
+        }
+      },
+      "from": [
+        7,
+        12,
+        13
+      ],
+      "to": [
+        9,
+        15,
+        15
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        }
+      },
+      "from": [
+        7,
+        9,
+        7
+      ],
+      "to": [
+        9,
+        11,
+        9
+      ]
+    }
+  ],
+  "textures": {
+    "brass": "voidheart:block/atelier/prop/brass",
+    "brass_dark": "voidheart:block/atelier/prop/brass_dark",
+    "lamp_lit": "voidheart:block/atelier/prop/lamp_lit",
+    "particle": "voidheart:block/atelier/prop/brass"
+  }
+}

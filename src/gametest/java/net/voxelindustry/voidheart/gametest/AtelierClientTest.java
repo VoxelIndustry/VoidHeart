@@ -8,7 +8,11 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.LightLayer;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierDrawnPropTile;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierOrreryTile;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierPropBlock;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierLockTile;
 import net.voxelindustry.voidheart.common.content.atelier.TubeLattice;
 import net.voxelindustry.voidheart.common.content.atelier.TubeLatticeTile;
@@ -80,12 +84,21 @@ public class AtelierClientTest implements FabricClientGameTest
             shot(context, world, site, "star-floor", CENTRE_X, FOUNDRY_FLOOR + 1, CENTRE_Z + 20, CENTRE_X, FOUNDRY_FLOOR + 12, CENTRE_Z - 22);
             shot(context, world, site, "dome", CENTRE_X - 12, FOUNDRY_FLOOR + 1, CENTRE_Z + 12, CENTRE_X, CROWN_Y, CENTRE_Z);
             shot(context, world, site, "grand-stair", CENTRE_X, FOUNDRY_FLOOR + 1, 83, 44, GALLERY_FLOOR, 83);
-            shot(context, world, site, "foundry", 13, FOUNDRY_FLOOR + 1, 84, 13, FOUNDRY_FLOOR + 10, 32);
+            shot(context, world, site, "foundry", 20, FOUNDRY_FLOOR + 2, 84, 6, FOUNDRY_FLOOR + 3, 40);
             shot(context, world, site, "assembly-bay", 36, FOUNDRY_FLOOR + 1, 26, 6, FOUNDRY_FLOOR + 6, 6);
             shot(context, world, site, "vault", 48, FOUNDRY_FLOOR + 1, 22, 64, FOUNDRY_FLOOR + 6, 8);
             shot(context, world, site, "study", 48, OBSERVATORY_FLOOR + 1, 20, 64, OBSERVATORY_FLOOR + 3, 8);
             shot(context, world, site, "calculating-engine", 18, OBSERVATORY_FLOOR + 1, 102, 46, OBSERVATORY_FLOOR + 2, 96);
             shot(context, world, site, "drafting-hall", 108, GALLERY_FLOOR + 1, 25, 74, GALLERY_FLOOR + 4, 4);
+            shot(context, world, site, "optics-grindery", 44, GALLERY_FLOOR + 1, 98, 10, GALLERY_FLOOR + 3, 96);
+            shot(context, world, site, "archive", 68, GALLERY_FLOOR + 1, 98, 100, GALLERY_FLOOR + 3, 92);
+            shot(context, world, site, "boiler-hall", 88, FOUNDRY_FLOOR + 2, 58, 108, FOUNDRY_FLOOR + 4, 46);
+            shot(context, world, site, "flywheel", 91, FOUNDRY_FLOOR + 2, 61, 96, FOUNDRY_FLOOR + 2, 64);
+            shot(context, world, site, "cradles", 22, FOUNDRY_FLOOR + 2, 10, 14, FOUNDRY_FLOOR + 3, 3);
+            shot(context, world, site, "stores", 99, FOUNDRY_FLOOR + 1, 26, 99, FOUNDRY_FLOOR + 3, 4);
+            shot(context, world, site, "star-chart-room", 85, OBSERVATORY_FLOOR + 1, 98, 96, OBSERVATORY_FLOOR + 2, 96);
+            shot(context, world, site, "study-desk", 56, OBSERVATORY_FLOOR + 2, 15, 52, OBSERVATORY_FLOOR + 1, 11);
+            shot(context, world, site, "orrery", CENTRE_X + 4, GALLERY_FLOOR + 1, CENTRE_Z + 25, CENTRE_X, CROWN_Y - 12, CENTRE_Z);
             workTheGates(context, world, site);
 
             server.runCommand("execute as @a run voidheart atelier gallery");
@@ -101,6 +114,11 @@ public class AtelierClientTest implements FabricClientGameTest
             context.takeScreenshot(TestScreenshotOptions.of("atelier-gallery-chasm").withSize(1280, 720));
 
             server.runCommand("effect clear @a");
+            context.waitTicks(5);
+            shot(context, world, site, "lamplight-hall-of-instruments", CENTRE_X, GALLERY_FLOOR + 1, 107, CENTRE_X, GALLERY_FLOOR + 4, 80);
+            shot(context, world, site, "lamplight-archive", 68, GALLERY_FLOOR + 1, 98, 100, GALLERY_FLOOR + 3, 92);
+            shot(context, world, site, "lamplight-foundry", 20, FOUNDRY_FLOOR + 2, 84, 6, FOUNDRY_FLOOR + 3, 40);
+            shot(context, world, site, "lamplight-orrery", CENTRE_X + 4, GALLERY_FLOOR + 1, CENTRE_Z + 25, CENTRE_X, CROWN_Y - 12, CENTRE_Z);
             if (!hudWasHidden)
                 context.getInput().pressKey(InputConstants.KEY_F1);
         }
@@ -221,9 +239,12 @@ public class AtelierClientTest implements FabricClientGameTest
             {
                 for (int x = 0; x < WIDTH; x++)
                 {
-                    var expected = AtelierWriter.stateAt(site, x, y, z).getBlock();
-                    var actual = level.getBlockState(world(site, x, y, z)).getBlock();
-                    if (expected == actual)
+                    var expectedState = AtelierWriter.stateAt(site, x, y, z);
+                    var actualState = level.getBlockState(world(site, x, y, z));
+                    var expected = expectedState.getBlock();
+                    var actual = actualState.getBlock();
+                    // A prop must stand turned the way the plan turns it, and be the right piece of a larger one
+                    if (expected == actual && (!(expected instanceof AtelierPropBlock) || expectedState == actualState))
                         continue;
                     mismatches++;
                     if (wrong.size() < MAX_MISMATCHES_SHOWN)
@@ -232,6 +253,17 @@ public class AtelierClientTest implements FabricClientGameTest
             }
         }
         expect(mismatches == 0, mismatches + " blocks differ from the plan, among them " + wrong);
+
+        int drawn = 0;
+        for (int y = 0; y < HEIGHT; y++)
+            for (int z = 0; z < LENGTH; z++)
+                for (int x = 0; x < WIDTH; x++)
+                    if (level.getBlockEntity(world(site, x, y, z)) instanceof AtelierDrawnPropTile)
+                        drawn++;
+        expect(drawn == 10, "Expected the nine Dragoon cradles and the flywheel to be drawn from their corners, found " + drawn);
+        expect(level.getBlockEntity(world(site, CENTRE_X, ORRERY_Y, CENTRE_Z)) instanceof AtelierOrreryTile, "The Great Orrery has nothing to hang from");
+        int light = level.getBrightness(LightLayer.BLOCK, world(site, CENTRE_X, GALLERY_FLOOR + 1, 98));
+        expect(light >= 4, "The Hall of Instruments' floor is lit only to " + light);
     }
 
     /** The gallery from the hub is open air over a floor all along its middle, from the hub's platform to the door's mouth. */

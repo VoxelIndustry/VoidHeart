@@ -1,0 +1,140 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#ashlar_1"
+        },
+        "east": {
+          "texture": "#ashlar_1"
+        },
+        "north": {
+          "texture": "#ashlar_1"
+        },
+        "south": {
+          "texture": "#ashlar_1"
+        },
+        "up": {
+          "texture": "#ashlar_1"
+        },
+        "west": {
+          "texture": "#ashlar_1"
+        }
+      },
+      "from": [
+        10,
+        0,
+        8
+      ],
+      "to": [
+        16,
+        8,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#ashlar_2"
+        },
+        "east": {
+          "texture": "#ashlar_2"
+        },
+        "north": {
+          "texture": "#ashlar_2"
+        },
+        "south": {
+          "texture": "#ashlar_2"
+        },
+        "up": {
+          "texture": "#ashlar_2"
+        },
+        "west": {
+          "texture": "#ashlar_2"
+        }
+      },
+      "from": [
+        0,
+        8,
+        7
+      ],
+      "to": [
+        16,
+        14,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#walnut"
+        },
+        "east": {
+          "texture": "#walnut"
+        },
+        "north": {
+          "texture": "#walnut"
+        },
+        "south": {
+          "texture": "#walnut"
+        },
+        "up": {
+          "texture": "#walnut"
+        },
+        "west": {
+          "texture": "#walnut"
+        }
+      },
+      "from": [
+        0,
+        14,
+        6
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#steel_dark"
+        },
+        "east": {
+          "texture": "#steel_dark"
+        },
+        "north": {
+          "texture": "#steel_dark"
+        },
+        "south": {
+          "texture": "#steel_dark"
+        },
+        "up": {
+          "texture": "#steel_dark"
+        },
+        "west": {
+          "texture": "#steel_dark"
+        }
+      },
+      "from": [
+        0,
+        0,
+        14
+      ],
+      "to": [
+        10,
+        8,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "ashlar_1": "voidheart:block/atelier/ashlar_1",
+    "ashlar_2": "voidheart:block/atelier/ashlar_2",
+    "particle": "voidheart:block/atelier/ashlar_1",
+    "steel_dark": "voidheart:block/underway/steel_dark",
+    "walnut": "voidheart:block/atelier/prop/walnut"
+  }
+}

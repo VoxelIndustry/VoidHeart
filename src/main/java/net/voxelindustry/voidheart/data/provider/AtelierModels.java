@@ -41,6 +41,8 @@ final class AtelierModels
         varied(generator, VoidHeartBlocks.ATELIER_COFFER, "coffer", 4, 2, 2, 2, 2, 2);
         varied(generator, VoidHeartBlocks.ATELIER_BRASS, "brass", 4, 3, 3);
         cube(generator, VoidHeartBlocks.ATELIER_STEAM_BED, texture("underway/copper_dark"));
+        var orrery = ModelTemplates.CUBE_ALL.create(AtelierContent.ATELIER_ORRERY, TextureMapping.cube(texture("atelier/brass_1")), generator.modelOutput);
+        generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(AtelierContent.ATELIER_ORRERY, plainVariant(orrery)));
 
         var pier = VoidHeartBlocks.ATELIER_PIER;
         var top = texture("atelier/pier_top");

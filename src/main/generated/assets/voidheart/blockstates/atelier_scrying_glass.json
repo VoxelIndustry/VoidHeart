@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=east,piece=0": {
+      "model": "voidheart:block/atelier_scrying_glass_0",
+      "y": 90
+    },
+    "facing=east,piece=1": {
+      "model": "voidheart:block/atelier_scrying_glass_1",
+      "y": 90
+    },
+    "facing=east,piece=2": {
+      "model": "voidheart:block/atelier_scrying_glass_2",
+      "y": 90
+    },
+    "facing=east,piece=3": {
+      "model": "voidheart:block/atelier_scrying_glass_3",
+      "y": 90
+    },
+    "facing=north,piece=0": {
+      "model": "voidheart:block/atelier_scrying_glass_0"
+    },
+    "facing=north,piece=1": {
+      "model": "voidheart:block/atelier_scrying_glass_1"
+    },
+    "facing=north,piece=2": {
+      "model": "voidheart:block/atelier_scrying_glass_2"
+    },
+    "facing=north,piece=3": {
+      "model": "voidheart:block/atelier_scrying_glass_3"
+    },
+    "facing=south,piece=0": {
+      "model": "voidheart:block/atelier_scrying_glass_0",
+      "y": 180
+    },
+    "facing=south,piece=1": {
+      "model": "voidheart:block/atelier_scrying_glass_1",
+      "y": 180
+    },
+    "facing=south,piece=2": {
+      "model": "voidheart:block/atelier_scrying_glass_2",
+      "y": 180
+    },
+    "facing=south,piece=3": {
+      "model": "voidheart:block/atelier_scrying_glass_3",
+      "y": 180
+    },
+    "facing=west,piece=0": {
+      "model": "voidheart:block/atelier_scrying_glass_0",
+      "y": 270
+    },
+    "facing=west,piece=1": {
+      "model": "voidheart:block/atelier_scrying_glass_1",
+      "y": 270
+    },
+    "facing=west,piece=2": {
+      "model": "voidheart:block/atelier_scrying_glass_2",
+      "y": 270
+    },
+    "facing=west,piece=3": {
+      "model": "voidheart:block/atelier_scrying_glass_3",
+      "y": 270
+    }
+  }
+}

@@ -1,6 +1,8 @@
 package net.voxelindustry.voidheart.data.provider;
 
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusProp;
+import net.voxelindustry.voidheart.common.world.atelier.AtelierProp;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayProp;
 import java.util.List;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
@@ -62,6 +64,9 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
             this.dropSelf(VoidHeartBlocks.daedalusProp(prop));
         for (var prop : UnderwayProp.values())
             this.dropSelf(VoidHeartBlocks.underwayProp(prop));
+        for (var prop : AtelierProp.values())
+            if (prop.isSingle())
+                this.dropSelf(AtelierContent.prop(prop));
         for (var block : List.of(VoidHeartBlocks.UNDERWAY_GRATING, VoidHeartBlocks.UNDERWAY_STEEL_STAIRS, VoidHeartBlocks.UNDERWAY_TRUNK_RAIL, VoidHeartBlocks.UNDERWAY_TRACK_TIE,
                 VoidHeartBlocks.UNDERWAY_FEEDER_RAIL, VoidHeartBlocks.UNDERWAY_BALLAST, VoidHeartBlocks.UNDERWAY_RUBBLE))
             this.dropSelf(block);

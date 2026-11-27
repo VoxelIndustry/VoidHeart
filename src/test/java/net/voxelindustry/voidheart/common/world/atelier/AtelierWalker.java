@@ -78,15 +78,18 @@ final class AtelierWalker
         return !reachesAny((x, y, z) -> !place.test(x, y, z));
     }
 
+    /** Props block the way and give no footing, so a route never leans on climbing the furniture. */
     boolean canStand(int x, int y, int z)
     {
-        return isOpen(x, y, z) && isOpen(x, y + 1, z) && !isOpen(x, y - 1, z);
+        return isOpen(x, y, z) && isOpen(x, y + 1, z) && !isOpen(x, y - 1, z) && plan.prop(x, y - 1, z) == AtelierPlan.NO_PROP;
     }
 
     private boolean isOpen(int x, int y, int z)
     {
         var material = plan.material(x, y, z);
-        return material == AtelierMaterial.AIR || doorOpen && material == AtelierMaterial.DOOR || gatesOpen && material == AtelierMaterial.TUBE_GATE;
+        if (material == AtelierMaterial.AIR)
+            return plan.prop(x, y, z) == AtelierPlan.NO_PROP;
+        return doorOpen && material == AtelierMaterial.DOOR || gatesOpen && material == AtelierMaterial.TUBE_GATE;
     }
 
     private static long key(int x, int y, int z)

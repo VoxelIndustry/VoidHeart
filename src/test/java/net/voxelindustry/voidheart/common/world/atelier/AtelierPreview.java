@@ -93,6 +93,21 @@ class AtelierPreview
                 graphics.fillRect(x * SCALE, z * SCALE, SCALE, SCALE);
             }
         }
+        for (int z = 0; z < LENGTH; z++)
+        {
+            for (int x = 0; x < WIDTH; x++)
+            {
+                for (int y = floor + 1; y <= floor + 4; y++)
+                {
+                    int placed = plan.prop(x, y, z);
+                    if (placed == AtelierPlan.NO_PROP)
+                        continue;
+                    graphics.setColor(new Color(propColor(placed)));
+                    graphics.fillRect(x * SCALE + 1, z * SCALE + 1, SCALE - 2, SCALE - 2);
+                    break;
+                }
+            }
+        }
         mark(graphics, MESS_X, MESS_Z, floor == FOUNDRY_FLOOR, Color.RED);
         mark(graphics, ENTRY_X, ENTRY_Z, floor == GALLERY_FLOOR, Color.GREEN);
         mark(graphics, REWARD_X, REWARD_Z, floor == FOUNDRY_FLOOR, Color.YELLOW);
@@ -107,6 +122,24 @@ class AtelierPreview
         title(graphics, title + " (floor Y " + (floor - 64) + "), north up", image.getWidth());
         graphics.dispose();
         return image;
+    }
+
+    /** Lamps yellow, the Underway's props blue, the atelier's own by what they are made of. */
+    private static int propColor(int placed)
+    {
+        if (AtelierPlan.isUnderwayProp(placed))
+            return 0x6F9FE8;
+        var prop = AtelierProp.of(AtelierPlan.propOrdinal(placed));
+        if (prop.light() > 0)
+            return 0xFFE36A;
+        return switch (prop.sound())
+        {
+            case WOOD -> 0xB0703A;
+            case METAL -> 0xD7A548;
+            case CLOTH -> 0xC05070;
+            case STONE -> 0x9A9A9A;
+            case GLASS -> 0x7FE0D0;
+        };
     }
 
     /** A cut upright through the plan, along z when {@code northSouth}, else along x. */

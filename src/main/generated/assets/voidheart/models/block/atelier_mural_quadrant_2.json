@@ -1,0 +1,139 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#walnut"
+        },
+        "east": {
+          "texture": "#walnut"
+        },
+        "north": {
+          "texture": "#walnut"
+        },
+        "south": {
+          "texture": "#walnut"
+        },
+        "up": {
+          "texture": "#walnut"
+        },
+        "west": {
+          "texture": "#walnut"
+        }
+      },
+      "from": [
+        0,
+        2,
+        15
+      ],
+      "to": [
+        14,
+        16,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#scale"
+        },
+        "east": {
+          "texture": "#scale"
+        },
+        "north": {
+          "texture": "#scale"
+        },
+        "south": {
+          "texture": "#scale"
+        },
+        "up": {
+          "texture": "#scale"
+        },
+        "west": {
+          "texture": "#scale"
+        }
+      },
+      "from": [
+        0,
+        4,
+        13
+      ],
+      "to": [
+        2,
+        8,
+        15
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#scale"
+        },
+        "east": {
+          "texture": "#scale"
+        },
+        "north": {
+          "texture": "#scale"
+        },
+        "south": {
+          "texture": "#scale"
+        },
+        "up": {
+          "texture": "#scale"
+        },
+        "west": {
+          "texture": "#scale"
+        }
+      },
+      "from": [
+        2,
+        2,
+        13
+      ],
+      "to": [
+        14,
+        6,
+        15
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        }
+      },
+      "from": [
+        12,
+        6,
+        13
+      ],
+      "to": [
+        14,
+        16,
+        15
+      ]
+    }
+  ],
+  "textures": {
+    "brass": "voidheart:block/atelier/prop/brass",
+    "particle": "voidheart:block/atelier/prop/walnut",
+    "scale": "voidheart:block/atelier/prop/scale",
+    "walnut": "voidheart:block/atelier/prop/walnut"
+  }
+}

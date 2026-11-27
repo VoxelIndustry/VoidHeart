@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "voidheart:block/atelier_casting_mould_blade",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "voidheart:block/atelier_casting_mould_blade"
+    },
+    "facing=south": {
+      "model": "voidheart:block/atelier_casting_mould_blade",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voidheart:block/atelier_casting_mould_blade",
+      "y": 270
+    }
+  }
+}

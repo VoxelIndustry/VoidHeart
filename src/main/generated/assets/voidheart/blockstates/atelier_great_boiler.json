@@ -1,0 +1,544 @@
+{
+  "variants": {
+    "facing=east,piece=0": {
+      "model": "voidheart:block/atelier_great_boiler_0",
+      "y": 90
+    },
+    "facing=east,piece=1": {
+      "model": "voidheart:block/atelier_great_boiler_1",
+      "y": 90
+    },
+    "facing=east,piece=10": {
+      "model": "voidheart:block/atelier_great_boiler_10",
+      "y": 90
+    },
+    "facing=east,piece=11": {
+      "model": "voidheart:block/atelier_great_boiler_11",
+      "y": 90
+    },
+    "facing=east,piece=12": {
+      "model": "voidheart:block/atelier_great_boiler_12",
+      "y": 90
+    },
+    "facing=east,piece=13": {
+      "model": "voidheart:block/atelier_great_boiler_13",
+      "y": 90
+    },
+    "facing=east,piece=14": {
+      "model": "voidheart:block/atelier_great_boiler_14",
+      "y": 90
+    },
+    "facing=east,piece=15": {
+      "model": "voidheart:block/atelier_great_boiler_15",
+      "y": 90
+    },
+    "facing=east,piece=16": {
+      "model": "voidheart:block/atelier_great_boiler_16",
+      "y": 90
+    },
+    "facing=east,piece=17": {
+      "model": "voidheart:block/atelier_great_boiler_17",
+      "y": 90
+    },
+    "facing=east,piece=18": {
+      "model": "voidheart:block/atelier_great_boiler_18",
+      "y": 90
+    },
+    "facing=east,piece=19": {
+      "model": "voidheart:block/atelier_great_boiler_19",
+      "y": 90
+    },
+    "facing=east,piece=2": {
+      "model": "voidheart:block/atelier_great_boiler_2",
+      "y": 90
+    },
+    "facing=east,piece=20": {
+      "model": "voidheart:block/atelier_great_boiler_20",
+      "y": 90
+    },
+    "facing=east,piece=21": {
+      "model": "voidheart:block/atelier_great_boiler_21",
+      "y": 90
+    },
+    "facing=east,piece=22": {
+      "model": "voidheart:block/atelier_great_boiler_22",
+      "y": 90
+    },
+    "facing=east,piece=23": {
+      "model": "voidheart:block/atelier_great_boiler_23",
+      "y": 90
+    },
+    "facing=east,piece=24": {
+      "model": "voidheart:block/atelier_great_boiler_24",
+      "y": 90
+    },
+    "facing=east,piece=25": {
+      "model": "voidheart:block/atelier_great_boiler_25",
+      "y": 90
+    },
+    "facing=east,piece=26": {
+      "model": "voidheart:block/atelier_great_boiler_26",
+      "y": 90
+    },
+    "facing=east,piece=27": {
+      "model": "voidheart:block/atelier_great_boiler_27",
+      "y": 90
+    },
+    "facing=east,piece=28": {
+      "model": "voidheart:block/atelier_great_boiler_28",
+      "y": 90
+    },
+    "facing=east,piece=29": {
+      "model": "voidheart:block/atelier_great_boiler_29",
+      "y": 90
+    },
+    "facing=east,piece=3": {
+      "model": "voidheart:block/atelier_great_boiler_3",
+      "y": 90
+    },
+    "facing=east,piece=30": {
+      "model": "voidheart:block/atelier_great_boiler_30",
+      "y": 90
+    },
+    "facing=east,piece=31": {
+      "model": "voidheart:block/atelier_great_boiler_31",
+      "y": 90
+    },
+    "facing=east,piece=32": {
+      "model": "voidheart:block/atelier_great_boiler_32",
+      "y": 90
+    },
+    "facing=east,piece=33": {
+      "model": "voidheart:block/atelier_great_boiler_33",
+      "y": 90
+    },
+    "facing=east,piece=34": {
+      "model": "voidheart:block/atelier_great_boiler_34",
+      "y": 90
+    },
+    "facing=east,piece=35": {
+      "model": "voidheart:block/atelier_great_boiler_35",
+      "y": 90
+    },
+    "facing=east,piece=4": {
+      "model": "voidheart:block/atelier_great_boiler_4",
+      "y": 90
+    },
+    "facing=east,piece=5": {
+      "model": "voidheart:block/atelier_great_boiler_5",
+      "y": 90
+    },
+    "facing=east,piece=6": {
+      "model": "voidheart:block/atelier_great_boiler_6",
+      "y": 90
+    },
+    "facing=east,piece=7": {
+      "model": "voidheart:block/atelier_great_boiler_7",
+      "y": 90
+    },
+    "facing=east,piece=8": {
+      "model": "voidheart:block/atelier_great_boiler_8",
+      "y": 90
+    },
+    "facing=east,piece=9": {
+      "model": "voidheart:block/atelier_great_boiler_9",
+      "y": 90
+    },
+    "facing=north,piece=0": {
+      "model": "voidheart:block/atelier_great_boiler_0"
+    },
+    "facing=north,piece=1": {
+      "model": "voidheart:block/atelier_great_boiler_1"
+    },
+    "facing=north,piece=10": {
+      "model": "voidheart:block/atelier_great_boiler_10"
+    },
+    "facing=north,piece=11": {
+      "model": "voidheart:block/atelier_great_boiler_11"
+    },
+    "facing=north,piece=12": {
+      "model": "voidheart:block/atelier_great_boiler_12"
+    },
+    "facing=north,piece=13": {
+      "model": "voidheart:block/atelier_great_boiler_13"
+    },
+    "facing=north,piece=14": {
+      "model": "voidheart:block/atelier_great_boiler_14"
+    },
+    "facing=north,piece=15": {
+      "model": "voidheart:block/atelier_great_boiler_15"
+    },
+    "facing=north,piece=16": {
+      "model": "voidheart:block/atelier_great_boiler_16"
+    },
+    "facing=north,piece=17": {
+      "model": "voidheart:block/atelier_great_boiler_17"
+    },
+    "facing=north,piece=18": {
+      "model": "voidheart:block/atelier_great_boiler_18"
+    },
+    "facing=north,piece=19": {
+      "model": "voidheart:block/atelier_great_boiler_19"
+    },
+    "facing=north,piece=2": {
+      "model": "voidheart:block/atelier_great_boiler_2"
+    },
+    "facing=north,piece=20": {
+      "model": "voidheart:block/atelier_great_boiler_20"
+    },
+    "facing=north,piece=21": {
+      "model": "voidheart:block/atelier_great_boiler_21"
+    },
+    "facing=north,piece=22": {
+      "model": "voidheart:block/atelier_great_boiler_22"
+    },
+    "facing=north,piece=23": {
+      "model": "voidheart:block/atelier_great_boiler_23"
+    },
+    "facing=north,piece=24": {
+      "model": "voidheart:block/atelier_great_boiler_24"
+    },
+    "facing=north,piece=25": {
+      "model": "voidheart:block/atelier_great_boiler_25"
+    },
+    "facing=north,piece=26": {
+      "model": "voidheart:block/atelier_great_boiler_26"
+    },
+    "facing=north,piece=27": {
+      "model": "voidheart:block/atelier_great_boiler_27"
+    },
+    "facing=north,piece=28": {
+      "model": "voidheart:block/atelier_great_boiler_28"
+    },
+    "facing=north,piece=29": {
+      "model": "voidheart:block/atelier_great_boiler_29"
+    },
+    "facing=north,piece=3": {
+      "model": "voidheart:block/atelier_great_boiler_3"
+    },
+    "facing=north,piece=30": {
+      "model": "voidheart:block/atelier_great_boiler_30"
+    },
+    "facing=north,piece=31": {
+      "model": "voidheart:block/atelier_great_boiler_31"
+    },
+    "facing=north,piece=32": {
+      "model": "voidheart:block/atelier_great_boiler_32"
+    },
+    "facing=north,piece=33": {
+      "model": "voidheart:block/atelier_great_boiler_33"
+    },
+    "facing=north,piece=34": {
+      "model": "voidheart:block/atelier_great_boiler_34"
+    },
+    "facing=north,piece=35": {
+      "model": "voidheart:block/atelier_great_boiler_35"
+    },
+    "facing=north,piece=4": {
+      "model": "voidheart:block/atelier_great_boiler_4"
+    },
+    "facing=north,piece=5": {
+      "model": "voidheart:block/atelier_great_boiler_5"
+    },
+    "facing=north,piece=6": {
+      "model": "voidheart:block/atelier_great_boiler_6"
+    },
+    "facing=north,piece=7": {
+      "model": "voidheart:block/atelier_great_boiler_7"
+    },
+    "facing=north,piece=8": {
+      "model": "voidheart:block/atelier_great_boiler_8"
+    },
+    "facing=north,piece=9": {
+      "model": "voidheart:block/atelier_great_boiler_9"
+    },
+    "facing=south,piece=0": {
+      "model": "voidheart:block/atelier_great_boiler_0",
+      "y": 180
+    },
+    "facing=south,piece=1": {
+      "model": "voidheart:block/atelier_great_boiler_1",
+      "y": 180
+    },
+    "facing=south,piece=10": {
+      "model": "voidheart:block/atelier_great_boiler_10",
+      "y": 180
+    },
+    "facing=south,piece=11": {
+      "model": "voidheart:block/atelier_great_boiler_11",
+      "y": 180
+    },
+    "facing=south,piece=12": {
+      "model": "voidheart:block/atelier_great_boiler_12",
+      "y": 180
+    },
+    "facing=south,piece=13": {
+      "model": "voidheart:block/atelier_great_boiler_13",
+      "y": 180
+    },
+    "facing=south,piece=14": {
+      "model": "voidheart:block/atelier_great_boiler_14",
+      "y": 180
+    },
+    "facing=south,piece=15": {
+      "model": "voidheart:block/atelier_great_boiler_15",
+      "y": 180
+    },
+    "facing=south,piece=16": {
+      "model": "voidheart:block/atelier_great_boiler_16",
+      "y": 180
+    },
+    "facing=south,piece=17": {
+      "model": "voidheart:block/atelier_great_boiler_17",
+      "y": 180
+    },
+    "facing=south,piece=18": {
+      "model": "voidheart:block/atelier_great_boiler_18",
+      "y": 180
+    },
+    "facing=south,piece=19": {
+      "model": "voidheart:block/atelier_great_boiler_19",
+      "y": 180
+    },
+    "facing=south,piece=2": {
+      "model": "voidheart:block/atelier_great_boiler_2",
+      "y": 180
+    },
+    "facing=south,piece=20": {
+      "model": "voidheart:block/atelier_great_boiler_20",
+      "y": 180
+    },
+    "facing=south,piece=21": {
+      "model": "voidheart:block/atelier_great_boiler_21",
+      "y": 180
+    },
+    "facing=south,piece=22": {
+      "model": "voidheart:block/atelier_great_boiler_22",
+      "y": 180
+    },
+    "facing=south,piece=23": {
+      "model": "voidheart:block/atelier_great_boiler_23",
+      "y": 180
+    },
+    "facing=south,piece=24": {
+      "model": "voidheart:block/atelier_great_boiler_24",
+      "y": 180
+    },
+    "facing=south,piece=25": {
+      "model": "voidheart:block/atelier_great_boiler_25",
+      "y": 180
+    },
+    "facing=south,piece=26": {
+      "model": "voidheart:block/atelier_great_boiler_26",
+      "y": 180
+    },
+    "facing=south,piece=27": {
+      "model": "voidheart:block/atelier_great_boiler_27",
+      "y": 180
+    },
+    "facing=south,piece=28": {
+      "model": "voidheart:block/atelier_great_boiler_28",
+      "y": 180
+    },
+    "facing=south,piece=29": {
+      "model": "voidheart:block/atelier_great_boiler_29",
+      "y": 180
+    },
+    "facing=south,piece=3": {
+      "model": "voidheart:block/atelier_great_boiler_3",
+      "y": 180
+    },
+    "facing=south,piece=30": {
+      "model": "voidheart:block/atelier_great_boiler_30",
+      "y": 180
+    },
+    "facing=south,piece=31": {
+      "model": "voidheart:block/atelier_great_boiler_31",
+      "y": 180
+    },
+    "facing=south,piece=32": {
+      "model": "voidheart:block/atelier_great_boiler_32",
+      "y": 180
+    },
+    "facing=south,piece=33": {
+      "model": "voidheart:block/atelier_great_boiler_33",
+      "y": 180
+    },
+    "facing=south,piece=34": {
+      "model": "voidheart:block/atelier_great_boiler_34",
+      "y": 180
+    },
+    "facing=south,piece=35": {
+      "model": "voidheart:block/atelier_great_boiler_35",
+      "y": 180
+    },
+    "facing=south,piece=4": {
+      "model": "voidheart:block/atelier_great_boiler_4",
+      "y": 180
+    },
+    "facing=south,piece=5": {
+      "model": "voidheart:block/atelier_great_boiler_5",
+      "y": 180
+    },
+    "facing=south,piece=6": {
+      "model": "voidheart:block/atelier_great_boiler_6",
+      "y": 180
+    },
+    "facing=south,piece=7": {
+      "model": "voidheart:block/atelier_great_boiler_7",
+      "y": 180
+    },
+    "facing=south,piece=8": {
+      "model": "voidheart:block/atelier_great_boiler_8",
+      "y": 180
+    },
+    "facing=south,piece=9": {
+      "model": "voidheart:block/atelier_great_boiler_9",
+      "y": 180
+    },
+    "facing=west,piece=0": {
+      "model": "voidheart:block/atelier_great_boiler_0",
+      "y": 270
+    },
+    "facing=west,piece=1": {
+      "model": "voidheart:block/atelier_great_boiler_1",
+      "y": 270
+    },
+    "facing=west,piece=10": {
+      "model": "voidheart:block/atelier_great_boiler_10",
+      "y": 270
+    },
+    "facing=west,piece=11": {
+      "model": "voidheart:block/atelier_great_boiler_11",
+      "y": 270
+    },
+    "facing=west,piece=12": {
+      "model": "voidheart:block/atelier_great_boiler_12",
+      "y": 270
+    },
+    "facing=west,piece=13": {
+      "model": "voidheart:block/atelier_great_boiler_13",
+      "y": 270
+    },
+    "facing=west,piece=14": {
+      "model": "voidheart:block/atelier_great_boiler_14",
+      "y": 270
+    },
+    "facing=west,piece=15": {
+      "model": "voidheart:block/atelier_great_boiler_15",
+      "y": 270
+    },
+    "facing=west,piece=16": {
+      "model": "voidheart:block/atelier_great_boiler_16",
+      "y": 270
+    },
+    "facing=west,piece=17": {
+      "model": "voidheart:block/atelier_great_boiler_17",
+      "y": 270
+    },
+    "facing=west,piece=18": {
+      "model": "voidheart:block/atelier_great_boiler_18",
+      "y": 270
+    },
+    "facing=west,piece=19": {
+      "model": "voidheart:block/atelier_great_boiler_19",
+      "y": 270
+    },
+    "facing=west,piece=2": {
+      "model": "voidheart:block/atelier_great_boiler_2",
+      "y": 270
+    },
+    "facing=west,piece=20": {
+      "model": "voidheart:block/atelier_great_boiler_20",
+      "y": 270
+    },
+    "facing=west,piece=21": {
+      "model": "voidheart:block/atelier_great_boiler_21",
+      "y": 270
+    },
+    "facing=west,piece=22": {
+      "model": "voidheart:block/atelier_great_boiler_22",
+      "y": 270
+    },
+    "facing=west,piece=23": {
+      "model": "voidheart:block/atelier_great_boiler_23",
+      "y": 270
+    },
+    "facing=west,piece=24": {
+      "model": "voidheart:block/atelier_great_boiler_24",
+      "y": 270
+    },
+    "facing=west,piece=25": {
+      "model": "voidheart:block/atelier_great_boiler_25",
+      "y": 270
+    },
+    "facing=west,piece=26": {
+      "model": "voidheart:block/atelier_great_boiler_26",
+      "y": 270
+    },
+    "facing=west,piece=27": {
+      "model": "voidheart:block/atelier_great_boiler_27",
+      "y": 270
+    },
+    "facing=west,piece=28": {
+      "model": "voidheart:block/atelier_great_boiler_28",
+      "y": 270
+    },
+    "facing=west,piece=29": {
+      "model": "voidheart:block/atelier_great_boiler_29",
+      "y": 270
+    },
+    "facing=west,piece=3": {
+      "model": "voidheart:block/atelier_great_boiler_3",
+      "y": 270
+    },
+    "facing=west,piece=30": {
+      "model": "voidheart:block/atelier_great_boiler_30",
+      "y": 270
+    },
+    "facing=west,piece=31": {
+      "model": "voidheart:block/atelier_great_boiler_31",
+      "y": 270
+    },
+    "facing=west,piece=32": {
+      "model": "voidheart:block/atelier_great_boiler_32",
+      "y": 270
+    },
+    "facing=west,piece=33": {
+      "model": "voidheart:block/atelier_great_boiler_33",
+      "y": 270
+    },
+    "facing=west,piece=34": {
+      "model": "voidheart:block/atelier_great_boiler_34",
+      "y": 270
+    },
+    "facing=west,piece=35": {
+      "model": "voidheart:block/atelier_great_boiler_35",
+      "y": 270
+    },
+    "facing=west,piece=4": {
+      "model": "voidheart:block/atelier_great_boiler_4",
+      "y": 270
+    },
+    "facing=west,piece=5": {
+      "model": "voidheart:block/atelier_great_boiler_5",
+      "y": 270
+    },
+    "facing=west,piece=6": {
+      "model": "voidheart:block/atelier_great_boiler_6",
+      "y": 270
+    },
+    "facing=west,piece=7": {
+      "model": "voidheart:block/atelier_great_boiler_7",
+      "y": 270
+    },
+    "facing=west,piece=8": {
+      "model": "voidheart:block/atelier_great_boiler_8",
+      "y": 270
+    },
+    "facing=west,piece=9": {
+      "model": "voidheart:block/atelier_great_boiler_9",
+      "y": 270
+    }
+  }
+}
