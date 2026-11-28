@@ -1,0 +1,74 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#pewter"
+        },
+        "east": {
+          "texture": "#pewter"
+        },
+        "north": {
+          "texture": "#pewter"
+        },
+        "south": {
+          "texture": "#pewter"
+        },
+        "up": {
+          "texture": "#pewter"
+        },
+        "west": {
+          "texture": "#pewter"
+        }
+      },
+      "from": [
+        2,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        4,
+        2
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#blade"
+        },
+        "east": {
+          "texture": "#blade"
+        },
+        "north": {
+          "texture": "#blade"
+        },
+        "south": {
+          "texture": "#blade"
+        },
+        "up": {
+          "texture": "#blade"
+        },
+        "west": {
+          "texture": "#blade"
+        }
+      },
+      "from": [
+        0,
+        0,
+        8
+      ],
+      "to": [
+        16,
+        1,
+        11
+      ]
+    }
+  ],
+  "textures": {
+    "blade": "voidheart:block/atelier/prop/blade",
+    "particle": "voidheart:block/atelier/prop/pewter",
+    "pewter": "voidheart:block/atelier/prop/pewter"
+  }
+}

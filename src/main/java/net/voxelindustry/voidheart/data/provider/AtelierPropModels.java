@@ -69,7 +69,7 @@ final class AtelierPropModels
                     generator.modelOutput.accept(dark[index], () -> model(piece.boxes(), true));
                 }
             }
-            if (prop.isSingle())
+            if (prop.isSingle() && !prop.isFixed())
                 generator.registerSimpleItemModel(block, base);
             if (prop.isSingle() && !prop.isLamp())
             {

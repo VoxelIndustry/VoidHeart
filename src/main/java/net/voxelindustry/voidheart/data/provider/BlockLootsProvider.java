@@ -65,7 +65,7 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         for (var prop : UnderwayProp.values())
             this.dropSelf(VoidHeartBlocks.underwayProp(prop));
         for (var prop : AtelierProp.values())
-            if (prop.isSingle())
+            if (prop.isSingle() && !prop.isFixed())
                 this.dropSelf(AtelierContent.prop(prop));
         for (var block : List.of(VoidHeartBlocks.UNDERWAY_GRATING, VoidHeartBlocks.UNDERWAY_STEEL_STAIRS, VoidHeartBlocks.UNDERWAY_TRUNK_RAIL, VoidHeartBlocks.UNDERWAY_TRACK_TIE,
                 VoidHeartBlocks.UNDERWAY_FEEDER_RAIL, VoidHeartBlocks.UNDERWAY_BALLAST, VoidHeartBlocks.UNDERWAY_RUBBLE))

@@ -250,6 +250,8 @@ public class VoidHeartClient implements ClientModInitializer
 
         ClientPlayNetworking.registerGlobalReceiver(ShieldPayloads.Hit.TYPE, (payload, context) -> ShieldHits.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(BlueprintPayloads.Offer.TYPE, (payload, context) -> BlueprintScreen.receive(payload));
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.atelier.AtelierPayloads.Read.TYPE,
+                (payload, context) -> net.voxelindustry.voidheart.client.screen.LeafScreen.open(payload.leaf()));
         ClientTickEvents.END_CLIENT_TICK.register(ShieldHits::tick);
         LevelRenderEvents.COLLECT_SUBMITS.register(ShieldRuneRender::collectSubmits);
         HudElementRegistry.attachElementAfter(VanillaHudElements.ARMOR_BAR, Identifier.fromNamespaceAndPath(VoidHeart.MODID, "shield"), ShieldHud::extract);

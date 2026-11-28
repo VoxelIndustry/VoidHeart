@@ -1,0 +1,172 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#pewter"
+        },
+        "east": {
+          "texture": "#pewter"
+        },
+        "north": {
+          "texture": "#pewter"
+        },
+        "south": {
+          "texture": "#pewter"
+        },
+        "up": {
+          "texture": "#pewter"
+        },
+        "west": {
+          "texture": "#pewter"
+        }
+      },
+      "from": [
+        14,
+        0,
+        4
+      ],
+      "to": [
+        16,
+        8,
+        13
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#lamp_off"
+        },
+        "east": {
+          "texture": "#lamp_off"
+        },
+        "north": {
+          "texture": "#lamp_off"
+        },
+        "south": {
+          "texture": "#lamp_off"
+        },
+        "up": {
+          "texture": "#lamp_off"
+        },
+        "west": {
+          "texture": "#lamp_off"
+        }
+      },
+      "from": [
+        15,
+        3,
+        3
+      ],
+      "to": [
+        16,
+        5,
+        4
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#pewter"
+        },
+        "east": {
+          "texture": "#pewter"
+        },
+        "north": {
+          "texture": "#pewter"
+        },
+        "south": {
+          "texture": "#pewter"
+        },
+        "up": {
+          "texture": "#pewter"
+        },
+        "west": {
+          "texture": "#pewter"
+        }
+      },
+      "from": [
+        4,
+        0,
+        8
+      ],
+      "to": [
+        8,
+        4,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#iron"
+        },
+        "east": {
+          "texture": "#iron"
+        },
+        "north": {
+          "texture": "#iron"
+        },
+        "south": {
+          "texture": "#iron"
+        },
+        "up": {
+          "texture": "#iron"
+        },
+        "west": {
+          "texture": "#iron"
+        }
+      },
+      "from": [
+        2,
+        0,
+        1
+      ],
+      "to": [
+        12,
+        7,
+        8
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#walnut_dark"
+        },
+        "east": {
+          "texture": "#walnut_dark"
+        },
+        "north": {
+          "texture": "#walnut_dark"
+        },
+        "south": {
+          "texture": "#walnut_dark"
+        },
+        "up": {
+          "texture": "#walnut_dark"
+        },
+        "west": {
+          "texture": "#walnut_dark"
+        }
+      },
+      "from": [
+        12,
+        1,
+        0
+      ],
+      "to": [
+        16,
+        3,
+        2
+      ]
+    }
+  ],
+  "textures": {
+    "iron": "voidheart:block/atelier/prop/iron",
+    "lamp_off": "voidheart:block/atelier/prop/lamp_off",
+    "particle": "voidheart:block/atelier/prop/pewter",
+    "pewter": "voidheart:block/atelier/prop/pewter",
+    "walnut_dark": "voidheart:block/atelier/prop/walnut_dark"
+  }
+}

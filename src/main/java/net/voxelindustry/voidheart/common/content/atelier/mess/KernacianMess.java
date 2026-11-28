@@ -33,7 +33,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.voxelindustry.voidheart.VoidHeart;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierArena;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierOrreryTile;
+import net.voxelindustry.voidheart.common.world.atelier.AtelierSite;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierStarFloorBlock;
 import net.voxelindustry.voidheart.common.content.mob.VoidFireBeam;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayLevels;
@@ -100,6 +102,10 @@ public class KernacianMess extends Automaton
     private Vec3 beamDirection = Vec3.ZERO;
     /** When a landing with its core bare made every broken tile vent at once. */
     private long burstAt = Long.MIN_VALUE / 2;
+    private float dormantYaw;
+    /** How long the star chart has had no one on it while it fights. */
+    private int emptyTicks;
+    private @Nullable AtelierSite site;
 
     /** On the client: when it saw its action last change, by its own tick count, so poses run from what it saw. */
     public int actionSeenAt;
@@ -136,6 +142,7 @@ public class KernacianMess extends Automaton
     {
         this.centre = centre;
         this.floorY = floorY;
+        dormantYaw = yaw;
         snapTo(centre.x, floorY + 1, centre.z, yaw, 0);
         setYHeadRot(yaw);
         setYBodyRot(yaw);
@@ -289,10 +296,13 @@ public class KernacianMess extends Automaton
     protected void customServerAiStep(ServerLevel level)
     {
         super.customServerAiStep(level);
+        if (isDeadOrDying())
+            return;
         if (centre == null)
         {
             centre = position();
             floorY = getBlockY() - 1;
+            dormantYaw = getYRot();
         }
         if (twinCutCooldown > 0)
             twinCutCooldown--;
@@ -322,6 +332,8 @@ public class KernacianMess extends Automaton
             case DORMANT -> dormant(level);
             case WAKING ->
             {
+                if (actionTicks == 1 && site(level) != null)
+                    AtelierArena.lockdown(level, site, true);
                 if (actionTicks == 1 || actionTicks % 20 == 0)
                     steam(level, STEAM_PUFFS);
                 if (actionTicks >= WAKE_TICKS)
@@ -340,7 +352,9 @@ public class KernacianMess extends Automaton
             }
             case OPENING -> opening(level);
             case BEAM -> beam(level, target);
+            case RETURNING -> returning();
         }
+        watchTheChart(level);
         keepOnTheChart();
         bossEvent.setProgress(getHealth() / getMaxHealth());
         bossEvent.setVisible(action != Action.DORMANT);
@@ -575,10 +589,95 @@ public class KernacianMess extends Automaton
         act(Action.WEDGED);
     }
 
+    private @Nullable AtelierSite site(ServerLevel level)
+    {
+        if (site == null && centre != null)
+            site = AtelierArena.site(level, BlockPos.containing(centre));
+        return site;
+    }
+
+    /** With no one on the star chart for a minute, the fight is laid out again: it heals, its chest shuts and it walks back to where it stood. */
+    private void watchTheChart(ServerLevel level)
+    {
+        var action = action();
+        if (action == Action.DORMANT || action == Action.RETURNING || centre == null)
+        {
+            emptyTicks = 0;
+            return;
+        }
+        boolean anyone = !level.getEntitiesOfClass(Player.class, new AABB(centre, centre).inflate(AtelierPlan.ARENA_RADIUS, 4, AtelierPlan.ARENA_RADIUS),
+                player -> valid(player) && onTheChart(player.position()) && player.getY() < floorY + 4).isEmpty();
+        emptyTicks = anyone ? 0 : emptyTicks + 1;
+        if (emptyTicks < RESET_TICKS || action == Action.CROUCH || action == Action.LEAP || action == Action.OPENING)
+            return;
+        emptyTicks = 0;
+        setHealth(getMaxHealth());
+        entityData.set(DATA_CORE_OPEN, false);
+        entityData.set(DATA_VENTING, 0);
+        entityData.set(DATA_RELOAD, 0);
+        twinCutCooldown = hammerCooldown = beamCooldown = 0;
+        sinceLeap = 0;
+        broken.clear();
+        if (site(level) != null)
+            AtelierArena.reset(level, site);
+        setTarget(null);
+        act(Action.RETURNING);
+    }
+
+    private void returning()
+    {
+        if (centre == null)
+            return;
+        if (horizontalTo(centre) > 0.6 && actionTicks < RETURN_TICKS)
+        {
+            getNavigation().moveTo(centre.x, floorY + 1, centre.z, 1);
+            return;
+        }
+        standDormant(centre, floorY, dormantYaw);
+    }
+
+    @Override
+    public void die(DamageSource source)
+    {
+        super.die(source);
+        if (!(level() instanceof ServerLevel level) || centre == null || site(level) == null)
+            return;
+        var witnesses = new HashSet<UUID>();
+        for (var player : level.getEntitiesOfClass(Player.class, new AABB(centre, centre).inflate(AtelierPlan.BALCONY_RADIUS + 2, TARGET_REACH, AtelierPlan.BALCONY_RADIUS + 2),
+                player -> !player.isSpectator() && player.getY() >= floorY))
+            witnesses.add(player.getUUID());
+        AtelierArena.fallen(level, site, witnesses);
+    }
+
+    /** Falling it stands frozen, drops each weapon in turn, kneels, and a few seconds later collapses into a wreck that stays on the floor. */
+    @Override
+    protected void tickDeath()
+    {
+        deathTime++;
+        if (!(level() instanceof ServerLevel level) || isRemoved())
+            return;
+        for (int drop : DEATH_DROPS)
+            if (deathTime == drop)
+                level.playSound(null, blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.7F, 1.3F);
+        if (deathTime == DEATH_KNEELS)
+        {
+            level.playSound(null, blockPosition(), SoundEvents.PISTON_CONTRACT, SoundSource.HOSTILE, 2, 0.4F);
+            steam(level, STEAM_PUFFS);
+        }
+        if (deathTime < DEATH_COLLAPSE)
+            return;
+        level.playSound(null, blockPosition(), SoundEvents.ANVIL_DESTROY, SoundSource.HOSTILE, 2, 0.5F);
+        level.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 1.5, getZ(), 30, 0.8, 0.8, 0.8, 0.04);
+        AtelierArena.wreck(level, blockPosition(), Math.floorMod(Math.round(getYRot() / 90F) + 2, 4));
+        level.broadcastEntityEvent(this, (byte) 60);
+        remove(RemovalReason.KILLED);
+    }
+
     /** @return whether it may break off what it does to open its chest: not in the air, nor already opening */
     private static boolean opensNow(Action action)
     {
-        return action != Action.DORMANT && action != Action.WAKING && action != Action.CROUCH && action != Action.LEAP && action != Action.OPENING;
+        return action != Action.DORMANT && action != Action.WAKING && action != Action.CROUCH && action != Action.LEAP && action != Action.OPENING
+               && action != Action.RETURNING;
     }
 
     /**
@@ -903,6 +1002,7 @@ public class KernacianMess extends Automaton
             output.putInt("floor_y", floorY);
         }
         output.putInt("since_leap", sinceLeap);
+        output.putFloat("dormant_yaw", dormantYaw);
         output.putBoolean("core_open", coreOpen());
         output.putInt("beam_cooldown", beamCooldown);
         output.putInt("leap_interval", leapInterval);
@@ -921,6 +1021,7 @@ public class KernacianMess extends Automaton
         if (floorY != Integer.MIN_VALUE)
             centre = new Vec3(input.getDoubleOr("centre_x", getX()), input.getDoubleOr("centre_y", getY()), input.getDoubleOr("centre_z", getZ()));
         sinceLeap = input.getIntOr("since_leap", 0);
+        dormantYaw = input.getFloatOr("dormant_yaw", getYRot());
         entityData.set(DATA_CORE_OPEN, input.getBooleanOr("core_open", false));
         beamCooldown = input.getIntOr("beam_cooldown", 0);
         leapInterval = input.getIntOr("leap_interval", LEAP_INTERVAL_MIN);

@@ -72,6 +72,11 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
     /** Kneeling as its chest opens: its arms flung wide, its chest leant back and its head thrown back. */
     private static final float[][] FLUNG = { { -0.3F, 1.25F, -0.2F }, { -0.3F, -1.25F, -0.2F }, { 0.1F, 0.95F, -0.3F }, { 0.1F, -0.95F, -0.3F } };
     private static final float OPENING_KNEEL = 0.9F, OPENING_LEAN = -0.25F, OPENING_HEAD = -0.35F;
+    /** Fallen: which arm lets its weapon go first, how its arms hang slack after, and how deep it kneels and bows. */
+    private static final int[] DROP_ORDER = { UPPER_RIGHT, UPPER_LEFT, LOWER_LEFT, LOWER_RIGHT };
+    private static final float[][] SLACK = { { 0.05F, 0.12F, 0 }, { 0.05F, -0.12F, 0 }, { 0.05F, 0.18F, 0 }, { 0.05F, -0.18F, 0 } };
+    private static final float SLACKEN_TICKS = 6, KNEEL_TICKS = 10;
+    private static final float FALLEN_KNEEL = 0.9F, FALLEN_BOW = 0.45F, FALLEN_HEAD = 0.75F;
     /** Its arms out of the beam's way. */
     private static final float[][] BARED = { { 0.1F, 0.75F, -0.6F }, { 0.1F, -0.75F, -0.6F }, { 0.15F, 0.6F, -0.4F }, { 0.15F, -0.6F, -1.0F } };
 
@@ -289,6 +294,10 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
             }
         }
         chest(state.action == Action.OPENING ? MessTactics.chestOpen(t) : state.coreOpen ? 1 : 0, state);
+        for (var weapon : weapons)
+            weapon.visible = true;
+        if (state.deathTime > 0)
+            falling(state.deathTime);
         if (state.reloadTicks > 0 && state.action != Action.ARBALEST)
         {
             leftLower.xRot = -0.5F;
@@ -313,7 +322,8 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
             iris[leaf].x += IRIS_SIDE[leaf][0] * IRIS_DRAW * draw;
             iris[leaf].y += IRIS_SIDE[leaf][1] * IRIS_DRAW * draw;
         }
-        float spin = state.ageInTicks * draw * (state.venting > 0 ? VENTING_SPIN : 1);
+        // Its rings stop the moment it falls
+        float spin = (state.ageInTicks - state.deathTime) * draw * (state.venting > 0 ? VENTING_SPIN : 1);
         outerRing.zRot = spin * OUTER_RING_SPIN;
         innerRing.yRot = spin * INNER_RING_SPIN;
         float swell = 1;
@@ -419,6 +429,24 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
         head.xRot = Mth.lerp(down, head.xRot, OPENING_HEAD);
         for (int arm = 0; arm < ARMS; arm++)
             pose(arm, FLUNG[arm], down);
+    }
+
+    /**
+     * Fallen: it stands frozen as it was, then each arm lets its weapon go in turn, sword, sword, arbalest, hammer, and hangs slack, and it sinks
+     * to its knees with its head bowed.
+     */
+    private void falling(float t)
+    {
+        for (int i = 0; i < ARMS; i++)
+        {
+            int arm = DROP_ORDER[i];
+            weapons[arm].visible = t < DEATH_DROPS[i];
+            pose(arm, SLACK[arm], eased((t - DEATH_DROPS[i]) / SLACKEN_TICKS));
+        }
+        float kneel = eased((t - DEATH_KNEELS) / KNEEL_TICKS);
+        bend(FALLEN_KNEEL * kneel);
+        chest.xRot = Mth.lerp(kneel, chest.xRot, FALLEN_BOW);
+        head.xRot = Mth.lerp(kneel, head.xRot, FALLEN_HEAD);
     }
 
     /** Its arms held back from its chest so the core has a clear line, as it charges and fires the beam. */

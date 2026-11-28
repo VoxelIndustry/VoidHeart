@@ -64,6 +64,8 @@ class AtelierFurnishingTest
             assertThat(entry.getValue() % entry.getKey().pieces().size()).as("%s", entry.getKey()).isZero();
         var unused = EnumSet.allOf(AtelierProp.class);
         unused.removeAll(pieces.keySet());
+        // The wreck is left where the Mess falls
+        unused.remove(AtelierProp.MESS_WRECK);
         assertThat(unused).as("props never placed").isEmpty();
     }
 
@@ -103,10 +105,12 @@ class AtelierFurnishingTest
     }
 
     @Test
-    void theDiaryAndTheRewardStayClearAndTheStarChartBare()
+    void theDeskAndTheVaultHaveRoomBeforeThemAndTheStarChartIsBare()
     {
         assertThat(plan.isFree(DIARY_X, DIARY_Y, DIARY_Z)).isTrue();
-        assertThat(plan.isFree(REWARD_X, REWARD_Y, REWARD_Z)).isTrue();
+        assertThat(AtelierProp.of(propOrdinal(plan.prop(REWARD_X, REWARD_Y, REWARD_Z)))).isEqualTo(AtelierProp.REWARD_VAULT);
+        assertThat(plan.isFree(REWARD_X, REWARD_Y, REWARD_Z + 1)).isTrue();
+        assertThat(AtelierProp.of(propOrdinal(plan.prop(DIARY_X, DIARY_Y, DIARY_Z - 1)))).isEqualTo(AtelierProp.STUDY_DESK);
         assertThat(plan.prop(DIARY_X, DIARY_Y, DIARY_Z - 1)).isNotEqualTo(NO_PROP);
         for (int z = 0; z < LENGTH; z++)
         {
