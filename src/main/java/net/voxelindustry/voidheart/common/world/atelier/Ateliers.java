@@ -35,6 +35,8 @@ public final class Ateliers
     private static final int REGION_BLOCKS = 512;
 
     private static volatile Set<Long> oldRegions = Set.of();
+    /** Whether the list of old regions couldn't be read, so no atelier is built at all. */
+    private static volatile boolean noneBuilt;
 
     private Ateliers()
     {
@@ -43,7 +45,7 @@ public final class Ateliers
     public static void register()
     {
         ServerLifecycleEvents.SERVER_STARTING.register(Ateliers::load);
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> use(Set.of()));
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> use(Set.of(), false));
     }
 
     /** @return the atelier built under a district, or null when it has none */
@@ -64,7 +66,7 @@ public final class Ateliers
 
     public static boolean isBuilt(AtelierSite site)
     {
-        return isBuilt(site, oldRegions);
+        return !noneBuilt && isBuilt(site, oldRegions);
     }
 
     static boolean isBuilt(AtelierSite site, Set<Long> regions)
@@ -95,18 +97,19 @@ public final class Ateliers
                 regions = list(DimensionType.getStorageFolder(VoidDaedalus.WORLD_KEY, server.getWorldPath(LevelResource.ROOT)).resolve("region"));
                 write(file, regions);
             }
-            use(regions);
+            use(regions, false);
         } catch (IOException e)
         {
             // Without the list nothing is known of what was there before, so no atelier is risked over an old fort
             VoidHeart.LOGGER.log(Level.SEVERE, "Could not read which regions of the Daedalus came before ateliers, so none will be built", e);
-            use(Set.of(Long.MIN_VALUE));
+            use(Set.of(), true);
         }
     }
 
-    private static void use(Set<Long> regions)
+    private static void use(Set<Long> regions, boolean none)
     {
         oldRegions = Set.copyOf(regions);
+        noneBuilt = none;
         UnderwayPlans.clear();
         DistrictPlans.clear();
     }
@@ -132,7 +135,7 @@ public final class Ateliers
     {
         var tag = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
         var regions = new HashSet<Long>();
-        for (long key : tag.getLongArray("old_regions").orElse(new long[0]))
+        for (long key : tag.getLongArray("old_regions").orElseThrow(() -> new IOException(file + " holds no list of old regions")))
             regions.add(key);
         return regions;
     }

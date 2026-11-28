@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.gametest;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.minecraft.network.chat.Component;
@@ -10,6 +11,8 @@ import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierDrawnPropTile;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierOrreryTile;
@@ -48,13 +51,14 @@ public class AtelierClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+        boolean hudWasHidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
             world.getConnection().waitForChunksRender();
             server.runCommand("gamemode spectator @a");
             context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            boolean hudWasHidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
             if (!hudWasHidden)
                 context.getInput().pressKey(InputConstants.KEY_F1);
 
@@ -112,6 +116,7 @@ public class AtelierClientTest implements FabricClientGameTest
             shot(context, world, site, "study-desk", 56, OBSERVATORY_FLOOR + 2, 15, 52, OBSERVATORY_FLOOR + 1, 11);
             shot(context, world, site, "orrery", CENTRE_X + 4, GALLERY_FLOOR + 1, CENTRE_Z + 25, CENTRE_X, CROWN_Y - 12, CENTRE_Z);
             workTheGates(context, world, site);
+            resetTheDoor(context, world, site);
 
             server.runCommand("execute as @a run voidheart atelier gallery");
             context.waitTicks(20);
@@ -131,7 +136,11 @@ public class AtelierClientTest implements FabricClientGameTest
             shot(context, world, site, "lamplight-archive", 68, GALLERY_FLOOR + 1, 98, 100, GALLERY_FLOOR + 3, 92);
             shot(context, world, site, "lamplight-foundry", 20, FOUNDRY_FLOOR + 2, 84, 6, FOUNDRY_FLOOR + 3, 40);
             shot(context, world, site, "lamplight-orrery", CENTRE_X + 4, GALLERY_FLOOR + 1, CENTRE_Z + 25, CENTRE_X, CROWN_Y - 12, CENTRE_Z);
-            if (!hudWasHidden)
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+            if (!hudWasHidden && context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden()))
                 context.getInput().pressKey(InputConstants.KEY_F1);
         }
     }
@@ -157,12 +166,28 @@ public class AtelierClientTest implements FabricClientGameTest
 
         server.runCommand("gamemode survival @a");
         server.runCommand("item replace entity @a weapon.mainhand with voidheart:kernacian_core");
+        // Set by a real click from the forecourt, so aiming and the use key are tested too
+        var from = Vec3.atBottomCenterOf(world(site, LOCK_X - 1, ENTRY_Y, LOCK_Z + 2));
+        var at = Vec3.atCenterOf(lock);
+        server.runCommand("execute in voidheart:daedalus run tp @a " + aimedPose(from.x, from.y, from.z, at.x, at.y, at.z));
+        context.waitTicks(2);
+        context.runOnClient(minecraft ->
+        {
+            var eyes = minecraft.player.getEyePosition();
+            double dx = at.x - eyes.x, dy = at.y - eyes.y, dz = at.z - eyes.z;
+            minecraft.player.setYRot((float) Math.toDegrees(Math.atan2(-dx, dz)));
+            minecraft.player.setXRot((float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz))));
+        });
+        context.waitTicks(1);
+        String aimedAt = context.computeOnClient(minecraft -> minecraft.hitResult instanceof BlockHitResult hit ? hit.getBlockPos().toShortString() : "nothing");
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        context.waitTicks(1);
         long setAt = server.computeOnServer(minecraft ->
         {
             var player = player(minecraft);
-            useOn(player, lock);
             var level = VoidDaedalus.level(minecraft);
-            expect(level.getBlockEntity(lock) instanceof AtelierLockTile tile && tile.hasCore(), "The lock did not take the Core");
+            expect(level.getBlockEntity(lock) instanceof AtelierLockTile tile && tile.hasCore(),
+                    "The lock at " + lock.toShortString() + " did not take the Core; the crosshair was on " + aimedAt + " from " + player.position());
             expect(!player.getMainHandItem().is(VoidHeartItems.KERNACIAN_CORE), "The Core stayed in hand");
             expect(level.getBlockEntity(master) instanceof TubeLatticeTile door && door.getMotion() == TubeLatticeTile.Motion.OPENING, "The door did not start to open");
             return level.getGameTime();
@@ -290,6 +315,39 @@ public class AtelierClientTest implements FabricClientGameTest
     /**
      * Shuts the hall's gates and opens them again from its floor, and checks the vault's gate stands shut until it is opened.
      */
+    /** A reset stands the door shut with its lock empty, and cut short partway through an opening it stops the opening. */
+    private static void resetTheDoor(ClientGameTestContext context, TestSingleplayerContext world, AtelierSite site)
+    {
+        var server = world.getServer();
+        var master = world(site, DOOR_MASTER_X, DOOR_Y0, DOOR_Z);
+        server.runCommand("execute as @a run voidheart atelier door reset");
+        expectDoorShut(server, site, master, "after a reset of the open door");
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            expect(level.getBlockEntity(master) instanceof TubeLatticeTile door && door.open(level.getGameTime()), "The shut door would not start to open");
+        });
+        context.waitTicks(TubeLattice.DOOR.duration() / 3);
+        server.runCommand("execute as @a run voidheart atelier door reset");
+        context.waitTicks(TubeLattice.DOOR.duration());
+        expectDoorShut(server, site, master, "past the end of an opening a reset cut short");
+        server.runCommand("execute as @a run voidheart atelier door reset");
+        expectDoorShut(server, site, master, "after a reset of the shut door");
+    }
+
+    private static void expectDoorShut(TestServerContext server, AtelierSite site, BlockPos master, String when)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            expect(level.getBlockEntity(master) instanceof TubeLatticeTile door && door.getMotion() == TubeLatticeTile.Motion.STILL, "The Atelier Door is moving " + when);
+            for (int y = DOOR_Y0; y <= DOOR_Y1; y++)
+                for (int x = DOOR_X0; x <= DOOR_X1; x++)
+                    expect(level.getBlockState(world(site, x, y, DOOR_Z)).is(AtelierContent.ATELIER_DOOR), "The doorway is open at " + x + " " + y + " " + when);
+            expect(level.getBlockEntity(world(site, LOCK_X, LOCK_Y, LOCK_Z)) instanceof AtelierLockTile lock && !lock.hasCore(), "The lock holds a Core " + when);
+        });
+    }
+
     private static void workTheGates(ClientGameTestContext context, TestSingleplayerContext world, AtelierSite site)
     {
         var server = world.getServer();
