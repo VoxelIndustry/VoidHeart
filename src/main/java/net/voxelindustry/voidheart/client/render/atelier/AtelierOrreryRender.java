@@ -35,6 +35,8 @@ public class AtelierOrreryRender implements BlockEntityRenderer<AtelierOrreryTil
     private static final Identifier DARK_SUN       = Identifier.fromNamespaceAndPath(MODID, "textures/block/atelier/prop/lamp_off.png");
     /** Once woken, how long the arms take to come up to speed and the sun to brighten, in seconds. */
     private static final float SPIN_UP = 4;
+    /** Once the Mess bares its core: how much faster than its usual pace the orrery comes to turn, and over how many seconds. */
+    private static final float HASTE_EXTRA = 1.5F, HASTE_RAMP = 3;
     private static final float BRIGHTEN = 2;
 
     /** How far under the boss the sun hangs, in blocks. */
@@ -94,7 +96,10 @@ public class AtelierOrreryRender implements BlockEntityRenderer<AtelierOrreryTil
             return;
         }
         float since = Math.max(0, (tile.getLevel().getGameTime() - tile.getWokeAt() + partialTicks) / 20F);
-        state.seconds = spunUp(since, SPIN_UP) % 1_200_000F;
+        state.seconds = spunUp(since, SPIN_UP);
+        if (tile.isHastened())
+            state.seconds += HASTE_EXTRA * spunUp(Math.max(0, (tile.getLevel().getGameTime() - tile.getHastenedAt() + partialTicks) / 20F), HASTE_RAMP);
+        state.seconds %= 1_200_000F;
         int block = Math.round(LightCoordsUtil.block(LIGHT) + (15 - LightCoordsUtil.block(LIGHT)) * Math.min(1, since / BRIGHTEN));
         state.sunLight = LightCoordsUtil.pack(block, 0);
     }

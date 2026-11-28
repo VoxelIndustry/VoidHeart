@@ -13,7 +13,9 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.voxelindustry.voidheart.client.model.mob.ModelBoxes;
+import net.voxelindustry.voidheart.common.content.atelier.mess.MessTactics;
 import net.voxelindustry.voidheart.common.content.atelier.mess.MessTactics.Action;
+import net.voxelindustry.voidheart.common.content.mob.VoidFireBeam;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -32,7 +34,16 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
 
     /** Where each material's swatch starts on the texture, which every part of that material draws from. */
     private static final int[] VOID = { 0, 0 }, BRASS = { 64, 0 }, IRON = { 128, 0 }, VERDIGRIS = { 192, 0 }, STEEL = { 0, 64 }, WALNUT = { 64, 64 },
-            CABLE = { 128, 64 }, GLOW = { 192, 64 }, PEWTER = { 0, 128 }, HOT = { 64, 128 };
+            CABLE = { 128, 64 }, GLOW = { 192, 64 }, PEWTER = { 0, 128 }, HOT = { 64, 128 }, CORE = { 128, 128 };
+    /** The core's middle in the chest, the heights of the ribs across its cavity, and each iris leaf's corner of the iris. */
+    private static final float CORE_Y = -10, CORE_Z = -0.5F;
+    private static final float[] RIBS_Y = { -14, -10, -6 };
+    private static final int[][] IRIS_SIDE = { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } };
+    /** How far the doors swing out, the ribs fold back and the iris leaves draw apart when the chest is open. */
+    private static final float DOOR_SWING = 1.9F, RIB_FOLD = 1.45F, IRIS_DRAW = 2.6F;
+    private static final float OUTER_RING_SPIN = 0.12F, INNER_RING_SPIN = 0.08F, VENTING_SPIN = 0.3F;
+    /** How much the core swells as the beam charges, and while it fires. */
+    private static final float CHARGED_SWELL = 0.3F, FIRING_SWELL = 0.15F;
     private static final float THIGH = 16, SHIN = 14;
     private static final float UPPER_ARM = 13, FOREARM = 11;
     /** How far the swords are turned in the hand from the forearm's line, so they point ahead rather than at the floor. */
@@ -58,6 +69,11 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
     /** The hammer arm, the bow and the bend when the hammer meets the floor: in a slam, coming down from a leap, and wedged after it. */
     private static final float[] SLAM = { -0.75F, 0.1F, -0.4F }, LEAP_STRIKE = { -0.6F, 0.1F, -0.25F }, WEDGED_STRIKE = { -0.65F, 0.1F, -0.35F };
     private static final float SLAM_BOW = 0.6F, SLAM_BEND = 0.5F, LEAP_BOW = 0.45F, LEAP_TUCK = 0.6F, WEDGED_BOW = 0.35F, WEDGED_BEND = 0.75F;
+    /** Kneeling as its chest opens: its arms flung wide, its chest leant back and its head thrown back. */
+    private static final float[][] FLUNG = { { -0.3F, 1.25F, -0.2F }, { -0.3F, -1.25F, -0.2F }, { 0.1F, 0.95F, -0.3F }, { 0.1F, -0.95F, -0.3F } };
+    private static final float OPENING_KNEEL = 0.9F, OPENING_LEAN = -0.25F, OPENING_HEAD = -0.35F;
+    /** Its arms out of the beam's way. */
+    private static final float[][] BARED = { { 0.1F, 0.75F, -0.6F }, { 0.1F, -0.75F, -0.6F }, { 0.15F, 0.6F, -0.4F }, { 0.15F, -0.6F, -1.0F } };
 
     private final ModelPart body;
     private final ModelPart band;
@@ -69,6 +85,9 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
     private final ModelPart crank;
     private final ModelPart[] uppers, fores, weapons;
     private final ModelPart[] rightBlade, leftBlade;
+    private final ModelPart leftDoor, rightDoor, leftRibs, rightRibs, core, outerRing, innerRing;
+    private final ModelPart[] iris = new ModelPart[4];
+    private final ModelPart[] coreChain;
 
     public KernacianMessModel(ModelPart root)
     {
@@ -97,6 +116,16 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
         uppers = new ModelPart[] { rightUpper, leftUpper, rightLower, leftLower };
         fores = new ModelPart[] { rightUpperFore, leftUpperFore, rightLowerFore, leftLowerFore };
         weapons = new ModelPart[] { rightSword, leftSword, rightLowerFore.getChild("hand").getChild("hammer"), arbalest };
+        leftDoor = chest.getChild("left_door");
+        rightDoor = chest.getChild("right_door");
+        leftRibs = chest.getChild("left_ribs");
+        rightRibs = chest.getChild("right_ribs");
+        core = chest.getChild("core");
+        outerRing = chest.getChild("outer_ring");
+        innerRing = chest.getChild("inner_ring");
+        for (int leaf = 0; leaf < 4; leaf++)
+            iris[leaf] = chest.getChild("iris_" + leaf);
+        coreChain = new ModelPart[] { root, body, waist, chest, core };
         rightBlade = new ModelPart[] { root, body, waist, chest, rightUpper, rightUpperFore, rightUpperFore.getChild("hand"), rightSword };
         leftBlade = new ModelPart[] { root, body, waist, chest, leftUpper, leftUpperFore, leftUpperFore.getChild("hand"), leftSword };
     }
@@ -129,10 +158,27 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
                 .addBox(-6, -0.5F, 5, 12, 1, 1).addBox(-6, -0.5F, -5, 1, 1, 10).addBox(5, -0.5F, -5, 1, 1, 10), PartPose.offset(0, -4, 0));
         band.addOrReplaceChild("stay", cube(BRASS).addBox(-0.5F, -0.5F, -5, 1, 1, 10), PartPose.rotation(0, Mth.HALF_PI / 2, 0));
 
-        var chest = waist.addOrReplaceChild("chest", cube(VOID).addBox(-8, -20, -4.5F, 16, 20, 9), PartPose.offset(0, -8, 0));
-        chest.addOrReplaceChild("left_door", cube(PEWTER).addBox(0, 0, -1, 8, 16, 1), PartPose.offset(-8, -18, -4.5F));
+        // A cabinet hollow behind its doors: the back, the pillars at its sides and the sills over and under the core's cavity
+        var chest = waist.addOrReplaceChild("chest", cube(VOID).addBox(-8, -20, 0, 16, 20, 4.5F), PartPose.offset(0, -8, 0));
+        chest.addOrReplaceChild("pillars", cube(VOID).addBox(-8, -20, -4.5F, 3, 20, 4.5F).addBox(5, -20, -4.5F, 3, 20, 4.5F), PartPose.ZERO);
+        chest.addOrReplaceChild("sills", cube(VOID).addBox(-5, -20, -4.5F, 10, 4, 4.5F).addBox(-5, -4, -4.5F, 10, 4, 4.5F), PartPose.ZERO);
+        var leftDoor = chest.addOrReplaceChild("left_door", cube(PEWTER).addBox(0, 0, -1, 8, 16, 1), PartPose.offset(-8, -18, -4.5F));
         chest.addOrReplaceChild("right_door", cube(PEWTER).addBox(-8, 0, -1, 8, 16, 1), PartPose.offset(8, -18, -4.5F));
-        chest.addOrReplaceChild("seam", cube(BRASS).addBox(-0.5F, -18, -5.75F, 1, 16, 0.25F), PartPose.ZERO);
+        leftDoor.addOrReplaceChild("seam", cube(BRASS).addBox(7.5F, 0, -1.25F, 1, 16, 0.25F), PartPose.ZERO);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            var ribs = CubeListBuilder.create().texOffs(IRON[0], IRON[1]);
+            for (float y : RIBS_Y)
+                ribs.addBox(side < 0 ? 0 : -5, y - 0.5F, -0.4F, 5, 1, 0.8F);
+            chest.addOrReplaceChild(side < 0 ? "left_ribs" : "right_ribs", ribs, PartPose.offset(side * 5, 0, -4));
+        }
+        // The iris in four leaves before the core, and the core in its two rings
+        for (int leaf = 0; leaf < 4; leaf++)
+            chest.addOrReplaceChild("iris_" + leaf, cube(BRASS).addBox(-1.25F, -1.25F, -0.25F, 2.5F, 2.5F, 0.5F),
+                    PartPose.offset(IRIS_SIDE[leaf][0] * 1.25F, CORE_Y + IRIS_SIDE[leaf][1] * 1.25F, -3));
+        chest.addOrReplaceChild("core", cube(CORE).addBox(-2, -2, -2, 4, 4, 4), PartPose.offset(0, CORE_Y, CORE_Z));
+        chest.addOrReplaceChild("outer_ring", ring(4, 0.75F), PartPose.offset(0, CORE_Y, CORE_Z));
+        chest.addOrReplaceChild("inner_ring", ring(3, 0.5F), PartPose.offset(0, CORE_Y, CORE_Z));
         chest.addOrReplaceChild("yoke", cube(PEWTER).addBox(-12, -23, -4, 24, 3, 8), PartPose.ZERO);
         chest.addOrReplaceChild("brackets", cube(IRON).addBox(-10.5F, -11, -3, 3, 6, 6).addBox(7.5F, -11, -3, 3, 6, 6), PartPose.ZERO);
         chest.addOrReplaceChild("vents", cube(IRON).addBox(-4, -16, 4.5F, 8, 9, 1.5F), PartPose.ZERO);
@@ -173,6 +219,14 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
             arbalest.addOrReplaceChild("crank", cube(BRASS).addBox(0, -0.75F, -2.5F, 1.5F, 1.5F, 5), PartPose.offset(1.5F, 4, 0));
         });
         return LayerDefinition.create(mesh, 256, 256);
+    }
+
+    /** A square brass ring in the plane facing ahead, {@code radius} out from its middle to its outer edge. */
+    private static CubeListBuilder ring(float radius, float thickness)
+    {
+        float inner = radius - thickness, half = thickness / 2;
+        return cube(BRASS).addBox(-radius, -radius, -half, radius * 2, thickness, thickness).addBox(-radius, inner, -half, radius * 2, thickness, thickness)
+                .addBox(-radius, -inner, -half, thickness, inner * 2, thickness).addBox(inner, -inner, -half, thickness, inner * 2, thickness);
     }
 
     /**
@@ -222,22 +276,60 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
         {
             case DORMANT -> dormant();
             case WAKING -> waking(t);
-            case TWIN_CUT -> twinCut(t);
-            case HAMMER -> hammer(t);
+            case TWIN_CUT -> twinCut(t, state.cutWindup);
+            case HAMMER -> hammer(t, state.hammerWindup);
             case ARBALEST -> aim(t, state.xRot);
-            case CROUCH -> crouch(Math.min(1, t / LEAP_CROUCH));
+            case CROUCH -> crouch(Math.min(1, t / state.crouchTicks));
             case LEAP -> leap(Math.min(1, t / LEAP_FLIGHT));
             case WEDGED -> wedged(1 - Math.max(0, (t - WEDGED_TICKS + 8) / 8));
+            case OPENING -> opening(t);
+            case BEAM -> bareTheCore();
             default ->
             {
             }
         }
+        chest(state.action == Action.OPENING ? MessTactics.chestOpen(t) : state.coreOpen ? 1 : 0, state);
         if (state.reloadTicks > 0 && state.action != Action.ARBALEST)
         {
             leftLower.xRot = -0.5F;
             leftLowerFore.xRot = -1.1F;
             crank.xRot = state.ageInTicks * 0.6F;
         }
+    }
+
+    /**
+     * Opens its chest by {@code open}: the doors swing out, then the ribs fold back, then the iris draws apart on the core, whose rings turn once
+     * the chest is open, slowly while it vents. The core swells as the beam charges.
+     */
+    private void chest(float open, KernacianMessRenderState state)
+    {
+        float doors = eased(open / 0.45F), ribs = eased((open - 0.3F) / 0.4F), draw = eased((open - 0.6F) / 0.4F);
+        leftDoor.yRot = DOOR_SWING * doors;
+        rightDoor.yRot = -DOOR_SWING * doors;
+        leftRibs.yRot = -RIB_FOLD * ribs;
+        rightRibs.yRot = RIB_FOLD * ribs;
+        for (int leaf = 0; leaf < 4; leaf++)
+        {
+            iris[leaf].x += IRIS_SIDE[leaf][0] * IRIS_DRAW * draw;
+            iris[leaf].y += IRIS_SIDE[leaf][1] * IRIS_DRAW * draw;
+        }
+        float spin = state.ageInTicks * draw * (state.venting > 0 ? VENTING_SPIN : 1);
+        outerRing.zRot = spin * OUTER_RING_SPIN;
+        innerRing.yRot = spin * INNER_RING_SPIN;
+        float swell = 1;
+        if (state.action == Action.BEAM)
+            swell += state.actionTicks <= VoidFireBeam.CHARGE_TICKS ? CHARGED_SWELL * state.actionTicks / VoidFireBeam.CHARGE_TICKS : FIRING_SWELL;
+        core.xScale = core.yScale = core.zScale = swell;
+    }
+
+    /** Where its core's middle is, in blocks in the model's own frame, as posed for {@code state}. */
+    public void core(KernacianMessRenderState state, Vector3f at)
+    {
+        setupAnim(state);
+        var pose = new PoseStack();
+        for (var part : coreChain)
+            part.translateAndRotate(pose);
+        pose.last().pose().transformPosition(0, 0, 0, at);
     }
 
     /**
@@ -316,12 +408,32 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
         weapon.zRot = angles.z;
     }
 
-    /** Both swords rise crossed over its head, then scissor forward and out. */
-    private void twinCut(float t)
+    /**
+     * Staggered back onto its knees with its arms flung wide and its head back, its chest thrust out as it opens, then up again on its feet.
+     */
+    private void opening(float t)
     {
-        float rise = eased(t / TWIN_CUT_WINDUP);
-        float strike = eased((t - TWIN_CUT_WINDUP) / 4);
-        float recover = eased((t - TWIN_CUT_WINDUP - TWIN_CUT_SECOND_BLADE - 4) / 8);
+        float down = eased(t / 8) * (1 - eased((t - OPENING_TICKS + 6) / 6));
+        bend(OPENING_KNEEL * down);
+        chest.xRot = Mth.lerp(down, HUNCH, OPENING_LEAN);
+        head.xRot = Mth.lerp(down, head.xRot, OPENING_HEAD);
+        for (int arm = 0; arm < ARMS; arm++)
+            pose(arm, FLUNG[arm], down);
+    }
+
+    /** Its arms held back from its chest so the core has a clear line, as it charges and fires the beam. */
+    private void bareTheCore()
+    {
+        for (int arm = 0; arm < ARMS; arm++)
+            pose(arm, BARED[arm], 1);
+    }
+
+    /** Both swords rise crossed over its head, then scissor forward and out. */
+    private void twinCut(float t, float windup)
+    {
+        float rise = eased(t / windup);
+        float strike = eased((t - windup) / 4);
+        float recover = eased((t - windup - TWIN_CUT_SECOND_BLADE - 4) / 8);
         float x = Mth.lerp(rise, READY[UPPER_RIGHT][0], -2.9F);
         x = Mth.lerp(strike, x, -0.6F);
         x = Mth.lerp(recover, x, READY[UPPER_RIGHT][0]);
@@ -338,11 +450,11 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
     }
 
     /** The hammer goes up over its head, then it bends into the blow and brings it down on the floor before it. */
-    private void hammer(float t)
+    private void hammer(float t, float windup)
     {
-        float rise = eased(t / HAMMER_WINDUP);
-        float slam = Mth.clamp((t - HAMMER_WINDUP) / 2, 0, 1);
-        float recover = eased((t - HAMMER_WINDUP - 6) / 10);
+        float rise = eased(t / windup);
+        float slam = Mth.clamp((t - windup) / 2, 0, 1);
+        float recover = eased((t - windup - 6) / 10);
         float down = slam * (1 - recover);
         float x = Mth.lerp(rise, READY[LOWER_RIGHT][0], -3.0F);
         x = Mth.lerp(slam, x, SLAM[0]);

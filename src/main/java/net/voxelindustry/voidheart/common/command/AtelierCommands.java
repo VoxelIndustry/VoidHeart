@@ -13,6 +13,7 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierLattices;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierLockTile;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierOrreryTile;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierStarFloorBlock;
 import net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess;
 import net.voxelindustry.voidheart.common.content.atelier.mess.MessFloor;
@@ -66,7 +67,8 @@ final class AtelierCommands
                         .then(literal("cut").executes(context -> mess(context, "cut")))
                         .then(literal("hammer").executes(context -> mess(context, "hammer")))
                         .then(literal("arbalest").executes(context -> mess(context, "arbalest")))
-                        .then(literal("leap").executes(context -> mess(context, "leap"))))
+                        .then(literal("leap").executes(context -> mess(context, "leap")))
+                        .then(literal("beam").executes(context -> mess(context, "beam"))))
                 .then(literal("lights")
                         .then(literal("wake").executes(context -> lights(context, Lights.WAKE)))
                         .then(literal("on").executes(context -> lights(context, Lights.ON)))
@@ -128,7 +130,11 @@ final class AtelierCommands
         {
             found.forEach(mess -> mess.discard());
             if (what.equals("reset"))
+            {
                 relay(level, site);
+                if (level.getBlockEntity(world(site, AtelierPlan.CENTRE_X, AtelierPlan.ORRERY_Y, AtelierPlan.CENTRE_Z)) instanceof AtelierOrreryTile orrery)
+                    orrery.calm();
+            }
             if (AtelierLockTile.standMess(level, site) == null)
             {
                 context.getSource().sendFailure(Component.literal("The star chart isn't loaded"));
@@ -151,6 +157,7 @@ final class AtelierCommands
             case "cut" -> mess.perform(MessTactics.Action.TWIN_CUT);
             case "hammer" -> mess.perform(MessTactics.Action.HAMMER);
             case "arbalest" -> mess.perform(MessTactics.Action.ARBALEST);
+            case "beam" -> mess.perform(MessTactics.Action.BEAM);
             default -> mess.perform(MessTactics.Action.CROUCH);
         }
         context.getSource().sendSuccess(() -> Component.literal("The Kernacian Mess: " + what), true);

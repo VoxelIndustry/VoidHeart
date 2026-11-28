@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.content.atelier.mess;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -82,6 +84,20 @@ public final class MessFloor
     {
         int local = (int) Math.floorMod(time + offset(x, z), (long) VENT_PERIOD);
         return local >= VENT_HISS && local < VENT_HISS + VENT_JET && (local - VENT_HISS) % VENT_DAMAGE_EVERY == 0;
+    }
+
+    /** @return where every broken tile is in the venting a landing forces on them all at once, so many ticks after it, or null once it's over */
+    public static @Nullable Vent burst(long sinceLanding)
+    {
+        if (sinceLanding < 0 || sinceLanding >= VENT_HISS + VENT_JET)
+            return null;
+        return sinceLanding < VENT_HISS ? Vent.HISS : Vent.JET;
+    }
+
+    /** @return whether the forced jets scald so many ticks after the landing */
+    public static boolean burstScalds(long sinceLanding)
+    {
+        return burst(sinceLanding) == Vent.JET && (sinceLanding - VENT_HISS) % VENT_DAMAGE_EVERY == 0;
     }
 
     /** @return whether a tile starts its hiss at a time, when it puffs and sounds its warning */

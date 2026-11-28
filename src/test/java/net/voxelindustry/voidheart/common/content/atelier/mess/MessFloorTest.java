@@ -35,6 +35,21 @@ class MessFloorTest
     }
 
     /** Each broken tile hisses for a moment, jets for a second, then rests, on its own beat; and scalds twice in its jet. */
+    /** A landing with the core bare sets every broken tile hissing at once, then jetting, then back to its own beat. */
+    @Test
+    void aBurstVentsEveryTileTogether()
+    {
+        assertThat(MessFloor.burst(-1)).isNull();
+        assertThat(MessFloor.burst(0)).isEqualTo(MessFloor.Vent.HISS);
+        assertThat(MessFloor.burst(VENT_HISS)).isEqualTo(MessFloor.Vent.JET);
+        assertThat(MessFloor.burst(VENT_HISS + VENT_JET)).isNull();
+        int scalds = 0;
+        for (int tick = 0; tick < VENT_HISS + VENT_JET + 10; tick++)
+            if (MessFloor.burstScalds(tick))
+                scalds++;
+        assertThat(scalds).isEqualTo((VENT_JET + VENT_DAMAGE_EVERY - 1) / VENT_DAMAGE_EVERY);
+    }
+
     @Test
     void ventsHissThenJetOnTheirOwnBeats()
     {

@@ -59,6 +59,43 @@ class MessTacticsTest
         assertThat(MessTactics.caughtByRing(SHOCKWAVE_RADIUS + 2, 30)).isFalse();
     }
 
+    /** Once its core is bare the beam takes the arbalest's place, and while the core vents it neither beams nor leaps. */
+    @Test
+    void withItsCoreBareItBeamsInsteadOfShooting()
+    {
+        assertThat(MessTactics.choose(phaseTwo(15, true, 0, true, false))).isEqualTo(Action.BEAM);
+        assertThat(MessTactics.choose(phaseTwo(15, true, 0, false, false))).isEqualTo(Action.STALKING);
+        assertThat(MessTactics.choose(phaseTwo(15, true, 0, true, true))).isEqualTo(Action.STALKING);
+        assertThat(MessTactics.choose(phaseTwo(6, false, 0, true, false))).isEqualTo(Action.BEAM);
+        assertThat(MessTactics.choose(phaseTwo(1, true, 0, true, false))).isEqualTo(Action.TWIN_CUT);
+        assertThat(MessTactics.choose(phaseTwo(6, true, LEAP_INTERVAL_MIN, true, false))).isEqualTo(Action.CROUCH);
+        assertThat(MessTactics.choose(phaseTwo(6, true, LEAP_INTERVAL_MIN, true, true))).isEqualTo(Action.STALKING);
+    }
+
+    @Test
+    void withItsCoreBareEveryWindupIsAFifthShorter()
+    {
+        for (var action : new Action[] { Action.TWIN_CUT, Action.HAMMER, Action.CROUCH })
+        {
+            int full = MessTactics.windup(action, false);
+            assertThat(MessTactics.windup(action, true)).as("%s", action).isEqualTo(Math.round(full * PHASE_TWO_WINDUP)).isLessThan(full);
+            assertThat(MessTactics.duration(action, true)).as("%s", action).isEqualTo(MessTactics.duration(action) - full + MessTactics.windup(action, true));
+        }
+    }
+
+    @Test
+    void theChestOpensWithinTheOpening()
+    {
+        assertThat(MessTactics.chestOpen(0)).isZero();
+        assertThat(MessTactics.chestOpen(CHEST_OPENS_FROM + CHEST_OPEN_TICKS)).isEqualTo(1);
+        assertThat(CHEST_OPENS_FROM + CHEST_OPEN_TICKS).isLessThanOrEqualTo(OPENING_TICKS);
+    }
+
+    private static Situation phaseTwo(double distance, boolean onFloor, int sinceLeap, boolean beamReady, boolean venting)
+    {
+        return new Situation(distance, onFloor, sinceLeap, LEAP_INTERVAL_MIN, 0, true, true, true, false, true, beamReady, venting);
+    }
+
     @Test
     void aLeapArcsUpAndBackDown()
     {

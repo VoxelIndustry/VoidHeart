@@ -1,10 +1,10 @@
--- Draws the Kernacian Mess's texture, its glow and heat layers and its swords' swish into textures/entity.
+-- Draws the Kernacian Mess's texture, its glow, heat and core layers and its swords' swish into textures/entity.
 --
 -- Every part of the model draws from one 64 x 64 swatch of its material (KernacianMessModel), so each swatch is a material that tiles:
 -- speckled a shade up or down two pixels in five, with seams and rivets here and there, never flat. Its plate is pale pewter, so it
 -- stands out against the atelier's dark stone and violet floor. The glow layer is clear but for the eye slit's swatch, which the eyes
 -- render type draws lit, brightest in the middle of the slit. The heat layer is clear but for the hammer head's swatch, red-hot, which
--- the renderer adds over the head as it heats. The swish is a ribbon texture: across it from its leading edge back along the arc, down it
+-- the renderer adds over the head as it heats. The core layer is clear but for the core's swatch, which lights once its chest opens. The swish is a ribbon texture: across it from its leading edge back along the arc, down it
 -- from the blade's base to its tip, in a few flat steps of alpha.
 --
 -- Run from the repository root:
@@ -96,6 +96,8 @@ swatch(192, 64, ramp({ "0A0710", "120C1A", "1A1124" }), 2, 108)
 swatch(0, 128, PEWTER, 6, 110, { seam = 8, calm = true })
 -- The hammer's head: plain worked steel a shade darker than the plate, so its heat shows, with a few straw temper marks
 swatch(64, 128, PEWTER, 4, 111, { calm = true, glints = 12, glintColor = hex("8C744E") })
+-- The core, unlit: dark violet glass
+swatch(128, 128, ramp({ "1C0F2C", "26143C", "321A4E", "422466" }), 2, 114)
 
 img:saveAs(OUT .. "/kernacian_mess.png")
 
@@ -120,6 +122,18 @@ for y = 0, 63 do
   end
 end
 heat:saveAs(OUT .. "/kernacian_mess_heat.png")
+
+-- The core lit: the void's violet, paling to white here and there as though something burns in it
+local core = Image(256, 256, ColorMode.RGB)
+core:clear(pc.rgba(0, 0, 0, 0))
+local cr = random(115)
+for y = 0, 63 do
+  for x = 0, 63 do
+    local roll = cr(100)
+    core:drawPixel(128 + x, 128 + y, roll < 20 and hex("F0E8FF") or roll < 60 and hex("C49CFF") or hex("8A3DF0"))
+  end
+end
+core:saveAs(OUT .. "/kernacian_mess_core.png")
 
 -- The swish: brightest along its leading edge and towards the blade's tip, streaked along the arc
 local swish = Image(16, 16, ColorMode.RGB)

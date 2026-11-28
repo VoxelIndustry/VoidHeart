@@ -16,7 +16,11 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.client.render.SecurityBeams;
+import net.voxelindustry.voidheart.client.render.VoidFireBeamRender;
+import net.voxelindustry.voidheart.common.content.mob.VoidFireBeam;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.render.mob.VoidGlowLayer;
 import net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess;
@@ -28,7 +32,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 import static net.voxelindustry.voidheart.common.content.atelier.mess.AtelierBalance.*;
 
 /**
- * Draws the Kernacian Mess, its eye slit lit once it is awake, its hammer's head glowing red-hot through a slam or a leap and cooling after,
+ * Draws the Kernacian Mess, its eye slit lit once it is awake, its core lit once its chest opens and dim while it vents, its beam drawn as the
+ * Dragoon's, its hammer's head glowing red-hot through a slam or a leap and cooling after,
  * the pale swish each sword leaves along the arc it cuts, and what it shows before it strikes: the arbalest's amber line and the bolt's
  * streak, the spot its hammer will fall on and the ring that rolls out from it, and a shadow on the floor widening where it will land. The
  * swish follows the blades exactly, from the model posed again at moments just past. A few hundred quads at most.
@@ -38,6 +43,9 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(MODID, "textures/entity/kernacian_mess.png");
     private static final Identifier GLOW = Identifier.fromNamespaceAndPath(MODID, "textures/entity/kernacian_mess_glow.png");
     private static final RenderType HEAT = RenderTypes.eyes(Identifier.fromNamespaceAndPath(MODID, "textures/entity/kernacian_mess_heat.png"));
+    private static final RenderType CORE = RenderTypes.eyes(Identifier.fromNamespaceAndPath(MODID, "textures/entity/kernacian_mess_core.png"));
+    /** How bright the core glows while it vents after a beam, and how its light comes up as the iris draws apart. */
+    private static final float VENTING_GLOW = 0.3F;
     private static final RenderType SWISH = VoidHeartRenderTypes.radiant(Identifier.fromNamespaceAndPath(MODID, "textures/entity/kernacian_mess_swish.png"));
 
     /** The heat its hammer has gathered by the end of a crouch, and how long it takes to cool once the blow is over. */
@@ -76,9 +84,14 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
             @Override
             public void submit(PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, KernacianMessRenderState state, float yRot, float xRot)
             {
-                if (state.heat > 0 && !state.isInvisible)
+                if (state.isInvisible)
+                    return;
+                if (state.heat > 0)
                     collector.order(1).submitModel(getParentModel(), state, poseStack, HEAT, lightCoords, OverlayTexture.NO_OVERLAY,
                             ARGB.colorFromFloat(1, state.heat, state.heat, state.heat), null, state.outlineColor);
+                if (state.coreGlow > 0)
+                    collector.order(1).submitModel(getParentModel(), state, poseStack, CORE, lightCoords, OverlayTexture.NO_OVERLAY,
+                            ARGB.colorFromFloat(1, state.coreGlow, state.coreGlow, state.coreGlow), null, state.outlineColor);
             }
         });
         addLayer(new VoidGlowLayer<>(this, GLOW)
@@ -119,17 +132,42 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
         float sinceLoose = mess.tickCount - mess.loosedSeenAt + partialTicks;
         state.tracer = sinceLoose < TRACER_TICKS ? 1 - sinceLoose / TRACER_TICKS : 0;
         state.eyeLit = state.action != Action.DORMANT && (state.action != Action.WAKING || state.actionTicks >= EYE_LIGHTS);
-        state.heat = heat(state.action, state.actionTicks, mess.tickCount - mess.cooledSeenAt + partialTicks);
+        state.coreOpen = mess.coreOpen();
+        state.venting = mess.venting() / (float) VENTING_TICKS;
+        state.cutWindup = MessTactics.windup(Action.TWIN_CUT, state.coreOpen);
+        state.hammerWindup = MessTactics.windup(Action.HAMMER, state.coreOpen);
+        state.crouchTicks = MessTactics.windup(Action.CROUCH, state.coreOpen);
+        state.heat = heat(state, mess.tickCount - mess.cooledSeenAt + partialTicks);
         state.swish = state.action == Action.TWIN_CUT ? swish(state) : new float[0][][];
+        float open = state.action == Action.OPENING ? MessTactics.chestOpen(state.actionTicks) : state.coreOpen ? 1 : 0;
+        state.coreGlow = open * (state.venting > 0 ? Mth.lerp(state.venting, 1, VENTING_GLOW) : 1);
+        if (state.action == Action.BEAM && VoidFireBeam.isFiring((int) state.actionTicks))
+        {
+            var core = mess.core(partialTicks);
+            state.beamFrom = core.subtract(origin);
+            state.beamTo = mess.spot().subtract(origin);
+            state.beamTicks = state.actionTicks - VoidFireBeam.CHARGE_TICKS;
+        }
+        else
+            state.beamFrom = state.beamTo = null;
+    }
+
+    @Override
+    public boolean shouldRender(KernacianMess mess, Frustum culler, double camX, double camY, double camZ, float partialTicks)
+    {
+        if (super.shouldRender(mess, culler, camX, camY, camZ, partialTicks))
+            return true;
+        return mess.action() == Action.BEAM && culler.isVisible(new AABB(mess.position(), mess.spot()).inflate(0.5));
     }
 
     /** Red-hot from the hammer's rise to its blow, from a leap's crouch to the end of its landing, then cooling. */
-    private static float heat(Action action, float t, float sinceCooled)
+    private static float heat(KernacianMessRenderState state, float sinceCooled)
     {
-        return switch (action)
+        float t = state.actionTicks;
+        return switch (state.action)
         {
-            case HAMMER -> Mth.clamp(t / HAMMER_WINDUP, 0, 1);
-            case CROUCH -> HEAT_CROUCHED * Mth.clamp(t / LEAP_CROUCH, 0, 1);
+            case HAMMER -> Mth.clamp(t / state.hammerWindup, 0, 1);
+            case CROUCH -> HEAT_CROUCHED * Mth.clamp(t / state.crouchTicks, 0, 1);
             case LEAP -> Mth.lerp(Mth.clamp(t / LEAP_FLIGHT, 0, 1), HEAT_CROUCHED, 1);
             case WEDGED -> 1;
             default -> Mth.clamp(1 - sinceCooled / HEAT_COOL_TICKS, 0, 1);
@@ -140,6 +178,8 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
     private float[][][] swish(KernacianMessRenderState state)
     {
         past.action = state.action;
+        past.cutWindup = state.cutWindup;
+        past.coreOpen = state.coreOpen;
         past.reloadTicks = state.reloadTicks;
         past.ageInTicks = state.ageInTicks;
         past.yRot = state.yRot;
@@ -170,14 +210,23 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
             SecurityBeams.submitTracer(poseStack, collector, state.muzzle, state.spot, state.tracer);
         if (state.action == Action.HAMMER)
         {
-            if (t < HAMMER_WINDUP)
-                ring(poseStack, collector, state.spot, Mth.lerp(t / HAMMER_WINDUP, (float) HAMMER_HIT_RADIUS + 0.6F, (float) HAMMER_HIT_RADIUS), HAMMER_MARK);
-            else if (MessTactics.ringRadius((int) (t - HAMMER_WINDUP)) < SHOCKWAVE_RADIUS)
-                ring(poseStack, collector, state.spot, (float) MessTactics.ringRadius((int) (t - HAMMER_WINDUP)) + 0.3F, SHOCKWAVE);
+            float windup = state.hammerWindup;
+            if (t < windup)
+                ring(poseStack, collector, state.spot, Mth.lerp(t / windup, (float) HAMMER_HIT_RADIUS + 0.6F, (float) HAMMER_HIT_RADIUS), HAMMER_MARK);
+            else if (MessTactics.ringRadius((int) (t - windup)) < SHOCKWAVE_RADIUS)
+                ring(poseStack, collector, state.spot, (float) MessTactics.ringRadius((int) (t - windup)) + 0.3F, SHOCKWAVE);
+        }
+        if (state.beamFrom != null && state.beamTo != null)
+        {
+            poseStack.pushPose();
+            poseStack.translate(state.beamFrom.x, state.beamFrom.y, state.beamFrom.z);
+            VoidFireBeamRender.submit(poseStack, collector, state.beamTo.subtract(state.beamFrom), state.beamTicks);
+            poseStack.popPose();
         }
         if (state.action == Action.CROUCH || state.action == Action.LEAP)
         {
-            float through = state.action == Action.CROUCH ? t / (LEAP_CROUCH + LEAP_FLIGHT) : (LEAP_CROUCH + t) / (LEAP_CROUCH + LEAP_FLIGHT);
+            float crouch = state.crouchTicks;
+            float through = state.action == Action.CROUCH ? t / (crouch + LEAP_FLIGHT) : (crouch + t) / (crouch + LEAP_FLIGHT);
             ring(poseStack, collector, state.spot, Mth.lerp(Mth.clamp(through, 0, 1), 0.5F, (float) LEAP_HIT_RADIUS), SHADOW);
         }
         if (state.swish.length > 0)

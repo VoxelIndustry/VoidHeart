@@ -12,7 +12,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierOrreryTile;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierStarFloorBlock;
+import net.voxelindustry.voidheart.common.content.atelier.mess.MessCore;
+import net.voxelindustry.voidheart.common.content.mob.VoidFireBeam;
 import net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess;
 import net.voxelindustry.voidheart.common.content.atelier.mess.MessFloor;
 import net.voxelindustry.voidheart.common.content.atelier.mess.MessTactics.Action;
@@ -73,6 +76,7 @@ public class KernacianMessClientTest implements FabricClientGameTest
             arbalest(context, server, site);
             leapAndVents(context, server, site);
             staysOnTheChart(context, server, site);
+            coreBared(context, server, site);
 
             server.runCommand("effect clear @a");
             server.runCommand("gamemode creative @a");
@@ -318,6 +322,98 @@ public class KernacianMessClientTest implements FabricClientGameTest
             if (action != null)
                 mess(minecraft, site).perform(action);
             return player.getHealth();
+        });
+    }
+
+    /**
+     * At half its health it kneels, can't be harmed while its chest opens, and stands again with its core bare: blows that find the core do
+     * double damage, the core fires the Dragoon's beam, and after it the core vents. The orrery overhead speeds up.
+     */
+    private static void coreBared(ClientGameTestContext context, TestServerContext server, AtelierSite site)
+    {
+        centre(server, site);
+        calm(server);
+        var messAt = server.computeOnServer(minecraft -> mess(minecraft, site).position());
+        var front = server.computeOnServer(minecraft ->
+        {
+            double yaw = Math.toRadians(mess(minecraft, site).getYRot());
+            return new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
+        });
+        var watch = messAt.add(front.scale(6)).add(0, 0, 0);
+        server.runCommand("execute in voidheart:daedalus run tp @a " + aimedPose(watch.x, FLOOR + 1, watch.z, messAt.x, messAt.y + 3, messAt.z));
+        context.waitTicks(4);
+        server.runOnServer(minecraft ->
+        {
+            var mess = mess(minecraft, site);
+            expect(!mess.coreOpen(), "The core was bare before half health");
+            mess.setHealth(mess.getMaxHealth() * CORE_OPENS_AT);
+        });
+        waitFor(context, server, 10, "The Mess never began to open its chest", minecraft -> mess(minecraft, site).action() == Action.OPENING);
+        server.runOnServer(minecraft ->
+        {
+            var mess = mess(minecraft, site);
+            float before = mess.getHealth();
+            mess.damageCooldownTime = 0;
+            mess.hurtServer(VoidDaedalus.level(minecraft), player(minecraft).damageSources().playerAttack(player(minecraft)), 20);
+            expect(mess.getHealth() == before, "The Mess was harmed while its chest opened");
+            expect(mess.coreOpen(), "The core is not counted bare as the chest opens");
+        });
+        context.waitTicks(CHEST_OPENS_FROM + 6);
+        shot(context, "mess-opening-doors");
+        context.waitTicks(CHEST_OPEN_TICKS / 2);
+        shot(context, "mess-opening-iris");
+        waitFor(context, server, OPENING_TICKS, "The Mess never stood again", minecraft -> mess(minecraft, site).action() != Action.OPENING);
+        server.runOnServer(minecraft -> mess(minecraft, site).setNoAi(true));
+        context.waitTicks(4);
+        shot(context, "mess-core-bare");
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            var orrery = level.getBlockEntity(BlockPos.containing(messAt.x, UnderwayLevels.MIN_Y + ORRERY_Y, messAt.z));
+            expect(orrery instanceof AtelierOrreryTile tile && tile.isHastened(), "The orrery did not speed up as the core was bared");
+        });
+
+        // The same blow on its legs and on its core: on the core it does twice the damage before armour
+        float onLegs = blowAt(server, site, messAt, front, 0.8);
+        float onCore = blowAt(server, site, messAt, front, MessCore.centre(0, 0, 0, 0, Action.STALKING)[1]);
+        expect(onCore > onLegs * 1.5F, "A blow on the core took " + onCore + ", one on the legs " + onLegs);
+        server.runOnServer(minecraft -> mess(minecraft, site).setNoAi(false));
+
+        // Its beam from the core, then the core vents
+        float before = strike(context, server, site, 12, Action.BEAM);
+        context.waitTicks(VoidFireBeam.CHARGE_TICKS - 6);
+        shot(context, "mess-beam-charging");
+        context.waitTicks(16);
+        shot(context, "mess-beam");
+        context.waitTicks(VoidFireBeam.FIRE_TICKS - 10);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            expect(player.getHealth() < before, "The beam did not burn the player standing in its line");
+            expect(player.getRemainingFireTicks() > 0, "The beam did not set the player alight");
+        });
+        waitFor(context, server, 20, "The core never vented after the beam", minecraft -> mess(minecraft, site).venting() > 0);
+        context.waitTicks(2);
+        shot(context, "mess-venting");
+        calm(server);
+    }
+
+    /**
+     * Strikes the Mess as the player would, standing before it and looking at a height on it.
+     *
+     * @return the health the blow took
+     */
+    private static float blowAt(TestServerContext server, AtelierSite site, Vec3 messAt, Vec3 front, double height)
+    {
+        var stand = messAt.add(front.scale(2.5));
+        server.runCommand("execute in voidheart:daedalus run tp @a " + aimedPose(stand.x, FLOOR + 1, stand.z, messAt.x, messAt.y + height, messAt.z));
+        return server.computeOnServer(minecraft ->
+        {
+            var mess = mess(minecraft, site);
+            float before = mess.getHealth();
+            mess.damageCooldownTime = 0;
+            mess.hurtServer(VoidDaedalus.level(minecraft), player(minecraft).damageSources().playerAttack(player(minecraft)), 20);
+            return before - mess.getHealth();
         });
     }
 

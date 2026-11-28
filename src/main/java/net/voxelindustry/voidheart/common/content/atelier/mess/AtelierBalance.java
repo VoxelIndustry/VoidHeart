@@ -71,6 +71,23 @@ public final class AtelierBalance
     public static final float VENT_DAMAGE = 8;
     public static final int VENT_DAMAGE_EVERY = 10;
 
+    /** At this share of its health its chest opens on its core, while it kneels and can't be harmed. */
+    public static final float CORE_OPENS_AT = 0.5F;
+    public static final int OPENING_TICKS = 40;
+    /** When in the opening its chest starts to open, and how long it takes. */
+    public static final int CHEST_OPENS_FROM = 6;
+    public static final int CHEST_OPEN_TICKS = 30;
+    public static final float CORE_DAMAGE_MULTIPLIER = 2;
+    /** How far a melee blow's line from the attacker's eyes reaches to find the core, and how far round the core's middle counts. */
+    public static final double CORE_REACH = 6;
+    public static final double CORE_HALF = 0.45;
+    /** Once the core is bare, every wind-up is this much of what it was. */
+    public static final float PHASE_TWO_WINDUP = 0.8F;
+    public static final double BEAM_MIN = 8;
+    public static final int BEAM_COOLDOWN = 160;
+    /** After each beam the core glows dim and the chest steams this long, and it can neither beam nor leap. */
+    public static final int VENTING_TICKS = 40;
+
     private AtelierBalance()
     {
     }
