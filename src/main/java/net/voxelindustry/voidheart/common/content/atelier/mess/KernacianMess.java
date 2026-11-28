@@ -20,6 +20,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -783,6 +784,8 @@ public class KernacianMess extends Automaton
     @Override
     public void die(DamageSource source)
     {
+        // Struck down mid-leap it must still land on the floor rather than fall through it
+        noPhysics = false;
         super.die(source);
         if (!(level() instanceof ServerLevel level) || centre == null || site(level) == null)
             return;
@@ -1155,7 +1158,7 @@ public class KernacianMess extends Automaton
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage)
     {
         // Held in its gantry or opening its chest it can't be harmed, nor by the steam it breaks loose
-        if (action() == Action.DORMANT || action() == Action.OPENING || source.is(STEAM))
+        if ((action() == Action.DORMANT || action() == Action.OPENING) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || source.is(STEAM))
             return false;
         boolean onCore = coreOpen() && findsCore(source);
         boolean hurt = super.hurtServer(level, source, onCore ? damage * CORE_DAMAGE_MULTIPLIER : damage);

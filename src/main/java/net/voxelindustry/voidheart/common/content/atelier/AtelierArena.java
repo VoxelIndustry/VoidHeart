@@ -104,7 +104,8 @@ public final class AtelierArena
                 AtelierLattices.place(level, master, (TubeLatticeBlock) AtelierContent.ATELIER_TUBE_GATE, FACING[site.toWorld(gate.front())], true);
                 moved++;
             }
-            else if (!shut && isShut && level.getBlockEntity(master) instanceof TubeLatticeTile tile && tile.open(level.getGameTime()))
+            // A gate still on its way is turned back from where it has come to
+            else if (isShut && level.getBlockEntity(master) instanceof TubeLatticeTile tile && (shut ? tile.shutAgain(level.getGameTime()) : tile.open(level.getGameTime())))
                 moved++;
         }
         return moved;

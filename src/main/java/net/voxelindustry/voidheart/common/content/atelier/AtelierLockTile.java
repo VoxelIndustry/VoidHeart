@@ -61,6 +61,8 @@ public class AtelierLockTile extends TileBase
     private long grillesSince = EMPTY;
     private boolean grillesShut;
     private int grilleRows;
+    /** Whether lamps of the vault and the study lit at the Mess's fall still wait for their chunks to load. */
+    private boolean afterTheFightPending;
 
     public AtelierLockTile(BlockPos pos, BlockState state)
     {
@@ -123,8 +125,11 @@ public class AtelierLockTile extends TileBase
     {
         if (site(server) == null)
             return;
+        boolean all = true;
         for (var event : AtelierWaking.get().afterTheFight())
-            apply(server, event, true);
+            all &= apply(server, event, true);
+        afterTheFightPending = !all;
+        setChanged();
     }
 
     /** Puts every lamp of the atelier out but those before its door, darkens the star chart and stills the machines. */
@@ -132,6 +137,7 @@ public class AtelierLockTile extends TileBase
     {
         wakeSince = EMPTY;
         settled = false;
+        afterTheFightPending = false;
         setChanged();
         if (!(level instanceof ServerLevel server) || site(server) == null)
             return;
@@ -181,12 +187,26 @@ public class AtelierLockTile extends TileBase
 
     private void tick(ServerLevel server)
     {
-        if (wakeSince == EMPTY || settled || site(server) == null)
+        if (site(server) == null)
+            return;
+        if (afterTheFightPending && server.getGameTime() % SWEEP_EVERY == 0)
+        {
+            boolean all = true;
+            for (var event : AtelierWaking.get().afterTheFight())
+                all &= apply(server, event, false);
+            if (all)
+            {
+                afterTheFightPending = false;
+                setChanged();
+            }
+        }
+        if (wakeSince == EMPTY || settled)
             return;
         long elapsed = server.getGameTime() - wakeSince;
         if (elapsed < 0)
             return;
-        if (!messStood)
+        // Stood once, as soon as the star chart's chunk is there to hold it
+        if (!messStood && server.isLoaded(BlockPos.containing(messCentre(site))))
         {
             messStood = true;
             setChanged();
@@ -210,7 +230,7 @@ public class AtelierLockTile extends TileBase
             boolean all = true;
             for (var event : waking.settled())
                 all &= apply(server, event, false);
-            if (all)
+            if (all && messStood)
             {
                 settled = true;
                 setChanged();
@@ -221,8 +241,7 @@ public class AtelierLockTile extends TileBase
     /** Stands a dormant Kernacian Mess over the middle of the star chart, facing the Grand Stair, unless one is there. */
     public static @Nullable KernacianMess standMess(ServerLevel server, AtelierSite site)
     {
-        var centre = new Vec3(site.worldX(AtelierPlan.MESS_X, AtelierPlan.MESS_Z) + 0.5, UnderwayLevels.MIN_Y + AtelierPlan.MESS_Y,
-                site.worldZ(AtelierPlan.MESS_X, AtelierPlan.MESS_Z) + 0.5);
+        var centre = messCentre(site);
         if (!server.isLoaded(BlockPos.containing(centre)) || !server.getEntitiesOfClass(KernacianMess.class, new AABB(centre, centre).inflate(AtelierPlan.ARENA_RADIUS, 8,
                 AtelierPlan.ARENA_RADIUS)).isEmpty())
             return null;
@@ -232,6 +251,12 @@ public class AtelierLockTile extends TileBase
         mess.standDormant(centre, UnderwayLevels.MIN_Y + AtelierPlan.FOUNDRY_FLOOR, Compass.yaw(site.toWorld(Compass.SOUTH)));
         server.addFreshEntity(mess);
         return mess;
+    }
+
+    private static Vec3 messCentre(AtelierSite site)
+    {
+        return new Vec3(site.worldX(AtelierPlan.MESS_X, AtelierPlan.MESS_Z) + 0.5, UnderwayLevels.MIN_Y + AtelierPlan.MESS_Y,
+                site.worldZ(AtelierPlan.MESS_X, AtelierPlan.MESS_Z) + 0.5);
     }
 
     /** @return whether the place was loaded, so the event could happen there */
@@ -296,6 +321,10 @@ public class AtelierLockTile extends TileBase
         played = tag.getIntOr("played", -1);
         settled = tag.getBooleanOr("settled", false);
         messStood = tag.getBooleanOr("mess_stood", false);
+        grillesSince = tag.getLongOr("grilles_since", EMPTY);
+        grillesShut = tag.getBooleanOr("grilles_shut", false);
+        grilleRows = tag.getIntOr("grille_rows", 0);
+        afterTheFightPending = tag.getBooleanOr("after_the_fight_pending", false);
     }
 
     @Override
@@ -306,6 +335,10 @@ public class AtelierLockTile extends TileBase
         tag.putInt("played", played);
         tag.putBoolean("settled", settled);
         tag.putBoolean("mess_stood", messStood);
+        tag.putLong("grilles_since", grillesSince);
+        tag.putBoolean("grilles_shut", grillesShut);
+        tag.putInt("grille_rows", grilleRows);
+        tag.putBoolean("after_the_fight_pending", afterTheFightPending);
         super.saveAdditional(tag);
     }
 }

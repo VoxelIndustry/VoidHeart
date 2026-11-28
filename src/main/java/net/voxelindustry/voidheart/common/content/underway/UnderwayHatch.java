@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.world.atelier.Ateliers;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 import net.voxelindustry.voidheart.common.world.underway.HatchOpening;
@@ -30,7 +31,8 @@ public record UnderwayHatch(UnderwayFort fort)
     /** @return the hatch whose plates or coaming hold that block, if any */
     public static @Nullable UnderwayHatch at(ServerLevel level, BlockPos pos)
     {
-        if (level.dimension() != VoidDaedalus.WORLD_KEY || pos.getY() != UnderwayLevels.HATCH_FLOOR || !DistrictPos.isInsideDistrict(pos.getX(), pos.getZ()))
+        if (level.dimension() != VoidDaedalus.WORLD_KEY || pos.getY() != UnderwayLevels.HATCH_FLOOR || !DistrictPos.isInsideDistrict(pos.getX(), pos.getZ())
+            || Ateliers.at(level.getSeed(), DistrictPos.at(pos.getX(), pos.getZ())) != null)
             return null;
         var fort = UnderwayPlans.fort(level.getSeed(), DistrictPos.at(pos.getX(), pos.getZ()));
         int u = pos.getX() - fort.hatchX();
