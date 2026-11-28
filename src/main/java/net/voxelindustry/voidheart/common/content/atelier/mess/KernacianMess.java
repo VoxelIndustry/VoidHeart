@@ -377,24 +377,21 @@ public class KernacianMess extends Automaton
     {
         if (!(level() instanceof ServerLevel level))
             return false;
-        endFlight();
-        if (action == Action.WAKING || action == Action.DORMANT)
-        {
-            act(action);
-            return true;
-        }
-        if (action == Action.OPENING)
-        {
-            open(level);
-            return true;
-        }
+        boolean strike = action != Action.WAKING && action != Action.DORMANT && action != Action.OPENING;
         if (action == Action.BEAM && !coreOpen())
             return false;
-        var target = target(level);
-        if (target == null)
+        var target = strike ? target(level) : null;
+        if (strike && target == null)
             return false;
-        start(level, action, target);
-        return action() == action;
+        // Only once the action is sure to be taken up, which leaves the leap behind
+        endFlight();
+        if (action == Action.OPENING)
+            open(level);
+        else if (strike)
+            start(level, action, target);
+        else
+            act(action);
+        return true;
     }
 
     /** A leap cut short sets it down where it meant to land, solid again. */
