@@ -57,10 +57,19 @@ final class StairShaft
                             brush.set(along, base, across, UnderwayMaterial.GRATING);
                     }
                     else if (flight < flights)
-                        brush.set(along, base + 1 + run - LANES, across, brush.stairs(climbAlong, climbAcross));
+                    {
+                        int y = base + 1 + run - LANES;
+                        brush.set(along, y, across, isUnderCoaming(shaft, lane, y) ? UnderwayMaterial.SHELL : brush.stairs(climbAlong, climbAcross));
+                    }
                 }
             }
         }
+    }
+
+    /** The hatch's coaming stays when it opens, so a step of the outer lane under it would have no headroom: that lane is walled off instead. */
+    private static boolean isUnderCoaming(UnderwayShaft shaft, int lane, int y)
+    {
+        return shaft.topFloor() == UnderwayLevels.HATCH_FLOOR && lane == 0 && y + 2 > UnderwayLevels.TOP_Y;
     }
 
     static int u(int side, int run, int lane)
