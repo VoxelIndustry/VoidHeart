@@ -24,13 +24,16 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * What the fight with the Kernacian Mess does to its atelier. Waking, it locks the hall down: tube gates shut the way in and brass grilles drop
- * along the balcony. A reset lifts the lockdown and relays the star chart. Its fall lifts the lockdown for good, opens the vault, lights the vault
- * and the study, brings the orrery to a stop, and leaves the vault a share for each who saw it.
+ * What the fight with the Kernacian Mess does to its atelier: waking, it shuts the hall's tube gates and drops the balcony's grilles; a reset
+ * lifts them and relays the star chart; its fall lifts them for good, opens and lights the vault and the study and stops the orrery.
  */
 public final class AtelierArena
 {
     private static final Direction[] FACING = { Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST };
+    /** The grilles drop a row at a time from the top, or rise from the bottom: so many rows, so many ticks apart. */
+    public static final int GRILLE_ROWS = 3, GRILLE_ROW_TICKS = 7;
+    /** A puff of dust and a clatter only every so many grilles, so a row reads as one fall. */
+    private static final int DUST_EVERY = 4, CLATTER_EVERY = 24;
 
     private AtelierArena()
     {
@@ -46,36 +49,45 @@ public final class AtelierArena
         return new BlockPos(site.worldX(x, z), UnderwayLevels.MIN_Y + y, site.worldZ(x, z));
     }
 
-    /** Shuts or opens the hall's tube gates and drops or raises the balcony's grilles. */
     public static void lockdown(ServerLevel level, AtelierSite site, boolean shut)
     {
         gates(level, site, true, shut);
+        if (level.getBlockEntity(world(site, AtelierPlan.LOCK_X, AtelierPlan.LOCK_Y, AtelierPlan.LOCK_Z)) instanceof AtelierLockTile lock)
+            lock.grilles(level.getGameTime(), shut);
+        else
+            for (int row = 0; row < GRILLE_ROWS; row++)
+                grilleRow(level, site, row, shut);
+    }
+
+    /** Drops or raises one row of the balcony's grilles, row 0 being the one against the railing. */
+    public static void grilleRow(ServerLevel level, AtelierSite site, int row, boolean shut)
+    {
         var grille = VoidHeartBlocks.ATELIER_GRILLE.defaultBlockState();
-        boolean any = false;
+        int lowest = Integer.MAX_VALUE;
+        for (int[] at : AtelierPlan.get().grilles())
+            lowest = Math.min(lowest, at[1]);
+        int count = 0;
         for (int[] at : AtelierPlan.get().grilles())
         {
+            if (at[1] != lowest + row)
+                continue;
             var pos = world(site, at[0], at[1], at[2]);
             if (!level.isLoaded(pos))
                 continue;
             var state = level.getBlockState(pos);
-            if (shut && state.isAir())
-                any |= level.setBlock(pos, grille, Block.UPDATE_ALL);
-            else if (!shut && state.is(VoidHeartBlocks.ATELIER_GRILLE))
-                any |= level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-        }
-        if (any)
-        {
-            var middle = world(site, AtelierPlan.CENTRE_X, AtelierPlan.GALLERY_FLOOR + 2, AtelierPlan.CENTRE_Z);
-            level.playSound(null, middle, shut ? SoundEvents.IRON_TRAPDOOR_CLOSE : SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.BLOCKS, 3, 0.5F);
+            boolean moved = shut ? state.isAir() && level.setBlock(pos, grille, Block.UPDATE_ALL)
+                    : state.is(VoidHeartBlocks.ATELIER_GRILLE) && level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            if (!moved)
+                continue;
+            if (count % DUST_EVERY == 0)
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, grille), pos.getX() + 0.5, pos.getY() + (shut ? 0.1 : 0.9), pos.getZ() + 0.5, 3, 0.3, 0.1, 0.3, 0.05);
+            if (count % CLATTER_EVERY == 0)
+                level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1.2F, shut ? 0.6F : 0.8F);
+            count++;
         }
     }
 
-    /**
-     * Shuts or opens tube gates.
-     *
-     * @param hall the hall's gates, which lock it down, or else the vault's
-     * @return how many gates moved
-     */
+    /** Shuts or opens the hall's tube gates, or else the vault's, and returns how many moved. */
     public static int gates(ServerLevel level, AtelierSite site, boolean hall, boolean shut)
     {
         int moved = 0;
@@ -98,7 +110,6 @@ public final class AtelierArena
         return moved;
     }
 
-    /** Lays every tile of the star chart whole again. */
     public static void relay(ServerLevel level, AtelierSite site)
     {
         for (int z = 0; z < AtelierPlan.LENGTH; z++)
@@ -118,7 +129,6 @@ public final class AtelierArena
         }
     }
 
-    /** The fight is laid out again: the lockdown lifts, the star chart is whole and the orrery back to its pace. */
     public static void reset(ServerLevel level, AtelierSite site)
     {
         lockdown(level, site, false);
@@ -127,7 +137,6 @@ public final class AtelierArena
             orrery.calm();
     }
 
-    /** The Mess has fallen, seen by these players. */
     public static void fallen(ServerLevel level, AtelierSite site, Set<UUID> witnesses)
     {
         lockdown(level, site, false);
@@ -146,11 +155,7 @@ public final class AtelierArena
         return world(site, AtelierPlan.CENTRE_X, AtelierPlan.ORRERY_Y, AtelierPlan.CENTRE_Z);
     }
 
-    /**
-     * Leaves the wreck of the Mess on the floor, its middle where it stood, wherever the floor is clear for it.
-     *
-     * @param facing the way it faced, as a {@link Compass} direction
-     */
+    /** Leaves the Mess's wreck centred where it stood, on clear floor only, turned to a {@link Compass} facing. */
     public static void wreck(ServerLevel level, BlockPos middle, int facing)
     {
         var prop = AtelierProp.MESS_WRECK;

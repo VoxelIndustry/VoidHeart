@@ -1,13 +1,6 @@
--- Draws the Kernacian Mess's texture, its glow, heat and core layers and its swords' swish into textures/entity.
---
--- Every part of the model draws from one 64 x 64 swatch of its material (KernacianMessModel), so each swatch is a material that tiles:
--- speckled a shade up or down two pixels in five, with seams and rivets here and there, never flat. Its plate is pale pewter, so it
--- stands out against the atelier's dark stone and violet floor. The glow layer is clear but for the eye slit's swatch, which the eyes
--- render type draws lit, brightest in the middle of the slit. The heat layer is clear but for the hammer head's swatch, red-hot, which
--- the renderer adds over the head as it heats. The core layer is clear but for the core's swatch, which lights once its chest opens. The swish is a ribbon texture: across it from its leading edge back along the arc, down it
--- from the blade's base to its tip, in a few flat steps of alpha.
---
--- Run from the repository root:
+-- Draws the Kernacian Mess's texture and its glow, heat, core, swish, steam and vent glow layers into textures/entity.
+-- Each part of the model draws from one 64 x 64 swatch of its material (KernacianMessModel), speckled and never flat, and each layer is
+-- clear but for the swatch it lights. Run from the repository root:
 --   Aseprite.exe -b --script ".claude/tools/kernacian_mess.lua"
 
 local pc = app.pixelColor
@@ -82,11 +75,9 @@ end
 
 -- The frame: the Dragoons' void metal, plated in courses, violet showing in its seams here and there
 swatch(0, 0, VOID, 4, 101, { seam = 9, glints = 14, glintColor = VIOLET })
--- The four arms' builds and their fittings
 swatch(64, 0, BRASS, 6, 102, { seam = 11, glints = 10 })
 swatch(128, 0, IRON, 4, 103, { seam = 10 })
 swatch(192, 0, VERDIGRIS, 3, 104, { seam = 12, glints = 8, glintColor = hex("9A6648") })
--- Blades, grips and stocks, cables
 swatch(0, 64, STEEL, 5, 105, { streaks = true })
 swatch(64, 64, WALNUT, 5, 106, { streaks = true })
 swatch(128, 64, CABLE, 3, 107, { seam = 5 })
@@ -156,3 +147,35 @@ for y = 0, 15 do
   end
 end
 swish:saveAs(OUT .. "/kernacian_mess_swish.png")
+
+-- A vent's jet of steam: white streaks climbing, soft at its edges, in a few flat steps of alpha. Drawn on crossed planes and scrolled up
+local steamJet = Image(16, 32, ColorMode.RGB)
+steamJet:clear(pc.rgba(0, 0, 0, 0))
+local jr = random(116)
+for y = 0, 31 do
+  for x = 0, 15 do
+    local edge = math.min(x, 15 - x)
+    local alpha = edge < 2 and 60 or edge < 4 and 120 or 160
+    steamJet:drawPixel(x, y, pc.rgba(232, 236, 242, alpha))
+  end
+end
+for streak = 1, 9 do
+  local x, y0, length = 3 + jr(10), jr(32), 4 + jr(8)
+  for y = y0, y0 + length do steamJet:drawPixel(x, y % 32, pc.rgba(250, 252, 255, 215)) end
+end
+steamJet:saveAs(OUT .. "/atelier_steam.png")
+
+-- A vent's glow: a round light, white for the renderer to colour, bright in its middle and fading out in steps
+local ventGlow = Image(16, 16, ColorMode.RGB)
+ventGlow:clear(pc.rgba(0, 0, 0, 0))
+for y = 0, 15 do
+  for x = 0, 15 do
+    local d = math.sqrt((x - 7.5) ^ 2 + (y - 7.5) ^ 2)
+    if d < 2.5 then ventGlow:drawPixel(x, y, pc.rgba(255, 255, 255, 255))
+    elseif d < 4.5 then ventGlow:drawPixel(x, y, pc.rgba(220, 220, 220, 190))
+    elseif d < 6.5 then ventGlow:drawPixel(x, y, pc.rgba(170, 170, 170, 110))
+    elseif d < 8 then ventGlow:drawPixel(x, y, pc.rgba(120, 120, 120, 45)) end
+  end
+end
+ventGlow:saveAs(OUT .. "/atelier_vent_glow.png")
+

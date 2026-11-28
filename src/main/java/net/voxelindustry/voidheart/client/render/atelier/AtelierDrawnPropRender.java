@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.model.mob.KernacianDragoonModel;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierDrawnPropTile;
@@ -55,6 +56,14 @@ public class AtelierDrawnPropRender implements BlockEntityRenderer<AtelierDrawnP
     private static final float WHEEL_ROUND = 4;
     private static final float WHEEL_SPIN_UP = 3;
     private static final int WHITE = 0xFFFFFFFF;
+    /**
+     * The gantry's clamps, in blocks of its own frame: its middle across, how far out each shoulder is, the pins' height under the beam and how
+     * far ahead the shoulders lean as it stands dormant; then each clamp's arm, its yoke and jaws, and how far and fast they swing as it wakes.
+     */
+    private static final float GANTRY_MIDDLE = 2.5F, CLAMP_OUT = 0.81F, CLAMP_PIN_Y = 5.55F, CLAMP_Z = 0.23F;
+    private static final float CLAMP_ARM = 1.5F / 16, CLAMP_DROP = 1.25F, YOKE = 1.5F / 16, JAW_SPAN = 4.5F / 16, JAW = 1.5F / 16, JAW_HEIGHT = 5F / 16;
+    private static final float JAW_DEPTH = 3.5F / 16, PIN = 2F / 16;
+    private static final float CLAMP_SWING = 1.9F, CLAMP_SWING_TICKS = 5;
     private static final int VIEW_DISTANCE = 80;
 
     private final Map<AtelierProp.Drawn, ModelPart> dragoons = new EnumMap<>(AtelierProp.Drawn.class);
@@ -64,6 +73,8 @@ public class AtelierDrawnPropRender implements BlockEntityRenderer<AtelierDrawnP
         AtelierProp.Drawn drawn = AtelierProp.Drawn.NONE;
         float yaw;
         float turn;
+        /** How far the gantry's clamps have swung off the Mess's shoulders, from 0 holding it to 1 let go. */
+        float release;
     }
 
     public AtelierDrawnPropRender(BlockEntityRendererProvider.Context context)
@@ -110,6 +121,7 @@ public class AtelierDrawnPropRender implements BlockEntityRenderer<AtelierDrawnP
         state.drawn = block instanceof AtelierPropBlock prop ? prop.prop().drawn() : AtelierProp.Drawn.NONE;
         state.yaw = -tile.getBlockState().getValue(AtelierPropBlock.FACING).get2DDataValue() * 90 + 180;
         state.turn = 0;
+        state.release = tile.isAwake() && tile.getLevel() != null ? eased((tile.getLevel().getGameTime() - tile.getWokeAt() + partialTicks) / CLAMP_SWING_TICKS) : 0;
         if (tile.isAwake() && tile.getLevel() != null)
         {
             float since = Math.max(0, (tile.getLevel().getGameTime() - tile.getWokeAt() + partialTicks) / 20F);
@@ -129,6 +141,8 @@ public class AtelierDrawnPropRender implements BlockEntityRenderer<AtelierDrawnP
         poseStack.translate(-0.5F, 0, -0.5F);
         if (state.drawn == AtelierProp.Drawn.FLYWHEEL)
             wheel(state, poseStack, collector);
+        else if (state.drawn == AtelierProp.Drawn.GANTRY)
+            gantry(state, poseStack, collector);
         else
             dragoon(state, poseStack, collector);
         poseStack.popPose();
@@ -171,6 +185,45 @@ public class AtelierDrawnPropRender implements BlockEntityRenderer<AtelierDrawnP
         });
         collector.submitCustomGeometry(poseStack, RenderTypes.entitySolid(BRASS_TEXTURE), (pose, buffer) ->
                 AtelierGeometry.box(pose, buffer, -HALF_WIDTH - 1 / 32F, -HUB, -HUB, HALF_WIDTH + 1 / 32F, HUB, HUB, WHITE, state.lightCoords));
+    }
+
+    /**
+     * The gantry's two clamps, hung on pins under its beam: an iron arm down to a brass yoke that sits on each shoulder of the Mess with a jaw
+     * either side of it. As it wakes they swing up and out on their pins.
+     */
+    private void gantry(State state, PoseStack poseStack, SubmitNodeCollector collector)
+    {
+        float swing = CLAMP_SWING * state.release;
+        for (var texture : new Identifier[] { IRON_TEXTURE, BRASS_TEXTURE })
+        {
+            collector.submitCustomGeometry(poseStack, RenderTypes.entitySolid(texture), (pose, buffer) ->
+            {
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    var clamp = new PoseStack();
+                    clamp.last().pose().set(pose.pose());
+                    clamp.last().normal().set(pose.normal());
+                    clamp.translate(GANTRY_MIDDLE + side * CLAMP_OUT, CLAMP_PIN_Y, CLAMP_Z);
+                    clamp.rotate(Axis.ZP.rotation(side * swing));
+                    if (texture == IRON_TEXTURE)
+                        AtelierGeometry.box(clamp.last(), buffer, -CLAMP_ARM, -CLAMP_DROP, -CLAMP_ARM, CLAMP_ARM, 0, CLAMP_ARM, WHITE, state.lightCoords);
+                    else
+                    {
+                        AtelierGeometry.box(clamp.last(), buffer, -JAW_SPAN, -CLAMP_DROP - YOKE, -JAW_DEPTH, JAW_SPAN, -CLAMP_DROP, JAW_DEPTH, WHITE, state.lightCoords);
+                        for (int jaw = -1; jaw <= 1; jaw += 2)
+                            AtelierGeometry.box(clamp.last(), buffer, jaw * JAW_SPAN - JAW / 2, -CLAMP_DROP - YOKE - JAW_HEIGHT, -JAW_DEPTH, jaw * JAW_SPAN + JAW / 2,
+                                    -CLAMP_DROP - YOKE, JAW_DEPTH, WHITE, state.lightCoords);
+                        AtelierGeometry.box(clamp.last(), buffer, -PIN, -PIN, -JAW_DEPTH - 1 / 32F, PIN, PIN, JAW_DEPTH + 1 / 32F, WHITE, state.lightCoords);
+                    }
+                }
+            });
+        }
+    }
+
+    private static float eased(float f)
+    {
+        f = Mth.clamp(f, 0, 1);
+        return f * f * (3 - 2 * f);
     }
 
     @Override

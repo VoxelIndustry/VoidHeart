@@ -119,7 +119,13 @@ class AtelierFurnishingTest
                 if (!onStarFloor(x, z))
                     continue;
                 for (int y = FOUNDRY_FLOOR + 1; y <= FOUNDRY_FLOOR + 2; y++)
-                    assertThat(plan.prop(x, y, z)).as("nothing stands on the star chart at %d %d %d", x, y, z).isEqualTo(NO_PROP);
+                {
+                    int placed = plan.prop(x, y, z);
+                    // But the gantry the Mess stands in
+                    if (placed != NO_PROP && !isUnderwayProp(placed) && AtelierProp.of(propOrdinal(placed)) == AtelierProp.MESS_GANTRY)
+                        continue;
+                    assertThat(placed).as("nothing stands on the star chart at %d %d %d", x, y, z).isEqualTo(NO_PROP);
+                }
             }
         }
     }

@@ -222,6 +222,10 @@ public enum AtelierProp
             + "|24 4 1 30 7 2 walnut|24 8 1 30 11 2 walnut|4 5 0 6 6 1 brass|4 9 0 6 10 1 brass|26 5 0 28 6 1 brass|26 9 0 28 10 1 brass"
             + "|2 15 3 7 16 13 vellum|7 15 3 8 16 13 leather|8 15 3 13 16 13 vellum|7 15 13 8 16 15 velvet|13 15 9 15 16 12 glass_dark"),
 
+    /** The gantry the Mess stands dormant in at the middle of the star chart: two posts and a beam, its clamps drawn hung from the beam. */
+    MESS_GANTRY(FLOOR, METAL, "5x6x1", 0, Drawn.GANTRY, "2 0 2 14 3 14 iron|66 0 2 78 3 14 iron|5 3 4 11 90 12 brass_dark|69 3 4 75 90 12 brass_dark"
+            + "|0 90 3 80 96 13 iron|11 84 5 15 90 11 brass|65 84 5 69 90 11 brass|36 86 5 44 90 11 brass"),
+
     /** What the Mess falls to: its plates, frame, limbs and weapons in a heap on the star chart. */
     MESS_WRECK(FLOOR, METAL, "3x1x3", 0, "12 0 16 36 7 30 pewter|21 7 20 27 9 26 void_metal|14 0 4 24 8 13 pewter|15 3 3 23 5 4 lamp_off"
             + "|2 0 30 16 4 34 pewter|34 0 6 46 4 10 pewter|38 0 31 46 4 43 pewter|4 0 8 8 4 21 pewter|8 0 18 12 2 28 pewter|36 0 18 40 2 28 pewter"
@@ -255,7 +259,9 @@ public enum AtelierProp
         /** Plated but for its core. */
         DRAGOON_PLATED,
         /** A great wheel turning on the axle between the bearings. */
-        FLYWHEEL
+        FLYWHEEL,
+        /** The clamps hung from the Mess's gantry onto its shoulders, which let go as it wakes. */
+        GANTRY
     }
 
     /** A block's part of a prop, in sixteenths of that block. */
@@ -432,7 +438,7 @@ public enum AtelierProp
     /** @return whether it is part of the atelier's working, which can't be broken or carried off even standing in one block */
     public boolean isFixed()
     {
-        return this == REWARD_VAULT || this == STUDY_DESK || this == MESS_WRECK;
+        return this == REWARD_VAULT || this == STUDY_DESK || this == MESS_WRECK || this == MESS_GANTRY;
     }
 
     public boolean isSingle()
