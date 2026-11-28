@@ -42,18 +42,29 @@ public class TubeLatticeTile extends TileBase
         return ((TubeLatticeBlock) getBlockState().getBlock()).lattice();
     }
 
-    /** @return whether it began to open, which it only does standing shut */
+    /** @return whether it began to open, standing shut or turning back from where its closing had come to */
     public boolean open(long now)
     {
-        if (motion != Motion.STILL)
+        if (motion == Motion.OPENING)
             return false;
-        start(Motion.OPENING, now);
+        long from = motion == Motion.CLOSING ? Math.max(0, lattice().duration() - (now - since)) : 0;
+        start(Motion.OPENING, now - from);
         return true;
     }
 
     void close(long now)
     {
         start(Motion.CLOSING, now);
+    }
+
+    /** @return whether an opening lattice turned back to close from where it had come to */
+    public boolean shutAgain(long now)
+    {
+        if (motion != Motion.OPENING)
+            return false;
+        long opened = Math.min(lattice().duration(), now - since);
+        start(Motion.CLOSING, now - (lattice().duration() - opened));
+        return true;
     }
 
     private void start(Motion next, long now)
