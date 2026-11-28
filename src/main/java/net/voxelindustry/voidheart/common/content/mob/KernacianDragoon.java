@@ -4,11 +4,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
@@ -19,9 +17,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
-import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -29,17 +25,12 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.mob.DragoonAdaptation.Kind;
-import net.voxelindustry.voidheart.common.content.oil.Elixirs;
 import net.voxelindustry.voidheart.common.content.oil.OilCoating;
 import net.voxelindustry.voidheart.common.content.mob.DragoonClimb.Probe;
 import net.voxelindustry.voidheart.common.content.mob.DragoonClimb.Step;
@@ -51,7 +42,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.EnumSet;
 
-import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * An ancient war machine. It walks slowly toward whatever it fights, kicks away anything that comes too close, and from range opens its head to pour out a beam of
@@ -60,14 +50,12 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  */
 public class KernacianDragoon extends Automaton
 {
-    public static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(MODID, "dragoon_beam"));
+    public static final ResourceKey<DamageType> DAMAGE = VoidFireBeam.DAMAGE;
 
-    public static final int BEAM_CHARGE_TICKS = 30;
-    public static final int BEAM_FIRE_TICKS = 40;
+    public static final int BEAM_CHARGE_TICKS = VoidFireBeam.CHARGE_TICKS;
+    public static final int BEAM_FIRE_TICKS = VoidFireBeam.FIRE_TICKS;
     public static final int BEAM_COOLDOWN_TICKS = 160;
-    public static final int BEAM_HIT_INTERVAL = 5;
-    public static final float BEAM_DAMAGE = 14;
-    public static final double BEAM_RANGE = 24;
+    public static final double BEAM_RANGE = VoidFireBeam.RANGE;
     public static final int KICK_WINDUP_TICKS = 8;
     public static final int KICK_FOLLOW_TICKS = 6;
     public static final float KICK_DAMAGE = 12;
@@ -83,13 +71,6 @@ public class KernacianDragoon extends Automaton
     private static final int EXPERIENCE = 200;
     private static final double SPEED = 0.17;
     private static final double BEAM_MIN_RANGE = 4;
-    // About as fast as a sprinting player circles it from a few blocks away, so running sideways only just stays ahead
-    private static final double BEAM_TURN = Math.toRadians(2.5);
-    private static final double BEAM_HIT_RADIUS = 0.35;
-    private static final int BURN_SECONDS = 5;
-    // Fire Protection counts double against the beam, as against fire, which the beam isn't tagged as so that Fire Resistance can't stop it
-    private static final float FIRE_PROTECTION_PER_LEVEL = 2F / 25;
-    private static final float FIRE_PROTECTION_CAP = 0.8F;
     private static final double CORE_HEIGHT = 2.2;
     private static final double CORE_FORWARD = 0.3;
     private static final double KICK_REACH = 1.4;
@@ -447,17 +428,9 @@ public class KernacianDragoon extends Automaton
      */
     private void charging(int ticks)
     {
-        var core = beamOrigin(1);
         if (ticks == 1)
             steam(8);
-        if (ticks % 2 == 0)
-            level().addParticle(ParticleTypes.SMOKE, core.x + spread(0.3), core.y + 0.2, core.z + spread(0.3), 0, 0.04, 0);
-        if (ticks < 8)
-            return;
-        var forward = facing();
-        level().addParticle(VoidHeart.VOID_FLAME_PARTICLE, core.x + spread(0.15), core.y + spread(0.15), core.z + spread(0.15), 0, 0, 0);
-        if (random.nextFloat() < ticks / (float) BEAM_CHARGE_TICKS)
-            level().addParticle(VoidHeart.VOID_EMBER_PARTICLE, core.x, core.y - 0.1, core.z, forward.x * 0.08 + spread(0.05), 0.02, forward.z * 0.08 + spread(0.05));
+        VoidFireBeam.charging(level(), random, beamOrigin(1), facing(), ticks);
     }
 
     /**
@@ -465,31 +438,7 @@ public class KernacianDragoon extends Automaton
      */
     private void firing(int ticks)
     {
-        var from = beamOrigin(1);
-        var to = beamEnd();
-        var along = to.subtract(from);
-        if (along.lengthSqr() < 1e-4)
-            return;
-        var direction = along.normalize();
-
-        for (int i = 0; i < 4; i++)
-            level().addParticle(VoidHeart.VOID_FLAME_PARTICLE, to.x + spread(0.4), to.y + spread(0.2), to.z + spread(0.4), spread(0.02), 0.02, spread(0.02));
-        for (int i = 0; i < 3; i++)
-            level().addParticle(VoidHeart.VOID_EMBER_PARTICLE, to.x, to.y + 0.05, to.z, spread(0.3) - direction.x * 0.1, 0.12 + random.nextFloat() * 0.15, spread(0.3) - direction.z * 0.1);
-        if (ticks % 3 == 0)
-            level().addParticle(ParticleTypes.LARGE_SMOKE, to.x, to.y + 0.2, to.z, 0, 0.05, 0);
-
-        var hit = BlockPos.containing(to.add(direction.scale(0.1)));
-        var block = level().getBlockState(hit);
-        if (!block.isAir())
-        {
-            var dust = new BlockParticleOption(ParticleTypes.BLOCK, block);
-            for (int i = 0; i < 2; i++)
-                level().addParticle(dust, to.x + spread(0.3), to.y + 0.1, to.z + spread(0.3), 0, 0.1, 0);
-        }
-
-        var somewhere = from.add(along.scale(random.nextDouble()));
-        level().addParticle(VoidHeart.VOID_FLAME_PARTICLE, somewhere.x, somewhere.y, somewhere.z, 0, 0, 0);
+        VoidFireBeam.firing(level(), random, beamOrigin(1), beamEnd(), ticks);
         if (ticks == BEAM_CHARGE_TICKS + 1)
         {
             steam(10);
@@ -656,38 +605,6 @@ public class KernacianDragoon extends Automaton
             bossEvent.setName(getDisplayName());
     }
 
-    /**
-     * Fire Protection counts double, as it would against fire.
-     */
-    private static float againstFireProtection(LivingEntity target, float damage)
-    {
-        var fireProtection = target.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.FIRE_PROTECTION);
-        int levels = 0;
-        for (var slot : EquipmentSlot.values())
-        {
-            if (slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR)
-                levels += EnchantmentHelper.getItemEnchantmentLevel(fireProtection, target.getItemBySlot(slot));
-        }
-        return damage * (1 - Math.min(FIRE_PROTECTION_CAP, levels * FIRE_PROTECTION_PER_LEVEL));
-    }
-
-    private Vec3 aimedEnd(Vec3 from, Vec3 direction)
-    {
-        var end = from.add(direction.scale(BEAM_RANGE));
-        return level().clip(new ClipContext(from, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getLocation();
-    }
-
-    private void burn(ServerLevel level, Vec3 from, Vec3 to)
-    {
-        for (var player : level.getEntitiesOfClass(Player.class, new AABB(from, to).inflate(1), EntitySelector.NO_CREATIVE_OR_SPECTATOR))
-        {
-            if (!canAttack(player) || player.getBoundingBox().inflate(BEAM_HIT_RADIUS).clip(from, to).isEmpty())
-                continue;
-            if (player.hurtServer(level, damageSources().source(DAMAGE, this), Elixirs.againstVoidFire(player, againstFireProtection(player, BEAM_DAMAGE))))
-                player.igniteForSeconds(BURN_SECONDS);
-        }
-    }
-
     private final class BeamGoal extends Goal
     {
         private BeamGoal()
@@ -753,7 +670,7 @@ public class KernacianDragoon extends Automaton
             {
                 getLookControl().setLookAt(target, 10, 10);
                 var wanted = target.getBoundingBox().getCenter().subtract(from).normalize();
-                beamDirection = ticks <= BEAM_CHARGE_TICKS || beamDirection.lengthSqr() < 1e-6 ? wanted : turnToward(beamDirection, wanted);
+                beamDirection = VoidFireBeam.aim(beamDirection, wanted, ticks);
             }
 
             if (ticks <= BEAM_CHARGE_TICKS)
@@ -764,18 +681,10 @@ public class KernacianDragoon extends Automaton
 
             if (ticks == BEAM_CHARGE_TICKS + 1)
                 playSound(VoidHeartSounds.DRAGOON_BEAM, 2.5F, 1);
-            var end = aimedEnd(from, beamDirection);
+            var end = VoidFireBeam.end(level, KernacianDragoon.this, from, beamDirection);
             entityData.set(DATA_BEAM_END, toVector(end));
-            if ((ticks - BEAM_CHARGE_TICKS) % BEAM_HIT_INTERVAL == 1)
-                burn(level, from, end);
-        }
-
-        private static Vec3 turnToward(Vec3 current, Vec3 wanted)
-        {
-            double angle = Math.acos(Mth.clamp(current.dot(wanted), -1, 1));
-            if (angle <= BEAM_TURN)
-                return wanted;
-            return current.lerp(wanted, BEAM_TURN / angle).normalize();
+            if (VoidFireBeam.burnsAt(ticks))
+                VoidFireBeam.burn(level, KernacianDragoon.this, from, end, KernacianDragoon.this::canAttack);
         }
 
         private static Vector3f toVector(Vec3 at)

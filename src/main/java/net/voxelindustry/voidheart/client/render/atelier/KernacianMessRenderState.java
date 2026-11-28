@@ -2,7 +2,9 @@ package net.voxelindustry.voidheart.client.render.atelier;
 
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.atelier.mess.AtelierBalance;
 import net.voxelindustry.voidheart.common.content.atelier.mess.MessTactics.Action;
+import org.jspecify.annotations.Nullable;
 
 public class KernacianMessRenderState extends LivingEntityRenderState
 {
@@ -22,4 +24,14 @@ public class KernacianMessRenderState extends LivingEntityRenderState
      * leaves; empty while the blades are still.
      */
     public float[][][] swish = new float[0][][];
+    /** Whether its chest stands open on its core, and how much of its venting after a beam is left, from 1 to 0. */
+    public boolean coreOpen;
+    public float venting;
+    /** How long its blows wind up and its crouch lasts, shorter once its core is bare. */
+    public float cutWindup = AtelierBalance.TWIN_CUT_WINDUP, hammerWindup = AtelierBalance.HAMMER_WINDUP, crouchTicks = AtelierBalance.LEAP_CROUCH;
+    /** How bright the core glows, from 0 to 1. */
+    public float coreGlow;
+    /** Its beam from the core to where it stops, from its feet, and how long it has fired; null while it doesn't. */
+    public @Nullable Vec3 beamFrom, beamTo;
+    public float beamTicks;
 }
