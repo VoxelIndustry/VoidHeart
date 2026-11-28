@@ -110,6 +110,7 @@
       "net.voxelindustry.voidheart.gametest.SanctumClientTest",
       "net.voxelindustry.voidheart.gametest.AtelierClientTest",
       "net.voxelindustry.voidheart.gametest.KernacianMessClientTest",
+      "net.voxelindustry.voidheart.gametest.AtelierPlaythroughClientTest",
       "net.voxelindustry.voidheart.gametest.DaedalusDecorClientTest",
       "net.voxelindustry.voidheart.gametest.DaedalusMobsClientTest",
       "net.voxelindustry.voidheart.gametest.DaedalusSpawningClientTest",

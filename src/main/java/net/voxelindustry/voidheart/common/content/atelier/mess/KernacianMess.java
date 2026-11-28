@@ -103,6 +103,10 @@ public class KernacianMess extends Automaton
     public static final int DROP_FALL_TICKS = 8;
     /** How long its slumped body lingers over its wreck under the dust, so clients have the wreck drawn before the body goes. */
     private static final int WRECK_OVERLAP = 3;
+    /** How far its gantry's beam runs either side of where it stood dormant, and how deep it is, in blocks. */
+    private static final double GANTRY_HALF_SPAN = 2.5, GANTRY_HALF_DEPTH = 5 / 16D;
+    /** How far past the beam it steps out before it leaps, so the path's end isn't still under it. */
+    private static final double GANTRY_CLEARANCE = 1.5;
 
     private final ServerBossEvent bossEvent = new ServerBossEvent(UUID.randomUUID(), getDisplayName(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_10);
     private final LongOpenHashSet broken = new LongOpenHashSet();
@@ -494,10 +498,17 @@ public class KernacianMess extends Automaton
         boolean reachable = onFloor && distance <= LEAP_FAR && target.getY() < getY() + 2;
         outOfReach = reachable ? 0 : outOfReach + 1;
         var next = MessTactics.choose(new MessTactics.Situation(distance, onFloor, sinceLeap, leapInterval, outOfReach, twinCutCooldown == 0, hammerCooldown == 0,
-                reloadTicks() == 0, favourHammer, coreOpen(), beamCooldown == 0, venting() > 0));
+                reloadTicks() == 0, favourHammer, coreOpen(), beamCooldown == 0, venting() > 0, underGantry()));
         if (next != Action.STALKING)
         {
             start(level, next, target);
+            return;
+        }
+        // A leap due under its gantry waits until it has stepped out of it, on its target's side
+        if (onFloor && underGantry() && (sinceLeap >= leapInterval || outOfReach >= LEAP_OUT_OF_REACH))
+        {
+            var out = outOfGantry(target.position());
+            getNavigation().moveTo(out.x, floorY + 1, out.z, 1);
             return;
         }
         var goal = clamp(target.position());
@@ -505,6 +516,27 @@ public class KernacianMess extends Automaton
             getNavigation().moveTo(goal.x, floorY + 1, goal.z, 1);
         else
             getNavigation().stop();
+    }
+
+    /** @return whether it stands under its gantry's beam, where a leap would carry it up through it, so it walks out first */
+    public boolean underGantry()
+    {
+        if (centre == null)
+            return false;
+        double yaw = Math.toRadians(dormantYaw), dx = getX() - centre.x, dz = getZ() - centre.z;
+        double across = Math.cos(yaw) * dx + Math.sin(yaw) * dz, ahead = -Math.sin(yaw) * dx + Math.cos(yaw) * dz;
+        double half = getBbWidth() / 2;
+        return Math.abs(across) < GANTRY_HALF_SPAN + half && Math.abs(ahead) < GANTRY_HALF_DEPTH + half;
+    }
+
+    /** @return where it stands clear of its gantry's beam, straight ahead or behind of where it is, on the side toward a point */
+    private Vec3 outOfGantry(Vec3 toward)
+    {
+        double yaw = Math.toRadians(dormantYaw);
+        var ahead = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
+        double side = ahead.dot(toward.subtract(centre)) < 0 ? -1 : 1;
+        double now = ahead.dot(position().subtract(centre));
+        return position().add(ahead.scale(side * (GANTRY_HALF_DEPTH + getBbWidth() / 2 + GANTRY_CLEARANCE) - now));
     }
 
     private void start(ServerLevel level, Action action, LivingEntity target)

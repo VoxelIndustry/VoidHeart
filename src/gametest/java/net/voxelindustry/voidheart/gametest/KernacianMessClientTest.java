@@ -88,6 +88,7 @@ public class KernacianMessClientTest implements FabricClientGameTest
             twinCut(context, server, site);
             hammer(context, server, site);
             arbalest(context, server, site);
+            walksOutToLeap(context, server, site);
             leapAndVents(context, server, site);
             staysOnTheChart(context, server, site);
             coreBared(context, server, site);
@@ -223,7 +224,9 @@ public class KernacianMessClientTest implements FabricClientGameTest
         });
         context.getInput().releaseKey(options -> options.keyUse);
         server.runCommand("item replace entity @a weapon.offhand with minecraft:air");
+        calm(server);
         context.waitTicks(ARBALEST_RELOAD + ARBALEST_RECOVER + 2);
+        settle(context, server, site);
         centre(server, site);
         float unshielded = strike(context, server, site, 15, Action.ARBALEST);
         context.waitTicks(ARBALEST_AIM + 3);
@@ -231,9 +234,31 @@ public class KernacianMessClientTest implements FabricClientGameTest
         calm(server);
     }
 
+    /** A leap falling due while it stands under its gantry waits until it has walked out, so it never rises through the beam. */
+    private static void walksOutToLeap(ClientGameTestContext context, TestServerContext server, AtelierSite site)
+    {
+        centre(server, site);
+        strike(context, server, site, 10, null);
+        server.runCommand("effect give @a minecraft:resistance infinite 4 true");
+        server.runOnServer(minecraft ->
+        {
+            expect(mess(minecraft, site).underGantry(), "The Mess does not know it stands under its gantry where it stood dormant");
+            setIntField(mess(minecraft, site), KernacianMess.class, "sinceLeap", 100_000);
+        });
+        waitFor(context, server, 300, "The Mess never leapt once due", minecraft -> mess(minecraft, site).action() == Action.CROUCH);
+        server.runOnServer(minecraft -> expect(!mess(minecraft, site).underGantry(), "The Mess crouched to leap under its gantry's beam"));
+        waitFor(context, server, LEAP_CROUCH + LEAP_FLIGHT + WEDGED_TICKS + 40, "The Mess never came out of its leap", minecraft ->
+        {
+            var action = mess(minecraft, site).action();
+            return action != Action.CROUCH && action != Action.LEAP && action != Action.WEDGED;
+        });
+        calm(server);
+    }
+
     private static void leapAndVents(ClientGameTestContext context, TestServerContext server, AtelierSite site)
     {
         centre(server, site);
+        clearOfGantry(server, site);
         float before = strike(context, server, site, 10, Action.CROUCH);
         float messBefore = server.computeOnServer(minecraft -> mess(minecraft, site).getHealth());
         context.waitTicks(10);
@@ -622,6 +647,24 @@ public class KernacianMessClientTest implements FabricClientGameTest
             mess.snapTo(site.worldX(CENTRE_X, CENTRE_Z) + 0.5, FLOOR + 1, site.worldZ(CENTRE_X, CENTRE_Z) + 0.5, standingYaw, 0);
             mess.setYBodyRot(standingYaw);
             mess.setYHeadRot(standingYaw);
+        });
+    }
+
+    /** Waits until the Mess, left with no one to fight, is done with what it was doing and stands idle. */
+    private static void settle(ClientGameTestContext context, TestServerContext server, AtelierSite site)
+    {
+        waitFor(context, server, LEAP_CROUCH + LEAP_FLIGHT + WEDGED_TICKS + 40, "The Mess never settled", minecraft -> mess(minecraft, site).action() == Action.STALKING);
+    }
+
+    /** Steps the Mess out ahead of its gantry, so a leap it is made to take doesn't rise through the beam. */
+    private static void clearOfGantry(TestServerContext server, AtelierSite site)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var mess = mess(minecraft, site);
+            double yaw = Math.toRadians(mess.getYRot());
+            mess.snapTo(mess.getX() - Math.sin(yaw) * 2, mess.getY(), mess.getZ() + Math.cos(yaw) * 2, mess.getYRot(), 0);
+            expect(!mess.underGantry(), "Two blocks ahead the Mess still counts as under its gantry");
         });
     }
 
