@@ -82,7 +82,7 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
     private final ModelPart rightLeg, leftLeg, rightShin, leftShin;
     private final ModelPart rightUpper, leftUpper, rightLower, leftLower;
     private final ModelPart rightUpperFore, leftUpperFore, rightLowerFore, leftLowerFore;
-    private final ModelPart crank;
+    private final ModelPart crank, bolt, boltHead;
     private final ModelPart[] uppers, fores, weapons;
     private final ModelPart[] rightBlade, leftBlade;
     private final ModelPart leftDoor, rightDoor, leftRibs, rightRibs, core, outerRing, innerRing;
@@ -111,6 +111,8 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
         leftLowerFore = leftLower.getChild("fore");
         var arbalest = leftLowerFore.getChild("hand").getChild("arbalest");
         crank = arbalest.getChild("crank");
+        bolt = arbalest.getChild("bolt");
+        boltHead = arbalest.getChild("bolt_head");
         var rightSword = rightUpperFore.getChild("hand").getChild("sword");
         var leftSword = leftUpperFore.getChild("hand").getChild("sword");
         uppers = new ModelPart[] { rightUpper, leftUpper, rightLower, leftLower };
@@ -211,7 +213,7 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
         {
             var arbalest = hand.addOrReplaceChild("arbalest", cube(WALNUT).addBox(-1.5F, 0, -1.5F, 3, 18, 3), PartPose.offset(0, 2, 0));
             arbalest.addOrReplaceChild("limbs", cube(STEEL).addBox(-11, 14, -1, 22, 1.5F, 1.5F), PartPose.ZERO);
-            arbalest.addOrReplaceChild("tips", cube(STEEL).addBox(-11.5F, 11, -1, 1.5F, 4.75F, 1.5F).addBox(10, 11, -1, 1.5F, 4.75F, 1.5F), PartPose.ZERO);
+            arbalest.addOrReplaceChild("tips", cube(STEEL).addBox(-11.5F, 11, -1, 1.5F, 4.75F, 1.5F, ModelBoxes.PROUD).addBox(10, 11, -1, 1.5F, 4.75F, 1.5F, ModelBoxes.PROUD), PartPose.ZERO);
             arbalest.addOrReplaceChild("string", cube(CABLE).addBox(-10, 11.5F, -0.5F, 20, 0.5F, 0.5F), PartPose.ZERO);
             arbalest.addOrReplaceChild("bolt", cube(STEEL).addBox(-0.5F, 4, -2.5F, 1, 14, 1), PartPose.ZERO);
             arbalest.addOrReplaceChild("bolt_head", cube(BRASS).addBox(-0.75F, 18, -2.75F, 1.5F, 2, 1.5F), PartPose.ZERO);
@@ -295,6 +297,7 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
             leftLowerFore.xRot = -1.1F;
             crank.xRot = state.ageInTicks * 0.6F;
         }
+        bolt.visible = boltHead.visible = state.reloadTicks == 0 && !(state.action == Action.ARBALEST && state.actionTicks >= ARBALEST_AIM);
     }
 
     /**

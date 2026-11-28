@@ -128,18 +128,24 @@ final class AtelierCommands
         var found = level.getEntitiesOfClass(KernacianMess.class, area);
         if (what.equals("spawn") || what.equals("reset"))
         {
+            // A Mess stood in place of another keeps venting the tiles already broken; a reset lays them whole
+            var broken = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+            found.forEach(mess -> broken.addAll(mess.brokenTiles()));
             found.forEach(mess -> mess.discard());
             if (what.equals("reset"))
             {
+                broken.clear();
                 relay(level, site);
                 if (level.getBlockEntity(world(site, AtelierPlan.CENTRE_X, AtelierPlan.ORRERY_Y, AtelierPlan.CENTRE_Z)) instanceof AtelierOrreryTile orrery)
                     orrery.calm();
             }
-            if (AtelierLockTile.standMess(level, site) == null)
+            var stood = AtelierLockTile.standMess(level, site);
+            if (stood == null)
             {
                 context.getSource().sendFailure(Component.literal("The star chart isn't loaded"));
                 return 0;
             }
+            stood.brokenTiles().addAll(broken);
             context.getSource().sendSuccess(() -> Component.literal("The Kernacian Mess stands dormant on the star chart"), true);
             return 1;
         }
@@ -149,16 +155,29 @@ final class AtelierCommands
             return 0;
         }
         var mess = found.getFirst();
-        switch (what)
+        boolean done = switch (what)
         {
             case "wake" -> mess.perform(MessTactics.Action.WAKING);
-            case "half" -> mess.setHealth(mess.getMaxHealth() / 2);
-            case "slay" -> mess.kill(level);
+            case "half" ->
+            {
+                mess.setHealth(mess.getMaxHealth() / 2);
+                yield true;
+            }
+            case "slay" ->
+            {
+                mess.kill(level);
+                yield true;
+            }
             case "cut" -> mess.perform(MessTactics.Action.TWIN_CUT);
             case "hammer" -> mess.perform(MessTactics.Action.HAMMER);
             case "arbalest" -> mess.perform(MessTactics.Action.ARBALEST);
             case "beam" -> mess.perform(MessTactics.Action.BEAM);
             default -> mess.perform(MessTactics.Action.CROUCH);
+        };
+        if (!done)
+        {
+            context.getSource().sendFailure(Component.literal("The Kernacian Mess can't " + what + " now: it strikes only at a player in survival, and fires its beam only with its core bare"));
+            return 0;
         }
         context.getSource().sendSuccess(() -> Component.literal("The Kernacian Mess: " + what), true);
         return 1;

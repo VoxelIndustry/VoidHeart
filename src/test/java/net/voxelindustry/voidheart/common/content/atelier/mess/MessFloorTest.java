@@ -67,10 +67,15 @@ class MessFloorTest
         assertThat(phases.get(MessFloor.Vent.JET)).isEqualTo(VENT_JET);
         assertThat(scalds).isEqualTo(VENT_JET / VENT_DAMAGE_EVERY);
         assertThat(hisses).isEqualTo(1);
-        int together = 0;
+        // Tiles keep beats of their own: they don't all start hissing on the same tick
+        var starts = new java.util.HashSet<Long>();
         for (int x = 0; x < 10; x++)
-            if (MessFloor.vent(x, 0, 0) == MessFloor.Vent.JET)
-                together++;
-        assertThat(together).isLessThan(10);
+            for (long time = 0; time < VENT_PERIOD; time++)
+                if (MessFloor.startsHiss(x, 0, time))
+                {
+                    starts.add(time);
+                    break;
+                }
+        assertThat(starts).hasSizeGreaterThan(1);
     }
 }

@@ -149,7 +149,8 @@ public class AtelierLockTile extends TileBase
         long elapsed = server.getGameTime() - wakeSince;
         if (elapsed < 0)
             return;
-        if (!messStood)
+        // Stood once, as soon as the star chart's chunk is there to hold it
+        if (!messStood && server.isLoaded(BlockPos.containing(messCentre(site))))
         {
             messStood = true;
             setChanged();
@@ -173,7 +174,7 @@ public class AtelierLockTile extends TileBase
             boolean all = true;
             for (var event : waking.settled())
                 all &= apply(server, event, false);
-            if (all)
+            if (all && messStood)
             {
                 settled = true;
                 setChanged();
@@ -184,8 +185,7 @@ public class AtelierLockTile extends TileBase
     /** Stands a dormant Kernacian Mess over the middle of the star chart, facing the Grand Stair, unless one is there. */
     public static @Nullable KernacianMess standMess(ServerLevel server, AtelierSite site)
     {
-        var centre = new Vec3(site.worldX(AtelierPlan.MESS_X, AtelierPlan.MESS_Z) + 0.5, UnderwayLevels.MIN_Y + AtelierPlan.MESS_Y,
-                site.worldZ(AtelierPlan.MESS_X, AtelierPlan.MESS_Z) + 0.5);
+        var centre = messCentre(site);
         if (!server.isLoaded(BlockPos.containing(centre)) || !server.getEntitiesOfClass(KernacianMess.class, new AABB(centre, centre).inflate(AtelierPlan.ARENA_RADIUS, 8,
                 AtelierPlan.ARENA_RADIUS)).isEmpty())
             return null;
@@ -195,6 +195,12 @@ public class AtelierLockTile extends TileBase
         mess.standDormant(centre, UnderwayLevels.MIN_Y + AtelierPlan.FOUNDRY_FLOOR, Compass.yaw(site.toWorld(Compass.SOUTH)));
         server.addFreshEntity(mess);
         return mess;
+    }
+
+    private static Vec3 messCentre(AtelierSite site)
+    {
+        return new Vec3(site.worldX(AtelierPlan.MESS_X, AtelierPlan.MESS_Z) + 0.5, UnderwayLevels.MIN_Y + AtelierPlan.MESS_Y,
+                site.worldZ(AtelierPlan.MESS_X, AtelierPlan.MESS_Z) + 0.5);
     }
 
     /** @return whether the place was loaded, so the event could happen there */

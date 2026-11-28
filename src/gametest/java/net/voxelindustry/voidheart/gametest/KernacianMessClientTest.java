@@ -11,6 +11,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierOrreryTile;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierStarFloorBlock;
@@ -42,6 +43,8 @@ public class KernacianMessClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+        boolean hudWasHidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
@@ -52,7 +55,6 @@ public class KernacianMessClientTest implements FabricClientGameTest
             server.runCommand("gamerule immediate_respawn true");
             server.runCommand("gamemode creative @a");
             context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            boolean hudWasHidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
             if (!hudWasHidden)
                 context.getInput().pressKey(InputConstants.KEY_F1);
 
@@ -80,7 +82,11 @@ public class KernacianMessClientTest implements FabricClientGameTest
 
             server.runCommand("effect clear @a");
             server.runCommand("gamemode creative @a");
-            if (!hudWasHidden)
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+            if (context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden()) != hudWasHidden)
                 context.getInput().pressKey(InputConstants.KEY_F1);
         }
     }
@@ -119,6 +125,22 @@ public class KernacianMessClientTest implements FabricClientGameTest
         calm(server);
     }
 
+    /** With the game frozen mid-swish, steps the camera across the blades' trails from close by, so flicker shows between frames. */
+    private static void sweepTheSwish(ClientGameTestContext context, TestServerContext server, AtelierSite site)
+    {
+        server.runCommand("tick freeze");
+        var at = server.computeOnServer(minecraft -> mess(minecraft, site).position().add(0, 3, 0));
+        var away = server.computeOnServer(minecraft -> player(minecraft).position()).subtract(at).multiply(1, 0, 1).normalize();
+        for (int step = 0; step < 6; step++)
+        {
+            var from = at.add(away.scale(5)).add(-away.z * step * 0.08, -3, away.x * step * 0.08);
+            server.runCommand("execute in voidheart:daedalus run tp @a " + aimedPose(from.x, from.y, from.z, at.x, at.y, at.z));
+            context.waitTicks(2);
+            shot(context, "mess-twin-cut-swish-sweep-" + step);
+        }
+        server.runCommand("tick unfreeze");
+    }
+
     private static void twinCut(ClientGameTestContext context, TestServerContext server, AtelierSite site)
     {
         float before = strike(context, server, site, 3, Action.TWIN_CUT);
@@ -139,6 +161,7 @@ public class KernacianMessClientTest implements FabricClientGameTest
         strike(context, server, site, 8, Action.TWIN_CUT);
         context.waitTicks(TWIN_CUT_WINDUP + 1);
         shot(context, "mess-twin-cut-swish-far");
+        sweepTheSwish(context, server, site);
         context.waitTicks(1);
         shot(context, "mess-twin-cut-swish-far-late");
         context.waitTicks(TWIN_CUT_RECOVER);
@@ -284,13 +307,17 @@ public class KernacianMessClientTest implements FabricClientGameTest
     {
         stand(server, site, CENTRE_X, GALLERY_FLOOR + 1, CENTRE_Z + 26, MESS_X, MESS_Y + 2, MESS_Z);
         server.runCommand("gamemode survival @a");
-        context.waitTicks(120);
-        server.runOnServer(minecraft ->
+        var centre = new Vec3(site.worldX(CENTRE_X, CENTRE_Z) + 0.5, 0, site.worldZ(CENTRE_X, CENTRE_Z) + 0.5);
+        for (int tick = 0; tick < 120; tick++)
         {
-            var mess = mess(minecraft, site);
-            var centre = new Vec3(site.worldX(CENTRE_X, CENTRE_Z) + 0.5, 0, site.worldZ(CENTRE_X, CENTRE_Z) + 0.5);
-            expect(Math.hypot(mess.getX() - centre.x, mess.getZ() - centre.z) <= ARENA_RADIUS, "The Mess left the star chart");
-        });
+            context.waitTick();
+            int at = tick;
+            server.runOnServer(minecraft ->
+            {
+                var mess = mess(minecraft, site);
+                expect(Math.hypot(mess.getX() - centre.x, mess.getZ() - centre.z) <= ARENA_RADIUS, "The Mess left the star chart " + at + " ticks in");
+            });
+        }
         calm(server);
     }
 
@@ -373,10 +400,13 @@ public class KernacianMessClientTest implements FabricClientGameTest
             expect(orrery instanceof AtelierOrreryTile tile && tile.isHastened(), "The orrery did not speed up as the core was bared");
         });
 
-        // The same blow on its legs and on its core: on the core it does twice the damage before armour
-        float onLegs = blowAt(server, site, messAt, front, 0.8);
-        float onCore = blowAt(server, site, messAt, front, MessCore.centre(0, 0, 0, 0, Action.STALKING)[1]);
-        expect(onCore > onLegs * 1.5F, "A blow on the core took " + onCore + ", one on the legs " + onLegs);
+        // The same swing at its legs and at its core: on the core it does twice the damage before armour
+        server.runCommand("item replace entity @a weapon.mainhand with minecraft:netherite_sword");
+        float onLegs = blowAt(context, server, site, messAt, front, 0.8);
+        float onCore = blowAt(context, server, site, messAt, front, MessCore.centre(0, 0, 0, 0, Action.STALKING)[1]);
+        expect(onLegs > 0, "A swing at its legs did no harm");
+        expect(onCore > onLegs * 1.5F, "A swing at the core took " + onCore + ", one at the legs " + onLegs);
+        server.runCommand("item replace entity @a weapon.mainhand with minecraft:air");
         server.runOnServer(minecraft -> mess(minecraft, site).setNoAi(false));
 
         // Its beam from the core, then the core vents
@@ -399,22 +429,34 @@ public class KernacianMessClientTest implements FabricClientGameTest
     }
 
     /**
-     * Strikes the Mess as the player would, standing before it and looking at a height on it.
+     * Swings at the Mess with the attack key, standing before it and looking at a height on it, once the swing has recharged.
      *
      * @return the health the blow took
      */
-    private static float blowAt(TestServerContext server, AtelierSite site, Vec3 messAt, Vec3 front, double height)
+    private static float blowAt(ClientGameTestContext context, TestServerContext server, AtelierSite site, Vec3 messAt, Vec3 front, double height)
     {
         var stand = messAt.add(front.scale(2.5));
-        server.runCommand("execute in voidheart:daedalus run tp @a " + aimedPose(stand.x, FLOOR + 1, stand.z, messAt.x, messAt.y + height, messAt.z));
-        return server.computeOnServer(minecraft ->
+        var aim = messAt.add(0, height, 0);
+        server.runCommand("execute in voidheart:daedalus run tp @a " + aimedPose(stand.x, FLOOR + 1, stand.z, aim.x, aim.y, aim.z));
+        context.waitTicks(2);
+        context.runOnClient(minecraft ->
+        {
+            var eyes = minecraft.player.getEyePosition();
+            double dx = aim.x - eyes.x, dy = aim.y - eyes.y, dz = aim.z - eyes.z;
+            minecraft.player.setYRot((float) Math.toDegrees(Math.atan2(-dx, dz)));
+            minecraft.player.setXRot((float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz))));
+        });
+        context.waitTicks(25);
+        expectClient(context, "The crosshair is not on the Mess", minecraft -> minecraft.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof KernacianMess);
+        float before = server.computeOnServer(minecraft ->
         {
             var mess = mess(minecraft, site);
-            float before = mess.getHealth();
             mess.damageCooldownTime = 0;
-            mess.hurtServer(VoidDaedalus.level(minecraft), player(minecraft).damageSources().playerAttack(player(minecraft)), 20);
-            return before - mess.getHealth();
+            return mess.getHealth();
         });
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(2);
+        return before - server.computeOnServer(minecraft -> mess(minecraft, site).getHealth());
     }
 
     /**

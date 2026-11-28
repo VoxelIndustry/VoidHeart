@@ -63,6 +63,9 @@ public class AtelierClientTest implements FabricClientGameTest
                 context.getInput().pressKey(InputConstants.KEY_F1);
 
             server.runCommand("execute as @a run voidheart atelier enter");
+            // The name shows for a few seconds only, so it is looked for before waiting on the chunks
+            var name = Component.translatable("voidheart.atelier.name").getString();
+            context.waitFor(minecraft -> subtitle(minecraft) != null && subtitle(minecraft).getString().equals(name), 60);
             context.waitTicks(20);
             world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
             var site = server.computeOnServer(minecraft ->
@@ -74,9 +77,6 @@ public class AtelierClientTest implements FabricClientGameTest
                 expect(player.getBlockY() == UnderwayLevels.MIN_Y + ENTRY_Y, "The player stands at " + player.getBlockY() + ", not in the forecourt");
                 return found;
             });
-            var announced = context.computeOnClient(AtelierClientTest::subtitle);
-            expect(announced != null && announced.getString().equals(Component.translatable("voidheart.atelier.name").getString()),
-                    "Entering the atelier showed " + announced + " rather than its name");
             context.getInput().pressKey(InputConstants.KEY_F1);
             context.takeScreenshot("atelier-entered-title");
             context.getInput().pressKey(InputConstants.KEY_F1);
@@ -140,7 +140,7 @@ public class AtelierClientTest implements FabricClientGameTest
         finally
         {
             context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
-            if (!hudWasHidden && context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden()))
+            if (context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden()) != hudWasHidden)
                 context.getInput().pressKey(InputConstants.KEY_F1);
         }
     }

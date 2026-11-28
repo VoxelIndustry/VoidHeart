@@ -133,8 +133,13 @@ public final class MessTactics
     /** @return whether a body on the ground this far from the strike is caught by the ring's front at that tick */
     public static boolean caughtByRing(double distance, int ticksSinceSlam)
     {
-        double radius = ringRadius(ticksSinceSlam);
-        return ticksSinceSlam > 0 && radius < SHOCKWAVE_RADIUS + SHOCKWAVE_BAND && Math.abs(distance - radius) <= SHOCKWAVE_BAND;
+        return ticksSinceSlam > 0 && ringShows(ticksSinceSlam) && Math.abs(distance - ringRadius(ticksSinceSlam)) <= SHOCKWAVE_BAND;
+    }
+
+    /** @return whether the shockwave's ring is still running out, so drawn and able to catch anyone, that many ticks after the slam */
+    public static boolean ringShows(int ticksSinceSlam)
+    {
+        return ticksSinceSlam * SHOCKWAVE_SPEED < SHOCKWAVE_RADIUS;
     }
 
     /** @return how high over the line between take-off and landing a leap is, a fraction {@code t} of the way through it */
