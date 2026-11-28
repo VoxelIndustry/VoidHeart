@@ -96,7 +96,7 @@ public final class AtelierContent
                     .mapColor(prop.sound() == AtelierProp.Sound.WOOD ? MapColor.COLOR_BROWN : MapColor.COLOR_YELLOW)
                     .sound(sound)
                     .noOcclusion()
-                    .lightLevel(state -> prop.light())
+                    .lightLevel(state -> state.hasProperty(AtelierPropBlock.LIT) && !state.getValue(AtelierPropBlock.LIT) ? 0 : prop.light())
                     .isValidSpawn((state, world, pos, type) -> false);
             Block block;
             if (prop.isSingle())

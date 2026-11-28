@@ -1,17 +1,32 @@
 {
   "variants": {
-    "facing=east": {
+    "facing=east,lit=false": {
+      "model": "voidheart:block/atelier_wall_lamp_dark",
+      "y": 90
+    },
+    "facing=east,lit=true": {
       "model": "voidheart:block/atelier_wall_lamp",
       "y": 90
     },
-    "facing=north": {
+    "facing=north,lit=false": {
+      "model": "voidheart:block/atelier_wall_lamp_dark"
+    },
+    "facing=north,lit=true": {
       "model": "voidheart:block/atelier_wall_lamp"
     },
-    "facing=south": {
+    "facing=south,lit=false": {
+      "model": "voidheart:block/atelier_wall_lamp_dark",
+      "y": 180
+    },
+    "facing=south,lit=true": {
       "model": "voidheart:block/atelier_wall_lamp",
       "y": 180
     },
-    "facing=west": {
+    "facing=west,lit=false": {
+      "model": "voidheart:block/atelier_wall_lamp_dark",
+      "y": 270
+    },
+    "facing=west,lit=true": {
       "model": "voidheart:block/atelier_wall_lamp",
       "y": 270
     }

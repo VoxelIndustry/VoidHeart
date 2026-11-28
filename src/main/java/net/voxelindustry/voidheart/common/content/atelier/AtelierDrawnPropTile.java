@@ -1,11 +1,10 @@
 package net.voxelindustry.voidheart.common.content.atelier;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Holds nothing: it is only there so a prop's renderer is drawn. */
-public class AtelierDrawnPropTile extends BlockEntity
+/** What a prop's renderer draws from: a cradled Dragoon, or a flywheel that turns once the atelier wakes. */
+public class AtelierDrawnPropTile extends AtelierMachineTile
 {
     public AtelierDrawnPropTile(BlockPos pos, BlockState state)
     {

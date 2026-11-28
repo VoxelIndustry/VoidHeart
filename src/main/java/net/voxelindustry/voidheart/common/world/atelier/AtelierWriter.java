@@ -130,7 +130,11 @@ public final class AtelierWriter
                 int facing = site.toWorld(AtelierPlan.propFacing(placed));
                 if (AtelierPlan.isUnderwayProp(placed))
                     return underwayPropStates[AtelierPlan.propOrdinal(placed)][facing];
-                return propStates[AtelierPlan.propOrdinal(placed)][AtelierPlan.propPiece(placed)][facing];
+                var state = propStates[AtelierPlan.propOrdinal(placed)][AtelierPlan.propPiece(placed)][facing];
+                // Lamps inside the door are dark until the Core's power reaches them
+                if (state.hasProperty(AtelierPropBlock.LIT) && !AtelierWaking.outside(z))
+                    return state.setValue(AtelierPropBlock.LIT, false);
+                return state;
             }
         }
         if (material.isStairs())

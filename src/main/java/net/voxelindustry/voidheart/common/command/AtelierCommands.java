@@ -52,6 +52,10 @@ final class AtelierCommands
                         .then(literal("vault")
                                 .then(literal("open").executes(context -> gates(context, false, false)))
                                 .then(literal("close").executes(context -> gates(context, false, true)))))
+                .then(literal("lights")
+                        .then(literal("wake").executes(context -> lights(context, Lights.WAKE)))
+                        .then(literal("on").executes(context -> lights(context, Lights.ON)))
+                        .then(literal("off").executes(context -> lights(context, Lights.OFF))))
                 .then(literal("where").executes(AtelierCommands::where)));
     }
 
@@ -90,6 +94,38 @@ final class AtelierCommands
             return 0;
         }
         context.getSource().sendSuccess(() -> Component.literal("A Core is set in the lock and the Atelier Door opens"), true);
+        return 1;
+    }
+
+    private enum Lights
+    {
+        WAKE,
+        ON,
+        OFF
+    }
+
+    /** Plays the atelier's waking again from dark, lights it all at once, the vault and study too, or darkens it, for review. */
+    private static int lights(CommandContext<CommandSourceStack> context, Lights lights) throws CommandSyntaxException
+    {
+        var site = inside(context);
+        var level = VoidDaedalus.level(context.getSource().getServer());
+        if (!(level.getBlockEntity(world(site, AtelierPlan.LOCK_X, AtelierPlan.LOCK_Y, AtelierPlan.LOCK_Z)) instanceof AtelierLockTile lock))
+        {
+            context.getSource().sendFailure(Component.literal("The atelier's lock is missing"));
+            return 0;
+        }
+        switch (lights)
+        {
+            case WAKE -> lock.replay(level.getGameTime());
+            case ON -> lock.lightAll(level.getGameTime());
+            case OFF -> lock.darken();
+        }
+        context.getSource().sendSuccess(() -> Component.literal(switch (lights)
+        {
+            case WAKE -> "The atelier wakes again from dark";
+            case ON -> "Every lamp of the atelier is lit";
+            case OFF -> "The atelier is dark";
+        }), true);
         return 1;
     }
 

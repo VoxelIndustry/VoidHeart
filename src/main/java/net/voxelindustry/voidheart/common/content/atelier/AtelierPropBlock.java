@@ -8,6 +8,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -25,6 +26,8 @@ import java.util.Map;
 public class AtelierPropBlock extends Block
 {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
+    /** Whether a lamp is lit. A lamp placed by hand is; the atelier's are written dark and lit as it wakes. */
+    public static final BooleanProperty LIT = BlockStateProperties.LIT;
     /** The prop a block is being made for, read while its states are defined, which happens before its constructor's body. */
     private static final ThreadLocal<AtelierProp> MAKING = new ThreadLocal<>();
     private static final String PIECE = "piece";
@@ -43,7 +46,8 @@ public class AtelierPropBlock extends Block
             int[] bounds = part.bounds();
             shapes.put(part.index(), Shapes.rotateHorizontal(Block.box(bounds[0], bounds[1], bounds[2], bounds[3], bounds[4], bounds[5])));
         }
-        registerDefaultState(getStateDefinition().any().setValue(FACING, Direction.NORTH));
+        var initial = getStateDefinition().any().setValue(FACING, Direction.NORTH);
+        registerDefaultState(prop.isLamp() ? initial.setValue(LIT, true) : initial);
     }
 
     public static AtelierPropBlock create(Properties properties, AtelierProp prop)
@@ -102,5 +106,7 @@ public class AtelierPropBlock extends Block
         var making = MAKING.get();
         if (making != null && !making.isSingle())
             builder.add(pieceProperty(making));
+        if (making != null && making.isLamp())
+            builder.add(LIT);
     }
 }
