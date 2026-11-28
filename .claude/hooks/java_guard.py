@@ -27,6 +27,10 @@ KNOWN_BUGS = [
     (re.compile(r"setInvulnerableTime\(0\)"),
      "setInvulnerableTime(0) doesn't let a second hit land in 26.3: the hurt cooldown hurtServer checks is "
      "LivingEntity.damageCooldownTime. Clear that instead, as KernacianMess's Twin Cut does."),
+    (re.compile(r"(?<!return )\bisInDaedalus\(\)[^;{]{0,80}?(\)|&&|\|\|)[\s\S]{0,200}?DaedalusFence\."),
+     "Daedalus fence gated on isInDaedalus(). The Underway and the atelier lie under the districts' floor in the same "
+     "dimension, and a fence there stops a mob falling, walking and striking: the Kernacian Mess never walked. Gate it "
+     "on VoidMonster.isInDistricts()."),
 ]
 
 

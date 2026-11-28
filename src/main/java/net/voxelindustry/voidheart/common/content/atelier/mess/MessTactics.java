@@ -25,11 +25,17 @@ public final class MessTactics
 
     /**
      * What it knows of its target and itself: {@code favourHammer} says which of its blades and its hammer it reaches for when both would do. Once
-     * its core is bare the beam takes the arbalest's place, and while the core vents it neither beams nor leaps.
+     * its core is bare the beam takes the arbalest's place, and while the core vents it neither beams nor leaps, nor under its gantry's beam.
      */
     public record Situation(double distance, boolean targetOnFloor, int sinceLeap, int leapInterval, int outOfReachTicks, boolean twinCutReady, boolean hammerReady,
-                            boolean loaded, boolean favourHammer, boolean coreOpen, boolean beamReady, boolean venting)
+                            boolean loaded, boolean favourHammer, boolean coreOpen, boolean beamReady, boolean venting, boolean underGantry)
     {
+        public Situation(double distance, boolean targetOnFloor, int sinceLeap, int leapInterval, int outOfReachTicks, boolean twinCutReady, boolean hammerReady,
+                         boolean loaded, boolean favourHammer, boolean coreOpen, boolean beamReady, boolean venting)
+        {
+            this(distance, targetOnFloor, sinceLeap, leapInterval, outOfReachTicks, twinCutReady, hammerReady, loaded, favourHammer, coreOpen, beamReady, venting, false);
+        }
+
         public Situation(double distance, boolean targetOnFloor, int sinceLeap, int leapInterval, int outOfReachTicks, boolean twinCutReady, boolean hammerReady,
                          boolean loaded, boolean favourHammer)
         {
@@ -45,7 +51,7 @@ public final class MessTactics
     {
         boolean leapDue = situation.sinceLeap() >= situation.leapInterval() || situation.outOfReachTicks() >= LEAP_OUT_OF_REACH;
         if (leapDue && situation.targetOnFloor() && !situation.venting())
-            return Action.CROUCH;
+            return situation.underGantry() ? Action.STALKING : Action.CROUCH;
         double distance = situation.distance();
         boolean beam = situation.beamReady() && !situation.venting() && distance <= VoidFireBeam.RANGE;
         if (!situation.targetOnFloor())

@@ -27,7 +27,7 @@ public final class AtelierBalance
     public static final double HAMMER_MAX = 4;
     public static final double HAMMER_SPOT = 3;
     public static final double HAMMER_HIT_RADIUS = 1.5;
-    public static final float HAMMER_BURN_SECONDS = 5;
+    public static final float HAMMER_BURN_SECONDS = 2;
     public static final int HAMMER_COOLDOWN = 60;
     public static final double SHOCKWAVE_RADIUS = 5;
     public static final double SHOCKWAVE_SPEED = 0.5;
