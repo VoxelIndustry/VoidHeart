@@ -6,9 +6,9 @@
 -- The blockstates pick variants at random by weight (AtelierModels), which keeps a wall or a floor from repeating.
 --
 -- Run from the repository root:
---   Aseprite.exe -b --script ".claude/tools/atelier_textures.lua"
--- Optional: --script-param "out=<folder>" to write elsewhere, --script-param "preview=<folder>" to also draw
--- 10 x 10 block samples of each surface, its variants laid at random by weight.
+--   "/c/Program Files (x86)/Steam/steamapps/common/Aseprite/Aseprite.exe" -b [--script-param "out=<folder>"] --     [--script-param "preview=<folder>"] --script ".claude/tools/atelier_textures.lua"
+-- out writes elsewhere; preview also draws 10 x 10 block samples of each surface, its variants laid at random by weight.
+-- Each --script-param must come before --script, or the script runs without it.
 
 local pc = app.pixelColor
 local OUT = app.params["out"] or "src/main/resources/assets/voidheart/textures/block/atelier"
@@ -55,8 +55,12 @@ local function clamp(value, low, high)
   return value
 end
 
+local function saved(img, path)
+  if not img:saveAs(path) then error("Could not write " .. path) end
+end
+
 local function save(img, name)
-  img:saveAs(OUT .. "/" .. name .. ".png")
+  saved(img, OUT .. "/" .. name .. ".png")
 end
 
 -- Where a place of the module lies: its course, the row in it, and how far along its stone, from 1 after the joint to 15
@@ -461,6 +465,6 @@ if PREVIEW then
       end
     end
     sheet:resize(640, 640)
-    sheet:saveAs(PREVIEW .. "/sample_" .. group .. ".png")
+    saved(sheet, PREVIEW .. "/sample_" .. group .. ".png")
   end
 end
