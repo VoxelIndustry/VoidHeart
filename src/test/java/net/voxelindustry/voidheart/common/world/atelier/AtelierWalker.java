@@ -18,7 +18,7 @@ final class AtelierWalker
 
     private final AtelierPlan plan;
     private final boolean doorOpen;
-    private final boolean gatesOpen;
+    private final Place gateOpen;
     /** Whether a rise is only taken up a stair, as a player walks without jumping. */
     private final boolean stairsOnly;
     private final Set<Long> reached = new HashSet<>();
@@ -30,9 +30,14 @@ final class AtelierWalker
 
     AtelierWalker(AtelierPlan plan, int startX, int startY, int startZ, boolean doorOpen, boolean gatesOpen, boolean stairsOnly)
     {
+        this(plan, startX, startY, startZ, doorOpen, (x, y, z) -> gatesOpen, stairsOnly);
+    }
+
+    AtelierWalker(AtelierPlan plan, int startX, int startY, int startZ, boolean doorOpen, Place gateOpen, boolean stairsOnly)
+    {
         this.plan = plan;
         this.doorOpen = doorOpen;
-        this.gatesOpen = gatesOpen;
+        this.gateOpen = gateOpen;
         this.stairsOnly = stairsOnly;
         if (!canStand(startX, startY, startZ))
             throw new IllegalArgumentException("Nowhere to stand at " + startX + " " + startY + " " + startZ);
@@ -97,7 +102,7 @@ final class AtelierWalker
         var material = plan.material(x, y, z);
         if (material == AtelierMaterial.AIR)
             return plan.prop(x, y, z) == AtelierPlan.NO_PROP;
-        return doorOpen && material == AtelierMaterial.DOOR || gatesOpen && material == AtelierMaterial.TUBE_GATE;
+        return doorOpen && material == AtelierMaterial.DOOR || material == AtelierMaterial.TUBE_GATE && gateOpen.test(x, y, z);
     }
 
     private static long key(int x, int y, int z)
