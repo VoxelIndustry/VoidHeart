@@ -5,9 +5,11 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -52,6 +54,9 @@ public class KernacianMessClientTest implements FabricClientGameTest
 {
     private static final int CHUNK_TIMEOUT_TICKS = 2400;
     private static final int FLOOR = UnderwayLevels.MIN_Y + FOUNDRY_FLOOR;
+
+    private static boolean listening;
+    private static volatile boolean sparedTheMess, scalded;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -330,14 +335,12 @@ public class KernacianMessClientTest implements FabricClientGameTest
         int x = MessFloor.unpackX(tile), z = MessFloor.unpackZ(tile);
         server.runCommand("execute in voidheart:daedalus run tp @a " + (x + 0.5) + " " + FLOOR + " " + (z + 0.5));
         stand(context, server, site, x, z);
-        // Spared most of what the Mess deals meanwhile, but not all, so the steam still lands
+        // The Mess's blows are kept off meanwhile, or their hurt cooldown would swallow the steam
+        spareTheMess();
         server.runCommand("effect give @a minecraft:resistance infinite 2 true");
         server.runCommand("gamemode survival @a");
-        waitFor(context, server, VENT_PERIOD + 10, "A broken tile never scalded the player standing in it", minecraft ->
-        {
-            var last = player(minecraft).getLastDamageSource();
-            return last != null && last.is(KernacianMess.STEAM);
-        });
+        waitFor(context, server, VENT_PERIOD + 10, "A broken tile never scalded the player standing in it", minecraft -> scalded);
+        sparedTheMess = false;
         calm(server);
 
         // From a few blocks off, the broken tiles, and one of them jetting
@@ -669,6 +672,23 @@ public class KernacianMessClientTest implements FabricClientGameTest
     }
 
     /** Takes the player out of the fight and lets the Mess go back to stalking no one. */
+    private static void spareTheMess()
+    {
+        if (!listening)
+        {
+            listening = true;
+            ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
+                    !(sparedTheMess && entity instanceof Player && source.getEntity() instanceof KernacianMess));
+            ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, damage, blocked) ->
+            {
+                if (sparedTheMess && entity instanceof Player && source.is(KernacianMess.STEAM))
+                    scalded = true;
+            });
+        }
+        scalded = false;
+        sparedTheMess = true;
+    }
+
     private static void calm(TestServerContext server)
     {
         server.runCommand("gamemode creative @a");

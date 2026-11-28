@@ -156,7 +156,7 @@ public class LevitationBeltClientTest implements FabricClientGameTest
     {
         server.runCommand("tp @a " + FIELD_X + " " + Y + " " + FIELD_Z + " 150 10");
         waitFor(context, server, 30, "Inside the pylon's field the belt should give flight", minecraft -> player(minecraft).getAbilities().mayfly);
-        expectClient(context, "The client should be allowed to fly", minecraft -> minecraft.player.getAbilities().mayfly);
+        waitForClient(context, 10, "The client should be allowed to fly", minecraft -> minecraft.player.getAbilities().mayfly);
 
         // Nothing is drawn while standing
         context.waitTicks(30);

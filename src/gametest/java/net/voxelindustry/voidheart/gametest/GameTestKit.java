@@ -77,6 +77,17 @@ public final class GameTestKit
             throw new AssertionError(message);
     }
 
+    public static void waitForClient(ClientGameTestContext context, int maxTicks, String message, Predicate<Minecraft> condition)
+    {
+        for (int tick = 0; tick < maxTicks; tick++)
+        {
+            if (context.computeOnClient(condition::test))
+                return;
+            context.waitTick();
+        }
+        throw new AssertionError(message + " within " + maxTicks + " ticks");
+    }
+
     public static void waitFor(ClientGameTestContext context, TestServerContext server, int maxTicks, String message, Predicate<MinecraftServer> condition)
     {
         waitFor(context, server, maxTicks, () -> message, condition);
