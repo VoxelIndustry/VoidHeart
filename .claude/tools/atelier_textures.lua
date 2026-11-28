@@ -208,6 +208,22 @@ do
       end
     end
     emit("star_floor_" .. (v - 1), img, 1)
+
+    -- The layer a powered tile glows through: its stars alone, brighter, on nothing
+    local layer = Image(16, 16, ColorMode.RGB)
+    layer:clear(pc.rgba(0, 0, 0, 0))
+    local bright = { hex("8C86D0"), hex("BBA6F0"), hex("F2EAFF") }
+    for _, star in ipairs(stars[v]) do
+      local x, y, kind = star[1], star[2], star[3]
+      if kind == 4 then
+        layer:drawPixel(x, y, bright[3])
+        layer:drawPixel(x - 1, y, bright[1]); layer:drawPixel(x + 1, y, bright[1])
+        layer:drawPixel(x, y - 1, bright[1]); layer:drawPixel(x, y + 1, bright[1])
+      else
+        layer:drawPixel(x, y, bright[kind])
+      end
+    end
+    save(layer, "star_floor_" .. (v - 1) .. "_glow")
   end
 end
 

@@ -1025,7 +1025,7 @@ public class VoidHeartBlocks
         ATELIER_ASHLAR = registerBlock("atelier_ashlar", Block::new, underwayShell(MapColor.COLOR_BLACK, SoundType.DEEPSLATE_BRICKS), true);
         ATELIER_FLAGS = registerBlock("atelier_flags", Block::new, underwayShell(MapColor.COLOR_BLACK, SoundType.DEEPSLATE_TILES), true);
         ATELIER_PLATE = registerBlock("atelier_plate", Block::new, underwayShell(MapColor.METAL, SoundType.NETHERITE_BLOCK), true);
-        ATELIER_STAR_FLOOR = registerBlock("atelier_star_floor", Block::new, underwayShell(MapColor.COLOR_BLUE, SoundType.DEEPSLATE_TILES), true);
+        ATELIER_STAR_FLOOR = registerBlock("atelier_star_floor", net.voxelindustry.voidheart.common.content.atelier.AtelierStarFloorBlock::new, underwayShell(MapColor.COLOR_BLUE, SoundType.DEEPSLATE_TILES), true);
         ATELIER_STEAM_BED = registerBlock("atelier_steam_bed", Block::new, underwayShell(MapColor.COLOR_ORANGE, SoundType.COPPER), true);
         ATELIER_PANEL = registerBlock("atelier_panel", Block::new, underwayShell(MapColor.COLOR_BROWN, SoundType.WOOD), true);
         ATELIER_PIER = registerBlock("atelier_pier", RotatedPillarBlock::new, underwayShell(MapColor.COLOR_BLACK, SoundType.DEEPSLATE_BRICKS), true);

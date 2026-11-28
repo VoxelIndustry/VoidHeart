@@ -1,6 +1,6 @@
 {
   "variants": {
-    "": [
+    "lit=false": [
       {
         "model": "voidheart:block/atelier_star_floor_0"
       },
@@ -24,6 +24,32 @@
       },
       {
         "model": "voidheart:block/atelier_star_floor_7"
+      }
+    ],
+    "lit=true": [
+      {
+        "model": "voidheart:block/atelier_star_floor_0_lit"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_1_lit"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_2_lit"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_3_lit"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_4_lit"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_5_lit"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_6_lit"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_7_lit"
       }
     ]
   }

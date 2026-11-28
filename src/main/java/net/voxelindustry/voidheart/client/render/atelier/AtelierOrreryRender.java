@@ -11,7 +11,6 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
-import net.minecraft.util.Util;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierOrreryTile;
 import org.jspecify.annotations.Nullable;
@@ -27,6 +26,10 @@ public class AtelierOrreryRender implements BlockEntityRenderer<AtelierOrreryTil
     private static final Identifier BRASS_TEXTURE  = Identifier.fromNamespaceAndPath(MODID, "textures/block/atelier/prop/brass.png");
     private static final Identifier PLANET_TEXTURE = Identifier.fromNamespaceAndPath(MODID, "textures/block/atelier/prop/void_metal.png");
     private static final Identifier SUN_TEXTURE    = Identifier.fromNamespaceAndPath(MODID, "textures/block/atelier/prop/lamp_lit.png");
+    private static final Identifier DARK_SUN       = Identifier.fromNamespaceAndPath(MODID, "textures/block/atelier/prop/lamp_off.png");
+    /** Once woken, how long the arms take to come up to speed and the sun to brighten, in seconds. */
+    private static final float SPIN_UP = 4;
+    private static final float BRIGHTEN = 2;
 
     /** How far under the boss the sun hangs, in blocks. */
     private static final float SUN_DROP = 21;
@@ -50,7 +53,11 @@ public class AtelierOrreryRender implements BlockEntityRenderer<AtelierOrreryTil
 
     public static class State extends BlockEntityRenderState
     {
+        /** How far round its arms have come, in seconds turning at full speed; 0 while asleep. */
         float seconds;
+        /** The sun's light, from the orrery's own to full as it brightens. */
+        int sunLight = LIGHT;
+        boolean awake;
     }
 
     public AtelierOrreryRender(BlockEntityRendererProvider.Context context)
@@ -67,7 +74,17 @@ public class AtelierOrreryRender implements BlockEntityRenderer<AtelierOrreryTil
     public void extractRenderState(AtelierOrreryTile tile, State state, float partialTicks, Vec3 cameraPosition, ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress)
     {
         BlockEntityRenderer.super.extractRenderState(tile, state, partialTicks, cameraPosition, breakProgress);
-        state.seconds = (Util.getMillis() % 1_200_000L) / 1000F;
+        state.awake = tile.isAwake() && tile.getLevel() != null;
+        if (!state.awake)
+        {
+            state.seconds = 0;
+            state.sunLight = LIGHT;
+            return;
+        }
+        float since = Math.max(0, (tile.getLevel().getGameTime() - tile.getWokeAt() + partialTicks) / 20F);
+        state.seconds = spunUp(since, SPIN_UP) % 1_200_000F;
+        int block = Math.round(LightCoordsUtil.block(LIGHT) + (15 - LightCoordsUtil.block(LIGHT)) * Math.min(1, since / BRIGHTEN));
+        state.sunLight = LightCoordsUtil.pack(block, 0);
     }
 
     @Override
@@ -115,9 +132,15 @@ public class AtelierOrreryRender implements BlockEntityRenderer<AtelierOrreryTil
                 turning.popPose();
             }
         });
-        collector.submitCustomGeometry(poseStack, RenderTypes.entitySolid(SUN_TEXTURE), (pose, buffer) ->
-                sphere(pose, buffer, 0, -SUN_DROP, 0, SUN_RADIUS, LightCoordsUtil.FULL_BRIGHT));
+        collector.submitCustomGeometry(poseStack, RenderTypes.entitySolid(state.awake ? SUN_TEXTURE : DARK_SUN), (pose, buffer) ->
+                sphere(pose, buffer, 0, -SUN_DROP, 0, SUN_RADIUS, state.sunLight));
         poseStack.popPose();
+    }
+
+    /** @return how far something speeding up evenly to full over {@code rampSeconds} has gone, counted in seconds at full speed */
+    static float spunUp(float seconds, float rampSeconds)
+    {
+        return seconds < rampSeconds ? seconds * seconds / (2 * rampSeconds) : seconds - rampSeconds / 2;
     }
 
     private static float angle(State state, float[] ring)

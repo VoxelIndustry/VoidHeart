@@ -317,6 +317,14 @@ do
   save(img, "lamp_lit")
 end
 do
+  -- The same glass unlit: smoky amber, the wick a dark shape inside, one dull glint
+  local img = material(ramp({ "1E140C", "281A10", "321F13", "3C2617", "462E1C" }), 3, 37)
+  for y = 6, 10 do img:drawPixel(7, y, hex("140D08")); img:drawPixel(8, y, hex("140D08")) end
+  img:drawPixel(5, 4, hex("6A5038"))
+  img:drawPixel(5, 5, hex("54402C"))
+  save(img, "lamp_off")
+end
+do
   -- A dark glass where something moves: violet and ley-teal drifting in it
   local img, r = material(ramp({ "0A0812", "0E0B18", "120E1C", "171224", "1C162C" }), 3, 36)
   for i = 0, 15 do

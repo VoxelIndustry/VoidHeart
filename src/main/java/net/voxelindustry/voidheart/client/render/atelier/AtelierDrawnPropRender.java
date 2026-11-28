@@ -12,7 +12,6 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Util;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.model.mob.KernacianDragoonModel;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierDrawnPropTile;
@@ -52,8 +51,9 @@ public class AtelierDrawnPropRender implements BlockEntityRenderer<AtelierDrawnP
     private static final float HUB = 3 / 16F;
     private static final int RIM_SEGMENTS = 16;
     private static final int SPOKES = 6;
-    /** A slow turn, a full round in about twelve seconds. */
-    private static final float WHEEL_TURN = (float) (Math.PI * 2 / 12000);
+    /** At full speed a round in four seconds, reached three seconds after the atelier wakes. */
+    private static final float WHEEL_ROUND = 4;
+    private static final float WHEEL_SPIN_UP = 3;
     private static final int WHITE = 0xFFFFFFFF;
     private static final int VIEW_DISTANCE = 80;
 
@@ -109,7 +109,12 @@ public class AtelierDrawnPropRender implements BlockEntityRenderer<AtelierDrawnP
         var block = tile.getBlockState().getBlock();
         state.drawn = block instanceof AtelierPropBlock prop ? prop.prop().drawn() : AtelierProp.Drawn.NONE;
         state.yaw = -tile.getBlockState().getValue(AtelierPropBlock.FACING).get2DDataValue() * 90 + 180;
-        state.turn = (Util.getMillis() % 12000) * WHEEL_TURN;
+        state.turn = 0;
+        if (tile.isAwake() && tile.getLevel() != null)
+        {
+            float since = Math.max(0, (tile.getLevel().getGameTime() - tile.getWokeAt() + partialTicks) / 20F);
+            state.turn = (float) (Math.PI * 2 * (AtelierOrreryRender.spunUp(since, WHEEL_SPIN_UP) % WHEEL_ROUND) / WHEEL_ROUND);
+        }
     }
 
     @Override

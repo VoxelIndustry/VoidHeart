@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.data.provider;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.minecraft.client.data.models.BlockModelGenerators;
+import net.minecraft.client.data.models.MultiVariant;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ModelLocationUtils;
@@ -27,6 +28,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 final class AtelierPropModels
 {
     private static final Map<Character, String> SIDES = Map.of('n', "north", 's', "south", 'e', "east", 'w', "west", 'u', "up", 'd', "down");
+    /** How brightly a texture's faces shine whatever the light round them. */
+    private static final Map<String, Integer> EMISSION = Map.of(AtelierProp.LAMP_GLASS, 15, "scrying", 9, "ley", 9);
     private static final Identifier EMPTY = Identifier.fromNamespaceAndPath(MODID, "block/atelier_prop_empty");
 
     private AtelierPropModels()
@@ -47,41 +50,85 @@ final class AtelierPropModels
         {
             var block = (AtelierPropBlock) AtelierContent.prop(prop);
             var base = ModelLocationUtils.getModelLocation(block);
-            if (prop.isSingle())
-            {
-                var piece = prop.pieces().getFirst();
-                generator.modelOutput.accept(base, () -> model(piece.boxes()));
-                generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block, plainVariant(base)).with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
-                generator.registerSimpleItemModel(block, base);
-                continue;
-            }
-            var dispatch = PropertyDispatch.initial(AtelierPropBlock.FACING, block.pieceProperty());
+            var lit = new Identifier[prop.pieceCount()];
+            var dark = new Identifier[prop.pieceCount()];
             for (int index = 0; index < prop.pieceCount(); index++)
             {
                 var piece = prop.piece(index);
-                var location = piece == null ? EMPTY : base.withSuffix("_" + index);
-                if (piece != null)
-                    generator.modelOutput.accept(location, () -> model(piece.boxes()));
-                dispatch.select(Direction.NORTH, index, plainVariant(location));
-                dispatch.select(Direction.EAST, index, plainVariant(location).with(BlockModelGenerators.Y_ROT_90));
-                dispatch.select(Direction.SOUTH, index, plainVariant(location).with(BlockModelGenerators.Y_ROT_180));
-                dispatch.select(Direction.WEST, index, plainVariant(location).with(BlockModelGenerators.Y_ROT_270));
+                if (piece == null)
+                {
+                    lit[index] = dark[index] = EMPTY;
+                    continue;
+                }
+                lit[index] = prop.isSingle() ? base : base.withSuffix("_" + index);
+                generator.modelOutput.accept(lit[index], () -> model(piece.boxes(), false));
+                dark[index] = lit[index];
+                if (prop.isLamp())
+                {
+                    dark[index] = lit[index].withSuffix("_dark");
+                    generator.modelOutput.accept(dark[index], () -> model(piece.boxes(), true));
+                }
             }
-            generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(dispatch));
+            if (prop.isSingle())
+                generator.registerSimpleItemModel(block, base);
+            if (prop.isSingle() && !prop.isLamp())
+            {
+                generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block, plainVariant(base)).with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+            }
+            else if (prop.isSingle())
+            {
+                var dispatch = PropertyDispatch.initial(AtelierPropBlock.FACING, AtelierPropBlock.LIT);
+                for (var facing : Direction.Plane.HORIZONTAL)
+                    for (boolean on : new boolean[] { true, false })
+                        dispatch.select(facing, on, turned(on ? lit[0] : dark[0], facing));
+                generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(dispatch));
+            }
+            else if (!prop.isLamp())
+            {
+                var dispatch = PropertyDispatch.initial(AtelierPropBlock.FACING, block.pieceProperty());
+                for (var facing : Direction.Plane.HORIZONTAL)
+                    for (int index = 0; index < prop.pieceCount(); index++)
+                        dispatch.select(facing, index, turned(lit[index], facing));
+                generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(dispatch));
+            }
+            else
+            {
+                var dispatch = PropertyDispatch.initial(AtelierPropBlock.FACING, block.pieceProperty(), AtelierPropBlock.LIT);
+                for (var facing : Direction.Plane.HORIZONTAL)
+                    for (int index = 0; index < prop.pieceCount(); index++)
+                        for (boolean on : new boolean[] { true, false })
+                            dispatch.select(facing, index, on, turned(on ? lit[index] : dark[index], facing));
+                generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(dispatch));
+            }
         }
     }
 
-    /** Faces without a corner of their own get none written, which draws the texture where the box stands in the block. */
-    private static JsonObject model(List<UnderwayPropBox> boxes)
+    private static MultiVariant turned(Identifier model, Direction facing)
+    {
+        return switch (facing)
+        {
+            case EAST -> plainVariant(model).with(BlockModelGenerators.Y_ROT_90);
+            case SOUTH -> plainVariant(model).with(BlockModelGenerators.Y_ROT_180);
+            case WEST -> plainVariant(model).with(BlockModelGenerators.Y_ROT_270);
+            default -> plainVariant(model);
+        };
+    }
+
+    /**
+     * Faces without a corner of their own get none written, which draws the texture where the box stands in the block. A lit lamp's glass and
+     * the glowing glass shine whatever the light; a dark lamp shows dark glass.
+     */
+    private static JsonObject model(List<UnderwayPropBox> boxes, boolean dark)
     {
         var used = new TreeSet<String>();
         var elements = new JsonArray();
         for (var box : boxes)
         {
-            used.add(box.texture());
+            var texture = dark && box.texture().equals(AtelierProp.LAMP_GLASS) ? AtelierProp.LAMP_GLASS_DARK : box.texture();
+            used.add(texture);
             var faces = new JsonObject();
             for (var side : SIDES.values())
-                faces.add(side, face(box.texture()));
+                faces.add(side, face(texture));
             for (var face : box.faces())
             {
                 used.add(face.texture());
@@ -98,6 +145,9 @@ final class AtelierPropModels
             element.add("from", vector(box.x0(), box.y0(), box.z0()));
             element.add("to", vector(box.x1(), box.y1(), box.z1()));
             element.add("faces", faces);
+            int glow = EMISSION.getOrDefault(texture, 0);
+            if (glow > 0)
+                element.addProperty("light_emission", glow);
             elements.add(element);
         }
         var textures = new JsonObject();

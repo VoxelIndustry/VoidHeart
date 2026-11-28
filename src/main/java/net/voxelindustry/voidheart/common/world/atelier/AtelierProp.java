@@ -262,6 +262,10 @@ public enum AtelierProp
         }
     }
 
+    /** The glass of a lit lamp, which glows; an unlit lamp shows {@link #LAMP_GLASS_DARK} instead. */
+    public static final String LAMP_GLASS = "lamp_lit";
+    public static final String LAMP_GLASS_DARK = "lamp_off";
+
     /** Textures shared with the Underway's props, since it is the same people's steel and copper. */
     private static final Set<String> UNDERWAY_TEXTURES = Set.of("copper", "copper_dark", "steel_dark", "glass_dark", "leather", "dials", "ash", "wax", "rubrum", "ley", "canvas");
     /** Textures of the atelier's own blocks. */
@@ -400,6 +404,12 @@ public enum AtelierProp
     public Drawn drawn()
     {
         return drawn;
+    }
+
+    /** @return whether it is a lamp, lit and put out with the atelier's power */
+    public boolean isLamp()
+    {
+        return boxes.stream().anyMatch(box -> box.texture().equals(LAMP_GLASS));
     }
 
     /** @return whether it stands in one block, so it can be broken and carried off like the Underway's props */

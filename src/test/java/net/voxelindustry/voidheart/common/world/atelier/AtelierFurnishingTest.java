@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.world.atelier;
 
+import net.voxelindustry.voidheart.common.content.atelier.AtelierStarFloorBlock;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayProp;
 import org.junit.jupiter.api.Test;
 
@@ -66,7 +67,7 @@ class AtelierFurnishingTest
         assertThat(unused).as("props never placed").isEmpty();
     }
 
-    /** Light spread the way the game spreads it, a level lost each block through open air, reaches every floor of the route but the arena's middle. */
+    /** Light spread the way the game spreads it, a level lost each block through open air, from the lamps and the powered star chart, reaches every floor of the route. */
     @Test
     void theRouteIsNeverDark()
     {
@@ -94,7 +95,7 @@ class AtelierFurnishingTest
                 }
             }
             report.append(String.format("%-20s darkest %2d, %4d of %5d places under 4%n", room.kind(), darkest, dark, cells));
-            if (room.kind() != AtelierRoomKind.ORRERY_HALL && darkest < 2)
+            if (darkest < 2)
                 darkRooms.add(room.kind());
         }
         System.out.println(report);
@@ -130,9 +131,10 @@ class AtelierFurnishingTest
                 for (int x = 0; x < WIDTH; x++)
                 {
                     int placed = plan.prop(x, y, z);
-                    if (placed != NO_PROP && light(placed) > 0)
+                    int level = placed != NO_PROP ? light(placed) : plan.material(x, y, z) == AtelierMaterial.STAR_FLOOR ? AtelierStarFloorBlock.GLOW : 0;
+                    if (level > 0)
                     {
-                        light[index(x, y, z)] = light(placed);
+                        light[index(x, y, z)] = level;
                         open.add(new int[] { x, y, z });
                     }
                 }

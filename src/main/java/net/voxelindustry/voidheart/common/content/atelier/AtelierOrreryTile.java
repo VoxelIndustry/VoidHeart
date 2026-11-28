@@ -1,11 +1,10 @@
 package net.voxelindustry.voidheart.common.content.atelier;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Holds nothing yet: the Great Orrery is drawn from it. */
-public class AtelierOrreryTile extends BlockEntity
+/** The Great Orrery's boss, which it is drawn from: still and its sun dark until the atelier wakes. */
+public class AtelierOrreryTile extends AtelierMachineTile
 {
     public AtelierOrreryTile(BlockPos pos, BlockState state)
     {

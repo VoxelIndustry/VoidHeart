@@ -98,6 +98,12 @@ final class AtelierFurnisher
     {
         lampsRound(ARENA_RADIUS - 0.5, FOUNDRY + LAMP_RISE);
         lampsRound(BALCONY_RADIUS - 0.5, GALLERY + LAMP_RISE);
+        // The ways off the balcony to the Drafting Hall and to the ledge over the Assembly Bay
+        for (int z = 31; z <= 35; z += 4)
+        {
+            put(WALL_LAMP, 76, GALLERY + LAMP_RISE, z, EAST);
+            put(WALL_LAMP, mirrorX(76), GALLERY + LAMP_RISE, z, WEST);
+        }
     }
 
     /** Wall lamps down both flights, above the heads of those going down. */
