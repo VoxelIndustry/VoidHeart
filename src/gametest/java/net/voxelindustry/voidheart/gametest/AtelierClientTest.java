@@ -8,6 +8,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierLockTile;
 import net.voxelindustry.voidheart.common.content.atelier.TubeLattice;
@@ -40,13 +42,14 @@ public class AtelierClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+        boolean hudWasHidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
             world.getConnection().waitForChunksRender();
             server.runCommand("gamemode spectator @a");
             context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            boolean hudWasHidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
             if (!hudWasHidden)
                 context.getInput().pressKey(InputConstants.KEY_F1);
 
@@ -101,7 +104,11 @@ public class AtelierClientTest implements FabricClientGameTest
             context.takeScreenshot(TestScreenshotOptions.of("atelier-gallery-chasm").withSize(1280, 720));
 
             server.runCommand("effect clear @a");
-            if (!hudWasHidden)
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+            if (!hudWasHidden && context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden()))
                 context.getInput().pressKey(InputConstants.KEY_F1);
         }
     }
@@ -126,12 +133,28 @@ public class AtelierClientTest implements FabricClientGameTest
 
         server.runCommand("gamemode survival @a");
         server.runCommand("item replace entity @a weapon.mainhand with voidheart:kernacian_core");
+        // Set by a real click from the forecourt, so aiming and the use key are tested too
+        var from = Vec3.atBottomCenterOf(world(site, LOCK_X - 1, ENTRY_Y, LOCK_Z + 2));
+        var at = Vec3.atCenterOf(lock);
+        server.runCommand("execute in voidheart:daedalus run tp @a " + aimedPose(from.x, from.y, from.z, at.x, at.y, at.z));
+        context.waitTicks(2);
+        context.runOnClient(minecraft ->
+        {
+            var eyes = minecraft.player.getEyePosition();
+            double dx = at.x - eyes.x, dy = at.y - eyes.y, dz = at.z - eyes.z;
+            minecraft.player.setYRot((float) Math.toDegrees(Math.atan2(-dx, dz)));
+            minecraft.player.setXRot((float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz))));
+        });
+        context.waitTicks(1);
+        String aimedAt = context.computeOnClient(minecraft -> minecraft.hitResult instanceof BlockHitResult hit ? hit.getBlockPos().toShortString() : "nothing");
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        context.waitTicks(1);
         long setAt = server.computeOnServer(minecraft ->
         {
             var player = player(minecraft);
-            useOn(player, lock);
             var level = VoidDaedalus.level(minecraft);
-            expect(level.getBlockEntity(lock) instanceof AtelierLockTile tile && tile.hasCore(), "The lock did not take the Core");
+            expect(level.getBlockEntity(lock) instanceof AtelierLockTile tile && tile.hasCore(),
+                    "The lock at " + lock.toShortString() + " did not take the Core; the crosshair was on " + aimedAt + " from " + player.position());
             expect(!player.getMainHandItem().is(VoidHeartItems.KERNACIAN_CORE), "The Core stayed in hand");
             expect(level.getBlockEntity(master) instanceof TubeLatticeTile door && door.getMotion() == TubeLatticeTile.Motion.OPENING, "The door did not start to open");
             return level.getGameTime();

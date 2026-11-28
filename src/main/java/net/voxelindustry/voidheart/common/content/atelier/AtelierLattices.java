@@ -53,8 +53,13 @@ public final class AtelierLattices
             }
         }
         level.setBlock(master, body.setValue(TubeLatticeBlock.MASTER, true), Block.UPDATE_ALL);
-        if (closing && level.getBlockEntity(master) instanceof TubeLatticeTile tile)
-            tile.close(level.getGameTime());
+        if (level.getBlockEntity(master) instanceof TubeLatticeTile tile)
+        {
+            if (closing)
+                tile.close(level.getGameTime());
+            else
+                tile.standShut();
+        }
     }
 
     /** Clears the doorway, the master last. */
