@@ -93,7 +93,8 @@ public class KernacianMess extends Automaton
     private static final double[][] JOINTS = { { 0.8, 4, 0 }, { -0.8, 4, 0 }, { 0.7, 2.9, 0 }, { -0.7, 2.9, 0 }, { 0.3, 1, -0.2 }, { -0.3, 1, -0.2 }, { 0, 2.2, 0 } };
 
     /** Where its arbalest's bolt leaves, as right, up and forward from its feet. */
-    private static final double[] MUZZLE = { 0.55, 2.4, 1.2 };
+    /** Where the arbalest's bolt leaves it, ahead of its feet, to its side and over them, in blocks: the drawn aim line starts there too. */
+    public static final double MUZZLE_AHEAD = 2.6, MUZZLE_SIDE = 0.7, MUZZLE_HEIGHT = 3.0;
     private static final double TARGET_REACH = 36;
     private static final double STAND_REACH = 2.5;
     private static final int STEAM_PUFFS = 6;
@@ -247,7 +248,9 @@ public class KernacianMess extends Automaton
     public Vec3 core(float partialTicks)
     {
         var at = getPosition(partialTicks);
-        var core = MessCore.centre(at.x, at.y, at.z, Mth.rotLerp(partialTicks, yBodyRotO, yBodyRot), action());
+        float age = level().isClientSide() ? tickCount - actionSeenAt + partialTicks : actionTicks;
+        double crouched = action() == Action.CROUCH ? Math.min(1, age / windup(Action.CROUCH)) : 0;
+        var core = MessCore.centre(at.x, at.y, at.z, Mth.rotLerp(partialTicks, yBodyRotO, yBodyRot), action(), crouched);
         return new Vec3(core[0], core[1], core[2]);
     }
 
@@ -369,26 +372,39 @@ public class KernacianMess extends Automaton
             super.handleEntityEvent(event);
     }
 
-    /** Forces an action for review, as if it had chosen it against its current target. */
-    public void perform(Action action)
+    /** Forces an action for review, as if it had chosen it against its current target. @return whether it took the action up */
+    public boolean perform(Action action)
     {
         if (!(level() instanceof ServerLevel level))
-            return;
+            return false;
+        endFlight();
         if (action == Action.WAKING || action == Action.DORMANT)
         {
             act(action);
-            return;
+            return true;
         }
         if (action == Action.OPENING)
         {
             open(level);
-            return;
+            return true;
         }
         if (action == Action.BEAM && !coreOpen())
-            return;
+            return false;
         var target = target(level);
-        if (target != null)
-            start(level, action, target);
+        if (target == null)
+            return false;
+        start(level, action, target);
+        return action() == action;
+    }
+
+    /** A leap cut short sets it down where it meant to land, solid again. */
+    private void endFlight()
+    {
+        if (action() != Action.LEAP)
+            return;
+        noPhysics = false;
+        setDeltaMovement(Vec3.ZERO);
+        setPos(leapTo);
     }
 
     @Override
@@ -706,6 +722,12 @@ public class KernacianMess extends Automaton
             }
         if (actionTicks < windup(Action.CROUCH))
             return;
+        // With no one to leap at it has no fresh landing spot either
+        if (target == null)
+        {
+            act(Action.STALKING);
+            return;
+        }
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(BlockPos.containing(getX(), floorY, getZ()))), getX(), floorY + 1.05, getZ(), 30,
                 0.8, 0.05, 0.8, 0.15);
         leapFrom = position();
@@ -1044,7 +1066,7 @@ public class KernacianMess extends Automaton
             if (phase == MessFloor.Vent.IDLE)
                 continue;
             // How the steam looks clients draw themselves, from the same beat
-            if (burst != null ? sinceBurst == 0 : MessFloor.startsHiss(x, z, time))
+            if (burst != null ? sinceBurst == 1 : MessFloor.startsHiss(x, z, time))
                 level.playSound(null, new BlockPos(x, floorY, z), SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.6F, 0.7F);
             if (phase != MessFloor.Vent.JET)
                 continue;
@@ -1099,9 +1121,15 @@ public class KernacianMess extends Automaton
 
     private Vec3 muzzle()
     {
-        double yaw = Math.toRadians(getYRot());
+        return position().add(muzzleOffset(getYRot()));
+    }
+
+    /** @return where the arbalest's muzzle lies from the feet of a Mess facing {@code yawDegrees} */
+    public static Vec3 muzzleOffset(double yawDegrees)
+    {
+        double yaw = Math.toRadians(yawDegrees);
         double forwardX = -Math.sin(yaw), forwardZ = Math.cos(yaw);
-        return new Vec3(getX() + forwardX * MUZZLE[2] - forwardZ * MUZZLE[0], getY() + MUZZLE[1], getZ() + forwardZ * MUZZLE[2] + forwardX * MUZZLE[0]);
+        return new Vec3(forwardX * MUZZLE_AHEAD - forwardZ * MUZZLE_SIDE, MUZZLE_HEIGHT, forwardZ * MUZZLE_AHEAD + forwardX * MUZZLE_SIDE);
     }
 
     /** @return whether a place lies on the star chart, where it may stand */
@@ -1234,8 +1262,8 @@ public class KernacianMess extends Automaton
     {
         super.readAdditionalSaveData(input);
         var action = Action.values()[Mth.clamp(input.getIntOr("mess_action", 0), 0, Action.values().length - 1)];
-        // Caught in the air or mid-swing, it picks up from standing
-        entityData.set(DATA_ACTION, (action == Action.DORMANT || action == Action.WAKING ? action : Action.STALKING).ordinal());
+        // Caught in the air or mid-swing, it picks up from standing; waking or opening its chest, it goes on unharmable
+        entityData.set(DATA_ACTION, (action == Action.DORMANT || action == Action.WAKING || action == Action.OPENING ? action : Action.STALKING).ordinal());
         actionTicks = input.getIntOr("action_ticks", 0);
         floorY = input.getIntOr("floor_y", Integer.MIN_VALUE);
         if (floorY != Integer.MIN_VALUE)

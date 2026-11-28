@@ -13,6 +13,7 @@ public final class MessCore
     /** The core's middle over its feet and ahead of them, standing and wedged after a leap, in blocks. */
     static final double STANDING_HEIGHT = 3.24, STANDING_AHEAD = 0.09;
     static final double WEDGED_HEIGHT = 2.78, WEDGED_AHEAD = 0.24;
+    static final double CROUCH_DROP = 0.725;
 
     private MessCore()
     {
@@ -21,10 +22,22 @@ public final class MessCore
     /** @return the core's middle as {x, y, z} for a Mess standing at its feet facing {@code yawDegrees}, in the pose its action puts it in */
     public static double[] centre(double x, double y, double z, float yawDegrees, Action action)
     {
+        return centre(x, y, z, yawDegrees, action, 0);
+    }
+
+    public static double[] centre(double x, double y, double z, float yawDegrees, Action action, double crouchDone)
+    {
         boolean low = action == Action.WEDGED;
         double ahead = low ? WEDGED_AHEAD : STANDING_AHEAD;
+        double height = low ? WEDGED_HEIGHT : STANDING_HEIGHT;
+        if (action == Action.CROUCH)
+        {
+            double bend = Math.clamp(crouchDone, 0, 1);
+            bend = bend * bend * (3 - 2 * bend);
+            height -= CROUCH_DROP * bend * bend;
+        }
         double yaw = Math.toRadians(yawDegrees);
-        return new double[] { x - Math.sin(yaw) * ahead, y + (low ? WEDGED_HEIGHT : STANDING_HEIGHT), z + Math.cos(yaw) * ahead };
+        return new double[] { x - Math.sin(yaw) * ahead, y + height, z + Math.cos(yaw) * ahead };
     }
 
     /** @return whether a line from a point along a direction, within a reach, passes through the core's box */

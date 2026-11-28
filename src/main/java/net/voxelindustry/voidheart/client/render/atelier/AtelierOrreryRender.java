@@ -195,19 +195,19 @@ public class AtelierOrreryRender implements BlockEntityRenderer<AtelierOrreryTil
         return lowest;
     }
 
-    /** A thin flat ring round a planet, at its middle. */
+    /** A thin flat ring round a planet, at its middle, its links meeting edge to edge so no two faces lie over each other. */
     private static void planetRing(PoseStack turning, com.mojang.blaze3d.vertex.VertexConsumer buffer, float[] ring, float y)
     {
         float radius = ring[2] * PLANET_RING;
-        float length = (float) (Math.PI * radius / PLANET_RING_SEGMENTS) * 1.1F;
+        turning.pushPose();
+        turning.translate(ring[0], y, 0);
+        turning.rotate(Axis.XP.rotationDegrees(90));
         for (int segment = 0; segment < PLANET_RING_SEGMENTS; segment++)
         {
-            turning.pushPose();
-            turning.translate(ring[0], 0, 0);
-            turning.rotate(Axis.YP.rotation((float) (Math.PI * 2 * segment / PLANET_RING_SEGMENTS)));
-            AtelierGeometry.box(turning.last(), buffer, radius - 0.12F, y - 0.03F, -length, radius + 0.12F, y + 0.03F, length, WHITE, LIGHT);
-            turning.popPose();
+            float from = (float) (Math.PI * 2 * segment / PLANET_RING_SEGMENTS), to = (float) (Math.PI * 2 * (segment + 1) / PLANET_RING_SEGMENTS);
+            AtelierGeometry.link(turning.last(), buffer, from, to, radius, 0.12F, -0.03F, 0.03F, WHITE, LIGHT);
         }
+        turning.popPose();
     }
 
     private static float angle(State state, float[] ring)

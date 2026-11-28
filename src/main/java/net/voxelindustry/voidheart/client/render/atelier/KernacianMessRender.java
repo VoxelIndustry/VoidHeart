@@ -64,7 +64,6 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
 
     private static final int TRACER_TICKS = 6;
     /** Where the arbalest's bolt leaves, in blocks from its feet: ahead, out to the side of its lower left arm, and up. */
-    private static final double MUZZLE_AHEAD = 2.6, MUZZLE_SIDE = 0.7, MUZZLE_HEIGHT = 3.0;
     /** The eye lights this far into waking. */
     private static final int EYE_LIGHTS = 20;
     private static final float MARK_LIFT = 0.04F;
@@ -159,10 +158,9 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
         state.reloadTicks = mess.reloadTicks();
         var origin = mess.getPosition(partialTicks);
         state.spot = mess.spot().subtract(origin);
-        double yaw = Math.toRadians(state.bodyRot);
-        double forwardX = -Math.sin(yaw), forwardZ = Math.cos(yaw);
-        state.muzzle = new Vec3(forwardX * MUZZLE_AHEAD - forwardZ * MUZZLE_SIDE, MUZZLE_HEIGHT, forwardZ * MUZZLE_AHEAD + forwardX * MUZZLE_SIDE);
-        float sinceLoose = mess.tickCount - mess.loosedSeenAt + partialTicks;
+        state.muzzle = KernacianMess.muzzleOffset(state.bodyRot);
+        // Before its first shot there is no tracer to fade
+        float sinceLoose = mess.loosedSeenAt == Integer.MIN_VALUE ? TRACER_TICKS : mess.tickCount - mess.loosedSeenAt + partialTicks;
         state.tracer = sinceLoose < TRACER_TICKS ? 1 - sinceLoose / TRACER_TICKS : 0;
         state.eyeLit = state.action != Action.DORMANT && (state.action != Action.WAKING || state.actionTicks >= EYE_LIGHTS) && state.deathTime < DEATH_KNEELS;
         // Falling it doesn't flash red as the hurt do
@@ -312,7 +310,7 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
             float windup = state.hammerWindup;
             if (t < windup)
                 ring(poseStack, collector, state.spot, Mth.lerp(t / windup, (float) HAMMER_HIT_RADIUS + 0.6F, (float) HAMMER_HIT_RADIUS), HAMMER_MARK);
-            else if (MessTactics.ringRadius((int) (t - windup)) < SHOCKWAVE_RADIUS)
+            else if (MessTactics.ringShows((int) (t - windup)))
                 ring(poseStack, collector, state.spot, (float) MessTactics.ringRadius((int) (t - windup)) + 0.3F, SHOCKWAVE);
         }
         if (state.beamFrom != null && state.beamTo != null)

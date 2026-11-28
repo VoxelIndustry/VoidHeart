@@ -24,9 +24,11 @@ KNOWN_BUGS = [
     (re.compile(r"(\w+)\.getStack\(\)\.copyWithCount\(1\)[\s\S]{0,300}?\b\1\.setStack\(ItemStack\.EMPTY\)"),
      "one item moved, then the whole source emptied. A Shatter Forge output can hold two items, and the Inventory "
      "Inserter lost one of every pair this way. Shrink the source by what was moved instead."),
-    (re.compile(r"setInvulnerableTime\(0\)"),
-     "setInvulnerableTime(0) doesn't let a second hit land in 26.3: the hurt cooldown hurtServer checks is "
-     "LivingEntity.damageCooldownTime. Clear that instead, as KernacianMess's Twin Cut does."),
+    (re.compile(r"setInvulnerableTime\(\s*0\s*\)(?![^\n]*java_guard: ok)"),
+     "setInvulnerableTime(0) clears Entity.invulnerableTime, the full-invulnerability timer, not "
+     "LivingEntity.damageCooldownTime, which hurtServer checks in 26.3: while that cooldown is over 10 ticks a second "
+     "hit lands only if it does more than the last. To let a second hit land, clear damageCooldownTime, as "
+     "KernacianMess's Twin Cut does. If clearing full invulnerability is meant, end the line with // java_guard: ok."),
     (re.compile(r"(?<!return )\bisInDaedalus\(\)[^;{]{0,80}?(\)|&&|\|\|)[\s\S]{0,200}?DaedalusFence\."),
      "Daedalus fence gated on isInDaedalus(). The Underway and the atelier lie under the districts' floor in the same "
      "dimension, and a fence there stops a mob falling, walking and striking: the Kernacian Mess never walked. Gate it "

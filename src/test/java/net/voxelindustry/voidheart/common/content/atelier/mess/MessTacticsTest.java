@@ -70,6 +70,17 @@ class MessTacticsTest
         assertThat(MessTactics.caughtByRing(SHOCKWAVE_RADIUS + 2, 30)).isFalse();
     }
 
+    /** Once the ring has run out and is no longer drawn, landing where it stopped is safe. */
+    @Test
+    void theRingCatchesNoOneOnceItIsGone()
+    {
+        int gone = (int) Math.ceil(SHOCKWAVE_RADIUS / SHOCKWAVE_SPEED);
+        assertThat(MessTactics.ringShows(gone)).isFalse();
+        for (int tick = gone; tick < gone + 10; tick++)
+            assertThat(MessTactics.caughtByRing(SHOCKWAVE_RADIUS, tick)).as("%d ticks after the slam", tick).isFalse();
+        assertThat(MessTactics.caughtByRing(MessTactics.ringRadius(gone - 1), gone - 1)).isTrue();
+    }
+
     /** Once its core is bare the beam takes the arbalest's place, and while the core vents it neither beams nor leaps. */
     @Test
     void withItsCoreBareItBeamsInsteadOfShooting()

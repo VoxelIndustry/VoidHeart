@@ -38,6 +38,27 @@ class MessCoreTest
         }
     }
 
+    /** Crouching for a leap the model lowers the core, and the server lowers it with it, all the way down. */
+    @Test
+    void theCoreSinksWithTheCrouch()
+    {
+        var model = new KernacianMessModel(KernacianMessModel.createBodyLayer().bakeRoot());
+        int crouch = MessTactics.windup(Action.CROUCH, true);
+        for (int ticks = 0; ticks <= crouch; ticks++)
+        {
+            var state = new KernacianMessRenderState();
+            state.action = Action.CROUCH;
+            state.coreOpen = true;
+            state.actionTicks = ticks;
+            state.crouchTicks = crouch;
+            var drawn = new Vector3f();
+            model.core(state, drawn);
+            var expected = MessCore.centre(0, 0, 0, 0, Action.CROUCH, ticks / (double) crouch);
+            assertThat(FEET - drawn.y).as("height %d ticks into the crouch", ticks).isCloseTo(expected[1], within(AGREES_WITHIN));
+            assertThat((double) -drawn.z).as("ahead %d ticks into the crouch", ticks).isCloseTo(expected[2], within(AGREES_WITHIN));
+        }
+    }
+
     @Test
     void aBlowFindsTheCoreOnlyAlongALineThroughIt()
     {
