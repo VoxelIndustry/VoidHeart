@@ -57,6 +57,10 @@ public class AtelierLockTile extends TileBase
     /** Whether the Mess has been stood in its place, which happens once, as the atelier first wakes. */
     private boolean messStood;
     private @Nullable AtelierSite site;
+    /** When the balcony's grilles began to drop or rise, a row at a time, and which. */
+    private long grillesSince = EMPTY;
+    private boolean grillesShut;
+    private int grilleRows;
 
     public AtelierLockTile(BlockPos pos, BlockState state)
     {
@@ -148,7 +152,31 @@ public class AtelierLockTile extends TileBase
     public static void tick(Level level, BlockPos pos, BlockState state, AtelierLockTile tile)
     {
         if (level instanceof ServerLevel server)
+        {
+            tile.moveGrilles(server);
             tile.tick(server);
+        }
+    }
+
+    /** Starts the balcony's grilles dropping from the top, or rising from the bottom, a row every few ticks. */
+    public void grilles(long now, boolean shut)
+    {
+        grillesSince = now;
+        grillesShut = shut;
+        grilleRows = 0;
+        setChanged();
+    }
+
+    private void moveGrilles(ServerLevel server)
+    {
+        if (grillesSince == EMPTY || site(server) == null)
+            return;
+        int due = (int) Math.min(AtelierArena.GRILLE_ROWS, (server.getGameTime() - grillesSince) / AtelierArena.GRILLE_ROW_TICKS + 1);
+        for (; grilleRows < due; grilleRows++)
+            AtelierArena.grilleRow(server, site, grillesShut ? AtelierArena.GRILLE_ROWS - 1 - grilleRows : grilleRows, grillesShut);
+        if (grilleRows >= AtelierArena.GRILLE_ROWS)
+            grillesSince = EMPTY;
+        setChanged();
     }
 
     private void tick(ServerLevel server)

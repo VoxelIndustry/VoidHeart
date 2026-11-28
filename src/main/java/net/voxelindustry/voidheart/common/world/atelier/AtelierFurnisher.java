@@ -105,6 +105,8 @@ final class AtelierFurnisher
     /** Lamps round the drum over the star chart and round the balcony's wall, set between the piers and the arches. */
     private void orreryHall()
     {
+        // The gantry the Mess stands dormant in, across its shoulders, so it walks out of it ahead
+        put(MESS_GANTRY, MESS_X - 2, FOUNDRY, MESS_Z, SOUTH);
         lampsRound(ARENA_RADIUS - 0.5, FOUNDRY + LAMP_RISE);
         lampsRound(BALCONY_RADIUS - 0.5, GALLERY + LAMP_RISE);
         // The ways off the balcony to the Drafting Hall and to the ledge over the Assembly Bay

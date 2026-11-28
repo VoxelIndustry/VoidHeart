@@ -35,6 +35,27 @@ class MessFloorTest
     }
 
     /** Each broken tile hisses for a moment, jets for a second, then rests, on its own beat; and scalds twice in its jet. */
+    /** A landing's cracks run out from where it struck within a few ticks, nearer tiles first but for a tick here and there. */
+    @Test
+    void cracksRunOutFromTheLanding()
+    {
+        assertThat(MessFloor.crackDelay(0, 0, 0, 0)).isBetween(0, 1);
+        assertThat(MessFloor.crackDelay(3, 0, 3, 0)).isBetween(5, 6);
+        assertThat(MessFloor.crackDelay(3, 0, 3, 0)).isGreaterThan(MessFloor.crackDelay(1, 0, 1, 0) - 2);
+    }
+
+    @Test
+    void aVentKnowsHowFarIntoItsPhaseItIs()
+    {
+        for (long time = 0; time < VENT_PERIOD; time++)
+        {
+            float progress = MessFloor.phaseProgress(4, 7, time, Long.MAX_VALUE / 2);
+            assertThat(progress).isBetween(0F, 1F);
+        }
+        assertThat(MessFloor.vent(4, 7, 0, VENT_HISS + 1)).isEqualTo(MessFloor.Vent.JET);
+        assertThat(MessFloor.phaseProgress(4, 7, 0, VENT_HISS + VENT_JET / 2)).isEqualTo(0.5F);
+    }
+
     /** A landing with the core bare sets every broken tile hissing at once, then jetting, then back to its own beat. */
     @Test
     void aBurstVentsEveryTileTogether()

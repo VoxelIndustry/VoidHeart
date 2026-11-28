@@ -7,10 +7,7 @@ import java.util.Map;
 
 import static net.voxelindustry.voidheart.common.content.atelier.mess.AtelierBalance.*;
 
-/**
- * How the star chart breaks under the Kernacian Mess and how its broken tiles vent: pure, so both can be tested without a world. Tiles are
- * whole, cracked or broken, and only ever worsen in a fight.
- */
+/** How the star chart breaks under the Kernacian Mess and its broken tiles vent. Tiles are whole, cracked or broken, and only worsen in a fight. */
 public final class MessFloor
 {
     public static final int WHOLE = 0;
@@ -79,6 +76,25 @@ public final class MessFloor
         return Vent.IDLE;
     }
 
+    /** @return how far a vent is through its phase at a time, from 0 to 1, a landing's burst taking the place of its beat while it lasts */
+    public static float phaseProgress(int x, int z, long time, long sinceBurst)
+    {
+        var burst = burst(sinceBurst);
+        int local = burst != null ? (int) sinceBurst : (int) Math.floorMod(time + offset(x, z), (long) VENT_PERIOD);
+        if (local < VENT_HISS)
+            return local / (float) VENT_HISS;
+        if (local < VENT_HISS + VENT_JET)
+            return (local - VENT_HISS) / (float) VENT_JET;
+        return (local - VENT_HISS - VENT_JET) / (float) (VENT_PERIOD - VENT_HISS - VENT_JET);
+    }
+
+    /** @return where a broken tile is in its venting at a time, a landing's burst taking the place of its beat while it lasts */
+    public static Vent vent(int x, int z, long time, long sinceBurst)
+    {
+        var burst = burst(sinceBurst);
+        return burst != null ? burst : vent(x, z, time);
+    }
+
     /** @return whether a jet scalds at a time, once every {@value AtelierBalance#VENT_DAMAGE_EVERY} ticks of it */
     public static boolean scalds(int x, int z, long time)
     {
@@ -98,6 +114,12 @@ public final class MessFloor
     public static boolean burstScalds(long sinceLanding)
     {
         return burst(sinceLanding) == Vent.JET && (sinceLanding - VENT_HISS) % VENT_DAMAGE_EVERY == 0;
+    }
+
+    /** @return how many ticks after a landing a tile so far from it cracks, the cracks running out from where it struck, a tick early or late here and there */
+    public static int crackDelay(int x, int z, double dx, double dz)
+    {
+        return (int) Math.round(Math.hypot(dx, dz) * CRACK_SPREAD) + (offset(x, z) & 1);
     }
 
     /** @return whether a tile starts its hiss at a time, when it puffs and sounds its warning */

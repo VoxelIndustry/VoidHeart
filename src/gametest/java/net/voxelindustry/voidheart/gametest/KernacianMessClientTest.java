@@ -125,7 +125,7 @@ public class KernacianMessClientTest implements FabricClientGameTest
         server.runCommand("gamemode survival @a");
         waitFor(context, server, 20, "Stepping onto the star chart did not wake the Mess", minecraft -> mess(minecraft, site).action() == Action.WAKING);
         long woke = time(server);
-        for (int moment : new int[] { 10, 35, 60 })
+        for (int moment : new int[] { 10, CLAMPS_RELEASE + 3, 35, 60, WAKE_PULSE + 6 })
         {
             context.waitTicks((int) Math.max(0, woke + moment - time(server)));
             shot(context, "mess-waking-" + moment);
@@ -256,14 +256,34 @@ public class KernacianMessClientTest implements FabricClientGameTest
         shot(context, "mess-leap-hammer-first");
         waitFor(context, server, LEAP_FLIGHT + 10, "The Mess never landed", minecraft -> mess(minecraft, site).action() == Action.WEDGED);
         shot(context, "mess-leap-landed");
+        var landedAt = server.computeOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            expect(player.getHealth() < before, "The landing did not strike the player standing there");
+            expect(player.getRemainingFireTicks() > 0, "The hammer the Mess landed on did not set the player alight");
+            player.clearFire();
+            // Held up in the air above the chart, to look down on the cracks
+            player.setGameMode(GameType.CREATIVE);
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+            return mess(minecraft, site).position();
+        });
+        // From a few blocks back toward the middle of the chart, looking down at the cracks running out
+        var middle = new Vec3(site.worldX(CENTRE_X, CENTRE_Z) + 0.5, landedAt.y, site.worldZ(CENTRE_X, CENTRE_Z) + 0.5);
+        var back = middle.subtract(landedAt).normalize().scale(7).add(landedAt);
+        server.runCommand("execute in voidheart:daedalus run tp @a " + aimedPose(back.x, FLOOR + 2.5, back.z, landedAt.x, FLOOR + 0.5, landedAt.z));
+        context.waitTicks(2);
+        shot(context, "mess-cracks-running");
+        // The cracks run out from where it struck over a few ticks
+        context.waitTicks(4);
+        shot(context, "mess-cracks-spread");
+        context.waitTicks((int) Math.ceil(LEAP_CRACK_RADIUS * CRACK_SPREAD) - 4);
         server.runOnServer(minecraft ->
         {
             var mess = mess(minecraft, site);
             var level = VoidDaedalus.level(minecraft);
             expect(Math.hypot(mess.getX() - takeoff.x, mess.getZ() - takeoff.z) < 1.5, "The Mess did not land where its target stood: it is at " + mess.position() + ", the target stood at " + takeoff + ", it is " + mess.action());
             expect(mess.getHealth() >= messBefore, "The Mess was hurt by its own landing");
-            expect(player(minecraft).getHealth() < before, "The landing did not strike the player standing there");
-            expect(player(minecraft).getRemainingFireTicks() > 0, "The hammer the Mess landed on did not set the player alight");
             var under = level.getBlockState(BlockPos.containing(mess.getX(), FLOOR, mess.getZ()));
             expect(under.getBlock() instanceof AtelierStarFloorBlock && under.getValue(AtelierStarFloorBlock.CRACK) == MessFloor.BROKEN, "The tile under the landing did not break");
             expect(!mess.brokenTiles().isEmpty(), "The Mess does not know of the tiles it broke");
@@ -434,7 +454,6 @@ public class KernacianMessClientTest implements FabricClientGameTest
             var mess = mess(minecraft, site);
             expect(mess.getHealth() == mess.getMaxHealth(), "The Mess did not heal: " + mess.getHealth());
             expect(!mess.coreOpen(), "The Mess's chest stayed open");
-            expect(grilles(minecraft, site) == 0, grilles(minecraft, site) + " grilles stayed down after the reset");
             var level = VoidDaedalus.level(minecraft);
             expect(mess.brokenTiles().isEmpty(), "The Mess still knows of broken tiles");
             int cracked = 0;
@@ -445,7 +464,11 @@ public class KernacianMessClientTest implements FabricClientGameTest
             expect(cracked == 0, cracked + " tiles of the star chart stayed cracked after the reset");
         });
         context.waitTicks(60);
-        server.runOnServer(minecraft -> expect(shutGates(minecraft, site, true) == 0, "The hall's gates stayed shut after the reset"));
+        server.runOnServer(minecraft ->
+        {
+            expect(shutGates(minecraft, site, true) == 0, "The hall's gates stayed shut after the reset");
+            expect(grilles(minecraft, site) == 0, grilles(minecraft, site) + " grilles stayed down after the reset");
+        });
     }
 
     /**
@@ -458,12 +481,18 @@ public class KernacianMessClientTest implements FabricClientGameTest
         server.runOnServer(minecraft -> mess(minecraft, site).perform(Action.WAKING));
         waitFor(context, server, WAKE_TICKS + 20, "The Mess never woke again", minecraft -> mess(minecraft, site).action() == Action.STALKING);
         var messAt = server.computeOnServer(minecraft -> mess(minecraft, site).position());
-        var watch = messAt.add(6, 0, 3);
+        // In front of it and a little to one side, so its weapons are seen falling clear of it
+        var watch = server.computeOnServer(minecraft ->
+        {
+            double yaw = Math.toRadians(mess(minecraft, site).getYRot());
+            return messAt.add(-Math.sin(yaw) * 7 + Math.cos(yaw) * 2, 0, Math.cos(yaw) * 7 + Math.sin(yaw) * 2);
+        });
         server.runCommand("execute in voidheart:daedalus run tp @a " + aimedPose(watch.x, FLOOR + 1, watch.z, messAt.x, messAt.y + 2, messAt.z));
+        context.waitTicks(2);
         server.runOnServer(minecraft -> mess(minecraft, site).kill(VoidDaedalus.level(minecraft)));
-        context.waitTicks(DEATH_DROPS[1] + 2);
+        dyingFor(context, server, site, DEATH_DROPS[1] + 3);
         shot(context, "mess-falling-drops");
-        context.waitTicks(DEATH_KNEELS + 12 - DEATH_DROPS[1] - 2);
+        dyingFor(context, server, site, DEATH_KNEELS + 12);
         shot(context, "mess-fallen-kneeling");
         server.runOnServer(minecraft ->
         {
@@ -484,6 +513,8 @@ public class KernacianMessClientTest implements FabricClientGameTest
                 expect(lamp.hasProperty(AtelierPropBlock.LIT) && lamp.getValue(AtelierPropBlock.LIT), "A lamp of the vault or the study stayed dark at " + event);
             }
         });
+        dyingFor(context, server, site, DEATH_COLLAPSE - 5);
+        shot(context, "mess-slumping");
         waitFor(context, server, DEATH_COLLAPSE + 20, "The Mess never collapsed", minecraft -> VoidDaedalus.level(minecraft).getEntitiesOfClass(KernacianMess.class,
                 new AABB(messAt, messAt).inflate(ARENA_RADIUS)).isEmpty());
         server.runOnServer(minecraft ->
@@ -607,6 +638,12 @@ public class KernacianMessClientTest implements FabricClientGameTest
         for (var piece : new String[][] { { "armor.head", "netherite_helmet" }, { "armor.chest", "netherite_chestplate" }, { "armor.legs", "netherite_leggings" },
                 { "armor.feet", "netherite_boots" } })
             server.runCommand("item replace entity @a " + piece[0] + " with minecraft:" + piece[1] + "[enchantments={\"minecraft:protection\":4}]");
+    }
+
+    /** Waits until the fallen Mess has been dying for so many ticks, as the server counts them. */
+    private static void dyingFor(ClientGameTestContext context, TestServerContext server, AtelierSite site, int ticks)
+    {
+        waitFor(context, server, ticks + 20, "The Mess was never dying for " + ticks + " ticks", minecraft -> mess(minecraft, site).deathTime >= ticks);
     }
 
     private static KernacianMess mess(MinecraftServer minecraft, AtelierSite site)

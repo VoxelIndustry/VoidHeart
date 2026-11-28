@@ -1,10 +1,8 @@
 -- Draws the Kernacian Atelier's block textures and their variants into textures/block/atelier.
---
 -- Every stone face shares one module, courses 8 high of stones 16 long in running bond, so walls, floors and piers
 -- never set stones of different sizes side by side. A stone of the lower course runs across two blocks, so its tone
 -- is the same in every variant and only its wear changes; the upper course's stones, wholly inside a block, change tone too.
 -- The blockstates pick variants at random by weight (AtelierModels), which keeps a wall or a floor from repeating.
---
 -- Run from the repository root:
 --   Aseprite.exe -b --script ".claude/tools/atelier_textures.lua"
 -- Optional: --script-param "out=<folder>" to write elsewhere, --script-param "preview=<folder>" to also draw
@@ -203,6 +201,8 @@ do
     { { 0, 11 }, { 4, 10 }, { 6, 7 }, { 10, 6 }, { 12, 3 }, { 13, 0 }, { 6, 7, 5, 3 }, { 10, 6, 14, 8 } },
   }
   local crackDark, crackLip = hex("07060C"), hex("2E2F55")
+  -- The steam line under the floor shows through its cracks as a faint ember
+  local crackGlow, crackEmber = hex("3E1A0C"), hex("7A3414")
 
   local function starred(base, list, glow)
     local img = Image(base)
@@ -219,7 +219,7 @@ do
     return img
   end
 
-  -- A jagged dark line with a paler lip under it, branching
+  -- A jagged dark line with a paler lip under it, branching, a dim ember glowing along it
   local function cracked(img, path)
     local drawn = {}
     local function stroke(x0, y0, x1, y1)
@@ -228,7 +228,8 @@ do
         local x = math.floor(x0 + (x1 - x0) * i / steps + 0.5)
         local y = math.floor(y0 + (y1 - y0) * i / steps + 0.5)
         drawn[y * 16 + x] = true
-        img:drawPixel(x, y, crackDark)
+        local inner = i > 0 and i < steps
+        img:drawPixel(x, y, not inner and crackDark or (i % 3 == 1 and crackEmber or crackGlow))
         if y + 1 <= 15 and not drawn[(y + 1) * 16 + x] then img:drawPixel(x, y + 1, crackLip) end
       end
     end

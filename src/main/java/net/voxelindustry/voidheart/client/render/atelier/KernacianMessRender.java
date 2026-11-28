@@ -21,9 +21,11 @@ import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.client.render.SecurityBeams;
 import net.voxelindustry.voidheart.client.render.VoidFireBeamRender;
 import net.voxelindustry.voidheart.common.content.mob.VoidFireBeam;
+import net.voxelindustry.voidheart.common.world.atelier.AtelierPlan;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.render.mob.VoidGlowLayer;
 import net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess;
+import net.voxelindustry.voidheart.common.content.atelier.mess.MessFloor;
 import net.voxelindustry.voidheart.common.content.atelier.mess.MessTactics;
 import net.voxelindustry.voidheart.common.content.atelier.mess.MessTactics.Action;
 import org.joml.Vector3f;
@@ -72,14 +74,42 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
     private static final int SHADOW = ARGB.color(170, 0x0A0612);
     private static final float RING_WIDTH = 0.25F;
 
+    private static final RenderType STEAM = VoidHeartRenderTypes.tint(Identifier.fromNamespaceAndPath(MODID, "textures/entity/atelier_steam.png"));
+    private static final RenderType VENT_GLOW = VoidHeartRenderTypes.radiant(Identifier.fromNamespaceAndPath(MODID, "textures/entity/atelier_vent_glow.png"));
+    /** A vent's jet: how wide, how much its width wobbles, how fast its steam climbs, and how many ticks it takes to rise and to fall. */
+    private static final float JET_WIDTH = 0.8F, JET_WOBBLE = 0.12F, JET_SCROLL = 0.15F, JET_RISE = 3, JET_FALL = 4;
+    private static final int JET_PLANES = 4;
+    private static final int STEAM_COLOR = 0xF0F2F6, VENT_GLOW_COLOR = 0xFF7A2A;
+    private static final float JET_ALPHA_BOTTOM = 0.85F, JET_ALPHA_TOP = 0.15F, HISS_GLOW_FROM = 0.3F, GLOW_LIFT = 0.03F;
+    /** Waking: the moments its eye flickers on before it holds lit, and the pulse it sends out over the star chart. */
+    private static final int[][] EYE_FLICKERS = { { 3, 5 }, { 8, 10 } };
+    private static final int EYE_HOLDS = 14;
+    private static final float PULSE_TICKS = 14, PULSE_WIDTH = 1.2F, PULSE_ALPHA = 0.6F;
+    private static final int PULSE_COLOR = 0xC8B0FF;
+    private static final float EYE_FADE_TICKS = 10;
+    /** Falling: where each arm's weapon starts from, ahead being -z and its right +x, and where it lies once down, with how it lies turned. */
+    /** Which of its drops each arm's weapon is, sword, sword, arbalest, hammer, by arm: upper right, upper left, lower right, lower left. */
+    private static final int[] DROP_RANK = { 0, 1, 3, 2 };
+    private static final float[][] DROP_FROM = { { 0.85F, 2.0F, -0.4F }, { -0.85F, 2.0F, -0.4F }, { 0.75F, 1.5F, -0.3F }, { -0.75F, 1.5F, -0.3F } };
+    private static final float[][] DROP_TO = { { 1.25F, 0.07F, -1.1F, 25 }, { -1.25F, 0.07F, -1.0F, -20 }, { 1.6F, 0.12F, 0.1F, 75 }, { -1.6F, 0.12F, 0.2F, -80 } };
+
     /** A model of its own to pose at moments past for the swish, apart from the one drawn. */
     private final KernacianMessModel sampler;
+    /** A model whose weapons are drawn on their own as they fall from its hands and lie on the floor. */
+    private final KernacianMessModel dropped;
     private final KernacianMessRenderState past = new KernacianMessRenderState();
 
     public KernacianMessRender(EntityRendererProvider.Context context)
     {
         super(context, new KernacianMessModel(context.bakeLayer(KernacianMessModel.LAYER)), 1.5F);
         sampler = new KernacianMessModel(context.bakeLayer(KernacianMessModel.LAYER));
+        dropped = new KernacianMessModel(context.bakeLayer(KernacianMessModel.LAYER));
+        for (int arm = 0; arm < 4; arm++)
+        {
+            var weapon = dropped.weapon(arm);
+            weapon.x = weapon.y = weapon.z = 0;
+            weapon.xRot = weapon.yRot = weapon.zRot = 0;
+        }
         addLayer(new RenderLayer<>(this)
         {
             @Override
@@ -95,13 +125,15 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
                             ARGB.colorFromFloat(1, state.coreGlow, state.coreGlow, state.coreGlow), null, state.outlineColor);
             }
         });
-        addLayer(new VoidGlowLayer<>(this, GLOW)
+        var eye = RenderTypes.eyes(GLOW);
+        addLayer(new RenderLayer<>(this)
         {
             @Override
             public void submit(PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, KernacianMessRenderState state, float yRot, float xRot)
             {
-                if (state.eyeLit)
-                    super.submit(poseStack, collector, lightCoords, state, yRot, xRot);
+                if (!state.isInvisible && state.eyeGlow > 0)
+                    collector.order(1).submitModel(getParentModel(), state, poseStack, eye, lightCoords, OverlayTexture.NO_OVERLAY,
+                            ARGB.colorFromFloat(1, state.eyeGlow, state.eyeGlow, state.eyeGlow), null, state.outlineColor);
             }
         });
     }
@@ -143,7 +175,7 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
         state.crouchTicks = MessTactics.windup(Action.CROUCH, state.coreOpen);
         state.heat = heat(state, mess.tickCount - mess.cooledSeenAt + partialTicks);
         state.swish = state.action == Action.TWIN_CUT ? swish(state) : new float[0][][];
-        float open = state.action == Action.OPENING ? MessTactics.chestOpen(state.actionTicks) : state.coreOpen ? 1 : 0;
+        float open = state.action == Action.OPENING ? eased((state.actionTicks - FIRST_LEAF) / (CORE_FULL - FIRST_LEAF)) : state.coreOpen ? 1 : 0;
         state.coreGlow = open * (state.venting > 0 ? Mth.lerp(state.venting, 1, VENTING_GLOW) : 1);
         if (state.deathTime > 0)
             state.coreGlow *= flicker(state.deathTime);
@@ -156,6 +188,50 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
         }
         else
             state.beamFrom = state.beamTo = null;
+        state.eyeGlow = eyeGlow(state);
+        state.pulse = state.action == Action.WAKING && state.actionTicks >= WAKE_PULSE ? (state.actionTicks - WAKE_PULSE) / PULSE_TICKS : -1;
+        state.vents = vents(mess, origin);
+        for (int arm = 0; arm < state.drops.length; arm++)
+        {
+            int drop = DEATH_DROPS[DROP_RANK[arm]];
+            state.drops[arm] = state.deathTime >= drop ? Math.min(1, (state.deathTime - drop) / KernacianMess.DROP_FALL_TICKS) : -1;
+        }
+    }
+
+    /** Dark at rest; waking it flickers twice before it holds lit, and falling it fades out as it kneels. */
+    private static float eyeGlow(KernacianMessRenderState state)
+    {
+        if (state.action == Action.DORMANT)
+            return 0;
+        if (state.deathTime > 0)
+            return Mth.clamp(1 - (state.deathTime - DEATH_KNEELS) / EYE_FADE_TICKS, 0, 1);
+        if (state.action != Action.WAKING || state.actionTicks >= EYE_HOLDS)
+            return 1;
+        for (int[] flicker : EYE_FLICKERS)
+            if (state.actionTicks >= flicker[0] && state.actionTicks < flicker[1])
+                return 1;
+        return 0;
+    }
+
+    /** Each vent of its star chart that hisses or jets, from where it stands. */
+    private static float[][] vents(KernacianMess mess, Vec3 origin)
+    {
+        var chart = mess.chart();
+        if (chart == null || mess.ventsSeen.isEmpty())
+            return new float[0][];
+        long time = mess.level().getGameTime();
+        double floor = Math.floor(chart.y) - 1;
+        var vents = new java.util.ArrayList<float[]>();
+        for (long tile : mess.ventsSeen)
+        {
+            int x = MessFloor.unpackX(tile), z = MessFloor.unpackZ(tile);
+            var phase = MessFloor.vent(x, z, time, time - mess.burstSeenAt);
+            if (phase == MessFloor.Vent.IDLE)
+                continue;
+            vents.add(new float[] { (float) (x + 0.5 - origin.x), (float) (floor - origin.y), (float) (z + 0.5 - origin.z), phase.ordinal(),
+                    MessFloor.phaseProgress(x, z, time, time - mess.burstSeenAt), (x * 31 + z * 17) % 100 });
+        }
+        return vents.toArray(float[][]::new);
     }
 
     @Override
@@ -163,7 +239,10 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
     {
         if (super.shouldRender(mess, culler, camX, camY, camZ, partialTicks))
             return true;
-        return mess.action() == Action.BEAM && culler.isVisible(new AABB(mess.position(), mess.spot()).inflate(0.5));
+        if (mess.action() == Action.BEAM && culler.isVisible(new AABB(mess.position(), mess.spot()).inflate(0.5)))
+            return true;
+        var chart = mess.chart();
+        return chart != null && !mess.ventsSeen.isEmpty() && culler.isVisible(new AABB(chart, chart).inflate(AtelierPlan.ARENA_RADIUS, VENT_HEIGHT + 1, AtelierPlan.ARENA_RADIUS));
     }
 
     /** As it falls its core flickers, fainter and fainter, and goes dark by the time it kneels. */
@@ -246,11 +325,103 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
         if (state.action == Action.CROUCH || state.action == Action.LEAP)
         {
             float crouch = state.crouchTicks;
-            float through = state.action == Action.CROUCH ? t / (crouch + LEAP_FLIGHT) : (crouch + t) / (crouch + LEAP_FLIGHT);
-            ring(poseStack, collector, state.spot, Mth.lerp(Mth.clamp(through, 0, 1), 0.5F, (float) LEAP_HIT_RADIUS), SHADOW);
+            float through = Mth.clamp(state.action == Action.CROUCH ? t / (crouch + LEAP_FLIGHT) : (crouch + t) / (crouch + LEAP_FLIGHT), 0, 1);
+            // Darkening as well as widening while it gathers itself and falls
+            int shadow = ARGB.color(Math.round(ARGB.alpha(SHADOW) * (0.45F + 0.55F * through)), SHADOW);
+            ring(poseStack, collector, state.spot, Mth.lerp(through, 0.5F, (float) LEAP_HIT_RADIUS), shadow, RING_WIDTH, VoidHeartRenderTypes.MARKER);
         }
+        if (state.pulse >= 0 && state.pulse <= 1)
+            ring(poseStack, collector, new Vec3(0, 0, 0), (float) AtelierPlan.ARENA_RADIUS * eased(state.pulse),
+                    ARGB.color(Math.round(255 * PULSE_ALPHA * (1 - state.pulse)), PULSE_COLOR), PULSE_WIDTH, VoidHeartRenderTypes.GLOW);
         if (state.swish.length > 0)
             swish(state, poseStack, collector);
+        if (state.vents.length > 0)
+            vents(state, poseStack, collector);
+        for (int arm = 0; arm < state.drops.length; arm++)
+            if (state.drops[arm] >= 0)
+                dropped(state, arm, poseStack, collector);
+    }
+
+    /**
+     * A weapon let go as it falls: from where its hand held it, down to the floor beside it, tipping over to lie flat and a little turned. It is
+     * drawn in the frame of its body, its right to +x.
+     */
+    private void dropped(KernacianMessRenderState state, int arm, PoseStack poseStack, SubmitNodeCollector collector)
+    {
+        float f = state.drops[arm];
+        if (f < 0)
+            return;
+        float[] from = DROP_FROM[arm], to = DROP_TO[arm];
+        poseStack.pushPose();
+        poseStack.rotateDegrees(Axis.YP, 180 - state.bodyRot);
+        poseStack.translate(Mth.lerp(f, from[0], to[0]), Mth.lerp(f * f, from[1], to[1]), Mth.lerp(f, from[2], to[2]));
+        poseStack.rotateDegrees(Axis.YP, to[3] * f);
+        poseStack.rotateDegrees(Axis.XP, -90 * eased(f));
+        poseStack.scale(-1, -1, 1);
+        collector.submitModelPart(dropped.weapon(arm), poseStack, dropped.renderType(TEXTURE), state.lightCoords, OverlayTexture.NO_OVERLAY, null);
+        poseStack.popPose();
+    }
+
+    /**
+     * Each vent: an orange glow from the steam line in its hole as it hisses and jets, and while it jets a column of steam climbing out of it,
+     * its width wobbling, rising fast as it starts and dropping back into the hole as it stops.
+     */
+    private static void vents(KernacianMessRenderState state, PoseStack poseStack, SubmitNodeCollector collector)
+    {
+        collector.submitCustomGeometry(poseStack, VENT_GLOW, (pose, buffer) ->
+        {
+            for (float[] vent : state.vents)
+            {
+                boolean jet = vent[3] == MessFloor.Vent.JET.ordinal();
+                float glow = jet ? 1 - Math.max(0, vent[4] - 0.8F) / 0.2F : Mth.lerp(vent[4], HISS_GLOW_FROM, 1);
+                int color = ARGB.color(Math.round(255 * glow), VENT_GLOW_COLOR);
+                float y = vent[1] + GLOW_LIFT;
+                flat(pose, buffer, vent[0] - 0.5F, y, vent[2] - 0.5F, vent[0] + 0.5F, vent[2] + 0.5F, color);
+            }
+        });
+        collector.submitCustomGeometry(poseStack, STEAM, (pose, buffer) ->
+        {
+            for (float[] vent : state.vents)
+            {
+                if (vent[3] != MessFloor.Vent.JET.ordinal())
+                    continue;
+                float ticks = vent[4] * VENT_JET;
+                float up = Math.min(1, ticks / JET_RISE) * Math.min(1, (VENT_JET - ticks) / JET_FALL);
+                float height = (VENT_HEIGHT + 1) * up;
+                float half = JET_WIDTH * (1 + JET_WOBBLE * Mth.sin(state.ageInTicks * 0.9F + vent[5])) / 2;
+                float scroll = -state.ageInTicks * JET_SCROLL;
+                int bottom = ARGB.color(Math.round(255 * JET_ALPHA_BOTTOM), STEAM_COLOR), top = ARGB.color(Math.round(255 * JET_ALPHA_TOP), STEAM_COLOR);
+                for (int plane = 0; plane < JET_PLANES; plane++)
+                {
+                    float angle = Mth.PI * plane / JET_PLANES;
+                    float dx = Mth.cos(angle) * half, dz = Mth.sin(angle) * half;
+                    float x = vent[0], y = vent[1], z = vent[2];
+                    steam(pose, buffer, x - dx, y, z - dz, 0, scroll, bottom);
+                    steam(pose, buffer, x + dx, y, z + dz, 1, scroll, bottom);
+                    steam(pose, buffer, x + dx, y + height, z + dz, 1, scroll + height / 2, top);
+                    steam(pose, buffer, x - dx, y + height, z - dz, 0, scroll + height / 2, top);
+                }
+            }
+        });
+    }
+
+    private static void steam(PoseStack.Pose pose, VertexConsumer buffer, float x, float y, float z, float u, float v, int color)
+    {
+        buffer.addVertex(pose, x, y, z).setColor(color).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
+    }
+
+    private static void flat(PoseStack.Pose pose, VertexConsumer buffer, float x0, float y, float z0, float x1, float z1, int color)
+    {
+        steam(pose, buffer, x0, y, z0, 0, 0, color);
+        steam(pose, buffer, x0, y, z1, 0, 1, color);
+        steam(pose, buffer, x1, y, z1, 1, 1, color);
+        steam(pose, buffer, x1, y, z0, 1, 0, color);
+    }
+
+    private static float eased(float f)
+    {
+        f = Mth.clamp(f, 0, 1);
+        return f * f * (3 - 2 * f);
     }
 
     /**
@@ -302,20 +473,25 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
     /** A thin flat ring on the floor round a spot. */
     private static void ring(PoseStack poseStack, SubmitNodeCollector collector, Vec3 at, float radius, int color)
     {
+        ring(poseStack, collector, at, radius, color, RING_WIDTH, VoidHeartRenderTypes.MARKER);
+    }
+
+    private static void ring(PoseStack poseStack, SubmitNodeCollector collector, Vec3 at, float radius, int color, float width, RenderType type)
+    {
         poseStack.pushPose();
         poseStack.translate(at.x, at.y + MARK_LIFT, at.z);
-        collector.submitCustomGeometry(poseStack, VoidHeartRenderTypes.MARKER, (pose, buffer) ->
+        collector.submitCustomGeometry(poseStack, type, (pose, buffer) ->
         {
             for (int segment = 0; segment < RING_SEGMENTS; segment++)
-                segment(pose, buffer, radius, segment, color);
+                segment(pose, buffer, radius, width, segment, color);
         });
         poseStack.popPose();
     }
 
-    private static void segment(PoseStack.Pose pose, VertexConsumer buffer, float radius, int segment, int color)
+    private static void segment(PoseStack.Pose pose, VertexConsumer buffer, float radius, float width, int segment, int color)
     {
         float from = Mth.TWO_PI * segment / RING_SEGMENTS, to = Mth.TWO_PI * (segment + 1) / RING_SEGMENTS;
-        float inner = Math.max(0, radius - RING_WIDTH);
+        float inner = Math.max(0, radius - width);
         buffer.addVertex(pose, Mth.sin(from) * inner, 0, Mth.cos(from) * inner).setColor(color);
         buffer.addVertex(pose, Mth.sin(from) * radius, 0, Mth.cos(from) * radius).setColor(color);
         buffer.addVertex(pose, Mth.sin(to) * radius, 0, Mth.cos(to) * radius).setColor(color);
