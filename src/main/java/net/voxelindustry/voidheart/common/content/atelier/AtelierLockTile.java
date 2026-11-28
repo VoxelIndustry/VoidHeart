@@ -152,9 +152,9 @@ public class AtelierLockTile extends TileBase
         // Stood once, as soon as the star chart's chunk is there to hold it
         if (!messStood && server.isLoaded(BlockPos.containing(messCentre(site))))
         {
-            messStood = true;
-            setChanged();
-            standMess(server, site);
+            messStood = standMess(server, site) != null || hasMess(server, messCentre(site));
+            if (messStood)
+                setChanged();
         }
         var waking = AtelierWaking.get();
         int until = (int) Math.min(elapsed, waking.duration());
@@ -186,15 +186,18 @@ public class AtelierLockTile extends TileBase
     public static @Nullable KernacianMess standMess(ServerLevel server, AtelierSite site)
     {
         var centre = messCentre(site);
-        if (!server.isLoaded(BlockPos.containing(centre)) || !server.getEntitiesOfClass(KernacianMess.class, new AABB(centre, centre).inflate(AtelierPlan.ARENA_RADIUS, 8,
-                AtelierPlan.ARENA_RADIUS)).isEmpty())
+        if (!server.isLoaded(BlockPos.containing(centre)) || hasMess(server, centre))
             return null;
         var mess = VoidHeartEntities.KERNACIAN_MESS.create(server, EntitySpawnReason.STRUCTURE);
         if (mess == null)
             return null;
         mess.standDormant(centre, UnderwayLevels.MIN_Y + AtelierPlan.FOUNDRY_FLOOR, Compass.yaw(site.toWorld(Compass.SOUTH)));
-        server.addFreshEntity(mess);
-        return mess;
+        return server.addFreshEntity(mess) ? mess : null;
+    }
+
+    private static boolean hasMess(ServerLevel server, Vec3 centre)
+    {
+        return !server.getEntitiesOfClass(KernacianMess.class, new AABB(centre, centre).inflate(AtelierPlan.ARENA_RADIUS, 8, AtelierPlan.ARENA_RADIUS)).isEmpty();
     }
 
     private static Vec3 messCentre(AtelierSite site)
