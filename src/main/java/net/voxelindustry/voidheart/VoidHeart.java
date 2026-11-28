@@ -38,6 +38,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.voxelindustry.voidheart.common.VoidHeartTicker;
+import net.voxelindustry.voidheart.common.content.door.RiftKeys;
 import net.voxelindustry.voidheart.common.content.door.VoidDoorTeleporter;
 import net.voxelindustry.voidheart.common.curse.Corruption;
 import net.voxelindustry.voidheart.common.energy.EnergySetup;
@@ -59,6 +60,8 @@ import net.voxelindustry.voidheart.common.content.wraithveil.WallPassagePayloads
 import net.voxelindustry.voidheart.common.content.sanctum.Sanctums;
 import net.voxelindustry.voidheart.common.world.atelier.Ateliers;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
+import net.voxelindustry.voidheart.common.content.mausoleum.FuneraryFire;
+import net.voxelindustry.voidheart.common.content.mausoleum.Mausoleums;
 import net.voxelindustry.voidheart.common.content.wraithveil.WallPassages;
 import net.voxelindustry.voidheart.common.curse.Curses;
 import net.voxelindustry.voidheart.common.command.VoidHeartCommands;
@@ -142,6 +145,9 @@ public class VoidHeart implements ModInitializer
     public static SimpleParticleType SHOAL_SPECK_PARTICLE;
     public static SimpleParticleType SMALL_SOUL_FLAME_PARTICLE;
     public static SimpleParticleType SECOND_HEART_MOTE_PARTICLE;
+    public static SimpleParticleType SHROUD_SMOKE_PARTICLE;
+    public static SimpleParticleType SHROUD_MOTE_PARTICLE;
+    public static SimpleParticleType FUNERARY_FLAME_PARTICLE;
     public static SimpleParticleType SECOND_HEART_INFALL_PARTICLE;
 
     public static PortalLinkCriterion PORTAL_LINK_CRITERION;
@@ -162,6 +168,7 @@ public class VoidHeart implements ModInitializer
         ShoulderEyes.register();
         AvengingReach.register();
         ShieldingApparatus.register();
+        FuneraryFire.register();
         LevitationBelts.register();
         ShieldPayloads.register();
         BlueprintPayloads.register();
@@ -207,6 +214,7 @@ public class VoidHeart implements ModInitializer
 
         ServerTickEvents.START_SERVER_TICK.register(VoidHeartTicker::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(VoidDoorTeleporter::tickServer);
+        ServerTickEvents.END_SERVER_TICK.register(RiftKeys::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(ShoulderEyes::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(ShieldingApparatus::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(LevitationBelts::tickServer);
@@ -244,6 +252,7 @@ public class VoidHeart implements ModInitializer
         WallPassages.register();
         Sanctums.register();
         Ateliers.register();
+        Mausoleums.register();
         ServerTickEvents.END_SERVER_TICK.register(Curses::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(VoidDungeons::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(VoidDaedalus::tickServer);
@@ -345,6 +354,9 @@ public class VoidHeart implements ModInitializer
         SHOAL_SPECK_PARTICLE = registerSimpleParticle("shoal_speck", true);
         SMALL_SOUL_FLAME_PARTICLE = registerSimpleParticle("small_soul_flame", false);
         SECOND_HEART_MOTE_PARTICLE = registerSimpleParticle("second_heart_mote", true);
+        SHROUD_SMOKE_PARTICLE = registerSimpleParticle("shroud_smoke", true);
+        SHROUD_MOTE_PARTICLE = registerSimpleParticle("shroud_mote", true);
+        FUNERARY_FLAME_PARTICLE = registerSimpleParticle("funerary_flame", true);
         SECOND_HEART_INFALL_PARTICLE = registerSimpleParticle("second_heart_infall", true);
 
         EssenceRegistry.bootstrap();
