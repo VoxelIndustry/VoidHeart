@@ -1040,7 +1040,7 @@ public final class DungeonPlan
                 int y = room.minY() + random.nextInt(room.maxY() - room.minY() + 1);
                 int z = room.minZ() + random.nextInt(room.maxZ() - room.minZ() + 1);
                 var facing = Direction.values()[random.nextInt(Direction.values().length)];
-                if (isInner(x, y, z) && !isSafe(x, y, z) && grid.material(x, y, z).isOpen()
+                if (isInner(x, y, z) && !isSafe(x, y, z) && grid.material(x, y, z).isOpen() && !isOverVent(x, y, z)
                     && grid.material(x - facing.getStepX(), y - facing.getStepY(), z - facing.getStepZ()).isAnchor())
                 {
                     grid.set(x, y, z, NEST, facing);
@@ -1048,6 +1048,15 @@ public final class DungeonPlan
                 }
             }
         }
+    }
+
+    /** A smoker's jet needs the blocks over it open, so nothing grows there after the reef. */
+    private boolean isOverVent(int x, int y, int z)
+    {
+        for (int down = 1; down <= DepthsReef.JET_HEADROOM; down++)
+            if (grid.material(x, y - down, z) == SMOKER_VENT)
+                return true;
+        return false;
     }
 
     private void placeMobs()

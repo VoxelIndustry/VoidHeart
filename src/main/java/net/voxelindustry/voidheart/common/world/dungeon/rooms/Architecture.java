@@ -198,6 +198,9 @@ final class Architecture
         c.set(2, top + 1, 2, CHEST, Direction.SOUTH);
         for (int x : new int[] { c.w / 4 + 2, c.w * 3 / 4 - 2 })
         {
+            // A chain hung over the stairs would take a tread or the headroom over one
+            if (x >= FIRST_LANE && x < SECOND_LANE + LANE_WIDTH)
+                continue;
             for (int z : new int[] { c.d / 4 + 2, c.d * 3 / 4 - 2 })
                 c.hangingLantern(x, z, c.h / 3);
         }

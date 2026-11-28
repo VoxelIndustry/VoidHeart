@@ -46,7 +46,7 @@ final class DepthsReef
     private static final int MIN_DISTANCE_FROM_ENTRY = 10;
     private static final int MIN_CHIMNEY = 1;
     private static final int CHIMNEY_SPREAD = 4;
-    private static final int JET_HEADROOM = 3;
+    static final int JET_HEADROOM = 3;
     private static final int TUBE_WORM_RING = 3;
     private static final double TUBE_WORM_CHANCE = 0.45;
 

@@ -71,6 +71,53 @@ class HatchOpeningTest
         }
     }
 
+    /**
+     * Once the hatch is open every step of its shaft has room over it, none of it under the coaming that stays: three blocks over a step with
+     * a higher one after it, two over one leading onto a landing.
+     */
+    @Test
+    void everyStepOfTheHatchShaftHasHeadroomOnceOpen()
+    {
+        var canvas = new UnderwayCanvas(StairShaft.SIZE, StairShaft.SIZE);
+        for (int z = -RANGE; z <= RANGE; z++)
+        {
+            for (int x = -RANGE; x <= RANGE; x++)
+            {
+                if (Ateliers.at(SEED, new DistrictPos(x, z)) != null)
+                    continue;
+                var fort = UnderwayPlans.fort(SEED, new DistrictPos(x, z));
+                canvas.reset(fort.hatchX(), fort.hatchZ());
+                UnderwayPlans.paint(SEED, canvas);
+                var laid = new HashSet<java.util.List<Integer>>();
+                for (var change : HatchOpening.stairs(fort))
+                    laid.add(java.util.List.of(change.x(), change.y(), change.z()));
+                for (int y = UnderwayLevels.TOP_Y - 8; y <= UnderwayLevels.TOP_Y; y++)
+                {
+                    for (int sz = fort.hatchZ(); sz < fort.hatchZ() + StairShaft.SIZE; sz++)
+                    {
+                        for (int sx = fort.hatchX(); sx < fort.hatchX() + StairShaft.SIZE; sx++)
+                        {
+                            var material = canvas.get(sx, y, sz);
+                            if (!material.name().startsWith("STAIRS"))
+                                continue;
+                            int climb = material.ordinal() - UnderwayMaterial.STAIRS_NORTH.ordinal();
+                            int nx = sx + Compass.dx(climb), nz = sz + Compass.dz(climb);
+                            boolean higher = canvas.get(nx, y + 1, nz) == UnderwayMaterial.stairs(climb) || laid.contains(java.util.List.of(nx, y + 1, nz));
+                            for (int up = 1; up <= (higher ? 3 : 2); up++)
+                            {
+                                int over = y + up;
+                                boolean clear = over <= UnderwayLevels.TOP_Y ? canvas.get(sx, over, sz).isOpen()
+                                        : over > UnderwayLevels.HATCH_FLOOR || sx - fort.hatchX() >= 1 && sx - fort.hatchX() <= LEAVES
+                                          && sz - fort.hatchZ() >= 1 && sz - fort.hatchZ() <= LEAVES && !laid.contains(java.util.List.of(sx, over, sz));
+                                assertThat(clear).as("%s over the step at %s %s %s of %s", up, sx, y, sz, fort.pos()).isTrue();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private static Change only(java.util.List<Change> changes, Part part, int y)
     {
         var found = changes.stream().filter(change -> change.part() == part && change.y() == y).toList();
