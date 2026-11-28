@@ -101,6 +101,8 @@ public enum AtelierProp
             + "|6 7 6 10 14 7 ley|6 7 9 10 14 10 ley|6 7 7 10 14 9 lens"),
     POLISHING_BENCH(FLOOR, WOOD, "2x1x1", 0, "0 12 2 32 14 14 walnut|1 0 3 3 12 5 walnut_dark|29 0 3 31 12 5 walnut_dark|1 0 11 3 12 13 walnut_dark|29 0 11 31 12 13 walnut_dark"
             + "|4 14 4 12 15 12 iron|5 15 5 11 16 11 velvet|18 14 5 24 15 11 iron|19 15 6 23 16 10 velvet|26 14 4 30 15 8 lens|26 14 9 29 15 12 glass_dark"),
+    /** What the grindery's telescopes were trained on to test their lenses: rings painted on a board. */
+    TARGET_BOARD(WALL, WOOD, "1 1 15 15 15 16 walnut|2 2 14 14 14 15 target|0 0 15 16 1 16 walnut_dark"),
     LENS_RACK(WALL, GLASS, "1 3 13 15 4 16 walnut|1 9 13 15 10 16 walnut|2 4 14 5 8 15 lens|6 4 14 9 7 15 lens|10 4 14 14 8 15 glass_dark|2 10 14 6 14 15 lens"
             + "|7 10 14 10 13 15 glass_dark|11 10 14 14 14 15 lens|0 2 15 1 12 16 walnut_dark|15 2 15 16 12 16 walnut_dark"),
 

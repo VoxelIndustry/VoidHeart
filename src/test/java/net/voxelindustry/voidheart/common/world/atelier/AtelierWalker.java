@@ -19,13 +19,21 @@ final class AtelierWalker
     private final AtelierPlan plan;
     private final boolean doorOpen;
     private final boolean gatesOpen;
+    /** Whether a rise is only taken up a stair, as a player walks without jumping. */
+    private final boolean stairsOnly;
     private final Set<Long> reached = new HashSet<>();
 
     AtelierWalker(AtelierPlan plan, int startX, int startY, int startZ, boolean doorOpen, boolean gatesOpen)
     {
+        this(plan, startX, startY, startZ, doorOpen, gatesOpen, false);
+    }
+
+    AtelierWalker(AtelierPlan plan, int startX, int startY, int startZ, boolean doorOpen, boolean gatesOpen, boolean stairsOnly)
+    {
         this.plan = plan;
         this.doorOpen = doorOpen;
         this.gatesOpen = gatesOpen;
+        this.stairsOnly = stairsOnly;
         if (!canStand(startX, startY, startZ))
             throw new IllegalArgumentException("Nowhere to stand at " + startX + " " + startY + " " + startZ);
 
@@ -41,8 +49,8 @@ final class AtelierWalker
                 int z = at[2] + Compass.dz(direction);
                 for (int y = at[1] + 1; y >= at[1] - MAX_DROP; y--)
                 {
-                    // Climbing needs room over the head before the step
-                    if (y == at[1] + 1 && !isOpen(at[0], at[1] + 2, at[2]))
+                    // Climbing needs room over the head before the step, and walking rather than jumping needs a stair to climb
+                    if (y == at[1] + 1 && (!isOpen(at[0], at[1] + 2, at[2]) || stairsOnly && !plan.material(x, y - 1, z).isStairs()))
                         continue;
                     if (!canStand(x, y, z))
                     {

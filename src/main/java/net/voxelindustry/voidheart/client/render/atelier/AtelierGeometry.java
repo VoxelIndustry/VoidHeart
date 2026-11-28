@@ -5,7 +5,10 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 
-/** Textured, world-lit boxes and bent ring links, faces counter-clockwise from outside so culling keeps them, a texture spanning a block. */
+/**
+ * Textured, world-lit boxes and bent ring links, faces counter-clockwise from outside so culling keeps them. A texture is laid at the game's
+ * own scale, a pixel to a sixteenth of a block, repeated a block at a time over faces larger than one.
+ */
 final class AtelierGeometry
 {
     private AtelierGeometry()
@@ -17,16 +20,45 @@ final class AtelierGeometry
         box(pose, buffer, x0, y0, z0, x1, y1, z1, color, light, false);
     }
 
-    /** @param whole whether each face shows its whole texture however small it is, as a plate whose picture must not be cut */
-    static void box(PoseStack.Pose pose, VertexConsumer buffer, float x0, float y0, float z0, float x1, float y1, float z1, int color, int light, boolean whole)
+    /**
+     * @param centred whether its front and back show the middle of their texture, as a plate whose picture is drawn round its centre; its other
+     *                faces start at the texture's corner like any
+     */
+    static void box(PoseStack.Pose pose, VertexConsumer buffer, float x0, float y0, float z0, float x1, float y1, float z1, int color, int light, boolean centred)
     {
-        float dx = whole ? 1 : Math.min(1, x1 - x0), dy = whole ? 1 : Math.min(1, y1 - y0), dz = whole ? 1 : Math.min(1, z1 - z0);
-        quad(pose, buffer, x0, y1, z1, x0, y0, z1, x1, y0, z1, x1, y1, z1, dx, dy, color, light, 0, 0, 1);
-        quad(pose, buffer, x1, y1, z0, x1, y0, z0, x0, y0, z0, x0, y1, z0, dx, dy, color, light, 0, 0, -1);
-        quad(pose, buffer, x0, y1, z0, x0, y0, z0, x0, y0, z1, x0, y1, z1, dz, dy, color, light, -1, 0, 0);
-        quad(pose, buffer, x1, y1, z1, x1, y0, z1, x1, y0, z0, x1, y1, z0, dz, dy, color, light, 1, 0, 0);
-        quad(pose, buffer, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, dx, dz, color, light, 0, 1, 0);
-        quad(pose, buffer, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1, dx, dz, color, light, 0, -1, 0);
+        float dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
+        face(pose, buffer, x0, y1, z1, 1, 0, 0, 0, -1, 0, dx, dy, centred, color, light, 0, 0, 1);
+        face(pose, buffer, x1, y1, z0, -1, 0, 0, 0, -1, 0, dx, dy, centred, color, light, 0, 0, -1);
+        face(pose, buffer, x0, y1, z0, 0, 0, 1, 0, -1, 0, dz, dy, false, color, light, -1, 0, 0);
+        face(pose, buffer, x1, y1, z1, 0, 0, -1, 0, -1, 0, dz, dy, false, color, light, 1, 0, 0);
+        face(pose, buffer, x0, y1, z0, 1, 0, 0, 0, 0, 1, dx, dz, false, color, light, 0, 1, 0);
+        face(pose, buffer, x0, y0, z1, 1, 0, 0, 0, 0, -1, dx, dz, false, color, light, 0, -1, 0);
+    }
+
+    /**
+     * A face from its top left corner, its right and down edges along {@code u} and {@code v}, cut into tiles a block across at most so the
+     * texture repeats rather than stretches.
+     */
+    private static void face(PoseStack.Pose pose, VertexConsumer buffer, float ax, float ay, float az, float ux, float uy, float uz, float vx, float vy, float vz,
+                             float width, float height, boolean centred, int color, int light, float nx, float ny, float nz)
+    {
+        if (width <= 0 || height <= 0)
+            return;
+        float shiftU = centred && width < 1 ? (1 - width) / 2 : 0, shiftV = centred && height < 1 ? (1 - height) / 2 : 0;
+        for (float u0 = 0; u0 < width - 1.0E-4F; u0 += 1)
+        {
+            float u1 = Math.min(width, u0 + 1);
+            for (float v0 = 0; v0 < height - 1.0E-4F; v0 += 1)
+            {
+                float v1 = Math.min(height, v0 + 1);
+                float sx = ax + ux * u0 + vx * v0, sy = ay + uy * u0 + vy * v0, sz = az + uz * u0 + vz * v0;
+                float du = u1 - u0, dv = v1 - v0;
+                vertex(pose, buffer, sx, sy, sz, shiftU, shiftV, color, light, nx, ny, nz);
+                vertex(pose, buffer, sx + vx * dv, sy + vy * dv, sz + vz * dv, shiftU, shiftV + dv, color, light, nx, ny, nz);
+                vertex(pose, buffer, sx + ux * du + vx * dv, sy + uy * du + vy * dv, sz + uz * du + vz * dv, shiftU + du, shiftV + dv, color, light, nx, ny, nz);
+                vertex(pose, buffer, sx + ux * du, sy + uy * du, sz + uz * du, shiftU + du, shiftV, color, light, nx, ny, nz);
+            }
+        }
     }
 
     /** One link of a ring lying in the plane of x and y, between two angles, from {@code z0} to {@code z1}. */

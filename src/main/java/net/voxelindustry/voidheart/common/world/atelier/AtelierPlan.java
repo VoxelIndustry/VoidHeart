@@ -62,10 +62,24 @@ public final class AtelierPlan
     private static final int UPPER_HALL_TOP = 29;
     private static final int DOME_SPRING = 29;
     private static final double DOME_RISE = 30;
+    /** The star chart room's dais at its east end, the stair up its west edge, and the niche its scrying glass is set in. */
+    static final int DAIS_X0 = 87, DAIS_Z0 = 92, DAIS_Z1 = 100, DAIS_STEPS_Z0 = 95, DAIS_STEPS_Z1 = 97, GLASS_Z0 = 95;
+    private static final int[] PILASTERS_X = { 70, 76, 87 };
+    private static final int VAULT_X0 = 71, VAULT_X1 = 83, VAULT_Z0 = 93, VAULT_Z1 = 100;
+    private static final int[] GRINDERY_COLUMNS_X = { 14, 21, 28, 35, 42 };
+    private static final int[] GRINDERY_COLUMNS_Z = { 93, 102 };
+    /** Blocks over the dome's springing where brass ring courses run round it, tiering its coffers. */
+    private static final int[] DOME_COURSES = { 9, 17, 23 };
+    private static final int DOME_DOUBLE_RIBS = 17;
+    private static final int DOME_WALNUT_TIER = 9;
+    private static final int DOME_CAP = 27;
+    private static final double CORBEL_SPACING = 11.25;
     private static final int PIERS = 8;
     private static final double PIER_RADIUS = 1.4;
     private static final double PLINTH_REACH = 8;
     private static final int PASSAGE_HEIGHT = 3;
+    /** Air a stair's tread needs over it to be climbed: two for whoever stands on it, one more as their head rises into the next. */
+    static final int STAIR_HEADROOM = 3;
     private static final int SPIRAL = 5;
 
     private record Landing(int surface, int side)
@@ -347,6 +361,7 @@ public final class AtelierPlan
         fill(0, 0, 0, WIDTH - 1, HEIGHT - 1, LENGTH - 1, ASHLAR);
         hall();
         dome();
+        cornice();
         factory();
         galleryTier();
         observatoryTier();
@@ -355,6 +370,8 @@ public final class AtelierPlan
         vault();
         door();
         dress();
+        starChartRoom();
+        opticsGrindery();
         shell();
         AtelierFurnisher.furnish(this);
     }
@@ -402,7 +419,11 @@ public final class AtelierPlan
         rooms.add(new AtelierRoom(AtelierRoomKind.ORRERY_HALL, CENTRE_X - 22, CENTRE_Z - 22, CENTRE_X + 22, CENTRE_Z + 22, FOUNDRY_FLOOR, CROWN_Y - FOUNDRY_FLOOR));
     }
 
-    /** A dome from the top of the panelled wall to its crown, coffered between brass ribs that carry on up from the piers. */
+    /**
+     * A dome from the top of the panelled wall to its crown: a cornice round its foot, then tiers of sunken coffers between brass ring courses
+     * and ribs, the ribs carrying on up from the piers, twice as many in the lower tiers as in the upper. The lowest tier's coffers are walnut,
+     * the rest starred violet, and the crown is a plain violet cap round the orrery's boss.
+     */
     private void dome()
     {
         for (int y = DOME_SPRING + 1; y < HEIGHT; y++)
@@ -417,22 +438,35 @@ public final class AtelierPlan
                 }
             }
         }
-        // The dome's face is whatever its air touches, ribbed where it rises over a pier
+        // The dome's face is whatever its air touches. It is found whole before any of it is sunk, so sinking a coffer doesn't open more face
+        var face = new ArrayList<int[]>();
         for (int y = DOME_SPRING + 1; y < HEIGHT - 1; y++)
         {
             for (int z = 1; z < LENGTH - 1; z++)
             {
                 for (int x = 1; x < WIDTH - 1; x++)
                 {
-                    double d = fromCentre(x, z);
-                    if (d > WALL_RADIUS || material(x, y, z) != ASHLAR)
+                    if (fromCentre(x, z) > WALL_RADIUS || material(x, y, z) != ASHLAR)
                         continue;
-                    boolean face = material(x, y - 1, z) == AIR || material(x + 1, y, z) == AIR || material(x - 1, y, z) == AIR
-                            || material(x, y, z + 1) == AIR || material(x, y, z - 1) == AIR;
-                    if (face)
-                        set(x, y, z, onRib(x, z, d) ? RIB : COFFER);
+                    if (material(x, y - 1, z) == AIR || material(x + 1, y, z) == AIR || material(x - 1, y, z) == AIR || material(x, y, z + 1) == AIR
+                        || material(x, y, z - 1) == AIR)
+                        face.add(new int[] { x, y, z });
                 }
             }
+        }
+        for (int[] at : face)
+        {
+            int x = at[0], y = at[1], z = at[2];
+            int above = y - DOME_SPRING;
+            double d = fromCentre(x, z);
+            if (above == 1)
+                set(x, y, z, BAND);
+            else if (above >= DOME_CAP)
+                set(x, y, z, COFFER);
+            else if (isCourse(above) || onRib(x, z, d, above < DOME_DOUBLE_RIBS ? 16 : 8))
+                set(x, y, z, RIB);
+            else
+                sink(x, y, z, above < DOME_WALNUT_TIER ? PANEL : COFFER);
         }
         set(CENTRE_X, ORRERY_Y, CENTRE_Z, ORRERY_ANCHOR);
     }
@@ -443,12 +477,58 @@ public final class AtelierPlan
         return t >= 1 ? -1 : radius * Math.sqrt(1 - t * t);
     }
 
-    private static boolean onRib(int x, int z, double d)
+    /** @return whether a place lies on one of {@code ribs} ribs, the first of them rising over a pier */
+    private static boolean onRib(int x, int z, double d, int ribs)
     {
+        double spacing = 360.0 / ribs;
         double angle = Math.toDegrees(Math.atan2(x - CENTRE_X, CENTRE_Z - z));
-        double fromRib = Math.abs(Math.floorMod(Math.round(angle - 22.5), 45));
-        fromRib = Math.min(fromRib, 45 - fromRib);
+        double fromRib = Math.abs((angle - 22.5) % spacing);
+        fromRib = Math.min(fromRib, spacing - fromRib);
         return Math.toRadians(fromRib) * Math.max(d, 1) < 1;
+    }
+
+    private static boolean isCourse(int above)
+    {
+        for (int course : DOME_COURSES)
+            if (course == above)
+                return true;
+        return false;
+    }
+
+    /** Sinks a coffer one block into the dome, along the line from the dome's centre, leaving its face open; where that can't be done it lies flush. */
+    private void sink(int x, int y, int z, AtelierMaterial coffer)
+    {
+        double dx = x - CENTRE_X, dy = y - DOME_SPRING, dz = z - CENTRE_Z;
+        double length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        int bx = (int) Math.round(x + dx / length), by = (int) Math.round(y + dy / length), bz = (int) Math.round(z + dz / length);
+        if ((bx != x || by != y || bz != z) && material(bx, by, bz) == ASHLAR && inside(bx, by, bz) && !(bx == 0 || bz == 0 || by >= HEIGHT - 1 || bx == WIDTH - 1
+                                                                                                               || bz == LENGTH - 1))
+        {
+            set(x, y, z, AIR);
+            set(bx, by, bz, coffer);
+        }
+        else
+            set(x, y, z, coffer);
+    }
+
+    /** A cornice where the panelled wall meets the dome: a moulding along the wall's top course, standing a block out over the balcony on corbels. */
+    private void cornice()
+    {
+        for (int z = 0; z < LENGTH; z++)
+        {
+            for (int x = 0; x < WIDTH; x++)
+            {
+                double d = fromCentre(x, z);
+                if (d > BALCONY_RADIUS - 1 && d <= BALCONY_RADIUS + 1 && material(x, UPPER_HALL_TOP, z) != AIR || d > BALCONY_RADIUS - 1 && d <= BALCONY_RADIUS
+                                                                                                                    && material(x, UPPER_HALL_TOP, z) == AIR)
+                    set(x, UPPER_HALL_TOP, z, CORNICE);
+                double angle = Math.toDegrees(Math.atan2(x - CENTRE_X, CENTRE_Z - z));
+                double fromCorbel = Math.abs(angle % CORBEL_SPACING);
+                fromCorbel = Math.min(fromCorbel, CORBEL_SPACING - fromCorbel);
+                if (d > BALCONY_RADIUS - 1 && d <= BALCONY_RADIUS && Math.toRadians(fromCorbel) * d < 0.5 && material(x, UPPER_HALL_TOP - 1, z) == AIR)
+                    set(x, UPPER_HALL_TOP - 1, z, CORNICE);
+            }
+        }
     }
 
     /**
@@ -530,11 +610,12 @@ public final class AtelierPlan
         room(AtelierRoomKind.GRAND_STAIR, 42, z0, mirror(42), z1, FOUNDRY_FLOOR, GALLERY_FLOOR - FOUNDRY_FLOOR - 1);
         for (int x = 42; x <= CENTRE_X; x++)
         {
+            // Every block of the rise has its stair, the top one level with the balcony, so no step is a full block to jump
             int surface = Math.max(FOUNDRY_STAND, Math.min(GALLERY_STAND, GALLERY_STAND - (x - 43)));
-            // Under the balcony a flight keeps its floor overhead; where it starts the balcony is cut open over it
-            boolean open = surface >= GALLERY_FLOOR - 1;
+            boolean step = surface > FOUNDRY_STAND && x > 42;
+            // A tread needs three blocks of air over it to be climbed, so the balcony is cut open over those it would crowd
+            boolean open = surface + STAIR_HEADROOM - 1 >= GALLERY_FLOOR;
             int ceiling = open ? GALLERY_FLOOR + PASSAGE_HEIGHT : GALLERY_FLOOR - 1;
-            boolean step = surface > FOUNDRY_STAND && surface < GALLERY_STAND;
             for (int side = 0; side < 2; side++)
             {
                 int at = side == 0 ? x : mirror(x);
@@ -543,7 +624,11 @@ public final class AtelierPlan
                 fill(at, surface - 1, z0, at, surface - 1, z1, step ? stairs(side == 0 ? Compass.WEST : Compass.EAST) : FLAGS);
                 fill(at, surface, z0, at, ceiling, z1, AIR);
                 if (open && step)
-                    set(at, GALLERY_STAND, z0 - 1, RAILING);
+                {
+                    for (int z : new int[] { z0 - 1, z1 + 1 })
+                        if (material(at, GALLERY_STAND, z) == AIR)
+                            set(at, GALLERY_STAND, z, RAILING);
+                }
             }
         }
         gate(true, true, CENTRE_X - 1, z0 - 1, Compass.NORTH);
@@ -559,7 +644,7 @@ public final class AtelierPlan
             int z0 = 82;
             int outward = west ? Compass.WEST : Compass.EAST;
             spiral(x0, z0, List.of(new Landing(FOUNDRY_STAND, outward), new Landing(GALLERY_STAND, Compass.opposite(outward)),
-                    new Landing(OBSERVATORY_STAND, Compass.SOUTH)), -1);
+                    new Landing(OBSERVATORY_STAND, Compass.SOUTH)), OBSERVATORY_STAND);
             rooms.add(new AtelierRoom(AtelierRoomKind.STAIR_TOWER, x0, z0, x0 + SPIRAL - 1, z0 + SPIRAL - 1, FOUNDRY_FLOOR, OBSERVATORY_STAND + 2 - FOUNDRY_FLOOR));
 
             int middle = z0 + SPIRAL / 2;
@@ -631,6 +716,62 @@ public final class AtelierPlan
         }
     }
 
+    /**
+     * The star chart room: a dais raised a step at its east end for the great telescope, railed but for its stair, the scrying glass set in a
+     * niche framed in brass, pilasters down both long walls carrying beams across, and over the middle a vault raised two blocks and starred.
+     */
+    private void starChartRoom()
+    {
+        var room = room(AtelierRoomKind.STAR_CHART_ROOM);
+        int floor = room.floorY(), top = floor + room.height();
+        fill(DAIS_X0, floor + 1, DAIS_Z0, room.x1(), floor + 1, DAIS_Z1, FLAGS);
+        for (int z = DAIS_Z0; z <= DAIS_Z1; z++)
+        {
+            boolean steps = z >= DAIS_STEPS_Z0 && z <= DAIS_STEPS_Z1;
+            set(DAIS_X0, floor + 1, z, steps ? stairs(Compass.EAST) : FLAGS);
+            if (!steps)
+                set(DAIS_X0 + 1, floor + 2, z, RAILING);
+        }
+        for (int x = DAIS_X0 + 1; x < room.x1(); x++)
+        {
+            set(x, floor + 2, DAIS_Z0, RAILING);
+            set(x, floor + 2, DAIS_Z1, RAILING);
+        }
+        // The niche, and its frame flush in the wall round it
+        int wall = room.x1() + 1;
+        fill(wall, floor + 3, GLASS_Z0, wall, floor + 4, GLASS_Z0 + 1, AIR);
+        for (int y = floor + 2; y <= floor + 5; y++)
+            for (int z = GLASS_Z0 - 1; z <= GLASS_Z0 + 2; z++)
+                if (material(wall, y, z) != AIR)
+                    set(wall, y, z, BAND);
+        for (int x : PILASTERS_X)
+        {
+            for (int z : new int[] { room.z0(), room.z1() })
+                if (material(x, floor + 1, z + (z == room.z0() ? -1 : 1)) != AIR)
+                    fill(x, floor + 1, z, x, top, z, PIER);
+            fill(x, top, room.z0() + 1, x, top, room.z1() - 1, RIB);
+        }
+        fill(VAULT_X0, top + 1, VAULT_Z0, VAULT_X1, top + 2, VAULT_Z1, AIR);
+        fill(VAULT_X0, top + 3, VAULT_Z0, VAULT_X1, top + 3, VAULT_Z1, COFFER);
+        for (int x = VAULT_X0 - 1; x <= VAULT_X1 + 1; x++)
+            for (int z = VAULT_Z0 - 1; z <= VAULT_Z1 + 1; z++)
+                if (x < VAULT_X0 || x > VAULT_X1 || z < VAULT_Z0 || z > VAULT_Z1)
+                    fill(x, top + 1, z, x, top + 2, z, BAND);
+    }
+
+    /** The optics grindery: two rows of columns down its length make a nave of the way through, with a beam across from each pair. */
+    private void opticsGrindery()
+    {
+        var room = room(AtelierRoomKind.OPTICS_GRINDERY);
+        int floor = room.floorY(), top = floor + room.height();
+        for (int x : GRINDERY_COLUMNS_X)
+        {
+            for (int z : GRINDERY_COLUMNS_Z)
+                fill(x, floor + 1, z, x, top, z, PIER);
+            fill(x, top, GRINDERY_COLUMNS_Z[0] + 1, x, top, GRINDERY_COLUMNS_Z[1] - 1, RIB);
+        }
+    }
+
     /** Every face of the plan is the shell, but for the gallery's mouth. */
     private void shell()
     {
@@ -660,7 +801,7 @@ public final class AtelierPlan
      * corners. Between landings it climbs, and at each landing it runs flat until it reaches the middle of the landing's side, where a door
      * leaves. Under the first turn it stands on solid masonry.
      *
-     * @param railY where a railing guards the well's mouth over its last landing, or -1 for none
+     * @param railY where a railing guards the well's mouth over its last landing
      */
     private void spiral(int x0, int z0, List<Landing> landings, int railY)
     {
@@ -721,7 +862,7 @@ public final class AtelierPlan
             int x = x0 + cells[i][0], z = z0 + cells[i][1];
             if (lowest[i] > landings.getFirst().surface())
                 fill(x, landings.getFirst().surface(), z, x, lowest[i] - 1, z, ASHLAR);
-            if (railY >= 0 && highest[i] <= railY - 4)
+            if (highest[i] <= railY - 4)
                 set(x, railY, z, RAILING);
         }
     }

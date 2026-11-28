@@ -150,13 +150,19 @@ class AtelierFurnishingTest
             for (int[] step : steps)
             {
                 int x = at[0] + step[0], y = at[1] + step[1], z = at[2] + step[2];
-                if (!inside(x, y, z) || plan.material(x, y, z) != AtelierMaterial.AIR || light[index(x, y, z)] >= level)
+                if (!inside(x, y, z) || !letsLightThrough(plan.material(x, y, z)) || light[index(x, y, z)] >= level)
                     continue;
                 light[index(x, y, z)] = level;
                 open.add(new int[] { x, y, z });
             }
         }
         return light;
+    }
+
+    /** Railings are fences, which light passes through. */
+    private static boolean letsLightThrough(AtelierMaterial material)
+    {
+        return material == AtelierMaterial.AIR || material == AtelierMaterial.RAILING;
     }
 
     private static int light(int placed)

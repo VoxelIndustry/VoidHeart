@@ -97,6 +97,7 @@ public class VoidHeartEntities
     public static EntityType<Legionary> LEGIONARY;
     public static EntityType<Centurion> CENTURION;
     public static EntityType<KernacianDragoon> KERNACIAN_DRAGOON;
+    public static EntityType<net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess> KERNACIAN_MESS;
     public static EntityType<Treant> TREANT;
     public static EntityType<UnderwayKeyEntity> UNDERWAY_KEY;
     public static EntityType<SentinelEye> SENTINEL_EYE;
@@ -448,6 +449,12 @@ public class VoidHeartEntities
                 .clientTrackingRange(10)
                 .updateInterval(1));
         FabricDefaultAttributeRegistry.register(KERNACIAN_DRAGOON, KernacianDragoon.createAttributes());
+        KERNACIAN_MESS = register("kernacian_mess", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess::new, MobCategory.MONSTER)
+                .sized(1.4F, 4.5F)
+                .eyeHeight(4F)
+                .clientTrackingRange(10)
+                .updateInterval(1));
+        FabricDefaultAttributeRegistry.register(KERNACIAN_MESS, net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess.createAttributes());
     }
 
     private static void registerEyes()

@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -69,6 +70,12 @@ public class AtelierClientTest implements FabricClientGameTest
                 expect(player.getBlockY() == UnderwayLevels.MIN_Y + ENTRY_Y, "The player stands at " + player.getBlockY() + ", not in the forecourt");
                 return found;
             });
+            var announced = context.computeOnClient(AtelierClientTest::subtitle);
+            expect(announced != null && announced.getString().equals(Component.translatable("voidheart.atelier.name").getString()),
+                    "Entering the atelier showed " + announced + " rather than its name");
+            context.getInput().pressKey(InputConstants.KEY_F1);
+            context.takeScreenshot("atelier-entered-title");
+            context.getInput().pressKey(InputConstants.KEY_F1);
             server.runOnServer(minecraft -> checkWorldMatchesPlan(minecraft, site));
             server.runOnServer(minecraft -> checkGallery(minecraft, site));
             server.runOnServer(minecraft -> checkNoHatch(minecraft, site));
@@ -146,6 +153,7 @@ public class AtelierClientTest implements FabricClientGameTest
         });
         shot(context, world, site, "door-shut", CENTRE_X, ENTRY_Y, ENTRY_Z + 2, CENTRE_X, DOOR_Y0 + 4, DOOR_Z);
         shot(context, world, site, "lock-empty", LOCK_X - 1, LOCK_Y - 1, LOCK_Z + 2, LOCK_X, LOCK_Y, LOCK_Z);
+        shot(context, world, site, "lock-side", LOCK_X - 2, LOCK_Y - 1, LOCK_Z + 1, LOCK_X, LOCK_Y, LOCK_Z);
 
         server.runCommand("gamemode survival @a");
         server.runCommand("item replace entity @a weapon.mainhand with voidheart:kernacian_core");
@@ -238,6 +246,23 @@ public class AtelierClientTest implements FabricClientGameTest
         shot(context, world, site, "woken-arena-floor", CENTRE_X, FOUNDRY_FLOOR + 1, CENTRE_Z + 18, CENTRE_X, FOUNDRY_FLOOR + 3, CENTRE_Z - 10);
         shot(context, world, site, "woken-orrery", CENTRE_X + 4, GALLERY_FLOOR + 1, CENTRE_Z + 25, CENTRE_X, CROWN_Y - 21, CENTRE_Z);
         shot(context, world, site, "woken-hall-of-instruments", CENTRE_X, GALLERY_FLOOR + 1, 107, CENTRE_X, GALLERY_FLOOR + 4, 80);
+        shot(context, world, site, "woken-dome-cornice", CENTRE_X - 4, FOUNDRY_FLOOR + 1, CENTRE_Z + 8, CENTRE_X + 3, GALLERY_FLOOR + 14, CENTRE_Z - 27);
+        shot(context, world, site, "woken-grand-stair-down", CENTRE_X - 9, GALLERY_FLOOR + 2, 85, CENTRE_X - 2, FOUNDRY_FLOOR + 2, 83);
+        shot(context, world, site, "woken-grand-stair-up", CENTRE_X - 1, FOUNDRY_FLOOR + 1, 83, 43, GALLERY_FLOOR + 1, 83);
+        shot(context, world, site, "woken-star-chart-room", 68, OBSERVATORY_FLOOR + 2, 97, 96, OBSERVATORY_FLOOR + 3, 96);
+        shot(context, world, site, "woken-optics-grindery", 45, GALLERY_FLOOR + 2, 98, 8, GALLERY_FLOOR + 2, 97);
+
+        // The far floor from the balcony, held still and swept a little, for any shimmer of the stars or tiles at a distance
+        server.runCommand("tick freeze");
+        for (int step = 0; step < 6; step++)
+        {
+            double x = site.worldX(CENTRE_X, CENTRE_Z + 26) + 0.5 + step * 0.07, z = site.worldZ(CENTRE_X, CENTRE_Z + 26) + 0.5 + step * 0.05;
+            server.runCommand("execute in voidheart:daedalus run tp @a " + aimedPose(x, UnderwayLevels.MIN_Y + GALLERY_FLOOR + 2.6, z,
+                    site.worldX(CENTRE_X, CENTRE_Z - 14) + 0.5, UnderwayLevels.MIN_Y + FOUNDRY_FLOOR + 1, site.worldZ(CENTRE_X, CENTRE_Z - 14) + 0.5));
+            context.waitTicks(2);
+            context.takeScreenshot(TestScreenshotOptions.of("atelier-far-floor-sweep-" + step).withSize(1280, 720));
+        }
+        server.runCommand("tick unfreeze");
 
         // The glowing layer lies a hair over each tile: sweep low across the floor, held still, for any flicker between them
         server.runCommand("tick freeze");
@@ -400,5 +425,20 @@ public class AtelierClientTest implements FabricClientGameTest
         context.waitTicks(10);
         world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
         context.takeScreenshot(TestScreenshotOptions.of("atelier-" + name).withSize(1280, 720));
+    }
+
+    /** The subtitle the HUD shows, which it keeps to itself. */
+    private static Component subtitle(net.minecraft.client.Minecraft minecraft)
+    {
+        try
+        {
+            var field = net.minecraft.client.gui.Hud.class.getDeclaredField("subtitle");
+            field.setAccessible(true);
+            return (Component) field.get(minecraft.gui.hud);
+        }
+        catch (ReflectiveOperationException e)
+        {
+            throw new AssertionError("The HUD has no subtitle field", e);
+        }
     }
 }

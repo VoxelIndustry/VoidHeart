@@ -181,7 +181,9 @@ do
   end
 end
 
--- Star floor: the same slabs in deep blue, starred at random until the great chart is painted over it
+-- Star floor: the same slabs in deep blue, starred at random until the great chart is painted over it. Each tile comes four ways,
+-- all drawn into its top: dark, powered (its stars brighter), and cracked by the Mess, dark or powered. Nothing is laid over a
+-- tile, so nothing shimmers or fights it at a distance.
 do
   local stars = {
     { { 4, 3, 3 }, { 12, 11, 1 } },
@@ -193,13 +195,20 @@ do
     { { 14, 9, 3 } },
     { { 5, 13, 2 }, { 9, 5, 1 } },
   }
-  local glow = { hex("5E5A92"), hex("8F78B8"), hex("D9C8FF") }
-  for v = 1, #stars do
-    local img = masonry(NAVY, 300 + v, { upperTone = 4 + v % 2, lowerTone = 4, bevel = 1, sideBevel = 0, grain = 14, blotches = 1, pits = 1, joint = inlay })
-    for _, star in ipairs(stars[v]) do
+  local dim = { hex("3A3866"), hex("5A5288"), hex("8C80B8") }
+  local bright = { hex("5E5A92"), hex("8F78B8"), hex("C8B8F0") }
+  local cracks = {
+    { { 0, 5 }, { 3, 6 }, { 6, 5 }, { 8, 8 }, { 11, 9 }, { 15, 12 }, { 8, 8, 7, 12 }, { 7, 12, 5, 15 } },
+    { { 4, 0 }, { 5, 3 }, { 8, 5 }, { 7, 9 }, { 9, 12 }, { 10, 15 }, { 8, 5, 12, 4 }, { 12, 4, 15, 2 } },
+    { { 0, 11 }, { 4, 10 }, { 6, 7 }, { 10, 6 }, { 12, 3 }, { 13, 0 }, { 6, 7, 5, 3 }, { 10, 6, 14, 8 } },
+  }
+  local crackDark, crackLip = hex("07060C"), hex("2E2F55")
+
+  local function starred(base, list, glow)
+    local img = Image(base)
+    for _, star in ipairs(list) do
       local x, y, kind = star[1], star[2], star[3]
       if kind == 4 then
-        -- A bright star with a faint cross of light
         img:drawPixel(x, y, glow[3])
         img:drawPixel(x - 1, y, glow[1]); img:drawPixel(x + 1, y, glow[1])
         img:drawPixel(x, y - 1, glow[1]); img:drawPixel(x, y + 1, glow[1])
@@ -207,23 +216,37 @@ do
         img:drawPixel(x, y, glow[kind])
       end
     end
-    emit("star_floor_" .. (v - 1), img, 1)
+    return img
+  end
 
-    -- The layer a powered tile glows through: its stars alone, brighter, on nothing
-    local layer = Image(16, 16, ColorMode.RGB)
-    layer:clear(pc.rgba(0, 0, 0, 0))
-    local bright = { hex("8C86D0"), hex("BBA6F0"), hex("F2EAFF") }
-    for _, star in ipairs(stars[v]) do
-      local x, y, kind = star[1], star[2], star[3]
-      if kind == 4 then
-        layer:drawPixel(x, y, bright[3])
-        layer:drawPixel(x - 1, y, bright[1]); layer:drawPixel(x + 1, y, bright[1])
-        layer:drawPixel(x, y - 1, bright[1]); layer:drawPixel(x, y + 1, bright[1])
-      else
-        layer:drawPixel(x, y, bright[kind])
+  -- A jagged dark line with a paler lip under it, branching
+  local function cracked(img, path)
+    local drawn = {}
+    local function stroke(x0, y0, x1, y1)
+      local steps = math.max(math.abs(x1 - x0), math.abs(y1 - y0))
+      for i = 0, steps do
+        local x = math.floor(x0 + (x1 - x0) * i / steps + 0.5)
+        local y = math.floor(y0 + (y1 - y0) * i / steps + 0.5)
+        drawn[y * 16 + x] = true
+        img:drawPixel(x, y, crackDark)
+        if y + 1 <= 15 and not drawn[(y + 1) * 16 + x] then img:drawPixel(x, y + 1, crackLip) end
       end
     end
-    save(layer, "star_floor_" .. (v - 1) .. "_glow")
+    local main = 0
+    for i = 1, #path do if #path[i] == 2 then main = i end end
+    for i = 1, main - 1 do stroke(path[i][1], path[i][2], path[i + 1][1], path[i + 1][2]) end
+    for i = main + 1, #path do stroke(path[i][1], path[i][2], path[i][3], path[i][4]) end
+    return img
+  end
+
+  for v = 1, #stars do
+    local base = masonry(NAVY, 300 + v, { upperTone = 4 + v % 2, lowerTone = 4, bevel = 1, sideBevel = 0, grain = 14, blotches = 1, pits = 1, joint = inlay })
+    local name = "star_floor_" .. (v - 1)
+    emit(name, starred(base, stars[v], dim), 1)
+    save(starred(base, stars[v], bright), name .. "_lit")
+    local path = cracks[(v - 1) % #cracks + 1]
+    save(cracked(starred(base, stars[v], dim), path), name .. "_cracked")
+    save(cracked(starred(base, stars[v], bright), path), name .. "_cracked_lit")
   end
 end
 
@@ -358,6 +381,21 @@ do
   save(img, "pier_top")
 end
 
+-- Cornice: the moulding where the hall's wall meets its dome. Over one course of the ashlar module, a brass fillet, a row of dentils and
+-- a brass bead, the same all round, as a moulding is
+do
+  local img = masonry(STONE, 1100, { upperTone = 5, lowerTone = 5, bevel = 1, sideBevel = 1, grain = 16, blotches = 1, pits = 1, joint = mortar })
+  for x = 0, 15 do
+    img:drawPixel(x, 0, BRASS[8])
+    img:drawPixel(x, 1, BRASS[6])
+    img:drawPixel(x, 2, STONE[2])
+    for y = 3, 5 do img:drawPixel(x, y, (x % 4 < 2) and STONE[y == 3 and 7 or 6] or STONE[2]) end
+    img:drawPixel(x, 6, STONE[3])
+    img:drawPixel(x, 7, BRASS[5])
+  end
+  save(img, "cornice")
+end
+
 -- Plinth: polished dark stone under a brass band, for the instruments in the hall
 do
   local r = random(900)
@@ -416,9 +454,10 @@ do
   local socket = Image(16, 16, ColorMode.RGB)
   for y = 0, 15 do
     for x = 0, 15 do
+      -- Drawn for its renderer's 6 x 6 middle at the game's scale: a brass lip, the Core's outline, the dark of the socket
       local edge = math.max(math.abs(x - 7.5), math.abs(y - 7.5))
       local color = hex("120C16")
-      if edge > 6 then color = BRASS[3] elseif edge > 4.5 and edge < 5.6 then color = hex("6E5A96") end
+      if edge > 2 then color = BRASS[edge > 3 and 4 or 6] elseif edge > 1 then color = hex("6E5A96") end
       socket:drawPixel(x, y, color)
     end
   end
@@ -427,9 +466,10 @@ do
   local core = Image(16, 16, ColorMode.RGB)
   for y = 0, 15 do
     for x = 0, 15 do
-      local d = math.sqrt((x - 7.5) ^ 2 + (y - 7.5) ^ 2)
-      local color = hex("8A3DF0")
-      if d < 2.5 then color = hex("F4E8FF") elseif d < 4.5 then color = hex("D9C8FF") elseif d < 6.5 then color = hex("BFA9E8") end
+      -- Its 4 x 4 middle shows: a violet gem lit at its heart, one facet catching the light
+      local edge = math.max(math.abs(x - 7.5), math.abs(y - 7.5))
+      local color = hex("6B3DB0")
+      if edge < 1 then color = (x == 7 and y == 7) and hex("F4E8FF") or hex("D9C8FF") elseif edge < 2 then color = (x + y) % 3 == 0 and hex("B07CFF") or hex("8A3DF0") end
       core:drawPixel(x, y, color)
     end
   end
