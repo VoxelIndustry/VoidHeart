@@ -1,0 +1,107 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#pewter"
+        },
+        "east": {
+          "texture": "#pewter"
+        },
+        "north": {
+          "texture": "#pewter"
+        },
+        "south": {
+          "texture": "#pewter"
+        },
+        "up": {
+          "texture": "#pewter"
+        },
+        "west": {
+          "texture": "#pewter"
+        }
+      },
+      "from": [
+        2,
+        0,
+        6
+      ],
+      "to": [
+        14,
+        4,
+        10
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#gear"
+        },
+        "east": {
+          "texture": "#gear"
+        },
+        "north": {
+          "texture": "#gear"
+        },
+        "south": {
+          "texture": "#gear"
+        },
+        "up": {
+          "texture": "#gear"
+        },
+        "west": {
+          "texture": "#gear"
+        }
+      },
+      "from": [
+        2,
+        0,
+        0
+      ],
+      "to": [
+        8,
+        2,
+        5
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#iron"
+        },
+        "east": {
+          "texture": "#iron"
+        },
+        "north": {
+          "texture": "#iron"
+        },
+        "south": {
+          "texture": "#iron"
+        },
+        "up": {
+          "texture": "#iron"
+        },
+        "west": {
+          "texture": "#iron"
+        }
+      },
+      "from": [
+        8,
+        0,
+        12
+      ],
+      "to": [
+        15,
+        2,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "gear": "voidheart:block/atelier/prop/gear",
+    "iron": "voidheart:block/atelier/prop/iron",
+    "particle": "voidheart:block/atelier/prop/pewter",
+    "pewter": "voidheart:block/atelier/prop/pewter"
+  }
+}

@@ -101,6 +101,8 @@ public class VoidHeartItems
     public static Item RUBRUM_SHARD;
     public static Item MEMORIAM_SHARD;
     public static Item KERNACIAN_CORE;
+    public static Item PORTOLAN;
+    public static Item STUDY_LEAF;
     public static Item SALT;
     public static Item QUICKSILVER;
     public static Item SEARING_OIL;
@@ -181,6 +183,9 @@ public class VoidHeartItems
         RUBRUM_SHARD = registerItem("rubrum_shard", properties -> new LoreItem(properties, "voidheart.rubrum_shard.lore"));
         MEMORIAM_SHARD = registerItem("memoriam_shard", properties -> new LoreItem(properties, "voidheart.memoriam_shard.lore"));
         KERNACIAN_CORE = registerItem("kernacian_core", properties -> new KernacianCoreItem(properties.rarity(net.minecraft.world.item.Rarity.EPIC)));
+        PORTOLAN = registerItem("portolan", properties -> new net.voxelindustry.voidheart.common.item.LoreItem(properties.stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC),
+                "voidheart.portolan.lore", "voidheart.portolan.idle"));
+        STUDY_LEAF = registerItem("study_leaf", net.voxelindustry.voidheart.common.content.atelier.StudyLeafItem::new);
 
         SALT = registerItem("salt", properties -> new SaltItem(properties, "voidheart.salt.lore", "voidheart.salt.use"));
         QUICKSILVER = registerItem("quicksilver", Item::new);

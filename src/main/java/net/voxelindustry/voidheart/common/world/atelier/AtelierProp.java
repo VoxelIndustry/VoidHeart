@@ -212,7 +212,21 @@ public enum AtelierProp
     // Vault
     WEAPON_RACK(FLOOR, METAL, "1x2x1", 0, "0 0 10 16 2 16 iron|0 2 12 2 28 14 iron|14 2 12 16 28 14 iron|0 28 11 16 30 15 brass_dark|2 20 12 14 21 13 brass"
             + "|4 2 10 5 22 11 walnut_dark|3 22 9 6 30 10 void_metal|8 2 10 9 22 11 void_metal|7 22 9 10 23 11 brass|8 23 10 9 27 11 walnut_dark|11 2 10 12 20 11 walnut_dark"
-            + "|10 20 9 13 24 12 iron");
+            + "|10 20 9 13 24 12 iron"),
+    /** Where each who saw the Mess fall takes their share: a brass-banded strongbox with an astrolabe dial. */
+    REWARD_VAULT(FLOOR, METAL, "1 0 2 3 2 4 iron|13 0 2 15 2 4 iron|1 0 12 3 2 14 iron|13 0 12 15 2 14 iron|1 2 2 15 4 14 walnut_dark|1 4 2 15 5 14 brass"
+            + "|1 5 2 15 10 14 walnut_dark|1 10 2 15 11 14 brass|1 11 2 15 13 14 walnut_dark|0 13 1 16 15 15 brass_dark|7 15 6 9 16 10 brass|5 5 1 11 11 2 astrolabe"),
+
+    // The study's desk, the diary lying open on the half that stands at the reader's place once the desk is turned to face its chair
+    STUDY_DESK(FLOOR, WOOD, "2x1x1", 0, "0 13 1 32 15 15 walnut|1 0 2 9 13 14 walnut_dark|23 0 2 31 13 14 walnut_dark|2 4 1 8 7 2 walnut|2 8 1 8 11 2 walnut"
+            + "|24 4 1 30 7 2 walnut|24 8 1 30 11 2 walnut|4 5 0 6 6 1 brass|4 9 0 6 10 1 brass|26 5 0 28 6 1 brass|26 9 0 28 10 1 brass"
+            + "|2 15 3 7 16 13 vellum|7 15 3 8 16 13 leather|8 15 3 13 16 13 vellum|7 15 13 8 16 15 velvet|13 15 9 15 16 12 glass_dark"),
+
+    /** What the Mess falls to: its plates, frame, limbs and weapons in a heap on the star chart. */
+    MESS_WRECK(FLOOR, METAL, "3x1x3", 0, "12 0 16 36 7 30 pewter|21 7 20 27 9 26 void_metal|14 0 4 24 8 13 pewter|15 3 3 23 5 4 lamp_off"
+            + "|2 0 30 16 4 34 pewter|34 0 6 46 4 10 pewter|38 0 31 46 4 43 pewter|4 0 8 8 4 21 pewter|8 0 18 12 2 28 pewter|36 0 18 40 2 28 pewter"
+            + "|16 0 35 37 1 38 blade|0 0 40 28 1 43 blade|2 0 1 12 7 8 iron|12 1 0 32 3 2 walnut_dark|34 0 0 40 2 5 gear|40 0 44 44 3 48 spring"
+            + "|25 0 33 33 3 35 parts|40 0 12 47 2 17 iron|1 0 22 3 1 27 brass|44 0 20 47 3 26 copper");
 
     public enum Mount
     {
@@ -415,6 +429,12 @@ public enum AtelierProp
     }
 
     /** @return whether it stands in one block, so it can be broken and carried off like the Underway's props */
+    /** @return whether it is part of the atelier's working, which can't be broken or carried off even standing in one block */
+    public boolean isFixed()
+    {
+        return this == REWARD_VAULT || this == STUDY_DESK || this == MESS_WRECK;
+    }
+
     public boolean isSingle()
     {
         return width == 1 && height == 1 && depth == 1;

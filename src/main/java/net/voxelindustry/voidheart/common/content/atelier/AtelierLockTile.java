@@ -114,6 +114,15 @@ public class AtelierLockTile extends TileBase
             apply(server, event, false);
     }
 
+    /** Lights the vault and the study, each lamp with its spark, once the Mess has fallen. */
+    public void lightAfterTheFight(ServerLevel server)
+    {
+        if (site(server) == null)
+            return;
+        for (var event : AtelierWaking.get().afterTheFight())
+            apply(server, event, true);
+    }
+
     /** Puts every lamp of the atelier out but those before its door, darkens the star chart and stills the machines. */
     public void darken()
     {

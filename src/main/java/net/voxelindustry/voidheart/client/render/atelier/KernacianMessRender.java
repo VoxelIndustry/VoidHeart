@@ -46,6 +46,7 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
     private static final RenderType CORE = RenderTypes.eyes(Identifier.fromNamespaceAndPath(MODID, "textures/entity/kernacian_mess_core.png"));
     /** How bright the core glows while it vents after a beam, and how its light comes up as the iris draws apart. */
     private static final float VENTING_GLOW = 0.3F;
+    private static final float FLICKER_RATE = 1.7F;
     private static final RenderType SWISH = VoidHeartRenderTypes.radiant(Identifier.fromNamespaceAndPath(MODID, "textures/entity/kernacian_mess_swish.png"));
 
     /** The heat its hammer has gathered by the end of a crouch, and how long it takes to cool once the blow is over. */
@@ -131,7 +132,10 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
         state.muzzle = new Vec3(forwardX * MUZZLE_AHEAD - forwardZ * MUZZLE_SIDE, MUZZLE_HEIGHT, forwardZ * MUZZLE_AHEAD + forwardX * MUZZLE_SIDE);
         float sinceLoose = mess.tickCount - mess.loosedSeenAt + partialTicks;
         state.tracer = sinceLoose < TRACER_TICKS ? 1 - sinceLoose / TRACER_TICKS : 0;
-        state.eyeLit = state.action != Action.DORMANT && (state.action != Action.WAKING || state.actionTicks >= EYE_LIGHTS);
+        state.eyeLit = state.action != Action.DORMANT && (state.action != Action.WAKING || state.actionTicks >= EYE_LIGHTS) && state.deathTime < DEATH_KNEELS;
+        // Falling it doesn't flash red as the hurt do
+        if (state.deathTime > 0)
+            state.hasRedOverlay = false;
         state.coreOpen = mess.coreOpen();
         state.venting = mess.venting() / (float) VENTING_TICKS;
         state.cutWindup = MessTactics.windup(Action.TWIN_CUT, state.coreOpen);
@@ -141,6 +145,8 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
         state.swish = state.action == Action.TWIN_CUT ? swish(state) : new float[0][][];
         float open = state.action == Action.OPENING ? MessTactics.chestOpen(state.actionTicks) : state.coreOpen ? 1 : 0;
         state.coreGlow = open * (state.venting > 0 ? Mth.lerp(state.venting, 1, VENTING_GLOW) : 1);
+        if (state.deathTime > 0)
+            state.coreGlow *= flicker(state.deathTime);
         if (state.action == Action.BEAM && VoidFireBeam.isFiring((int) state.actionTicks))
         {
             var core = mess.core(partialTicks);
@@ -158,6 +164,20 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
         if (super.shouldRender(mess, culler, camX, camY, camZ, partialTicks))
             return true;
         return mess.action() == Action.BEAM && culler.isVisible(new AABB(mess.position(), mess.spot()).inflate(0.5));
+    }
+
+    /** As it falls its core flickers, fainter and fainter, and goes dark by the time it kneels. */
+    private static float flicker(float deathTicks)
+    {
+        float fading = Math.max(0, 1 - deathTicks / DEATH_KNEELS);
+        return (Mth.sin(deathTicks * FLICKER_RATE) * Mth.sin(deathTicks * FLICKER_RATE * 2.3F) > -0.2F ? 1 : 0.15F) * fading;
+    }
+
+    /** It sinks to its knees as it falls rather than toppling over as most mobs do. */
+    @Override
+    protected float getFlipDegrees()
+    {
+        return 0;
     }
 
     /** Red-hot from the hammer's rise to its blow, from a leap's crouch to the end of its landing, then cooling. */

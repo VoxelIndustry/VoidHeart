@@ -13,14 +13,11 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierLattices;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierLockTile;
-import net.voxelindustry.voidheart.common.content.atelier.AtelierOrreryTile;
-import net.voxelindustry.voidheart.common.content.atelier.AtelierStarFloorBlock;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierArena;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierRecords;
 import net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess;
-import net.voxelindustry.voidheart.common.content.atelier.mess.MessFloor;
 import net.voxelindustry.voidheart.common.content.atelier.mess.MessTactics;
-import net.minecraft.server.level.ServerLevel;
 import net.voxelindustry.voidheart.common.content.atelier.TubeLatticeBlock;
-import net.voxelindustry.voidheart.common.content.atelier.TubeLatticeTile;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierPlan;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierSite;
@@ -131,9 +128,11 @@ final class AtelierCommands
             found.forEach(mess -> mess.discard());
             if (what.equals("reset"))
             {
-                relay(level, site);
-                if (level.getBlockEntity(world(site, AtelierPlan.CENTRE_X, AtelierPlan.ORRERY_Y, AtelierPlan.CENTRE_Z)) instanceof AtelierOrreryTile orrery)
-                    orrery.calm();
+                AtelierArena.reset(level, site);
+                AtelierArena.gates(level, site, false, true);
+                var records = AtelierRecords.get(level);
+                if (records != null)
+                    records.forget(site);
             }
             if (AtelierLockTile.standMess(level, site) == null)
             {
@@ -162,23 +161,6 @@ final class AtelierCommands
         }
         context.getSource().sendSuccess(() -> Component.literal("The Kernacian Mess: " + what), true);
         return 1;
-    }
-
-    /** Lays every tile of the star chart whole again. */
-    private static void relay(ServerLevel level, AtelierSite site)
-    {
-        for (int z = 0; z < AtelierPlan.LENGTH; z++)
-        {
-            for (int x = 0; x < AtelierPlan.WIDTH; x++)
-            {
-                if (!AtelierPlan.onStarFloor(x, z))
-                    continue;
-                var pos = world(site, x, AtelierPlan.FOUNDRY_FLOOR, z);
-                var state = level.getBlockState(pos);
-                if (state.getBlock() instanceof AtelierStarFloorBlock && state.getValue(AtelierStarFloorBlock.CRACK) != MessFloor.WHOLE)
-                    level.setBlock(pos, state.setValue(AtelierStarFloorBlock.CRACK, MessFloor.WHOLE), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
-            }
-        }
     }
 
     private enum Lights
@@ -231,21 +213,7 @@ final class AtelierCommands
     {
         var level = VoidDaedalus.level(context.getSource().getServer());
         var site = inside(context);
-        int moved = 0;
-        for (var gate : AtelierPlan.get().gates())
-        {
-            if (gate.lockdown() != lockdown)
-                continue;
-            var master = world(site, gate.masterX(), gate.y0(), gate.masterZ());
-            boolean shut = level.getBlockState(master).is(AtelierContent.ATELIER_TUBE_GATE);
-            if (close && !shut)
-            {
-                AtelierLattices.place(level, master, (TubeLatticeBlock) AtelierContent.ATELIER_TUBE_GATE, FACING[site.toWorld(gate.front())], true);
-                moved++;
-            }
-            else if (!close && shut && level.getBlockEntity(master) instanceof TubeLatticeTile tile && tile.open(level.getGameTime()))
-                moved++;
-        }
+        int moved = AtelierArena.gates(level, site, lockdown, close);
         int count = moved;
         context.getSource().sendSuccess(() -> Component.literal((close ? "Closing " : "Opening ") + count + " gate" + (count == 1 ? "" : "s")), true);
         return count;

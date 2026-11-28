@@ -353,6 +353,7 @@ public class VoidHeartBlocks
     public static Block ATELIER_BRASS;
     public static Block ATELIER_COFFER;
     public static Block ATELIER_CORNICE;
+    public static Block ATELIER_GRILLE;
     public static Block ATELIER_RAILING;
     public static Block ATELIER_STAIRS;
     public static Block ATELIER_PLINTH;
@@ -1033,6 +1034,7 @@ public class VoidHeartBlocks
         ATELIER_BRASS = registerBlock("atelier_brass", Block::new, underwayShell(MapColor.GOLD, SoundType.COPPER), true);
         ATELIER_COFFER = registerBlock("atelier_coffer", Block::new, underwayShell(MapColor.COLOR_PURPLE, SoundType.DEEPSLATE_TILES), true);
         ATELIER_CORNICE = registerBlock("atelier_cornice", Block::new, underwayShell(MapColor.COLOR_BLACK, SoundType.DEEPSLATE_BRICKS), true);
+        ATELIER_GRILLE = registerBlock("atelier_grille", net.minecraft.world.level.block.IronBarsBlock::new, underwayShell(MapColor.GOLD, SoundType.COPPER).noOcclusion(), true);
         ATELIER_RAILING = registerBlock("atelier_railing", FenceBlock::new, underwayShell(MapColor.GOLD, SoundType.COPPER).noOcclusion(), true);
         ATELIER_STAIRS = registerBlock("atelier_stairs", properties -> new CustomStairsBlock(ATELIER_FLAGS.defaultBlockState(), properties),
                 underwayShell(MapColor.COLOR_BLACK, SoundType.DEEPSLATE_TILES), true);

@@ -88,6 +88,15 @@ public final class AtelierBalance
     /** After each beam the core glows dim and the chest steams this long, and it can neither beam nor leap. */
     public static final int VENTING_TICKS = 40;
 
+    /** With no one on the star chart this long, it walks back to where it stood, heals and the fight is laid out again. */
+    public static final int RESET_TICKS = 1200;
+    /** How long it walks back before it is simply there. */
+    public static final int RETURN_TICKS = 200;
+    /** Falling: when after its death it drops each weapon, sword, sword, arbalest, hammer, when it kneels, and when it collapses to a wreck. */
+    public static final int[] DEATH_DROPS = { 10, 18, 26, 34 };
+    public static final int DEATH_KNEELS = 34;
+    public static final int DEATH_COLLAPSE = 104;
+
     private AtelierBalance()
     {
     }

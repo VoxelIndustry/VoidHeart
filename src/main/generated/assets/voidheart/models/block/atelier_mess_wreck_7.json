@@ -1,0 +1,106 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#blade"
+        },
+        "east": {
+          "texture": "#blade"
+        },
+        "north": {
+          "texture": "#blade"
+        },
+        "south": {
+          "texture": "#blade"
+        },
+        "up": {
+          "texture": "#blade"
+        },
+        "west": {
+          "texture": "#blade"
+        }
+      },
+      "from": [
+        0,
+        0,
+        3
+      ],
+      "to": [
+        16,
+        1,
+        6
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#blade"
+        },
+        "east": {
+          "texture": "#blade"
+        },
+        "north": {
+          "texture": "#blade"
+        },
+        "south": {
+          "texture": "#blade"
+        },
+        "up": {
+          "texture": "#blade"
+        },
+        "west": {
+          "texture": "#blade"
+        }
+      },
+      "from": [
+        0,
+        0,
+        8
+      ],
+      "to": [
+        12,
+        1,
+        11
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#parts"
+        },
+        "east": {
+          "texture": "#parts"
+        },
+        "north": {
+          "texture": "#parts"
+        },
+        "south": {
+          "texture": "#parts"
+        },
+        "up": {
+          "texture": "#parts"
+        },
+        "west": {
+          "texture": "#parts"
+        }
+      },
+      "from": [
+        9,
+        0,
+        1
+      ],
+      "to": [
+        16,
+        3,
+        3
+      ]
+    }
+  ],
+  "textures": {
+    "blade": "voidheart:block/atelier/prop/blade",
+    "particle": "voidheart:block/atelier/prop/blade",
+    "parts": "voidheart:block/atelier/prop/parts"
+  }
+}

@@ -19,7 +19,8 @@ public final class MessTactics
         LEAP,
         WEDGED,
         OPENING,
-        BEAM
+        BEAM,
+        RETURNING
     }
 
     /**

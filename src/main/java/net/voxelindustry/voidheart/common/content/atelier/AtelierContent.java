@@ -76,8 +76,8 @@ public final class AtelierContent
     }
 
     /**
-     * A prop in one block can be broken and carried off like the Underway's. One spanning several blocks is part of the atelier: unbreakable, and
-     * with no item.
+     * A prop in one block can be broken and carried off like the Underway's. One spanning several blocks, or one the atelier works by, is part of
+     * the atelier: unbreakable, and with no item.
      */
     private static void registerProps()
     {
@@ -99,7 +99,7 @@ public final class AtelierContent
                     .lightLevel(state -> state.hasProperty(AtelierPropBlock.LIT) && !state.getValue(AtelierPropBlock.LIT) ? 0 : prop.light())
                     .isValidSpawn((state, world, pos, type) -> false);
             Block block;
-            if (prop.isSingle())
+            if (prop.isSingle() && !prop.isFixed())
                 block = VoidHeartBlocks.registerBlock(prop.id(), blockProperties -> AtelierPropBlock.create(blockProperties, prop),
                         properties.requiresCorrectToolForDrops().strength(1.5F, 6.0F).pushReaction(PushReaction.POPPED), true);
             else

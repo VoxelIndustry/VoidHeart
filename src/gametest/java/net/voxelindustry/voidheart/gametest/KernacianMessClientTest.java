@@ -12,7 +12,21 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.Direction;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.voxelindustry.voidheart.client.screen.LeafScreen;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierArena;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierOrreryTile;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierPropBlock;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierRecords;
+import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
+import net.voxelindustry.voidheart.common.world.atelier.AtelierPlan;
+import net.voxelindustry.voidheart.common.world.atelier.AtelierProp;
+import net.voxelindustry.voidheart.common.world.atelier.AtelierWaking;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierStarFloorBlock;
 import net.voxelindustry.voidheart.common.content.atelier.mess.MessCore;
 import net.voxelindustry.voidheart.common.content.mob.VoidFireBeam;
@@ -77,6 +91,8 @@ public class KernacianMessClientTest implements FabricClientGameTest
             leapAndVents(context, server, site);
             staysOnTheChart(context, server, site);
             coreBared(context, server, site);
+            laidOutAgain(context, server, site);
+            fallAndRewards(context, server, site);
 
             server.runCommand("effect clear @a");
             server.runCommand("gamemode creative @a");
@@ -116,6 +132,15 @@ public class KernacianMessClientTest implements FabricClientGameTest
         }
         waitFor(context, server, WAKE_TICKS + 20, "The Mess never finished waking", minecraft -> mess(minecraft, site).action() != Action.WAKING);
         server.runOnServer(minecraft -> expect(mess(minecraft, site).isBossBarShownTo(player(minecraft)), "The awake Mess shows no boss bar"));
+        server.runOnServer(minecraft ->
+        {
+            expect(shutGates(minecraft, site, true) > 0, "Waking, the Mess did not shut the hall's gates");
+            expect(grilles(minecraft, site) == AtelierPlan.get().grilles().size(), "Only " + grilles(minecraft, site) + " of "
+                    + AtelierPlan.get().grilles().size() + " grilles dropped along the balcony");
+        });
+        stand(server, site, CENTRE_X - 6, FOUNDRY_FLOOR + 1, CENTRE_Z + 12, CENTRE_X - 14, GALLERY_FLOOR + 3, CENTRE_Z + 20);
+        context.waitTicks(4);
+        shot(context, "mess-lockdown-grilles");
         calm(server);
     }
 
@@ -396,6 +421,143 @@ public class KernacianMessClientTest implements FabricClientGameTest
         context.waitTicks(2);
         shot(context, "mess-venting");
         calm(server);
+    }
+
+    /** With no one on the star chart for a minute the fight is laid out again: it heals, shuts its chest, walks back, and the hall opens. */
+    private static void laidOutAgain(ClientGameTestContext context, TestServerContext server, AtelierSite site)
+    {
+        server.runCommand("gamemode creative @a");
+        stand(server, site, CENTRE_X, GALLERY_FLOOR + 1, CENTRE_Z + 26, CENTRE_X, FOUNDRY_FLOOR + 2, CENTRE_Z);
+        waitFor(context, server, RESET_TICKS + RETURN_TICKS + 40, "The fight was never laid out again", minecraft -> mess(minecraft, site).action() == Action.DORMANT);
+        server.runOnServer(minecraft ->
+        {
+            var mess = mess(minecraft, site);
+            expect(mess.getHealth() == mess.getMaxHealth(), "The Mess did not heal: " + mess.getHealth());
+            expect(!mess.coreOpen(), "The Mess's chest stayed open");
+            expect(grilles(minecraft, site) == 0, grilles(minecraft, site) + " grilles stayed down after the reset");
+            var level = VoidDaedalus.level(minecraft);
+            expect(mess.brokenTiles().isEmpty(), "The Mess still knows of broken tiles");
+            int cracked = 0;
+            for (int z = 0; z < LENGTH; z++)
+                for (int x = 0; x < WIDTH; x++)
+                    if (onStarFloor(x, z) && level.getBlockState(AtelierArena.world(site, x, FOUNDRY_FLOOR, z)).getValue(AtelierStarFloorBlock.CRACK) != MessFloor.WHOLE)
+                        cracked++;
+            expect(cracked == 0, cracked + " tiles of the star chart stayed cracked after the reset");
+        });
+        context.waitTicks(60);
+        server.runOnServer(minecraft -> expect(shutGates(minecraft, site, true) == 0, "The hall's gates stayed shut after the reset"));
+    }
+
+    /**
+     * It falls: it drops the Core and ender shards, collapses into a wreck, the lockdown lifts, the vault opens and lights, and the orrery stops.
+     * Each who saw it takes one Portolan and one contraption from the vault, once, and the diary in the study gives its leaf once.
+     */
+    private static void fallAndRewards(ClientGameTestContext context, TestServerContext server, AtelierSite site)
+    {
+        centre(server, site);
+        server.runOnServer(minecraft -> mess(minecraft, site).perform(Action.WAKING));
+        waitFor(context, server, WAKE_TICKS + 20, "The Mess never woke again", minecraft -> mess(minecraft, site).action() == Action.STALKING);
+        var messAt = server.computeOnServer(minecraft -> mess(minecraft, site).position());
+        var watch = messAt.add(6, 0, 3);
+        server.runCommand("execute in voidheart:daedalus run tp @a " + aimedPose(watch.x, FLOOR + 1, watch.z, messAt.x, messAt.y + 2, messAt.z));
+        server.runOnServer(minecraft -> mess(minecraft, site).kill(VoidDaedalus.level(minecraft)));
+        context.waitTicks(DEATH_DROPS[1] + 2);
+        shot(context, "mess-falling-drops");
+        context.waitTicks(DEATH_KNEELS + 12 - DEATH_DROPS[1] - 2);
+        shot(context, "mess-fallen-kneeling");
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(messAt, messAt).inflate(4));
+            expect(drops.stream().anyMatch(drop -> drop.getItem().is(VoidHeartItems.KERNACIAN_CORE)), "The Mess dropped no Kernacian Core: " + drops);
+            int shards = drops.stream().filter(drop -> drop.getItem().is(VoidHeartItems.ENDER_SHARD)).mapToInt(drop -> drop.getItem().getCount()).sum();
+            expect(shards >= 10 && shards <= 16, "The Mess dropped " + shards + " ender shards");
+            expect(level.getBlockEntity(AtelierArena.world(site, CENTRE_X, ORRERY_Y, CENTRE_Z)) instanceof AtelierOrreryTile orrery && orrery.isStopped(),
+                    "The orrery did not stop as the Mess fell");
+            var records = AtelierRecords.get(level);
+            expect(records != null && records.of(site).fallen() && records.of(site).witnessed(player(minecraft).getUUID()), "The atelier does not remember the player saw the Mess fall");
+            for (var event : AtelierWaking.get().afterTheFight())
+            {
+                if (event.kind() != AtelierWaking.Kind.LAMP)
+                    continue;
+                var lamp = level.getBlockState(AtelierArena.world(site, event.x(), event.y(), event.z()));
+                expect(lamp.hasProperty(AtelierPropBlock.LIT) && lamp.getValue(AtelierPropBlock.LIT), "A lamp of the vault or the study stayed dark at " + event);
+            }
+        });
+        waitFor(context, server, DEATH_COLLAPSE + 20, "The Mess never collapsed", minecraft -> VoidDaedalus.level(minecraft).getEntitiesOfClass(KernacianMess.class,
+                new AABB(messAt, messAt).inflate(ARENA_RADIUS)).isEmpty());
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            int wreck = 0;
+            for (var pos : BlockPos.betweenClosed(BlockPos.containing(messAt).offset(-2, 0, -2), BlockPos.containing(messAt).offset(2, 0, 2)))
+                if (level.getBlockState(pos).getBlock() == AtelierContent.prop(AtelierProp.MESS_WRECK))
+                    wreck++;
+            expect(wreck >= 6, "Only " + wreck + " blocks of the Mess's wreck lie where it fell");
+            expect(shutGates(minecraft, site, true) == 0 && grilles(minecraft, site) == 0, "The lockdown did not lift as the Mess fell");
+        });
+        context.waitTicks(4);
+        shot(context, "mess-wreck");
+
+        // The vault, opened, gives each witness one share
+        context.waitTicks(60);
+        server.runOnServer(minecraft -> expect(shutGates(minecraft, site, false) == 0, "The vault's gate did not open as the Mess fell"));
+        server.runCommand("gamemode survival @a");
+        server.runCommand("clear @a");
+        stand(server, site, REWARD_X, REWARD_Y, REWARD_Z + 1, REWARD_X, REWARD_Y, REWARD_Z);
+        context.waitTicks(4);
+        shot(context, "atelier-vault");
+        for (int use = 0; use < 2; use++)
+            server.runOnServer(minecraft -> use(minecraft, AtelierArena.world(site, REWARD_X, REWARD_Y, REWARD_Z), Direction.SOUTH));
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            expect(player.getInventory().countItem(VoidHeartItems.PORTOLAN) == 1, "The vault gave " + player.getInventory().countItem(VoidHeartItems.PORTOLAN) + " Portolans");
+            expect(player.getInventory().countItem(VoidHeartItems.BLESSED_CONTRAPTION) == 1, "The vault gave " + player.getInventory().countItem(VoidHeartItems.BLESSED_CONTRAPTION)
+                    + " contraptions");
+        });
+
+        // The diary, read, gives its leaf once and opens it
+        stand(server, site, DIARY_X, DIARY_Y, DIARY_Z, DIARY_X, DIARY_Y, DIARY_Z - 1);
+        context.waitTicks(4);
+        shot(context, "atelier-study-desk");
+        for (int read = 0; read < 2; read++)
+            server.runOnServer(minecraft -> use(minecraft, AtelierArena.world(site, DIARY_X, DIARY_Y, DIARY_Z - 1), Direction.SOUTH));
+        context.waitTicks(10);
+        server.runOnServer(minecraft -> expect(player(minecraft).getInventory().countItem(VoidHeartItems.STUDY_LEAF) == 1,
+                "The diary gave " + player(minecraft).getInventory().countItem(VoidHeartItems.STUDY_LEAF) + " leaves"));
+        expect(context.computeOnClient(minecraft -> minecraft.gui.screen() instanceof LeafScreen leaf && leaf.lineCount() > 10), "Reading the diary did not open its leaf");
+        // At the window's own size, which the screen was laid out for
+        context.takeScreenshot("atelier-diary-leaf");
+        context.runOnClient(minecraft -> minecraft.gui.setScreen(null));
+        server.runCommand("gamemode creative @a");
+    }
+
+    private static void use(MinecraftServer minecraft, BlockPos pos, Direction face)
+    {
+        var level = VoidDaedalus.level(minecraft);
+        level.getBlockState(pos).useWithoutItem(level, player(minecraft), new BlockHitResult(Vec3.atCenterOf(pos), face, pos, false));
+    }
+
+    /** @return how many of the hall's gates, or else the vault's, stand shut */
+    private static int shutGates(MinecraftServer minecraft, AtelierSite site, boolean hall)
+    {
+        var level = VoidDaedalus.level(minecraft);
+        int shut = 0;
+        for (var gate : AtelierPlan.get().gates())
+            if (gate.lockdown() == hall && level.getBlockState(AtelierArena.world(site, gate.masterX(), gate.y0(), gate.masterZ())).is(AtelierContent.ATELIER_TUBE_GATE))
+                shut++;
+        return shut;
+    }
+
+    private static int grilles(MinecraftServer minecraft, AtelierSite site)
+    {
+        var level = VoidDaedalus.level(minecraft);
+        int down = 0;
+        for (int[] at : AtelierPlan.get().grilles())
+            if (level.getBlockState(AtelierArena.world(site, at[0], at[1], at[2])).is(VoidHeartBlocks.ATELIER_GRILLE))
+                down++;
+        return down;
     }
 
     /**

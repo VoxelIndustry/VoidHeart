@@ -5,6 +5,8 @@ import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayLevels;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayProp;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -57,6 +59,8 @@ public final class AtelierPlan
     static final int TUBE_GATE_HEIGHT = 4;
 
     private static final int GALLERY_STAND = GALLERY_FLOOR + 1;
+    /** How high over the balcony's railing its grilles reach at lockdown, enough that nothing is shot down past them. */
+    private static final int GRILLE_HEIGHT = 3;
     private static final int FOUNDRY_STAND = FOUNDRY_FLOOR + 1;
     private static final int OBSERVATORY_STAND = OBSERVATORY_FLOOR + 1;
     private static final int UPPER_HALL_TOP = 29;
@@ -137,6 +141,7 @@ public final class AtelierPlan
     private final Int2IntOpenHashMap props = new Int2IntOpenHashMap();
     private final List<AtelierRoom> rooms = new ArrayList<>();
     private final List<Gate> gates = new ArrayList<>();
+    private @Nullable List<int[]> grilles;
 
     private AtelierPlan()
     {
@@ -309,6 +314,23 @@ public final class AtelierPlan
     public boolean onGrilleLine(int x, int y, int z)
     {
         return y == GALLERY_STAND && material(x, y, z) == RAILING && fromCentre(x, z) <= ARENA_RADIUS + 1;
+    }
+
+    /** @return the places a grille drops into at lockdown, as {x, y, z}: the open air over the balcony's railing, up to a reach over it */
+    public List<int[]> grilles()
+    {
+        if (grilles == null)
+        {
+            var found = new ArrayList<int[]>();
+            for (int z = 0; z < LENGTH; z++)
+                for (int x = 0; x < WIDTH; x++)
+                    if (onGrilleLine(x, GALLERY_STAND, z))
+                        for (int y = GALLERY_STAND + 1; y <= GALLERY_STAND + GRILLE_HEIGHT; y++)
+                            if (material(x, y, z) == AIR && prop(x, y, z) == NO_PROP)
+                                found.add(new int[] { x, y, z });
+            grilles = List.copyOf(found);
+        }
+        return grilles;
     }
 
     private static int index(int x, int y, int z)

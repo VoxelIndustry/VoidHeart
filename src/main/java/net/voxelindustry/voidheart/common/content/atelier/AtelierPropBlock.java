@@ -55,6 +55,8 @@ public class AtelierPropBlock extends Block
         MAKING.set(prop);
         try
         {
+            if (prop == AtelierProp.STUDY_DESK || prop == AtelierProp.REWARD_VAULT)
+                return new AtelierWorkingPropBlock(properties, prop);
             return prop.drawn() == AtelierProp.Drawn.NONE ? new AtelierPropBlock(properties, prop) : new AtelierDrawnPropBlock(properties, prop);
         } finally
         {

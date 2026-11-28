@@ -43,6 +43,7 @@ final class AtelierModels
         varied(generator, VoidHeartBlocks.ATELIER_ASHLAR, "ashlar", 8, 8, 6, 5, 4, 1);
         varied(generator, VoidHeartBlocks.ATELIER_FLAGS, "flags", 8, 8, 6, 4, 1);
         starFloor(generator);
+        generator.createBarsAndItem(VoidHeartBlocks.ATELIER_GRILLE);
         var cornice = VoidHeartBlocks.ATELIER_CORNICE;
         var corniceModel = ModelTemplates.CUBE_BOTTOM_TOP.create(cornice, new TextureMapping().put(TextureSlot.SIDE, texture("atelier/cornice"))
                 .put(TextureSlot.TOP, texture("atelier/ashlar_0")).put(TextureSlot.BOTTOM, texture("atelier/ashlar_0")), generator.modelOutput);
