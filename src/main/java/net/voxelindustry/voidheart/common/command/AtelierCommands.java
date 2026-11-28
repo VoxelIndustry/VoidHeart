@@ -13,6 +13,11 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierLattices;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierLockTile;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierStarFloorBlock;
+import net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess;
+import net.voxelindustry.voidheart.common.content.atelier.mess.MessFloor;
+import net.voxelindustry.voidheart.common.content.atelier.mess.MessTactics;
+import net.minecraft.server.level.ServerLevel;
 import net.voxelindustry.voidheart.common.content.atelier.TubeLatticeBlock;
 import net.voxelindustry.voidheart.common.content.atelier.TubeLatticeTile;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
@@ -52,6 +57,16 @@ final class AtelierCommands
                         .then(literal("vault")
                                 .then(literal("open").executes(context -> gates(context, false, false)))
                                 .then(literal("close").executes(context -> gates(context, false, true)))))
+                .then(literal("mess")
+                        .then(literal("spawn").executes(context -> mess(context, "spawn")))
+                        .then(literal("wake").executes(context -> mess(context, "wake")))
+                        .then(literal("half").executes(context -> mess(context, "half")))
+                        .then(literal("slay").executes(context -> mess(context, "slay")))
+                        .then(literal("reset").executes(context -> mess(context, "reset")))
+                        .then(literal("cut").executes(context -> mess(context, "cut")))
+                        .then(literal("hammer").executes(context -> mess(context, "hammer")))
+                        .then(literal("arbalest").executes(context -> mess(context, "arbalest")))
+                        .then(literal("leap").executes(context -> mess(context, "leap"))))
                 .then(literal("lights")
                         .then(literal("wake").executes(context -> lights(context, Lights.WAKE)))
                         .then(literal("on").executes(context -> lights(context, Lights.ON)))
@@ -95,6 +110,68 @@ final class AtelierCommands
         }
         context.getSource().sendSuccess(() -> Component.literal("A Core is set in the lock and the Atelier Door opens"), true);
         return 1;
+    }
+
+    /**
+     * Works the atelier's Mess for review: stands a fresh one dormant, wakes it, brings it to half health, slays it, or puts it back dormant
+     * with the star chart relaid; or has it strike at once with its swords, hammer or arbalest, or leap.
+     */
+    private static int mess(CommandContext<CommandSourceStack> context, String what) throws CommandSyntaxException
+    {
+        var site = inside(context);
+        var level = VoidDaedalus.level(context.getSource().getServer());
+        var centre = new net.minecraft.world.phys.Vec3(site.worldX(AtelierPlan.MESS_X, AtelierPlan.MESS_Z) + 0.5, UnderwayLevels.MIN_Y + AtelierPlan.MESS_Y,
+                site.worldZ(AtelierPlan.MESS_X, AtelierPlan.MESS_Z) + 0.5);
+        var area = new net.minecraft.world.phys.AABB(centre, centre).inflate(AtelierPlan.ARENA_RADIUS + 2, 40, AtelierPlan.ARENA_RADIUS + 2);
+        var found = level.getEntitiesOfClass(KernacianMess.class, area);
+        if (what.equals("spawn") || what.equals("reset"))
+        {
+            found.forEach(mess -> mess.discard());
+            if (what.equals("reset"))
+                relay(level, site);
+            if (AtelierLockTile.standMess(level, site) == null)
+            {
+                context.getSource().sendFailure(Component.literal("The star chart isn't loaded"));
+                return 0;
+            }
+            context.getSource().sendSuccess(() -> Component.literal("The Kernacian Mess stands dormant on the star chart"), true);
+            return 1;
+        }
+        if (found.isEmpty())
+        {
+            context.getSource().sendFailure(Component.literal("No Kernacian Mess stands in this atelier"));
+            return 0;
+        }
+        var mess = found.getFirst();
+        switch (what)
+        {
+            case "wake" -> mess.perform(MessTactics.Action.WAKING);
+            case "half" -> mess.setHealth(mess.getMaxHealth() / 2);
+            case "slay" -> mess.kill(level);
+            case "cut" -> mess.perform(MessTactics.Action.TWIN_CUT);
+            case "hammer" -> mess.perform(MessTactics.Action.HAMMER);
+            case "arbalest" -> mess.perform(MessTactics.Action.ARBALEST);
+            default -> mess.perform(MessTactics.Action.CROUCH);
+        }
+        context.getSource().sendSuccess(() -> Component.literal("The Kernacian Mess: " + what), true);
+        return 1;
+    }
+
+    /** Lays every tile of the star chart whole again. */
+    private static void relay(ServerLevel level, AtelierSite site)
+    {
+        for (int z = 0; z < AtelierPlan.LENGTH; z++)
+        {
+            for (int x = 0; x < AtelierPlan.WIDTH; x++)
+            {
+                if (!AtelierPlan.onStarFloor(x, z))
+                    continue;
+                var pos = world(site, x, AtelierPlan.FOUNDRY_FLOOR, z);
+                var state = level.getBlockState(pos);
+                if (state.getBlock() instanceof AtelierStarFloorBlock && state.getValue(AtelierStarFloorBlock.CRACK) != MessFloor.WHOLE)
+                    level.setBlock(pos, state.setValue(AtelierStarFloorBlock.CRACK, MessFloor.WHOLE), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+            }
+        }
     }
 
     private enum Lights

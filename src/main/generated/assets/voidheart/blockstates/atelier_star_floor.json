@@ -1,6 +1,6 @@
 {
   "variants": {
-    "lit=false": [
+    "crack=0,lit=false": [
       {
         "model": "voidheart:block/atelier_star_floor_0"
       },
@@ -26,7 +26,7 @@
         "model": "voidheart:block/atelier_star_floor_7"
       }
     ],
-    "lit=true": [
+    "crack=0,lit=true": [
       {
         "model": "voidheart:block/atelier_star_floor_0_lit"
       },
@@ -50,6 +50,110 @@
       },
       {
         "model": "voidheart:block/atelier_star_floor_7_lit"
+      }
+    ],
+    "crack=1,lit=false": [
+      {
+        "model": "voidheart:block/atelier_star_floor_0_cracked"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_1_cracked"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_2_cracked"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_3_cracked"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_4_cracked"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_5_cracked"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_6_cracked"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_7_cracked"
+      }
+    ],
+    "crack=1,lit=true": [
+      {
+        "model": "voidheart:block/atelier_star_floor_0_cracked_lit"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_1_cracked_lit"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_2_cracked_lit"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_3_cracked_lit"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_4_cracked_lit"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_5_cracked_lit"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_6_cracked_lit"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_7_cracked_lit"
+      }
+    ],
+    "crack=2,lit=false": [
+      {
+        "model": "voidheart:block/atelier_star_floor_0_broken"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_1_broken"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_2_broken"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_3_broken"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_4_broken"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_5_broken"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_6_broken"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_7_broken"
+      }
+    ],
+    "crack=2,lit=true": [
+      {
+        "model": "voidheart:block/atelier_star_floor_0_broken"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_1_broken"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_2_broken"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_3_broken"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_4_broken"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_5_broken"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_6_broken"
+      },
+      {
+        "model": "voidheart:block/atelier_star_floor_7_broken"
       }
     ]
   }

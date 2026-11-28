@@ -111,6 +111,7 @@
       "net.voxelindustry.voidheart.gametest.TempleMosaicWakeClientTest",
       "net.voxelindustry.voidheart.gametest.SanctumClientTest",
       "net.voxelindustry.voidheart.gametest.AtelierClientTest",
+      "net.voxelindustry.voidheart.gametest.KernacianMessClientTest",
       "net.voxelindustry.voidheart.gametest.ShroudGateClientTest",
       "net.voxelindustry.voidheart.gametest.MausoleumClientTest",
       "net.voxelindustry.voidheart.gametest.DaedalusDecorClientTest",

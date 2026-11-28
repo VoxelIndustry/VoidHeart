@@ -24,6 +24,9 @@ KNOWN_BUGS = [
     (re.compile(r"(\w+)\.getStack\(\)\.copyWithCount\(1\)[\s\S]{0,300}?\b\1\.setStack\(ItemStack\.EMPTY\)"),
      "one item moved, then the whole source emptied. A Shatter Forge output can hold two items, and the Inventory "
      "Inserter lost one of every pair this way. Shrink the source by what was moved instead."),
+    (re.compile(r"setInvulnerableTime\(0\)"),
+     "setInvulnerableTime(0) doesn't let a second hit land in 26.3: the hurt cooldown hurtServer checks is "
+     "LivingEntity.damageCooldownTime. Clear that instead, as KernacianMess's Twin Cut does."),
 ]
 
 

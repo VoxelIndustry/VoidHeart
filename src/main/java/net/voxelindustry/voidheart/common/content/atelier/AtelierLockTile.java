@@ -13,7 +13,14 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.voxelindustry.steamlayer.tile.TileBase;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess;
+import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
+import net.voxelindustry.voidheart.common.world.atelier.AtelierPlan;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierSite;
+import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierWaking;
 import net.voxelindustry.voidheart.common.world.atelier.Ateliers;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
@@ -47,6 +54,8 @@ public class AtelierLockTile extends TileBase
     private long wakeSince = EMPTY;
     private int played = -1;
     private boolean settled;
+    /** Whether the Mess has been stood in its place, which happens once, as the atelier first wakes. */
+    private boolean messStood;
     private @Nullable AtelierSite site;
 
     public AtelierLockTile(BlockPos pos, BlockState state)
@@ -140,6 +149,12 @@ public class AtelierLockTile extends TileBase
         long elapsed = server.getGameTime() - wakeSince;
         if (elapsed < 0)
             return;
+        if (!messStood)
+        {
+            messStood = true;
+            setChanged();
+            standMess(server, site);
+        }
         var waking = AtelierWaking.get();
         int until = (int) Math.min(elapsed, waking.duration());
         for (int tick = played + 1; tick <= until; tick++)
@@ -164,6 +179,22 @@ public class AtelierLockTile extends TileBase
                 setChanged();
             }
         }
+    }
+
+    /** Stands a dormant Kernacian Mess over the middle of the star chart, facing the Grand Stair, unless one is there. */
+    public static @Nullable KernacianMess standMess(ServerLevel server, AtelierSite site)
+    {
+        var centre = new Vec3(site.worldX(AtelierPlan.MESS_X, AtelierPlan.MESS_Z) + 0.5, UnderwayLevels.MIN_Y + AtelierPlan.MESS_Y,
+                site.worldZ(AtelierPlan.MESS_X, AtelierPlan.MESS_Z) + 0.5);
+        if (!server.isLoaded(BlockPos.containing(centre)) || !server.getEntitiesOfClass(KernacianMess.class, new AABB(centre, centre).inflate(AtelierPlan.ARENA_RADIUS, 8,
+                AtelierPlan.ARENA_RADIUS)).isEmpty())
+            return null;
+        var mess = VoidHeartEntities.KERNACIAN_MESS.create(server, EntitySpawnReason.STRUCTURE);
+        if (mess == null)
+            return null;
+        mess.standDormant(centre, UnderwayLevels.MIN_Y + AtelierPlan.FOUNDRY_FLOOR, Compass.yaw(site.toWorld(Compass.SOUTH)));
+        server.addFreshEntity(mess);
+        return mess;
     }
 
     /** @return whether the place was loaded, so the event could happen there */
@@ -227,6 +258,7 @@ public class AtelierLockTile extends TileBase
         wakeSince = tag.getLongOr("wake_since", EMPTY);
         played = tag.getIntOr("played", -1);
         settled = tag.getBooleanOr("settled", false);
+        messStood = tag.getBooleanOr("mess_stood", false);
     }
 
     @Override
@@ -236,6 +268,7 @@ public class AtelierLockTile extends TileBase
         tag.putLong("wake_since", wakeSince);
         tag.putInt("played", played);
         tag.putBoolean("settled", settled);
+        tag.putBoolean("mess_stood", messStood);
         super.saveAdditional(tag);
     }
 }

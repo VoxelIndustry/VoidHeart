@@ -15,6 +15,8 @@ public enum AtelierMaterial
     PIER,
     RIB,
     COFFER,
+    /** The moulding that runs round the hall where its walls meet the dome. */
+    CORNICE,
     RAILING,
     BAND,
     DOOR,

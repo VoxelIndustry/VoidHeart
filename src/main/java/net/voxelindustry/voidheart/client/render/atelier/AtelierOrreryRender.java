@@ -24,7 +24,13 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 public class AtelierOrreryRender implements BlockEntityRenderer<AtelierOrreryTile, AtelierOrreryRender.State>
 {
     private static final Identifier BRASS_TEXTURE  = Identifier.fromNamespaceAndPath(MODID, "textures/block/atelier/prop/brass.png");
-    private static final Identifier PLANET_TEXTURE = Identifier.fromNamespaceAndPath(MODID, "textures/block/atelier/prop/void_metal.png");
+    /** Each ring's planet its own world: ember, ice, a banded giant, verdigris, and the void world outermost. */
+    private static final Identifier[] PLANET_TEXTURES = new Identifier[5];
+    /** The banded giant wears a ring of its own, this much wider than it. */
+    private static final int RINGED = 2;
+    private static final float PLANET_RING = 1.9F;
+    private static final int PLANET_RING_SEGMENTS = 24;
+    private static final float FINIAL = 0.3F;
     private static final Identifier SUN_TEXTURE    = Identifier.fromNamespaceAndPath(MODID, "textures/block/atelier/prop/lamp_lit.png");
     private static final Identifier DARK_SUN       = Identifier.fromNamespaceAndPath(MODID, "textures/block/atelier/prop/lamp_off.png");
     /** Once woken, how long the arms take to come up to speed and the sun to brighten, in seconds. */
@@ -64,6 +70,12 @@ public class AtelierOrreryRender implements BlockEntityRenderer<AtelierOrreryTil
     {
     }
 
+    static
+    {
+        for (int planet = 0; planet < PLANET_TEXTURES.length; planet++)
+            PLANET_TEXTURES[planet] = Identifier.fromNamespaceAndPath(MODID, "textures/block/atelier/prop/planet_" + planet + ".png");
+    }
+
     @Override
     public State createRenderState()
     {
@@ -97,8 +109,10 @@ public class AtelierOrreryRender implements BlockEntityRenderer<AtelierOrreryTil
             var turning = new PoseStack();
             turning.last().pose().set(pose.pose());
             turning.last().normal().set(pose.normal());
-            float bottom = -SUN_DROP + RINGS[RINGS.length - 1][1];
+            // The spindle runs from the boss down through the sun to below the lowest arm, which every arm turns on
+            float bottom = lowestArm() - FINIAL;
             AtelierGeometry.box(turning.last(), buffer, -ROD, bottom, -ROD, ROD, 0, ROD, WHITE, LIGHT);
+            AtelierGeometry.box(turning.last(), buffer, -FINIAL, bottom - FINIAL, -FINIAL, FINIAL, bottom, FINIAL, WHITE, LIGHT);
             for (float[] ring : RINGS)
             {
                 float y = -SUN_DROP - ring[1];
@@ -115,23 +129,23 @@ public class AtelierOrreryRender implements BlockEntityRenderer<AtelierOrreryTil
                 AtelierGeometry.box(turning.last(), buffer, ROD, y + RING_HALF, -ARM_HALF, ring[0], y + RING_HALF + 2 * ARM_HALF, ARM_HALF, WHITE, LIGHT);
                 AtelierGeometry.box(turning.last(), buffer, ring[0] - ARM_HALF, y + RING_HALF + 2 * ARM_HALF, -ARM_HALF, ring[0] + ARM_HALF, y + ring[2] + 0.5F, ARM_HALF, WHITE,
                         LIGHT);
+                if (ring == RINGS[RINGED])
+                    planetRing(turning, buffer, ring, y + 2 * ring[2] + 0.5F);
                 turning.popPose();
             }
         });
-        collector.submitCustomGeometry(poseStack, RenderTypes.entitySolid(PLANET_TEXTURE), (pose, buffer) ->
+        for (int planet = 0; planet < RINGS.length; planet++)
         {
-            var turning = new PoseStack();
-            turning.last().pose().set(pose.pose());
-            turning.last().normal().set(pose.normal());
-            for (float[] ring : RINGS)
+            float[] ring = RINGS[planet];
+            collector.submitCustomGeometry(poseStack, RenderTypes.entitySolid(PLANET_TEXTURES[planet]), (pose, buffer) ->
             {
-                float y = -SUN_DROP - ring[1] + ring[2] + 0.5F + ring[2];
-                turning.pushPose();
+                var turning = new PoseStack();
+                turning.last().pose().set(pose.pose());
+                turning.last().normal().set(pose.normal());
                 turning.rotate(Axis.YP.rotation(angle(state, ring)));
-                sphere(turning.last(), buffer, ring[0], y, 0, ring[2], LIGHT);
-                turning.popPose();
-            }
-        });
+                sphere(turning.last(), buffer, ring[0], -SUN_DROP - ring[1] + 2 * ring[2] + 0.5F, 0, ring[2], LIGHT);
+            });
+        }
         collector.submitCustomGeometry(poseStack, RenderTypes.entitySolid(state.awake ? SUN_TEXTURE : DARK_SUN), (pose, buffer) ->
                 sphere(pose, buffer, 0, -SUN_DROP, 0, SUN_RADIUS, state.sunLight));
         poseStack.popPose();
@@ -141,6 +155,29 @@ public class AtelierOrreryRender implements BlockEntityRenderer<AtelierOrreryTil
     static float spunUp(float seconds, float rampSeconds)
     {
         return seconds < rampSeconds ? seconds * seconds / (2 * rampSeconds) : seconds - rampSeconds / 2;
+    }
+
+    private static float lowestArm()
+    {
+        float lowest = 0;
+        for (float[] ring : RINGS)
+            lowest = Math.min(lowest, -SUN_DROP - ring[1]);
+        return lowest;
+    }
+
+    /** A thin flat ring round a planet, at its middle. */
+    private static void planetRing(PoseStack turning, com.mojang.blaze3d.vertex.VertexConsumer buffer, float[] ring, float y)
+    {
+        float radius = ring[2] * PLANET_RING;
+        float length = (float) (Math.PI * radius / PLANET_RING_SEGMENTS) * 1.1F;
+        for (int segment = 0; segment < PLANET_RING_SEGMENTS; segment++)
+        {
+            turning.pushPose();
+            turning.translate(ring[0], 0, 0);
+            turning.rotate(Axis.YP.rotation((float) (Math.PI * 2 * segment / PLANET_RING_SEGMENTS)));
+            AtelierGeometry.box(turning.last(), buffer, radius - 0.12F, y - 0.03F, -length, radius + 0.12F, y + 0.03F, length, WHITE, LIGHT);
+            turning.popPose();
+        }
     }
 
     private static float angle(State state, float[] ring)

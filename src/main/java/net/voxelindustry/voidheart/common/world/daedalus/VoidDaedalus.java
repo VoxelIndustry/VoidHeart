@@ -13,6 +13,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
+import net.voxelindustry.voidheart.common.world.atelier.AtelierPlan;
+import net.voxelindustry.voidheart.common.world.atelier.AtelierSite;
+import net.voxelindustry.voidheart.common.world.atelier.Ateliers;
+import net.voxelindustry.voidheart.common.world.underway.UnderwayLevels;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -21,7 +25,7 @@ import java.util.UUID;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * What the rest of the mod uses to reach the Daedalus, and the announcing of districts as players walk into them.
+ * What the rest of the mod uses to reach the Daedalus, and the announcing of districts, and of the ateliers under them, as players walk into them.
  */
 public final class VoidDaedalus
 {
@@ -40,8 +44,10 @@ public final class VoidDaedalus
     private static final int TITLE_FADE_OUT_TICKS = 30;
     private static final float FACING_EAST = -90;
     private static final float FACING_SOUTH = 0;
+    private static final int ATELIER_COLOR = 0xC9A35A;
 
     private static final Map<UUID, DistrictPos> lastAnnounced = new HashMap<>();
+    private static final Map<UUID, AtelierSite> inAtelier = new HashMap<>();
 
     private VoidDaedalus()
     {
@@ -164,7 +170,10 @@ public final class VoidDaedalus
             return;
 
         for (var player : level.players())
+        {
             announceDistrict(player, level.getSeed());
+            announceAtelier(player, level.getSeed());
+        }
     }
 
     /**
@@ -178,14 +187,35 @@ public final class VoidDaedalus
         var pos = DistrictPos.at(player.getBlockX(), player.getBlockZ());
         if (pos.equals(lastAnnounced.put(player.getUUID(), pos)))
             return;
+        announce(player, nameOf(worldSeed, pos));
+    }
 
+    /** Each time a player comes into an atelier's walls from outside them, as a district is announced. */
+    private static void announceAtelier(ServerPlayer player, long worldSeed)
+    {
+        var site = player.getBlockY() < 0 ? Ateliers.at(worldSeed, DistrictPos.at(player.getBlockX(), player.getBlockZ())) : null;
+        if (site != null)
+        {
+            int x = site.planX(player.getBlockX(), player.getBlockZ()), z = site.planZ(player.getBlockX(), player.getBlockZ());
+            if (x < 0 || x >= AtelierPlan.WIDTH || z < 0 || z >= AtelierPlan.LENGTH || player.getBlockY() < UnderwayLevels.MIN_Y)
+                site = null;
+        }
+        if (site == null)
+            inAtelier.remove(player.getUUID());
+        else if (!site.equals(inAtelier.put(player.getUUID(), site)))
+            announce(player, Component.translatable("voidheart.atelier.name").withColor(ATELIER_COLOR));
+    }
+
+    private static void announce(ServerPlayer player, Component name)
+    {
         player.connection.send(new ClientboundSetTitlesAnimationPacket(TITLE_FADE_IN_TICKS, TITLE_STAY_TICKS, TITLE_FADE_OUT_TICKS));
-        player.connection.send(new ClientboundSetSubtitleTextPacket(nameOf(worldSeed, pos)));
+        player.connection.send(new ClientboundSetSubtitleTextPacket(name));
         player.connection.send(new ClientboundSetTitleTextPacket(Component.empty()));
     }
 
     public static void clear()
     {
         lastAnnounced.clear();
+        inAtelier.clear();
     }
 }
