@@ -135,7 +135,7 @@ public final class Ateliers
     {
         var tag = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
         var regions = new HashSet<Long>();
-        for (long key : tag.getLongArray("old_regions").orElse(new long[0]))
+        for (long key : tag.getLongArray("old_regions").orElseThrow(() -> new IOException(file + " holds no list of old regions")))
             regions.add(key);
         return regions;
     }

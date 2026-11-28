@@ -182,11 +182,12 @@ class AtelierPlanTest
     @Test
     void theGrandStairLeadsFromTheBalconyToTheFloor()
     {
-        var walker = new AtelierWalker(plan, CENTRE_X, GALLERY_FLOOR + 1, CENTRE_Z + 26, true, true);
-        assertThat(walker.reaches(MESS_X + 6, MESS_Y, MESS_Z)).isTrue();
         var stair = plan.gates().stream().filter(gate -> gate.alongX() && gate.lockdown()).findFirst().orElseThrow();
         assertThat(stair.z0()).isGreaterThan(CENTRE_Z);
         assertThat(onStarFloor(stair.x0() + 1, stair.z0() - 1)).isTrue();
+        // Only the stair's own gate open, so no way round through a bay reaches the floor
+        var walker = new AtelierWalker(plan, CENTRE_X, GALLERY_FLOOR + 1, CENTRE_Z + 26, true, stair::contains, true);
+        assertThat(walker.reaches(MESS_X + 6, MESS_Y, MESS_Z)).isTrue();
     }
 
     @Test

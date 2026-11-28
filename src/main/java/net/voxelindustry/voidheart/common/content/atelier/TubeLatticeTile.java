@@ -75,6 +75,13 @@ public class TubeLatticeTile extends TileBase
         sync();
     }
 
+    /** Stops it where it stands shut, so an opening it had begun never clears the doorway. */
+    void standShut()
+    {
+        if (motion != Motion.STILL)
+            start(Motion.STILL, 0);
+    }
+
     /** @return how far into its motion it is, counted as opening, so a closing lattice counts down */
     public float progress(float ticks)
     {
