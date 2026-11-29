@@ -121,6 +121,8 @@ public final class ArmorWear
             for (var player : server.getPlayerList().getPlayers())
                 tick(player);
         });
+        ArcConductor.register();
+        InertialAnchor.register();
         ServerLivingEntityEvents.AFTER_DEATH.register(ArmorWear::onDeath);
         ServerLivingEntityEvents.AFTER_DAMAGE.register(ArmorWear::onHurt);
         ArmorPayloads.register();
@@ -265,6 +267,7 @@ public final class ArmorWear
         {
             case NIGHT_VISION -> stats.nightVision();
             case SPECTRAL_LENS -> stats.spectralLens();
+            case WALKING_PYLON -> stats.walkingPylon();
             default -> false;
         };
         if (!fitted)
@@ -272,9 +275,13 @@ public final class ArmorWear
         writeBack(player);
         var toggled = worn(player).toggled(module);
         player.setAttached(WORN, toggled);
-        var sound = toggled.on().contains(module) ? SoundEvents.SPYGLASS_USE : SoundEvents.SPYGLASS_STOP_USING;
-        float pitch = module == ArmorModule.SPECTRAL_LENS ? 0.7F : 1.1F;
-        player.level().playSound(null, player.getX(), player.getEyeY(), player.getZ(), sound, SoundSource.PLAYERS, 0.8F, pitch);
+        boolean on = toggled.on().contains(module);
+        if (module == ArmorModule.WALKING_PYLON)
+            player.level().playSound(null, player.getX(), player.getY() + 1, player.getZ(), on ? SoundEvents.BEACON_ACTIVATE : SoundEvents.BEACON_DEACTIVATE,
+                    SoundSource.PLAYERS, 0.6F, 1.4F);
+        else
+            player.level().playSound(null, player.getX(), player.getEyeY(), player.getZ(), on ? SoundEvents.SPYGLASS_USE : SoundEvents.SPYGLASS_STOP_USING,
+                    SoundSource.PLAYERS, 0.8F, module == ArmorModule.SPECTRAL_LENS ? 0.7F : 1.1F);
         return true;
     }
 

@@ -220,7 +220,7 @@ public record ArmorGrids(List<Placement> helm, List<Placement> core, List<Placem
     {
         int batteries = 0;
         int exoskeletons = 0;
-        boolean nightVision = false, spectral = false, levitation = false;
+        boolean nightVision = false, spectral = false, levitation = false, anchor = false, arc = false, pylon = false;
         for (var placements : valid().values())
             for (var placement : placements)
                 switch (placement.module())
@@ -230,7 +230,10 @@ public record ArmorGrids(List<Placement> helm, List<Placement> core, List<Placem
                     case SPECTRAL_LENS -> spectral = true;
                     case EXOSKELETON_POWER -> exoskeletons++;
                     case LEVITATION -> levitation = true;
+                    case INERTIAL_ANCHOR -> anchor = true;
+                    case ARC_CONDUCTOR -> arc = true;
+                    case WALKING_PYLON -> pylon = true;
                 }
-        return new ArmorStats(batteries, nightVision, spectral, exoskeletons, levitation);
+        return new ArmorStats(batteries, nightVision, spectral, exoskeletons, levitation, anchor, arc, pylon);
     }
 }

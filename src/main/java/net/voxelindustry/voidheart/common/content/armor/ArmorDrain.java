@@ -24,6 +24,8 @@ public final class ArmorDrain
             drain += ArmorBalance.NIGHT_VISION_DRAIN;
         if (load.spectral())
             drain += ArmorBalance.SPECTRAL_DRAIN;
+        if (load.walkingPylon())
+            drain += ArmorBalance.WALKING_PYLON_DRAIN;
         return drain;
     }
 

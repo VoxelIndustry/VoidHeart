@@ -70,7 +70,7 @@ public final class ArmorHotbar
     }
 
     /**
-     * The frame's sights in the order of their keys, after the racks'.
+     * The frame's sights, its arc and its pylon in the order of their keys, after the racks'.
      */
     public static List<ArmorModule> capabilities(ItemStack frame)
     {
@@ -80,7 +80,17 @@ public final class ArmorHotbar
             capabilities.add(ArmorModule.NIGHT_VISION);
         if (stats.spectralLens())
             capabilities.add(ArmorModule.SPECTRAL_LENS);
+        if (stats.arcConductor())
+            capabilities.add(ArmorModule.ARC_CONDUCTOR);
+        if (stats.walkingPylon())
+            capabilities.add(ArmorModule.WALKING_PYLON);
         return capabilities;
+    }
+
+    /** Whether a capability is used once at a press rather than switched on and off. */
+    public static boolean usedOnce(ArmorModule module)
+    {
+        return module == ArmorModule.ARC_CONDUCTOR;
     }
 
     /**
@@ -169,7 +179,7 @@ public final class ArmorHotbar
     }
 
     /**
-     * Switches the sight under one of the keys after the racks'.
+     * Switches the sight or pylon under one of the keys after the racks', or throws the arc.
      */
     public static void useCapability(ServerPlayer player, int index)
     {
@@ -177,8 +187,13 @@ public final class ArmorHotbar
         if (worn == null)
             return;
         var capabilities = capabilities(worn.frame());
-        if (index >= 0 && index < capabilities.size())
-            ArmorWear.toggle(player, capabilities.get(index));
+        if (index < 0 || index >= capabilities.size())
+            return;
+        var module = capabilities.get(index);
+        if (usedOnce(module))
+            ArcConductor.fire(player);
+        else
+            ArmorWear.toggle(player, module);
     }
 
     // Thrown weapons

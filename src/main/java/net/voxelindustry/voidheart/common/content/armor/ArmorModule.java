@@ -23,7 +23,13 @@ public enum ArmorModule implements StringRepresentable
     // Stacks: each one fitted adds its boost again, as far as the limbs have room
     EXOSKELETON_POWER(ComponentShape.of("##", "##", "##"), EnumSet.of(ArmorGridKind.LIMBS), null, false, 0xE8C46A),
     // Two shoulder blades and the spine between them, sitting above the socket
-    LEVITATION(ComponentShape.of("#.#", "###"), EnumSet.of(ArmorGridKind.CORE), null, true, 0xE4D8FF);
+    LEVITATION(ComponentShape.of("#.#", "###"), EnumSet.of(ArmorGridKind.CORE), null, true, 0xE4D8FF),
+    // A weight in the soles: two cells, small enough to share the limbs with exoskeleton power
+    INERTIAL_ANCHOR(ComponentShape.of("##"), EnumSet.of(ArmorGridKind.LIMBS), null, true, 0x7FB8FF),
+    // A zigzag down the arm, as the arc runs
+    ARC_CONDUCTOR(ComponentShape.of("#.", "##", ".#"), EnumSet.of(ArmorGridKind.LIMBS), null, true, 0xC9B2FF),
+    // A pylon's bundle in miniature: a crown of three over its stem
+    WALKING_PYLON(ComponentShape.of("###", ".#."), EnumSet.of(ArmorGridKind.CORE), null, true, 0x9EECFF);
 
     public static final Codec<ArmorModule> CODEC = StringRepresentable.fromEnum(ArmorModule::values);
 

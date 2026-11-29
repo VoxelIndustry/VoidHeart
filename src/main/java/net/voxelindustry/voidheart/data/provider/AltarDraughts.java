@@ -23,7 +23,7 @@ final class AltarDraughts
                 "sin_infusion_pride", "sin_infusion_wrath", "sin_infusion_gluttony", "sin_infusion_sloth", "sin_infusion_greed");
         fiery(6_000, "void_armor");
         fiery(1_500, "armor_battery_cell");
-        fiery(3_000, "armor_exoskeleton_power");
+        fiery(3_000, "armor_exoskeleton_power", "armor_arc_conductor");
 
         stillness(2_000, "sin_cleansing", "greater_shielding_apparatus", "armor_spectral_lens", "officiant", "memoriam_lens");
         stillness(6_000, "supreme_shielding_apparatus");
@@ -32,7 +32,7 @@ final class AltarDraughts
         stillness(1_500, "apparatus_pulse_core", "apparatus_blink_core", "apparatus_stasis_core", "apparatus_mending_core", "hoard_coffer", "fold", "aspect_fold", "void_door");
         stillness(3_000, "shoulder_eye", "azurium_spike", "fouled_azurium_spike", "armor_levitation",
                 "wrought_anchor");
-        stillness(4_000, "deep_siphon", "rift_key", "boundless_vessel");
+        stillness(4_000, "deep_siphon", "rift_key", "boundless_vessel", "armor_inertial_anchor", "armor_walking_pylon");
 
         suffering(4_000, "void_marrow", "heart_cradle");
         suffering(8_000, "skin_of_the_void");

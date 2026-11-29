@@ -622,6 +622,18 @@ public class RecipesProvider extends FabricRecipeProvider
             armorModuleAround(ArmorModule.LEVITATION, TesseractItem.full(),
                     VoidHeartItems.LEVITATION_BELT, Items.PHANTOM_MEMBRANE, Items.PHANTOM_MEMBRANE,
                     VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.VOID_PEARL);
+            // A collapsing pearl's pull set in the soles, weighted with Stillness pressed into matter
+            armorModule(ArmorModule.INERTIAL_ANCHOR, PearlContent.COLLAPSING_RUBRUM_PEARL,
+                    CoalescenceContent.coalesced(VesselFill.STILLNESS), VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.LISTLESS_LEAD_INGOT,
+                    VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT);
+            // Superfluid run down the arm to carry the arc, around Fiery pressed into matter
+            armorModuleAround(ArmorModule.ARC_CONDUCTOR, TesseractItem.full(),
+                    CoalescenceContent.coalesced(VesselFill.FIERY), VoidHeartItems.AZURIUM_SHARD, VoidHeartItems.AZURIUM_SHARD,
+                    VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT);
+            // A pylon's bundle carried in the frame's core, fed from superfluid
+            armorModuleAround(ArmorModule.WALKING_PYLON, TesseractItem.full(),
+                    VoidHeartBlocks.LARGE_AZURIUM_BUNDLE, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT,
+                    VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT);
         }
 
         private void armorModule(ArmorModule module, ItemLike catalyst, ItemLike... ingredients)

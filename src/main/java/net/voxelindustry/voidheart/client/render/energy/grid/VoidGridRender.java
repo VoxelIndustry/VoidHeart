@@ -531,13 +531,21 @@ public final class VoidGridRender
 
     private static void drawRing(PoseStack.Pose pose, VertexConsumer buffer, BlockPos bundle, FieldState field, float fade, Vec3 camera, float time, int rgb)
     {
-        var ring = field.ring;
+        drawRing(pose, buffer, field.ring, bundle.getX() + 0.5, bundle.getZ() + 0.5, Vec3.ZERO, field.radius, fade, camera, time, rgb);
+    }
+
+    /**
+     * A field's dashed ring, built around cx and cz, drawn moved by {@code shift}, as a walking pylon's follows its wearer between rebuilds. Into
+     * {@link VoidHeartRenderTypes#MARKER}.
+     */
+    public static void drawRing(PoseStack.Pose pose, VertexConsumer buffer, List<@Nullable Vec3> ring, double cx, double cz, Vec3 shift, int radius, float fade,
+                                Vec3 camera, float time, int rgb)
+    {
         int count = ring.size();
-        double cx = bundle.getX() + 0.5;
-        double cz = bundle.getZ() + 0.5;
-        float circumference = (float) (Math.PI * 2 * field.radius);
+        float circumference = (float) (Math.PI * 2 * radius);
         float drift = time / RING_TURN_TICKS * circumference;
         int color = ARGB.color((int) (RING_ALPHA * fade), rgb);
+        var eye = camera.subtract(shift);
 
         for (int i = 0; i < count; i++)
         {
@@ -551,8 +559,8 @@ public final class VoidGridRender
 
             var sideA = radial(a, cx, cz);
             var sideB = radial(b, cx, cz);
-            var ra = relative(a, camera);
-            var rb = relative(b, camera);
+            var ra = relative(a, eye);
+            var rb = relative(b, eye);
             buffer.addVertex(pose, ra.x - sideA.x, ra.y, ra.z - sideA.z).setColor(color);
             buffer.addVertex(pose, ra.x + sideA.x, ra.y, ra.z + sideA.z).setColor(color);
             buffer.addVertex(pose, rb.x + sideB.x, rb.y, rb.z + sideB.z).setColor(color);
@@ -571,9 +579,15 @@ public final class VoidGridRender
      */
     private static List<@Nullable Vec3> buildRing(Level level, BlockPos bundle, int radius)
     {
-        double cx = bundle.getX() + 0.5;
-        double cy = bundle.getY() + 0.5;
-        double cz = bundle.getZ() + 0.5;
+        return buildRing(level, Vec3.atCenterOf(bundle), radius);
+    }
+
+    /** As {@link #buildRing(Level, BlockPos, int)}, around any point, such as a walking pylon's wearer. */
+    public static List<@Nullable Vec3> buildRing(Level level, Vec3 center, int radius)
+    {
+        double cx = center.x;
+        double cy = center.y;
+        double cz = center.z;
         int steps = Math.max(16, (int) Math.ceil(Math.PI * 2 * radius / RING_STEP));
         var ring = new ArrayList<@Nullable Vec3>(steps);
         var cursor = new BlockPos.MutableBlockPos();

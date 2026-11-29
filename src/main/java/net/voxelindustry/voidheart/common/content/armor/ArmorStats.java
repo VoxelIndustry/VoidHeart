@@ -3,8 +3,14 @@ package net.voxelindustry.voidheart.common.content.armor;
 /**
  * What a frame gives with its working modules in place.
  */
-public record ArmorStats(int batteries, boolean nightVision, boolean spectralLens, int exoskeletons, boolean levitation)
+public record ArmorStats(int batteries, boolean nightVision, boolean spectralLens, int exoskeletons, boolean levitation, boolean inertialAnchor,
+                         boolean arcConductor, boolean walkingPylon)
 {
+    public ArmorStats(int batteries, boolean nightVision, boolean spectralLens, int exoskeletons, boolean levitation)
+    {
+        this(batteries, nightVision, spectralLens, exoskeletons, levitation, false, false, false);
+    }
+
     public boolean exoskeleton()
     {
         return exoskeletons > 0;

@@ -24,6 +24,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.armor.InertialAnchor;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
 
@@ -222,7 +223,9 @@ public class Treant extends VoidMonster
             if (TreantMoves.inSweep(getX(), getZ(), getYRot(), player.getX(), player.getZ()) && hasLineOfSight(player) && player.hurtServer(level, damageSources().mobAttack(this), SWEEP_DAMAGE))
             {
                 player.knockback(SWEEP_POWER, getX() - player.getX(), getZ() - player.getZ(), damageSources().mobAttack(this), SWEEP_DAMAGE);
-                player.push(0, SWEEP_LIFT, 0);
+                // A frame's inertial anchor holds against the lift as against the knockback
+                if (!InertialAnchor.holds(player))
+                    player.push(0, SWEEP_LIFT, 0);
                 player.needsSync = true;
             }
         }

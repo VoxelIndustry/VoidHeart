@@ -102,7 +102,8 @@ public class VoidArmorBaseTile extends TileBase
         if (charge < capacity)
         {
             long wanted = Math.min(ArmorBalance.BASE_INTAKE, capacity - charge);
-            long taken = VoidEnergy.draw(level, worldPosition, wanted);
+            // Never from a frame walking as a pylon, so one frame can't charge another
+            long taken = VoidEnergy.drawStanding(level, worldPosition, wanted);
             var held = cell.getItem(0);
             if (taken < wanted && !held.isEmpty())
             {

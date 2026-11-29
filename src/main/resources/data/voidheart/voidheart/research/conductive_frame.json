@@ -1,0 +1,19 @@
+{
+  "tier": 3,
+  "constellation": "artifices",
+  "icon": "voidheart:armor_arc_conductor",
+  "insight_cost": 10,
+  "knowledge_cost": 1500,
+  "knowledge_per_second": 2,
+  "requires": [
+    "voidheart:void_armor"
+  ],
+  "unlocks": [
+    "voidheart:armor_arc_conductor",
+    "voidheart:armor_walking_pylon"
+  ],
+  "recipes": [
+    "voidheart:altar/armor_arc_conductor",
+    "voidheart:altar/armor_walking_pylon"
+  ]
+}

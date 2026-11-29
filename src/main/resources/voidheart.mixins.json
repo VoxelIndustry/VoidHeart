@@ -21,6 +21,8 @@
     "MixinLivingEntitySecondHeart",
     "MixinLivingEntitySins",
     "MixinLivingEntitySkin",
+    "MixinLivingEntityAnchor",
+    "MixinEntityAnchor",
     "MixinLivingEntityVoidArmor",
     "MixinLivingEntityWallPassage",
     "MixinPlayerGrafts",

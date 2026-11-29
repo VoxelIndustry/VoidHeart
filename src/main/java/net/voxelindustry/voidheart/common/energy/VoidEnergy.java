@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.energy;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.voxelindustry.voidheart.common.energy.creative.CreativeSources;
+import net.voxelindustry.voidheart.common.content.armor.WalkingPylons;
 import net.voxelindustry.voidheart.common.energy.grid.DeepReach;
 
 import java.util.HashSet;
@@ -28,7 +29,7 @@ public final class VoidEnergy
     public static long available(ServerLevel level, BlockPos pos)
     {
         long here = availableHere(level, pos);
-        return here == Long.MAX_VALUE ? here : Math.min(Long.MAX_VALUE / 2, here + DeepReach.available(level, pos));
+        return here == Long.MAX_VALUE ? here : Math.min(Long.MAX_VALUE / 2, here + DeepReach.available(level, pos) + WalkingPylons.available(level, pos));
     }
 
     /**
@@ -42,9 +43,21 @@ public final class VoidEnergy
     }
 
     /**
-     * Takes up to amount from the fields covering pos, then from Deep fields reaching it through portals, and returns what was taken.
+     * Takes up to amount from the fields covering pos, then from Deep fields reaching it through portals, then from worn frames walking as pylons, and
+     * returns what was taken.
      */
     public static long draw(ServerLevel level, BlockPos pos, long amount)
+    {
+        long got = drawStanding(level, pos, amount);
+        if (got < amount)
+            got += WalkingPylons.draw(level, pos, amount - got);
+        return got;
+    }
+
+    /**
+     * As {@link #draw}, leaving aside worn frames walking as pylons: for a frame's base, so one frame never charges another.
+     */
+    public static long drawStanding(ServerLevel level, BlockPos pos, long amount)
     {
         long got = drawHere(level, pos, amount);
         if (got < amount)
