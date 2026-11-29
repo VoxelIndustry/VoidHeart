@@ -42,6 +42,7 @@ import net.voxelindustry.voidheart.common.world.atelier.AtelierSite;
 import net.voxelindustry.voidheart.common.world.atelier.Ateliers;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
+import net.voxelindustry.voidheart.common.world.underway.AtelierGallery;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayLevels;
 
 import static net.voxelindustry.voidheart.common.content.atelier.mess.AtelierBalance.*;
@@ -653,6 +654,35 @@ public class KernacianMessClientTest implements FabricClientGameTest
         context.takeScreenshot("atelier-diary-leaf");
         context.runOnClient(minecraft -> minecraft.gui.setScreen(null));
         server.runCommand("gamemode creative @a");
+        wreckClearedUnloaded(context, server, site, messAt);
+    }
+
+    /** A reset by hand clears the wreck even when its chunk is unloaded: reset from the far end of the gallery, then look. */
+    private static void wreckClearedUnloaded(ClientGameTestContext context, TestServerContext server, AtelierSite site, Vec3 messAt)
+    {
+        var wreck = AtelierContent.prop(AtelierProp.MESS_WRECK);
+        var piece = server.computeOnServer(minecraft ->
+        {
+            for (var pos : BlockPos.betweenClosed(BlockPos.containing(messAt).offset(-2, 0, -2), BlockPos.containing(messAt).offset(2, 2, 2)))
+                if (VoidDaedalus.level(minecraft).getBlockState(pos).is(wreck))
+                    return pos.immutable();
+            return null;
+        });
+        expect(piece != null, "No wreck lies where the Mess fell");
+        var hub = AtelierGallery.legs(site).getFirst();
+        server.runCommand("execute in voidheart:daedalus run tp @a " + (hub.x0() + 0.5) + " " + (UnderwayLevels.PLATFORM_FLOOR + 1) + " " + (hub.z0() + 0.5));
+        waitFor(context, server, CHUNK_TIMEOUT_TICKS, "The wreck's chunk never unloaded", minecraft -> !VoidDaedalus.level(minecraft).isLoaded(piece));
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            AtelierArena.reset(level, site);
+            AtelierArena.clearWreck(level, site);
+            int left = 0;
+            for (var pos : BlockPos.betweenClosed(BlockPos.containing(messAt).offset(-3, 0, -3), BlockPos.containing(messAt).offset(3, 3, 3)))
+                if (level.getBlockState(pos).is(wreck))
+                    left++;
+            expect(left == 0, left + " blocks of the wreck were left after a reset with its chunk unloaded");
+        });
     }
 
     private static void use(MinecraftServer minecraft, BlockPos pos, Direction face)

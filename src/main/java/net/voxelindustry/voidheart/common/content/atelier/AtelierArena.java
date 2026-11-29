@@ -139,7 +139,7 @@ public final class AtelierArena
         return true;
     }
 
-    /** Clears the wreck a fallen Mess left on the star chart, for a fight laid out again by hand. */
+    /** Clears the wreck a fallen Mess left on the star chart, for a fight laid out again by hand, loading the chart's chunks if need be. */
     public static void clearWreck(ServerLevel level, AtelierSite site)
     {
         var wreck = AtelierContent.prop(AtelierProp.MESS_WRECK);
@@ -149,7 +149,7 @@ public final class AtelierArena
                 for (int x = AtelierPlan.CENTRE_X - radius; x <= AtelierPlan.CENTRE_X + radius; x++)
                 {
                     var pos = world(site, x, y, z);
-                    if (level.isLoaded(pos) && level.getBlockState(pos).is(wreck))
+                    if (level.getBlockState(pos).is(wreck))
                         level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
                 }
     }

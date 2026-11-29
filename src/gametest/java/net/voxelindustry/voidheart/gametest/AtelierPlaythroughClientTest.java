@@ -67,6 +67,7 @@ public class AtelierPlaythroughClientTest implements FabricClientGameTest
     private static boolean listening;
     /** Whether a playthrough's fight is on, so the listeners, registered for good, count only its blows. */
     private static volatile boolean recording;
+    private static volatile java.util.@Nullable UUID fought;
     private int stuckShots;
 
     @Override
@@ -196,25 +197,26 @@ public class AtelierPlaythroughClientTest implements FabricClientGameTest
             listening = true;
             AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
             {
-                if (recording && !level.isClientSide() && entity instanceof KernacianMess mess)
+                if (recording && !level.isClientSide() && entity instanceof KernacianMess mess && mess.getUUID().equals(fought))
                     attacked.merge(mess.action().name(), 1F, Float::sum);
                 return InteractionResult.PASS;
             });
             ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
             {
-                if (recording && entity instanceof KernacianMess)
+                if (recording && entity instanceof KernacianMess && entity.getUUID().equals(fought))
                     allowed.merge(source.type().msgId(), 1F, Float::sum);
                 return true;
             });
             ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, damage, blocked) ->
             {
-                if (recording && entity instanceof KernacianMess)
+                if (recording && entity instanceof KernacianMess && entity.getUUID().equals(fought))
                     dealtTo.merge(source.type().msgId(), damage, Float::sum);
             });
         }
         attacked.clear();
         allowed.clear();
         dealtTo.clear();
+        fought = server.computeOnServer(minecraft -> mess(minecraft).getUUID());
         recording = true;
         long start = time(server);
         var taken = new TreeMap<String, Float>();
