@@ -130,6 +130,7 @@ public class AtelierLockTile extends TileBase
     {
         if (site(server) == null)
             return;
+        darkPending = false;
         boolean all = true;
         for (var event : AtelierWaking.get().afterTheFight())
             all &= apply(server, event, true);
