@@ -139,6 +139,7 @@ public class AtelierClientTest implements FabricClientGameTest
             shot(context, world, site, "lamplight-foundry", 20, FOUNDRY_FLOOR + 2, 84, 6, FOUNDRY_FLOOR + 3, 40);
             shot(context, world, site, "lamplight-orrery", CENTRE_X + 4, GALLERY_FLOOR + 1, CENTRE_Z + 25, CENTRE_X, CROWN_Y - 12, CENTRE_Z);
             darkUntilItsMoment(context, world, site);
+            reloadedBeforeItsMoment(context, world, site);
             keepsTheWaveLit(context, world, site);
             // Last, as a reset darkens the atelier
             resetTheDoor(context, world, site);
@@ -352,6 +353,70 @@ public class AtelierClientTest implements FabricClientGameTest
         context.waitTicks(LATE_LAMP - 20);
         server.runOnServer(minecraft -> expect(!VoidDaedalus.level(minecraft).getBlockState(lampAt).getValue(AtelierPropBlock.LIT),
                 "The lamp at " + lamp + ", found lit before the wave reached it, was not put out"));
+    }
+
+    /**
+     * The same with a real chunk: a far lamp is lit, its chunk unloads while the lock's is held, the wave is replayed, and the chunk is loaded
+     * again with the game frozen, so it comes back lit before the wave reaches it. A sweep must put it out before its moment.
+     */
+    private static void reloadedBeforeItsMoment(ClientGameTestContext context, TestSingleplayerContext world, AtelierSite site)
+    {
+        var server = world.getServer();
+        var waking = AtelierWaking.get();
+        var seen = new java.util.HashSet<Long>();
+        AtelierWaking.Event farthest = null;
+        for (int tick = 0; tick < waking.duration(); tick++)
+            for (var event : waking.at(tick))
+                if (event.kind() == AtelierWaking.Kind.LAMP && event.on() && seen.add(BlockPos.asLong(event.x(), event.y(), event.z())) && tick >= LATE_LAMP
+                    && (farthest == null || fromLock(event) > fromLock(farthest)))
+                    farthest = event;
+        expect(farthest != null, "No lamp of the wave lights " + LATE_LAMP + " ticks or more into it");
+        var lamp = farthest;
+        var lampAt = world(site, lamp.x(), lamp.y(), lamp.z());
+        var lock = world(site, LOCK_X, LOCK_Y, LOCK_Z);
+        String daedalus = "execute in voidheart:daedalus run ";
+        server.runCommand(daedalus + "forceload add " + lock.getX() + " " + lock.getZ());
+        try
+        {
+            server.runCommand(daedalus + "tp @a " + lampAt.getX() + " " + lampAt.getY() + " " + lampAt.getZ());
+            waitFor(context, server, CHUNK_TIMEOUT_TICKS, "The far lamp's chunk never loaded", minecraft -> VoidDaedalus.level(minecraft).isLoaded(lampAt));
+            server.runCommand("execute as @a run voidheart atelier lights on");
+            waitFor(context, server, 120, "The far lamp at " + lamp + " never lit", minecraft -> VoidDaedalus.level(minecraft).getBlockState(lampAt).getValue(AtelierPropBlock.LIT));
+
+            // Off at the hub's end of the gallery, far enough for the lamp's chunk to go
+            var hub = AtelierGallery.legs(site).getFirst();
+            server.runCommand(daedalus + "tp @a " + (hub.x0() + 0.5) + " " + (UnderwayLevels.PLATFORM_FLOOR + 1) + " " + (hub.z0() + 0.5));
+            waitFor(context, server, CHUNK_TIMEOUT_TICKS, "The far lamp's chunk never unloaded", minecraft -> !VoidDaedalus.level(minecraft).isLoaded(lampAt));
+            // The command finds the atelier from where the player stands, so the lock is told directly from out here
+            server.runOnServer(minecraft ->
+            {
+                var level = VoidDaedalus.level(minecraft);
+                if (level.getBlockEntity(lock) instanceof AtelierLockTile tile)
+                    tile.replay(level.getGameTime());
+            });
+            server.runCommand("tick freeze");
+            server.runCommand(daedalus + "forceload add " + lampAt.getX() + " " + lampAt.getZ());
+            waitFor(context, server, CHUNK_TIMEOUT_TICKS, "The far lamp's chunk never loaded again", minecraft -> VoidDaedalus.level(minecraft).isLoaded(lampAt));
+            server.runOnServer(minecraft -> expect(VoidDaedalus.level(minecraft).getBlockState(lampAt).getValue(AtelierPropBlock.LIT),
+                    "The far lamp came back dark, so the case isn't set up"));
+            server.runCommand("tick unfreeze");
+            context.waitTicks(LATE_LAMP - 20);
+            server.runOnServer(minecraft -> expect(!VoidDaedalus.level(minecraft).getBlockState(lampAt).getValue(AtelierPropBlock.LIT),
+                    "The far lamp at " + lamp + ", its chunk loaded again before the wave reached it, was not put out"));
+        }
+        finally
+        {
+            server.runCommand("tick unfreeze");
+            server.runCommand(daedalus + "forceload remove all");
+            var balcony = world(site, CENTRE_X, GALLERY_FLOOR + 1, CENTRE_Z + 25);
+            server.runCommand(daedalus + "tp @a " + (balcony.getX() + 0.5) + " " + balcony.getY() + " " + (balcony.getZ() + 0.5));
+            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+        }
+    }
+
+    private static double fromLock(AtelierWaking.Event event)
+    {
+        return Math.hypot(event.x() - LOCK_X, event.z() - LOCK_Z);
     }
 
     private static void setDarkPending(Object lock)
