@@ -7,6 +7,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -63,6 +64,8 @@ public class AtelierLockTile extends TileBase
     private boolean darkPending;
     /** Whether the vault's gate, opened at the Mess's fall, or the hall's gates, shut or opened as asked, still wait for their chunks. */
     private boolean vaultPending, hallPending, hallShut;
+    /** Whether the lock holds its own chunk loaded while it retries, so the retries run however far off the player who loads their target is. */
+    private boolean holdingChunk;
     private @Nullable AtelierSite site;
     /** When the balcony's grilles began to drop or rise, a row at a time, and which. */
     private long grillesSince = EMPTY;
@@ -140,6 +143,7 @@ public class AtelierLockTile extends TileBase
         afterTheFightPending = !all;
         vaultPending = !AtelierArena.gatesSettled(server, site, false, false);
         setChanged();
+        holdChunk(server);
     }
 
     /** Asks the hall's gates to shut or open, and keeps asking those whose chunks weren't loaded until they have. */
@@ -150,12 +154,26 @@ public class AtelierLockTile extends TileBase
         hallShut = shut;
         hallPending = !AtelierArena.gatesSettled(server, site, true, shut);
         setChanged();
+        holdChunk(server);
     }
 
     /** Drops what was left to do after a fall, for the fight laid out again. */
     public void forgetTheFall()
     {
         afterTheFightPending = vaultPending = false;
+        setChanged();
+        if (level instanceof ServerLevel server)
+            holdChunk(server);
+    }
+
+    private void holdChunk(ServerLevel server)
+    {
+        boolean pending = darkPending || afterTheFightPending || vaultPending || hallPending;
+        if (pending == holdingChunk)
+            return;
+        var chunk = ChunkPos.containing(worldPosition);
+        server.setChunkForced(chunk.x(), chunk.z(), pending);
+        holdingChunk = pending;
         setChanged();
     }
 
@@ -267,6 +285,7 @@ public class AtelierLockTile extends TileBase
                 setChanged();
             }
         }
+        holdChunk(server);
         if (wakeSince == EMPTY || settled)
             return;
         long elapsed = server.getGameTime() - wakeSince;
@@ -399,6 +418,7 @@ public class AtelierLockTile extends TileBase
         vaultPending = tag.getBooleanOr("vault_pending", false);
         hallPending = tag.getBooleanOr("hall_pending", false);
         hallShut = tag.getBooleanOr("hall_shut", false);
+        holdingChunk = tag.getBooleanOr("holding_chunk", false);
     }
 
     @Override
@@ -417,6 +437,7 @@ public class AtelierLockTile extends TileBase
         tag.putBoolean("vault_pending", vaultPending);
         tag.putBoolean("hall_pending", hallPending);
         tag.putBoolean("hall_shut", hallShut);
+        tag.putBoolean("holding_chunk", holdingChunk);
         super.saveAdditional(tag);
     }
 }

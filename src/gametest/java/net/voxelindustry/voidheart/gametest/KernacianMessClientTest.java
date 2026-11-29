@@ -554,16 +554,34 @@ public class KernacianMessClientTest implements FabricClientGameTest
     {
         var gate = AtelierPlan.get().gates().stream().filter(planned -> !planned.lockdown()).findFirst().orElseThrow();
         var master = AtelierArena.world(site, gate.masterX(), gate.y0(), gate.masterZ());
+        var lock = AtelierArena.world(site, LOCK_X, LOCK_Y, LOCK_Z);
+        long lockChunk = net.minecraft.world.level.ChunkPos.pack(lock);
         server.runCommand("execute as @a run voidheart atelier gate vault close");
         waitFor(context, server, 120, "The vault's gate never stood shut again", minecraft ->
                 VoidDaedalus.level(minecraft).getBlockEntity(master) instanceof TubeLatticeTile tile && tile.getMotion() == TubeLatticeTile.Motion.STILL);
-        server.runOnServer(minecraft ->
+        // With a short simulation distance and the player at the vault, the lock is out of reach: it must hold its own chunk to go on
+        int simulation = server.computeOnServer(minecraft -> minecraft.getPlayerList().getSimulationDistance());
+        try
         {
-            var level = VoidDaedalus.level(minecraft);
-            if (level.getBlockEntity(AtelierArena.world(site, LOCK_X, LOCK_Y, LOCK_Z)) instanceof AtelierLockTile lock)
-                lock.lightAfterTheFight(level);
-        });
-        waitFor(context, server, 160, "The vault's gate, shut at the fall, never opened on a later sweep", minecraft -> blockedGates(minecraft, site, false) == 0);
+            // All in one go, so no sweep runs before the player has gone
+            server.runOnServer(minecraft ->
+            {
+                var level = VoidDaedalus.level(minecraft);
+                if (level.getBlockEntity(lock) instanceof AtelierLockTile tile)
+                    tile.lightAfterTheFight(level);
+                expect(level.getForceLoadedChunks().contains(lockChunk), "The lock did not hold its chunk while the vault's gate waited");
+                minecraft.getPlayerList().setSimulationDistance(2);
+                minecraft.getCommands().performPrefixedCommand(minecraft.createCommandSourceStack(), "execute in voidheart:daedalus run tp @a " + (master.getX() + 0.5) + " "
+                        + (master.getY() + 1) + " " + (master.getZ() + 0.5));
+            });
+            waitFor(context, server, 160, "The vault's gate, shut at the fall, never opened on a later sweep", minecraft -> blockedGates(minecraft, site, false) == 0);
+            waitFor(context, server, 80, "The lock kept its chunk held once nothing was left to do", minecraft ->
+                    !VoidDaedalus.level(minecraft).getForceLoadedChunks().contains(lockChunk));
+        }
+        finally
+        {
+            server.runOnServer(minecraft -> minecraft.getPlayerList().setSimulationDistance(simulation));
+        }
     }
 
     private static void fallAndRewards(ClientGameTestContext context, TestServerContext server, AtelierSite site)
