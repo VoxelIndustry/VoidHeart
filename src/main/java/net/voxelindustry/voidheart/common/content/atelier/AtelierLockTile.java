@@ -61,6 +61,8 @@ public class AtelierLockTile extends TileBase
     private boolean afterTheFightPending;
     /** Whether lamps and machines put out still wait for their chunks to load. */
     private boolean darkPending;
+    /** Whether the vault's gate, opened at the Mess's fall, or the hall's gates, shut or opened as asked, still wait for their chunks. */
+    private boolean vaultPending, hallPending, hallShut;
     private @Nullable AtelierSite site;
     /** When the balcony's grilles began to drop or rise, a row at a time, and which. */
     private long grillesSince = EMPTY;
@@ -135,7 +137,25 @@ public class AtelierLockTile extends TileBase
         boolean all = true;
         for (var event : AtelierWaking.get().afterTheFight())
             all &= apply(server, event, true);
-        afterTheFightPending = !all || !AtelierArena.vaultOpen(server, site);
+        afterTheFightPending = !all;
+        vaultPending = !AtelierArena.gatesSettled(server, site, false, false);
+        setChanged();
+    }
+
+    /** Asks the hall's gates to shut or open, and keeps asking those whose chunks weren't loaded until they have. */
+    public void hallGates(ServerLevel server, boolean shut)
+    {
+        if (site(server) == null)
+            return;
+        hallShut = shut;
+        hallPending = !AtelierArena.gatesSettled(server, site, true, shut);
+        setChanged();
+    }
+
+    /** Drops what was left to do after a fall, for the fight laid out again. */
+    public void forgetTheFall()
+    {
+        afterTheFightPending = vaultPending = false;
         setChanged();
     }
 
@@ -224,10 +244,21 @@ public class AtelierLockTile extends TileBase
             darkPending = false;
             setChanged();
         }
-        if (afterTheFightPending && server.getGameTime() % SWEEP_EVERY == 0)
+        if (vaultPending && server.getGameTime() % SWEEP_EVERY == 0)
         {
             AtelierArena.gates(server, site, false, false);
-            boolean all = AtelierArena.vaultOpen(server, site);
+            vaultPending = !AtelierArena.gatesSettled(server, site, false, false);
+            setChanged();
+        }
+        if (hallPending && server.getGameTime() % SWEEP_EVERY == 0)
+        {
+            AtelierArena.gates(server, site, true, hallShut);
+            hallPending = !AtelierArena.gatesSettled(server, site, true, hallShut);
+            setChanged();
+        }
+        if (afterTheFightPending && server.getGameTime() % SWEEP_EVERY == 0)
+        {
+            boolean all = true;
             for (var event : AtelierWaking.get().afterTheFight())
                 all &= apply(server, event, false);
             if (all)
@@ -365,6 +396,9 @@ public class AtelierLockTile extends TileBase
         grilleRows = tag.getIntOr("grille_rows", 0);
         afterTheFightPending = tag.getBooleanOr("after_the_fight_pending", false);
         darkPending = tag.getBooleanOr("dark_pending", false);
+        vaultPending = tag.getBooleanOr("vault_pending", false);
+        hallPending = tag.getBooleanOr("hall_pending", false);
+        hallShut = tag.getBooleanOr("hall_shut", false);
     }
 
     @Override
@@ -380,6 +414,9 @@ public class AtelierLockTile extends TileBase
         tag.putInt("grille_rows", grilleRows);
         tag.putBoolean("after_the_fight_pending", afterTheFightPending);
         tag.putBoolean("dark_pending", darkPending);
+        tag.putBoolean("vault_pending", vaultPending);
+        tag.putBoolean("hall_pending", hallPending);
+        tag.putBoolean("hall_shut", hallShut);
         super.saveAdditional(tag);
     }
 }

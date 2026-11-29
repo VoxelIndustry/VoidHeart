@@ -53,32 +53,36 @@ public final class AtelierArena
     {
         gates(level, site, true, shut);
         if (level.getBlockEntity(world(site, AtelierPlan.LOCK_X, AtelierPlan.LOCK_Y, AtelierPlan.LOCK_Z)) instanceof AtelierLockTile lock)
+        {
             lock.grilles(level.getGameTime(), shut);
+            lock.hallGates(level, shut);
+        }
         else
             for (int row = 0; row < GRILLE_ROWS; row++)
                 grilleRow(level, site, row, shut);
     }
 
-    /** Drops or raises one row of the balcony's grilles, row 0 being the one against the railing. */
-    /** @return whether every grille of the row was loaded, so the row is done */
+    /**
+     * Drops or raises one row of the balcony's grilles, row 0 being the one against the railing, all at once or, while any of it is unloaded,
+     * not at all.
+     *
+     * @return whether the row moved
+     */
     public static boolean grilleRow(ServerLevel level, AtelierSite site, int row, boolean shut)
     {
         var grille = VoidHeartBlocks.ATELIER_GRILLE.defaultBlockState();
         int lowest = Integer.MAX_VALUE;
         for (int[] at : AtelierPlan.get().grilles())
             lowest = Math.min(lowest, at[1]);
+        for (int[] at : AtelierPlan.get().grilles())
+            if (at[1] == lowest + row && !level.isLoaded(world(site, at[0], at[1], at[2])))
+                return false;
         int count = 0;
-        boolean all = true;
         for (int[] at : AtelierPlan.get().grilles())
         {
             if (at[1] != lowest + row)
                 continue;
             var pos = world(site, at[0], at[1], at[2]);
-            if (!level.isLoaded(pos))
-            {
-                all = false;
-                continue;
-            }
             var state = level.getBlockState(pos);
             boolean moved = shut ? state.isAir() && level.setBlock(pos, grille, Block.UPDATE_ALL)
                     : state.is(VoidHeartBlocks.ATELIER_GRILLE) && level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
@@ -90,7 +94,7 @@ public final class AtelierArena
                 level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1.2F, shut ? 0.6F : 0.8F);
             count++;
         }
-        return all;
+        return true;
     }
 
     /** Shuts or opens the hall's tube gates, or else the vault's, and returns how many moved. */
@@ -117,20 +121,37 @@ public final class AtelierArena
         return moved;
     }
 
-    /** @return whether every gate before the vault is loaded and open or opening, as the Mess's fall leaves them */
-    public static boolean vaultOpen(ServerLevel level, AtelierSite site)
+    /** @return whether every gate of the hall, or else of the vault, is loaded and shut or closing, or open or opening, as asked */
+    public static boolean gatesSettled(ServerLevel level, AtelierSite site, boolean hall, boolean shut)
     {
         for (var gate : AtelierPlan.get().gates())
         {
-            if (gate.lockdown())
+            if (gate.lockdown() != hall)
                 continue;
             var master = world(site, gate.masterX(), gate.y0(), gate.masterZ());
             if (!level.isLoaded(master))
                 return false;
-            if (level.getBlockEntity(master) instanceof TubeLatticeTile tile && tile.getMotion() != TubeLatticeTile.Motion.OPENING)
+            boolean opening = level.getBlockEntity(master) instanceof TubeLatticeTile tile && tile.getMotion() == TubeLatticeTile.Motion.OPENING;
+            boolean standing = level.getBlockState(master).is(AtelierContent.ATELIER_TUBE_GATE);
+            if (shut ? !standing || opening : standing && !opening)
                 return false;
         }
         return true;
+    }
+
+    /** Clears the wreck a fallen Mess left on the star chart, for a fight laid out again by hand. */
+    public static void clearWreck(ServerLevel level, AtelierSite site)
+    {
+        var wreck = AtelierContent.prop(AtelierProp.MESS_WRECK);
+        int radius = (int) Math.ceil(AtelierPlan.ARENA_RADIUS);
+        for (int y = AtelierPlan.FOUNDRY_FLOOR + 1; y <= AtelierPlan.FOUNDRY_FLOOR + 4; y++)
+            for (int z = AtelierPlan.CENTRE_Z - radius; z <= AtelierPlan.CENTRE_Z + radius; z++)
+                for (int x = AtelierPlan.CENTRE_X - radius; x <= AtelierPlan.CENTRE_X + radius; x++)
+                {
+                    var pos = world(site, x, y, z);
+                    if (level.isLoaded(pos) && level.getBlockState(pos).is(wreck))
+                        level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                }
     }
 
     public static void relay(ServerLevel level, AtelierSite site)
@@ -154,6 +175,8 @@ public final class AtelierArena
 
     public static void reset(ServerLevel level, AtelierSite site)
     {
+        if (level.getBlockEntity(world(site, AtelierPlan.LOCK_X, AtelierPlan.LOCK_Y, AtelierPlan.LOCK_Z)) instanceof AtelierLockTile lock)
+            lock.forgetTheFall();
         lockdown(level, site, false);
         relay(level, site);
         if (level.getBlockEntity(orrery(site)) instanceof AtelierOrreryTile orrery)

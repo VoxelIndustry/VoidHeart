@@ -133,6 +133,7 @@ final class AtelierCommands
             {
                 broken.clear();
                 AtelierArena.reset(level, site);
+                AtelierArena.clearWreck(level, site);
                 AtelierArena.gates(level, site, false, true);
                 var records = AtelierRecords.get(level);
                 if (records != null)

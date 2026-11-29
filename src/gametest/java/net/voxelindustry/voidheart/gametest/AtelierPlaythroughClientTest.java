@@ -65,6 +65,8 @@ public class AtelierPlaythroughClientTest implements FabricClientGameTest
     private static final Map<String, Float> attacked = new java.util.concurrent.ConcurrentHashMap<>(), allowed = new java.util.concurrent.ConcurrentHashMap<>(),
             dealtTo = new java.util.concurrent.ConcurrentHashMap<>();
     private static boolean listening;
+    /** Whether a playthrough's fight is on, so the listeners, registered for good, count only its blows. */
+    private static volatile boolean recording;
     private int stuckShots;
 
     @Override
@@ -105,13 +107,14 @@ public class AtelierPlaythroughClientTest implements FabricClientGameTest
 
             for (var note : notes)
                 System.out.println(NOTE + note);
-            expect(notes.stream().noneMatch(note -> note.startsWith("a click") || note.startsWith("leapt") || note.startsWith("the Mess could not") || note.startsWith("no route")),
+            expect(notes.stream().noneMatch(note -> note.startsWith("a click") || note.startsWith("after ") || note.startsWith("leapt") || note.startsWith("the Mess could not") || note.startsWith("no route")),
                     "The playthrough was blocked: " + notes);
             server.runCommand("effect clear @a");
             server.runCommand("gamemode creative @a");
         }
         finally
         {
+            recording = false;
             context.runOnClient(minecraft ->
             {
                 minecraft.options.setCameraType(camera);
@@ -193,22 +196,26 @@ public class AtelierPlaythroughClientTest implements FabricClientGameTest
             listening = true;
             AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
             {
-                if (!level.isClientSide() && entity instanceof KernacianMess mess)
+                if (recording && !level.isClientSide() && entity instanceof KernacianMess mess)
                     attacked.merge(mess.action().name(), 1F, Float::sum);
                 return InteractionResult.PASS;
             });
             ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
             {
-                if (entity instanceof KernacianMess)
+                if (recording && entity instanceof KernacianMess)
                     allowed.merge(source.type().msgId(), 1F, Float::sum);
                 return true;
             });
             ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, damage, blocked) ->
             {
-                if (entity instanceof KernacianMess)
+                if (recording && entity instanceof KernacianMess)
                     dealtTo.merge(source.type().msgId(), damage, Float::sum);
             });
         }
+        attacked.clear();
+        allowed.clear();
+        dealtTo.clear();
+        recording = true;
         long start = time(server);
         var taken = new TreeMap<String, Float>();
         var byAction = new TreeMap<String, Float>();
@@ -384,7 +391,8 @@ public class AtelierPlaythroughClientTest implements FabricClientGameTest
         if (points == null)
         {
             notes.add("no route on foot to " + what + " at " + to.toShortString() + "; carried there");
-            server.runCommand("execute in voidheart:daedalus run tp @a " + to.getX() + ".5 " + to.getY() + " " + to.getZ() + ".5");
+            var centre = Vec3.atBottomCenterOf(to);
+            server.runCommand("execute in voidheart:daedalus run tp @a " + centre.x + " " + centre.y + " " + centre.z);
             context.waitTicks(10);
             return;
         }

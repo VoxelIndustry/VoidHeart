@@ -328,6 +328,12 @@ public class KernacianMessClientTest implements FabricClientGameTest
         var middle = new Vec3(site.worldX(CENTRE_X, CENTRE_Z) + 0.5, landedAt.y, site.worldZ(CENTRE_X, CENTRE_Z) + 0.5);
         var back = middle.subtract(landedAt).normalize().scale(7).add(landedAt);
         server.runCommand("execute in voidheart:daedalus run tp @a " + aimedPose(back.x, FLOOR + 2.5, back.z, landedAt.x, FLOOR + 0.5, landedAt.z));
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+        });
         context.waitTicks(2);
         shot(context, "mess-cracks-running");
         // The cracks run out from where it struck over a few ticks
@@ -533,7 +539,7 @@ public class KernacianMessClientTest implements FabricClientGameTest
         context.waitTicks(60);
         server.runOnServer(minecraft ->
         {
-            expect(shutGates(minecraft, site, true) == 0, "The hall's gates stayed shut after the reset");
+            expect(blockedGates(minecraft, site, true) == 0, "The hall's gates stayed shut after the reset");
             expect(grilles(minecraft, site) == 0, grilles(minecraft, site) + " grilles stayed down after the reset");
         });
     }
@@ -556,7 +562,7 @@ public class KernacianMessClientTest implements FabricClientGameTest
             if (level.getBlockEntity(AtelierArena.world(site, LOCK_X, LOCK_Y, LOCK_Z)) instanceof AtelierLockTile lock)
                 lock.lightAfterTheFight(level);
         });
-        waitFor(context, server, 160, "The vault's gate, shut at the fall, never opened on a later sweep", minecraft -> shutGates(minecraft, site, false) == 0);
+        waitFor(context, server, 160, "The vault's gate, shut at the fall, never opened on a later sweep", minecraft -> blockedGates(minecraft, site, false) == 0);
     }
 
     private static void fallAndRewards(ClientGameTestContext context, TestServerContext server, AtelierSite site)
@@ -609,14 +615,14 @@ public class KernacianMessClientTest implements FabricClientGameTest
                 if (level.getBlockState(pos).getBlock() == AtelierContent.prop(AtelierProp.MESS_WRECK))
                     wreck++;
             expect(wreck >= 6, "Only " + wreck + " blocks of the Mess's wreck lie where it fell");
-            expect(shutGates(minecraft, site, true) == 0 && grilles(minecraft, site) == 0, "The lockdown did not lift as the Mess fell");
+            expect(blockedGates(minecraft, site, true) == 0 && grilles(minecraft, site) == 0, "The lockdown did not lift as the Mess fell");
         });
         context.waitTicks(4);
         shot(context, "mess-wreck");
 
         // The vault, opened, gives each witness one share
         context.waitTicks(60);
-        server.runOnServer(minecraft -> expect(shutGates(minecraft, site, false) == 0, "The vault's gate did not open as the Mess fell"));
+        server.runOnServer(minecraft -> expect(blockedGates(minecraft, site, false) == 0, "The vault's gate did not open as the Mess fell"));
         vaultOpensLate(context, server, site);
         server.runCommand("gamemode survival @a");
         server.runCommand("clear @a");
@@ -656,14 +662,39 @@ public class KernacianMessClientTest implements FabricClientGameTest
     }
 
     /** @return how many of the hall's gates, or else the vault's, stand shut */
+    /** @return how many gates of the hall, or else of the vault, stand shut across their whole doorway */
     private static int shutGates(MinecraftServer minecraft, AtelierSite site, boolean hall)
     {
+        return gatesWith(minecraft, site, hall, true);
+    }
+
+    /** @return how many gates of the hall, or else of the vault, still have a tube anywhere in their doorway */
+    private static int blockedGates(MinecraftServer minecraft, AtelierSite site, boolean hall)
+    {
+        return gatesWith(minecraft, site, hall, false);
+    }
+
+    private static int gatesWith(MinecraftServer minecraft, AtelierSite site, boolean hall, boolean everyCell)
+    {
         var level = VoidDaedalus.level(minecraft);
-        int shut = 0;
+        int count = 0;
         for (var gate : AtelierPlan.get().gates())
-            if (gate.lockdown() == hall && level.getBlockState(AtelierArena.world(site, gate.masterX(), gate.y0(), gate.masterZ())).is(AtelierContent.ATELIER_TUBE_GATE))
-                shut++;
-        return shut;
+        {
+            if (gate.lockdown() != hall)
+                continue;
+            int tubes = 0, cells = 0;
+            for (int y = gate.y0(); y <= gate.y1(); y++)
+                for (int z = gate.z0(); z <= gate.z1(); z++)
+                    for (int x = gate.x0(); x <= gate.x1(); x++)
+                    {
+                        cells++;
+                        if (level.getBlockState(AtelierArena.world(site, x, y, z)).is(AtelierContent.ATELIER_TUBE_GATE))
+                            tubes++;
+                    }
+            if (everyCell ? tubes == cells : tubes > 0)
+                count++;
+        }
+        return count;
     }
 
     private static int grilles(MinecraftServer minecraft, AtelierSite site)

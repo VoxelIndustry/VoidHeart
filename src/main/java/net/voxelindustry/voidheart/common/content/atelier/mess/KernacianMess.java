@@ -1253,6 +1253,12 @@ public class KernacianMess extends Automaton
         output.putInt("beam_cooldown", beamCooldown);
         output.putInt("leap_interval", leapInterval);
         output.store("broken", com.mojang.serialization.Codec.LONG.listOf(), java.util.List.copyOf(broken));
+        // Cracks still running out from a landing, each its tile, how much worse and when, so a reload doesn't lose them
+        var spreading = new ArrayList<Long>();
+        for (long[] crack : pendingCracks)
+            for (long part : crack)
+                spreading.add(part);
+        output.store("pending_cracks", com.mojang.serialization.Codec.LONG.listOf(), spreading);
     }
 
     @Override
@@ -1273,5 +1279,11 @@ public class KernacianMess extends Automaton
         leapInterval = input.getIntOr("leap_interval", LEAP_INTERVAL_MIN);
         broken.clear();
         input.read("broken", com.mojang.serialization.Codec.LONG.listOf()).ifPresent(broken::addAll);
+        pendingCracks.clear();
+        input.read("pending_cracks", com.mojang.serialization.Codec.LONG.listOf()).ifPresent(spreading ->
+        {
+            for (int at = 0; at + 2 < spreading.size(); at += 3)
+                pendingCracks.add(new long[] { spreading.get(at), spreading.get(at + 1), spreading.get(at + 2) });
+        });
     }
 }
