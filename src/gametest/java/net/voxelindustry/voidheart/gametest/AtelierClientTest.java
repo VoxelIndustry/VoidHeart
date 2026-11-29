@@ -128,6 +128,7 @@ public class AtelierClientTest implements FabricClientGameTest
             shot(context, world, site, "lamplight-archive", 68, GALLERY_FLOOR + 1, 98, 100, GALLERY_FLOOR + 3, 92);
             shot(context, world, site, "lamplight-foundry", 20, FOUNDRY_FLOOR + 2, 84, 6, FOUNDRY_FLOOR + 3, 40);
             shot(context, world, site, "lamplight-orrery", CENTRE_X + 4, GALLERY_FLOOR + 1, CENTRE_Z + 25, CENTRE_X, CROWN_Y - 12, CENTRE_Z);
+            keepsTheWaveLit(context, world, site);
             // Last, as a reset darkens the atelier
             resetTheDoor(context, world, site);
         }
@@ -291,6 +292,37 @@ public class AtelierClientTest implements FabricClientGameTest
     /**
      * Shuts the hall's gates and opens them again from its floor, and checks the vault's gate stands shut until it is opened.
      */
+    /**
+     * Lamps a darkening couldn't reach are put out on later sweeps, but never those a new wave has lit since: a replayed wave stays lit with
+     * such a sweep still pending, as when a lamp's chunk stays unloaded until after the wave.
+     */
+    private static void keepsTheWaveLit(ClientGameTestContext context, TestSingleplayerContext world, AtelierSite site)
+    {
+        var server = world.getServer();
+        var lock = world(site, LOCK_X, LOCK_Y, LOCK_Z);
+        var lamp = AtelierWaking.get().settled().stream().filter(event -> event.kind() == AtelierWaking.Kind.LAMP && event.on()).findFirst().orElseThrow();
+        var lampAt = world(site, lamp.x(), lamp.y(), lamp.z());
+        server.runCommand("execute as @a run voidheart atelier lights wake");
+        context.waitTicks(AtelierWaking.get().duration() + 90);
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            expect(level.getBlockState(lampAt).getValue(AtelierPropBlock.LIT), "The replayed wave did not light the lamp at " + lamp);
+            try
+            {
+                var pending = AtelierLockTile.class.getDeclaredField("darkPending");
+                pending.setAccessible(true);
+                pending.setBoolean(level.getBlockEntity(lock), true);
+            } catch (ReflectiveOperationException e)
+            {
+                throw new AssertionError(e);
+            }
+        });
+        context.waitTicks(100);
+        server.runOnServer(minecraft -> expect(VoidDaedalus.level(minecraft).getBlockState(lampAt).getValue(AtelierPropBlock.LIT),
+                "A pending darkening put out the lamp at " + lamp + " that the replayed wave had lit"));
+    }
+
     /** A reset stands the door shut with its lock empty, and cut short partway through an opening it stops the opening. */
     private static void resetTheDoor(ClientGameTestContext context, TestSingleplayerContext world, AtelierSite site)
     {

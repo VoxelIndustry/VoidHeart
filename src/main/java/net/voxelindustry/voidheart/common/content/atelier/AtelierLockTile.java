@@ -121,15 +121,18 @@ public class AtelierLockTile extends TileBase
         setChanged();
         if (!(level instanceof ServerLevel server) || site(server) == null)
             return;
-        darkPending = !putOut(server);
+        darkPending = !putOut(server, true);
     }
 
-    /** @return whether every lamp and machine of the atelier but those before its door was loaded, so is now out */
-    private boolean putOut(ServerLevel server)
+    /**
+     * @param waveToo whether the wave's lamps and machines go out too, as they don't once a new wave has lit them again
+     * @return whether every lamp and machine put out was loaded, so is now out
+     */
+    private boolean putOut(ServerLevel server, boolean waveToo)
     {
         var waking = AtelierWaking.get();
         boolean all = true;
-        for (var events : List.of(waking.settled(), waking.afterTheFight()))
+        for (var events : waveToo ? List.of(waking.settled(), waking.afterTheFight()) : List.of(waking.afterTheFight()))
             for (var event : events)
                 all &= apply(server, new AtelierWaking.Event(event.kind(), event.x(), event.y(), event.z(), false), false);
         return all;
@@ -153,7 +156,7 @@ public class AtelierLockTile extends TileBase
     {
         if (site(server) == null)
             return;
-        if (darkPending && server.getGameTime() % SWEEP_EVERY == 0 && putOut(server))
+        if (darkPending && server.getGameTime() % SWEEP_EVERY == 0 && putOut(server, wakeSince == EMPTY))
         {
             darkPending = false;
             setChanged();
