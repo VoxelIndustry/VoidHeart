@@ -116,7 +116,6 @@ public class AtelierClientTest implements FabricClientGameTest
             shot(context, world, site, "study-desk", 56, OBSERVATORY_FLOOR + 2, 15, 52, OBSERVATORY_FLOOR + 1, 11);
             shot(context, world, site, "orrery", CENTRE_X + 4, GALLERY_FLOOR + 1, CENTRE_Z + 25, CENTRE_X, CROWN_Y - 12, CENTRE_Z);
             workTheGates(context, world, site);
-            resetTheDoor(context, world, site);
 
             server.runCommand("execute as @a run voidheart atelier gallery");
             context.waitTicks(20);
@@ -136,6 +135,8 @@ public class AtelierClientTest implements FabricClientGameTest
             shot(context, world, site, "lamplight-archive", 68, GALLERY_FLOOR + 1, 98, 100, GALLERY_FLOOR + 3, 92);
             shot(context, world, site, "lamplight-foundry", 20, FOUNDRY_FLOOR + 2, 84, 6, FOUNDRY_FLOOR + 3, 40);
             shot(context, world, site, "lamplight-orrery", CENTRE_X + 4, GALLERY_FLOOR + 1, CENTRE_Z + 25, CENTRE_X, CROWN_Y - 12, CENTRE_Z);
+            // Last, as a reset darkens the atelier
+            resetTheDoor(context, world, site);
         }
         finally
         {

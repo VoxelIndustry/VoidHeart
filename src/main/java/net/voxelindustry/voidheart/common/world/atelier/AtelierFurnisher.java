@@ -562,7 +562,8 @@ final class AtelierFurnisher
             int x = (int) Math.round(CENTRE_X + radius * dx), z = (int) Math.round(CENTRE_Z + radius * dz);
             int first = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? WEST : EAST) : (dz > 0 ? NORTH : SOUTH);
             int second = Math.abs(dx) > Math.abs(dz) ? (dz > 0 ? NORTH : SOUTH) : (dx > 0 ? WEST : EAST);
-            for (double inward = 0; inward <= 1.5; inward += 0.5)
+            // Inward first, then a little outward where an arch leaves no wall behind the nearer places
+            for (double inward : new double[] { 0, 0.5, 1, 1.5, -0.5, -1 })
             {
                 x = (int) Math.round(CENTRE_X + (radius - inward) * dx);
                 z = (int) Math.round(CENTRE_Z + (radius - inward) * dz);

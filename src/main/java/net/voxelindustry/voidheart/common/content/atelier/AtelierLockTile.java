@@ -56,6 +56,10 @@ public class AtelierLockTile extends TileBase
     private boolean settled;
     /** Whether the Mess has been stood in its place, which happens once, as the atelier first wakes. */
     private boolean messStood;
+    /** Whether lamps of the vault and the study lit at the Mess's fall still wait for their chunks to load. */
+    private boolean afterTheFightPending;
+    /** Whether lamps and machines put out still wait for their chunks to load. */
+    private boolean darkPending;
     private @Nullable AtelierSite site;
 
     public AtelierLockTile(BlockPos pos, BlockState state)
@@ -108,10 +112,13 @@ public class AtelierLockTile extends TileBase
         var waking = AtelierWaking.get();
         startWave(now - waking.duration() - 1);
         played = waking.duration();
+        darkPending = false;
         for (var event : waking.settled())
             apply(server, event, false);
+        boolean all = true;
         for (var event : waking.afterTheFight())
-            apply(server, event, false);
+            all &= apply(server, event, false);
+        afterTheFightPending = !all;
     }
 
     /** Puts every lamp of the atelier out but those before its door, darkens the star chart and stills the machines. */
@@ -119,13 +126,22 @@ public class AtelierLockTile extends TileBase
     {
         wakeSince = EMPTY;
         settled = false;
+        afterTheFightPending = false;
         setChanged();
         if (!(level instanceof ServerLevel server) || site(server) == null)
             return;
+        darkPending = !putOut(server);
+    }
+
+    /** @return whether every lamp and machine of the atelier but those before its door was loaded, so is now out */
+    private boolean putOut(ServerLevel server)
+    {
         var waking = AtelierWaking.get();
+        boolean all = true;
         for (var events : List.of(waking.settled(), waking.afterTheFight()))
             for (var event : events)
-                apply(server, new AtelierWaking.Event(event.kind(), event.x(), event.y(), event.z(), false), false);
+                all &= apply(server, new AtelierWaking.Event(event.kind(), event.x(), event.y(), event.z(), false), false);
+        return all;
     }
 
     private void startWave(long from)
@@ -144,7 +160,25 @@ public class AtelierLockTile extends TileBase
 
     private void tick(ServerLevel server)
     {
-        if (wakeSince == EMPTY || settled || site(server) == null)
+        if (site(server) == null)
+            return;
+        if (darkPending && server.getGameTime() % SWEEP_EVERY == 0 && putOut(server))
+        {
+            darkPending = false;
+            setChanged();
+        }
+        if (afterTheFightPending && server.getGameTime() % SWEEP_EVERY == 0)
+        {
+            boolean all = true;
+            for (var event : AtelierWaking.get().afterTheFight())
+                all &= apply(server, event, false);
+            if (all)
+            {
+                afterTheFightPending = false;
+                setChanged();
+            }
+        }
+        if (wakeSince == EMPTY || settled)
             return;
         long elapsed = server.getGameTime() - wakeSince;
         if (elapsed < 0)
@@ -268,6 +302,8 @@ public class AtelierLockTile extends TileBase
         played = tag.getIntOr("played", -1);
         settled = tag.getBooleanOr("settled", false);
         messStood = tag.getBooleanOr("mess_stood", false);
+        afterTheFightPending = tag.getBooleanOr("after_the_fight_pending", false);
+        darkPending = tag.getBooleanOr("dark_pending", false);
     }
 
     @Override
@@ -278,6 +314,8 @@ public class AtelierLockTile extends TileBase
         tag.putInt("played", played);
         tag.putBoolean("settled", settled);
         tag.putBoolean("mess_stood", messStood);
+        tag.putBoolean("after_the_fight_pending", afterTheFightPending);
+        tag.putBoolean("dark_pending", darkPending);
         super.saveAdditional(tag);
     }
 }
