@@ -13,22 +13,19 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.voxelindustry.voidheart.common.content.atelier.mess.MessFloor;
 
-/**
- * The Orrery Hall's star chart, whose stars glow faintly once the Core powers the atelier. Under the Kernacian Mess its tiles crack, then break
- * into a jagged hole down to the steam line, which vents.
- */
+/** The Orrery Hall's star chart, glowing once powered; under the Kernacian Mess its tiles crack, then break into a hole that vents. */
 public class AtelierStarFloorBlock extends Block
 {
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
     public static final IntegerProperty CRACK = IntegerProperty.create("crack", MessFloor.WHOLE, MessFloor.BROKEN);
     /** The light a powered tile gives, enough to fight by and no more. */
     public static final int GLOW = 5;
-    /** What is left of a broken tile: shards standing along its edges, as boxes in sixteenths. */
+    /** A broken tile's shards along its edges, in sixteenths, each 7 to 9 high so it is a step out of the hole without a jump. */
     public static final int[][] SHARDS = {
-            { 0, 0, 0, 6, 13, 2 }, { 6, 0, 0, 11, 8, 2 }, { 11, 0, 0, 16, 15, 3 },
-            { 0, 0, 14, 5, 10, 16 }, { 5, 0, 13, 12, 14, 16 }, { 12, 0, 14, 16, 7, 16 },
-            { 0, 0, 2, 2, 11, 7 }, { 0, 0, 7, 3, 15, 13 },
-            { 14, 0, 3, 16, 12, 9 }, { 13, 0, 9, 16, 9, 14 },
+            { 0, 0, 0, 6, 9, 2 }, { 6, 0, 0, 11, 7, 2 }, { 11, 0, 0, 16, 9, 3 },
+            { 0, 0, 14, 5, 8, 16 }, { 5, 0, 13, 12, 9, 16 }, { 12, 0, 14, 16, 7, 16 },
+            { 0, 0, 2, 2, 8, 7 }, { 0, 0, 7, 3, 9, 13 },
+            { 14, 0, 3, 16, 8, 9 }, { 13, 0, 9, 16, 7, 14 },
     };
     private static final VoxelShape BROKEN_SHAPE = brokenShape();
 

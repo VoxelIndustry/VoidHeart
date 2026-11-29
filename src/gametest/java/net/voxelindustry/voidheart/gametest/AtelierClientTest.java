@@ -572,7 +572,7 @@ public class AtelierClientTest implements FabricClientGameTest
                 for (int x = 0; x < WIDTH; x++)
                     if (level.getBlockEntity(world(site, x, y, z)) instanceof AtelierDrawnPropTile)
                         drawn++;
-        expect(drawn == 10, "Expected the nine Dragoon cradles and the flywheel to be drawn from their corners, found " + drawn);
+        expect(drawn == 11, "Expected the nine Dragoon cradles, the flywheel and the Mess's gantry to be drawn from their corners, found " + drawn);
         expect(level.getBlockEntity(world(site, CENTRE_X, ORRERY_Y, CENTRE_Z)) instanceof AtelierOrreryTile, "The Great Orrery has nothing to hang from");
         int light = level.getBrightness(LightLayer.BLOCK, world(site, CENTRE_X, GALLERY_FLOOR + 1, 98));
         expect(light < 4, "The Hall of Instruments' floor is lit to " + light + " before the Core powers it");

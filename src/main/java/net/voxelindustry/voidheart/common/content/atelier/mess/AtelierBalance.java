@@ -1,9 +1,6 @@
 package net.voxelindustry.voidheart.common.content.atelier.mess;
 
-/**
- * The Kernacian Mess's numbers, in one place to tune. Damage is raw, meant for netherite with Protection IV, on which 28 raw is about 4 hearts
- * of health lost and 50 about 10. Times are in ticks.
- */
+/** The Kernacian Mess's numbers, in ticks. Raw damage is set against netherite with Protection IV: 28 takes about 4 hearts, 50 about 10. */
 public final class AtelierBalance
 {
     public static final float HEALTH = 900;
@@ -30,8 +27,7 @@ public final class AtelierBalance
     public static final double HAMMER_MAX = 4;
     public static final double HAMMER_SPOT = 3;
     public static final double HAMMER_HIT_RADIUS = 1.5;
-    /** How long the red-hot hammer sets alight whoever it strikes, by its blow or by the landing of a leap. */
-    public static final float HAMMER_BURN_SECONDS = 5;
+    public static final float HAMMER_BURN_SECONDS = 2;
     public static final int HAMMER_COOLDOWN = 60;
     public static final double SHOCKWAVE_RADIUS = 5;
     public static final double SHOCKWAVE_SPEED = 0.5;
@@ -71,22 +67,33 @@ public final class AtelierBalance
     public static final float VENT_DAMAGE = 8;
     public static final int VENT_DAMAGE_EVERY = 10;
 
-    /** At this share of its health its chest opens on its core, while it kneels and can't be harmed. */
     public static final float CORE_OPENS_AT = 0.5F;
     public static final int OPENING_TICKS = 40;
-    /** When in the opening its chest starts to open, and how long it takes. */
     public static final int CHEST_OPENS_FROM = 6;
     public static final int CHEST_OPEN_TICKS = 30;
+    /** The chest's opening by tick of the kneel: each door, the left first, the ribs top first, then each leaf of the iris. */
+    public static final int LEFT_DOOR = 10, RIGHT_DOOR = 12, DOOR_SWING = 9, FIRST_RIB = 15, RIB_STAGGER = 4, RIB_FOLD = 8;
+    public static final int FIRST_LEAF = 24, LEAF_STAGGER = 3, LEAF_DRAW = 6, CORE_FULL = CHEST_OPENS_FROM + CHEST_OPEN_TICKS;
+    public static final int CLAMPS_RELEASE = 15, WAKE_PULSE = 70;
+    /** How long a landing's cracks take to run out, in ticks for each block from where it struck. */
+    public static final double CRACK_SPREAD = 1.6;
     public static final float CORE_DAMAGE_MULTIPLIER = 2;
     /** How far a melee blow's line from the attacker's eyes reaches to find the core, and how far round the core's middle counts. */
     public static final double CORE_REACH = 6;
     public static final double CORE_HALF = 0.45;
-    /** Once the core is bare, every wind-up is this much of what it was. */
     public static final float PHASE_TWO_WINDUP = 0.8F;
     public static final double BEAM_MIN = 8;
     public static final int BEAM_COOLDOWN = 160;
     /** After each beam the core glows dim and the chest steams this long, and it can neither beam nor leap. */
     public static final int VENTING_TICKS = 40;
+
+    /** With no one on the star chart this long, it walks back to where it stood, heals and the fight is laid out again. */
+    public static final int RESET_TICKS = 1200;
+    public static final int RETURN_TICKS = 200;
+    /** Falling: when after its death it drops each weapon, sword, sword, arbalest, hammer, when it kneels, and when it collapses to a wreck. */
+    public static final int[] DEATH_DROPS = { 10, 18, 26, 34 };
+    public static final int DEATH_KNEELS = 34;
+    public static final int DEATH_COLLAPSE = 104;
 
     private AtelierBalance()
     {

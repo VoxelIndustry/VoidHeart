@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.mob;
 
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -157,7 +158,7 @@ public abstract class VoidMonster extends Monster
     @Override
     public void move(MoverType type, Vec3 delta)
     {
-        if (isInDaedalus())
+        if (isInDistricts())
         {
             var box = getBoundingBox();
             delta = new Vec3(DaedalusFence.clipX(getX(), getZ(), box.minX, box.maxX, delta.x), DaedalusFence.clipY(box.minY, delta.y), DaedalusFence.clipZ(getX(), getZ(), box.minZ, box.maxZ, delta.z));
@@ -166,21 +167,18 @@ public abstract class VoidMonster extends Monster
         if (type == MoverType.SELF && delta.lengthSqr() > 0 && level() instanceof ServerLevel server && keptOutOf(server, delta))
         {
             delta = new Vec3(0, delta.y, 0);
-            // What doesn't fall can't sink or rise into one either
             if (isNoGravity() && keptOutOf(server, delta))
                 delta = Vec3.ZERO;
         }
         super.move(type, delta);
     }
 
-    /**
-     * @return whether it may be put at this spot by its own doing, as by crossing a wall, which only the Daedalus' district edges and floor forbid
-     */
+    /** @return whether it may put itself at a spot, as by crossing a wall, which only the Daedalus' district edges and floor forbid */
     public boolean mayGoTo(Vec3 spot)
     {
         if (level() instanceof ServerLevel server && LeyWards.keepsOut(server, getType(), spot.x, spot.y, spot.z))
             return false;
-        return !isInDaedalus() || DaedalusFence.allows(getX(), getZ(), spot.x, spot.y, spot.z);
+        return !isInDistricts() || DaedalusFence.allows(getX(), getZ(), spot.x, spot.y, spot.z);
     }
 
     /**
@@ -219,12 +217,25 @@ public abstract class VoidMonster extends Monster
     @Override
     public boolean canAttack(LivingEntity target)
     {
-        return super.canAttack(target) && !(isInDaedalus() && DaedalusFence.isUnderFloor(target.getY()));
+        return super.canAttack(target) && !(isInDistricts() && DaedalusFence.isUnderFloor(target.getY()));
+    }
+
+    /** A target it may no longer attack, as one it followed below the floor before rising back into the districts, it doesn't strike either. */
+    @Override
+    public boolean doHurtTarget(ServerLevel level, Entity target)
+    {
+        return !(target instanceof LivingEntity living && !canAttack(living)) && super.doHurtTarget(level, target);
     }
 
     protected boolean isInDaedalus()
     {
         return level().dimension() == VoidDaedalus.WORLD_KEY;
+    }
+
+    /** @return whether it walks the Daedalus' districts, whose fences hold it, rather than the Underway under their floor, as the atelier's Mess does */
+    protected boolean isInDistricts()
+    {
+        return isInDaedalus() && !DaedalusFence.isUnderFloor(getY());
     }
 
     @Override

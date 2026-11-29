@@ -29,6 +29,10 @@ KNOWN_BUGS = [
      "LivingEntity.damageCooldownTime, which hurtServer checks in 26.3: while that cooldown is over 10 ticks a second "
      "hit lands only if it does more than the last. To let a second hit land, clear damageCooldownTime, as "
      "KernacianMess's Twin Cut does. If clearing full invulnerability is meant, end the line with // java_guard: ok."),
+    (re.compile(r"(?<!return )\bisInDaedalus\(\)[^;{]{0,80}?(\)|&&|\|\|)[\s\S]{0,200}?DaedalusFence\."),
+     "Daedalus fence gated on isInDaedalus(). The Underway and the atelier lie under the districts' floor in the same "
+     "dimension, and a fence there stops a mob falling, walking and striking: the Kernacian Mess never walked. Gate it "
+     "on VoidMonster.isInDistricts()."),
 ]
 
 

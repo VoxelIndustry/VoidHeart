@@ -123,7 +123,7 @@ class AtelierPlanTest
         var walker = new AtelierWalker(plan, ENTRY_X, ENTRY_Y, ENTRY_Z, true, true);
         for (var room : plan.rooms())
             assertThat(walker.reachesAny(room::contains)).as("reaches the %s", room.kind()).isTrue();
-        assertThat(walker.reaches(REWARD_X, REWARD_Y, REWARD_Z)).isTrue();
+        assertThat(walker.reaches(REWARD_X, REWARD_Y, REWARD_Z + 1)).isTrue();
         assertThat(walker.reaches(DIARY_X, DIARY_Y, DIARY_Z)).isTrue();
         assertThat(walker.reaches(MESS_X + 6, MESS_Y, MESS_Z)).isTrue();
     }

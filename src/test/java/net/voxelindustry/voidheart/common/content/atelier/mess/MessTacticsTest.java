@@ -36,6 +36,17 @@ class MessTacticsTest
     }
 
     @Test
+    void itWalksOutFromUnderItsGantryBeforeItLeaps()
+    {
+        var due = new Situation(10, true, LEAP_INTERVAL_MIN, LEAP_INTERVAL_MIN, LEAP_OUT_OF_REACH, true, true, false, false, false, false, false, true);
+        assertThat(MessTactics.choose(due)).isEqualTo(Action.STALKING);
+        var near = new Situation(3, true, LEAP_INTERVAL_MIN, LEAP_INTERVAL_MIN, 0, true, true, true, false, false, false, false, true);
+        assertThat(MessTactics.choose(near)).as("it steps out rather than cut while a leap is due").isEqualTo(Action.STALKING);
+        var out = new Situation(10, true, LEAP_INTERVAL_MIN, LEAP_INTERVAL_MIN, LEAP_OUT_OF_REACH, true, true, false, false, false, false, false, false);
+        assertThat(MessTactics.choose(out)).isEqualTo(Action.CROUCH);
+    }
+
+    @Test
     void itsBladesSweepAnArcInFront()
     {
         // Facing south, yaw 0, so its front is +z

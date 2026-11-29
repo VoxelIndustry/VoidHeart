@@ -7,6 +7,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -44,6 +45,8 @@ public class AtelierLockTile extends TileBase
     public static final int WAKE_DELAY = 20;
     /** Once the wave has passed, how often lamps in chunks that weren't loaded are seen to. */
     private static final int SWEEP_EVERY = 40;
+    /** A ticket this far from full loads its chunk ticking entities and blocks, as a force-load does. */
+    private static final int LOCK_TICKET_RADIUS = 2;
     /** A tick of the wave played this late, after the world was away, makes no spark or sound. */
     private static final int QUIET_AFTER = 5;
     private static final int SPARK = 0x8A3DF0;
@@ -61,7 +64,15 @@ public class AtelierLockTile extends TileBase
     private boolean afterTheFightPending;
     /** Whether lamps and machines put out still wait for their chunks to load. */
     private boolean darkPending;
+    /** Whether the vault's gate, opened at the Mess's fall, or the hall's gates, shut or opened as asked, still wait for their chunks. */
+    private boolean vaultPending, hallPending, hallShut;
+    /** Whether the lock holds its own chunk loaded while it retries, so the retries run however far off the player who loads their target is. */
+    private boolean holdingChunk;
     private @Nullable AtelierSite site;
+    /** When the balcony's grilles began to drop or rise, a row at a time, and which. */
+    private long grillesSince = EMPTY;
+    private boolean grillesShut;
+    private int grilleRows;
 
     public AtelierLockTile(BlockPos pos, BlockState state)
     {
@@ -122,6 +133,67 @@ public class AtelierLockTile extends TileBase
         afterTheFightPending = !all;
     }
 
+    /** Lights the vault and the study, each lamp with its spark, once the Mess has fallen. */
+    public void lightAfterTheFight(ServerLevel server)
+    {
+        if (site(server) == null)
+            return;
+        darkPending = false;
+        boolean all = true;
+        for (var event : AtelierWaking.get().afterTheFight())
+            all &= apply(server, event, true);
+        afterTheFightPending = !all;
+        vaultPending = !AtelierArena.gatesSettled(server, site, false, false);
+        setChanged();
+        holdChunk(server);
+    }
+
+    /** Asks the hall's gates to shut or open, and keeps asking those whose chunks weren't loaded until they have. */
+    public void hallGates(ServerLevel server, boolean shut)
+    {
+        if (site(server) == null)
+            return;
+        hallShut = shut;
+        hallPending = !AtelierArena.gatesSettled(server, site, true, shut);
+        setChanged();
+        holdChunk(server);
+    }
+
+    /** Drops what was left to do after a fall, for the fight laid out again. */
+    public void forgetTheFall()
+    {
+        afterTheFightPending = vaultPending = false;
+        setChanged();
+        if (level instanceof ServerLevel server)
+            holdChunk(server);
+    }
+
+    /** Taken away, as by a command, it lets go of its chunk; unloading and saving don't come through here. */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state)
+    {
+        super.preRemoveSideEffects(pos, state);
+        if (holdingChunk && level instanceof ServerLevel server)
+        {
+            server.getChunkSource().removeTicketWithRadius(AtelierContent.LOCK_TICKET, ChunkPos.containing(pos), LOCK_TICKET_RADIUS);
+            holdingChunk = false;
+        }
+    }
+
+    private void holdChunk(ServerLevel server)
+    {
+        boolean pending = darkPending || afterTheFightPending || vaultPending || hallPending || grillesSince != EMPTY;
+        if (pending == holdingChunk)
+            return;
+        var chunk = ChunkPos.containing(worldPosition);
+        if (pending)
+            server.getChunkSource().addTicketWithRadius(AtelierContent.LOCK_TICKET, chunk, LOCK_TICKET_RADIUS);
+        else
+            server.getChunkSource().removeTicketWithRadius(AtelierContent.LOCK_TICKET, chunk, LOCK_TICKET_RADIUS);
+        holdingChunk = pending;
+        setChanged();
+    }
+
     /** Puts every lamp of the atelier out but those before its door, darkens the star chart and stills the machines. */
     public void darken()
     {
@@ -168,7 +240,36 @@ public class AtelierLockTile extends TileBase
     public static void tick(Level level, BlockPos pos, BlockState state, AtelierLockTile tile)
     {
         if (level instanceof ServerLevel server)
+        {
+            tile.moveGrilles(server);
             tile.tick(server);
+        }
+    }
+
+    /** Starts the balcony's grilles dropping from the top, or rising from the bottom, a row every few ticks. */
+    public void grilles(long now, boolean shut)
+    {
+        grillesSince = now;
+        grillesShut = shut;
+        grilleRows = 0;
+        setChanged();
+        if (level instanceof ServerLevel server)
+            holdChunk(server);
+    }
+
+    private void moveGrilles(ServerLevel server)
+    {
+        if (grillesSince == EMPTY || site(server) == null)
+            return;
+        int due = (int) Math.min(AtelierArena.GRILLE_ROWS, (server.getGameTime() - grillesSince) / AtelierArena.GRILLE_ROW_TICKS + 1);
+        // A row with grilles in unloaded chunks waits, and the rows after it, until all of it is there
+        int was = grilleRows;
+        while (grilleRows < due && AtelierArena.grilleRow(server, site, grillesShut ? AtelierArena.GRILLE_ROWS - 1 - grilleRows : grilleRows, grillesShut))
+            grilleRows++;
+        if (grilleRows >= AtelierArena.GRILLE_ROWS)
+            grillesSince = EMPTY;
+        if (grilleRows != was)
+            setChanged();
     }
 
     private void tick(ServerLevel server)
@@ -178,6 +279,18 @@ public class AtelierLockTile extends TileBase
         if (darkPending && server.getGameTime() % SWEEP_EVERY == 0 && putOut(server, wakeSince == EMPTY ? -1 : played))
         {
             darkPending = false;
+            setChanged();
+        }
+        if (vaultPending && server.getGameTime() % SWEEP_EVERY == 0)
+        {
+            AtelierArena.gates(server, site, false, false);
+            vaultPending = !AtelierArena.gatesSettled(server, site, false, false);
+            setChanged();
+        }
+        if (hallPending && server.getGameTime() % SWEEP_EVERY == 0)
+        {
+            AtelierArena.gates(server, site, true, hallShut);
+            hallPending = !AtelierArena.gatesSettled(server, site, true, hallShut);
             setChanged();
         }
         if (afterTheFightPending && server.getGameTime() % SWEEP_EVERY == 0)
@@ -191,6 +304,7 @@ public class AtelierLockTile extends TileBase
                 setChanged();
             }
         }
+        holdChunk(server);
         if (wakeSince == EMPTY || settled)
             return;
         long elapsed = server.getGameTime() - wakeSince;
@@ -315,8 +429,15 @@ public class AtelierLockTile extends TileBase
         played = tag.getIntOr("played", -1);
         settled = tag.getBooleanOr("settled", false);
         messStood = tag.getBooleanOr("mess_stood", false);
+        grillesSince = tag.getLongOr("grilles_since", EMPTY);
+        grillesShut = tag.getBooleanOr("grilles_shut", false);
+        grilleRows = tag.getIntOr("grille_rows", 0);
         afterTheFightPending = tag.getBooleanOr("after_the_fight_pending", false);
         darkPending = tag.getBooleanOr("dark_pending", false);
+        vaultPending = tag.getBooleanOr("vault_pending", false);
+        hallPending = tag.getBooleanOr("hall_pending", false);
+        hallShut = tag.getBooleanOr("hall_shut", false);
+        holdingChunk = tag.getBooleanOr("holding_chunk", false);
     }
 
     @Override
@@ -327,8 +448,15 @@ public class AtelierLockTile extends TileBase
         tag.putInt("played", played);
         tag.putBoolean("settled", settled);
         tag.putBoolean("mess_stood", messStood);
+        tag.putLong("grilles_since", grillesSince);
+        tag.putBoolean("grilles_shut", grillesShut);
+        tag.putInt("grille_rows", grilleRows);
         tag.putBoolean("after_the_fight_pending", afterTheFightPending);
         tag.putBoolean("dark_pending", darkPending);
+        tag.putBoolean("vault_pending", vaultPending);
+        tag.putBoolean("hall_pending", hallPending);
+        tag.putBoolean("hall_shut", hallShut);
+        tag.putBoolean("holding_chunk", holdingChunk);
         super.saveAdditional(tag);
     }
 }

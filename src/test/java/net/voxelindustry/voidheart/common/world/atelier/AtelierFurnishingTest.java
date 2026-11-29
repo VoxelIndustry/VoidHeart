@@ -75,6 +75,8 @@ class AtelierFurnishingTest
         }
         var unused = EnumSet.allOf(AtelierProp.class);
         unused.removeAll(used);
+        // The wreck is left where the Mess falls
+        unused.remove(AtelierProp.MESS_WRECK);
         assertThat(unused).as("props never placed").isEmpty();
     }
 
@@ -114,10 +116,12 @@ class AtelierFurnishingTest
     }
 
     @Test
-    void theDiaryAndTheRewardStayClearAndTheStarChartBare()
+    void theDeskAndTheVaultHaveRoomBeforeThemAndTheStarChartIsBare()
     {
         assertThat(plan.isFree(DIARY_X, DIARY_Y, DIARY_Z)).isTrue();
-        assertThat(plan.isFree(REWARD_X, REWARD_Y, REWARD_Z)).isTrue();
+        assertThat(AtelierProp.of(propOrdinal(plan.prop(REWARD_X, REWARD_Y, REWARD_Z)))).isEqualTo(AtelierProp.REWARD_VAULT);
+        assertThat(plan.isFree(REWARD_X, REWARD_Y, REWARD_Z + 1)).isTrue();
+        assertThat(AtelierProp.of(propOrdinal(plan.prop(DIARY_X, DIARY_Y, DIARY_Z - 1)))).isEqualTo(AtelierProp.STUDY_DESK);
         assertThat(plan.prop(DIARY_X, DIARY_Y, DIARY_Z - 1)).isNotEqualTo(NO_PROP);
         for (int z = 0; z < LENGTH; z++)
         {
@@ -126,7 +130,13 @@ class AtelierFurnishingTest
                 if (!onStarFloor(x, z))
                     continue;
                 for (int y = FOUNDRY_FLOOR + 1; y <= FOUNDRY_FLOOR + 2; y++)
-                    assertThat(plan.prop(x, y, z)).as("nothing stands on the star chart at %d %d %d", x, y, z).isEqualTo(NO_PROP);
+                {
+                    int placed = plan.prop(x, y, z);
+                    // But the gantry the Mess stands in
+                    if (placed != NO_PROP && !isUnderwayProp(placed) && AtelierProp.of(propOrdinal(placed)) == AtelierProp.MESS_GANTRY)
+                        continue;
+                    assertThat(placed).as("nothing stands on the star chart at %d %d %d", x, y, z).isEqualTo(NO_PROP);
+                }
             }
         }
     }

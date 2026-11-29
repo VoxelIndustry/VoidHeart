@@ -37,6 +37,8 @@ public class AtelierOrreryRender implements BlockEntityRenderer<AtelierOrreryTil
     private static final float SPIN_UP = 4;
     /** Once the Mess bares its core: how much faster than its usual pace the orrery comes to turn, and over how many seconds. */
     private static final float HASTE_EXTRA = 1.5F, HASTE_RAMP = 3;
+    /** How long it takes to slow to a stand once the Mess falls, in seconds. */
+    private static final float STOP_SECONDS = 6;
     private static final float BRIGHTEN = 2;
 
     /** How far under the boss the sun hangs, in blocks. */
@@ -96,10 +98,8 @@ public class AtelierOrreryRender implements BlockEntityRenderer<AtelierOrreryTil
             return;
         }
         float since = Math.max(0, (tile.getLevel().getGameTime() - tile.getWokeAt() + partialTicks) / 20F);
-        state.seconds = spunUp(since, SPIN_UP);
-        if (tile.isHastened())
-            state.seconds += HASTE_EXTRA * spunUp(Math.max(0, (tile.getLevel().getGameTime() - tile.getHastenedAt() + partialTicks) / 20F), HASTE_RAMP);
-        state.seconds %= 1_200_000F;
+        long now = tile.getLevel().getGameTime();
+        state.seconds = turned(tile, now, partialTicks) % 1_200_000F;
         int block = Math.round(LightCoordsUtil.block(LIGHT) + (15 - LightCoordsUtil.block(LIGHT)) * Math.min(1, since / BRIGHTEN));
         state.sunLight = LightCoordsUtil.pack(block, 0);
     }
@@ -154,6 +154,31 @@ public class AtelierOrreryRender implements BlockEntityRenderer<AtelierOrreryTil
         collector.submitCustomGeometry(poseStack, RenderTypes.entitySolid(state.awake ? SUN_TEXTURE : DARK_SUN), (pose, buffer) ->
                 sphere(pose, buffer, 0, -SUN_DROP, 0, SUN_RADIUS, state.sunLight));
         poseStack.popPose();
+    }
+
+    /**
+     * @return how far its arms have come by now, counted in seconds at its usual pace: spun up from waking, faster once hastened, and once stopped
+     * slowing evenly from the pace it had to a stand
+     */
+    private static float turned(AtelierOrreryTile tile, long now, float partialTicks)
+    {
+        long until = tile.isStopped() ? Math.min(now, tile.getStoppedAt()) : now;
+        float extra = tile.isStopped() && now > tile.getStoppedAt() ? 0 : partialTicks;
+        float since = Math.max(0, (until - tile.getWokeAt() + extra) / 20F);
+        float turned = spunUp(since, SPIN_UP);
+        float pace = since >= SPIN_UP ? 1 : since / SPIN_UP;
+        if (tile.isHastened())
+        {
+            float hastened = Math.max(0, (until - tile.getHastenedAt() + extra) / 20F);
+            turned += HASTE_EXTRA * spunUp(hastened, HASTE_RAMP);
+            pace += HASTE_EXTRA * Math.min(1, hastened / HASTE_RAMP);
+        }
+        if (tile.isStopped() && now >= tile.getStoppedAt())
+        {
+            float slowing = Math.min(STOP_SECONDS, (now - tile.getStoppedAt() + partialTicks) / 20F);
+            turned += pace * slowing - pace * slowing * slowing / (2 * STOP_SECONDS);
+        }
+        return turned;
     }
 
     /** @return how far something speeding up evenly to full over {@code rampSeconds} has gone, counted in seconds at full speed */

@@ -6,6 +6,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -38,6 +39,9 @@ public final class AtelierContent
     public static BlockEntityType<AtelierLockTile> ATELIER_LOCK_TILE;
     public static BlockEntityType<AtelierDrawnPropTile> ATELIER_DRAWN_PROP_TILE;
     public static BlockEntityType<AtelierOrreryTile> ATELIER_ORRERY_TILE;
+    /** The lock's own hold on its chunk while it retries, apart from any force-load an operator keeps there. */
+    public static final TicketType LOCK_TICKET = Registry.register(BuiltInRegistries.TICKET_TYPE, Identifier.fromNamespaceAndPath(MODID, "atelier_lock"),
+            new TicketType(TicketType.NO_TIMEOUT, TicketType.FLAG_PERSIST | TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION | TicketType.FLAG_KEEP_DIMENSION_ACTIVE));
 
     private static final Map<AtelierProp, Block> PROPS = new EnumMap<>(AtelierProp.class);
 
@@ -76,8 +80,8 @@ public final class AtelierContent
     }
 
     /**
-     * A prop in one block can be broken and carried off like the Underway's. One spanning several blocks is part of the atelier: unbreakable, and
-     * with no item.
+     * A prop in one block can be broken and carried off like the Underway's. One spanning several blocks, or one the atelier works by, is part of
+     * the atelier: unbreakable, and with no item.
      */
     private static void registerProps()
     {
@@ -99,7 +103,7 @@ public final class AtelierContent
                     .lightLevel(state -> state.hasProperty(AtelierPropBlock.LIT) && !state.getValue(AtelierPropBlock.LIT) ? 0 : prop.light())
                     .isValidSpawn((state, world, pos, type) -> false);
             Block block;
-            if (prop.isSingle())
+            if (prop.isSingle() && !prop.isFixed())
                 block = VoidHeartBlocks.registerBlock(prop.id(), blockProperties -> AtelierPropBlock.create(blockProperties, prop),
                         properties.requiresCorrectToolForDrops().strength(1.5F, 6.0F).pushReaction(PushReaction.POPPED), true);
             else

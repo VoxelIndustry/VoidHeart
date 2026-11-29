@@ -105,6 +105,8 @@ final class AtelierFurnisher
     /** Lamps round the drum over the star chart and round the balcony's wall, set between the piers and the arches. */
     private void orreryHall()
     {
+        // The gantry the Mess stands dormant in, across its shoulders, so it walks out of it ahead
+        put(MESS_GANTRY, MESS_X - 2, FOUNDRY, MESS_Z, SOUTH);
         lampsRound(ARENA_RADIUS - 0.5, FOUNDRY + LAMP_RISE);
         lampsRound(BALCONY_RADIUS - 0.5, GALLERY + LAMP_RISE);
         // The ways off the balcony to the Drafting Hall and to the ledge over the Assembly Bay
@@ -397,6 +399,7 @@ final class AtelierFurnisher
             backed(WEAPON_RACK, room, EAST, z, FOUNDRY);
             backed(WEAPON_RACK, room, WEST, z, FOUNDRY);
         }
+        put(REWARD_VAULT, REWARD_X, FOUNDRY, REWARD_Z, SOUTH);
         put(LAMP_STANDARD, REWARD_X - 3, FOUNDRY, REWARD_Z, SOUTH);
         put(LAMP_STANDARD, REWARD_X + 3, FOUNDRY, REWARD_Z, SOUTH);
         wallLamps(room, FOUNDRY + LAMP_RISE, 4);
@@ -498,7 +501,7 @@ final class AtelierFurnisher
     private void study()
     {
         var room = plan.room(AtelierRoomKind.STUDY);
-        put(WRITING_DESK, DIARY_X - 1, OBSERVATORY, DIARY_Z - 1, SOUTH);
+        put(STUDY_DESK, DIARY_X - 1, OBSERVATORY, DIARY_Z - 1, SOUTH);
         put(HIGH_CHAIR, DIARY_X - 1, OBSERVATORY, DIARY_Z, NORTH);
         put(CANDLESTICK, DIARY_X - 1, OBSERVATORY + 1, DIARY_Z - 1, SOUTH);
         put(HEARTH, room.x0(), OBSERVATORY, 14, EAST);
@@ -514,6 +517,10 @@ final class AtelierFurnisher
         if (put(WORK_TABLE, 58, OBSERVATORY, 16, NORTH))
             put(HOURGLASS, 58, OBSERVATORY + 1, 16, NORTH);
         put(STOOL, 57, OBSERVATORY, 17, NORTH);
+        // His second desk, for letters, under the window end
+        for (int x = 60; x <= 63 && !put(WRITING_DESK, x, OBSERVATORY, room.z1() - 1, NORTH); x++)
+        {
+        }
         chandelier(56, room.floorY() + room.height(), 16, 3);
         wallLamps(room, OBSERVATORY + LAMP_RISE, 6);
         put(WALL_LAMP, room.x0(), OBSERVATORY + LAMP_RISE, 10, EAST);

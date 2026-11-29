@@ -85,7 +85,7 @@ public class VoidHeartREIPlugin implements REIClientPlugin
         registry.group(Identifier.fromNamespaceAndPath(MODID, "underway_props"), Component.translatable("voidheart.rei.group.underway_props"),
                 Arrays.stream(UnderwayProp.values()).map(prop -> EntryStacks.of(VoidHeartBlocks.underwayProp(prop))).toList());
         registry.group(Identifier.fromNamespaceAndPath(MODID, "atelier_props"), Component.translatable("voidheart.rei.group.atelier_props"),
-                Arrays.stream(AtelierProp.values()).filter(AtelierProp::isSingle).map(prop -> EntryStacks.of(AtelierContent.prop(prop))).toList());
+                Arrays.stream(AtelierProp.values()).filter(prop -> prop.isSingle() && !prop.isFixed()).map(prop -> EntryStacks.of(AtelierContent.prop(prop))).toList());
     }
 
     @Override

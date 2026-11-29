@@ -479,3 +479,15 @@ do
   end
   save(img, "target")
 end
+
+-- The Mess's pewter plate, for its wreck: the ramp of its own texture, calm, in courses with a rivet or two
+do
+  local PEWTER = ramp({ "4A5058", "5C636B", "6F767E", "838A92", "959CA4", "A4ABB2", "B2B9C0", "C0C6CC" })
+  local img = material(PEWTER, 6, 501)
+  for x = 0, 15 do
+    img:drawPixel(x, 7, PEWTER[4])
+    img:drawPixel(x, 8, PEWTER[7])
+  end
+  for x = 2, 15, 7 do img:drawPixel(x, 5, PEWTER[8]) end
+  save(img, "pewter")
+end
