@@ -8,10 +8,18 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierDrawnPropTile;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierOrreryTile;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierPropBlock;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierStarFloorBlock;
+import net.voxelindustry.voidheart.common.world.atelier.AtelierRoomKind;
+import net.voxelindustry.voidheart.common.world.atelier.AtelierWaking;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierLockTile;
 import net.voxelindustry.voidheart.common.content.atelier.TubeLattice;
 import net.voxelindustry.voidheart.common.content.atelier.TubeLatticeTile;
@@ -39,6 +47,8 @@ public class AtelierClientTest implements FabricClientGameTest
 {
     private static final int CHUNK_TIMEOUT_TICKS = 1200;
     private static final int MAX_MISMATCHES_SHOWN = 8;
+    /** How far into the wave a lamp lit early must wake, so a sweep comes round before it does. */
+    private static final int LATE_LAMP = 70;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -77,21 +87,31 @@ public class AtelierClientTest implements FabricClientGameTest
             });
 
             server.runCommand("effect give @a minecraft:night_vision infinite 0 true");
-            openTheDoor(context, world, site);
+            long setAt = openTheDoor(context, world, site);
+            watchTheLightsCome(context, world, site, setAt);
+            server.runCommand("effect give @a minecraft:night_vision infinite 0 true");
             shot(context, world, site, "hall-of-instruments", CENTRE_X, GALLERY_FLOOR + 1, 107, CENTRE_X, GALLERY_FLOOR + 4, 80);
             shot(context, world, site, "balcony-over-the-hall", CENTRE_X, GALLERY_FLOOR + 1, 85, MESS_X, MESS_Y, MESS_Z);
             shot(context, world, site, "balcony-round", CENTRE_X + 18, GALLERY_FLOOR + 1, CENTRE_Z + 19, CENTRE_X - 20, GALLERY_FLOOR + 3, CENTRE_Z - 10);
             shot(context, world, site, "star-floor", CENTRE_X, FOUNDRY_FLOOR + 1, CENTRE_Z + 20, CENTRE_X, FOUNDRY_FLOOR + 12, CENTRE_Z - 22);
             shot(context, world, site, "dome", CENTRE_X - 12, FOUNDRY_FLOOR + 1, CENTRE_Z + 12, CENTRE_X, CROWN_Y, CENTRE_Z);
             shot(context, world, site, "grand-stair", CENTRE_X, FOUNDRY_FLOOR + 1, 83, 44, GALLERY_FLOOR, 83);
-            shot(context, world, site, "foundry", 13, FOUNDRY_FLOOR + 1, 84, 13, FOUNDRY_FLOOR + 10, 32);
+            shot(context, world, site, "foundry", 20, FOUNDRY_FLOOR + 2, 84, 6, FOUNDRY_FLOOR + 3, 40);
             shot(context, world, site, "assembly-bay", 36, FOUNDRY_FLOOR + 1, 26, 6, FOUNDRY_FLOOR + 6, 6);
             shot(context, world, site, "vault", 48, FOUNDRY_FLOOR + 1, 22, 64, FOUNDRY_FLOOR + 6, 8);
             shot(context, world, site, "study", 48, OBSERVATORY_FLOOR + 1, 20, 64, OBSERVATORY_FLOOR + 3, 8);
             shot(context, world, site, "calculating-engine", 18, OBSERVATORY_FLOOR + 1, 102, 46, OBSERVATORY_FLOOR + 2, 96);
             shot(context, world, site, "drafting-hall", 108, GALLERY_FLOOR + 1, 25, 74, GALLERY_FLOOR + 4, 4);
+            shot(context, world, site, "optics-grindery", 44, GALLERY_FLOOR + 1, 98, 10, GALLERY_FLOOR + 3, 96);
+            shot(context, world, site, "archive", 68, GALLERY_FLOOR + 1, 98, 100, GALLERY_FLOOR + 3, 92);
+            shot(context, world, site, "boiler-hall", 88, FOUNDRY_FLOOR + 2, 58, 108, FOUNDRY_FLOOR + 4, 46);
+            shot(context, world, site, "flywheel", 91, FOUNDRY_FLOOR + 2, 61, 96, FOUNDRY_FLOOR + 2, 64);
+            shot(context, world, site, "cradles", 22, FOUNDRY_FLOOR + 2, 10, 14, FOUNDRY_FLOOR + 3, 3);
+            shot(context, world, site, "stores", 99, FOUNDRY_FLOOR + 1, 26, 99, FOUNDRY_FLOOR + 3, 4);
+            shot(context, world, site, "star-chart-room", 85, OBSERVATORY_FLOOR + 1, 98, 96, OBSERVATORY_FLOOR + 2, 96);
+            shot(context, world, site, "study-desk", 56, OBSERVATORY_FLOOR + 2, 15, 52, OBSERVATORY_FLOOR + 1, 11);
+            shot(context, world, site, "orrery", CENTRE_X + 4, GALLERY_FLOOR + 1, CENTRE_Z + 25, CENTRE_X, CROWN_Y - 12, CENTRE_Z);
             workTheGates(context, world, site);
-            resetTheDoor(context, world, site);
 
             server.runCommand("execute as @a run voidheart atelier gallery");
             context.waitTicks(20);
@@ -106,6 +126,16 @@ public class AtelierClientTest implements FabricClientGameTest
             context.takeScreenshot(TestScreenshotOptions.of("atelier-gallery-chasm").withSize(1280, 720));
 
             server.runCommand("effect clear @a");
+            context.waitTicks(5);
+            shot(context, world, site, "lamplight-hall-of-instruments", CENTRE_X, GALLERY_FLOOR + 1, 107, CENTRE_X, GALLERY_FLOOR + 4, 80);
+            shot(context, world, site, "lamplight-archive", 68, GALLERY_FLOOR + 1, 98, 100, GALLERY_FLOOR + 3, 92);
+            shot(context, world, site, "lamplight-foundry", 20, FOUNDRY_FLOOR + 2, 84, 6, FOUNDRY_FLOOR + 3, 40);
+            shot(context, world, site, "lamplight-orrery", CENTRE_X + 4, GALLERY_FLOOR + 1, CENTRE_Z + 25, CENTRE_X, CROWN_Y - 12, CENTRE_Z);
+            darkUntilItsMoment(context, world, site);
+            reloadedBeforeItsMoment(context, world, site);
+            keepsTheWaveLit(context, world, site);
+            // Last, as a reset darkens the atelier
+            resetTheDoor(context, world, site);
         }
         finally
         {
@@ -119,7 +149,7 @@ public class AtelierClientTest implements FabricClientGameTest
      * Sets a Core in the lock by hand, as a player would, and watches the door open from the forecourt: the rings coming into line, the
      * collars unlocking, the rows and then the upright tubes drawing back, and the boss parting last. Then the doorway must be clear.
      */
-    private static void openTheDoor(ClientGameTestContext context, TestSingleplayerContext world, AtelierSite site)
+    private static long openTheDoor(ClientGameTestContext context, TestSingleplayerContext world, AtelierSite site)
     {
         var server = world.getServer();
         var lock = world(site, LOCK_X, LOCK_Y, LOCK_Z);
@@ -167,6 +197,7 @@ public class AtelierClientTest implements FabricClientGameTest
         String[] names = { "door-unlocking", "door-rows", "door-uprights", "door-boss-parting", "door-boss-withdrawing" };
         for (int i = 0; i < moments.length; i++)
             moment(context, world, site, setAt, moments[i], names[i], CENTRE_X, ENTRY_Y, ENTRY_Z + 2, CENTRE_X, DOOR_Y0 + 4, DOOR_Z);
+        shot(context, world, site, "lock-set", LOCK_X - 1, LOCK_Y - 1, LOCK_Z + 2, LOCK_X, LOCK_Y, LOCK_Z);
         waitFor(context, server, 120, "The door never cleared its doorway", minecraft ->
         {
             var level = VoidDaedalus.level(minecraft);
@@ -177,12 +208,228 @@ public class AtelierClientTest implements FabricClientGameTest
             return true;
         });
         moment(context, world, site, setAt, 0, "door-open", CENTRE_X, ENTRY_Y, ENTRY_Z + 2, CENTRE_X, DOOR_Y0 + 4, DOOR_Z);
-        shot(context, world, site, "lock-set", LOCK_X - 1, LOCK_Y - 1, LOCK_Z + 2, LOCK_X, LOCK_Y, LOCK_Z);
+        return setAt;
+    }
+
+    /**
+     * Watches the atelier wake by lamplight alone once the door is open: dark before the wave, the Hall of Instruments catching first, then
+     * everything inside the door lit but the vault and the study, the star chart glowing and the orrery turning.
+     */
+    private static void watchTheLightsCome(ClientGameTestContext context, TestSingleplayerContext world, AtelierSite site, long setAt)
+    {
+        var server = world.getServer();
+        var waking = AtelierWaking.get();
+        long start = setAt + TubeLattice.DOOR.duration() + AtelierLockTile.WAKE_DELAY;
+        var hallLamp = waking.settled().stream().filter(event -> event.kind() == AtelierWaking.Kind.LAMP && plan().room(AtelierRoomKind.HALL_OF_INSTRUMENTS)
+                .contains(event.x(), event.y(), event.z())).findFirst().orElseThrow();
+        server.runCommand("effect clear @a");
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            expect(level.getGameTime() < start, "The wave started before it could be watched");
+            expect(!lit(level.getBlockState(world(site, hallLamp.x(), hallLamp.y(), hallLamp.z()))), "A lamp of the Hall of Instruments was lit before the wave");
+            expect(!level.getBlockState(world(site, MESS_X, FOUNDRY_FLOOR, MESS_Z)).getValue(AtelierStarFloorBlock.LIT), "The star chart glowed before the wave");
+            expect(level.getBlockEntity(world(site, CENTRE_X, ORRERY_Y, CENTRE_Z)) instanceof AtelierOrreryTile orrery && !orrery.isAwake(), "The orrery woke before the wave");
+        });
+        int[] moments = { 0, 18, 40, 70 };
+        String[] names = { "waking-dark", "waking-catching", "waking-hall-lit", "waking-beyond" };
+        for (int i = 0; i < moments.length; i++)
+            moment(context, world, site, start, moments[i], names[i], CENTRE_X, ENTRY_Y, DOOR_Z - 1, CENTRE_X, GALLERY_FLOOR + 4, 86);
+        waitFor(context, server, waking.duration() + 200, "The atelier never finished waking", minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            return level.getGameTime() > start + waking.duration() + 80;
+        });
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            int dark = 0, seen = 0;
+            for (var event : waking.settled())
+            {
+                var pos = world(site, event.x(), event.y(), event.z());
+                if (event.kind() != AtelierWaking.Kind.LAMP || !level.isLoaded(pos))
+                    continue;
+                seen++;
+                if (!lit(level.getBlockState(pos)))
+                    dark++;
+            }
+            expect(seen > 300 && dark == 0, dark + " of " + seen + " lamps stayed dark after the wave");
+            for (var event : waking.afterTheFight())
+            {
+                var pos = world(site, event.x(), event.y(), event.z());
+                expect(!level.isLoaded(pos) || !lit(level.getBlockState(pos)), "A lamp over the vault was lit before the fight");
+            }
+            expect(level.getBlockState(world(site, MESS_X, FOUNDRY_FLOOR, MESS_Z)).getValue(AtelierStarFloorBlock.LIT), "The star chart does not glow");
+            expect(level.getBlockEntity(world(site, CENTRE_X, ORRERY_Y, CENTRE_Z)) instanceof AtelierOrreryTile orrery && orrery.isAwake(), "The orrery never woke");
+            int light = level.getBrightness(LightLayer.BLOCK, world(site, MESS_X, MESS_Y, MESS_Z));
+            expect(light >= 3, "The middle of the star chart is lit only to " + light);
+            int hall = level.getBrightness(LightLayer.BLOCK, world(site, CENTRE_X, GALLERY_FLOOR + 1, 98));
+            expect(hall >= 4, "The Hall of Instruments' floor is lit only to " + hall);
+        });
+        shot(context, world, site, "woken-star-chart", CENTRE_X + 3, GALLERY_FLOOR + 3, CENTRE_Z + 25, CENTRE_X, FOUNDRY_FLOOR, CENTRE_Z);
+        shot(context, world, site, "woken-arena-floor", CENTRE_X, FOUNDRY_FLOOR + 1, CENTRE_Z + 18, CENTRE_X, FOUNDRY_FLOOR + 3, CENTRE_Z - 10);
+        shot(context, world, site, "woken-orrery", CENTRE_X + 4, GALLERY_FLOOR + 1, CENTRE_Z + 25, CENTRE_X, CROWN_Y - 21, CENTRE_Z);
+        shot(context, world, site, "woken-hall-of-instruments", CENTRE_X, GALLERY_FLOOR + 1, 107, CENTRE_X, GALLERY_FLOOR + 4, 80);
+
+        // The glowing layer lies a hair over each tile: sweep low across the floor, held still, for any flicker between them
+        server.runCommand("tick freeze");
+        for (int step = 0; step < 8; step++)
+        {
+            double x = site.worldX(CENTRE_X - 8, CENTRE_Z + 14) + 0.5 + step * 0.06, z = site.worldZ(CENTRE_X - 8, CENTRE_Z + 14) + 0.5 + step * 0.04;
+            server.runCommand("execute in voidheart:daedalus run tp @a " + aimedPose(x, UnderwayLevels.MIN_Y + FOUNDRY_FLOOR + 1.6, z,
+                    site.worldX(CENTRE_X + 6, CENTRE_Z - 12) + 0.5, UnderwayLevels.MIN_Y + FOUNDRY_FLOOR + 1, site.worldZ(CENTRE_X + 6, CENTRE_Z - 12) + 0.5));
+            context.waitTicks(2);
+            context.takeScreenshot(TestScreenshotOptions.of("atelier-woken-floor-sweep-" + step).withSize(1280, 720));
+        }
+        server.runCommand("tick unfreeze");
+    }
+
+    private static boolean lit(net.minecraft.world.level.block.state.BlockState state)
+    {
+        return state.hasProperty(AtelierPropBlock.LIT) && state.getValue(AtelierPropBlock.LIT);
+    }
+
+    private static AtelierPlan plan()
+    {
+        return AtelierPlan.get();
     }
 
     /**
      * Shuts the hall's gates and opens them again from its floor, and checks the vault's gate stands shut until it is opened.
      */
+    /**
+     * A lamp a darkening couldn't reach, found lit again before the replayed wave comes to it, as when its chunk loads early, is put out on a
+     * sweep until its moment in the wave.
+     */
+    private static void darkUntilItsMoment(ClientGameTestContext context, TestSingleplayerContext world, AtelierSite site)
+    {
+        var server = world.getServer();
+        var waking = AtelierWaking.get();
+        var seen = new java.util.HashSet<Long>();
+        AtelierWaking.Event late = null;
+        for (int tick = 0; tick < waking.duration() && late == null; tick++)
+            for (var event : waking.at(tick))
+                if (event.kind() == AtelierWaking.Kind.LAMP && event.on() && seen.add(BlockPos.asLong(event.x(), event.y(), event.z())) && tick >= LATE_LAMP)
+                {
+                    late = event;
+                    break;
+                }
+        expect(late != null, "No lamp of the wave lights " + LATE_LAMP + " ticks or more into it");
+        var lamp = late;
+        var lampAt = world(site, lamp.x(), lamp.y(), lamp.z());
+        var lock = world(site, LOCK_X, LOCK_Y, LOCK_Z);
+        server.runCommand("execute as @a run voidheart atelier lights wake");
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            level.setBlock(lampAt, level.getBlockState(lampAt).setValue(AtelierPropBlock.LIT, true), Block.UPDATE_CLIENTS);
+            setDarkPending(level.getBlockEntity(lock));
+        });
+        context.waitTicks(LATE_LAMP - 20);
+        server.runOnServer(minecraft -> expect(!VoidDaedalus.level(minecraft).getBlockState(lampAt).getValue(AtelierPropBlock.LIT),
+                "The lamp at " + lamp + ", found lit before the wave reached it, was not put out"));
+    }
+
+    /**
+     * The same with a real chunk: a far lamp is lit, its chunk unloads while the lock's is held, the wave is replayed, and the chunk is loaded
+     * again with the game frozen, so it comes back lit before the wave reaches it. A sweep must put it out before its moment.
+     */
+    private static void reloadedBeforeItsMoment(ClientGameTestContext context, TestSingleplayerContext world, AtelierSite site)
+    {
+        var server = world.getServer();
+        var waking = AtelierWaking.get();
+        var seen = new java.util.HashSet<Long>();
+        AtelierWaking.Event farthest = null;
+        for (int tick = 0; tick < waking.duration(); tick++)
+            for (var event : waking.at(tick))
+                if (event.kind() == AtelierWaking.Kind.LAMP && event.on() && seen.add(BlockPos.asLong(event.x(), event.y(), event.z())) && tick >= LATE_LAMP
+                    && (farthest == null || fromLock(event) > fromLock(farthest)))
+                    farthest = event;
+        expect(farthest != null, "No lamp of the wave lights " + LATE_LAMP + " ticks or more into it");
+        var lamp = farthest;
+        var lampAt = world(site, lamp.x(), lamp.y(), lamp.z());
+        var lock = world(site, LOCK_X, LOCK_Y, LOCK_Z);
+        String daedalus = "execute in voidheart:daedalus run ";
+        server.runCommand(daedalus + "forceload add " + lock.getX() + " " + lock.getZ());
+        try
+        {
+            server.runCommand(daedalus + "tp @a " + lampAt.getX() + " " + lampAt.getY() + " " + lampAt.getZ());
+            waitFor(context, server, CHUNK_TIMEOUT_TICKS, "The far lamp's chunk never loaded", minecraft -> VoidDaedalus.level(minecraft).isLoaded(lampAt));
+            server.runCommand("execute as @a run voidheart atelier lights on");
+            waitFor(context, server, 120, "The far lamp at " + lamp + " never lit", minecraft -> VoidDaedalus.level(minecraft).getBlockState(lampAt).getValue(AtelierPropBlock.LIT));
+
+            // Off at the hub's end of the gallery, far enough for the lamp's chunk to go
+            var hub = AtelierGallery.legs(site).getFirst();
+            server.runCommand(daedalus + "tp @a " + (hub.x0() + 0.5) + " " + (UnderwayLevels.PLATFORM_FLOOR + 1) + " " + (hub.z0() + 0.5));
+            waitFor(context, server, CHUNK_TIMEOUT_TICKS, "The far lamp's chunk never unloaded", minecraft -> !VoidDaedalus.level(minecraft).isLoaded(lampAt));
+            // The command finds the atelier from where the player stands, so the lock is told directly from out here
+            server.runOnServer(minecraft ->
+            {
+                var level = VoidDaedalus.level(minecraft);
+                if (level.getBlockEntity(lock) instanceof AtelierLockTile tile)
+                    tile.replay(level.getGameTime());
+            });
+            server.runCommand("tick freeze");
+            server.runCommand(daedalus + "forceload add " + lampAt.getX() + " " + lampAt.getZ());
+            waitFor(context, server, CHUNK_TIMEOUT_TICKS, "The far lamp's chunk never loaded again", minecraft -> VoidDaedalus.level(minecraft).isLoaded(lampAt));
+            server.runOnServer(minecraft -> expect(VoidDaedalus.level(minecraft).getBlockState(lampAt).getValue(AtelierPropBlock.LIT),
+                    "The far lamp came back dark, so the case isn't set up"));
+            server.runCommand("tick unfreeze");
+            context.waitTicks(LATE_LAMP - 20);
+            server.runOnServer(minecraft -> expect(!VoidDaedalus.level(minecraft).getBlockState(lampAt).getValue(AtelierPropBlock.LIT),
+                    "The far lamp at " + lamp + ", its chunk loaded again before the wave reached it, was not put out"));
+        }
+        finally
+        {
+            server.runCommand("tick unfreeze");
+            server.runCommand(daedalus + "forceload remove all");
+            var balcony = world(site, CENTRE_X, GALLERY_FLOOR + 1, CENTRE_Z + 25);
+            server.runCommand(daedalus + "tp @a " + (balcony.getX() + 0.5) + " " + balcony.getY() + " " + (balcony.getZ() + 0.5));
+            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+        }
+    }
+
+    private static double fromLock(AtelierWaking.Event event)
+    {
+        return Math.hypot(event.x() - LOCK_X, event.z() - LOCK_Z);
+    }
+
+    private static void setDarkPending(Object lock)
+    {
+        try
+        {
+            var pending = AtelierLockTile.class.getDeclaredField("darkPending");
+            pending.setAccessible(true);
+            pending.setBoolean(lock, true);
+        } catch (ReflectiveOperationException e)
+        {
+            throw new AssertionError(e);
+        }
+    }
+
+    /**
+     * Lamps a darkening couldn't reach are put out on later sweeps, but never those a new wave has lit since: a replayed wave stays lit with
+     * such a sweep still pending, as when a lamp's chunk stays unloaded until after the wave.
+     */
+    private static void keepsTheWaveLit(ClientGameTestContext context, TestSingleplayerContext world, AtelierSite site)
+    {
+        var server = world.getServer();
+        var lock = world(site, LOCK_X, LOCK_Y, LOCK_Z);
+        var lamp = AtelierWaking.get().settled().stream().filter(event -> event.kind() == AtelierWaking.Kind.LAMP && event.on()).findFirst().orElseThrow();
+        var lampAt = world(site, lamp.x(), lamp.y(), lamp.z());
+        server.runCommand("execute as @a run voidheart atelier lights wake");
+        context.waitTicks(AtelierWaking.get().duration() + 90);
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            expect(level.getBlockState(lampAt).getValue(AtelierPropBlock.LIT), "The replayed wave did not light the lamp at " + lamp);
+            setDarkPending(level.getBlockEntity(lock));
+        });
+        context.waitTicks(100);
+        server.runOnServer(minecraft -> expect(VoidDaedalus.level(minecraft).getBlockState(lampAt).getValue(AtelierPropBlock.LIT),
+                "A pending darkening put out the lamp at " + lamp + " that the replayed wave had lit"));
+    }
+
     /** A reset stands the door shut with its lock empty, and cut short partway through an opening it stops the opening. */
     private static void resetTheDoor(ClientGameTestContext context, TestSingleplayerContext world, AtelierSite site)
     {
@@ -279,9 +526,12 @@ public class AtelierClientTest implements FabricClientGameTest
             {
                 for (int x = 0; x < WIDTH; x++)
                 {
-                    var expected = AtelierWriter.stateAt(site, x, y, z).getBlock();
-                    var actual = level.getBlockState(world(site, x, y, z)).getBlock();
-                    if (expected == actual)
+                    var expectedState = AtelierWriter.stateAt(site, x, y, z);
+                    var actualState = level.getBlockState(world(site, x, y, z));
+                    var expected = expectedState.getBlock();
+                    var actual = actualState.getBlock();
+                    // A prop must stand turned the way the plan turns it, and be the right piece of a larger one
+                    if (expected == actual && (!(expected instanceof AtelierPropBlock) || expectedState == actualState))
                         continue;
                     mismatches++;
                     if (wrong.size() < MAX_MISMATCHES_SHOWN)
@@ -290,6 +540,17 @@ public class AtelierClientTest implements FabricClientGameTest
             }
         }
         expect(mismatches == 0, mismatches + " blocks differ from the plan, among them " + wrong);
+
+        int drawn = 0;
+        for (int y = 0; y < HEIGHT; y++)
+            for (int z = 0; z < LENGTH; z++)
+                for (int x = 0; x < WIDTH; x++)
+                    if (level.getBlockEntity(world(site, x, y, z)) instanceof AtelierDrawnPropTile)
+                        drawn++;
+        expect(drawn == 10, "Expected the nine Dragoon cradles and the flywheel to be drawn from their corners, found " + drawn);
+        expect(level.getBlockEntity(world(site, CENTRE_X, ORRERY_Y, CENTRE_Z)) instanceof AtelierOrreryTile, "The Great Orrery has nothing to hang from");
+        int light = level.getBrightness(LightLayer.BLOCK, world(site, CENTRE_X, GALLERY_FLOOR + 1, 98));
+        expect(light < 4, "The Hall of Instruments' floor is lit to " + light + " before the Core powers it");
     }
 
     /** The gallery from the hub is open air over a floor all along its middle, from the hub's platform to the door's mouth. */

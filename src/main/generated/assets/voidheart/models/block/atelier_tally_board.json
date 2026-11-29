@@ -1,0 +1,203 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#tally"
+        },
+        "east": {
+          "texture": "#tally"
+        },
+        "north": {
+          "texture": "#tally"
+        },
+        "south": {
+          "texture": "#tally"
+        },
+        "up": {
+          "texture": "#tally"
+        },
+        "west": {
+          "texture": "#tally"
+        }
+      },
+      "from": [
+        1,
+        2,
+        15
+      ],
+      "to": [
+        15,
+        14,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#walnut"
+        },
+        "east": {
+          "texture": "#walnut"
+        },
+        "north": {
+          "texture": "#walnut"
+        },
+        "south": {
+          "texture": "#walnut"
+        },
+        "up": {
+          "texture": "#walnut"
+        },
+        "west": {
+          "texture": "#walnut"
+        }
+      },
+      "from": [
+        0,
+        1,
+        15
+      ],
+      "to": [
+        16,
+        2,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#walnut"
+        },
+        "east": {
+          "texture": "#walnut"
+        },
+        "north": {
+          "texture": "#walnut"
+        },
+        "south": {
+          "texture": "#walnut"
+        },
+        "up": {
+          "texture": "#walnut"
+        },
+        "west": {
+          "texture": "#walnut"
+        }
+      },
+      "from": [
+        0,
+        14,
+        15
+      ],
+      "to": [
+        16,
+        15,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#walnut"
+        },
+        "east": {
+          "texture": "#walnut"
+        },
+        "north": {
+          "texture": "#walnut"
+        },
+        "south": {
+          "texture": "#walnut"
+        },
+        "up": {
+          "texture": "#walnut"
+        },
+        "west": {
+          "texture": "#walnut"
+        }
+      },
+      "from": [
+        0,
+        2,
+        15
+      ],
+      "to": [
+        1,
+        14,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#walnut"
+        },
+        "east": {
+          "texture": "#walnut"
+        },
+        "north": {
+          "texture": "#walnut"
+        },
+        "south": {
+          "texture": "#walnut"
+        },
+        "up": {
+          "texture": "#walnut"
+        },
+        "west": {
+          "texture": "#walnut"
+        }
+      },
+      "from": [
+        15,
+        2,
+        15
+      ],
+      "to": [
+        16,
+        14,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#walnut_dark"
+        },
+        "east": {
+          "texture": "#walnut_dark"
+        },
+        "north": {
+          "texture": "#walnut_dark"
+        },
+        "south": {
+          "texture": "#walnut_dark"
+        },
+        "up": {
+          "texture": "#walnut_dark"
+        },
+        "west": {
+          "texture": "#walnut_dark"
+        }
+      },
+      "from": [
+        1,
+        1,
+        13
+      ],
+      "to": [
+        15,
+        2,
+        15
+      ]
+    }
+  ],
+  "textures": {
+    "particle": "voidheart:block/atelier/prop/tally",
+    "tally": "voidheart:block/atelier/prop/tally",
+    "walnut": "voidheart:block/atelier/prop/walnut",
+    "walnut_dark": "voidheart:block/atelier/prop/walnut_dark"
+  }
+}

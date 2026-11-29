@@ -1,0 +1,172 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#walnut_dark"
+        },
+        "east": {
+          "texture": "#walnut_dark"
+        },
+        "north": {
+          "texture": "#walnut_dark"
+        },
+        "south": {
+          "texture": "#walnut_dark"
+        },
+        "up": {
+          "texture": "#walnut_dark"
+        },
+        "west": {
+          "texture": "#walnut_dark"
+        }
+      },
+      "from": [
+        1,
+        0,
+        3
+      ],
+      "to": [
+        15,
+        9,
+        13
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#walnut"
+        },
+        "east": {
+          "texture": "#walnut"
+        },
+        "north": {
+          "texture": "#walnut"
+        },
+        "south": {
+          "texture": "#walnut"
+        },
+        "up": {
+          "texture": "#walnut"
+        },
+        "west": {
+          "texture": "#walnut"
+        }
+      },
+      "from": [
+        1,
+        9,
+        3
+      ],
+      "to": [
+        15,
+        11,
+        13
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        }
+      },
+      "from": [
+        3,
+        0,
+        2
+      ],
+      "to": [
+        4,
+        11,
+        3
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        }
+      },
+      "from": [
+        12,
+        0,
+        2
+      ],
+      "to": [
+        13,
+        11,
+        3
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#iron"
+        },
+        "east": {
+          "texture": "#iron"
+        },
+        "north": {
+          "texture": "#iron"
+        },
+        "south": {
+          "texture": "#iron"
+        },
+        "up": {
+          "texture": "#iron"
+        },
+        "west": {
+          "texture": "#iron"
+        }
+      },
+      "from": [
+        7,
+        6,
+        2
+      ],
+      "to": [
+        9,
+        9,
+        3
+      ]
+    }
+  ],
+  "textures": {
+    "brass": "voidheart:block/atelier/prop/brass",
+    "iron": "voidheart:block/atelier/prop/iron",
+    "particle": "voidheart:block/atelier/prop/walnut_dark",
+    "walnut": "voidheart:block/atelier/prop/walnut",
+    "walnut_dark": "voidheart:block/atelier/prop/walnut_dark"
+  }
+}

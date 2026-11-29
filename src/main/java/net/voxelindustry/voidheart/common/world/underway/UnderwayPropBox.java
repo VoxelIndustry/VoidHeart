@@ -21,7 +21,7 @@ public record UnderwayPropBox(int x0, int y0, int z0, int x1, int y1, int z1, St
     {
     }
 
-    static List<UnderwayPropBox> parse(String boxes)
+    public static List<UnderwayPropBox> parse(String boxes)
     {
         var parsed = new ArrayList<UnderwayPropBox>();
         for (var box : boxes.split("\\|"))
@@ -49,6 +49,19 @@ public record UnderwayPropBox(int x0, int y0, int z0, int x1, int y1, int z1, St
     public int faceHeight(char side)
     {
         return side == 'u' || side == 'd' ? z1 - z0 : y1 - y0;
+    }
+
+    /**
+     * @return the part of this box inside the block {@code x y z} blocks from the corner it is measured from, measured from that block's own
+     * corner, or null if none of it is there
+     */
+    public UnderwayPropBox clip(int x, int y, int z)
+    {
+        int cx0 = Math.max(x0, x * 16), cy0 = Math.max(y0, y * 16), cz0 = Math.max(z0, z * 16);
+        int cx1 = Math.min(x1, x * 16 + 16), cy1 = Math.min(y1, y * 16 + 16), cz1 = Math.min(z1, z * 16 + 16);
+        if (cx0 >= cx1 || cy0 >= cy1 || cz0 >= cz1)
+            return null;
+        return new UnderwayPropBox(cx0 - x * 16, cy0 - y * 16, cz0 - z * 16, cx1 - x * 16, cy1 - y * 16, cz1 - z * 16, texture, faces);
     }
 
     public boolean overlaps(UnderwayPropBox other)

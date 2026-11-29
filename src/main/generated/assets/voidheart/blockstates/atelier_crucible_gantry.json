@@ -1,0 +1,184 @@
+{
+  "variants": {
+    "facing=east,piece=0": {
+      "model": "voidheart:block/atelier_crucible_gantry_0",
+      "y": 90
+    },
+    "facing=east,piece=1": {
+      "model": "voidheart:block/atelier_crucible_gantry_1",
+      "y": 90
+    },
+    "facing=east,piece=10": {
+      "model": "voidheart:block/atelier_crucible_gantry_10",
+      "y": 90
+    },
+    "facing=east,piece=11": {
+      "model": "voidheart:block/atelier_crucible_gantry_11",
+      "y": 90
+    },
+    "facing=east,piece=2": {
+      "model": "voidheart:block/atelier_crucible_gantry_2",
+      "y": 90
+    },
+    "facing=east,piece=3": {
+      "model": "voidheart:block/atelier_crucible_gantry_3",
+      "y": 90
+    },
+    "facing=east,piece=4": {
+      "model": "voidheart:block/atelier_crucible_gantry_4",
+      "y": 90
+    },
+    "facing=east,piece=5": {
+      "model": "voidheart:block/atelier_crucible_gantry_5",
+      "y": 90
+    },
+    "facing=east,piece=6": {
+      "model": "voidheart:block/atelier_crucible_gantry_6",
+      "y": 90
+    },
+    "facing=east,piece=7": {
+      "model": "voidheart:block/atelier_crucible_gantry_7",
+      "y": 90
+    },
+    "facing=east,piece=8": {
+      "model": "voidheart:block/atelier_crucible_gantry_8",
+      "y": 90
+    },
+    "facing=east,piece=9": {
+      "model": "voidheart:block/atelier_crucible_gantry_9",
+      "y": 90
+    },
+    "facing=north,piece=0": {
+      "model": "voidheart:block/atelier_crucible_gantry_0"
+    },
+    "facing=north,piece=1": {
+      "model": "voidheart:block/atelier_crucible_gantry_1"
+    },
+    "facing=north,piece=10": {
+      "model": "voidheart:block/atelier_crucible_gantry_10"
+    },
+    "facing=north,piece=11": {
+      "model": "voidheart:block/atelier_crucible_gantry_11"
+    },
+    "facing=north,piece=2": {
+      "model": "voidheart:block/atelier_crucible_gantry_2"
+    },
+    "facing=north,piece=3": {
+      "model": "voidheart:block/atelier_crucible_gantry_3"
+    },
+    "facing=north,piece=4": {
+      "model": "voidheart:block/atelier_crucible_gantry_4"
+    },
+    "facing=north,piece=5": {
+      "model": "voidheart:block/atelier_crucible_gantry_5"
+    },
+    "facing=north,piece=6": {
+      "model": "voidheart:block/atelier_crucible_gantry_6"
+    },
+    "facing=north,piece=7": {
+      "model": "voidheart:block/atelier_crucible_gantry_7"
+    },
+    "facing=north,piece=8": {
+      "model": "voidheart:block/atelier_crucible_gantry_8"
+    },
+    "facing=north,piece=9": {
+      "model": "voidheart:block/atelier_crucible_gantry_9"
+    },
+    "facing=south,piece=0": {
+      "model": "voidheart:block/atelier_crucible_gantry_0",
+      "y": 180
+    },
+    "facing=south,piece=1": {
+      "model": "voidheart:block/atelier_crucible_gantry_1",
+      "y": 180
+    },
+    "facing=south,piece=10": {
+      "model": "voidheart:block/atelier_crucible_gantry_10",
+      "y": 180
+    },
+    "facing=south,piece=11": {
+      "model": "voidheart:block/atelier_crucible_gantry_11",
+      "y": 180
+    },
+    "facing=south,piece=2": {
+      "model": "voidheart:block/atelier_crucible_gantry_2",
+      "y": 180
+    },
+    "facing=south,piece=3": {
+      "model": "voidheart:block/atelier_crucible_gantry_3",
+      "y": 180
+    },
+    "facing=south,piece=4": {
+      "model": "voidheart:block/atelier_crucible_gantry_4",
+      "y": 180
+    },
+    "facing=south,piece=5": {
+      "model": "voidheart:block/atelier_crucible_gantry_5",
+      "y": 180
+    },
+    "facing=south,piece=6": {
+      "model": "voidheart:block/atelier_crucible_gantry_6",
+      "y": 180
+    },
+    "facing=south,piece=7": {
+      "model": "voidheart:block/atelier_crucible_gantry_7",
+      "y": 180
+    },
+    "facing=south,piece=8": {
+      "model": "voidheart:block/atelier_crucible_gantry_8",
+      "y": 180
+    },
+    "facing=south,piece=9": {
+      "model": "voidheart:block/atelier_crucible_gantry_9",
+      "y": 180
+    },
+    "facing=west,piece=0": {
+      "model": "voidheart:block/atelier_crucible_gantry_0",
+      "y": 270
+    },
+    "facing=west,piece=1": {
+      "model": "voidheart:block/atelier_crucible_gantry_1",
+      "y": 270
+    },
+    "facing=west,piece=10": {
+      "model": "voidheart:block/atelier_crucible_gantry_10",
+      "y": 270
+    },
+    "facing=west,piece=11": {
+      "model": "voidheart:block/atelier_crucible_gantry_11",
+      "y": 270
+    },
+    "facing=west,piece=2": {
+      "model": "voidheart:block/atelier_crucible_gantry_2",
+      "y": 270
+    },
+    "facing=west,piece=3": {
+      "model": "voidheart:block/atelier_crucible_gantry_3",
+      "y": 270
+    },
+    "facing=west,piece=4": {
+      "model": "voidheart:block/atelier_crucible_gantry_4",
+      "y": 270
+    },
+    "facing=west,piece=5": {
+      "model": "voidheart:block/atelier_crucible_gantry_5",
+      "y": 270
+    },
+    "facing=west,piece=6": {
+      "model": "voidheart:block/atelier_crucible_gantry_6",
+      "y": 270
+    },
+    "facing=west,piece=7": {
+      "model": "voidheart:block/atelier_crucible_gantry_7",
+      "y": 270
+    },
+    "facing=west,piece=8": {
+      "model": "voidheart:block/atelier_crucible_gantry_8",
+      "y": 270
+    },
+    "facing=west,piece=9": {
+      "model": "voidheart:block/atelier_crucible_gantry_9",
+      "y": 270
+    }
+  }
+}

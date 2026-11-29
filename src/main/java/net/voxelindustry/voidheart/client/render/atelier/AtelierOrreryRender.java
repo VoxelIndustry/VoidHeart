@@ -1,0 +1,173 @@
+package net.voxelindustry.voidheart.client.render.atelier;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierOrreryTile;
+import org.jspecify.annotations.Nullable;
+
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+
+/**
+ * The Great Orrery hung from the crown of the Orrery Hall's dome: a rod down to a glowing sun, and round it brass rings each carrying a dark
+ * planet on an arm, every arm turning at its own slow pace. About three hundred boxes a frame, only drawn within the hall's reach.
+ */
+public class AtelierOrreryRender implements BlockEntityRenderer<AtelierOrreryTile, AtelierOrreryRender.State>
+{
+    private static final Identifier BRASS_TEXTURE  = Identifier.fromNamespaceAndPath(MODID, "textures/block/atelier/prop/brass.png");
+    private static final Identifier PLANET_TEXTURE = Identifier.fromNamespaceAndPath(MODID, "textures/block/atelier/prop/void_metal.png");
+    private static final Identifier SUN_TEXTURE    = Identifier.fromNamespaceAndPath(MODID, "textures/block/atelier/prop/lamp_lit.png");
+    private static final Identifier DARK_SUN       = Identifier.fromNamespaceAndPath(MODID, "textures/block/atelier/prop/lamp_off.png");
+    /** Once woken, how long the arms take to come up to speed and the sun to brighten, in seconds. */
+    private static final float SPIN_UP = 4;
+    private static final float BRIGHTEN = 2;
+
+    /** How far under the boss the sun hangs, in blocks. */
+    private static final float SUN_DROP = 21;
+    private static final float SUN_RADIUS = 1.6F;
+    private static final float ROD = 0.16F;
+    private static final float RING_HALF = 0.09F;
+    private static final float ARM_HALF = 0.07F;
+    private static final int RING_SEGMENTS = 48;
+    /** Each ring: its radius, how far under the sun's middle it hangs, its planet's half size and how many seconds its arm takes round. */
+    private static final float[][] RINGS = {
+            { 4F, -0.6F, 0.5F, 24 },
+            { 7.5F, 0.4F, 0.8F, 38 },
+            { 11F, 1.2F, 1.2F, 57 },
+            { 14.5F, 2F, 0.9F, 83 },
+            { 18F, 2.8F, 1.6F, 120 },
+    };
+    /** Light the orrery is drawn at: the hall's lamps are far below it, so it would be black by the world's light. */
+    private static final int LIGHT = LightCoordsUtil.pack(9, 0);
+    private static final int WHITE = 0xFFFFFFFF;
+    private static final int VIEW_DISTANCE = 128;
+
+    public static class State extends BlockEntityRenderState
+    {
+        /** How far round its arms have come, in seconds turning at full speed; 0 while asleep. */
+        float seconds;
+        /** The sun's light, from the orrery's own to full as it brightens. */
+        int sunLight = LIGHT;
+        boolean awake;
+    }
+
+    public AtelierOrreryRender(BlockEntityRendererProvider.Context context)
+    {
+    }
+
+    @Override
+    public State createRenderState()
+    {
+        return new State();
+    }
+
+    @Override
+    public void extractRenderState(AtelierOrreryTile tile, State state, float partialTicks, Vec3 cameraPosition, ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress)
+    {
+        BlockEntityRenderer.super.extractRenderState(tile, state, partialTicks, cameraPosition, breakProgress);
+        state.awake = tile.isAwake() && tile.getLevel() != null;
+        if (!state.awake)
+        {
+            state.seconds = 0;
+            state.sunLight = LIGHT;
+            return;
+        }
+        float since = Math.max(0, (tile.getLevel().getGameTime() - tile.getWokeAt() + partialTicks) / 20F);
+        state.seconds = spunUp(since, SPIN_UP) % 1_200_000F;
+        int block = Math.round(LightCoordsUtil.block(LIGHT) + (15 - LightCoordsUtil.block(LIGHT)) * Math.min(1, since / BRIGHTEN));
+        state.sunLight = LightCoordsUtil.pack(block, 0);
+    }
+
+    @Override
+    public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera)
+    {
+        poseStack.pushPose();
+        poseStack.translate(0.5F, 0, 0.5F);
+        collector.submitCustomGeometry(poseStack, RenderTypes.entitySolid(BRASS_TEXTURE), (pose, buffer) ->
+        {
+            var turning = new PoseStack();
+            turning.last().pose().set(pose.pose());
+            turning.last().normal().set(pose.normal());
+            float bottom = -SUN_DROP - RINGS[RINGS.length - 1][1];
+            AtelierGeometry.box(turning.last(), buffer, -ROD, bottom, -ROD, ROD, 0, ROD, WHITE, LIGHT);
+            for (float[] ring : RINGS)
+            {
+                float y = -SUN_DROP - ring[1];
+                float length = (float) (Math.PI * ring[0] / RING_SEGMENTS) * 1.08F;
+                for (int segment = 0; segment < RING_SEGMENTS; segment++)
+                {
+                    turning.pushPose();
+                    turning.rotate(Axis.YP.rotation((float) (Math.PI * 2 * segment / RING_SEGMENTS)));
+                    AtelierGeometry.box(turning.last(), buffer, ring[0] - RING_HALF, y - RING_HALF, -length, ring[0] + RING_HALF, y + RING_HALF, length, WHITE, LIGHT);
+                    turning.popPose();
+                }
+                turning.pushPose();
+                turning.rotate(Axis.YP.rotation(angle(state, ring)));
+                AtelierGeometry.box(turning.last(), buffer, ROD, y + RING_HALF, -ARM_HALF, ring[0], y + RING_HALF + 2 * ARM_HALF, ARM_HALF, WHITE, LIGHT);
+                AtelierGeometry.box(turning.last(), buffer, ring[0] - ARM_HALF, y + RING_HALF + 2 * ARM_HALF, -ARM_HALF, ring[0] + ARM_HALF, y + ring[2] + 0.5F, ARM_HALF, WHITE,
+                        LIGHT);
+                turning.popPose();
+            }
+        });
+        collector.submitCustomGeometry(poseStack, RenderTypes.entitySolid(PLANET_TEXTURE), (pose, buffer) ->
+        {
+            var turning = new PoseStack();
+            turning.last().pose().set(pose.pose());
+            turning.last().normal().set(pose.normal());
+            for (float[] ring : RINGS)
+            {
+                float y = -SUN_DROP - ring[1] + ring[2] + 0.5F + ring[2];
+                turning.pushPose();
+                turning.rotate(Axis.YP.rotation(angle(state, ring)));
+                sphere(turning.last(), buffer, ring[0], y, 0, ring[2], LIGHT);
+                turning.popPose();
+            }
+        });
+        collector.submitCustomGeometry(poseStack, RenderTypes.entitySolid(state.awake ? SUN_TEXTURE : DARK_SUN), (pose, buffer) ->
+                sphere(pose, buffer, 0, -SUN_DROP, 0, SUN_RADIUS, state.sunLight));
+        poseStack.popPose();
+    }
+
+    /** @return how far something speeding up evenly to full over {@code rampSeconds} has gone, counted in seconds at full speed */
+    static float spunUp(float seconds, float rampSeconds)
+    {
+        return seconds < rampSeconds ? seconds * seconds / (2 * rampSeconds) : seconds - rampSeconds / 2;
+    }
+
+    private static float angle(State state, float[] ring)
+    {
+        return (float) (Math.PI * 2 * (state.seconds % ring[3]) / ring[3]);
+    }
+
+    /** A ball of three crossed boxes, the way the props are rounded. */
+    private static void sphere(PoseStack.Pose pose, com.mojang.blaze3d.vertex.VertexConsumer buffer, float x, float y, float z, float radius, int light)
+    {
+        float inner = radius * 0.62F;
+        AtelierGeometry.box(pose, buffer, x - inner, y - radius, z - inner, x + inner, y + radius, z + inner, WHITE, light);
+        AtelierGeometry.box(pose, buffer, x - radius, y - inner, z - inner, x - inner, y + inner, z + inner, WHITE, light);
+        AtelierGeometry.box(pose, buffer, x + inner, y - inner, z - inner, x + radius, y + inner, z + inner, WHITE, light);
+        AtelierGeometry.box(pose, buffer, x - inner, y - inner, z - radius, x + inner, y + inner, z - inner, WHITE, light);
+        AtelierGeometry.box(pose, buffer, x - inner, y - inner, z + inner, x + inner, y + inner, z + radius, WHITE, light);
+    }
+
+    @Override
+    public boolean shouldRenderOffScreen()
+    {
+        return true;
+    }
+
+    @Override
+    public int getViewDistance()
+    {
+        return VIEW_DISTANCE;
+    }
+}

@@ -142,15 +142,18 @@ final class ForestRooms
         c.fill(0, -1, 0, c.w, -1, c.d, SUBSOIL);
         canopyCeiling(c);
 
-        int ledges = Math.max(1, Math.min(3, c.h / 4));
-        for (int ledge = 1; ledge <= ledges; ledge++)
+        int ledges = 0;
+        while (ledges < Math.max(1, Math.min(3, c.h / 4)) && c.w - (ledges + 1) * 3 >= 4 && c.d - (ledges + 1) * 3 >= 4)
+            ledges++;
+        // The widest and lowest first, so each ledge stands on the one before and they step up to the wall, with a step of earth up each face
+        for (int ledge = ledges; ledge >= 1; ledge--)
         {
             int inset = ledge * 3;
-            int y = ledge * 2;
-            if (c.w - inset < 4 || c.d - inset < 4)
-                break;
+            int y = (ledges - ledge + 1) * 2;
             c.fill(c.w - inset, 1, 0, c.w, y, c.d, SUBSOIL);
             c.fill(c.w - inset, y, 0, c.w, y, c.d, SOIL);
+            c.fill(c.w - inset - 1, 1, c.d / 2, c.w - inset - 1, y - 1, c.d / 2 + 1, SUBSOIL);
+            c.fill(c.w - inset - 1, y - 1, c.d / 2, c.w - inset - 1, y - 1, c.d / 2 + 1, SOIL);
             for (int z = 2; z < c.d - 2; z += 5)
             {
                 c.set(c.w - inset + 1, y, z, FLUID);

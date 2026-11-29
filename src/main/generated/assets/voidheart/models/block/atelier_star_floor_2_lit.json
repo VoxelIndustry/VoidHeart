@@ -1,0 +1,68 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#floor"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#floor"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#floor"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#floor"
+        },
+        "up": {
+          "cullface": "up",
+          "texture": "#floor"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#floor"
+        }
+      },
+      "from": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "to": [
+        16.0,
+        16.0,
+        16.0
+      ]
+    },
+    {
+      "faces": {
+        "up": {
+          "cullface": "up",
+          "texture": "#glow"
+        }
+      },
+      "from": [
+        0.0,
+        16.08,
+        0.0
+      ],
+      "light_emission": 15,
+      "shade": false,
+      "to": [
+        16.0,
+        16.08,
+        16.0
+      ]
+    }
+  ],
+  "textures": {
+    "floor": "voidheart:block/atelier/star_floor_2",
+    "glow": "voidheart:block/atelier/star_floor_2_glow",
+    "particle": "voidheart:block/atelier/star_floor_2"
+  }
+}

@@ -11,11 +11,14 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierLockBlock;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierPropBlock;
 import net.voxelindustry.voidheart.common.content.atelier.TubeLatticeBlock;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayPropBlock;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayLevels;
+import net.voxelindustry.voidheart.common.world.underway.UnderwayProp;
 
 import java.util.ArrayList;
 
@@ -32,6 +35,9 @@ public final class AtelierWriter
     private static final Direction[] FACING = { Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST };
 
     private static volatile BlockState[] states;
+    /** Each prop's blocks by piece and then the way they face in the world. */
+    private static BlockState[][][] propStates;
+    private static BlockState[][] underwayPropStates;
 
     private AtelierWriter()
     {
@@ -116,6 +122,21 @@ public final class AtelierWriter
     private static BlockState state(AtelierSite site, AtelierPlan plan, int x, int y, int z)
     {
         var material = plan.material(x, y, z);
+        if (material == AIR)
+        {
+            int placed = plan.prop(x, y, z);
+            if (placed != AtelierPlan.NO_PROP)
+            {
+                int facing = site.toWorld(AtelierPlan.propFacing(placed));
+                if (AtelierPlan.isUnderwayProp(placed))
+                    return underwayPropStates[AtelierPlan.propOrdinal(placed)][facing];
+                var state = propStates[AtelierPlan.propOrdinal(placed)][AtelierPlan.propPiece(placed)][facing];
+                // Lamps inside the door are dark until the Core's power reaches them
+                if (state.hasProperty(AtelierPropBlock.LIT) && !AtelierWaking.outside(z))
+                    return state.setValue(AtelierPropBlock.LIT, false);
+                return state;
+            }
+        }
         if (material.isStairs())
             return states[STAIRS_NORTH.ordinal()].setValue(StairBlock.FACING, FACING[site.toWorld(material.climbDirection())]);
         return switch (material)
@@ -174,7 +195,7 @@ public final class AtelierWriter
         built[AIR.ordinal()] = Blocks.AIR.defaultBlockState();
         built[SHELL.ordinal()] = ashlar;
         built[ASHLAR.ordinal()] = ashlar;
-        built[ORRERY_ANCHOR.ordinal()] = ashlar;
+        built[ORRERY_ANCHOR.ordinal()] = AtelierContent.ATELIER_ORRERY.defaultBlockState();
         built[FLAGS.ordinal()] = VoidHeartBlocks.ATELIER_FLAGS.defaultBlockState();
         built[PLATE.ordinal()] = VoidHeartBlocks.ATELIER_PLATE.defaultBlockState();
         built[STAR_FLOOR.ordinal()] = VoidHeartBlocks.ATELIER_STAR_FLOOR.defaultBlockState();
@@ -189,6 +210,30 @@ public final class AtelierWriter
         var stairs = VoidHeartBlocks.ATELIER_STAIRS.defaultBlockState();
         for (int direction = 0; direction < Compass.COUNT; direction++)
             built[AtelierMaterial.stairs(direction).ordinal()] = stairs.setValue(StairBlock.FACING, FACING[direction]);
+        var props = AtelierProp.values();
+        var builtProps = new BlockState[props.length][][];
+        for (var prop : props)
+        {
+            var block = (AtelierPropBlock) AtelierContent.prop(prop);
+            builtProps[prop.ordinal()] = new BlockState[prop.pieceCount()][FACING.length];
+            for (var piece : prop.pieces())
+            {
+                for (int facing = 0; facing < FACING.length; facing++)
+                {
+                    var state = block.defaultBlockState().setValue(AtelierPropBlock.FACING, FACING[facing]);
+                    if (block.pieceProperty() != null)
+                        state = state.setValue(block.pieceProperty(), piece.index());
+                    builtProps[prop.ordinal()][piece.index()][facing] = state;
+                }
+            }
+        }
+        var underway = UnderwayProp.values();
+        var builtUnderway = new BlockState[underway.length][FACING.length];
+        for (var prop : underway)
+            for (int facing = 0; facing < FACING.length; facing++)
+                builtUnderway[prop.ordinal()][facing] = VoidHeartBlocks.underwayProp(prop).defaultBlockState().setValue(UnderwayPropBlock.FACING, FACING[facing]);
+        propStates = builtProps;
+        underwayPropStates = builtUnderway;
         states = built;
     }
 }

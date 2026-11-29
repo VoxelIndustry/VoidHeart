@@ -1,0 +1,94 @@
+{
+  "variants": {
+    "facing=east,piece=0": {
+      "model": "voidheart:block/atelier_prop_empty",
+      "y": 90
+    },
+    "facing=east,piece=1": {
+      "model": "voidheart:block/atelier_great_telescope_1",
+      "y": 90
+    },
+    "facing=east,piece=2": {
+      "model": "voidheart:block/atelier_prop_empty",
+      "y": 90
+    },
+    "facing=east,piece=3": {
+      "model": "voidheart:block/atelier_great_telescope_3",
+      "y": 90
+    },
+    "facing=east,piece=4": {
+      "model": "voidheart:block/atelier_great_telescope_4",
+      "y": 90
+    },
+    "facing=east,piece=5": {
+      "model": "voidheart:block/atelier_great_telescope_5",
+      "y": 90
+    },
+    "facing=north,piece=0": {
+      "model": "voidheart:block/atelier_prop_empty"
+    },
+    "facing=north,piece=1": {
+      "model": "voidheart:block/atelier_great_telescope_1"
+    },
+    "facing=north,piece=2": {
+      "model": "voidheart:block/atelier_prop_empty"
+    },
+    "facing=north,piece=3": {
+      "model": "voidheart:block/atelier_great_telescope_3"
+    },
+    "facing=north,piece=4": {
+      "model": "voidheart:block/atelier_great_telescope_4"
+    },
+    "facing=north,piece=5": {
+      "model": "voidheart:block/atelier_great_telescope_5"
+    },
+    "facing=south,piece=0": {
+      "model": "voidheart:block/atelier_prop_empty",
+      "y": 180
+    },
+    "facing=south,piece=1": {
+      "model": "voidheart:block/atelier_great_telescope_1",
+      "y": 180
+    },
+    "facing=south,piece=2": {
+      "model": "voidheart:block/atelier_prop_empty",
+      "y": 180
+    },
+    "facing=south,piece=3": {
+      "model": "voidheart:block/atelier_great_telescope_3",
+      "y": 180
+    },
+    "facing=south,piece=4": {
+      "model": "voidheart:block/atelier_great_telescope_4",
+      "y": 180
+    },
+    "facing=south,piece=5": {
+      "model": "voidheart:block/atelier_great_telescope_5",
+      "y": 180
+    },
+    "facing=west,piece=0": {
+      "model": "voidheart:block/atelier_prop_empty",
+      "y": 270
+    },
+    "facing=west,piece=1": {
+      "model": "voidheart:block/atelier_great_telescope_1",
+      "y": 270
+    },
+    "facing=west,piece=2": {
+      "model": "voidheart:block/atelier_prop_empty",
+      "y": 270
+    },
+    "facing=west,piece=3": {
+      "model": "voidheart:block/atelier_great_telescope_3",
+      "y": 270
+    },
+    "facing=west,piece=4": {
+      "model": "voidheart:block/atelier_great_telescope_4",
+      "y": 270
+    },
+    "facing=west,piece=5": {
+      "model": "voidheart:block/atelier_great_telescope_5",
+      "y": 270
+    }
+  }
+}

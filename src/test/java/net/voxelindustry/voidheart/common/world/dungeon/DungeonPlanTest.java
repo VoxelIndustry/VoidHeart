@@ -356,6 +356,28 @@ class DungeonPlanTest
             assertThat(DungeonCell.facing(cell)).as("%s", top).isEqualTo(top.up());        }
     }
 
+    /**
+     * Every tread of a corridor flight has room over it to walk up: three blocks over one with a higher tread after it, which the player's
+     * head passes over on the way up, and two over the top one, which leads onto level floor.
+     */
+    @ParameterizedTest
+    @MethodSource("dungeons")
+    void corridorStairs_haveHeadroomOverEveryTread(DungeonBlueprint blueprint)
+    {
+        var plan = DungeonPlan.generate(blueprint);
+        var grid = plan.grid();
+        for (var top : plan.stairTops())
+        {
+            for (int down = 0; down < DungeonSize.CELL; down++)
+            {
+                int x = top.x() - top.up().getStepX() * down, y = top.y() - down, z = top.z() - top.up().getStepZ() * down;
+                assertThat(grid.material(x, y, z)).as("tread %s below %s of %s", down, top, blueprint).isEqualTo(STAIRS);
+                for (int up = 1; up <= (down == 0 ? 2 : 3); up++)
+                    assertThat(grid.material(x, y + up, z).isPassable()).as("%s over tread %s below %s of %s", up, down, top, blueprint).isTrue();
+            }
+        }
+    }
+
     @ParameterizedTest
     @MethodSource("dungeons")
     void generation_isDeterministic(DungeonBlueprint blueprint)
