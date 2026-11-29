@@ -782,6 +782,7 @@ public class KernacianMess extends Automaton
         twinCutCooldown = hammerCooldown = beamCooldown = 0;
         sinceLeap = 0;
         broken.clear();
+        pendingCracks.clear();
         if (site(level) != null)
             AtelierArena.reset(level, site);
         setTarget(null);
@@ -1260,7 +1261,7 @@ public class KernacianMess extends Automaton
         super.readAdditionalSaveData(input);
         var action = Action.values()[Mth.clamp(input.getIntOr("mess_action", 0), 0, Action.values().length - 1)];
         // Caught in the air or mid-swing, it picks up from standing; waking or opening its chest, it goes on unharmable
-        entityData.set(DATA_ACTION, (action == Action.DORMANT || action == Action.WAKING || action == Action.OPENING ? action : Action.STALKING).ordinal());
+        entityData.set(DATA_ACTION, (action == Action.DORMANT || action == Action.WAKING || action == Action.OPENING || action == Action.RETURNING ? action : Action.STALKING).ordinal());
         actionTicks = input.getIntOr("action_ticks", 0);
         floorY = input.getIntOr("floor_y", Integer.MIN_VALUE);
         if (floorY != Integer.MIN_VALUE)

@@ -178,11 +178,14 @@ public class AtelierLockTile extends TileBase
         if (grillesSince == EMPTY || site(server) == null)
             return;
         int due = (int) Math.min(AtelierArena.GRILLE_ROWS, (server.getGameTime() - grillesSince) / AtelierArena.GRILLE_ROW_TICKS + 1);
-        for (; grilleRows < due; grilleRows++)
-            AtelierArena.grilleRow(server, site, grillesShut ? AtelierArena.GRILLE_ROWS - 1 - grilleRows : grilleRows, grillesShut);
+        // A row with grilles in unloaded chunks waits, and the rows after it, until all of it is there
+        int was = grilleRows;
+        while (grilleRows < due && AtelierArena.grilleRow(server, site, grillesShut ? AtelierArena.GRILLE_ROWS - 1 - grilleRows : grilleRows, grillesShut))
+            grilleRows++;
         if (grilleRows >= AtelierArena.GRILLE_ROWS)
             grillesSince = EMPTY;
-        setChanged();
+        if (grilleRows != was)
+            setChanged();
     }
 
     private void tick(ServerLevel server)
@@ -191,7 +194,8 @@ public class AtelierLockTile extends TileBase
             return;
         if (afterTheFightPending && server.getGameTime() % SWEEP_EVERY == 0)
         {
-            boolean all = true;
+            AtelierArena.gates(server, site, false, false);
+            boolean all = AtelierArena.vaultOpen(server, site);
             for (var event : AtelierWaking.get().afterTheFight())
                 all &= apply(server, event, false);
             if (all)

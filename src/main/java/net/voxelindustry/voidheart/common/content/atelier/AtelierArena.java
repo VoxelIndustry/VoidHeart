@@ -60,20 +60,25 @@ public final class AtelierArena
     }
 
     /** Drops or raises one row of the balcony's grilles, row 0 being the one against the railing. */
-    public static void grilleRow(ServerLevel level, AtelierSite site, int row, boolean shut)
+    /** @return whether every grille of the row was loaded, so the row is done */
+    public static boolean grilleRow(ServerLevel level, AtelierSite site, int row, boolean shut)
     {
         var grille = VoidHeartBlocks.ATELIER_GRILLE.defaultBlockState();
         int lowest = Integer.MAX_VALUE;
         for (int[] at : AtelierPlan.get().grilles())
             lowest = Math.min(lowest, at[1]);
         int count = 0;
+        boolean all = true;
         for (int[] at : AtelierPlan.get().grilles())
         {
             if (at[1] != lowest + row)
                 continue;
             var pos = world(site, at[0], at[1], at[2]);
             if (!level.isLoaded(pos))
+            {
+                all = false;
                 continue;
+            }
             var state = level.getBlockState(pos);
             boolean moved = shut ? state.isAir() && level.setBlock(pos, grille, Block.UPDATE_ALL)
                     : state.is(VoidHeartBlocks.ATELIER_GRILLE) && level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
@@ -85,6 +90,7 @@ public final class AtelierArena
                 level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1.2F, shut ? 0.6F : 0.8F);
             count++;
         }
+        return all;
     }
 
     /** Shuts or opens the hall's tube gates, or else the vault's, and returns how many moved. */
@@ -109,6 +115,22 @@ public final class AtelierArena
                 moved++;
         }
         return moved;
+    }
+
+    /** @return whether every gate before the vault is loaded and open or opening, as the Mess's fall leaves them */
+    public static boolean vaultOpen(ServerLevel level, AtelierSite site)
+    {
+        for (var gate : AtelierPlan.get().gates())
+        {
+            if (gate.lockdown())
+                continue;
+            var master = world(site, gate.masterX(), gate.y0(), gate.masterZ());
+            if (!level.isLoaded(master))
+                return false;
+            if (level.getBlockEntity(master) instanceof TubeLatticeTile tile && tile.getMotion() != TubeLatticeTile.Motion.OPENING)
+                return false;
+        }
+        return true;
     }
 
     public static void relay(ServerLevel level, AtelierSite site)

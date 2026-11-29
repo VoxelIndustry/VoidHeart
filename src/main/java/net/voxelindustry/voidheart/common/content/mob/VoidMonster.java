@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.mob;
 
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -217,6 +218,13 @@ public abstract class VoidMonster extends Monster
     public boolean canAttack(LivingEntity target)
     {
         return super.canAttack(target) && !(isInDistricts() && DaedalusFence.isUnderFloor(target.getY()));
+    }
+
+    /** A target it may no longer attack, as one it followed below the floor before rising back into the districts, it doesn't strike either. */
+    @Override
+    public boolean doHurtTarget(ServerLevel level, Entity target)
+    {
+        return !(target instanceof LivingEntity living && !canAttack(living)) && super.doHurtTarget(level, target);
     }
 
     protected boolean isInDaedalus()

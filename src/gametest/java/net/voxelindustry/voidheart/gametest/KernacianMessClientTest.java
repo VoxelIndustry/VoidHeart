@@ -146,7 +146,8 @@ public class KernacianMessClientTest implements FabricClientGameTest
         server.runOnServer(minecraft -> expect(mess(minecraft, site).isBossBarShownTo(player(minecraft)), "The awake Mess shows no boss bar"));
         server.runOnServer(minecraft ->
         {
-            expect(shutGates(minecraft, site, true) > 0, "Waking, the Mess did not shut the hall's gates");
+            long planned = AtelierPlan.get().gates().stream().filter(AtelierPlan.Gate::lockdown).count();
+            expect(shutGates(minecraft, site, true) == planned, "Waking, the Mess shut " + shutGates(minecraft, site, true) + " of the hall's " + planned + " gates");
             expect(grilles(minecraft, site) == AtelierPlan.get().grilles().size(), "Only " + grilles(minecraft, site) + " of "
                     + AtelierPlan.get().grilles().size() + " grilles dropped along the balcony");
         });
@@ -360,10 +361,16 @@ public class KernacianMessClientTest implements FabricClientGameTest
         stand(context, server, site, x, z);
         // The Mess's blows are kept off meanwhile, or their hurt cooldown would swallow the steam
         spareTheMess();
-        server.runCommand("effect give @a minecraft:resistance infinite 2 true");
-        server.runCommand("gamemode survival @a");
-        waitFor(context, server, VENT_PERIOD + 10, "A broken tile never scalded the player standing in it", minecraft -> scalded);
-        sparedTheMess = false;
+        try
+        {
+            server.runCommand("effect give @a minecraft:resistance infinite 2 true");
+            server.runCommand("gamemode survival @a");
+            waitFor(context, server, VENT_PERIOD + 10, "A broken tile never scalded the player standing in it", minecraft -> scalded);
+        }
+        finally
+        {
+            sparedTheMess = false;
+        }
         calm(server);
 
         // From a few blocks off, the broken tiles, and one of them jetting
