@@ -19,7 +19,7 @@ public record KnowledgeRules(double baseRate, double baseCap, double insightBase
 {
     public KnowledgeRules(double baseRate, double baseCap, double insightBaseCost, double insightGrowth)
     {
-        this(baseRate, baseCap, insightBaseCost, insightGrowth, 0.25, 12, 10, 3, 2, 0.04, 0.5);
+        this(baseRate, baseCap, insightBaseCost, insightGrowth, 0.25, 12, 10, 3, 1.5, 0.04, 0.5);
     }
 
     public double insightGrowth(boolean loom)

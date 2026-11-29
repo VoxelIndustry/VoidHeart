@@ -544,14 +544,14 @@ class PlayerKnowledgeTest
     }
 
     @Test
-    void settle_givenThreeProxies_thenTheyMakeSixInsightsAnHour()
+    void settle_givenThreeProxies_thenTheyMakeNineInsightsInTwoHours()
     {
         data.reportProxies(Map.of(new UUID(0, 1), 100D, new UUID(0, 2), 100D, new UUID(0, 3), 100D));
         int before = data.getInsights();
 
-        data.settle(seconds(3600), RULES, TREE);
+        data.settle(seconds(7200), RULES, TREE);
 
-        assertThat(data.getInsights() - before).isEqualTo(6);
+        assertThat(data.getInsights() - before).isEqualTo(9);
     }
 
     @Test
@@ -560,9 +560,9 @@ class PlayerKnowledgeTest
         data.reportProxies(Map.of(new UUID(0, 1), 100D, new UUID(0, 2), 100D, new UUID(0, 3), 100D, new UUID(0, 4), 100D));
         int before = data.getInsights();
 
-        data.settle(seconds(3600), RULES, TREE);
+        data.settle(seconds(7200), RULES, TREE);
 
-        assertThat(data.getInsights() - before).isEqualTo(6);
+        assertThat(data.getInsights() - before).isEqualTo(9);
     }
 
     @Test
@@ -570,7 +570,7 @@ class PlayerKnowledgeTest
     {
         data.reportProxies(Map.of(PROXY, 100D));
         int before = data.getInsights();
-        for (int minute = 1; minute <= 45; minute++)
+        for (int minute = 1; minute <= 60; minute++)
             data.settle(seconds(minute * 60), RULES, TREE);
 
         assertThat(data.getInsights() - before).isEqualTo(1);

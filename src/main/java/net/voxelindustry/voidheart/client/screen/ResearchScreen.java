@@ -616,7 +616,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             case "proxy_strain" -> wholeNumber(snapshot.upgrades().proxyStrain());
             case "proxy_count" -> wholeNumber(snapshot.upgrades().proxies());
             case "proxy_limit" -> wholeNumber(snapshot.upgrades().proxyLimit());
-            case "proxy_insights" -> String.format(Locale.ROOT, "%.0f", snapshot.upgrades().proxyInsightsPerHour());
+            case "proxy_insights" -> new java.text.DecimalFormat("0.#", java.text.DecimalFormatSymbols.getInstance(Locale.ROOT)).format(snapshot.upgrades().proxyInsightsPerHour());
             default -> name;
         };
     }
