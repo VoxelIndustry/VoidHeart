@@ -97,9 +97,14 @@ public final class DiscoveryPlaces
             }
             else if (pos.getY() <= UnderwayLevels.TOP_Y)
             {
-                if (UnderwaySecurity.Key.at(pos) != null)
+                var section = UnderwaySecurity.Key.at(pos);
+                if (section != null)
                 {
                     places.add(UNDERWAY);
+                    // Silenced by this player or by others before them, a section stood in is remembered either way
+                    var security = UnderwaySecurity.of(level);
+                    if (security != null && security.isSilenced(level, section))
+                        places.add(SECURED_SECTION);
                     if (inTemple(level, pos.getX(), pos.getY(), pos.getZ()))
                         places.add(TEMPLE_BAY);
                 }

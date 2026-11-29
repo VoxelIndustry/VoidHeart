@@ -13,11 +13,14 @@ import net.minecraft.world.level.block.Blocks;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen;
 import net.voxelindustry.voidheart.common.content.research.Discoveries;
 import net.voxelindustry.voidheart.common.content.research.Discovery;
+import net.voxelindustry.voidheart.common.content.research.DiscoveryPlaces;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeState;
+import net.voxelindustry.voidheart.common.content.underway.UnderwaySecurity;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusTheme;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
+import net.voxelindustry.voidheart.common.world.underway.UnderwayPlans;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
@@ -106,8 +109,35 @@ public class DiscoveryClientTest implements FabricClientGameTest
         server.runCommand("execute as @a run voidheart atelier enter");
         expectRemembered(context, server, "kernacian_atelier");
 
+        silenced(context, server);
+
         server.runCommand("execute in minecraft:overworld run tp @a 0.5 " + GROUND + " 0.5 0 10");
         context.waitTicks(20);
+    }
+
+    /** Every unit of the section at the hatch's foot falls: the section is remembered, and standing in it afterwards names it as silenced too. */
+    private static void silenced(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("execute as @a run voidheart underway enter");
+        waitFor(context, server, 200, "The player should reach an Underway section", minecraft -> UnderwaySecurity.Key.at(player(minecraft).blockPosition()) != null);
+        int units = server.computeOnServer(minecraft ->
+        {
+            var key = UnderwaySecurity.Key.at(player(minecraft).blockPosition());
+            return UnderwayPlans.fort(player(minecraft).level().getSeed(), key.district()).unitCount(key.section());
+        });
+        expect(units > 0, "The section at the hatch's foot should have units to silence");
+
+        server.runOnServer(minecraft ->
+        {
+            var level = player(minecraft).level();
+            var key = UnderwaySecurity.Key.at(player(minecraft).blockPosition());
+            var security = UnderwaySecurity.of(level);
+            for (int unit = 0; unit < units; unit++)
+                security.destroyed(level, key, unit);
+        });
+        expectRemembered(context, server, "underway_section");
+        expect(server.computeOnServer(minecraft -> DiscoveryPlaces.at(player(minecraft)).contains(DiscoveryPlaces.SECURED_SECTION)),
+                "Standing in the silenced section should name it as such, for whoever comes after");
     }
 
     private static void expectRemembered(ClientGameTestContext context, TestServerContext server, String... discoveries)

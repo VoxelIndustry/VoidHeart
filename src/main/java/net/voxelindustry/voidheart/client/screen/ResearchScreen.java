@@ -1538,6 +1538,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         selected = research;
         if (research != null)
         {
+            // A research chosen late, as a reveal answered after the tablet opened, shows alone rather than under it
+            discoveriesOpen = false;
             map.reveal(research);
             rememberPan();
         }

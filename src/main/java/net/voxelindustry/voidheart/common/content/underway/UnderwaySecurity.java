@@ -211,6 +211,13 @@ public class UnderwaySecurity extends SavedData
         return peek(key).isSecured(fort(level, key).unitCount(key.section()));
     }
 
+    /** Whether the section had units to fall and all of them have, which a section posted with none never counts as. */
+    public boolean isSilenced(ServerLevel level, Key key)
+    {
+        int units = fort(level, key).unitCount(key.section());
+        return units > 0 && peek(key).isSecured(units);
+    }
+
     public int destroyedCount(Key key)
     {
         return peek(key).destroyed().size();
