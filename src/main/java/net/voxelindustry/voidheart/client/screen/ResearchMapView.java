@@ -684,7 +684,7 @@ final class ResearchMapView
         if (since != null)
             presence = Math.min(1, (now - since) / (float) APPEAR_MILLIS);
 
-        boolean ready = state == NodeState.UNKNOWN && ResearchScreen.canReveal(research);
+        boolean ready = state == NodeState.UNKNOWN && ResearchScreen.canReveal(research, tree);
         if (state == NodeState.ACTIVE || state == NodeState.REVEALED || ready)
         {
             float breath = 0.5F + 0.5F * (float) Math.sin(now * Math.PI * 2 / BREATH_MILLIS + id.hashCode());

@@ -35,6 +35,7 @@
       "net.voxelindustry.voidheart.gametest.ExcavationClientTest",
       "net.voxelindustry.voidheart.gametest.ResearchClientTest",
       "net.voxelindustry.voidheart.gametest.ResearchScreenClientTest",
+      "net.voxelindustry.voidheart.gametest.ResonanceClientTest",
       "net.voxelindustry.voidheart.gametest.ResearchSceneClientTest",
       "net.voxelindustry.voidheart.gametest.ResearchSceneScriptsClientTest",
       "net.voxelindustry.voidheart.gametest.KnowledgeTooltipClientTest",

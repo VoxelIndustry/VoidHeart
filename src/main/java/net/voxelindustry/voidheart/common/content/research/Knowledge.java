@@ -58,7 +58,8 @@ public class Knowledge
     {
         var config = VoidHeartConfig.get();
         return new KnowledgeRules(config.knowledgeBaseRate, config.knowledgeBaseCap, config.insightBaseCost, config.insightCostGrowth, config.voidLoomCut,
-                config.cogitantLimit, config.meatProxyStrain, config.meatProxyLimit, config.meatProxyInsightsPerHour);
+                config.cogitantLimit, config.meatProxyStrain, config.meatProxyLimit, config.meatProxyInsightsPerHour, config.resonancePerResearch,
+                config.resonanceFloor);
     }
 
     /** How far from a repository its columns count, in every direction. */
@@ -140,8 +141,7 @@ public class Knowledge
                 data.cap(rules, tree),
                 data.rate(rules, tree),
                 data.getInsights(),
-                data.insightCost(rules),
-                rules.insightGrowth(data.hasLoom()),
+                new KnowledgePayloads.InsightInfo(data.insightCost(rules), rules.insightGrowth(data.hasLoom()), rules.resonancePerResearch(), rules.resonanceFloor()),
                 data.getActive(),
                 new HashMap<>(data.getProgress()),
                 List.copyOf(data.getRevealed()),

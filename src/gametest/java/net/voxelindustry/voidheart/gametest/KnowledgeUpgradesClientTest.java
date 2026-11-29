@@ -127,7 +127,7 @@ public class KnowledgeUpgradesClientTest implements FabricClientGameTest
                 data.grant(FAR_SIGHT);
                 data.addInsights(40);
                 data.addKnowledge(200);
-                if (!data.reveal(SHOULDER_EYE, Knowledge.tree(minecraft.registryAccess())) || !data.toggleActive(SHOULDER_EYE))
+                if (!data.reveal(SHOULDER_EYE, Knowledge.rules(), Knowledge.tree(minecraft.registryAccess())) || !data.toggleActive(SHOULDER_EYE))
                     throw new AssertionError("Watcher Unbound should be revealed and started");
             });
             context.waitTicks(60);

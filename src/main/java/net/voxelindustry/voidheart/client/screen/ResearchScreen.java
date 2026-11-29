@@ -76,6 +76,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     static final int TEXT_COLOR     = 0xFFEDE6FF;
     static final int MUTED_COLOR    = 0xFFA899BC;
     static final int LACK_COLOR     = 0xFFEF8A98;
+    /** A base price that what the constellation already knows has lowered, struck through beside the price. */
+    private static final int STRUCK_PRICE_COLOR = 0xA899BC;
     static final int LID_COLOR      = 0xFF8E6BE8;
     static final int LID_LOW_COLOR  = 0xFF4A3860;
 
@@ -286,9 +288,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return NodeState.HIDDEN;
     }
 
-    static boolean canReveal(Research research)
+    static boolean canReveal(Research research, Map<Identifier, Research> tree)
     {
-        return snapshot.insights() >= research.insightCost();
+        return snapshot.insights() >= snapshot.insightPrice(research, tree);
     }
 
     /**
@@ -374,7 +376,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                 .filter(entry -> stateOf(entry.getKey(), entry.getValue()) == NodeState.REVEALED || stateOf(entry.getKey(), entry.getValue()) == NodeState.UNKNOWN)
                 .sorted(Comparator.<Map.Entry<Identifier, Research>>comparingInt(entry -> stateOf(entry.getKey(), entry.getValue()) == NodeState.REVEALED ? 0 : 1)
                         .thenComparingDouble(entry -> -snapshot.progress().getOrDefault(entry.getKey(), 0D) / entry.getValue().knowledgeCost())
-                        .thenComparingInt(entry -> entry.getValue().insightCost())
+                        .thenComparingInt(entry -> snapshot.insightPrice(entry.getValue(), tree))
                         .thenComparing(entry -> entry.getKey().toString()))
                 .map(Map.Entry::getKey)
                 .toList();
@@ -458,6 +460,17 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private static Component insightCount(int count)
     {
         return Component.translatable(count == 1 ? "voidheart.research.insight_one" : "voidheart.research.insight_many", count);
+    }
+
+    /** The price, after the base price struck through when what the constellation already knows lowered it. */
+    private static Component priced(int base, int price)
+    {
+        if (price >= base)
+            return insightCount(price);
+        return Component.empty()
+                .append(Component.literal(String.valueOf(base)).withStyle(style -> style.withStrikethrough(true).withColor(STRUCK_PRICE_COLOR)))
+                .append(" ")
+                .append(insightCount(price));
     }
 
     static void tablet(GuiGraphicsExtractor graphics, Bounds bounds)
@@ -857,7 +870,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         }
         else if (selected == null)
         {
-            int cheapest = frontier.stream().filter(id -> stateOf(id, tree.get(id)) == NodeState.UNKNOWN).mapToInt(id -> tree.get(id).insightCost()).min().orElse(Integer.MAX_VALUE);
+            int cheapest = frontier.stream().filter(id -> stateOf(id, tree.get(id)) == NodeState.UNKNOWN).mapToInt(id -> snapshot.insightPrice(tree.get(id), tree)).min().orElse(Integer.MAX_VALUE);
             boolean idle = snapshot.active().isEmpty();
 
             if (shownKnowledge() >= snapshot.cap() && knowledgeChange() >= 0 && snapshot.cap() > 0)
@@ -1000,6 +1013,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         int unlocksAt = lines.size();
         if (!unknown)
             effects(research).forEach(effect -> font.split(effect, inner).forEach(line -> lines.add(new Line(line, FRONTIER_COLOR))));
+        if (unknown && snapshot.insightPrice(research, tree) < research.insightCost())
+            font.split(Component.translatable("voidheart.research.resonance"), inner).forEach(line -> lines.add(new Line(line, FRONTIER_COLOR)));
         if (!unknown && state != NodeState.DONE && research.strain() > 0)
             font.split(strainOf(research), inner).forEach(line -> lines.add(new Line(line, tooStrained(research) ? LACK_COLOR : FRONTIER_COLOR)));
         boolean lacking = state == NodeState.ACTIVE && (starving() || tooStrained(research));
@@ -1154,12 +1169,13 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         actionButton.setWidth(buttonWidth);
         actionButton.visible = true;
         boolean refused = state == NodeState.REVEALED && tooStrained(research);
-        actionButton.active = state == NodeState.UNKNOWN ? canReveal(research) : !refused;
+        int price = snapshot.insightPrice(research, tree);
+        actionButton.active = state == NodeState.UNKNOWN ? canReveal(research, tree) : !refused;
         actionButton.setMessage(switch (state)
         {
-            case UNKNOWN -> canReveal(research)
-                    ? Component.translatable("voidheart.research.reveal", insightCount(research.insightCost()))
-                    : Component.translatable("voidheart.research.needs", insightCount(research.insightCost() - snapshot.insights()));
+            case UNKNOWN -> canReveal(research, tree)
+                    ? Component.translatable("voidheart.research.reveal", priced(research.insightCost(), price))
+                    : Component.translatable("voidheart.research.needs", insightCount(price - snapshot.insights()));
             case ACTIVE -> Component.translatable("voidheart.research.pause");
             case DONE -> Component.translatable("voidheart.research.see_scene");
             default -> refused ? Component.translatable("voidheart.research.too_strained") : Component.translatable(snapshot.progress().getOrDefault(selected, 0D) > 0 ? "voidheart.research.resume" : "voidheart.research.begin");
@@ -1584,6 +1600,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     public int[] actionPosition()
     {
         return new int[] { actionButton.getX() + actionButton.getWidth() / 2, actionButton.getY() + actionButton.getHeight() / 2 };
+    }
+
+    public Component actionMessage()
+    {
+        return actionButton.getMessage();
     }
 
     public int[] extractedPosition()

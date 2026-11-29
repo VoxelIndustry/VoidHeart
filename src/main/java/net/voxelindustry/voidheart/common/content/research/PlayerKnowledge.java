@@ -292,13 +292,22 @@ public class PlayerKnowledge
         return blueprints.remove(blueprint);
     }
 
-    public boolean reveal(Identifier id, Map<Identifier, Research> tree)
+    /** What revealing it costs now, lowered by what is already finished in its constellation. */
+    public int insightPriceOf(Research research, KnowledgeRules rules, Map<Identifier, Research> tree)
+    {
+        return rules.insightPrice(research, completed, tree);
+    }
+
+    public boolean reveal(Identifier id, KnowledgeRules rules, Map<Identifier, Research> tree)
     {
         var research = tree.get(id);
-        if (research == null || revealed.contains(id) || !isDiscoverable(research) || insights < research.insightCost())
+        if (research == null || revealed.contains(id) || !isDiscoverable(research))
+            return false;
+        int price = insightPriceOf(research, rules, tree);
+        if (insights < price)
             return false;
 
-        insights -= research.insightCost();
+        insights -= price;
         revealed.add(id);
         return true;
     }

@@ -76,7 +76,7 @@ class PlayerKnowledgeTest
     void codec_givenStartingInsightSpent_thenDoesNotComeBack()
     {
         var fresh = new PlayerKnowledge();
-        fresh.reveal(ROOT, TREE);
+        fresh.reveal(ROOT, RULES, TREE);
 
         var saved = PlayerKnowledge.CODEC.encodeStart(NbtOps.INSTANCE, fresh).getOrThrow();
 
@@ -172,22 +172,48 @@ class PlayerKnowledgeTest
     {
         data.addInsights(5);
 
-        assertThat(data.reveal(CHILD, TREE)).isFalse();
+        assertThat(data.reveal(CHILD, RULES, TREE)).isFalse();
         assertThat(data.getInsights()).isEqualTo(5);
 
-        assertThat(data.reveal(ROOT, TREE)).isTrue();
+        assertThat(data.reveal(ROOT, RULES, TREE)).isTrue();
         assertThat(data.getInsights()).isEqualTo(4);
-        assertThat(data.reveal(ROOT, TREE)).isFalse();
+        assertThat(data.reveal(ROOT, RULES, TREE)).isFalse();
 
         data.grant(ROOT);
-        assertThat(data.reveal(CHILD, TREE)).isTrue();
+        assertThat(data.reveal(CHILD, RULES, TREE)).isTrue();
         assertThat(data.getInsights()).isEqualTo(2);
+    }
+
+    @Test
+    void reveal_givenSiblingsFinished_thenCostsLessOnlyInTheirConstellation()
+    {
+        var first = Identifier.fromNamespaceAndPath("voidheart", "first");
+        var second = Identifier.fromNamespaceAndPath("voidheart", "second");
+        var third = Identifier.fromNamespaceAndPath("voidheart", "third");
+        var elsewhere = Identifier.fromNamespaceAndPath("voidheart", "elsewhere");
+        var rules = new KnowledgeRules(0.1, 30, 10, 1.2, 0.25, 12, 10, 3, 2, 0.1, 0.5);
+        var tree = Map.of(
+                ROOT, TREE.get(ROOT),
+                first, new Research(1, Constellation.RITES, ITEM, 1, 10, 1, List.of(ROOT), 0, 0, 0, 0, List.of(), List.of()),
+                second, new Research(1, Constellation.RITES, ITEM, 1, 10, 1, List.of(ROOT), 0, 0, 0, 0, List.of(), List.of()),
+                third, new Research(1, Constellation.RITES, ITEM, 10, 10, 1, List.of(ROOT), 0, 0, 0, 0, List.of(), List.of()),
+                elsewhere, new Research(1, Constellation.ARTIFICES, ITEM, 10, 10, 1, List.of(ROOT), 0, 0, 0, 0, List.of(), List.of()));
+        data.grant(ROOT);
+        data.grant(first);
+        data.grant(second);
+        data.addInsights(17);
+
+        assertThat(data.insightPriceOf(tree.get(third), rules, tree)).isEqualTo(7);
+        assertThat(data.reveal(third, rules, tree)).isTrue();
+        assertThat(data.getInsights()).isEqualTo(10);
+        assertThat(data.reveal(elsewhere, rules, tree)).isTrue();
+        assertThat(data.getInsights()).isZero();
     }
 
     @Test
     void reveal_givenTooFewInsights_thenRefuses()
     {
-        assertThat(data.reveal(ROOT, TREE)).isFalse();
+        assertThat(data.reveal(ROOT, RULES, TREE)).isFalse();
         assertThat(data.getRevealed()).isEmpty();
     }
 
@@ -202,7 +228,7 @@ class PlayerKnowledgeTest
     void toggleActive_switchesAndPausesWhileKeepingProgress()
     {
         data.addInsights(1);
-        data.reveal(ROOT, TREE);
+        data.reveal(ROOT, RULES, TREE);
         data.addKnowledge(4);
 
         data.toggleActive(ROOT);
@@ -224,7 +250,7 @@ class PlayerKnowledgeTest
     void settle_givenResearchFinishing_thenRestOfTheTimeUsesItsBonuses()
     {
         data.addInsights(1);
-        data.reveal(ROOT, TREE);
+        data.reveal(ROOT, RULES, TREE);
         data.addKnowledge(30);
         data.toggleActive(ROOT);
 
@@ -241,7 +267,7 @@ class PlayerKnowledgeTest
     void settle_givenStoredKnowledge_thenAdvancesAtItsBurnPlusWhatIsGathered()
     {
         data.addInsights(1);
-        data.reveal(ROOT, TREE);
+        data.reveal(ROOT, RULES, TREE);
         data.addKnowledge(30);
         data.toggleActive(ROOT);
 
@@ -255,7 +281,7 @@ class PlayerKnowledgeTest
     void settle_givenResearchWaitingOnKnowledge_thenDoesNotFinish()
     {
         data.addInsights(1);
-        data.reveal(ROOT, TREE);
+        data.reveal(ROOT, RULES, TREE);
         data.toggleActive(ROOT);
 
         assertThat(data.settle(seconds(50), RULES, TREE)).isEmpty();
@@ -268,7 +294,7 @@ class PlayerKnowledgeTest
     void settle_givenRemovedResearchRunning_thenDropsItAndGathers()
     {
         data.addInsights(1);
-        data.reveal(ROOT, TREE);
+        data.reveal(ROOT, RULES, TREE);
         data.toggleActive(ROOT);
 
         data.settle(seconds(100), RULES, Map.of());
@@ -332,7 +358,7 @@ class PlayerKnowledgeTest
     private void startStrained(Map<Identifier, Research> tree)
     {
         data.addInsights(1);
-        data.reveal(ROOT, tree);
+        data.reveal(ROOT, RULES, tree);
         data.addKnowledge(20);
         data.toggleActive(ROOT);
     }
@@ -494,10 +520,10 @@ class PlayerKnowledgeTest
         var tree = Map.of(ROOT, TREE.get(ROOT), hidden, new Research(1, Constellation.ARTIFICES, ITEM, 0, 10, 1, List.of(), 0, 0, 0, 0, List.of(), List.of(), List.of(),
                 Optional.of(blueprint)));
 
-        assertThat(data.reveal(hidden, tree)).isFalse();
+        assertThat(data.reveal(hidden, RULES, tree)).isFalse();
         assertThat(data.learnBlueprint(blueprint)).isTrue();
         assertThat(data.learnBlueprint(blueprint)).isFalse();
-        assertThat(data.reveal(hidden, tree)).isTrue();
+        assertThat(data.reveal(hidden, RULES, tree)).isTrue();
     }
 
     @Test

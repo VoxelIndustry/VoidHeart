@@ -168,6 +168,16 @@ public class VoidHeartConfig
     public float voidLoomCut = 0.25F;
 
     @AutoGen(category = RESEARCH)
+    @FloatSlider(min = 0, max = 0.2F, step = 0.005F, format = "%.3f")
+    @SerialEntry(value = "resonance_per_research", comment = "Share of a research's insight price each finished research of its constellation takes away")
+    public float resonancePerResearch = 0.04F;
+
+    @AutoGen(category = RESEARCH)
+    @FloatSlider(min = 0, max = 1, step = 0.05F, format = "%.2f")
+    @SerialEntry(value = "resonance_floor", comment = "Share of its insight price a research never falls below, however much of its constellation is finished")
+    public float resonanceFloor = 0.5F;
+
+    @AutoGen(category = RESEARCH)
     @IntSlider(min = 1, max = 50, step = 1)
     @SerialEntry(value = "meat_proxy_strain", comment = "Strain each Meat Proxy bears for its owner")
     public int meatProxyStrain = 10;
@@ -249,6 +259,8 @@ public class VoidHeartConfig
         get().knowledgeTabletChance = Mth.clamp(get().knowledgeTabletChance, 0, 1);
         get().cogitantLimit = Mth.clamp(get().cogitantLimit, 0, 64);
         get().voidLoomCut = Mth.clamp(get().voidLoomCut, 0, 1);
+        get().resonancePerResearch = Mth.clamp(get().resonancePerResearch, 0, 0.2F);
+        get().resonanceFloor = Mth.clamp(get().resonanceFloor, 0, 1);
         get().meatProxyStrain = Mth.clamp(get().meatProxyStrain, 1, 50);
         get().meatProxyMinutes = Mth.clamp(get().meatProxyMinutes, 1, 240);
         get().meatProxyLimit = Mth.clamp(get().meatProxyLimit, 0, 12);
