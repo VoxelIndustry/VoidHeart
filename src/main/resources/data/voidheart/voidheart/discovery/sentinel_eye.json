@@ -1,5 +1,6 @@
 {
   "kind": "slay",
   "target": "voidheart:sentinel_eye",
-  "worth": 2
+  "worth": 2,
+  "where": "underway"
 }

@@ -88,10 +88,10 @@ public class KnowledgePayloads
 
     public record Snapshot(double knowledge, double cap, double rate, int insights, InsightInfo insight, Optional<Identifier> active,
                            Map<Identifier, Double> progress, List<Identifier> revealed, List<Identifier> completed, Map<Identifier, Integer> fed, ColumnInfo columns,
-                           UpgradeInfo upgrades, List<Identifier> blueprints) implements CustomPacketPayload
+                           UpgradeInfo upgrades, List<Identifier> blueprints, List<Identifier> discovered) implements CustomPacketPayload
     {
         public static final Snapshot EMPTY = new Snapshot(0, 0, 0, 0, InsightInfo.NONE, Optional.empty(), Map.of(), List.of(), List.of(), Map.of(), ColumnInfo.NONE, UpgradeInfo.NONE,
-                List.of());
+                List.of(), List.of());
 
         public static final Type<Snapshot> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "knowledge_snapshot"));
 
@@ -109,6 +109,7 @@ public class KnowledgePayloads
                 ColumnInfo.STREAM_CODEC, Snapshot::columns,
                 UpgradeInfo.STREAM_CODEC, Snapshot::upgrades,
                 Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()), Snapshot::blueprints,
+                Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()), Snapshot::discovered,
                 Snapshot::new);
 
         public double nextInsightCost()

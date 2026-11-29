@@ -1,5 +1,6 @@
 {
   "kind": "slay",
   "target": "voidheart:embrasure_gun",
-  "worth": 2
+  "worth": 2,
+  "where": "underway"
 }

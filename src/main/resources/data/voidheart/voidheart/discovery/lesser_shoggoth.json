@@ -1,5 +1,6 @@
 {
   "kind": "slay",
   "target": "voidheart:lesser_shoggoth",
-  "worth": 6
+  "worth": 6,
+  "where": "sanctum"
 }

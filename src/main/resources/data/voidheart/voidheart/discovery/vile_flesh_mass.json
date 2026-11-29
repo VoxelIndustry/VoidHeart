@@ -1,5 +1,6 @@
 {
   "kind": "slay",
   "target": "voidheart:vile_flesh_mass",
-  "worth": 30
+  "worth": 30,
+  "where": "sanctum"
 }

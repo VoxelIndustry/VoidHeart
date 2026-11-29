@@ -1,14 +1,23 @@
 package net.voxelindustry.voidheart.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.voxelindustry.voidheart.client.screen.ResearchScreen;
 import net.voxelindustry.voidheart.common.content.research.Discoveries;
 import net.voxelindustry.voidheart.common.content.research.Discovery;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeState;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
+import net.voxelindustry.voidheart.common.world.daedalus.DaedalusTheme;
+import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
@@ -22,6 +31,7 @@ public class DiscoveryClientTest implements FabricClientGameTest
     private static final Identifier GHOUL     = id("void_ghoul");
     private static final int        WORTH     = 3;
     private static final double     PER_WORTH = 200;
+    private static final BlockPos   REPOSITORY = new BlockPos(3, GROUND, 0);
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -67,7 +77,66 @@ public class DiscoveryClientTest implements FabricClientGameTest
             context.waitTicks(5);
             double credited = server.computeOnServer(minecraft -> (double) knowledge(minecraft).getInsights());
             expect(credited - insights == WORTH, "A ghoul the player hurt and something else finished should still pay, paid " + (credited - insights));
+
+            places(context, server);
+            plate(context, server);
         }
+    }
+
+    /** Reaching a dungeon, the Daedalus and one of its districts, and an Underway temple bay each remembers what kind of place it was. */
+    private static void places(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("execute as @a run voidheart dungeon open small_cathedral 2");
+        expectRemembered(context, server, "dungeon_theme_cathedral", "dungeon_size_small");
+        context.waitTicks(5);
+        String line = overlay(context);
+        expect(line.contains("Remembered") && line.contains("dungeon"), "Reaching the dungeon should say what was remembered, the overlay says: " + line);
+        context.takeScreenshot("discovery-place-dungeon");
+
+        // The visit lands on a bridge in the chasm, so the player steps into the district from there
+        server.runCommand("execute as @a run voidheart daedalus visit archive");
+        expectRemembered(context, server, "daedalus");
+        var district = server.computeOnServer(minecraft -> DistrictPos.at(player(minecraft).getBlockX(), player(minecraft).getBlockZ()));
+        server.runCommand("execute in voidheart:daedalus run tp @a " + (district.originX() + DistrictPos.SIZE / 2) + " 64 " + (district.originZ() + DistrictPos.SIZE / 2));
+        expectRemembered(context, server, "daedalus_theme_" + server.computeOnServer(minecraft -> DaedalusTheme.at(district).getSerializedName()));
+
+        server.runCommand("execute as @a run voidheart underway temple dry");
+        expectRemembered(context, server, "underway", "underway_temple");
+
+        server.runCommand("execute in minecraft:overworld run tp @a 0.5 " + GROUND + " 0.5 0 10");
+        context.waitTicks(20);
+    }
+
+    private static void expectRemembered(ClientGameTestContext context, TestServerContext server, String... discoveries)
+    {
+        for (var discovery : discoveries)
+            waitFor(context, server, 400, "Reaching it should remember " + discovery, minecraft -> knowledge(minecraft).getDiscovered().contains(id(discovery)));
+    }
+
+    /** The repository's tablet of what is remembered: the ghoul by name, and the regions still holding something unmet. */
+    private static void plate(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("gamemode survival @a");
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.level().setBlockAndUpdate(REPOSITORY, Blocks.LECTERN.defaultBlockState());
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartItems.KNOWLEDGE_TABLET));
+            useOn(player, REPOSITORY);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            useOn(player, REPOSITORY);
+        });
+        context.waitFor(client -> client.gui.screen() instanceof ResearchScreen);
+        context.waitFor(client -> ResearchScreen.snapshot.discovered().contains(GHOUL), 100);
+        context.waitTicks(20);
+
+        click(context, context.computeOnClient(client -> ((ResearchScreen) client.gui.screen()).discoveryGlyphPosition()));
+        context.waitTicks(5);
+        expectClient(context, "A click on the memoriam glyph should open what is remembered", client -> ((ResearchScreen) client.gui.screen()).discoveriesOpen());
+        context.takeScreenshot("discovery-plate");
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(3);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
     }
 
     /** Spawns a ghoul in front of the player and kills it, by the player's blow or after a scratch from them, by something else. */

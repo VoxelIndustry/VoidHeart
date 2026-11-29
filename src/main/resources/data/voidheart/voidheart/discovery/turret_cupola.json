@@ -1,5 +1,6 @@
 {
   "kind": "slay",
   "target": "voidheart:turret_cupola",
-  "worth": 2
+  "worth": 2,
+  "where": "underway"
 }

@@ -22,13 +22,14 @@ import java.util.TreeSet;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Every creature the mod adds that a player can slay pays a discovery, so a new mob can't be forgotten. Read from the entity registrations without starting
- * the game, so it runs in CI.
+ * Every creature the mod adds that a player can slay pays a discovery, and so does every theme and kind of place, so new content can't be forgotten. Read
+ * from the registrations and enums without starting the game, so it runs in CI.
  */
 class DiscoveryCoverageTest
 {
     private static final Path   DISCOVERIES = Path.of("src/main/resources/data/voidheart/voidheart/discovery");
     private static final String ENTITIES    = "net.voxelindustry.voidheart.common.setup.VoidHeartEntities";
+    private static final Path   LANG        = Path.of("src/main/resources/assets/voidheart/lang/en_us.json");
 
     private static final Map<String, Discovery> ALL = new HashMap<>();
 
@@ -85,6 +86,53 @@ class DiscoveryCoverageTest
     {
         var targets = ALL.values().stream().filter(discovery -> discovery.kind() == Discovery.Kind.SLAY).map(Discovery::target).toList();
         assertThat(targets).doesNotHaveDuplicates();
+    }
+
+    /** The lower-case names of an enum's constants, read without initialising it, since themes hold blocks the test never registers. */
+    private static TreeSet<String> constants(String enumClass) throws ClassNotFoundException
+    {
+        var names = new TreeSet<String>();
+        for (var field : Class.forName(enumClass, false, DiscoveryCoverageTest.class.getClassLoader()).getDeclaredFields())
+            if (field.isEnumConstant())
+                names.add(field.getName().toLowerCase(Locale.ROOT));
+        return names;
+    }
+
+    private static TreeSet<String> visitTargets(String prefix)
+    {
+        var targets = new TreeSet<String>();
+        ALL.values().stream().filter(discovery -> discovery.kind() == Discovery.Kind.VISIT).map(discovery -> discovery.target().getPath())
+                .filter(path -> path.startsWith(prefix)).map(path -> path.substring(prefix.length())).forEach(targets::add);
+        return targets;
+    }
+
+    @Test
+    void everyThemeAndSizeIsAPlaceToDiscover() throws ClassNotFoundException
+    {
+        assertThat(visitTargets("dungeon_theme/")).isEqualTo(constants("net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme"));
+        assertThat(visitTargets("dungeon_size/")).isEqualTo(constants("net.voxelindustry.voidheart.common.world.dungeon.DungeonSize"));
+        assertThat(visitTargets("daedalus_theme/")).isEqualTo(constants("net.voxelindustry.voidheart.common.world.daedalus.DaedalusTheme"));
+    }
+
+    @Test
+    void everyNamedPlaceHasADiscovery() throws IllegalAccessException
+    {
+        var visits = ALL.values().stream().filter(discovery -> discovery.kind() == Discovery.Kind.VISIT).map(Discovery::target).toList();
+        for (var field : DiscoveryPlaces.class.getDeclaredFields())
+            if (Modifier.isStatic(field.getModifiers()) && field.getType() == Identifier.class)
+                assertThat(visits).as("place %s", field.getName()).contains((Identifier) field.get(null));
+    }
+
+    @Test
+    void everyPlaceAndRegionIsNamed() throws IOException
+    {
+        var lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
+        ALL.forEach((name, discovery) ->
+        {
+            assertThat(lang.has("voidheart.discovery.where." + discovery.where())).as("region %s of %s", discovery.where(), name).isTrue();
+            if (discovery.kind() == Discovery.Kind.VISIT)
+                assertThat(lang.has("discovery.voidheart." + name)).as("name of %s", name).isTrue();
+        });
     }
 
     @Test

@@ -125,6 +125,7 @@ public class Knowledge
         for (var player : server.getPlayerList().getPlayers())
         {
             of(server, player.getUUID());
+            DiscoveryPlaces.at(player).forEach(place -> Discoveries.visit(player, place));
             if (player.containerMenu instanceof KnowledgeRepositoryMenu)
                 sendSnapshot(player);
         }
@@ -151,7 +152,8 @@ public class Knowledge
                 new KnowledgePayloads.ColumnInfo(data.getColumns(), data.columnCapacity(tree), columnRadius()),
                 new KnowledgePayloads.UpgradeInfo(data.getAttunement(), data.tolerance(), Strain.alive(data.getProxies()), rules.proxyStrain(),
                         data.getCogitants(), rules.cogitants(), data.cogitantRate(tree), data.hasLoom(), rules.proxies(), rules.proxyInsightsPerHour()),
-                List.copyOf(data.getBlueprints())));
+                List.copyOf(data.getBlueprints()),
+                List.copyOf(data.getDiscovered())));
     }
 
     public static void bind(MinecraftServer server, UUID player, GlobalPos repository)

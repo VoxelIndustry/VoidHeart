@@ -88,6 +88,13 @@ public final class Discoveries
                 .ifPresent(entry -> players.forEach(player -> credit(level.getServer(), player, entry.getKey(), entry.getValue())));
     }
 
+    /** Pays the player for reaching a kind of place, when some discovery names it. */
+    public static void visit(ServerPlayer player, Identifier place)
+    {
+        of(player.level().registryAccess(), Discovery.Kind.VISIT, place)
+                .ifPresent(entry -> credit(player.level().getServer(), player.getUUID(), entry.getKey(), entry.getValue()));
+    }
+
     /**
      * Pays a discovery the first time it is made, past the knowledge cap if need be, and says so to the player when they are there.
      *

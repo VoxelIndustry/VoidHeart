@@ -1,5 +1,6 @@
 {
   "kind": "slay",
   "target": "voidheart:void_skeleton",
-  "worth": 3
+  "worth": 3,
+  "where": "dungeons"
 }

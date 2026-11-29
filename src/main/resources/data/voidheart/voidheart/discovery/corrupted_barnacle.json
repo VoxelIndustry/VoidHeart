@@ -1,5 +1,6 @@
 {
   "kind": "slay",
   "target": "voidheart:corrupted_barnacle",
-  "worth": 3
+  "worth": 3,
+  "where": "depths"
 }

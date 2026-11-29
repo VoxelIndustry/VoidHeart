@@ -16,15 +16,17 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * once per player.
  *
  * @param target the creature's entity type, or the key of the place
+ * @param where  the region a player is told to look in while it is still unmet, such as {@code depths} or {@code daedalus}
  */
-public record Discovery(Kind kind, Identifier target, int worth)
+public record Discovery(Kind kind, Identifier target, int worth, String where)
 {
     public static final ResourceKey<Registry<Discovery>> REGISTRY = ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(MODID, "discovery"));
 
     public static final Codec<Discovery> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Kind.CODEC.fieldOf("kind").forGetter(Discovery::kind),
             Identifier.CODEC.fieldOf("target").forGetter(Discovery::target),
-            Codec.intRange(1, 100).fieldOf("worth").forGetter(Discovery::worth)
+            Codec.intRange(1, 100).fieldOf("worth").forGetter(Discovery::worth),
+            Codec.STRING.fieldOf("where").forGetter(Discovery::where)
     ).apply(instance, Discovery::new));
 
     public enum Kind implements StringRepresentable
