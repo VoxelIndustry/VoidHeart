@@ -33,10 +33,10 @@ public class AtelierLockRender implements BlockEntityRenderer<AtelierLockTile, A
     private static final Identifier CORE_TEXTURE   = Identifier.fromNamespaceAndPath(MODID, "textures/block/atelier/core.png");
 
     private static final float PIXEL = 1 / 16F;
-    private static final float PLATE_HALF = 6 * PIXEL, PLATE_DEPTH = PIXEL;
-    private static final float[] RING_RADII = { 5 * PIXEL, 3.4F * PIXEL };
+    private static final float PLATE_HALF = 7 * PIXEL, PLATE_DEPTH = PIXEL;
+    private static final float[] RING_RADII = { 6 * PIXEL, 4.6F * PIXEL };
     private static final float[] RING_HALVES = { 0.5F * PIXEL, 0.45F * PIXEL };
-    private static final float[] RING_FRONTS = { 1.8F * PIXEL, 2.4F * PIXEL };
+    private static final float[] RING_FRONTS = { 2 * PIXEL, 2.6F * PIXEL };
     private static final int[] RING_LINKS = { 16, 12 };
     /** Every so many links a ring is banded thicker, which shows it turning. */
     private static final int[] RING_BANDS = { 4, 6 };
@@ -44,8 +44,8 @@ public class AtelierLockRender implements BlockEntityRenderer<AtelierLockTile, A
     /** Radians a tick each ring turns while it waits, the inner the other way. */
     private static final float[] RING_SPEEDS = { 0.01F, -0.016F };
     private static final float ALIGN_TICKS = 40;
-    private static final float SOCKET_HALF = 1.6F * PIXEL, SOCKET_FRONT = 1.3F * PIXEL;
-    private static final float CORE_HALF = 1.3F * PIXEL, CORE_FRONT = 2.8F * PIXEL;
+    private static final float SOCKET_HALF = 3 * PIXEL, SOCKET_FRONT = 1.5F * PIXEL;
+    private static final float CORE_HALF = 2 * PIXEL, CORE_FRONT = 3 * PIXEL;
     private static final int WHITE = 0xFFFFFFFF;
     private static final int CORE_COLOR = 0xFFE0CCFF;
 
@@ -104,7 +104,7 @@ public class AtelierLockRender implements BlockEntityRenderer<AtelierLockTile, A
                 {
                     float from = state.angles[ring] + link * Mth.TWO_PI / links;
                     float half = RING_HALVES[ring] * (link % RING_BANDS[ring] == 0 ? BAND_GROWTH : 1);
-                    AtelierGeometry.link(pose, buffer, from, from + Mth.TWO_PI / links, RING_RADII[ring], half, PLATE_DEPTH, RING_FRONTS[ring], WHITE, light);
+                    AtelierGeometry.link(pose, buffer, from, from + Mth.TWO_PI / links, RING_RADII[ring], half, SOCKET_FRONT, RING_FRONTS[ring], WHITE, light);
                 }
             }
         });

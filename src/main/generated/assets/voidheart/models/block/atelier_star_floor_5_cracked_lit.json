@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "voidheart:block/atelier/star_floor_5",
+    "side": "voidheart:block/atelier/star_floor_5",
+    "top": "voidheart:block/atelier/star_floor_5_cracked_lit"
+  }
+}

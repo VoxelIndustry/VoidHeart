@@ -205,6 +205,7 @@ public final class AtelierWriter
         built[RIB.ordinal()] = brass;
         built[BAND.ordinal()] = brass;
         built[COFFER.ordinal()] = VoidHeartBlocks.ATELIER_COFFER.defaultBlockState();
+        built[CORNICE.ordinal()] = VoidHeartBlocks.ATELIER_CORNICE.defaultBlockState();
         built[RAILING.ordinal()] = VoidHeartBlocks.ATELIER_RAILING.defaultBlockState();
         built[PLINTH.ordinal()] = VoidHeartBlocks.ATELIER_PLINTH.defaultBlockState();
         var stairs = VoidHeartBlocks.ATELIER_STAIRS.defaultBlockState();

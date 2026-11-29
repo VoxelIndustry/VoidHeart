@@ -1,0 +1,329 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#floor"
+        },
+        "east": {
+          "texture": "#floor"
+        },
+        "north": {
+          "texture": "#floor"
+        },
+        "south": {
+          "texture": "#floor"
+        },
+        "up": {
+          "texture": "#floor"
+        },
+        "west": {
+          "texture": "#floor"
+        }
+      },
+      "from": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "to": [
+        6.0,
+        13.0,
+        2.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#floor"
+        },
+        "east": {
+          "texture": "#floor"
+        },
+        "north": {
+          "texture": "#floor"
+        },
+        "south": {
+          "texture": "#floor"
+        },
+        "up": {
+          "texture": "#floor"
+        },
+        "west": {
+          "texture": "#floor"
+        }
+      },
+      "from": [
+        6.0,
+        0.0,
+        0.0
+      ],
+      "to": [
+        11.0,
+        8.0,
+        2.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#floor"
+        },
+        "east": {
+          "texture": "#floor"
+        },
+        "north": {
+          "texture": "#floor"
+        },
+        "south": {
+          "texture": "#floor"
+        },
+        "up": {
+          "texture": "#floor"
+        },
+        "west": {
+          "texture": "#floor"
+        }
+      },
+      "from": [
+        11.0,
+        0.0,
+        0.0
+      ],
+      "to": [
+        16.0,
+        15.0,
+        3.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#floor"
+        },
+        "east": {
+          "texture": "#floor"
+        },
+        "north": {
+          "texture": "#floor"
+        },
+        "south": {
+          "texture": "#floor"
+        },
+        "up": {
+          "texture": "#floor"
+        },
+        "west": {
+          "texture": "#floor"
+        }
+      },
+      "from": [
+        0.0,
+        0.0,
+        14.0
+      ],
+      "to": [
+        5.0,
+        10.0,
+        16.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#floor"
+        },
+        "east": {
+          "texture": "#floor"
+        },
+        "north": {
+          "texture": "#floor"
+        },
+        "south": {
+          "texture": "#floor"
+        },
+        "up": {
+          "texture": "#floor"
+        },
+        "west": {
+          "texture": "#floor"
+        }
+      },
+      "from": [
+        5.0,
+        0.0,
+        13.0
+      ],
+      "to": [
+        12.0,
+        14.0,
+        16.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#floor"
+        },
+        "east": {
+          "texture": "#floor"
+        },
+        "north": {
+          "texture": "#floor"
+        },
+        "south": {
+          "texture": "#floor"
+        },
+        "up": {
+          "texture": "#floor"
+        },
+        "west": {
+          "texture": "#floor"
+        }
+      },
+      "from": [
+        12.0,
+        0.0,
+        14.0
+      ],
+      "to": [
+        16.0,
+        7.0,
+        16.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#floor"
+        },
+        "east": {
+          "texture": "#floor"
+        },
+        "north": {
+          "texture": "#floor"
+        },
+        "south": {
+          "texture": "#floor"
+        },
+        "up": {
+          "texture": "#floor"
+        },
+        "west": {
+          "texture": "#floor"
+        }
+      },
+      "from": [
+        0.0,
+        0.0,
+        2.0
+      ],
+      "to": [
+        2.0,
+        11.0,
+        7.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#floor"
+        },
+        "east": {
+          "texture": "#floor"
+        },
+        "north": {
+          "texture": "#floor"
+        },
+        "south": {
+          "texture": "#floor"
+        },
+        "up": {
+          "texture": "#floor"
+        },
+        "west": {
+          "texture": "#floor"
+        }
+      },
+      "from": [
+        0.0,
+        0.0,
+        7.0
+      ],
+      "to": [
+        3.0,
+        15.0,
+        13.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#floor"
+        },
+        "east": {
+          "texture": "#floor"
+        },
+        "north": {
+          "texture": "#floor"
+        },
+        "south": {
+          "texture": "#floor"
+        },
+        "up": {
+          "texture": "#floor"
+        },
+        "west": {
+          "texture": "#floor"
+        }
+      },
+      "from": [
+        14.0,
+        0.0,
+        3.0
+      ],
+      "to": [
+        16.0,
+        12.0,
+        9.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#floor"
+        },
+        "east": {
+          "texture": "#floor"
+        },
+        "north": {
+          "texture": "#floor"
+        },
+        "south": {
+          "texture": "#floor"
+        },
+        "up": {
+          "texture": "#floor"
+        },
+        "west": {
+          "texture": "#floor"
+        }
+      },
+      "from": [
+        13.0,
+        0.0,
+        9.0
+      ],
+      "to": [
+        16.0,
+        9.0,
+        14.0
+      ]
+    }
+  ],
+  "textures": {
+    "floor": "voidheart:block/atelier/star_floor_3",
+    "particle": "voidheart:block/atelier/star_floor_3"
+  }
+}

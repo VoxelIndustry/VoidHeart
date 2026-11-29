@@ -5,6 +5,8 @@ import com.google.gson.JsonObject;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierStarFloorBlock;
+import net.voxelindustry.voidheart.common.content.atelier.mess.MessFloor;
+import net.minecraft.client.data.models.MultiVariant;
 import net.minecraft.client.data.models.MultiVariant;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
@@ -31,8 +33,6 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  */
 final class AtelierModels
 {
-    /** How far over a powered star tile its glowing layer lies, in sixteenths: enough not to fight the tile's own face. */
-    private static final float GLOW_LIFT = 16.08F;
 
     private AtelierModels()
     {
@@ -43,6 +43,11 @@ final class AtelierModels
         varied(generator, VoidHeartBlocks.ATELIER_ASHLAR, "ashlar", 8, 8, 6, 5, 4, 1);
         varied(generator, VoidHeartBlocks.ATELIER_FLAGS, "flags", 8, 8, 6, 4, 1);
         starFloor(generator);
+        var cornice = VoidHeartBlocks.ATELIER_CORNICE;
+        var corniceModel = ModelTemplates.CUBE_BOTTOM_TOP.create(cornice, new TextureMapping().put(TextureSlot.SIDE, texture("atelier/cornice"))
+                .put(TextureSlot.TOP, texture("atelier/ashlar_0")).put(TextureSlot.BOTTOM, texture("atelier/ashlar_0")), generator.modelOutput);
+        generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(cornice, plainVariant(corniceModel)));
+        generator.registerSimpleItemModel(cornice, corniceModel);
         varied(generator, VoidHeartBlocks.ATELIER_PLATE, "plate", 6, 6, 4, 3);
         varied(generator, VoidHeartBlocks.ATELIER_PANEL, "panel", 6, 6, 5, 3);
         varied(generator, VoidHeartBlocks.ATELIER_COFFER, "coffer", 4, 2, 2, 2, 2, 2);
@@ -90,8 +95,8 @@ final class AtelierModels
     }
 
     /**
-     * The star chart's tiles at random like any surface, each in two states: dark, and powered, where its stars shine from a glowing layer laid
-     * a hair over its top.
+     * The star chart's tiles at random like any surface, each drawn four ways on its top: dark, powered with its stars brighter, and cracked by
+     * the Mess, dark or powered. A broken tile is shards round a hole whatever its state.
      */
     private static void starFloor(BlockModelGenerators generator)
     {
@@ -99,48 +104,57 @@ final class AtelierModels
         int[] weights = { 1, 1, 1, 1, 1, 1, 1, 1 };
         var dark = weighted(index -> ModelTemplates.CUBE_ALL.createWithSuffix(block, "_" + index, TextureMapping.cube(texture("atelier/star_floor_" + index)),
                 generator.modelOutput), weights);
-        var lit = weighted(index ->
+        var lit = topped(generator, weights, "_lit");
+        var cracked = topped(generator, weights, "_cracked");
+        var crackedLit = topped(generator, weights, "_cracked_lit");
+        var broken = weighted(index ->
         {
-            var id = Identifier.fromNamespaceAndPath(MODID, "block/atelier_star_floor_" + index + "_lit");
-            generator.modelOutput.accept(id, () -> glowingTile(index));
+            var id = Identifier.fromNamespaceAndPath(MODID, "block/atelier_star_floor_" + index + "_broken");
+            generator.modelOutput.accept(id, () -> brokenTile(index));
             return id;
         }, weights);
-        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(PropertyDispatch.initial(AtelierStarFloorBlock.LIT).select(false, dark).select(true, lit)));
+        var dispatch = PropertyDispatch.initial(AtelierStarFloorBlock.LIT, AtelierStarFloorBlock.CRACK)
+                .select(false, MessFloor.WHOLE, dark).select(true, MessFloor.WHOLE, lit)
+                .select(false, MessFloor.CRACKED, cracked).select(true, MessFloor.CRACKED, crackedLit)
+                .select(false, MessFloor.BROKEN, broken).select(true, MessFloor.BROKEN, broken);
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(dispatch));
         generator.registerSimpleItemModel(block, Identifier.fromNamespaceAndPath(MODID, "block/atelier_star_floor_0"));
     }
 
-    private static JsonObject glowingTile(int index)
+    /** Each tile with one of its other tops, its sides and underside left as they are. */
+    private static MultiVariant topped(BlockModelGenerators generator, int[] weights, String suffix)
+    {
+        var block = VoidHeartBlocks.ATELIER_STAR_FLOOR;
+        return weighted(index ->
+        {
+            var plain = texture("atelier/star_floor_" + index);
+            var textures = new TextureMapping().put(TextureSlot.TOP, texture("atelier/star_floor_" + index + suffix)).put(TextureSlot.SIDE, plain).put(TextureSlot.BOTTOM, plain);
+            return ModelTemplates.CUBE_BOTTOM_TOP.createWithSuffix(block, "_" + index + suffix, textures, generator.modelOutput);
+        }, weights);
+    }
+
+    /** A broken tile: shards of it standing along its edges round a hole down to the steam line. */
+    private static JsonObject brokenTile(int index)
     {
         var textures = new JsonObject();
         textures.addProperty("particle", MODID + ":block/atelier/star_floor_" + index);
         textures.addProperty("floor", MODID + ":block/atelier/star_floor_" + index);
-        textures.addProperty("glow", MODID + ":block/atelier/star_floor_" + index + "_glow");
-        var faces = new JsonObject();
-        for (var side : new String[] { "north", "south", "east", "west", "up", "down" })
-        {
-            var face = new JsonObject();
-            face.addProperty("texture", "#floor");
-            face.addProperty("cullface", side);
-            faces.add(side, face);
-        }
-        var cube = new JsonObject();
-        cube.add("from", vector(0, 0, 0));
-        cube.add("to", vector(16, 16, 16));
-        cube.add("faces", faces);
-        var up = new JsonObject();
-        up.addProperty("texture", "#glow");
-        up.addProperty("cullface", "up");
-        var layerFaces = new JsonObject();
-        layerFaces.add("up", up);
-        var layer = new JsonObject();
-        layer.add("from", vector(0, GLOW_LIFT, 0));
-        layer.add("to", vector(16, GLOW_LIFT, 16));
-        layer.addProperty("shade", false);
-        layer.addProperty("light_emission", 15);
-        layer.add("faces", layerFaces);
         var elements = new JsonArray();
-        elements.add(cube);
-        elements.add(layer);
+        for (int[] shard : AtelierStarFloorBlock.SHARDS)
+        {
+            var faces = new JsonObject();
+            for (var side : new String[] { "north", "south", "east", "west", "up", "down" })
+            {
+                var face = new JsonObject();
+                face.addProperty("texture", "#floor");
+                faces.add(side, face);
+            }
+            var element = new JsonObject();
+            element.add("from", vector(shard[0], shard[1], shard[2]));
+            element.add("to", vector(shard[3], shard[4], shard[5]));
+            element.add("faces", faces);
+            elements.add(element);
+        }
         var model = new JsonObject();
         model.addProperty("parent", "minecraft:block/block");
         model.add("textures", textures);

@@ -7,36 +7,24 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.model.mob.KernacianDragoonModel;
-import net.voxelindustry.voidheart.client.render.BeamTube;
+import net.voxelindustry.voidheart.client.render.VoidFireBeamRender;
 import net.voxelindustry.voidheart.client.render.state.KernacianDragoonRenderState;
 import net.voxelindustry.voidheart.common.content.mob.KernacianDragoon;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * The beam is a white-hot core inside a wide violet flare, both flickering in width so that it reads as fire rather than a laser, widening in as it starts and
- * thinning out as it ends.
+ * The Kernacian Dragoon, and its beam drawn by {@link VoidFireBeamRender} from the core inside its opened head.
  */
 public class KernacianDragoonRender extends MobRenderer<KernacianDragoon, KernacianDragoonRenderState, KernacianDragoonModel>
 {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(MODID, "textures/entity/kernacian_dragoon.png");
     private static final Identifier GLOW = Identifier.fromNamespaceAndPath(MODID, "textures/entity/kernacian_dragoon_glow.png");
-    private static final Identifier BEAM = Identifier.withDefaultNamespace("textures/entity/beacon/beacon_beam.png");
 
     private static final float MODEL_SCALE = 0.9F;
-    private static final int CORE_COLOR = 0xFFFBEFFF;
-    private static final int FLARE_COLOR = 0x8A3DF0;
-    private static final int FLARE_ALPHA = 170;
-    private static final float CORE_RADIUS = 0.09F;
-    private static final float FLARE_RADIUS = 0.3F;
-    private static final float FLICKER = 0.18F;
-    private static final float FLICKER_RATE = 2.3F;
-    private static final float EASE_TICKS = 4;
 
     public KernacianDragoonRender(EntityRendererProvider.Context context)
     {
@@ -106,25 +94,7 @@ public class KernacianDragoonRender extends MobRenderer<KernacianDragoon, Kernac
 
         poseStack.pushPose();
         poseStack.translate(state.beamFrom.x, state.beamFrom.y, state.beamFrom.z);
-        submitBeam(poseStack, collector, state.beamTo.subtract(state.beamFrom), state.beamTicks);
+        VoidFireBeamRender.submit(poseStack, collector, state.beamTo.subtract(state.beamFrom), state.beamTicks);
         poseStack.popPose();
-    }
-
-    private static void submitBeam(PoseStack poseStack, SubmitNodeCollector collector, Vec3 beam, float ticks)
-    {
-        float length = BeamTube.alignTo(poseStack, beam);
-        if (length == 0)
-            return;
-
-        float rise = Mth.clamp(ticks / EASE_TICKS, 0, 1);
-        float fall = Mth.clamp((KernacianDragoon.BEAM_FIRE_TICKS - ticks) / EASE_TICKS, 0, 1);
-        float width = Math.min(rise, fall) * (1 + Mth.sin(ticks * FLICKER_RATE) * FLICKER * 0.5F + Mth.sin(ticks * FLICKER_RATE * 2.7F) * FLICKER * 0.5F);
-        float coreRadius = CORE_RADIUS * width;
-        float flareRadius = FLARE_RADIUS * width;
-        int flareColor = ARGB.color(FLARE_ALPHA, FLARE_COLOR);
-        float scroll = Mth.frac(-ticks * 0.3F);
-        float spin = ticks * 0.4F;
-
-        BeamTube.submitCoreAndFlare(poseStack, collector, BEAM, length, spin, scroll, CORE_COLOR, coreRadius, flareColor, flareRadius);
     }
 }

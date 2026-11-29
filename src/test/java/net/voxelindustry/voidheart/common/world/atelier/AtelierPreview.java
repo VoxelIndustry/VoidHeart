@@ -41,6 +41,7 @@ class AtelierPreview
         COLORS.put(AtelierMaterial.PIER, 0x8A8494);
         COLORS.put(AtelierMaterial.RIB, 0xC9A43A);
         COLORS.put(AtelierMaterial.COFFER, 0x3E2E5A);
+        COLORS.put(AtelierMaterial.CORNICE, 0x6A6470);
         COLORS.put(AtelierMaterial.RAILING, 0xD8B450);
         COLORS.put(AtelierMaterial.BAND, 0xB08A30);
         COLORS.put(AtelierMaterial.DOOR, 0x9AA0A8);

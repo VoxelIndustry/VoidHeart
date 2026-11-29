@@ -60,6 +60,7 @@ class MobModelGeometryTest
             new Model("sapper", SapperModel::createBodyLayer, "sapper"),
             new Model("fitter", FitterModel::createBodyLayer, "fitter"),
             new Model("kernacian_dragoon", KernacianDragoonModel::createBodyLayer, "kernacian_dragoon"),
+            new Model("kernacian_mess", net.voxelindustry.voidheart.client.render.atelier.KernacianMessModel::createBodyLayer, "kernacian_mess"),
             new Model("legionary", LegionaryModel::createBodyLayer, "legionary"),
             new Model("malignant_boulder", MalignantBoulderModel::createBodyLayer, "malignant_boulder"),
             new Model("stalking_wraith", StalkingWraithModel::createBodyLayer, "stalking_wraith"),

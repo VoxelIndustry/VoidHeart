@@ -1,0 +1,117 @@
+package net.voxelindustry.voidheart.common.content.atelier.mess;
+
+import net.voxelindustry.voidheart.common.content.atelier.mess.MessTactics.Action;
+import net.voxelindustry.voidheart.common.content.atelier.mess.MessTactics.Situation;
+import org.junit.jupiter.api.Test;
+
+import static net.voxelindustry.voidheart.common.content.atelier.mess.AtelierBalance.*;
+import static org.assertj.core.api.Assertions.assertThat;
+
+class MessTacticsTest
+{
+    private static Situation at(double distance)
+    {
+        return new Situation(distance, true, 0, LEAP_INTERVAL_MIN, 0, true, true, true, false);
+    }
+
+    @Test
+    void itCutsCloseHammersAtArmsLengthAndShootsFar()
+    {
+        assertThat(MessTactics.choose(at(1))).isEqualTo(Action.TWIN_CUT);
+        assertThat(MessTactics.choose(new Situation(3, true, 0, LEAP_INTERVAL_MIN, 0, true, true, true, true))).isEqualTo(Action.HAMMER);
+        assertThat(MessTactics.choose(new Situation(3, true, 0, LEAP_INTERVAL_MIN, 0, false, true, true, false))).isEqualTo(Action.HAMMER);
+        assertThat(MessTactics.choose(at(15))).isEqualTo(Action.ARBALEST);
+        assertThat(MessTactics.choose(new Situation(15, true, 0, LEAP_INTERVAL_MIN, 0, true, true, false, false))).isEqualTo(Action.STALKING);
+        assertThat(MessTactics.choose(at(6))).isEqualTo(Action.STALKING);
+    }
+
+    /** It leaps when its time comes or when its target has kept out of reach, but only onto the star chart; off it the target gets the arbalest. */
+    @Test
+    void itLeapsOnlyOntoTheChart()
+    {
+        assertThat(MessTactics.choose(new Situation(6, true, LEAP_INTERVAL_MIN, LEAP_INTERVAL_MIN, 0, true, true, true, false))).isEqualTo(Action.CROUCH);
+        assertThat(MessTactics.choose(new Situation(20, true, 0, LEAP_INTERVAL_MIN, LEAP_OUT_OF_REACH, true, true, true, false))).isEqualTo(Action.CROUCH);
+        assertThat(MessTactics.choose(new Situation(6, false, LEAP_INTERVAL_MIN, LEAP_INTERVAL_MIN, LEAP_OUT_OF_REACH, true, true, true, false))).isEqualTo(Action.ARBALEST);
+        assertThat(MessTactics.choose(new Situation(2, false, 0, LEAP_INTERVAL_MIN, 0, true, true, true, false))).isEqualTo(Action.STALKING);
+    }
+
+    @Test
+    void itsBladesSweepAnArcInFront()
+    {
+        // Facing south, yaw 0, so its front is +z
+        assertThat(MessTactics.inCut(0, 0, 3)).isTrue();
+        assertThat(MessTactics.inCut(0, 3, 1)).isTrue();
+        assertThat(MessTactics.inCut(0, 0, -3)).isFalse();
+        assertThat(MessTactics.inCut(0, 0, TWIN_CUT_REACH + 0.5)).isFalse();
+    }
+
+    /** The ring rolls out and catches a body on the ground once, as its front passes, and can be jumped. */
+    @Test
+    void theRingRollsOutToFiveBlocks()
+    {
+        assertThat(MessTactics.ringRadius(0)).isZero();
+        assertThat(MessTactics.ringRadius(100)).isEqualTo(SHOCKWAVE_RADIUS);
+        int caught = 0;
+        for (int tick = 0; tick < 20; tick++)
+            if (MessTactics.caughtByRing(3, tick))
+                caught++;
+        assertThat(caught).isBetween(1, 3);
+        assertThat(MessTactics.caughtByRing(SHOCKWAVE_RADIUS + 2, 30)).isFalse();
+    }
+
+    /** Once the ring has run out and is no longer drawn, landing where it stopped is safe. */
+    @Test
+    void theRingCatchesNoOneOnceItIsGone()
+    {
+        int gone = (int) Math.ceil(SHOCKWAVE_RADIUS / SHOCKWAVE_SPEED);
+        assertThat(MessTactics.ringShows(gone)).isFalse();
+        for (int tick = gone; tick < gone + 10; tick++)
+            assertThat(MessTactics.caughtByRing(SHOCKWAVE_RADIUS, tick)).as("%d ticks after the slam", tick).isFalse();
+        assertThat(MessTactics.caughtByRing(MessTactics.ringRadius(gone - 1), gone - 1)).isTrue();
+    }
+
+    /** Once its core is bare the beam takes the arbalest's place, and while the core vents it neither beams nor leaps. */
+    @Test
+    void withItsCoreBareItBeamsInsteadOfShooting()
+    {
+        assertThat(MessTactics.choose(phaseTwo(15, true, 0, true, false))).isEqualTo(Action.BEAM);
+        assertThat(MessTactics.choose(phaseTwo(15, true, 0, false, false))).isEqualTo(Action.STALKING);
+        assertThat(MessTactics.choose(phaseTwo(15, true, 0, true, true))).isEqualTo(Action.STALKING);
+        assertThat(MessTactics.choose(phaseTwo(6, false, 0, true, false))).isEqualTo(Action.BEAM);
+        assertThat(MessTactics.choose(phaseTwo(1, true, 0, true, false))).isEqualTo(Action.TWIN_CUT);
+        assertThat(MessTactics.choose(phaseTwo(6, true, LEAP_INTERVAL_MIN, true, false))).isEqualTo(Action.CROUCH);
+        assertThat(MessTactics.choose(phaseTwo(6, true, LEAP_INTERVAL_MIN, true, true))).isEqualTo(Action.STALKING);
+    }
+
+    @Test
+    void withItsCoreBareEveryWindupIsAFifthShorter()
+    {
+        for (var action : new Action[] { Action.TWIN_CUT, Action.HAMMER, Action.CROUCH })
+        {
+            int full = MessTactics.windup(action, false);
+            assertThat(MessTactics.windup(action, true)).as("%s", action).isEqualTo(Math.round(full * PHASE_TWO_WINDUP)).isLessThan(full);
+            assertThat(MessTactics.duration(action, true)).as("%s", action).isEqualTo(MessTactics.duration(action) - full + MessTactics.windup(action, true));
+        }
+    }
+
+    @Test
+    void theChestOpensWithinTheOpening()
+    {
+        assertThat(MessTactics.chestOpen(0)).isZero();
+        assertThat(MessTactics.chestOpen(CHEST_OPENS_FROM + CHEST_OPEN_TICKS)).isEqualTo(1);
+        assertThat(CHEST_OPENS_FROM + CHEST_OPEN_TICKS).isLessThanOrEqualTo(OPENING_TICKS);
+    }
+
+    private static Situation phaseTwo(double distance, boolean onFloor, int sinceLeap, boolean beamReady, boolean venting)
+    {
+        return new Situation(distance, onFloor, sinceLeap, LEAP_INTERVAL_MIN, 0, true, true, true, false, true, beamReady, venting);
+    }
+
+    @Test
+    void aLeapArcsUpAndBackDown()
+    {
+        assertThat(MessTactics.leapHeight(0)).isZero();
+        assertThat(MessTactics.leapHeight(1)).isZero();
+        assertThat(MessTactics.leapHeight(0.5)).isEqualTo(LEAP_APEX);
+    }
+}

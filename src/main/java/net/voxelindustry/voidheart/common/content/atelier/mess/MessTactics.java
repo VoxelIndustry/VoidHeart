@@ -1,0 +1,150 @@
+package net.voxelindustry.voidheart.common.content.atelier.mess;
+
+import net.voxelindustry.voidheart.common.content.mob.VoidFireBeam;
+
+import static net.voxelindustry.voidheart.common.content.atelier.mess.AtelierBalance.*;
+
+/** What the Kernacian Mess does next, worked out from what it knows of its target: pure, so its choices can be tested without a world. */
+public final class MessTactics
+{
+    public enum Action
+    {
+        DORMANT,
+        WAKING,
+        STALKING,
+        TWIN_CUT,
+        HAMMER,
+        ARBALEST,
+        CROUCH,
+        LEAP,
+        WEDGED,
+        OPENING,
+        BEAM
+    }
+
+    /**
+     * What it knows of its target and itself: {@code favourHammer} says which of its blades and its hammer it reaches for when both would do. Once
+     * its core is bare the beam takes the arbalest's place, and while the core vents it neither beams nor leaps.
+     */
+    public record Situation(double distance, boolean targetOnFloor, int sinceLeap, int leapInterval, int outOfReachTicks, boolean twinCutReady, boolean hammerReady,
+                            boolean loaded, boolean favourHammer, boolean coreOpen, boolean beamReady, boolean venting)
+    {
+        public Situation(double distance, boolean targetOnFloor, int sinceLeap, int leapInterval, int outOfReachTicks, boolean twinCutReady, boolean hammerReady,
+                         boolean loaded, boolean favourHammer)
+        {
+            this(distance, targetOnFloor, sinceLeap, leapInterval, outOfReachTicks, twinCutReady, hammerReady, loaded, favourHammer, false, false, false);
+        }
+    }
+
+    private MessTactics()
+    {
+    }
+
+    public static Action choose(Situation situation)
+    {
+        boolean leapDue = situation.sinceLeap() >= situation.leapInterval() || situation.outOfReachTicks() >= LEAP_OUT_OF_REACH;
+        if (leapDue && situation.targetOnFloor() && !situation.venting())
+            return Action.CROUCH;
+        double distance = situation.distance();
+        boolean beam = situation.beamReady() && !situation.venting() && distance <= VoidFireBeam.RANGE;
+        if (!situation.targetOnFloor())
+        {
+            if (situation.coreOpen())
+                return beam && distance >= ARBALEST_OFF_FLOOR_MIN ? Action.BEAM : Action.STALKING;
+            return situation.loaded() && distance >= ARBALEST_OFF_FLOOR_MIN && distance <= ARBALEST_MAX ? Action.ARBALEST : Action.STALKING;
+        }
+        boolean cut = situation.twinCutReady() && distance <= TWIN_CUT_REACH;
+        boolean hammer = situation.hammerReady() && distance >= HAMMER_MIN && distance <= HAMMER_MAX;
+        if (cut && hammer)
+            return situation.favourHammer() ? Action.HAMMER : Action.TWIN_CUT;
+        if (cut)
+            return Action.TWIN_CUT;
+        if (hammer)
+            return Action.HAMMER;
+        if (situation.coreOpen())
+            return beam && distance >= BEAM_MIN ? Action.BEAM : Action.STALKING;
+        if (situation.loaded() && distance >= ARBALEST_MIN && distance <= ARBALEST_MAX)
+            return Action.ARBALEST;
+        return Action.STALKING;
+    }
+
+    /** @return how long an action winds up before it strikes, or for a crouch before it leaps: shorter once its core is bare */
+    public static int windup(Action action, boolean coreOpen)
+    {
+        int full = switch (action)
+        {
+            case TWIN_CUT -> TWIN_CUT_WINDUP;
+            case HAMMER -> HAMMER_WINDUP;
+            case ARBALEST -> ARBALEST_AIM;
+            case CROUCH -> LEAP_CROUCH;
+            default -> 0;
+        };
+        return coreOpen ? Math.round(full * PHASE_TWO_WINDUP) : full;
+    }
+
+    /** @return how long an action holds it before it chooses again */
+    public static int duration(Action action)
+    {
+        return duration(action, false);
+    }
+
+    public static int duration(Action action, boolean coreOpen)
+    {
+        return switch (action)
+        {
+            case WAKING -> WAKE_TICKS;
+            case TWIN_CUT -> windup(action, coreOpen) + TWIN_CUT_SECOND_BLADE + TWIN_CUT_RECOVER;
+            case HAMMER -> windup(action, coreOpen) + HAMMER_RECOVER;
+            case ARBALEST -> windup(action, coreOpen) + ARBALEST_RECOVER;
+            case CROUCH -> windup(action, coreOpen);
+            case LEAP -> LEAP_FLIGHT;
+            case WEDGED -> WEDGED_TICKS;
+            case OPENING -> OPENING_TICKS;
+            case BEAM -> VoidFireBeam.CHARGE_TICKS + VoidFireBeam.FIRE_TICKS;
+            default -> 0;
+        };
+    }
+
+    /** @return how far through opening its chest is, from 0 shut to 1 open, so many ticks into the opening */
+    public static float chestOpen(float openingTicks)
+    {
+        return Math.clamp((openingTicks - CHEST_OPENS_FROM) / CHEST_OPEN_TICKS, 0, 1);
+    }
+
+    /** @return whether a point lies within its blades' sweep: in reach, and within half the arc either side of where it faces */
+    public static boolean inCut(double yawDegrees, double dx, double dz)
+    {
+        double distance = Math.hypot(dx, dz);
+        if (distance > TWIN_CUT_REACH)
+            return false;
+        if (distance < 0.5)
+            return true;
+        double facingX = -Math.sin(Math.toRadians(yawDegrees)), facingZ = Math.cos(Math.toRadians(yawDegrees));
+        double cos = (dx * facingX + dz * facingZ) / distance;
+        return cos >= Math.cos(Math.toRadians(TWIN_CUT_ARC / 2));
+    }
+
+    /** @return how far the hammer's ring has rolled from where it struck, a number of ticks after */
+    public static double ringRadius(int ticksSinceSlam)
+    {
+        return Math.min(SHOCKWAVE_RADIUS, ticksSinceSlam * SHOCKWAVE_SPEED);
+    }
+
+    /** @return whether a body on the ground this far from the strike is caught by the ring's front at that tick */
+    public static boolean caughtByRing(double distance, int ticksSinceSlam)
+    {
+        return ticksSinceSlam > 0 && ringShows(ticksSinceSlam) && Math.abs(distance - ringRadius(ticksSinceSlam)) <= SHOCKWAVE_BAND;
+    }
+
+    /** @return whether the shockwave's ring is still running out, so drawn and able to catch anyone, that many ticks after the slam */
+    public static boolean ringShows(int ticksSinceSlam)
+    {
+        return ticksSinceSlam * SHOCKWAVE_SPEED < SHOCKWAVE_RADIUS;
+    }
+
+    /** @return how high over the line between take-off and landing a leap is, a fraction {@code t} of the way through it */
+    public static double leapHeight(double t)
+    {
+        return 4 * LEAP_APEX * t * (1 - t);
+    }
+}

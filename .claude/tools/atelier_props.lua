@@ -430,3 +430,52 @@ do
   img:drawPixel(r(16), r(16), hex("3E2A50"))
   save(img, "water_dark")
 end
+
+-- The Great Orrery's planets, each its own world, drawn as materials that repeat a block at a time over their faces
+do
+  -- An ember world: rust and ochre, darker patches
+  local img, r = material(ramp({ "3A1A10", "5A2814", "7A3A1C", "964C24", "B0622E" }), 3, 61, { fleck = 12 })
+  for i = 1, 6 do
+    local x, y = r(16), r(16)
+    for dx = 0, 2 do img:drawPixel((x + dx) % 16, y, hex("2A120C")) end
+  end
+  save(img, "planet_0")
+  -- An ice world: pale blue with whiter streaks along it
+  img, r = material(ramp({ "6E8CA0", "88A8BC", "A6C4D4", "C4DCE6", "E2F0F4" }), 3, 62)
+  for y = 1, 15, 5 do for x = 0, 15 do if r(3) > 0 then img:drawPixel(x, y, hex("F0F8FA")) end end end
+  save(img, "planet_1")
+  -- A banded giant: cream, ochre and brown bands
+  img = Image(16, 16, ColorMode.RGB)
+  local bands = { hex("C8AC78"), hex("B08A52"), hex("E0CCA0"), hex("8A6438"), hex("C8AC78"), hex("D8BE88"), hex("9A7444"), hex("E0CCA0") }
+  r = random(63)
+  for y = 0, 15 do
+    local band = bands[y // 2 + 1]
+    for x = 0, 15 do
+      img:drawPixel(x, y, r(100) < 15 and bands[(y // 2 + 1) % #bands + 1] or band)
+    end
+  end
+  save(img, "planet_2")
+  -- A verdigris world: teal green, mottled
+  img = material(VERDIGRIS, 3, 64, { fleck = 18 })
+  save(img, "planet_3")
+  -- A void world: deep violet with ley glinting on it
+  img, r = material(ramp({ "140A22", "1E1032", "2A1644", "381E58", "48286E" }), 3, 65, { fleck = 8 })
+  for i = 1, 6 do img:drawPixel(r(16), r(16), TEAL) end
+  for i = 1, 4 do img:drawPixel(r(16), r(16), VIOLET_BRIGHT) end
+  save(img, "planet_4")
+end
+
+-- The grindery's target: rings painted on a pale board, red and black, centred where its box shows it
+do
+  local img = material(VELLUM, 4, 71)
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local d = math.sqrt((x - 7.5) ^ 2 + (y - 7.5) ^ 2)
+      if d < 1.2 then img:drawPixel(x, y, hex("8A1E1E"))
+      elseif d > 2.2 and d < 3.1 then img:drawPixel(x, y, hex("2A2420"))
+      elseif d > 4.2 and d < 5.1 then img:drawPixel(x, y, hex("8A1E1E"))
+      end
+    end
+  end
+  save(img, "target")
+end
