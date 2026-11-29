@@ -26,6 +26,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.expect;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.expectClient;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.player;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.waitForClient;
 
 /**
  * The Void Armor's levitation module, far from any pylon:
@@ -101,7 +102,7 @@ public class VoidArmorWingsClientTest implements FabricClientGameTest
     private static void takesOff(ClientGameTestContext context, TestServerContext server)
     {
         waitFor(context, server, 20, "Worn with wings, the frame should allow flight with no pylon near", minecraft -> player(minecraft).getAbilities().mayfly);
-        expectClient(context, "The client should be allowed to fly", minecraft -> minecraft.player.getAbilities().mayfly);
+        waitForClient(context, 10, "The client should be allowed to fly", minecraft -> minecraft.player.getAbilities().mayfly);
         expect(!server.computeOnServer(minecraft -> player(minecraft).getAbilities().flying), "The wearer should not fly before jumping");
 
         tapJump(context);
