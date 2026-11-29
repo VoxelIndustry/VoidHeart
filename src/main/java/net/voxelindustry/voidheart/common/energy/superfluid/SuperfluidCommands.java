@@ -1,16 +1,22 @@
 package net.voxelindustry.voidheart.common.energy.superfluid;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.voxelindustry.voidheart.common.content.coalescence.VesselFill;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalCradleTile;
+import net.voxelindustry.voidheart.common.energy.pearl.CoalescingPress;
 import net.voxelindustry.voidheart.common.energy.pearl.HangingPearlTile;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static net.minecraft.commands.Commands.argument;
@@ -18,8 +24,9 @@ import static net.minecraft.commands.Commands.literal;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * /voidheart energy superfluid rings &lt;shards&gt;, pour &lt;shards&gt; and fill, which skip the pour's minutes for review: wind the mature pearls near
- * the player with that many shards' worth, have the cradles near pour that much at once, or fill the tesseract in hand.
+ * /voidheart energy superfluid rings &lt;shards&gt;, pour &lt;shards&gt;, fill and press &lt;essence&gt; &lt;percent&gt;, which skip the pour's minutes for
+ * review: wind the mature pearls near the player with that many shards' worth, have the cradles near pour that much at once, fill the tesseract in
+ * hand, or press that share of a coalescence into the mature pearls near, which bind it at once when full over an empty vessel with a ring to spare.
  */
 final class SuperfluidCommands
 {
@@ -35,7 +42,11 @@ final class SuperfluidCommands
         energy.then(literal("superfluid")
                 .then(literal("rings").then(argument("shards", IntegerArgumentType.integer(0, shards)).executes(SuperfluidCommands::rings)))
                 .then(literal("pour").then(argument("shards", IntegerArgumentType.integer(1, shards)).executes(SuperfluidCommands::pour)))
-                .then(literal("fill").executes(SuperfluidCommands::fill)));
+                .then(literal("fill").executes(SuperfluidCommands::fill))
+                .then(literal("press").then(argument("essence", StringArgumentType.word())
+                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(Arrays.stream(VesselFill.values())
+                                .filter(fill -> fill != VesselFill.EMPTY).map(VesselFill::getSerializedName), builder))
+                        .then(argument("percent", IntegerArgumentType.integer(1, 100)).executes(SuperfluidCommands::press)))));
     }
 
     private static <T extends BlockEntity> List<T> near(CommandSourceStack source, Class<T> type)
@@ -89,6 +100,30 @@ final class SuperfluidCommands
         var count = cradles;
         context.getSource().sendSuccess(() -> Component.translatable(MODID + ".superfluid.command.pour", count, String.format("%.1f", total)), false);
         return cradles;
+    }
+
+    private static int press(CommandContext<CommandSourceStack> context)
+    {
+        var essence = Identifier.fromNamespaceAndPath(MODID, StringArgumentType.getString(context, "essence"));
+        if (VesselFill.of(essence) == null)
+        {
+            context.getSource().sendFailure(Component.translatable(MODID + ".superfluid.command.no_essence", essence.getPath()));
+            return 0;
+        }
+        var amount = (int) ((long) CoalescingPress.AMOUNT * IntegerArgumentType.getInteger(context, "percent") / 100);
+        var pearls = near(context.getSource(), HangingPearlTile.class).stream().filter(pearl -> pearl.growth().isMature()).toList();
+        var pressed = 0;
+        for (var pearl : pearls)
+            if (pearl.fillPress(essence, amount) > 0)
+                pressed++;
+        if (pressed == 0)
+        {
+            context.getSource().sendFailure(Component.translatable(MODID + ".superfluid.command.no_press"));
+            return 0;
+        }
+        var count = pressed;
+        context.getSource().sendSuccess(() -> Component.translatable(MODID + ".superfluid.command.press", count, essence.getPath()), false);
+        return pressed;
     }
 
     private static int fill(CommandContext<CommandSourceStack> context)

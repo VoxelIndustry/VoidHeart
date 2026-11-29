@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_boundless_memoriam": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:boundless_memoriam"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:altar/boundless_vessel"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_boundless_memoriam"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:altar/boundless_vessel"
+    ]
+  }
+}

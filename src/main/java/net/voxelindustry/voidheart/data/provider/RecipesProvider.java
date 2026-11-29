@@ -390,6 +390,12 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD, VoidHeartItems.VOID_PEARL);
 
             // A star to fold, rubrum to hold what it drinks and azurium to let it out
+            // A cage around folded memoriam, to hold what a pearl presses into matter
+            offerAltarRecipe("boundless_vessel", new ItemStack(net.voxelindustry.voidheart.common.content.coalescence.CoalescenceContent.BOUNDLESS_VESSEL),
+                    net.voxelindustry.voidheart.common.content.research.BoundlessContent.BOUNDLESS_MEMORIAM,
+                    VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED,
+                    VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT);
+
             offerAltarRecipe("klein_star", new ItemStack(VoidHeartItems.KLEIN_STAR), Items.NETHER_STAR,
                     VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.RUBRUM_SHARD,
                     VoidHeartItems.AZURIUM_SHARD, VoidHeartItems.AZURIUM_SHARD,

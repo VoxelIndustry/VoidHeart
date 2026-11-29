@@ -60,6 +60,11 @@ public final class PearlJade
             tag.putBoolean("thirsty", pearl.isFieryShort());
             tag.putInt("power", pearl.power().ordinal());
             tag.putInt("superfluid", pearl.superfluid());
+            if (pearl.pressEssence() != null)
+            {
+                tag.putString("pressEssence", pearl.pressEssence().toString());
+                tag.putFloat("pressShare", pearl.pressShare());
+            }
         }
 
         @Override
@@ -88,6 +93,16 @@ public final class PearlJade
                 {
                     tooltip.add(line("rings." + fill.getSerializedName()).copy().withStyle(ChatFormatting.AQUA));
                     tooltip.add(line("ringed"));
+                }
+                var pressed = data.getStringOr("pressEssence", "");
+                if (!pressed.isEmpty())
+                {
+                    var essence = net.minecraft.resources.Identifier.parse(pressed);
+                    float share = data.getFloatOr("pressShare", 0);
+                    String amount = share < 0.25F ? "trace" : share < 0.6F ? "part" : share < 0.9F ? "most" : "full";
+                    tooltip.add(Component.translatable("voidheart.jade.pearl.pressing",
+                            Component.translatable("voidheart.aspect." + essence.getPath()),
+                            Component.translatable("voidheart.jade.pearl.press." + amount)).withStyle(ChatFormatting.LIGHT_PURPLE));
                 }
                 return;
             }
