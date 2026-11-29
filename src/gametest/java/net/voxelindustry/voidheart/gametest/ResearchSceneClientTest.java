@@ -259,8 +259,8 @@ public class ResearchSceneClientTest implements FabricClientGameTest
         {
             var data = knowledge(minecraft);
             data.addInsights(20);
-            data.reveal(HUSBANDRY, Knowledge.tree(minecraft.registryAccess()));
-            data.reveal(VAST, Knowledge.tree(minecraft.registryAccess()));
+            data.reveal(HUSBANDRY, Knowledge.rules(), Knowledge.tree(minecraft.registryAccess()));
+            data.reveal(VAST, Knowledge.rules(), Knowledge.tree(minecraft.registryAccess()));
         });
         context.waitTicks(30);
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);

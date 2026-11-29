@@ -27,6 +27,7 @@ import net.voxelindustry.voidheart.common.content.research.VoidLoomTile;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
+import net.voxelindustry.voidheart.common.config.VoidHeartConfig;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
@@ -59,6 +60,9 @@ public class KnowledgeUpgradesClientTest implements FabricClientGameTest
             freezeTime(server, "noon");
             server.runCommand("gamemode creative @a");
             context.waitTicks(20);
+            // A fresh config is brought through every default change, so proxies think at the pace that keeps the tree paced by play
+            expect(VoidHeartConfig.get().meatProxyInsightsPerHour == 1.5F && VoidHeartConfig.get().configVersion >= 1,
+                    "The config should hold the slower proxies, got " + VoidHeartConfig.get().meatProxyInsightsPerHour + " at version " + VoidHeartConfig.get().configVersion);
             context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
 
             server.runOnServer(minecraft ->
@@ -127,7 +131,7 @@ public class KnowledgeUpgradesClientTest implements FabricClientGameTest
                 data.grant(FAR_SIGHT);
                 data.addInsights(40);
                 data.addKnowledge(200);
-                if (!data.reveal(SHOULDER_EYE, Knowledge.tree(minecraft.registryAccess())) || !data.toggleActive(SHOULDER_EYE))
+                if (!data.reveal(SHOULDER_EYE, Knowledge.rules(), Knowledge.tree(minecraft.registryAccess())) || !data.toggleActive(SHOULDER_EYE))
                     throw new AssertionError("Watcher Unbound should be revealed and started");
             });
             context.waitTicks(60);

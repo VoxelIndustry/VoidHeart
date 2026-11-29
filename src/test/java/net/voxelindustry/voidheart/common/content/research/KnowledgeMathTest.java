@@ -155,6 +155,31 @@ class KnowledgeMathTest
     }
 
     @Test
+    void resonantPrice_lowersByEachFinishedSiblingDownToTheFloor()
+    {
+        assertThat(KnowledgeMath.resonantPrice(16, 0, 0.04, 0.5)).isEqualTo(16);
+        // 16 x 0.8 is 12.8, rounded to the nearest insight
+        assertThat(KnowledgeMath.resonantPrice(16, 5, 0.04, 0.5)).isEqualTo(13);
+        assertThat(KnowledgeMath.resonantPrice(16, 12, 0.04, 0.5)).isEqualTo(8);
+        assertThat(KnowledgeMath.resonantPrice(16, 40, 0.04, 0.5)).isEqualTo(8);
+    }
+
+    @Test
+    void resonantPrice_neverFallsToNothingAndLeavesFreeResearchFree()
+    {
+        assertThat(KnowledgeMath.resonantPrice(1, 40, 0.04, 0)).isEqualTo(1);
+        assertThat(KnowledgeMath.resonantPrice(2, 40, 0.04, 0.1)).isEqualTo(1);
+        assertThat(KnowledgeMath.resonantPrice(0, 10, 0.04, 0.5)).isZero();
+    }
+
+    @Test
+    void resonantPrice_neverRisesAboveTheBasePrice()
+    {
+        assertThat(KnowledgeMath.resonantPrice(10, 3, 0, 0.5)).isEqualTo(10);
+        assertThat(KnowledgeMath.resonantPrice(10, 3, 0.04, 2)).isEqualTo(10);
+    }
+
+    @Test
     void secondsToReach_coversReachedRisingAndFalling()
     {
         assertThat(KnowledgeMath.secondsToReach(12, 10, 0.1)).isZero();

@@ -1,5 +1,10 @@
 package net.voxelindustry.voidheart.common.content.research;
 
+import net.minecraft.resources.Identifier;
+
+import java.util.Collection;
+import java.util.Map;
+
 public final class KnowledgeMath
 {
     private static final int[] COLUMN_HEIGHT_LEVELS = { 2, 0, 3, 1, 4 };
@@ -137,5 +142,23 @@ public final class KnowledgeMath
             count++;
         }
         return count;
+    }
+
+    /** How many of the finished research share this constellation. */
+    public static int finishedIn(Constellation constellation, Collection<Identifier> completed, Map<Identifier, Research> tree)
+    {
+        return (int) completed.stream().map(tree::get).filter(research -> research != null && research.constellation() == constellation).count();
+    }
+
+    /**
+     * A price in insights, lowered by a share of it for each research already finished in its constellation, down to the floor's share. A price never falls to
+     * nothing, and a free research stays free.
+     */
+    public static int resonantPrice(int base, int finished, double perResearch, double floor)
+    {
+        if (base <= 0)
+            return base;
+        double share = Math.clamp(1 - perResearch * finished, Math.min(floor, 1), 1);
+        return Math.max(1, (int) Math.round(base * share));
     }
 }

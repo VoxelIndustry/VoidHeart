@@ -73,11 +73,25 @@ public class KnowledgePayloads
         }
     }
 
-    public record Snapshot(double knowledge, double cap, double rate, int insights, double nextInsightCost, double insightCostGrowth, Optional<Identifier> active,
-                           Map<Identifier, Double> progress, List<Identifier> revealed, List<Identifier> completed, Map<Identifier, Integer> fed, ColumnInfo columns,
-                           UpgradeInfo upgrades, List<Identifier> blueprints) implements CustomPacketPayload
+    /** What the next insight costs and how prices climb, with how finished research lowers what revealing costs. Told by the server since config decides it. */
+    public record InsightInfo(double nextCost, double growth, double resonancePerResearch, double resonanceFloor)
     {
-        public static final Snapshot EMPTY = new Snapshot(0, 0, 0, 0, 0, 1, Optional.empty(), Map.of(), List.of(), List.of(), Map.of(), ColumnInfo.NONE, UpgradeInfo.NONE, List.of());
+        public static final InsightInfo NONE = new InsightInfo(0, 1, 0, 1);
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, InsightInfo> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.DOUBLE, InsightInfo::nextCost,
+                ByteBufCodecs.DOUBLE, InsightInfo::growth,
+                ByteBufCodecs.DOUBLE, InsightInfo::resonancePerResearch,
+                ByteBufCodecs.DOUBLE, InsightInfo::resonanceFloor,
+                InsightInfo::new);
+    }
+
+    public record Snapshot(double knowledge, double cap, double rate, int insights, InsightInfo insight, Optional<Identifier> active,
+                           Map<Identifier, Double> progress, List<Identifier> revealed, List<Identifier> completed, Map<Identifier, Integer> fed, ColumnInfo columns,
+                           UpgradeInfo upgrades, List<Identifier> blueprints, List<Identifier> discovered) implements CustomPacketPayload
+    {
+        public static final Snapshot EMPTY = new Snapshot(0, 0, 0, 0, InsightInfo.NONE, Optional.empty(), Map.of(), List.of(), List.of(), Map.of(), ColumnInfo.NONE, UpgradeInfo.NONE,
+                List.of(), List.of());
 
         public static final Type<Snapshot> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "knowledge_snapshot"));
 
@@ -86,8 +100,7 @@ public class KnowledgePayloads
                 ByteBufCodecs.DOUBLE, Snapshot::cap,
                 ByteBufCodecs.DOUBLE, Snapshot::rate,
                 ByteBufCodecs.VAR_INT, Snapshot::insights,
-                ByteBufCodecs.DOUBLE, Snapshot::nextInsightCost,
-                ByteBufCodecs.DOUBLE, Snapshot::insightCostGrowth,
+                InsightInfo.STREAM_CODEC, Snapshot::insight,
                 ByteBufCodecs.optional(Identifier.STREAM_CODEC), Snapshot::active,
                 ByteBufCodecs.<RegistryFriendlyByteBuf, Identifier, Double, Map<Identifier, Double>>map(HashMap::new, Identifier.STREAM_CODEC, ByteBufCodecs.DOUBLE), Snapshot::progress,
                 Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()), Snapshot::revealed,
@@ -96,7 +109,25 @@ public class KnowledgePayloads
                 ColumnInfo.STREAM_CODEC, Snapshot::columns,
                 UpgradeInfo.STREAM_CODEC, Snapshot::upgrades,
                 Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()), Snapshot::blueprints,
+                Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()), Snapshot::discovered,
                 Snapshot::new);
+
+        public double nextInsightCost()
+        {
+            return insight.nextCost();
+        }
+
+        public double insightCostGrowth()
+        {
+            return insight.growth();
+        }
+
+        /** What revealing a research costs this player, lowered by what they already finished in its constellation, as the server works it out. */
+        public int insightPrice(Research research, Map<Identifier, Research> tree)
+        {
+            return KnowledgeMath.resonantPrice(research.insightCost(), KnowledgeMath.finishedIn(research.constellation(), completed, tree),
+                    insight.resonancePerResearch(), insight.resonanceFloor());
+        }
 
         @Override
         public Type<? extends CustomPacketPayload> type()
@@ -177,7 +208,7 @@ public class KnowledgePayloads
         boolean changed = switch (action.kind())
         {
             case BUY_INSIGHT -> data.buyInsight(Knowledge.rules());
-            case REVEAL -> action.research().filter(id -> data.reveal(id, tree)).isPresent();
+            case REVEAL -> action.research().filter(id -> data.reveal(id, Knowledge.rules(), tree)).isPresent();
             case TOGGLE -> action.research().filter(id -> mayToggle(data, tree, id) && data.toggleActive(id)).isPresent();
         };
 

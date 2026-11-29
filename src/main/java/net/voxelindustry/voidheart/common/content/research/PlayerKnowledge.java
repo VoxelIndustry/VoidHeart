@@ -8,6 +8,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.resources.Identifier;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -26,7 +27,7 @@ public class PlayerKnowledge
 
     private static final double FINISHED = 1E-6;
 
-    // A record codec holds 16 fields at most, so the blueprints are added beside them, still flat in the saved data
+    // A record codec holds 16 fields at most, so the blueprints and discoveries are added beside them, still flat in the saved data
     private static final MapCodec<PlayerKnowledge> FIELDS = RecordCodecBuilder.mapCodec(instance -> instance.group(
             Codec.DOUBLE.optionalFieldOf("knowledge", 0D).forGetter(PlayerKnowledge::getKnowledge),
             Codec.LONG.optionalFieldOf("last_settled", -1L).forGetter(data -> data.lastSettled),
@@ -48,10 +49,12 @@ public class PlayerKnowledge
 
     public static final Codec<PlayerKnowledge> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             FIELDS.forGetter(data -> data),
-            Identifier.CODEC.listOf().optionalFieldOf("blueprints", List.of()).forGetter(data -> List.copyOf(data.blueprints))
-    ).apply(instance, (data, blueprints) ->
+            Identifier.CODEC.listOf().optionalFieldOf("blueprints", List.of()).forGetter(data -> List.copyOf(data.blueprints)),
+            Identifier.CODEC.listOf().optionalFieldOf("discovered", List.of()).forGetter(data -> List.copyOf(data.discovered))
+    ).apply(instance, (data, blueprints, discovered) ->
     {
         data.blueprints.addAll(blueprints);
+        data.discovered.addAll(discovered);
         return data;
     }));
 
@@ -99,6 +102,7 @@ public class PlayerKnowledge
     /** Learned from what the void's bosses leave behind, each one bringing its research into sight. */
     @Getter
     private final Set<Identifier>          blueprints = new HashSet<>();
+    private final Set<Identifier>          discovered = new HashSet<>();
 
     public PlayerKnowledge()
     {
@@ -286,19 +290,44 @@ public class PlayerKnowledge
         return blueprints.add(blueprint);
     }
 
+    /** @return whether it was not made yet, which is when it pays */
+    public boolean discover(Identifier discovery)
+    {
+        return discovered.add(discovery);
+    }
+
+    public Set<Identifier> getDiscovered()
+    {
+        return Collections.unmodifiableSet(discovered);
+    }
+
+    public void forgetDiscoveries()
+    {
+        discovered.clear();
+    }
+
     /** @return whether it was known */
     public boolean forgetBlueprint(Identifier blueprint)
     {
         return blueprints.remove(blueprint);
     }
 
-    public boolean reveal(Identifier id, Map<Identifier, Research> tree)
+    /** What revealing it costs now, lowered by what is already finished in its constellation. */
+    public int insightPriceOf(Research research, KnowledgeRules rules, Map<Identifier, Research> tree)
+    {
+        return rules.insightPrice(research, completed, tree);
+    }
+
+    public boolean reveal(Identifier id, KnowledgeRules rules, Map<Identifier, Research> tree)
     {
         var research = tree.get(id);
-        if (research == null || revealed.contains(id) || !isDiscoverable(research) || insights < research.insightCost())
+        if (research == null || revealed.contains(id) || !isDiscoverable(research))
+            return false;
+        int price = insightPriceOf(research, rules, tree);
+        if (insights < price)
             return false;
 
-        insights -= research.insightCost();
+        insights -= price;
         revealed.add(id);
         return true;
     }

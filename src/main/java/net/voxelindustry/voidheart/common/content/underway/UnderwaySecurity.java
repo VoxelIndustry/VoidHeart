@@ -40,6 +40,9 @@ import java.util.Queue;
 import java.util.UUID;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
+import net.minecraft.server.level.ServerPlayer;
+import net.voxelindustry.voidheart.common.content.research.Discoveries;
+import net.voxelindustry.voidheart.common.content.research.DiscoveryPlaces;
 
 /**
  * The state of every section of the Underway that something happened to, and what that state does to the world: lamps, cabinets, klaxons, doors, and the word given to whoever stands there.
@@ -208,6 +211,13 @@ public class UnderwaySecurity extends SavedData
         return peek(key).isSecured(fort(level, key).unitCount(key.section()));
     }
 
+    /** Whether the section had units to fall and all of them have, which a section posted with none never counts as. */
+    public boolean isSilenced(ServerLevel level, Key key)
+    {
+        int units = fort(level, key).unitCount(key.section());
+        return units > 0 && peek(key).isSecured(units);
+    }
+
     public int destroyedCount(Key key)
     {
         return peek(key).destroyed().size();
@@ -322,6 +332,8 @@ public class UnderwaySecurity extends SavedData
             return;
         state.standDown();
         refresh(level, key, null);
+        // Remembered first, so the word that the section is secured is what stays on screen
+        level.players().stream().filter(player -> inSection(player, key)).forEach(player -> Discoveries.visit(player, DiscoveryPlaces.SECURED_SECTION));
         tell(level, key, "secured", SoundEvents.NOTE_BLOCK_BELL.value(), 0.6F);
     }
 
@@ -547,13 +559,18 @@ public class UnderwaySecurity extends SavedData
         var cabinet = fort.cabinet(key.section());
         if (cabinet != null)
             level.playSound(null, new BlockPos(fort.frame().x(cabinet.along(), cabinet.across()), cabinet.y(), fort.frame().z(cabinet.along(), cabinet.across())), sound, SoundSource.BLOCKS, 3.0F, pitch);
-        var origin = key.district();
         for (var player : level.players())
         {
-            if (player.getX() >= origin.originX() - HEARD && player.getX() < origin.originX() + DistrictPos.SIZE + HEARD
-                    && player.getZ() >= origin.originZ() - HEARD && player.getZ() < origin.originZ() + DistrictPos.SIZE + HEARD
-                    && player.getBlockY() <= UnderwayLevels.TOP_Y && UnderwaySection.at(player.getBlockY()) == key.section())
+            if (inSection(player, key))
                 player.sendOverlayMessage(Component.translatable("voidheart.underway_section." + what));
         }
+    }
+
+    private static boolean inSection(ServerPlayer player, Key key)
+    {
+        var origin = key.district();
+        return player.getX() >= origin.originX() - HEARD && player.getX() < origin.originX() + DistrictPos.SIZE + HEARD
+               && player.getZ() >= origin.originZ() - HEARD && player.getZ() < origin.originZ() + DistrictPos.SIZE + HEARD
+               && player.getBlockY() <= UnderwayLevels.TOP_Y && UnderwaySection.at(player.getBlockY()) == key.section();
     }
 }

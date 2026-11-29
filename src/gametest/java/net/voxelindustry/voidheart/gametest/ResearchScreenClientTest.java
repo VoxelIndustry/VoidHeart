@@ -155,10 +155,10 @@ public class ResearchScreenClientTest implements FabricClientGameTest
                 data.addKnowledge(120);
                 data.addInsights(7);
                 var tree = Knowledge.tree(minecraft.registryAccess());
-                data.reveal(FORGE, tree);
+                data.reveal(FORGE, Knowledge.rules(), tree);
                 data.getProgress().put(FORGE, 60D);
                 data.addInsights(7);
-                data.reveal(FAR_SIGHT, tree);
+                data.reveal(FAR_SIGHT, Knowledge.rules(), tree);
                 data.toggleActive(FAR_SIGHT);
                 data.getProgress().put(FAR_SIGHT, 80D);
 
@@ -243,7 +243,7 @@ public class ResearchScreenClientTest implements FabricClientGameTest
                 data.addKnowledge(4200);
                 data.addInsights(40);
                 var tree = Knowledge.tree(minecraft.registryAccess());
-                data.reveal(id("beholder"), tree);
+                data.reveal(id("beholder"), Knowledge.rules(), tree);
                 data.toggleActive(id("beholder"));
                 data.getProgress().put(id("beholder"), 1495D);
             });

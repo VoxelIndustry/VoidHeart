@@ -15,6 +15,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 public class VoidHeartConfig
 {
+    private static final int CONFIG_VERSION = 1;
+
     public static final ConfigClassHandler<VoidHeartConfig> HANDLER = ConfigClassHandler.createBuilder(VoidHeartConfig.class)
             .id(Identifier.fromNamespaceAndPath(MODID, "config"))
             .serializer(config -> GsonConfigSerializerBuilder.create(config)
@@ -168,6 +170,21 @@ public class VoidHeartConfig
     public float voidLoomCut = 0.25F;
 
     @AutoGen(category = RESEARCH)
+    @FloatSlider(min = 0, max = 0.2F, step = 0.005F, format = "%.3f")
+    @SerialEntry(value = "resonance_per_research", comment = "Share of a research's insight price each finished research of its constellation takes away")
+    public float resonancePerResearch = 0.04F;
+
+    @AutoGen(category = RESEARCH)
+    @FloatSlider(min = 0, max = 1, step = 0.05F, format = "%.2f")
+    @SerialEntry(value = "resonance_floor", comment = "Share of its insight price a research never falls below, however much of its constellation is finished")
+    public float resonanceFloor = 0.5F;
+
+    @AutoGen(category = RESEARCH)
+    @IntSlider(min = 0, max = 1000, step = 10)
+    @SerialEntry(value = "discovery_knowledge_per_worth", comment = "Knowledge a discovery pays for each insight it is worth, on top of the insights")
+    public int discoveryKnowledgePerWorth = 200;
+
+    @AutoGen(category = RESEARCH)
     @IntSlider(min = 1, max = 50, step = 1)
     @SerialEntry(value = "meat_proxy_strain", comment = "Strain each Meat Proxy bears for its owner")
     public int meatProxyStrain = 10;
@@ -185,7 +202,11 @@ public class VoidHeartConfig
     @AutoGen(category = RESEARCH)
     @FloatSlider(min = 0, max = 10, step = 0.1F, format = "%.1f")
     @SerialEntry(value = "meat_proxy_insights_per_hour", comment = "Insights each counted Meat Proxy makes in an hour")
-    public float meatProxyInsightsPerHour = 2;
+    public float meatProxyInsightsPerHour = 1.5F;
+
+    /** Which changes of defaults a saved file has been brought through, so a default that moved also moves in files still holding the old one. */
+    @SerialEntry(value = "config_version", comment = "Which default changes this file has been brought through, leave it be")
+    public int configVersion = 0;
 
     @AutoGen(category = ARMILLARY)
     @IntSlider(min = 1, max = 60, step = 1)
@@ -237,9 +258,25 @@ public class VoidHeartConfig
     @SerialEntry(value = "armillary_camera_shake", comment = "Shake the camera while a connection collapses")
     public boolean armillaryCameraShake = true;
 
+    /**
+     * Brings a saved file through the default changes it has not seen yet. A value someone set themselves is left as it is: only the old default moves.
+     */
+    private static void migrate()
+    {
+        var config = get();
+        if (config.configVersion >= CONFIG_VERSION)
+            return;
+        // Version 1: Meat Proxies think slower, so the whole research tree is paced by play rather than by waiting
+        if (config.configVersion < 1 && config.meatProxyInsightsPerHour == 2)
+            config.meatProxyInsightsPerHour = 1.5F;
+        config.configVersion = CONFIG_VERSION;
+        HANDLER.save();
+    }
+
     public static void load()
     {
         HANDLER.load();
+        migrate();
         get().knowledgeBaseRate = Mth.clamp(get().knowledgeBaseRate, 0.01F, 5);
         get().knowledgeBaseCap = Mth.clamp(get().knowledgeBaseCap, 10, 1000);
         get().knowledgeColumnRadius = Mth.clamp(get().knowledgeColumnRadius, 2, 16);
@@ -249,6 +286,9 @@ public class VoidHeartConfig
         get().knowledgeTabletChance = Mth.clamp(get().knowledgeTabletChance, 0, 1);
         get().cogitantLimit = Mth.clamp(get().cogitantLimit, 0, 64);
         get().voidLoomCut = Mth.clamp(get().voidLoomCut, 0, 1);
+        get().resonancePerResearch = Mth.clamp(get().resonancePerResearch, 0, 0.2F);
+        get().resonanceFloor = Mth.clamp(get().resonanceFloor, 0, 1);
+        get().discoveryKnowledgePerWorth = Mth.clamp(get().discoveryKnowledgePerWorth, 0, 1000);
         get().meatProxyStrain = Mth.clamp(get().meatProxyStrain, 1, 50);
         get().meatProxyMinutes = Mth.clamp(get().meatProxyMinutes, 1, 240);
         get().meatProxyLimit = Mth.clamp(get().meatProxyLimit, 0, 12);

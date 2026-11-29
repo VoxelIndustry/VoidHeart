@@ -35,6 +35,7 @@ import net.voxelindustry.voidheart.common.content.oil.OilType;
 import net.voxelindustry.voidheart.common.content.oil.SinVessel;
 import net.voxelindustry.voidheart.common.content.research.Constellation;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.voxelindustry.voidheart.common.content.research.Discoveries;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeMath;
 import net.voxelindustry.voidheart.common.content.research.KnowledgePayloads;
 import net.voxelindustry.voidheart.common.content.research.KnowledgePayloads.Action;
@@ -76,6 +77,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     static final int TEXT_COLOR     = 0xFFEDE6FF;
     static final int MUTED_COLOR    = 0xFFA899BC;
     static final int LACK_COLOR     = 0xFFEF8A98;
+    /** A base price that what the constellation already knows has lowered, struck through beside the price. */
+    private static final int STRUCK_PRICE_COLOR = 0xA899BC;
     static final int LID_COLOR      = 0xFF8E6BE8;
     static final int LID_LOW_COLOR  = 0xFF4A3860;
 
@@ -188,6 +191,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private long                       cardTickedAt;
     private long                       flightAt = -1;
     private boolean                    fedOpen;
+    private boolean                    discoveriesOpen;
+    private Bounds                     discoveryBounds;
+    private int                        discoveryScroll;
     private long                       learnedAt;
     private long                       snapshotAt;
     private long                       bakedAt;
@@ -286,9 +292,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return NodeState.HIDDEN;
     }
 
-    static boolean canReveal(Research research)
+    static boolean canReveal(Research research, Map<Identifier, Research> tree)
     {
-        return snapshot.insights() >= research.insightCost();
+        return snapshot.insights() >= snapshot.insightPrice(research, tree);
     }
 
     /**
@@ -374,7 +380,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                 .filter(entry -> stateOf(entry.getKey(), entry.getValue()) == NodeState.REVEALED || stateOf(entry.getKey(), entry.getValue()) == NodeState.UNKNOWN)
                 .sorted(Comparator.<Map.Entry<Identifier, Research>>comparingInt(entry -> stateOf(entry.getKey(), entry.getValue()) == NodeState.REVEALED ? 0 : 1)
                         .thenComparingDouble(entry -> -snapshot.progress().getOrDefault(entry.getKey(), 0D) / entry.getValue().knowledgeCost())
-                        .thenComparingInt(entry -> entry.getValue().insightCost())
+                        .thenComparingInt(entry -> snapshot.insightPrice(entry.getValue(), tree))
                         .thenComparing(entry -> entry.getKey().toString()))
                 .map(Map.Entry::getKey)
                 .toList();
@@ -460,6 +466,17 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return Component.translatable(count == 1 ? "voidheart.research.insight_one" : "voidheart.research.insight_many", count);
     }
 
+    /** The price, after the base price struck through when what the constellation already knows lowered it. */
+    private static Component priced(int base, int price)
+    {
+        if (price >= base)
+            return insightCount(price);
+        return Component.empty()
+                .append(Component.literal(String.valueOf(base)).withStyle(style -> style.withStrikethrough(true).withColor(STRUCK_PRICE_COLOR)))
+                .append(" ")
+                .append(insightCount(price));
+    }
+
     static void tablet(GuiGraphicsExtractor graphics, Bounds bounds)
     {
         graphics.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), TABLET_COLOR);
@@ -494,8 +511,10 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         if (!modal())
             extractWhisper(graphics);
         extractFedGlyph(graphics, mouseX, mouseY);
+        extractDiscoveryGlyph(graphics, mouseX, mouseY);
         extractDetail(graphics, mouseX, mouseY);
         extractFed(graphics);
+        extractDiscoveries(graphics);
         extractCard(graphics, mouseX, mouseY);
 
         int windowBottom = insightButton.getY() + ResearchInsightButton.HEIGHT;
@@ -597,7 +616,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             case "proxy_strain" -> wholeNumber(snapshot.upgrades().proxyStrain());
             case "proxy_count" -> wholeNumber(snapshot.upgrades().proxies());
             case "proxy_limit" -> wholeNumber(snapshot.upgrades().proxyLimit());
-            case "proxy_insights" -> String.format(Locale.ROOT, "%.0f", snapshot.upgrades().proxyInsightsPerHour());
+            case "proxy_insights" -> new java.text.DecimalFormat("0.#", java.text.DecimalFormatSymbols.getInstance(Locale.ROOT)).format(snapshot.upgrades().proxyInsightsPerHour());
             default -> name;
         };
     }
@@ -630,6 +649,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         sceneView = null;
         pages.clear();
         fedOpen = false;
+        discoveriesOpen = false;
         lastClicked = null;
         choose(research);
         map.bloom(research, stateOf(research, tree.get(research)) == NodeState.DONE);
@@ -678,7 +698,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private boolean overTablet(double mouseX, double mouseY)
     {
-        return detailBounds != null && detailBounds.contains(mouseX, mouseY) || fedOpen && fedBounds != null && fedBounds.contains(mouseX, mouseY);
+        return detailBounds != null && detailBounds.contains(mouseX, mouseY) || fedOpen && fedBounds != null && fedBounds.contains(mouseX, mouseY)
+               || discoveriesOpen && discoveryBounds != null && discoveryBounds.contains(mouseX, mouseY);
     }
 
     private Identifier hoveredNode(int mouseX, int mouseY)
@@ -857,7 +878,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         }
         else if (selected == null)
         {
-            int cheapest = frontier.stream().filter(id -> stateOf(id, tree.get(id)) == NodeState.UNKNOWN).mapToInt(id -> tree.get(id).insightCost()).min().orElse(Integer.MAX_VALUE);
+            int cheapest = frontier.stream().filter(id -> stateOf(id, tree.get(id)) == NodeState.UNKNOWN).mapToInt(id -> snapshot.insightPrice(tree.get(id), tree)).min().orElse(Integer.MAX_VALUE);
             boolean idle = snapshot.active().isEmpty();
 
             if (shownKnowledge() >= snapshot.cap() && knowledgeChange() >= 0 && snapshot.cap() > 0)
@@ -905,6 +926,41 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         graphics.item(new ItemStack(VoidHeartItems.KNOWLEDGE_TABLET), glyph.x(), glyph.y());
         if (!fedOpen && !glyph.contains(mouseX, mouseY))
             graphics.fill(glyph.x(), glyph.y(), glyph.x() + GLYPH_SIZE, glyph.y() + GLYPH_SIZE, GLYPH_DIM);
+    }
+
+    /** Left of the fed glyph, where it stays whether or not anything was fed. */
+    private Bounds discoveryGlyph()
+    {
+        return new Bounds(right - PAD - 6 - GLYPH_SIZE * 2 - 4, height - PAD - GLYPH_SIZE, GLYPH_SIZE, GLYPH_SIZE);
+    }
+
+    private void extractDiscoveryGlyph(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
+    {
+        var glyph = discoveryGlyph();
+        graphics.item(new ItemStack(VoidHeartItems.MEMORIAM_SHARD), glyph.x(), glyph.y());
+        if (!discoveriesOpen && !glyph.contains(mouseX, mouseY))
+            graphics.fill(glyph.x(), glyph.y(), glyph.x() + GLYPH_SIZE, glyph.y() + GLYPH_SIZE, GLYPH_DIM);
+    }
+
+    private void extractDiscoveries(GuiGraphicsExtractor graphics)
+    {
+        discoveryBounds = null;
+        if (!discoveriesOpen)
+            return;
+
+        var all = Discoveries.all(minecraft.level.registryAccess());
+        int total = DiscoveryPlate.rowCount(font, all, snapshot.discovered());
+        int x = right - PAD - DiscoveryPlate.WIDTH;
+        // It stands on its glyph, or on the insight lantern where it would reach over it
+        boolean overLantern = x < insightButton.getX() + insightButton.getWidth() + 4;
+        int bottom = (overLantern ? Math.min(discoveryGlyph().y(), insightButton.getY()) : discoveryGlyph().y()) - 4;
+        int shown = Math.min(Math.min(DiscoveryPlate.ROWS, total), DiscoveryPlate.rowsFitting(bottom - 6));
+        discoveryScroll = Math.clamp(discoveryScroll, 0, Math.max(0, total - shown));
+
+        int boxHeight = DiscoveryPlate.height(shown);
+        discoveryBounds = new Bounds(x, bottom - boxHeight, DiscoveryPlate.WIDTH, boxHeight);
+        tablet(graphics, discoveryBounds);
+        DiscoveryPlate.extract(graphics, font, discoveryBounds, shown, discoveryScroll, all, snapshot.discovered());
     }
 
     private List<Map.Entry<Identifier, Integer>> fedItems()
@@ -1000,6 +1056,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         int unlocksAt = lines.size();
         if (!unknown)
             effects(research).forEach(effect -> font.split(effect, inner).forEach(line -> lines.add(new Line(line, FRONTIER_COLOR))));
+        if (unknown && snapshot.insightPrice(research, tree) < research.insightCost())
+            font.split(Component.translatable("voidheart.research.resonance"), inner).forEach(line -> lines.add(new Line(line, FRONTIER_COLOR)));
         if (!unknown && state != NodeState.DONE && research.strain() > 0)
             font.split(strainOf(research), inner).forEach(line -> lines.add(new Line(line, tooStrained(research) ? LACK_COLOR : FRONTIER_COLOR)));
         boolean lacking = state == NodeState.ACTIVE && (starving() || tooStrained(research));
@@ -1154,12 +1212,13 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         actionButton.setWidth(buttonWidth);
         actionButton.visible = true;
         boolean refused = state == NodeState.REVEALED && tooStrained(research);
-        actionButton.active = state == NodeState.UNKNOWN ? canReveal(research) : !refused;
+        int price = snapshot.insightPrice(research, tree);
+        actionButton.active = state == NodeState.UNKNOWN ? canReveal(research, tree) : !refused;
         actionButton.setMessage(switch (state)
         {
-            case UNKNOWN -> canReveal(research)
-                    ? Component.translatable("voidheart.research.reveal", insightCount(research.insightCost()))
-                    : Component.translatable("voidheart.research.needs", insightCount(research.insightCost() - snapshot.insights()));
+            case UNKNOWN -> canReveal(research, tree)
+                    ? Component.translatable("voidheart.research.reveal", priced(research.insightCost(), price))
+                    : Component.translatable("voidheart.research.needs", insightCount(price - snapshot.insights()));
             case ACTIVE -> Component.translatable("voidheart.research.pause");
             case DONE -> Component.translatable("voidheart.research.see_scene");
             default -> refused ? Component.translatable("voidheart.research.too_strained") : Component.translatable(snapshot.progress().getOrDefault(selected, 0D) > 0 ? "voidheart.research.resume" : "voidheart.research.begin");
@@ -1244,6 +1303,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             graphics.setComponentTooltipForNextFrame(font, fedTooltip(fed.getKey()), mouseX, mouseY);
         else if (!snapshot.fed().isEmpty() && fedGlyph().contains(mouseX, mouseY))
             graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable("voidheart.research.extracted")), mouseX, mouseY);
+        else if (!discoveriesOpen && discoveryGlyph().contains(mouseX, mouseY))
+            graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable("voidheart.research.discoveries")), mouseX, mouseY);
         else if (mouseX >= insightButton.getX() && mouseX < insightButton.getX() + insightButton.getWidth() && mouseY >= insightButton.getY() && mouseY < insightButton.getY() + insightButton.getHeight())
             extractInsightTooltip(graphics, mouseX, mouseY);
     }
@@ -1305,10 +1366,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             sceneView = null;
         else if (!pages.isEmpty())
             pages.pop();
-        else if (selected != null || fedOpen)
+        else if (selected != null || fedOpen || discoveriesOpen)
         {
             selected = null;
             fedOpen = false;
+            discoveriesOpen = false;
         }
         else
             return false;
@@ -1373,9 +1435,19 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         if (overTablet(event.x(), event.y()))
             return true;
 
+        if (discoveryGlyph().contains(event.x(), event.y()))
+        {
+            discoveriesOpen = !discoveriesOpen;
+            fedOpen = false;
+            selected = null;
+            lastClicked = null;
+            return true;
+        }
+
         if (!snapshot.fed().isEmpty() && fedGlyph().contains(event.x(), event.y()))
         {
             fedOpen = !fedOpen;
+            discoveriesOpen = false;
             selected = null;
             lastClicked = null;
             return true;
@@ -1389,6 +1461,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             lastClicked = node.get();
             selected = node.get();
             fedOpen = false;
+            discoveriesOpen = false;
             if (doubleClick && again)
                 act();
             return true;
@@ -1408,6 +1481,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
         selected = null;
         fedOpen = false;
+        discoveriesOpen = false;
         return super.mouseClicked(event, doubleClick);
     }
 
@@ -1438,6 +1512,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         {
             selected = null;
             fedOpen = false;
+            discoveriesOpen = false;
         }
         pressX = Double.NaN;
         panning = false;
@@ -1463,6 +1538,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         selected = research;
         if (research != null)
         {
+            // A research chosen late, as a reveal answered after the tablet opened, shows alone rather than under it
+            discoveriesOpen = false;
             map.reveal(research);
             rememberPan();
         }
@@ -1474,6 +1551,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         if (fedOpen && fedBounds != null && fedBounds.contains(mouseX, mouseY))
         {
             fedScroll -= (int) Math.signum(scrollY);
+            return true;
+        }
+        if (discoveriesOpen && discoveryBounds != null && discoveryBounds.contains(mouseX, mouseY))
+        {
+            discoveryScroll -= (int) Math.signum(scrollY);
             return true;
         }
         if (map.canPan() && !modal() && mouseX >= left && mouseX < right && !overTablet(mouseX, mouseY))
@@ -1584,6 +1666,22 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     public int[] actionPosition()
     {
         return new int[] { actionButton.getX() + actionButton.getWidth() / 2, actionButton.getY() + actionButton.getHeight() / 2 };
+    }
+
+    public Component actionMessage()
+    {
+        return actionButton.getMessage();
+    }
+
+    public int[] discoveryGlyphPosition()
+    {
+        var glyph = discoveryGlyph();
+        return new int[] { glyph.x() + GLYPH_SIZE / 2, glyph.y() + GLYPH_SIZE / 2 };
+    }
+
+    public boolean discoveriesOpen()
+    {
+        return discoveriesOpen && discoveryBounds != null;
     }
 
     public int[] extractedPosition()
@@ -1759,6 +1857,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             return;
 
         fedOpen = false;
+        discoveriesOpen = false;
         choose(order.get(Math.clamp(order.indexOf(selected) + by, 0, order.size() - 1)));
     }
 
