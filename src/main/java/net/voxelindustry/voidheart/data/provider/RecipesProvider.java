@@ -44,6 +44,9 @@ import net.voxelindustry.voidheart.common.content.armor.ArmorModule;
 import net.voxelindustry.voidheart.common.content.armor.VoidArmorContent;
 import net.voxelindustry.voidheart.common.energy.pearl.PearlContent;
 import net.voxelindustry.voidheart.common.energy.superfluid.TesseractItem;
+import net.voxelindustry.voidheart.common.content.coalescence.CoalescenceContent;
+import net.voxelindustry.voidheart.common.content.coalescence.VesselFill;
+import net.voxelindustry.voidheart.common.content.research.BoundlessContent;
 import net.voxelindustry.voidheart.common.content.crystal.BundleSize;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
@@ -300,6 +303,11 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.LISTLESS_LEAD_INGOT,
                     VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT,
                     VoidHeartItems.VOID_PEARL, VoidHeartItems.VOID_PEARL);
+            // The fifth rite, grown around superfluid azurium that weighs nothing, as the levitation module is
+            altarAround("skin_of_the_void", new ItemStack(VoidHeartItems.SKIN_OF_THE_VOID), TesseractItem.full(),
+                    BoundlessContent.BOUNDLESS_MEMORIAM, CoalescenceContent.coalesced(VesselFill.SUFFERING),
+                    Items.PHANTOM_MEMBRANE, Items.PHANTOM_MEMBRANE, VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK,
+                    Items.LEATHER, Items.LEATHER);
             // The Avenging Reach, an arm grown at a time around a blade, each dearer than the last
             offerAltarRecipe("avenging_reach_1", VoidHeartItems.AVENGING_REACH[0], Items.IRON_SWORD,
                     VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD,
@@ -389,13 +397,13 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK,
                     VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD, VoidHeartItems.VOID_PEARL);
 
-            // A star to fold, rubrum to hold what it drinks and azurium to let it out
             // A cage around folded memoriam, to hold what a pearl presses into matter
-            offerAltarRecipe("boundless_vessel", new ItemStack(net.voxelindustry.voidheart.common.content.coalescence.CoalescenceContent.BOUNDLESS_VESSEL),
-                    net.voxelindustry.voidheart.common.content.research.BoundlessContent.BOUNDLESS_MEMORIAM,
+            offerAltarRecipe("boundless_vessel", new ItemStack(CoalescenceContent.BOUNDLESS_VESSEL),
+                    BoundlessContent.BOUNDLESS_MEMORIAM,
                     VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED,
                     VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT);
 
+            // A star to fold, rubrum to hold what it drinks and azurium to let it out
             offerAltarRecipe("klein_star", new ItemStack(VoidHeartItems.KLEIN_STAR), Items.NETHER_STAR,
                     VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.RUBRUM_SHARD,
                     VoidHeartItems.AZURIUM_SHARD, VoidHeartItems.AZURIUM_SHARD,
@@ -626,11 +634,19 @@ public class RecipesProvider extends FabricRecipeProvider
          */
         private void armorModuleAround(ArmorModule module, ItemStack catalyst, ItemLike... ingredients)
         {
+            altarAround(module.itemName(), new ItemStack(VoidArmorContent.MODULES.get(module)), catalyst, ingredients);
+        }
+
+        /**
+         * An altar recipe around one exact catalyst, components and all, such as a brimming tesseract, which the output takes the place of.
+         */
+        private void altarAround(String name, ItemStack output, ItemStack catalyst, ItemLike... ingredients)
+        {
             var ingredientList = new ItemStackRecipeIngredient[ingredients.length];
             for (var i = 0; i < ingredients.length; i++)
                 ingredientList[i] = ingredient(ingredients[i]);
-            saveAltarRecipe(new AltarRecipe(altarRecipeId(module.itemName()), new ItemStackRecipeIngredient(new ItemStack(VoidArmorContent.MODULES.get(module)), false),
-                    new ItemStackRecipeIngredient(catalyst, true), ALTAR_TIME, ingredientList), catalyst.getItem());
+            saveAltarRecipe(new AltarRecipe(altarRecipeId(name), new ItemStackRecipeIngredient(output, false), new ItemStackRecipeIngredient(catalyst, true), ALTAR_TIME,
+                    ingredientList), catalyst.getItem());
         }
 
         private void component(ApparatusComponent component, ItemLike catalyst, ItemLike... ingredients)

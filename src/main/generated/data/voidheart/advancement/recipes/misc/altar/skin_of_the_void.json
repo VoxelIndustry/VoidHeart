@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_tesseract": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:tesseract"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:altar/skin_of_the_void"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_tesseract"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:altar/skin_of_the_void"
+    ]
+  }
+}

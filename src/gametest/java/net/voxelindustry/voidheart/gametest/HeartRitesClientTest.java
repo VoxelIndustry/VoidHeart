@@ -83,6 +83,8 @@ public class HeartRitesClientTest implements FabricClientGameTest
             server.runOnServer(minecraft -> SecondHeart.grant(player(minecraft), true));
             checkRite(context, server, heart, VoidGrafts.SECOND_HEART);
             captureTwin(context, server, heart);
+            checkRite(context, server, heart, VoidGrafts.SKIN);
+            captureCaul(context, server, heart);
         }
     }
 
@@ -335,6 +337,52 @@ public class HeartRitesClientTest implements FabricClientGameTest
         stepTo(context, server, server.computeOnServer(minecraft -> voidWorld(minecraft).getGameTime()) + 30);
         look(context, server, heart, 2.2, 0.7, 1.5);
         context.takeScreenshot("heart-rites-stage4-ready-a");
+        server.runCommand("tick unfreeze");
+    }
+
+    /**
+     * The Skin of the Void's caul growing over both hearts from the bridge, then grown, from around it, with a sweep close by and frames through a few
+     * beats.
+     */
+    private static void captureCaul(ClientGameTestContext context, TestServerContext server, BlockPos heart)
+    {
+        context.waitFor(minecraft -> minecraft.level.getBlockEntity(heart) instanceof VoidHeartTile tile && tile.heartForm() == 5, 100);
+        server.runCommand("tick freeze");
+        look(context, server, heart, 2.2, 0.7, 1.5);
+        long grownAt = server.computeOnServer(minecraft -> heartTile(minecraft, heart).grownAt(5));
+        for (int grown : new int[] { 10, 30, 60, 100 })
+        {
+            stepTo(context, server, grownAt + grown);
+            context.takeScreenshot("heart-rites-stage5-grow-" + grown);
+        }
+        stepTo(context, server, grownAt + 120);
+
+        look(context, server, heart, 2.2, 0.7, 1.5);
+        context.takeScreenshot("heart-rites-stage5-a");
+        look(context, server, heart, -2.2, 0.7, -1.5);
+        context.takeScreenshot("heart-rites-stage5-b");
+        look(context, server, heart, 1.5, 0.7, -2.2);
+        context.takeScreenshot("heart-rites-stage5-c");
+        look(context, server, heart, -1.5, 0.7, 2.2);
+        context.takeScreenshot("heart-rites-stage5-d");
+        look(context, server, heart, 0.8, 2.6, 0.5);
+        context.takeScreenshot("heart-rites-stage5-above");
+        look(context, server, heart, 3.5, 4.5, 2.5);
+        context.takeScreenshot("heart-rites-stage5-wide");
+
+        for (int step = 0; step < 8; step++)
+        {
+            look(context, server, heart, 1.6 + step * 0.05, 0.3 + step * 0.02, 1.0 - step * 0.06);
+            context.takeScreenshot("heart-rites-stage5-sweep-" + step);
+        }
+
+        look(context, server, heart, 2.0, 0.5, 1.2);
+        for (int frame = 0; frame < 6; frame++)
+        {
+            server.runCommand("tick step 3");
+            context.waitTicks(5);
+            context.takeScreenshot("heart-rites-stage5-beat-" + frame);
+        }
         server.runCommand("tick unfreeze");
     }
 

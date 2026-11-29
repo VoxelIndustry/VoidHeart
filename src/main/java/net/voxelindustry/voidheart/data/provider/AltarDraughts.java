@@ -35,6 +35,7 @@ final class AltarDraughts
         stillness(4_000, "deep_siphon", "rift_key", "boundless_vessel");
 
         suffering(4_000, "void_marrow", "heart_cradle");
+        suffering(8_000, "skin_of_the_void");
         suffering(3_000, "meat_proxy", "fissure_seed");
 
         contravoid(4_000, "klein_star");

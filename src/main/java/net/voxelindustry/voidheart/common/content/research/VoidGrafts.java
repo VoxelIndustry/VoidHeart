@@ -11,7 +11,8 @@ import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
 import java.util.UUID;
 
 /**
- * What each graft eaten does to the body: a flaw away from the void, and a gift inside it. The Vein is the second step of attunement, the Marrow the third.
+ * What each graft eaten does to the body: a flaw away from the void, and a gift inside it. The Vein is the second step of attunement, the Marrow the third,
+ * the second heart the fourth and the Skin of the Void the fifth.
  */
 public final class VoidGrafts
 {
@@ -19,11 +20,19 @@ public final class VoidGrafts
     public static final int MARROW = 3;
     /** The second heart, earned through the Twin Ventricle's rite rather than eaten. */
     public static final int SECOND_HEART = 4;
+    public static final int SKIN         = 5;
 
     private static final float VEIN_HUNGER_OUTSIDE  = 1.5F;
     private static final float VEIN_HUNGER_INSIDE   = 0.5F;
     private static final float MARROW_HEAL_OUTSIDE  = 0.5F;
     private static final float MARROW_HEAL_INSIDE   = 1.5F;
+
+    /** The Skin's gift in the void, unless the Void Armor is worn: a share more speed on the ground, and more jump, about a block higher. */
+    public static final double SKIN_SPEED = 0.2;
+    public static final double SKIN_JUMP  = 0.18;
+    /** Its flaw away from it: how much of their push a swimmer keeps, and how many times as fast air runs out under water. */
+    public static final float  SKIN_WATER_PUSH = 0.6F;
+    public static final int    SKIN_AIR_LOSS   = 2;
 
     private VoidGrafts()
     {
@@ -43,6 +52,24 @@ public final class VoidGrafts
         if (attunement < MARROW)
             return 1;
         return inVoid ? MARROW_HEAL_INSIDE : MARROW_HEAL_OUTSIDE;
+    }
+
+    /** Whether the Skin quickens its wearer here: in the void, while the Void Armor doesn't carry them at its own pace. */
+    public static boolean skinQuickens(int attunement, boolean inVoid, boolean armored)
+    {
+        return attunement >= SKIN && inVoid && !armored;
+    }
+
+    /** Whether the Skin drags at its wearer here: anywhere away from the void. */
+    public static boolean skinDrags(int attunement, boolean inVoid)
+    {
+        return attunement >= SKIN && !inVoid;
+    }
+
+    /** The air left after a breath under water, given what was left before and what plain lungs would have left. */
+    public static int airAfter(int before, int plain, boolean dragged)
+    {
+        return dragged ? before - (before - plain) * SKIN_AIR_LOSS : plain;
     }
 
     /** The pockets, the dungeons and the Daedalus. */

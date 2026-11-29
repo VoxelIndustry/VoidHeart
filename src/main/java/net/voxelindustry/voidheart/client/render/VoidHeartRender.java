@@ -20,6 +20,7 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.heart.FloorVeins;
 import net.voxelindustry.voidheart.client.render.heart.HeartCage;
+import net.voxelindustry.voidheart.client.render.heart.HeartCaul;
 import net.voxelindustry.voidheart.client.render.heart.HeartForm;
 import net.voxelindustry.voidheart.client.render.heart.HeartMotes;
 import net.voxelindustry.voidheart.client.render.heart.HeartShape;
@@ -61,6 +62,9 @@ public class VoidHeartRender implements BlockEntityRenderer<VoidHeartTile, VoidH
     private static final RenderType BONE_TYPE      = RenderTypes.entitySolid(Identifier.fromNamespaceAndPath(MODID, "textures/block/void_heart_bone.png"));
     private static final RenderType MARROW_TYPE    = RenderTypes.eyes(Identifier.fromNamespaceAndPath(MODID, "textures/block/void_heart_marrow_glow.png"));
     private static final RenderType MOTE_TYPE      = RenderTypes.eyes(Identifier.fromNamespaceAndPath(MODID, "textures/block/void_heart_mote.png"));
+    /** The Skin of the Void's caul: blended rather than added, so it keeps its violet against a bright pocket, and never writing depth, so all within shows. */
+    private static final RenderType CAUL_TYPE      = VoidHeartRenderTypes.tint(Identifier.fromNamespaceAndPath(MODID, "textures/block/void_heart_caul.png"));
+    private static final RenderType CAUL_STAR_TYPE = RenderTypes.eyes(Identifier.fromNamespaceAndPath(MODID, "textures/block/void_heart_caul_star.png"));
 
     /** The heart at rest and swelled with a beat, built once in whole pixels of its block, so a beat steps out a pixel rather than stretching the texture. */
     private static final List<HeartShape.Face> REST    = HeartShape.faces(HeartShape.voxels(false));
@@ -122,6 +126,18 @@ public class VoidHeartRender implements BlockEntityRenderer<VoidHeartTile, VoidH
     private static final float TWIN_CORE_FLARE   = 0.5F;
     /** The twin stands low, below the cracks of the flesh's texture, so its faces are laid this many pixels higher on it and drawn back down. */
     private static final int   TWIN_TEXTURE_LIFT = 4;
+    /**
+     * With the Skin of the Void a caul grows over both hearts from the middle of the bridge once the twin has grown, in whole pixels: dark violet and
+     * see-through, taking the pocket's light, with a few stars caught in it that glint now and then, each in its own time and in flat steps.
+     */
+    private static final float CAUL_TICKS        = 100;
+    private static final int   CAUL_COLOR        = 0x2C1A4A;
+    private static final float CAUL_ALPHA        = 0.42F;
+    private static final float CAUL_STAR_REST    = 0.3F;
+    private static final float CAUL_STAR_FLARE   = 0.7F;
+    private static final float CAUL_STAR_PERIOD  = 47;
+    private static final float CAUL_STAR_GLINT   = 9;
+    private static final float CAUL_STAR_STEPS   = 3;
     /** Pixels a side: a mote's head and each pixel of its tail. */
     private static final float MOTE_SIZE             = 1 / 16F;
 
@@ -157,6 +173,9 @@ public class VoidHeartRender implements BlockEntityRenderer<VoidHeartTile, VoidH
         /** 0 beating, 1 dark and hollow while the second life recharges. */
         public float   twinHollow;
         public List<BridgeFace> bridge = List.of();
+        /** The caul's faces as far as it has grown, and its stars with how brightly each glints, all empty without the Skin of the Void. */
+        public List<HeartShape.Face> caul = List.of();
+        public List<CaulStar> caulStars = List.of();
 
         public FloorVeins.@Nullable Growth floorVeins;
         public int     floorReach;
@@ -199,6 +218,16 @@ public class VoidHeartRender implements BlockEntityRenderer<VoidHeartTile, VoidH
     private record Twin(boolean[][][] voxels, List<HeartShape.Face> faces)
     {
     }
+
+    public record CaulStar(HeartShape.Face face, float glint)
+    {
+    }
+
+    private record CaulKey(int[][][] cage, int side, boolean swelled, int seed)
+    {
+    }
+
+    private final Map<CaulKey, HeartCaul.Caul> cauls = new HashMap<>();
 
     /** A face of a bridge pixel in the first heart's pixels, and how far along the bridge it lies, for its pulse. */
     public record BridgeFace(HeartShape.Face face, int along)
@@ -251,6 +280,8 @@ public class VoidHeartRender implements BlockEntityRenderer<VoidHeartTile, VoidH
         state.bridge = List.of();
         state.twinBeat = 0;
         state.twinHollow = 0;
+        state.caul = List.of();
+        state.caulStars = List.of();
         if (rooted)
         {
             long rootedAt = voidHeart.grownAt(2);
@@ -288,7 +319,13 @@ public class VoidHeartRender implements BlockEntityRenderer<VoidHeartTile, VoidH
                 if (voidHeart.heartForm() >= 4)
                 {
                     long caged = Math.max(voidHeart.grownAt(3), rootedAt + (long) HEART_VEIN_TICKS) + (long) CAGE_TICKS;
-                    twin(state, voidHeart, time, time - Math.max(voidHeart.grownAt(4), caged), seed, HeartTwin.side(floor, quarterTurns));
+                    int side = HeartTwin.side(floor, quarterTurns);
+                    twin(state, voidHeart, time, time - Math.max(voidHeart.grownAt(4), caged), seed, side);
+                    if (voidHeart.heartForm() >= 5)
+                    {
+                        long twinGrown = Math.max(voidHeart.grownAt(4), caged) + (long) (TWIN_BRIDGE_TICKS + TWIN_GROW_TICKS);
+                        caul(state, time, time - Math.max(voidHeart.grownAt(5), twinGrown), seed, side);
+                    }
                 }
             }
         }
@@ -401,6 +438,26 @@ public class VoidHeartRender implements BlockEntityRenderer<VoidHeartTile, VoidH
                     face(pose, buffer, FULL_BRIGHT, glow(paint.along(), state.veinReach, state.veinsGrowing, state.sinceBeat), paint.face());
                 for (var strand : form.strands())
                     strand(pose, buffer, glow(strand.along(), state.veinReach, state.veinsGrowing, state.sinceBeat), strand);
+            });
+        }
+
+        if (!state.caul.isEmpty())
+        {
+            var caul = state.caul;
+            int caulColor = Math.round(255 * CAUL_ALPHA) << 24 | CAUL_COLOR;
+            collector.submitCustomGeometry(matrices, CAUL_TYPE, (pose, buffer) ->
+            {
+                for (var face : caul)
+                    caulFace(pose, buffer, fleshLight, caulColor, face, false);
+            });
+        }
+        if (!state.caulStars.isEmpty())
+        {
+            var stars = state.caulStars;
+            collector.submitCustomGeometry(matrices, CAUL_STAR_TYPE, (pose, buffer) ->
+            {
+                for (var star : stars)
+                    caulFace(pose, buffer, FULL_BRIGHT, Math.round(255 * star.glint()) << 24 | 0xFFFFFF, star.face(), true);
             });
         }
 
@@ -566,6 +623,86 @@ public class VoidHeartRender implements BlockEntityRenderer<VoidHeartTile, VoidH
             return true;
         int tx = x - twinOffset;
         return twin != null && tx >= 0 && tx < HeartShape.SIZE && twin[tx][y][z];
+    }
+
+    /** The caul as far as it has grown from the bridge, swelled with the beat, and the stars it has reached. */
+    private void caul(VoidHeartRenderState state, float time, float since, int seed, int side)
+    {
+        var cage = state.cage;
+        var path = bridges.get(new BridgeKey(cage, side));
+        if (cage == null || path == null || since <= 0)
+            return;
+        if (cauls.size() > FORM_CACHE_SIZE)
+            cauls.clear();
+        boolean swelled = state.beat > BEAT_SWELLED;
+        var caul = cauls.computeIfAbsent(new CaulKey(cage, side, swelled, seed), key -> HeartCaul.build(key.swelled() ? SWELLED_VOXELS : REST_VOXELS,
+                HeartCage.shown(key.cage(), Integer.MAX_VALUE), HeartTwin.voxels(1, key.swelled(), key.side()), HeartTwin.offset(key.side()), path, key.seed()));
+
+        float grown = Math.clamp(since / CAUL_TICKS, 0, 1);
+        int reach = Math.round(caul.reach() * grown);
+        if (grown >= 1)
+            state.caul = caul.merged();
+        else
+        {
+            var shown = new ArrayList<HeartShape.Face>();
+            for (var pixel : caul.pixels())
+            {
+                if (pixel.spread() <= reach)
+                    shown.add(pixel.face());
+            }
+            state.caul = shown;
+        }
+
+        var stars = new ArrayList<CaulStar>();
+        for (int i = 0; i < caul.stars().size(); i++)
+        {
+            var star = caul.stars().get(i);
+            if (star.spread() > reach)
+                continue;
+            // Each star glints in its own time, rising and falling in a few flat steps
+            float offset = Math.floorMod(seed ^ i * 0x2F1B, (int) CAUL_STAR_PERIOD);
+            float phase = (time + offset) % CAUL_STAR_PERIOD;
+            float glint = phase < CAUL_STAR_GLINT ? (float) Math.sin(Math.PI * phase / CAUL_STAR_GLINT) : 0;
+            stars.add(new CaulStar(star.face(), CAUL_STAR_REST + CAUL_STAR_FLARE * Math.round(glint * CAUL_STAR_STEPS) / CAUL_STAR_STEPS));
+        }
+        state.caulStars = stars;
+    }
+
+    /**
+     * A face of the caul, taking its texels from the 16 pixel tile of the texture it lies in, which the caul's faces never cross, or the whole texture for a
+     * star. Laid as {@link #face} lays the flesh's, so it winds the same way.
+     */
+    private static void caulFace(PoseStack.Pose pose, VertexConsumer buffer, int light, int color, HeartShape.Face face, boolean whole)
+    {
+        float plane = face.plane() / 16F;
+        float a0 = face.a0() / 16F, a1 = face.a1() / 16F, b0 = face.b0() / 16F, b1 = face.b1() / 16F;
+        int tileA = 16 * Math.floorDiv(face.a0(), 16), tileB = 16 * Math.floorDiv(face.b0(), 16);
+        float ta0 = whole ? 0 : (face.a0() - tileA) / 16F, ta1 = whole ? 1 : (face.a1() - tileA) / 16F;
+        float tb0 = whole ? 0 : (face.b0() - tileB) / 16F, tb1 = whole ? 1 : (face.b1() - tileB) / 16F;
+        switch (face.axis())
+        {
+            case 0 ->
+            {
+                if (face.positive())
+                    quad(pose, buffer, light, color, plane, a1, b1, plane, a0, b1, plane, a0, b0, plane, a1, b0, tb1, ta1, tb0, ta0, 1, 0, 0);
+                else
+                    quad(pose, buffer, light, color, plane, a1, b0, plane, a0, b0, plane, a0, b1, plane, a1, b1, tb0, ta1, tb1, ta0, -1, 0, 0);
+            }
+            case 1 ->
+            {
+                if (face.positive())
+                    quad(pose, buffer, light, color, a0, plane, b0, a0, plane, b1, a1, plane, b1, a1, plane, b0, ta0, tb0, ta1, tb1, 0, 1, 0);
+                else
+                    quad(pose, buffer, light, color, a0, plane, b1, a0, plane, b0, a1, plane, b0, a1, plane, b1, ta0, tb1, ta1, tb0, 0, -1, 0);
+            }
+            default ->
+            {
+                if (face.positive())
+                    quad(pose, buffer, light, color, a0, b1, plane, a0, b0, plane, a1, b0, plane, a1, b1, plane, ta0, tb1, ta1, tb0, 0, 0, 1);
+                else
+                    quad(pose, buffer, light, color, a1, b1, plane, a1, b0, plane, a0, b0, plane, a0, b1, plane, ta1, tb1, ta0, tb0, 0, 0, -1);
+            }
+        }
     }
 
     /** The twin's flesh, darkened as it hollows, and its core, which beats with it and goes out while it is hollow. */
