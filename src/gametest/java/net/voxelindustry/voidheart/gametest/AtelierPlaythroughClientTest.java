@@ -70,6 +70,8 @@ public class AtelierPlaythroughClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+        boolean autoJump = context.computeOnClient(minecraft -> minecraft.options.autoJump().get());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
@@ -79,7 +81,6 @@ public class AtelierPlaythroughClientTest implements FabricClientGameTest
             server.runCommand("gamerule keep_inventory true");
             server.runCommand("gamerule immediate_respawn true");
             context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            boolean autoJump = context.computeOnClient(minecraft -> minecraft.options.autoJump().get());
             context.runOnClient(minecraft -> minecraft.options.autoJump().set(true));
 
             server.runCommand("execute as @a run voidheart atelier enter");
@@ -99,16 +100,23 @@ public class AtelierPlaythroughClientTest implements FabricClientGameTest
             setTheCore(context, server, site);
             intoTheHall(context, server, site);
             context.getInput().pressKey(options -> options.keyHotbarSlots[1]);
-        fight(context, server, site);
+            fight(context, server, site);
             vaultAndDiary(context, server, site);
 
             for (var note : notes)
                 System.out.println(NOTE + note);
             expect(notes.stream().noneMatch(note -> note.startsWith("a click") || note.startsWith("leapt") || note.startsWith("the Mess could not") || note.startsWith("no route")),
                     "The playthrough was blocked: " + notes);
-            context.runOnClient(minecraft -> minecraft.options.autoJump().set(autoJump));
             server.runCommand("effect clear @a");
             server.runCommand("gamemode creative @a");
+        }
+        finally
+        {
+            context.runOnClient(minecraft ->
+            {
+                minecraft.options.setCameraType(camera);
+                minecraft.options.autoJump().set(autoJump);
+            });
         }
     }
 
