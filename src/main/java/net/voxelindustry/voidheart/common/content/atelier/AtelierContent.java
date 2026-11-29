@@ -6,6 +6,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -38,6 +39,9 @@ public final class AtelierContent
     public static BlockEntityType<AtelierLockTile> ATELIER_LOCK_TILE;
     public static BlockEntityType<AtelierDrawnPropTile> ATELIER_DRAWN_PROP_TILE;
     public static BlockEntityType<AtelierOrreryTile> ATELIER_ORRERY_TILE;
+    /** The lock's own hold on its chunk while it retries, apart from any force-load an operator keeps there. */
+    public static final TicketType LOCK_TICKET = Registry.register(BuiltInRegistries.TICKET_TYPE, Identifier.fromNamespaceAndPath(MODID, "atelier_lock"),
+            new TicketType(TicketType.NO_TIMEOUT, TicketType.FLAG_PERSIST | TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION | TicketType.FLAG_KEEP_DIMENSION_ACTIVE));
 
     private static final Map<AtelierProp, Block> PROPS = new EnumMap<>(AtelierProp.class);
 

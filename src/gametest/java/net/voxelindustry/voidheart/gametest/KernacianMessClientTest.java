@@ -549,39 +549,65 @@ public class KernacianMessClientTest implements FabricClientGameTest
      * It falls: it drops the Core and ender shards, collapses into a wreck, the lockdown lifts, the vault opens and lights, and the orrery stops.
      * Each who saw it takes one Portolan and one contraption from the vault, once, and the diary in the study gives its leaf once.
      */
-    /** A vault gate that stayed shut at the fall, as one in a chunk unloaded then, opens on one of the lock's later sweeps. */
+    /**
+     * A vault gate that stayed shut at the fall, as one in a chunk unloaded then, opens on one of the lock's later sweeps, even with a short
+     * simulation distance and the player at the vault, out of the lock's reach: the lock holds its own chunk for it. An operator's force-load
+     * there neither stands in for that hold nor is lifted with it.
+     */
     private static void vaultOpensLate(ClientGameTestContext context, TestServerContext server, AtelierSite site)
     {
         var gate = AtelierPlan.get().gates().stream().filter(planned -> !planned.lockdown()).findFirst().orElseThrow();
         var master = AtelierArena.world(site, gate.masterX(), gate.y0(), gate.masterZ());
         var lock = AtelierArena.world(site, LOCK_X, LOCK_Y, LOCK_Z);
         long lockChunk = net.minecraft.world.level.ChunkPos.pack(lock);
-        server.runCommand("execute as @a run voidheart atelier gate vault close");
-        waitFor(context, server, 120, "The vault's gate never stood shut again", minecraft ->
-                VoidDaedalus.level(minecraft).getBlockEntity(master) instanceof TubeLatticeTile tile && tile.getMotion() == TubeLatticeTile.Motion.STILL);
-        // With a short simulation distance and the player at the vault, the lock is out of reach: it must hold its own chunk to go on
+        String forceload = "execute in voidheart:daedalus run forceload ";
         int simulation = server.computeOnServer(minecraft -> minecraft.getPlayerList().getSimulationDistance());
         try
         {
-            // All in one go, so no sweep runs before the player has gone
+            // An operator's force-load taken away while the lock still waits leaves the lock's own hold
+            shutTheVault(context, server, master);
+            server.runCommand(forceload + "add " + lock.getX() + " " + lock.getZ());
             server.runOnServer(minecraft ->
             {
                 var level = VoidDaedalus.level(minecraft);
                 if (level.getBlockEntity(lock) instanceof AtelierLockTile tile)
                     tile.lightAfterTheFight(level);
-                expect(level.getForceLoadedChunks().contains(lockChunk), "The lock did not hold its chunk while the vault's gate waited");
                 minecraft.getPlayerList().setSimulationDistance(2);
                 minecraft.getCommands().performPrefixedCommand(minecraft.createCommandSourceStack(), "execute in voidheart:daedalus run tp @a " + (master.getX() + 0.5) + " "
                         + (master.getY() + 1) + " " + (master.getZ() + 0.5));
+                minecraft.getCommands().performPrefixedCommand(minecraft.createCommandSourceStack(), forceload + "remove " + lock.getX() + " " + lock.getZ());
             });
+            context.waitTicks(5);
+            server.runOnServer(minecraft -> expect(VoidDaedalus.level(minecraft).shouldTickBlocksAt(lock), "The lock stopped ticking when an operator's force-load went"));
             waitFor(context, server, 160, "The vault's gate, shut at the fall, never opened on a later sweep", minecraft -> blockedGates(minecraft, site, false) == 0);
-            waitFor(context, server, 80, "The lock kept its chunk held once nothing was left to do", minecraft ->
-                    !VoidDaedalus.level(minecraft).getForceLoadedChunks().contains(lockChunk));
+            waitFor(context, server, 80, "The lock kept its chunk held once nothing was left to do", minecraft -> !VoidDaedalus.level(minecraft).shouldTickBlocksAt(lock));
+
+            // An operator's force-load kept through the lock's wait is still there once the lock lets go
+            shutTheVault(context, server, master);
+            server.runCommand(forceload + "add " + lock.getX() + " " + lock.getZ());
+            server.runOnServer(minecraft ->
+            {
+                var level = VoidDaedalus.level(minecraft);
+                if (level.getBlockEntity(lock) instanceof AtelierLockTile tile)
+                    tile.lightAfterTheFight(level);
+            });
+            waitFor(context, server, 160, "The vault's gate never opened the second time", minecraft -> blockedGates(minecraft, site, false) == 0);
+            context.waitTicks(80);
+            server.runOnServer(minecraft -> expect(VoidDaedalus.level(minecraft).getForceLoadedChunks().contains(lockChunk),
+                    "The lock lifted an operator's force-load on its chunk as it let go of its own hold"));
         }
         finally
         {
+            server.runCommand(forceload + "remove all");
             server.runOnServer(minecraft -> minecraft.getPlayerList().setSimulationDistance(simulation));
         }
+    }
+
+    private static void shutTheVault(ClientGameTestContext context, TestServerContext server, BlockPos master)
+    {
+        server.runCommand("execute as @a run voidheart atelier gate vault close");
+        waitFor(context, server, 120, "The vault's gate never stood shut again", minecraft ->
+                VoidDaedalus.level(minecraft).getBlockEntity(master) instanceof TubeLatticeTile tile && tile.getMotion() == TubeLatticeTile.Motion.STILL);
     }
 
     private static void fallAndRewards(ClientGameTestContext context, TestServerContext server, AtelierSite site)

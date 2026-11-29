@@ -45,6 +45,8 @@ public class AtelierLockTile extends TileBase
     public static final int WAKE_DELAY = 20;
     /** Once the wave has passed, how often lamps in chunks that weren't loaded are seen to. */
     private static final int SWEEP_EVERY = 40;
+    /** A ticket this far from full loads its chunk ticking entities and blocks, as a force-load does. */
+    private static final int LOCK_TICKET_RADIUS = 2;
     /** A tick of the wave played this late, after the world was away, makes no spark or sound. */
     private static final int QUIET_AFTER = 5;
     private static final int SPARK = 0x8A3DF0;
@@ -172,7 +174,10 @@ public class AtelierLockTile extends TileBase
         if (pending == holdingChunk)
             return;
         var chunk = ChunkPos.containing(worldPosition);
-        server.setChunkForced(chunk.x(), chunk.z(), pending);
+        if (pending)
+            server.getChunkSource().addTicketWithRadius(AtelierContent.LOCK_TICKET, chunk, LOCK_TICKET_RADIUS);
+        else
+            server.getChunkSource().removeTicketWithRadius(AtelierContent.LOCK_TICKET, chunk, LOCK_TICKET_RADIUS);
         holdingChunk = pending;
         setChanged();
     }
