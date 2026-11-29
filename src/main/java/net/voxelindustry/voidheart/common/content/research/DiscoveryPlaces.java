@@ -9,6 +9,8 @@ import net.voxelindustry.voidheart.common.content.sanctum.Sanctums;
 import net.voxelindustry.voidheart.common.content.underway.UnderwaySecurity;
 import net.voxelindustry.voidheart.common.energy.fissure.VoidFissures;
 import net.voxelindustry.voidheart.common.ley.anchor.OldAnchors;
+import net.voxelindustry.voidheart.common.world.atelier.AtelierPlan;
+import net.voxelindustry.voidheart.common.world.atelier.Ateliers;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusTheme;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
@@ -33,6 +35,7 @@ public final class DiscoveryPlaces
     public static final Identifier UNDERWAY        = place("underway");
     public static final Identifier SECURED_SECTION = place("underway_section");
     public static final Identifier TEMPLE_BAY      = place("underway_temple");
+    public static final Identifier ATELIER         = place("kernacian_atelier");
     public static final Identifier SANCTUM         = place("sanctum");
     public static final Identifier MAUSOLEUM       = place("mausoleum");
     public static final Identifier VOID_FISSURE    = place("void_fissure");
@@ -92,11 +95,16 @@ public final class DiscoveryPlaces
                 if (DistrictPos.isInsideDistrict(pos.getX(), pos.getZ()))
                     places.add(districtTheme(DaedalusTheme.at(DistrictPos.at(pos.getX(), pos.getZ())).getSerializedName()));
             }
-            else if (pos.getY() <= UnderwayLevels.TOP_Y && UnderwaySecurity.Key.at(pos) != null)
+            else if (pos.getY() <= UnderwayLevels.TOP_Y)
             {
-                places.add(UNDERWAY);
-                if (inTemple(level, pos.getX(), pos.getY(), pos.getZ()))
-                    places.add(TEMPLE_BAY);
+                if (UnderwaySecurity.Key.at(pos) != null)
+                {
+                    places.add(UNDERWAY);
+                    if (inTemple(level, pos.getX(), pos.getY(), pos.getZ()))
+                        places.add(TEMPLE_BAY);
+                }
+                if (inAtelier(level, pos.getX(), pos.getZ()))
+                    places.add(ATELIER);
             }
         }
         else if (dimension == Level.OVERWORLD)
@@ -107,6 +115,17 @@ public final class DiscoveryPlaces
                 places.add(OLD_ANCHOR);
         }
         return places;
+    }
+
+    /** Whether the feet stand inside the walls of the atelier under this district, if it has one. */
+    private static boolean inAtelier(ServerLevel level, int x, int z)
+    {
+        var site = Ateliers.at(level.getSeed(), DistrictPos.at(x, z));
+        if (site == null)
+            return false;
+        int planX = site.planX(x, z);
+        int planZ = site.planZ(x, z);
+        return planX >= 0 && planX < AtelierPlan.WIDTH && planZ >= 0 && planZ < AtelierPlan.LENGTH;
     }
 
     /** Whether the feet stand in the bay the fort's cult took, its corners turned out of the fort's frame into the world. */

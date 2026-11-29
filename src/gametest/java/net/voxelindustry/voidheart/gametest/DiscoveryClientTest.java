@@ -83,7 +83,7 @@ public class DiscoveryClientTest implements FabricClientGameTest
         }
     }
 
-    /** Reaching a dungeon, the Daedalus and one of its districts, and an Underway temple bay each remembers what kind of place it was. */
+    /** Reaching a dungeon, the Daedalus and one of its districts, an Underway temple bay and the atelier each remembers what kind of place it was. */
     private static void places(ClientGameTestContext context, TestServerContext server)
     {
         server.runCommand("execute as @a run voidheart dungeon open small_cathedral 2");
@@ -102,6 +102,9 @@ public class DiscoveryClientTest implements FabricClientGameTest
 
         server.runCommand("execute as @a run voidheart underway temple dry");
         expectRemembered(context, server, "underway", "underway_temple");
+
+        server.runCommand("execute as @a run voidheart atelier enter");
+        expectRemembered(context, server, "kernacian_atelier");
 
         server.runCommand("execute in minecraft:overworld run tp @a 0.5 " + GROUND + " 0.5 0 10");
         context.waitTicks(20);
