@@ -20,6 +20,7 @@ import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayLevels;
 import org.jspecify.annotations.Nullable;
 
+import java.util.HashSet;
 import java.util.List;
 
 /**
@@ -121,20 +122,29 @@ public class AtelierLockTile extends TileBase
         setChanged();
         if (!(level instanceof ServerLevel server) || site(server) == null)
             return;
-        darkPending = !putOut(server, true);
+        darkPending = !putOut(server, -1);
     }
 
     /**
-     * @param waveToo whether the wave's lamps and machines go out too, as they don't once a new wave has lit them again
-     * @return whether every lamp and machine put out was loaded, so is now out
+     * Puts out every lamp and machine of the atelier but those before its door and those a running wave has lit by a tick of it.
+     *
+     * @return whether every one of them was loaded, so is now out
      */
-    private boolean putOut(ServerLevel server, boolean waveToo)
+    private boolean putOut(ServerLevel server, int litUpTo)
     {
         var waking = AtelierWaking.get();
+        var lit = new HashSet<Long>();
+        for (int tick = 0; tick <= litUpTo; tick++)
+            for (var event : waking.at(tick))
+                if (event.on())
+                    lit.add(BlockPos.asLong(event.x(), event.y(), event.z()));
+                else
+                    lit.remove(BlockPos.asLong(event.x(), event.y(), event.z()));
         boolean all = true;
-        for (var events : waveToo ? List.of(waking.settled(), waking.afterTheFight()) : List.of(waking.afterTheFight()))
+        for (var events : List.of(waking.settled(), waking.afterTheFight()))
             for (var event : events)
-                all &= apply(server, new AtelierWaking.Event(event.kind(), event.x(), event.y(), event.z(), false), false);
+                if (!lit.contains(BlockPos.asLong(event.x(), event.y(), event.z())))
+                    all &= apply(server, new AtelierWaking.Event(event.kind(), event.x(), event.y(), event.z(), false), false);
         return all;
     }
 
@@ -156,7 +166,7 @@ public class AtelierLockTile extends TileBase
     {
         if (site(server) == null)
             return;
-        if (darkPending && server.getGameTime() % SWEEP_EVERY == 0 && putOut(server, wakeSince == EMPTY))
+        if (darkPending && server.getGameTime() % SWEEP_EVERY == 0 && putOut(server, wakeSince == EMPTY ? -1 : played))
         {
             darkPending = false;
             setChanged();
