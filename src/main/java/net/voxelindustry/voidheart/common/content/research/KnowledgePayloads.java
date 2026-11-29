@@ -20,20 +20,27 @@ public class KnowledgePayloads
     /**
      * What the repository screen shows, sent every second while it is open and after every action.
      */
-    /** What the columns of a repository come to. Told by the server since research and its config both decide it. */
-    public record ColumnInfo(int count, double capacity, int radius)
+    /**
+     * What the columns of a repository come to. Told by the server since research and its config both decide it.
+     *
+     * @param boundless         the boundless columns that count, past those standing beyond the limit
+     * @param boundlessCapacity what each of them holds, which grows with every insight spent on finished research
+     */
+    public record ColumnInfo(int count, double capacity, int radius, int boundless, double boundlessCapacity)
     {
-        public static final ColumnInfo NONE = new ColumnInfo(0, 0, 0);
+        public static final ColumnInfo NONE = new ColumnInfo(0, 0, 0, 0, 0);
 
         public static final StreamCodec<RegistryFriendlyByteBuf, ColumnInfo> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, ColumnInfo::count,
                 ByteBufCodecs.DOUBLE, ColumnInfo::capacity,
                 ByteBufCodecs.VAR_INT, ColumnInfo::radius,
+                ByteBufCodecs.VAR_INT, ColumnInfo::boundless,
+                ByteBufCodecs.DOUBLE, ColumnInfo::boundlessCapacity,
                 ColumnInfo::new);
 
         public double total()
         {
-            return count * capacity;
+            return count * capacity + boundless * boundlessCapacity;
         }
     }
 

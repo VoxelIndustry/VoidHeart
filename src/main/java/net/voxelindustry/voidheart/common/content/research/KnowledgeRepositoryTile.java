@@ -120,6 +120,7 @@ public class KnowledgeRepositoryTile extends TileBase
         int proxyLimit = Knowledge.rules().proxies();
 
         int columns = 0;
+        int boundless = 0;
         int cogitants = 0;
         boolean loom = false;
         var proxies = new HashMap<UUID, Double>();
@@ -128,7 +129,11 @@ public class KnowledgeRepositoryTile extends TileBase
         {
             var scannedState = level.getBlockState(scanned);
             if (scannedState.is(VoidHeartBlocks.KNOWLEDGE_COLUMN) && level.getBlockEntity(scanned) instanceof KnowledgeColumnTile column && column.claim(pos, owner, usable))
-                columns += Integer.bitCount(KnowledgeColumnBlock.maskOf(scannedState));
+            {
+                int boundlessMask = KnowledgeColumnBlock.boundlessMaskOf(scannedState);
+                columns += Integer.bitCount(KnowledgeColumnBlock.maskOf(scannedState) & ~boundlessMask);
+                boundless += Integer.bitCount(boundlessMask);
+            }
             else if (scannedState.is(VoidHeartBlocks.COGITANT) && level.getBlockEntity(scanned) instanceof CogitantTile cogitant)
             {
                 // Those past the limit are left free, so that they show as idle and can serve another repository
@@ -155,7 +160,7 @@ public class KnowledgeRepositoryTile extends TileBase
                 }
             }
         }
-        Knowledge.reportColumns(server, owner, here, columns);
+        Knowledge.reportColumns(server, owner, here, columns, boundless);
 
         var left = Knowledge.reportUpgrades(server, owner, here, cogitants, loom, proxies);
         for (var proxy : proxyTiles)
@@ -299,7 +304,7 @@ public class KnowledgeRepositoryTile extends TileBase
     }
 
     /** The model's tablet is tilted and sits toward the facing of the block. */
-    private Vec3 tabletCenter()
+    public Vec3 tabletCenter()
     {
         var facing = getBlockState().getValue(KnowledgeRepositoryBlock.FACING);
         return new Vec3(worldPosition.getX() + 0.5 + facing.getStepX() * TABLET_OFFSET, worldPosition.getY() + TABLET_HEIGHT, worldPosition.getZ() + 0.5 + facing.getStepZ() * TABLET_OFFSET);

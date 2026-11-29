@@ -96,6 +96,7 @@ public final class CrystalJade
             tag.putFloat("supply", cradle.supply());
             tag.putString("feed", cradle.feed().getSerializedName());
             tag.putString("source", cradle.source().getSerializedName());
+            tag.putBoolean("thought", cradle.grownOnThought());
         }
 
         @Override
@@ -127,9 +128,13 @@ public final class CrystalJade
             if (waiting > 0)
                 tooltip.add(Component.translatable(MODID + ".jade.cradle.waiting", waiting).withStyle(ChatFormatting.GRAY));
 
+            boolean thought = data.getBooleanOr("thought", false);
             var habit = habit(data.getStringOr("habit", ""));
-            tooltip.add(Component.translatable(MODID + ".jade.cradle.habit",
-                    habit.isHabit() ? HabitEffects.name(habit) : Component.translatable(MODID + ".jade.cradle.plain")));
+            if (thought)
+                tooltip.add(Component.translatable(MODID + ".jade.cradle.folds").withStyle(ChatFormatting.LIGHT_PURPLE));
+            else
+                tooltip.add(Component.translatable(MODID + ".jade.cradle.habit",
+                        habit.isHabit() ? HabitEffects.name(habit) : Component.translatable(MODID + ".jade.cradle.plain")));
 
             if ("pouring".equals(data.getStringOr("source", "idle")))
             {
@@ -138,8 +143,14 @@ public final class CrystalJade
             }
             if (!growing)
                 return;
+            if (thought && !"thought".equals(data.getStringOr("source", "idle")))
+            {
+                tooltip.add(Component.translatable(MODID + ".jade.cradle.thought_waiting").withStyle(ChatFormatting.RED));
+                return;
+            }
             switch (data.getStringOr("source", "idle"))
             {
+                case "thought" -> tooltip.add(Component.translatable(MODID + ".jade.cradle.thought"));
                 case "seep" -> tooltip.add(Component.translatable(MODID + ".jade.cradle.fed.seep"));
                 case "scouring" -> tooltip.add(Component.translatable(MODID + ".jade.cradle.scouring"));
                 case "breached" -> tooltip.add(Component.translatable(MODID + ".jade.cradle.breached").withStyle(ChatFormatting.RED));

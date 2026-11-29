@@ -580,6 +580,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             case "column_capacity" -> wholeNumber(columns.capacity());
             case "column_count" -> wholeNumber(columns.count());
             case "column_total" -> wholeNumber(columns.total());
+            case "boundless_limit" -> wholeNumber(net.voxelindustry.voidheart.common.config.VoidHeartConfig.get().boundlessColumnLimit);
             case "searing_charges" -> wholeNumber(OilType.SEARING.charges());
             case "concussive_charges" -> wholeNumber(OilType.CONCUSSIVE.charges());
             case "arcane_charges" -> wholeNumber(OilType.ARCANE.charges());
@@ -814,6 +815,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         });
         rows.add(new CardRow(Component.translatable("voidheart.research.card.holds"), wholeNumber(snapshot.cap()), TEXT_COLOR));
         rows.add(new CardRow(Component.translatable("voidheart.research.card.columns"), wholeNumber(snapshot.columns().count()), TEXT_COLOR));
+        if (snapshot.columns().boundless() > 0)
+            rows.add(new CardRow(Component.translatable("voidheart.research.card.boundless"), wholeNumber(snapshot.columns().boundless()), KNOWN_COLOR));
         var upgrades = snapshot.upgrades();
         if (upgrades.cogitants() > 0)
             rows.add(new CardRow(Component.translatable("voidheart.research.card.cogitants"), upgrades.countedCogitants() + "/" + upgrades.cogitantLimit(),
