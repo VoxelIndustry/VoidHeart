@@ -513,6 +513,23 @@ class PlayerKnowledgeTest
     }
 
     @Test
+    void discover_onlyTheFirstTimeAndKeptWhenSaved()
+    {
+        var ghoul = Identifier.fromNamespaceAndPath("voidheart", "void_ghoul");
+
+        assertThat(data.discover(ghoul)).isTrue();
+        assertThat(data.discover(ghoul)).isFalse();
+
+        var saved = PlayerKnowledge.CODEC.encodeStart(NbtOps.INSTANCE, data).getOrThrow();
+        var loaded = PlayerKnowledge.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
+        assertThat(loaded.getDiscovered()).containsExactly(ghoul);
+        assertThat(loaded.discover(ghoul)).isFalse();
+
+        loaded.forgetDiscoveries();
+        assertThat(loaded.discover(ghoul)).isTrue();
+    }
+
+    @Test
     void reveal_givenABlueprintResearch_thenOnlyOnceTheBlueprintIsKnown()
     {
         var blueprint = Identifier.fromNamespaceAndPath("voidheart", "design");

@@ -51,6 +51,7 @@ public class Knowledge
     public static void register()
     {
         DynamicRegistries.registerSynced(REGISTRY, Research.CODEC);
+        Discoveries.register();
         UseBlockCallback.EVENT.register(KnowledgeRepositoryBlock::corruptLectern);
     }
 

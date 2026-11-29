@@ -38,7 +38,8 @@ public class ResearchCommands
                         }))
                         .then(argument("research", IdentifierArgument.id())
                                 .suggests((context, suggestions) -> SharedSuggestionProvider.suggestResource(Knowledge.tree(context.getSource().registryAccess()).keySet(), suggestions))
-                                .executes(context -> apply(context, data -> data.grant(IdentifierArgument.getId(context, "research")))))));
+                                .executes(context -> apply(context, data -> data.grant(IdentifierArgument.getId(context, "research"))))))
+                .then(literal("discoveries").then(literal("forget").executes(context -> apply(context, PlayerKnowledge::forgetDiscoveries)))));
     }
 
     private static int apply(CommandContext<CommandSourceStack> context, Consumer<PlayerKnowledge> change) throws CommandSyntaxException

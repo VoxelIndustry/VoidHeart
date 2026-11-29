@@ -178,6 +178,11 @@ public class VoidHeartConfig
     public float resonanceFloor = 0.5F;
 
     @AutoGen(category = RESEARCH)
+    @IntSlider(min = 0, max = 1000, step = 10)
+    @SerialEntry(value = "discovery_knowledge_per_worth", comment = "Knowledge a discovery pays for each insight it is worth, on top of the insights")
+    public int discoveryKnowledgePerWorth = 200;
+
+    @AutoGen(category = RESEARCH)
     @IntSlider(min = 1, max = 50, step = 1)
     @SerialEntry(value = "meat_proxy_strain", comment = "Strain each Meat Proxy bears for its owner")
     public int meatProxyStrain = 10;
@@ -261,6 +266,7 @@ public class VoidHeartConfig
         get().voidLoomCut = Mth.clamp(get().voidLoomCut, 0, 1);
         get().resonancePerResearch = Mth.clamp(get().resonancePerResearch, 0, 0.2F);
         get().resonanceFloor = Mth.clamp(get().resonanceFloor, 0, 1);
+        get().discoveryKnowledgePerWorth = Mth.clamp(get().discoveryKnowledgePerWorth, 0, 1000);
         get().meatProxyStrain = Mth.clamp(get().meatProxyStrain, 1, 50);
         get().meatProxyMinutes = Mth.clamp(get().meatProxyMinutes, 1, 240);
         get().meatProxyLimit = Mth.clamp(get().meatProxyLimit, 0, 12);
