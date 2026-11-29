@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 import net.minecraft.network.chat.Component;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.BlockHitResult;
@@ -47,6 +48,8 @@ public class AtelierClientTest implements FabricClientGameTest
 {
     private static final int CHUNK_TIMEOUT_TICKS = 1200;
     private static final int MAX_MISMATCHES_SHOWN = 8;
+    /** How far into the wave a lamp lit early must wake, so a sweep comes round before it does. */
+    private static final int LATE_LAMP = 70;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -135,6 +138,7 @@ public class AtelierClientTest implements FabricClientGameTest
             shot(context, world, site, "lamplight-archive", 68, GALLERY_FLOOR + 1, 98, 100, GALLERY_FLOOR + 3, 92);
             shot(context, world, site, "lamplight-foundry", 20, FOUNDRY_FLOOR + 2, 84, 6, FOUNDRY_FLOOR + 3, 40);
             shot(context, world, site, "lamplight-orrery", CENTRE_X + 4, GALLERY_FLOOR + 1, CENTRE_Z + 25, CENTRE_X, CROWN_Y - 12, CENTRE_Z);
+            darkUntilItsMoment(context, world, site);
             keepsTheWaveLit(context, world, site);
             // Last, as a reset darkens the atelier
             resetTheDoor(context, world, site);
@@ -318,6 +322,52 @@ public class AtelierClientTest implements FabricClientGameTest
      * Shuts the hall's gates and opens them again from its floor, and checks the vault's gate stands shut until it is opened.
      */
     /**
+     * A lamp a darkening couldn't reach, found lit again before the replayed wave comes to it, as when its chunk loads early, is put out on a
+     * sweep until its moment in the wave.
+     */
+    private static void darkUntilItsMoment(ClientGameTestContext context, TestSingleplayerContext world, AtelierSite site)
+    {
+        var server = world.getServer();
+        var waking = AtelierWaking.get();
+        var seen = new java.util.HashSet<Long>();
+        AtelierWaking.Event late = null;
+        for (int tick = 0; tick < waking.duration() && late == null; tick++)
+            for (var event : waking.at(tick))
+                if (event.kind() == AtelierWaking.Kind.LAMP && event.on() && seen.add(BlockPos.asLong(event.x(), event.y(), event.z())) && tick >= LATE_LAMP)
+                {
+                    late = event;
+                    break;
+                }
+        expect(late != null, "No lamp of the wave lights " + LATE_LAMP + " ticks or more into it");
+        var lamp = late;
+        var lampAt = world(site, lamp.x(), lamp.y(), lamp.z());
+        var lock = world(site, LOCK_X, LOCK_Y, LOCK_Z);
+        server.runCommand("execute as @a run voidheart atelier lights wake");
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            level.setBlock(lampAt, level.getBlockState(lampAt).setValue(AtelierPropBlock.LIT, true), Block.UPDATE_CLIENTS);
+            setDarkPending(level.getBlockEntity(lock));
+        });
+        context.waitTicks(LATE_LAMP - 20);
+        server.runOnServer(minecraft -> expect(!VoidDaedalus.level(minecraft).getBlockState(lampAt).getValue(AtelierPropBlock.LIT),
+                "The lamp at " + lamp + ", found lit before the wave reached it, was not put out"));
+    }
+
+    private static void setDarkPending(Object lock)
+    {
+        try
+        {
+            var pending = AtelierLockTile.class.getDeclaredField("darkPending");
+            pending.setAccessible(true);
+            pending.setBoolean(lock, true);
+        } catch (ReflectiveOperationException e)
+        {
+            throw new AssertionError(e);
+        }
+    }
+
+    /**
      * Lamps a darkening couldn't reach are put out on later sweeps, but never those a new wave has lit since: a replayed wave stays lit with
      * such a sweep still pending, as when a lamp's chunk stays unloaded until after the wave.
      */
@@ -333,15 +383,7 @@ public class AtelierClientTest implements FabricClientGameTest
         {
             var level = VoidDaedalus.level(minecraft);
             expect(level.getBlockState(lampAt).getValue(AtelierPropBlock.LIT), "The replayed wave did not light the lamp at " + lamp);
-            try
-            {
-                var pending = AtelierLockTile.class.getDeclaredField("darkPending");
-                pending.setAccessible(true);
-                pending.setBoolean(level.getBlockEntity(lock), true);
-            } catch (ReflectiveOperationException e)
-            {
-                throw new AssertionError(e);
-            }
+            setDarkPending(level.getBlockEntity(lock));
         });
         context.waitTicks(100);
         server.runOnServer(minecraft -> expect(VoidDaedalus.level(minecraft).getBlockState(lampAt).getValue(AtelierPropBlock.LIT),
