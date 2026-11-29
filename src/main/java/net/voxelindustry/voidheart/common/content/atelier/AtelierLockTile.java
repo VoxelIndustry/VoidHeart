@@ -168,6 +168,18 @@ public class AtelierLockTile extends TileBase
             holdChunk(server);
     }
 
+    /** Taken away, as by a command, it lets go of its chunk; unloading and saving don't come through here. */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state)
+    {
+        super.preRemoveSideEffects(pos, state);
+        if (holdingChunk && level instanceof ServerLevel server)
+        {
+            server.getChunkSource().removeTicketWithRadius(AtelierContent.LOCK_TICKET, ChunkPos.containing(pos), LOCK_TICKET_RADIUS);
+            holdingChunk = false;
+        }
+    }
+
     private void holdChunk(ServerLevel server)
     {
         boolean pending = darkPending || afterTheFightPending || vaultPending || hallPending || grillesSince != EMPTY;

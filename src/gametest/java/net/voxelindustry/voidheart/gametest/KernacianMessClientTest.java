@@ -595,6 +595,23 @@ public class KernacianMessClientTest implements FabricClientGameTest
             context.waitTicks(80);
             server.runOnServer(minecraft -> expect(VoidDaedalus.level(minecraft).getForceLoadedChunks().contains(lockChunk),
                     "The lock lifted an operator's force-load on its chunk as it let go of its own hold"));
+
+            // A lock taken away while it holds its chunk lets go of it
+            server.runCommand(forceload + "remove all");
+            shutTheVault(context, server, master);
+            var lockState = server.computeOnServer(minecraft -> VoidDaedalus.level(minecraft).getBlockState(lock));
+            server.runOnServer(minecraft ->
+            {
+                var level = VoidDaedalus.level(minecraft);
+                if (level.getBlockEntity(lock) instanceof AtelierLockTile tile)
+                    tile.lightAfterTheFight(level);
+                level.setBlock(lock, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_ALL);
+            });
+            context.waitTicks(5);
+            server.runOnServer(minecraft -> expect(!VoidDaedalus.level(minecraft).shouldTickBlocksAt(lock), "The lock's hold on its chunk outlived the lock"));
+            server.runOnServer(minecraft -> VoidDaedalus.level(minecraft).setBlock(lock, lockState, net.minecraft.world.level.block.Block.UPDATE_ALL));
+            server.runCommand("execute as @a run voidheart atelier gate vault open");
+            waitFor(context, server, 160, "The vault's gate never opened after the lock came back", minecraft -> blockedGates(minecraft, site, false) == 0);
         }
         finally
         {
