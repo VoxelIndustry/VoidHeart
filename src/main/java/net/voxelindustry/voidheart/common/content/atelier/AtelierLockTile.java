@@ -170,7 +170,7 @@ public class AtelierLockTile extends TileBase
 
     private void holdChunk(ServerLevel server)
     {
-        boolean pending = darkPending || afterTheFightPending || vaultPending || hallPending;
+        boolean pending = darkPending || afterTheFightPending || vaultPending || hallPending || grillesSince != EMPTY;
         if (pending == holdingChunk)
             return;
         var chunk = ChunkPos.containing(worldPosition);
@@ -241,6 +241,8 @@ public class AtelierLockTile extends TileBase
         grillesShut = shut;
         grilleRows = 0;
         setChanged();
+        if (level instanceof ServerLevel server)
+            holdChunk(server);
     }
 
     private void moveGrilles(ServerLevel server)
