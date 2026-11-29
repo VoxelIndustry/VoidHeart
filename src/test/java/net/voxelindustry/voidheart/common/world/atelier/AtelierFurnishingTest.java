@@ -5,7 +5,6 @@ import net.voxelindustry.voidheart.common.world.underway.UnderwayProp;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayDeque;
-import java.util.EnumMap;
 import java.util.EnumSet;
 
 import static net.voxelindustry.voidheart.common.world.atelier.AtelierPlan.*;
@@ -47,7 +46,9 @@ class AtelierFurnishingTest
     @Test
     void propsArePlacedWhole()
     {
-        var pieces = new EnumMap<AtelierProp, Integer>(AtelierProp.class);
+        // Each piece points back to the corner its prop was laid from; every corner must gather all of its prop's pieces
+        var placements = new java.util.HashMap<String, java.util.Set<Integer>>();
+        var used = EnumSet.noneOf(AtelierProp.class);
         for (int y = 0; y < HEIGHT; y++)
         {
             for (int z = 0; z < LENGTH; z++)
@@ -55,15 +56,25 @@ class AtelierFurnishingTest
                 for (int x = 0; x < WIDTH; x++)
                 {
                     int placed = plan.prop(x, y, z);
-                    if (placed != NO_PROP && !isUnderwayProp(placed))
-                        pieces.merge(AtelierProp.of(propOrdinal(placed)), 1, Integer::sum);
+                    if (placed == NO_PROP || isUnderwayProp(placed))
+                        continue;
+                    var prop = AtelierProp.of(propOrdinal(placed));
+                    int facing = propFacing(placed);
+                    var piece = prop.pieces().stream().filter(candidate -> candidate.index() == propPiece(placed)).findFirst().orElseThrow();
+                    int[] at = prop.turned(piece.x(), piece.z(), facing);
+                    placements.computeIfAbsent(prop + " " + facing + " " + (x - at[0]) + " " + (y - piece.y()) + " " + (z - at[1]), key -> new java.util.HashSet<>())
+                            .add(piece.index());
+                    used.add(prop);
                 }
             }
         }
-        for (var entry : pieces.entrySet())
-            assertThat(entry.getValue() % entry.getKey().pieces().size()).as("%s", entry.getKey()).isZero();
+        for (var placement : placements.entrySet())
+        {
+            var prop = AtelierProp.valueOf(placement.getKey().split(" ")[0]);
+            assertThat(placement.getValue()).as("pieces of %s", placement.getKey()).hasSize(prop.pieces().size());
+        }
         var unused = EnumSet.allOf(AtelierProp.class);
-        unused.removeAll(pieces.keySet());
+        unused.removeAll(used);
         // The wreck is left where the Mess falls
         unused.remove(AtelierProp.MESS_WRECK);
         assertThat(unused).as("props never placed").isEmpty();
