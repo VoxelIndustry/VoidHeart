@@ -97,7 +97,7 @@ public class AtelierOrreryRender implements BlockEntityRenderer<AtelierOrreryTil
             var turning = new PoseStack();
             turning.last().pose().set(pose.pose());
             turning.last().normal().set(pose.normal());
-            float bottom = -SUN_DROP + RINGS[RINGS.length - 1][1];
+            float bottom = -SUN_DROP - RINGS[RINGS.length - 1][1];
             AtelierGeometry.box(turning.last(), buffer, -ROD, bottom, -ROD, ROD, 0, ROD, WHITE, LIGHT);
             for (float[] ring : RINGS)
             {
