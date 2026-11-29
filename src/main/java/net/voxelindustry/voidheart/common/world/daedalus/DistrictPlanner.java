@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.world.daedalus;
 
+import net.voxelindustry.voidheart.common.world.atelier.Ateliers;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayPlans;
 
 import java.util.ArrayList;
@@ -249,6 +250,8 @@ final class DistrictPlanner
      */
     private void placeHatch()
     {
+        if (Ateliers.at(worldSeed, pos) != null)
+            return;
         var fort = UnderwayPlans.fort(worldSeed, pos);
         int reach = HATCH_ROOM / 2;
         if (!placeRoom(RoomShape.HATCH, fort.hatchI() - reach, 0, fort.hatchJ() - reach, HATCH_ROOM, 1, HATCH_ROOM, (int) DaedalusHash.mix(worldSeed, pos.x(), pos.z(), HATCH_SALT)))

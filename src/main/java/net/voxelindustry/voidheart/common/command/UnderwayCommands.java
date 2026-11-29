@@ -18,6 +18,7 @@ import net.voxelindustry.voidheart.common.content.underway.UnderwayKeyEntity;
 import net.voxelindustry.voidheart.common.content.underway.UnderwaySecurity;
 import net.voxelindustry.voidheart.common.energy.storage.RubrumBalance;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
+import net.voxelindustry.voidheart.common.world.atelier.Ateliers;
 import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
@@ -108,7 +109,7 @@ final class UnderwayCommands
                 for (int x = -radius; x <= radius; x++)
                 {
                     var pos = new DistrictPos(from.x() + x, from.z() + z);
-                    if (Math.max(Math.abs(x), Math.abs(z)) != radius)
+                    if (Math.max(Math.abs(x), Math.abs(z)) != radius || Ateliers.at(seed, pos) != null)
                         continue;
                     var fort = UnderwayPlans.fort(seed, pos);
                     var temple = fort.temple();
@@ -171,7 +172,7 @@ final class UnderwayCommands
                 for (int x = -radius; x <= radius; x++)
                 {
                     var pos = new DistrictPos(from.x() + x, from.z() + z);
-                    if (Math.max(Math.abs(x), Math.abs(z)) != radius || kind != null && UnderwayNetwork.nodeAt(seed, pos) != kind)
+                    if (Math.max(Math.abs(x), Math.abs(z)) != radius || kind != null && UnderwayNetwork.nodeAt(seed, pos) != kind || Ateliers.at(seed, pos) != null)
                         continue;
                     var fort = UnderwayPlans.fort(seed, pos);
                     var foot = new Vec3(fort.frame().x(fort.footAlong(), fort.footAcross()) + 0.5, UnderwayLevels.ENTRY_FLOOR + 1, fort.frame().z(fort.footAlong(), fort.footAcross()) + 0.5);
@@ -287,11 +288,17 @@ final class UnderwayCommands
 
     private static Component describe(long seed, DistrictPos pos)
     {
+        var atelier = Ateliers.at(seed, pos);
+        if (atelier != null)
+            return Component.literal("Kernacian Atelier under district " + pos.x() + ", " + pos.z() + ", reached from the hub under " + atelier.hub().x() + ", " + atelier.hub().z());
         var text = new StringBuilder(UnderwayNetwork.ruinAt(seed, pos).name().toLowerCase(Locale.ROOT)).append(' ')
                 .append(UnderwayNetwork.nodeAt(seed, pos).name().toLowerCase(Locale.ROOT)).append(" under district ").append(pos.x()).append(", ").append(pos.z());
         var station = UnderwayNetwork.stationOf(seed, pos);
         if (!station.equals(pos))
             text.append(", its gallery leads to ").append(station.x()).append(", ").append(station.z());
+        var hubAtelier = Ateliers.ofHub(seed, pos);
+        if (hubAtelier != null)
+            text.append(", its atelier lies under ").append(hubAtelier.district().x()).append(", ").append(hubAtelier.district().z());
         for (int direction = 0; direction < Compass.COUNT; direction++)
         {
             var link = UnderwayNetwork.linkFrom(seed, pos, direction);

@@ -1,8 +1,18 @@
-# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v3.json
+version: 3
 reviews:
-  # Approve once every comment is resolved, so the PR meets the ruleset's one approval
-  request_changes_workflow: true
-  pre_merge_checks:
-    # Only code that isn't obvious is documented here, so a coverage target only adds noise
-    docstrings:
-      mode: "off"
+  behavior:
+    # Approve once every blocking thread is resolved, so the PR meets the ruleset's one approval
+    auto_approvals:
+      enabled: true
+    path_filters:
+      - "!src/main/generated/**"
+      - "!**/*.png"
+      - "!**/*.png.mcmeta"
+      - "!**/*.nbt"
+      - "!src/main/resources/assets/voidheart/geckolib/**"
+      - "!gradle/wrapper/**"
+      - "!gradlew"
+      - "!gradlew.bat"
+      - "!.claude/tools/**"
+      - "!.claude/skills/**"

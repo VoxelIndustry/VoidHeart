@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.world.underway;
 
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
+import net.voxelindustry.voidheart.common.world.atelier.Ateliers;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 
 import java.util.concurrent.ExecutionException;
@@ -19,6 +20,12 @@ public final class UnderwayPlans
 
     private UnderwayPlans()
     {
+    }
+
+    /** Forgets every fort planned, for a world whose ateliers may stand elsewhere. */
+    public static void clear()
+    {
+        FORTS.invalidateAll();
     }
 
     public static UnderwayFort fort(long seed, DistrictPos pos)
@@ -39,6 +46,11 @@ public final class UnderwayPlans
 
     public static void paint(long seed, UnderwayCanvas canvas)
     {
+        paint(seed, canvas, true);
+    }
+
+    static void paint(long seed, UnderwayCanvas canvas, boolean galleries)
+    {
         int firstX = Math.floorDiv(canvas.minX(), DistrictPos.PITCH);
         int lastX = Math.floorDiv(canvas.maxX(), DistrictPos.PITCH);
         int firstZ = Math.floorDiv(canvas.minZ(), DistrictPos.PITCH);
@@ -48,10 +60,24 @@ public final class UnderwayPlans
             for (int x = firstX; x <= lastX; x++)
                 paintDistrict(seed, new DistrictPos(x, z), canvas);
         }
+        if (!galleries)
+            return;
+        // A hub's gallery to its atelier crosses the chasms beside it, so it is drawn wherever a hub a district away has one
+        for (int z = firstZ - 1; z <= lastZ + 1; z++)
+        {
+            for (int x = firstX - 1; x <= lastX + 1; x++)
+            {
+                var site = Ateliers.ofHub(seed, new DistrictPos(x, z));
+                if (site != null)
+                    AtelierGallery.paint(site, canvas);
+            }
+        }
     }
 
     private static void paintDistrict(long seed, DistrictPos pos, UnderwayCanvas canvas)
     {
+        if (Ateliers.at(seed, pos) != null)
+            return;
         boolean row = UnderwayNetwork.isLineRow(seed, pos.z());
         boolean column = UnderwayNetwork.isLineColumn(seed, pos.x());
         if (row)

@@ -1,0 +1,46 @@
+{
+  "variants": {
+    "axis=x": [
+      {
+        "model": "voidheart:block/atelier_pier_0",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/atelier_pier_1",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/atelier_pier_2",
+        "x": 90,
+        "y": 90
+      }
+    ],
+    "axis=y": [
+      {
+        "model": "voidheart:block/atelier_pier_0"
+      },
+      {
+        "model": "voidheart:block/atelier_pier_1"
+      },
+      {
+        "model": "voidheart:block/atelier_pier_2"
+      }
+    ],
+    "axis=z": [
+      {
+        "model": "voidheart:block/atelier_pier_0",
+        "x": 90
+      },
+      {
+        "model": "voidheart:block/atelier_pier_1",
+        "x": 90
+      },
+      {
+        "model": "voidheart:block/atelier_pier_2",
+        "x": 90
+      }
+    ]
+  }
+}

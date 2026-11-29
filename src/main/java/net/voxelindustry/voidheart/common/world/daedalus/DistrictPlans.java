@@ -22,6 +22,12 @@ public final class DistrictPlans
     {
     }
 
+    /** Forgets every district planned, for a world whose ateliers may stand elsewhere. */
+    public static void clear()
+    {
+        PLANS.invalidateAll();
+    }
+
     public static DistrictPlan get(long worldSeed, DistrictPos pos)
     {
         try

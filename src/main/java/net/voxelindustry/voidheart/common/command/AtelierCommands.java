@@ -1,0 +1,185 @@
+package net.voxelindustry.voidheart.common.command;
+
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierLattices;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierLockTile;
+import net.voxelindustry.voidheart.common.content.atelier.TubeLatticeBlock;
+import net.voxelindustry.voidheart.common.content.atelier.TubeLatticeTile;
+import net.voxelindustry.voidheart.common.util.TeleportUtil;
+import net.voxelindustry.voidheart.common.world.atelier.AtelierPlan;
+import net.voxelindustry.voidheart.common.world.atelier.AtelierSite;
+import net.voxelindustry.voidheart.common.world.atelier.Ateliers;
+import net.voxelindustry.voidheart.common.world.daedalus.Compass;
+import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
+import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
+import net.voxelindustry.voidheart.common.world.underway.AtelierGallery;
+import net.voxelindustry.voidheart.common.world.underway.UnderwayLevels;
+
+import static net.minecraft.commands.Commands.literal;
+
+/** Ways to review the Kernacian Atelier: to its door, through it with or without a Core, its gates, and to where its gallery leaves the hub. */
+final class AtelierCommands
+{
+    private static final int SEARCH_RADIUS = 16;
+    private static final Direction[] FACING = { Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST };
+    private static final SimpleCommandExceptionType NONE_NEAR = new SimpleCommandExceptionType(Component.literal("No atelier within " + SEARCH_RADIUS + " districts"));
+    private static final SimpleCommandExceptionType NOT_INSIDE = new SimpleCommandExceptionType(Component.literal("Not in an atelier"));
+
+    private AtelierCommands()
+    {
+    }
+
+    static void register(LiteralArgumentBuilder<CommandSourceStack> builder)
+    {
+        builder.then(literal("atelier")
+                .then(literal("enter").executes(AtelierCommands::enter))
+                .then(literal("gallery").executes(AtelierCommands::gallery))
+                .then(literal("door").executes(AtelierCommands::door)
+                        .then(literal("reset").executes(AtelierCommands::resetDoor)))
+                .then(literal("gate")
+                        .then(literal("open").executes(context -> gates(context, true, false)))
+                        .then(literal("close").executes(context -> gates(context, true, true)))
+                        .then(literal("vault")
+                                .then(literal("open").executes(context -> gates(context, false, false)))
+                                .then(literal("close").executes(context -> gates(context, false, true)))))
+                .then(literal("where").executes(AtelierCommands::where)));
+    }
+
+    /** Sends the player into the forecourt of the nearest atelier, facing its door. */
+    private static int enter(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var site = nearest(context, player);
+        var at = new Vec3(site.worldX(AtelierPlan.ENTRY_X, AtelierPlan.ENTRY_Z) + 0.5, UnderwayLevels.MIN_Y + AtelierPlan.ENTRY_Y, site.worldZ(AtelierPlan.ENTRY_X, AtelierPlan.ENTRY_Z) + 0.5);
+        TeleportUtil.teleport(player, VoidDaedalus.level(context.getSource().getServer()), at, Compass.yaw(site.toWorld(Compass.NORTH)), 0);
+        context.getSource().sendSuccess(() -> describe(site), false);
+        return 1;
+    }
+
+    /** Sends the player onto the hub's platform where the gallery to the nearest atelier leaves, looking down it. */
+    private static int gallery(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var site = nearest(context, player);
+        var first = AtelierGallery.legs(site).getFirst();
+        int direction = first.z1() > first.z0() ? Compass.SOUTH : Compass.NORTH;
+        var at = new Vec3(first.x0() + 0.5, UnderwayLevels.PLATFORM_FLOOR + 1, first.z0() - Compass.dz(direction) * 3 + 0.5);
+        TeleportUtil.teleport(player, VoidDaedalus.level(context.getSource().getServer()), at, Compass.yaw(direction), 0);
+        context.getSource().sendSuccess(() -> describe(site), false);
+        return 1;
+    }
+
+    /** Sets a Core in the lock of the atelier the player stands in or before, which opens its door. */
+    private static int door(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var level = VoidDaedalus.level(context.getSource().getServer());
+        var site = inside(context);
+        if (!(level.getBlockEntity(world(site, AtelierPlan.LOCK_X, AtelierPlan.LOCK_Y, AtelierPlan.LOCK_Z)) instanceof AtelierLockTile lock) || !lock.setCore(level.getGameTime()))
+        {
+            context.getSource().sendFailure(Component.literal("The lock already holds a Core, or no shut door answers it"));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal("A Core is set in the lock and the Atelier Door opens"), true);
+        return 1;
+    }
+
+    /** Shuts the door again and empties its lock, for review. */
+    private static int resetDoor(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var level = VoidDaedalus.level(context.getSource().getServer());
+        var site = inside(context);
+        var facing = FACING[site.toWorld(AtelierPlan.DOOR_FRONT)];
+        AtelierLattices.place(level, world(site, AtelierPlan.DOOR_MASTER_X, AtelierPlan.DOOR_Y0, AtelierPlan.DOOR_Z), (TubeLatticeBlock) AtelierContent.ATELIER_DOOR, facing, false);
+        if (level.getBlockEntity(world(site, AtelierPlan.LOCK_X, AtelierPlan.LOCK_Y, AtelierPlan.LOCK_Z)) instanceof AtelierLockTile lock)
+            lock.clearCore();
+        context.getSource().sendSuccess(() -> Component.literal("The Atelier Door is shut and its lock empty"), true);
+        return 1;
+    }
+
+    /** Opens or closes the gates that shut the hall in a fight, or the vault's. */
+    private static int gates(CommandContext<CommandSourceStack> context, boolean lockdown, boolean close) throws CommandSyntaxException
+    {
+        var level = VoidDaedalus.level(context.getSource().getServer());
+        var site = inside(context);
+        int moved = 0;
+        for (var gate : AtelierPlan.get().gates())
+        {
+            if (gate.lockdown() != lockdown)
+                continue;
+            var master = world(site, gate.masterX(), gate.y0(), gate.masterZ());
+            boolean shut = level.getBlockState(master).is(AtelierContent.ATELIER_TUBE_GATE);
+            if (close && !shut)
+            {
+                AtelierLattices.place(level, master, (TubeLatticeBlock) AtelierContent.ATELIER_TUBE_GATE, FACING[site.toWorld(gate.front())], true);
+                moved++;
+            }
+            else if (!close && shut && level.getBlockEntity(master) instanceof TubeLatticeTile tile && tile.open(level.getGameTime()))
+                moved++;
+        }
+        int count = moved;
+        context.getSource().sendSuccess(() -> Component.literal((close ? "Closing " : "Opening ") + count + " gate" + (count == 1 ? "" : "s")), true);
+        return count;
+    }
+
+    private static AtelierSite inside(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidDaedalus.level(context.getSource().getServer());
+        var site = player.level() == level ? Ateliers.at(level.getSeed(), DistrictPos.at(player.getBlockX(), player.getBlockZ())) : null;
+        if (site == null)
+            throw NOT_INSIDE.create();
+        return site;
+    }
+
+    private static BlockPos world(AtelierSite site, int x, int y, int z)
+    {
+        return new BlockPos(site.worldX(x, z), UnderwayLevels.MIN_Y + y, site.worldZ(x, z));
+    }
+
+    private static int where(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var site = nearest(context, player);
+        context.getSource().sendSuccess(() -> describe(site), false);
+        return 1;
+    }
+
+    private static AtelierSite nearest(CommandContext<CommandSourceStack> context, ServerPlayer player) throws CommandSyntaxException
+    {
+        var level = VoidDaedalus.level(context.getSource().getServer());
+        long seed = level.getSeed();
+        var from = player.level() == level ? DistrictPos.at(player.getBlockX(), player.getBlockZ()) : new DistrictPos(0, 0);
+        for (int radius = 0; radius <= SEARCH_RADIUS; radius++)
+        {
+            for (int z = -radius; z <= radius; z++)
+            {
+                for (int x = -radius; x <= radius; x++)
+                {
+                    if (Math.max(Math.abs(x), Math.abs(z)) != radius)
+                        continue;
+                    var site = Ateliers.at(seed, new DistrictPos(from.x() + x, from.z() + z));
+                    if (site != null)
+                        return site;
+                }
+            }
+        }
+        throw NONE_NEAR.create();
+    }
+
+    private static Component describe(AtelierSite site)
+    {
+        String facing = new String[] { "north", "east", "south", "west" }[site.doorFacing()];
+        return Component.literal("Kernacian Atelier under district " + site.district().x() + ", " + site.district().z() + ", its door looking " + facing
+                + ", reached from the hub under " + site.hub().x() + ", " + site.hub().z());
+    }
+}

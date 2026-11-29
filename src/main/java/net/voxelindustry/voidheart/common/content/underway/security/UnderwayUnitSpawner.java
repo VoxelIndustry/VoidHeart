@@ -8,6 +8,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
+import net.voxelindustry.voidheart.common.world.atelier.Ateliers;
 import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayFort;
@@ -34,6 +35,8 @@ public final class UnderwayUnitSpawner
             return;
 
         var district = DistrictPos.at(minX, minZ);
+        if (Ateliers.at(region.getSeed(), district) != null)
+            return;
         var fort = UnderwayPlans.fort(region.getSeed(), district);
         var frame = fort.frame();
         var units = fort.units();

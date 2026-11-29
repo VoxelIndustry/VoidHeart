@@ -14,6 +14,7 @@ import net.voxelindustry.voidheart.common.content.underway.UnderwayMosaicBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayPropBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayTrackBlock;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.world.atelier.AtelierWriter;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusHash;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 
@@ -91,6 +92,7 @@ public final class UnderwayChunkWriter
                 section.release();
             }
         }
+        AtelierWriter.write(chunk, seed);
     }
 
     /** @return the block at a place of the canvas, or null for air */

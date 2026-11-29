@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.world.underway;
 
+import net.voxelindustry.voidheart.common.world.atelier.Ateliers;
 import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import org.junit.jupiter.api.Test;
@@ -27,7 +28,8 @@ class UnderwayTempleTest
             for (int z = -RANGE; z <= RANGE; z++)
             {
                 for (int x = -RANGE; x <= RANGE; x++)
-                    forts.add(new Found(seed, new DistrictPos(x, z), UnderwayPlans.fort(seed, new DistrictPos(x, z))));
+                    if (Ateliers.at(seed, new DistrictPos(x, z)) == null)
+                        forts.add(new Found(seed, new DistrictPos(x, z), UnderwayPlans.fort(seed, new DistrictPos(x, z))));
             }
         }
         return forts;
