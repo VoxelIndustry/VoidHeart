@@ -33,6 +33,12 @@ KNOWN_BUGS = [
      "Daedalus fence gated on isInDaedalus(). The Underway and the atelier lie under the districts' floor in the same "
      "dimension, and a fence there stops a mob falling, walking and striking: the Kernacian Mess never walked. Gate it "
      "on VoidMonster.isInDistricts()."),
+    (re.compile(r"^(?![\s\S]*registerBlocks)[\s\S]*extends BlockItem\b(?![^\n]*java_guard: ok)"),
+     "BlockItem subclass without registerBlocks. Every BlockItem registers itself as its block's item, so a second "
+     "item for a block that already has one, such as a filled or upgraded variant, takes over block.asItem() and "
+     "new ItemStack(block): recipes, datagen and tests then get the variant. Boundless columns and coalesced "
+     "essences both did. Override registerBlocks to do nothing, or, if it is the block's only item, end the class "
+     "line with // java_guard: ok."),
 ]
 
 
