@@ -156,6 +156,11 @@ public class AthanorClientTest implements FabricClientGameTest
                     throw new AssertionError("Expected the brew to use the gathered essence, left " + athanor(minecraft).getGathered());
                 if (storage(minecraft).amountOf(EssenceRegistry.FIERY) != STORED - FIERY_NEEDED)
                     throw new AssertionError("Expected no essence drawn beyond the brew's");
+                // A Core is a Dragoon's worth, so it brews several flasks
+                var kernacian = VoidHeartRecipes.ATHANOR_CATEGORY.getVanillaRecipes().stream()
+                        .filter(recipe -> recipe.getOutput().is(VoidHeartItems.KERNACIAN_OIL)).findFirst().orElseThrow();
+                if (kernacian.getOutput().getCount() != 4)
+                    throw new AssertionError("Expected four flasks of Kernacian Oil per Core, got " + kernacian.getOutput());
             });
 
             aimFrom(context, server, 0.5, GROUND_Y, -2.5, 0.5, MOUTH_Y, 0.5, 10);

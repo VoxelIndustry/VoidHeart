@@ -28,7 +28,8 @@
     "minecraft:itemstack": [
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:kernacian_oil"
+        "item": "voidheart:kernacian_oil",
+        "quantity": 4
       }
     ]
   },
