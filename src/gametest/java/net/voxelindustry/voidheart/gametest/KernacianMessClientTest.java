@@ -21,6 +21,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.voxelindustry.voidheart.client.screen.LeafScreen;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierArena;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierLockTile;
+import net.voxelindustry.voidheart.common.content.atelier.TubeLatticeTile;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierOrreryTile;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierPropBlock;
@@ -540,6 +542,23 @@ public class KernacianMessClientTest implements FabricClientGameTest
      * It falls: it drops the Core and ender shards, collapses into a wreck, the lockdown lifts, the vault opens and lights, and the orrery stops.
      * Each who saw it takes one Portolan and one contraption from the vault, once, and the diary in the study gives its leaf once.
      */
+    /** A vault gate that stayed shut at the fall, as one in a chunk unloaded then, opens on one of the lock's later sweeps. */
+    private static void vaultOpensLate(ClientGameTestContext context, TestServerContext server, AtelierSite site)
+    {
+        var gate = AtelierPlan.get().gates().stream().filter(planned -> !planned.lockdown()).findFirst().orElseThrow();
+        var master = AtelierArena.world(site, gate.masterX(), gate.y0(), gate.masterZ());
+        server.runCommand("execute as @a run voidheart atelier gate vault close");
+        waitFor(context, server, 120, "The vault's gate never stood shut again", minecraft ->
+                VoidDaedalus.level(minecraft).getBlockEntity(master) instanceof TubeLatticeTile tile && tile.getMotion() == TubeLatticeTile.Motion.STILL);
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            if (level.getBlockEntity(AtelierArena.world(site, LOCK_X, LOCK_Y, LOCK_Z)) instanceof AtelierLockTile lock)
+                lock.lightAfterTheFight(level);
+        });
+        waitFor(context, server, 160, "The vault's gate, shut at the fall, never opened on a later sweep", minecraft -> shutGates(minecraft, site, false) == 0);
+    }
+
     private static void fallAndRewards(ClientGameTestContext context, TestServerContext server, AtelierSite site)
     {
         centre(server, site);
@@ -598,6 +617,7 @@ public class KernacianMessClientTest implements FabricClientGameTest
         // The vault, opened, gives each witness one share
         context.waitTicks(60);
         server.runOnServer(minecraft -> expect(shutGates(minecraft, site, false) == 0, "The vault's gate did not open as the Mess fell"));
+        vaultOpensLate(context, server, site);
         server.runCommand("gamemode survival @a");
         server.runCommand("clear @a");
         stand(server, site, REWARD_X, REWARD_Y, REWARD_Z + 1, REWARD_X, REWARD_Y, REWARD_Z);

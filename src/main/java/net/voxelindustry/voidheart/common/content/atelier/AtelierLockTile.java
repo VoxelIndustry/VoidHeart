@@ -128,7 +128,7 @@ public class AtelierLockTile extends TileBase
         boolean all = true;
         for (var event : AtelierWaking.get().afterTheFight())
             all &= apply(server, event, true);
-        afterTheFightPending = !all;
+        afterTheFightPending = !all || !AtelierArena.vaultOpen(server, site);
         setChanged();
     }
 
