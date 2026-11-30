@@ -35,10 +35,28 @@ KNOWN_BUGS = [
      "on VoidMonster.isInDistricts()."),
 ]
 
+CLASS_HEADER = re.compile(r"\b(?:class|interface|enum|record)\s+\w+[^{;]*\{")
+BLOCK_ITEM_HEADER = re.compile(r"\bextends\s+BlockItem\b")
+
+
+def block_items_without_register(source):
+    """Each BlockItem subclass is checked on its own, from its header to the next class header"""
+    headers = list(CLASS_HEADER.finditer(source))
+    for index, header in enumerate(headers):
+        line_end = source.find("\n", header.start())
+        line = source[header.start():line_end if line_end >= 0 else len(source)]
+        if not BLOCK_ITEM_HEADER.search(header.group()) or "java_guard: ok" in line:
+            continue
+        end = headers[index + 1].start() if index + 1 < len(headers) else len(source)
+        if "registerBlocks" not in source[header.end():end]:
+            return True
+    return False
+
+
 # Rules about a whole class, checked against the file as it stands after the edit, since an edit to one part of a
-# class doesn't show the rest of it
+# class, such as removing an override, doesn't show the rest of it
 FILE_WIDE_BUGS = [
-    (re.compile(r"^(?![\s\S]*registerBlocks)[\s\S]*extends BlockItem\b(?![^\n]*java_guard: ok)"),
+    (block_items_without_register,
      "BlockItem subclass without registerBlocks. Every BlockItem registers itself as its block's item, so a second "
      "item for a block that already has one, such as a filled or upgraded variant, takes over block.asItem() and "
      "new ItemStack(block): recipes, datagen and tests then get the variant. Boundless columns and coalesced "
@@ -56,14 +74,16 @@ def main():
     # Only the new text is checked, so editing near an old problem doesn't report it
     text = tool_input.get("new_string") or tool_input.get("content") or ""
     problems = [message for pattern, message in KNOWN_BUGS if pattern.search(text)]
-    file_wide = [(pattern, message) for pattern, message in FILE_WIDE_BUGS if pattern.search(text)]
-    if file_wide:
+    # Checked when the edit adds or removes a BlockItem header or an override, so editing elsewhere in a block's only
+    # item doesn't report it
+    touched = text + (tool_input.get("old_string") or "")
+    if BLOCK_ITEM_HEADER.search(touched) or "registerBlocks" in touched:
         try:
             with open(tool_input["file_path"], encoding="utf-8") as source:
                 whole = source.read()
         except OSError:
             whole = text
-        problems += [message for pattern, message in file_wide if pattern.search(whole)]
+        problems += [message for check, message in FILE_WIDE_BUGS if check(whole)]
     if not problems:
         return 0
 
