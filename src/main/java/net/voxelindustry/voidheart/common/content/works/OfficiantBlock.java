@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.content.works;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -14,6 +15,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.voxelindustry.voidheart.common.content.recollection.RecollectionContent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
@@ -38,6 +40,15 @@ public class OfficiantBlock extends Block implements EntityBlock
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!level.isClientSide() && placer instanceof Player player && level.getBlockEntity(pos) instanceof OfficiantTile officiant)
             officiant.setOwner(player.getUUID());
+    }
+
+    /** A memoriam remembering a building is set down on the Officiant as its projector, rather than asking what the Officiant does. */
+    @Override
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit)
+    {
+        if (stack.has(RecollectionContent.BUILD_RECORDING))
+            return InteractionResult.PASS;
+        return super.useItemOn(stack, state, level, pos, player, hand, hit);
     }
 
     @Override

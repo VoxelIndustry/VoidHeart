@@ -1,6 +1,5 @@
 package net.voxelindustry.voidheart.gametest;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -42,6 +41,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.clearArea;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.clearScene;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.expect;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.freezeTime;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.hideGui;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.player;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
 
@@ -61,6 +61,7 @@ public class VoidArmorLateModulesClientTest implements FabricClientGameTest
     public void runTest(ClientGameTestContext context)
     {
         var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+        boolean hudHidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
@@ -84,6 +85,7 @@ public class VoidArmorLateModulesClientTest implements FabricClientGameTest
         finally
         {
             context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+            hideGui(context, hudHidden);
         }
     }
 
@@ -138,7 +140,7 @@ public class VoidArmorLateModulesClientTest implements FabricClientGameTest
         // A blast between the wearer and a pig throws the pig and not the frame; the pig keeps its AI, since a mob without it ignores pushes
         var thrown = server.computeOnServer(minecraft -> pig(minecraft, new Vec3(4.5, FLAT_FEET, 0.5)).getId());
         context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, true);
         server.runOnServer(minecraft -> minecraft.overworld().explode(null, 2.5, FLAT_FEET + 0.5, 0.5, 2F, Level.ExplosionInteraction.NONE));
         context.waitTicks(3);
         context.takeScreenshot("void-armor-anchor-ripple");
@@ -147,7 +149,7 @@ public class VoidArmorLateModulesClientTest implements FabricClientGameTest
         var pigMoved = server.computeOnServer(minecraft -> minecraft.overworld().getEntity(thrown).position().x - 4.5);
         expect(pigMoved > 0.3, "The blast should have thrown the pig beside the frame, moved it " + pigMoved);
         expect(afterHit - charge(server) >= ArmorBalance.ANCHOR_HOLD_DRAIN, "Holding a blast should cost the anchor's charge");
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, false);
         context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
         server.runCommand("kill @e[type=husk]");
         server.runCommand("kill @e[type=pig]");
@@ -198,15 +200,16 @@ public class VoidArmorLateModulesClientTest implements FabricClientGameTest
         context.waitTicks(ArmorBalance.ARC_COOLDOWN_TICKS);
         server.runCommand("tick freeze");
         context.getInput().pressKey(options -> options.keyHotbarSlots[ArmorHotbarKeys.FIRST + 0]);
+        long stepped = server.computeOnServer(minecraft -> player(minecraft).level().getGameTime()) + 2;
         server.runCommand("tick step 2");
-        context.waitTicks(3);
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        context.waitFor(minecraft -> minecraft.level.getGameTime() >= stepped, 100);
+        hideGui(context, true);
         for (int step = 0; step < 6; step++)
         {
             aimFrom(context, server, 3 + step * 0.15, FLAT_FEET + 1, 5 + step * 0.4, 0.5, FLAT_FEET + 1, 10, 2);
             context.takeScreenshot("void-armor-arc-sweep-" + step);
         }
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, false);
         server.runCommand("tick unfreeze");
         server.runCommand("tp @a " + STAND.x + " " + STAND.y + " " + STAND.z + " 0 0");
         context.waitTicks(ArmorBalance.ARC_COOLDOWN_TICKS + 5);
@@ -260,14 +263,14 @@ public class VoidArmorLateModulesClientTest implements FabricClientGameTest
         });
 
         context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, true);
         aimFrom(context, server, STAND.x, STAND.y, STAND.z, 0.5, FLAT_FEET - 2, 8, 10);
         context.takeScreenshot("void-armor-pylon-ring");
         freezeTime(server, "midnight");
         context.waitTicks(3);
         context.takeScreenshot("void-armor-pylon-ring-midnight");
         freezeTime(server, "noon");
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, false);
         context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
 
         context.getInput().pressKey(options -> options.keyHotbarSlots[ArmorHotbarKeys.FIRST + 1]);

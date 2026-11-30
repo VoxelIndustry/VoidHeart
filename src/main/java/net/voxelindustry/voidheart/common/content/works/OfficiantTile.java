@@ -78,6 +78,8 @@ public class OfficiantTile extends TileBase
     private final java.util.Map<ItemVariant, Integer> ordered = new java.util.HashMap<>();
     /** When it last looked for what to order, which it does only now and then since planning walks the owner's whole catalogue. */
     private long orderedAt = Long.MIN_VALUE / 2;
+    /** What of the hoard the blocks this Officiant rebuilds take as they are, kept from every craft its owner's Officiants work. Not saved. */
+    private java.util.Map<ItemVariant, Long> building = java.util.Map.of();
 
     /** An order an Officiant under a projector placed for a block the hoard lacked. */
     private record RebuildOrder(ItemVariant item, int job)
@@ -169,6 +171,17 @@ public class OfficiantTile extends TileBase
     }
 
     /**
+     * @return what of the owner's hoard the buildings their Officiants rebuild are waiting to lay, which no craft may use
+     */
+    static java.util.Map<ItemVariant, Long> buildingHeld(UUID owner)
+    {
+        var held = new java.util.HashMap<ItemVariant, Long>();
+        for (var officiant : loadedOf(owner))
+            officiant.building.forEach((item, count) -> held.merge(item, count, Long::sum));
+        return held;
+    }
+
+    /**
      * @return what the forge this Officiant serves can run, nothing when it serves no forge
      */
     List<ShatterForgeRecipe> forgeRecipes()
@@ -189,6 +202,8 @@ public class OfficiantTile extends TileBase
 
         // A projector stands on it: it rebuilds what the projector remembers, once any craft it was working is given back
         var projector = BuildProjectorTile.above(level, worldPosition);
+        if (projector == null)
+            building = java.util.Map.of();
         if (projector != null && !isLaying() && claim == null)
         {
             rebuild(level, hoard, projector);
@@ -236,6 +251,7 @@ public class OfficiantTile extends TileBase
             return;
 
         var affordable = charge / WorksBalance.ITEM_COST;
+        var spoken = buildingHeld(owner);
         var picked = new WorksRecipe[1];
         var queue = WorksState.get(level.getServer()).of(owner);
         var batched = station.kind() == StationKind.FURNACE;
@@ -249,7 +265,7 @@ public class OfficiantTile extends TileBase
                 if (batched)
                 {
                     // As many of one item as the hoard holds, up to a batch and what the charge pays to lay out
-                    var batch = Ingredients.batch(recipe, hoard, Math.min(Math.min(WorksBalance.MAX_BATCH, task.remaining()), affordable));
+                    var batch = Ingredients.batch(recipe, hoard, spoken, Math.min(Math.min(WorksBalance.MAX_BATCH, task.remaining()), affordable));
                     if (batch != null)
                     {
                         picked[0] = recipe;
@@ -257,7 +273,7 @@ public class OfficiantTile extends TileBase
                     }
                     continue;
                 }
-                var taken = Ingredients.plan(recipe, hoard);
+                var taken = Ingredients.plan(recipe, hoard, spoken);
                 if (taken != null && Ingredients.count(taken) <= affordable)
                 {
                     picked[0] = recipe;
@@ -272,7 +288,7 @@ public class OfficiantTile extends TileBase
         WorksState.get(level.getServer()).setDirty();
         @SuppressWarnings("unchecked")
         var recipe = (WorksRecipe<ItemVariant>) picked[0];
-        var ingredients = batched ? Ingredients.takeBatch(recipe, hoard, claimed.count()) : Ingredients.take(recipe, hoard);
+        var ingredients = batched ? Ingredients.takeBatch(recipe, hoard, spoken, claimed.count()) : Ingredients.take(recipe, hoard, spoken);
         charge -= Ingredients.items(ingredients) * WorksBalance.ITEM_COST;
         claim = claimed;
         ticket = UUID.randomUUID();
@@ -304,7 +320,17 @@ public class OfficiantTile extends TileBase
         projector.survey(level, missing::add, conflict ->
         {
         });
-        orderLacking(level, hoard, missing);
+        var needed = new java.util.LinkedHashMap<ItemVariant, Long>();
+        for (var cell : missing)
+        {
+            int items = BuildProjectorTile.itemsFor(cell.state());
+            if (items > 0)
+                needed.merge(ItemVariant.of(cell.state().getBlock().asItem()), (long) items, Long::sum);
+        }
+        var holding = new java.util.HashMap<ItemVariant, Long>();
+        needed.forEach((item, count) -> holding.put(item, Math.min(count, hoard.count(item))));
+        building = holding;
+        orderLacking(level, hoard, needed);
         int placed = 0;
         for (var cell : missing)
         {
@@ -317,9 +343,11 @@ public class OfficiantTile extends TileBase
             var item = ItemVariant.of(state.getBlock().asItem());
             if (items > 0 && hoard.count(item) < items)
                 continue;
+            // Paid for only once it stands, since a spot past the build height takes nothing
+            if (!level.setBlock(cell.pos(), state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE))
+                continue;
             if (items > 0)
                 hoard.extract(item, items);
-            level.setBlock(cell.pos(), state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             charge -= WorksBalance.ITEM_COST;
             var sound = state.getSoundType();
             level.playSound(null, cell.pos(), sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1) / 2, sound.getPitch() * 0.8F);
@@ -336,25 +364,17 @@ public class OfficiantTile extends TileBase
      * they are is held back from the crafts, so an order never eats a block meant for the building. Each item is ordered once, and again only once that
      * order is done and some is still lacking.
      */
-    private void orderLacking(ServerLevel level, PocketHoard.Hoard hoard, List<BuildProjectorTile.Cell> missing)
+    private void orderLacking(ServerLevel level, PocketHoard.Hoard hoard, java.util.Map<ItemVariant, Long> needed)
     {
         long now = level.getGameTime();
         if (now - orderedAt < WorksBalance.REBUILD_ORDER_TICKS)
             return;
         orderedAt = now;
 
-        var needed = new java.util.LinkedHashMap<ItemVariant, Long>();
-        for (var cell : missing)
-        {
-            int items = BuildProjectorTile.itemsFor(cell.state());
-            if (items > 0)
-                needed.merge(ItemVariant.of(cell.state().getBlock().asItem()), (long) items, Long::sum);
-        }
         var queued = WorksState.get(level.getServer()).of(owner).jobs().stream().map(WorksQueue.Job::id).collect(java.util.stream.Collectors.toSet());
         boolean changed = ordered.values().removeIf(job -> !queued.contains(job));
 
-        var held = new java.util.HashMap<ItemVariant, Long>();
-        needed.forEach((item, count) -> held.put(item, Math.min(count, hoard.count(item))));
+        var held = buildingHeld(owner);
         for (var entry : needed.entrySet())
         {
             var item = entry.getKey();

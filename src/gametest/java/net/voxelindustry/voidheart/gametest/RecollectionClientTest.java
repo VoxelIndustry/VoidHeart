@@ -8,15 +8,11 @@ import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StairBlock;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.crystal.BundleSize;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
@@ -40,6 +36,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.clearArea;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.clearScene;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.expect;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.freezeTime;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.hideGui;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.player;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.waitForClient;
@@ -63,11 +60,14 @@ public class RecollectionClientTest implements FabricClientGameTest
     private static final BlockPos WELL      = OFFICIANT.offset(0, 0, 2);
     // A crafting table worked by an Officiant of the same owner, for what the rebuild orders
     private static final BlockPos TABLE     = OFFICIANT.offset(0, 1, 4);
+    // How much lower a crouching player's eyes are than a standing one's
+    private static final double CROUCH_DROP = 1.62 - 1.27;
 
     @Override
     public void runTest(ClientGameTestContext context)
     {
         var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+        boolean hudHidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
@@ -82,7 +82,7 @@ public class RecollectionClientTest implements FabricClientGameTest
             server.runCommand("tp @a 7.5 " + FLAT_FEET + " 12.5 180 30");
             context.waitTicks(5);
 
-            refusedBeforeRecollection(server);
+            refusedBeforeRecollection(context, server);
             server.runCommand("execute as @a run voidheart research grant voidheart:recollection");
             server.runCommand("execute as @a run voidheart research grant voidheart:officiants");
             recordsTheBuilding(context, server);
@@ -95,6 +95,7 @@ public class RecollectionClientTest implements FabricClientGameTest
         finally
         {
             context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+            hideGui(context, hudHidden);
         }
     }
 
@@ -106,44 +107,62 @@ public class RecollectionClientTest implements FabricClientGameTest
         server.runCommand("setblock 8 " + (FLAT_FEET + 2) + " 8 lantern");
     }
 
-    private static void use(MinecraftServer minecraft, BlockPos pos, boolean sneaking)
+    /** Right-clicks the point from feet standing there, through the client's own input, holding sneak if asked. */
+    private static void click(ClientGameTestContext context, TestServerContext server, double feetX, double feetZ, double x, double y, double z,
+                              boolean sneaking)
     {
-        var player = player(minecraft);
-        player.setShiftKeyDown(sneaking);
-        var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
-        player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
-        player.setShiftKeyDown(false);
-    }
-
-    private static void refusedBeforeRecollection(TestServerContext server)
-    {
+        // Aimed as from a standing eye, raised by what a crouch lowers it, so the crouching eye looks along the same line at the point
+        aimFrom(context, server, feetX, FLAT_FEET, feetZ, x, y + (sneaking ? CROUCH_DROP : 0), z, 3);
         server.runOnServer(minecraft ->
         {
-            var player = player(minecraft);
-            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BoundlessContent.BOUNDLESS_MEMORIAM, 3));
-            use(minecraft, FROM, true);
-            expect(!player.getMainHandItem().has(RecollectionContent.RECORD_CORNERS), "A memoriam should mark no corner before Recollection is known");
+            player(minecraft).getAbilities().flying = false;
+            player(minecraft).onUpdateAbilities();
         });
+        if (sneaking)
+            context.getInput().holdKey(options -> options.keyShift);
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        context.waitTicks(3);
+        if (sneaking)
+            context.getInput().releaseKey(options -> options.keyShift);
+        context.waitTicks(2);
+    }
+
+    /** Sneaking, clicks the west face of the building's first corner, the stone bricks under the stair. */
+    private static void clickFirstCorner(ClientGameTestContext context, TestServerContext server)
+    {
+        click(context, server, FROM.getX() - 2.5, FROM.getZ() + 0.5, FROM.getX(), FROM.getY() + 0.5, FROM.getZ() + 0.5, true);
+    }
+
+    private static void refusedBeforeRecollection(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BoundlessContent.BOUNDLESS_MEMORIAM, 3)));
+        context.waitTicks(3);
+        clickFirstCorner(context, server);
+        expect(!server.computeOnServer(minecraft -> player(minecraft).getMainHandItem().has(RecollectionContent.RECORD_CORNERS)),
+                "A memoriam should mark no corner before Recollection is known");
     }
 
     private static void recordsTheBuilding(ClientGameTestContext context, TestServerContext server)
     {
-        server.runOnServer(minecraft ->
-        {
-            player(minecraft).setYRot(180);
-            use(minecraft, FROM, true);
-        });
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        clickFirstCorner(context, server);
+        expect(server.computeOnServer(minecraft -> player(minecraft).getMainHandItem().has(RecollectionContent.RECORD_CORNERS)),
+                "Sneaking, a click on a block should mark the first corner");
+        hideGui(context, true);
         aimFrom(context, server, 7.5, FLAT_FEET, 12.5, TO.getX() + 0.5, TO.getY() + 0.5, TO.getZ() + 0.5, 5);
         context.takeScreenshot("recollection-corners");
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, false);
+
+        // The second corner on the lantern, then a click in the air facing north records the box
+        click(context, server, TO.getX() + 3.5, TO.getZ() + 0.5, TO.getX() + 0.5, TO.getY() + 0.25, TO.getZ() + 0.5, true);
+        server.runCommand("tp @a 7.5 " + FLAT_FEET + " 12.5 180 -60");
+        context.waitTicks(3);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        context.waitTicks(5);
 
         server.runOnServer(minecraft ->
         {
             var player = player(minecraft);
-            use(minecraft, TO, true);
-            player.setYRot(180);
-            player.getMainHandItem().use(player.level(), player, InteractionHand.MAIN_HAND);
             var remembering = player.getInventory().getNonEquipmentItems().stream().filter(stack -> stack.has(RecollectionContent.BUILD_RECORDING)).findFirst();
             expect(remembering.isPresent() && remembering.get().getCount() == 1, "One memoriam should remember the building");
             expect(player.getMainHandItem().getCount() == 2 && !player.getMainHandItem().has(RecollectionContent.BUILD_RECORDING),
@@ -176,9 +195,13 @@ public class RecollectionClientTest implements FabricClientGameTest
             ((OfficiantTile) level.getBlockEntity(OFFICIANT)).setOwner(owner);
             // A stray block where the projected glass goes, which must be outlined and left alone
             level.setBlockAndUpdate(stray(), Blocks.DIRT.defaultBlockState());
-
-            player(minecraft).setYRot(-90);
-            use(minecraft, OFFICIANT, false);
+        });
+        context.waitTicks(3);
+        // Clicked on the top of the Officiant, looking east
+        click(context, server, OFFICIANT.getX() - 1.5, OFFICIANT.getZ() + 0.5, OFFICIANT.getX() + 0.5, OFFICIANT.getY() + 1, OFFICIANT.getZ() + 0.5, false);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
             expect(level.getBlockEntity(PROJECTOR) instanceof BuildProjectorTile projector && projector.recording() != null,
                     "The memoriam should be set down as a projector of its building");
             expect(level.getBlockState(PROJECTOR).getValue(net.voxelindustry.voidheart.common.content.recollection.BuildProjectorBlock.FACING) == Direction.EAST,
@@ -190,7 +213,7 @@ public class RecollectionClientTest implements FabricClientGameTest
         context.waitTicks(15);
 
         context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, true);
         aimFrom(context, server, PROJECTOR.getX() - 2.5, FLAT_FEET + 1, PROJECTOR.getZ() + 4.5, PROJECTOR.getX() + 2.5, FLAT_FEET + 0.5, PROJECTOR.getZ() + 0.5, 5);
         context.takeScreenshot("recollection-ghost");
         aimFrom(context, server, PROJECTOR.getX() + 7.5, FLAT_FEET + 2, PROJECTOR.getZ() + 3.5, PROJECTOR.getX() + 2.5, FLAT_FEET + 0.5, PROJECTOR.getZ() + 0.5, 3);
@@ -199,7 +222,17 @@ public class RecollectionClientTest implements FabricClientGameTest
         context.waitTicks(3);
         context.takeScreenshot("recollection-ghost-midnight");
         freezeTime(server, "noon");
-        context.getInput().pressKey(InputConstants.KEY_F1);
+
+        // Frozen, a close sweep along the ghost's front for flicker between its faces
+        server.runCommand("tick freeze");
+        for (int step = 0; step < 8; step++)
+        {
+            aimFrom(context, server, PROJECTOR.getX() + 1.2 + step * 0.06, FLAT_FEET + 1, PROJECTOR.getZ() + 3.2 - step * 0.1, PROJECTOR.getX() + 2.5,
+                    FLAT_FEET + 1, PROJECTOR.getZ() + 0.5, 2);
+            context.takeScreenshot("recollection-ghost-sweep-" + step);
+        }
+        server.runCommand("tick unfreeze");
+        hideGui(context, false);
     }
 
     /**
@@ -266,10 +299,10 @@ public class RecollectionClientTest implements FabricClientGameTest
             expect(hoard.count(ItemVariant.of(Items.GLASS)) == 1, "The glass should wait in the hoard while the stray block holds its spot");
         });
 
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, true);
         aimFrom(context, server, PROJECTOR.getX() - 2.5, FLAT_FEET + 1, PROJECTOR.getZ() + 4.5, PROJECTOR.getX() + 2.5, FLAT_FEET + 0.5, PROJECTOR.getZ() + 0.5, 25);
         context.takeScreenshot("recollection-rebuilt");
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, false);
     }
 
     private static void breaksBack(ClientGameTestContext context, TestServerContext server)

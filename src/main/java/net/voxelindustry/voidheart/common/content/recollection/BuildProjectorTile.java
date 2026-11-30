@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.voxelindustry.steamlayer.tile.TileBase;
+import net.voxelindustry.voidheart.common.content.coalescence.BoundlessVesselBlock;
 import net.voxelindustry.voidheart.common.content.works.WorksContent;
 import org.jspecify.annotations.Nullable;
 
@@ -148,7 +149,8 @@ public class BuildProjectorTile extends TileBase
         for (var property : state.getProperties())
         {
             if (property.getName().equals("age") || property == BlockStateProperties.BERRIES || property == BlockStateProperties.LEVEL_HONEY
-                || property == BlockStateProperties.LEVEL_COMPOSTER || property == BlockStateProperties.RESPAWN_ANCHOR_CHARGES)
+                || property == BlockStateProperties.LEVEL_COMPOSTER || property == BlockStateProperties.RESPAWN_ANCHOR_CHARGES
+                || property == BoundlessVesselBlock.FILL)
                 state = reset(state, property);
         }
         return state;

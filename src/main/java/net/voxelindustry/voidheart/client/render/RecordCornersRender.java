@@ -28,6 +28,8 @@ public final class RecordCornersRender
     private static final float WIDTH       = 0.025F;
     private static final float DASH        = 0.5F;
     private static final float GROW        = 0.01F;
+    /** Enough for the largest box a memoriam records */
+    private static final int   MAX_DASHES  = 64;
 
     private RecordCornersRender()
     {
@@ -88,7 +90,8 @@ public final class RecordCornersRender
     private static void dashes(PoseStack.Pose pose, VertexConsumer buffer, Vector3f from, Vector3f to, Vector3f side, Vector3f up, int color)
     {
         float length = from.distance(to);
-        int count = Math.max(1, Math.round(length / (DASH * 2)));
+        // An oversized box, its second corner far off, stretches its dashes rather than drawing more of them
+        int count = Math.clamp(Math.round(length / (DASH * 2)), 1, MAX_DASHES);
         float step = length / count;
         var axis = new Vector3f(to).sub(from).normalize();
         for (int i = 0; i < count; i++)

@@ -132,7 +132,8 @@ public final class ArcConductor
         var look = player.getViewVector(1);
         var end = eye.add(look.scale(ArmorBalance.ARC_REACH));
         var wall = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-        double nearest = wall.getType() == HitResult.Type.MISS ? ArmorBalance.ARC_REACH : wall.getLocation().distanceTo(eye);
+        double wallDistance = wall.getType() == HitResult.Type.MISS ? ArmorBalance.ARC_REACH : wall.getLocation().distanceTo(eye);
+        double nearest = wallDistance;
 
         LivingEntity aimed = null;
         var search = player.getBoundingBox().expandTowards(look.scale(ArmorBalance.ARC_REACH)).inflate(AIM_SLACK + 1);
@@ -144,13 +145,29 @@ public final class ArcConductor
             if (hit.isEmpty())
                 continue;
             double distance = hit.get().distanceTo(eye);
-            if (distance < nearest)
+            if (distance < nearest && inSight(level, player, eye, end, entity, wallDistance))
             {
                 nearest = distance;
                 aimed = entity;
             }
         }
         return aimed;
+    }
+
+    /**
+     * Whether the slack around a mob's box doesn't reach it through a wall: its real box lies before the wall along the look, or, aimed at only
+     * through the slack, nothing stands between the eye and its middle.
+     */
+    private static boolean inSight(ServerLevel level, ServerPlayer player, Vec3 eye, Vec3 end, LivingEntity entity, double wallDistance)
+    {
+        var box = entity.getBoundingBox();
+        if (box.contains(eye))
+            return true;
+        var real = box.clip(eye, end);
+        if (real.isPresent())
+            return real.get().distanceTo(eye) <= wallDistance;
+        var hit = level.clip(new ClipContext(eye, middle(entity), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        return hit.getType() == HitResult.Type.MISS;
     }
 
     /** What an arc can strike at all: living, not its wearer nor any player, not their pet, and not a stand. */

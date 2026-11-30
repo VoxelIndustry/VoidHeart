@@ -377,10 +377,10 @@ public class HeartRitesClientTest implements FabricClientGameTest
         }
 
         look(context, server, heart, 2.0, 0.5, 1.2);
+        long beatsFrom = server.computeOnServer(minecraft -> voidWorld(minecraft).getGameTime());
         for (int frame = 0; frame < 6; frame++)
         {
-            server.runCommand("tick step 3");
-            context.waitTicks(5);
+            stepTo(context, server, beatsFrom + (frame + 1) * 3L);
             context.takeScreenshot("heart-rites-stage5-beat-" + frame);
         }
         server.runCommand("tick unfreeze");

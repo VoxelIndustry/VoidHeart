@@ -47,15 +47,21 @@ public final class InertialAnchor
      */
     public static boolean holds(Entity entity)
     {
-        if (!(entity instanceof Player player) || !anchored(player))
+        if (!(entity instanceof Player player))
             return false;
         if (!(player instanceof ServerPlayer server))
-            return true;
+            return anchored(player);
 
+        // A push later in a tick already paid for is held, even if that payment took the charge under the anchor's cutoff
+        var worn = ArmorWear.worn(server);
+        if (worn == null || worn.phase() != WornArmor.Phase.WORN)
+            return false;
         long now = server.level().getGameTime();
         var last = server.getAttached(HELD_AT);
         if (last != null && last == now)
             return true;
+        if (!ArmorWear.load(server).anchor())
+            return false;
         ArmorWear.draw(server, ArmorBalance.ANCHOR_HOLD_DRAIN);
         server.setAttached(HELD_AT, now);
         server.level().playSound(null, server.getX(), server.getY(), server.getZ(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.35F, 0.5F);

@@ -121,9 +121,7 @@ public final class WorksContent
     {
         var count = Math.clamp(asked, 1, WorksBalance.MAX_ORDER);
         var hoard = PocketHoard.get(server).of(owner);
-        var stock = new java.util.HashMap<>(hoard.view());
-        held.forEach((kind, amount) -> stock.computeIfPresent(kind, (key, has) -> Math.max(0, has - amount)));
-        var plan = WorksPlan.plan(WorksCatalogues.of(server, owner, hoard).lookup(), stock, item, count);
+        var plan = WorksPlan.plan(WorksCatalogues.of(server, owner, hoard).lookup(), spare(hoard, held), item, count);
         var tasks = tasksOf(plan);
         if (!plan.isComplete() || tasks.isEmpty())
             return 0;
@@ -131,6 +129,14 @@ public final class WorksContent
         var job = state.edit(owner).order(item.toStack().getHoverName().getString(), count, tasks);
         state.owner(owner).graphs().put(job, WorksGraph.of(plan));
         return job;
+    }
+
+    /** The hoard less what is held back from crafts. */
+    private static Map<ItemVariant, Long> spare(PocketHoard.Hoard hoard, Map<ItemVariant, Long> held)
+    {
+        var stock = new java.util.HashMap<>(hoard.view());
+        held.forEach((kind, amount) -> stock.computeIfPresent(kind, (key, has) -> Math.max(0, has - amount)));
+        return stock;
     }
 
     private static List<WorksQueue.Task> tasksOf(WorksPlan<ItemVariant> plan)
@@ -178,7 +184,8 @@ public final class WorksContent
                 }
                 var recipes = catalogue.byId(target.recipe());
                 var makes = recipes.isEmpty() ? 1 : Math.max(1, recipes.getFirst().makes(target.item()));
-                var plan = WorksPlan.plan(catalogue.lookup(), hoard.view(), target.item(), Math.min(crafts * makes, WorksBalance.MAX_ORDER));
+                var plan = WorksPlan.plan(catalogue.lookup(), spare(hoard, OfficiantTile.buildingHeld(owner)), target.item(),
+                        Math.min(crafts * makes, WorksBalance.MAX_ORDER));
                 var tasks = WorksQueue.merged(tasksOf(plan));
                 var left = job.tasks().stream().filter(task -> task.remaining() > 0).toList();
                 if (tasks.isEmpty())

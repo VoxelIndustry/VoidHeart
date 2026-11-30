@@ -46,7 +46,7 @@ public record ArmorStats(int batteries, boolean nightVision, boolean spectralLen
 
     /**
      * How many minutes a full charge keeps the wearer in the air before the frame cuts its wings, rounded down to the half minute. Counted with every
-     * fitted sight on, so it never promises more than the frame gives. Zero without wings.
+     * fitted sight and walking pylon on, so it never promises more than the frame gives. Zero without wings.
      */
     public float flightMinutes()
     {
@@ -57,7 +57,9 @@ public record ArmorStats(int batteries, boolean nightVision, boolean spectralLen
             drain += ArmorBalance.NIGHT_VISION_DRAIN;
         if (spectralLens)
             drain += ArmorBalance.SPECTRAL_DRAIN;
-        float minutes = capacity() * (1 - (float) ArmorBalance.SHED_LEVITATION) / drain / 1200F;
+        if (walkingPylon)
+            drain += ArmorBalance.WALKING_PYLON_DRAIN;
+        float minutes = capacity() * (1 -(float) ArmorBalance.SHED_LEVITATION) / drain / 1200F;
         return (float) Math.floor(minutes * 2) / 2;
     }
 

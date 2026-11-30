@@ -125,7 +125,13 @@ public final class ArmorModulesRender
         var minecraft = Minecraft.getInstance();
         var level = minecraft.level;
         if (level == null)
+        {
+            seenIn = null;
+            ARCS_SEEN.clear();
+            HOLDS_SEEN.clear();
+            RINGS.clear();
             return;
+        }
         if (seenIn != level)
         {
             seenIn = level;

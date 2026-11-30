@@ -1,6 +1,5 @@
 package net.voxelindustry.voidheart.gametest;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -24,6 +23,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.clearArea;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.clearScene;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.expect;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.freezeTime;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.hideGui;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.player;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.waitForClient;
 
@@ -48,6 +48,7 @@ public class SkinOfTheVoidClientTest implements FabricClientGameTest
     public void runTest(ClientGameTestContext context)
     {
         var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+        boolean hudHidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
@@ -104,6 +105,7 @@ public class SkinOfTheVoidClientTest implements FabricClientGameTest
         finally
         {
             context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+            hideGui(context, hudHidden);
         }
     }
 
@@ -203,7 +205,7 @@ public class SkinOfTheVoidClientTest implements FabricClientGameTest
         server.runCommand("execute in voidheart:void run tp @a " + aimedPose(VOID_X + 0.5, VOID_Y, VOID_Z - 2.5, VOID_X + 0.5, VOID_Y + 1.6, VOID_Z + 5));
         waitForClient(context, 60, "The player should stand on the void platform", minecraft -> minecraft.player.onGround());
         context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, true);
         context.getInput().holdKey(options -> options.keyUp);
         for (int frame = 0; frame < 3; frame++)
         {
@@ -211,7 +213,7 @@ public class SkinOfTheVoidClientTest implements FabricClientGameTest
             context.takeScreenshot("skin-of-the-void-glints-" + frame);
         }
         context.getInput().releaseKey(options -> options.keyUp);
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, false);
         context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
     }
 

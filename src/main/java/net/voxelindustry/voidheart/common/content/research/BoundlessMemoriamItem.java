@@ -134,7 +134,8 @@ public class BoundlessMemoriamItem extends LoreItem
             return InteractionResult.SUCCESS;
         var id = stack.get(RecollectionContent.BUILD_RECORDING);
         var facing = context.getHorizontalDirection();
-        level.setBlockAndUpdate(at, RecollectionContent.BUILD_PROJECTOR.defaultBlockState().setValue(BuildProjectorBlock.FACING, facing));
+        if (!level.setBlockAndUpdate(at, RecollectionContent.BUILD_PROJECTOR.defaultBlockState().setValue(BuildProjectorBlock.FACING, facing)))
+            return InteractionResult.FAIL;
         if (level.getBlockEntity(at) instanceof BuildProjectorTile projector)
             projector.setRecording(id, BuildRecordings.find(server.getServer(), id));
         stack.consume(1, context.getPlayer());
