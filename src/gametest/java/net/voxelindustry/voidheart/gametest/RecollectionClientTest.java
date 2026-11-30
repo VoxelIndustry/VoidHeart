@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
@@ -68,8 +69,10 @@ public class RecollectionClientTest implements FabricClientGameTest
     {
         var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
         boolean hudHidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
+        TestWorldSave save;
         try (var world = context.worldBuilder().create())
         {
+            save = world.getWorldSave();
             var server = world.getServer();
             world.getConnection().waitForChunksRender();
             freezeTime(server, "noon");
@@ -89,6 +92,13 @@ public class RecollectionClientTest implements FabricClientGameTest
             projectsTheBuilding(context, server);
             rebuildsTheBuilding(context, server);
             breaksBack(context, server);
+            holdsForABuilding(context, server);
+        }
+        try (var world = save.open())
+        {
+            var server = world.getServer();
+            world.getConnection().waitForChunksRender();
+            heldAfterReload(context, server);
             context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
             clearScene(server);
         }
@@ -303,6 +313,52 @@ public class RecollectionClientTest implements FabricClientGameTest
         aimFrom(context, server, PROJECTOR.getX() - 2.5, FLAT_FEET + 1, PROJECTOR.getZ() + 4.5, PROJECTOR.getX() + 2.5, FLAT_FEET + 0.5, PROJECTOR.getZ() + 0.5, 25);
         context.takeScreenshot("recollection-rebuilt");
         hideGui(context, false);
+    }
+
+    /**
+     * A building's hold in the owner's works, as a rebuilding Officiant left it, with no such Officiant standing: oak planks held, birch spare. The
+     * table's Officiant stays, its well gone so it can't work before the reload.
+     */
+    private static void holdsForABuilding(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            level.setBlockAndUpdate(OFFICIANT, Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(WELL, Blocks.AIR.defaultBlockState());
+            var owner = player(minecraft).getUUID();
+            var hoard = PocketHoard.get(minecraft).of(owner);
+            hoard.insert(ItemVariant.of(Items.OAK_PLANKS), 6);
+            hoard.insert(ItemVariant.of(Items.BIRCH_PLANKS), 6);
+            var works = WorksState.get(minecraft);
+            works.owner(owner).hold("minecraft:overworld@" + OFFICIANT.offset(-20, 0, 0).asLong(), java.util.Map.of(ItemVariant.of(Items.OAK_PLANKS), 6L));
+            works.setDirty();
+        });
+        context.waitTicks(5);
+    }
+
+    /**
+     * Reopened, before any rebuilding Officiant works, the table's Officiant crafts sticks from the planks the building doesn't hold.
+     */
+    private static void heldAfterReload(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var owner = player(minecraft).getUUID();
+            expect(WorksState.get(minecraft).owner(owner).held().getOrDefault(ItemVariant.of(Items.OAK_PLANKS), 0L) == 6,
+                    "The building's hold should be read back from the save");
+            minecraft.overworld().setBlockAndUpdate(WELL, CreativeEnergyContent.CREATIVE_VOID_WELL.defaultBlockState());
+            WorksContent.order(minecraft, owner, ItemVariant.of(Items.STICK), 4);
+        });
+        waitFor(context, server, 600, "The sticks should be crafted",
+                minecraft -> PocketHoard.get(minecraft).of(player(minecraft).getUUID()).count(ItemVariant.of(Items.STICK)) >= 4);
+        server.runOnServer(minecraft ->
+        {
+            var hoard = PocketHoard.get(minecraft).of(player(minecraft).getUUID());
+            expect(hoard.count(ItemVariant.of(Items.OAK_PLANKS)) == 6 && hoard.count(ItemVariant.of(Items.BIRCH_PLANKS)) == 4,
+                    "The sticks should take the birch planks and leave the held oak, holds oak " + hoard.count(ItemVariant.of(Items.OAK_PLANKS))
+                            + " birch " + hoard.count(ItemVariant.of(Items.BIRCH_PLANKS)));
+        });
     }
 
     private static void breaksBack(ClientGameTestContext context, TestServerContext server)

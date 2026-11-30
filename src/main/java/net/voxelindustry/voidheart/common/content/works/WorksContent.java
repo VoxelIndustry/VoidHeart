@@ -163,7 +163,9 @@ public final class WorksContent
                 continue;
             var hoard = PocketHoard.get(server).of(owner);
             var catalogue = WorksCatalogues.of(server, owner, hoard);
-            var seen = List.<Object>of(hoard.version(), System.identityHashCode(catalogue), works.queue().jobs().hashCode());
+            // What rebuilds hold back changes what is spare as much as the hoard does
+            var held = works.held();
+            var seen = List.<Object>of(hoard.version(), System.identityHashCode(catalogue), works.queue().jobs().hashCode(), held);
             if (seen.equals(REPLANNED.get(owner)))
                 continue;
 
@@ -184,7 +186,7 @@ public final class WorksContent
                 }
                 var recipes = catalogue.byId(target.recipe());
                 var makes = recipes.isEmpty() ? 1 : Math.max(1, recipes.getFirst().makes(target.item()));
-                var plan = WorksPlan.plan(catalogue.lookup(), spare(hoard, OfficiantTile.buildingHeld(server, owner)), target.item(),
+                var plan = WorksPlan.plan(catalogue.lookup(), spare(hoard, held), target.item(),
                         Math.min(crafts * makes, WorksBalance.MAX_ORDER));
                 var tasks = WorksQueue.merged(tasksOf(plan));
                 var left = job.tasks().stream().filter(task -> task.remaining() > 0).toList();
@@ -205,7 +207,7 @@ public final class WorksContent
                 works.tidy();
                 state.setDirty();
             }
-            REPLANNED.put(owner, List.<Object>of(hoard.version(), System.identityHashCode(catalogue), works.queue().jobs().hashCode()));
+            REPLANNED.put(owner, List.<Object>of(hoard.version(), System.identityHashCode(catalogue), works.queue().jobs().hashCode(), works.held()));
         }
     }
 
