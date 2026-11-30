@@ -89,6 +89,8 @@ public final class ArmorModulesRender
     /** When this client first saw each hold, by its wearer, and which hold that was. */
     private static final Map<UUID, double[]> HOLDS_SEEN = new HashMap<>();
     private static final Map<UUID, Ring>     RINGS      = new HashMap<>();
+    /** The world all of the above were seen in: a new one starts its clock over, so they are forgotten with it. */
+    private static @Nullable Object seenIn;
 
     private static final class Ring
     {
@@ -121,6 +123,13 @@ public final class ArmorModulesRender
         var level = minecraft.level;
         if (level == null)
             return;
+        if (seenIn != level)
+        {
+            seenIn = level;
+            ARCS_SEEN.clear();
+            HOLDS_SEEN.clear();
+            RINGS.clear();
+        }
         float partial = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         double now = FoldLook.now(level, partial);
         var camera = context.levelState().cameraRenderState.pos;
