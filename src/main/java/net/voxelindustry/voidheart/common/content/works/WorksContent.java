@@ -28,6 +28,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static net.minecraft.commands.Commands.argument;
@@ -109,6 +110,35 @@ public final class WorksContent
         return new Ordered(plan, job);
     }
 
+    /**
+     * Orders the item only if the hoard, less what is held back, holds everything its crafts need and the owner's stations can make it, so an order
+     * never waits on what isn't there.
+     *
+     * @param held what of the hoard is spoken for and mustn't be crafted away
+     * @return the order's id, or 0 when it can't be made now
+     */
+    public static int orderIfMakeable(MinecraftServer server, UUID owner, ItemVariant item, long asked, Map<ItemVariant, Long> held)
+    {
+        var count = Math.clamp(asked, 1, WorksBalance.MAX_ORDER);
+        var hoard = PocketHoard.get(server).of(owner);
+        var plan = WorksPlan.plan(WorksCatalogues.of(server, owner, hoard).lookup(), spare(hoard, held), item, count);
+        var tasks = tasksOf(plan);
+        if (!plan.isComplete() || tasks.isEmpty())
+            return 0;
+        var state = WorksState.get(server);
+        var job = state.edit(owner).order(item.toStack().getHoverName().getString(), count, tasks);
+        state.owner(owner).graphs().put(job, WorksGraph.of(plan));
+        return job;
+    }
+
+    /** The hoard less what is held back from crafts. */
+    private static Map<ItemVariant, Long> spare(PocketHoard.Hoard hoard, Map<ItemVariant, Long> held)
+    {
+        var stock = new java.util.HashMap<>(hoard.view());
+        held.forEach((kind, amount) -> stock.computeIfPresent(kind, (key, has) -> Math.max(0, has - amount)));
+        return stock;
+    }
+
     private static List<WorksQueue.Task> tasksOf(WorksPlan<ItemVariant> plan)
     {
         return plan.tasks().stream().map(task -> new WorksQueue.Task(task.recipe().id(), task.recipe().station(), task.crafts())).toList();
@@ -133,7 +163,9 @@ public final class WorksContent
                 continue;
             var hoard = PocketHoard.get(server).of(owner);
             var catalogue = WorksCatalogues.of(server, owner, hoard);
-            var seen = List.<Object>of(hoard.version(), System.identityHashCode(catalogue), works.queue().jobs().hashCode());
+            // What rebuilds hold back changes what is spare as much as the hoard does
+            var held = works.held();
+            var seen = List.<Object>of(hoard.version(), System.identityHashCode(catalogue), works.queue().jobs().hashCode(), held);
             if (seen.equals(REPLANNED.get(owner)))
                 continue;
 
@@ -154,7 +186,8 @@ public final class WorksContent
                 }
                 var recipes = catalogue.byId(target.recipe());
                 var makes = recipes.isEmpty() ? 1 : Math.max(1, recipes.getFirst().makes(target.item()));
-                var plan = WorksPlan.plan(catalogue.lookup(), hoard.view(), target.item(), Math.min(crafts * makes, WorksBalance.MAX_ORDER));
+                var plan = WorksPlan.plan(catalogue.lookup(), spare(hoard, held), target.item(),
+                        Math.min(crafts * makes, WorksBalance.MAX_ORDER));
                 var tasks = WorksQueue.merged(tasksOf(plan));
                 var left = job.tasks().stream().filter(task -> task.remaining() > 0).toList();
                 if (tasks.isEmpty())
@@ -174,7 +207,7 @@ public final class WorksContent
                 works.tidy();
                 state.setDirty();
             }
-            REPLANNED.put(owner, List.<Object>of(hoard.version(), System.identityHashCode(catalogue), works.queue().jobs().hashCode()));
+            REPLANNED.put(owner, List.<Object>of(hoard.version(), System.identityHashCode(catalogue), works.queue().jobs().hashCode(), works.held()));
         }
     }
 

@@ -18,6 +18,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.armor.InertialAnchor;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
@@ -177,6 +178,9 @@ public class FleshTentacle extends Entity
             discard();
             return;
         }
+        // A frame's inertial anchor holds against the pull
+        if (InertialAnchor.holds(victim))
+            return;
         var pull = new Vec3(mass.getX() - victim.getX(), 0, mass.getZ() - victim.getZ()).normalize().scale(GRAB_PULL);
         victim.setDeltaMovement(pull.x, Math.max(victim.getDeltaMovement().y, victim.onGround() ? 0.05 : -0.08), pull.z);
         SanctumPush.sync(victim);

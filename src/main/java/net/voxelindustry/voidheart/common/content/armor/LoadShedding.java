@@ -13,6 +13,9 @@ public final class LoadShedding
         LOW,
         /** The wings go first, since flying drinks the most; a wearer in the air sinks as their lift fades. */
         NO_LEVITATION,
+        /** Then the walking pylon, whose field others draw on, then the arc conductor. */
+        NO_PYLON,
+        NO_ARC,
         NO_SPECTRAL,
         NO_NIGHT_VISION,
         NO_EXOSKELETON,
@@ -29,6 +32,10 @@ public final class LoadShedding
                 case NIGHT_VISION -> compareTo(NO_NIGHT_VISION) < 0;
                 case EXOSKELETON_POWER -> compareTo(NO_EXOSKELETON) < 0;
                 case LEVITATION -> compareTo(NO_LEVITATION) < 0;
+                case WALKING_PYLON -> compareTo(NO_PYLON) < 0;
+                case ARC_CONDUCTOR -> compareTo(NO_ARC) < 0;
+                // The anchor sits in the legs' own power, and goes with it
+                case INERTIAL_ANCHOR -> compareTo(NO_EXOSKELETON) < 0;
                 case BATTERY_CELL -> true;
             };
         }
@@ -71,6 +78,10 @@ public final class LoadShedding
             return Stage.NO_NIGHT_VISION;
         if (fill < ArmorBalance.SHED_SPECTRAL)
             return Stage.NO_SPECTRAL;
+        if (fill < ArmorBalance.SHED_ARC)
+            return Stage.NO_ARC;
+        if (fill < ArmorBalance.SHED_PYLON)
+            return Stage.NO_PYLON;
         if (fill < ArmorBalance.SHED_LEVITATION)
             return Stage.NO_LEVITATION;
         if (fill < ArmorBalance.LOW)

@@ -1,0 +1,47 @@
+{
+  "type": "voidheart:altar",
+  "aspects": {
+    "voidheart:fiery": 3000
+  },
+  "inputs": {
+    "minecraft:itemstack": [
+      {
+        "components": {
+          "voidheart:superfluid": 96000
+        },
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:tesseract",
+        "strictTagComparing": true
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:coalesced_fiery"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:azurium_shard"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:azurium_shard"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:seething_steel_ingot"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:seething_steel_ingot"
+      }
+    ]
+  },
+  "outputs": {
+    "minecraft:itemstack": [
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:armor_arc_conductor"
+      }
+    ]
+  },
+  "time": 20
+}

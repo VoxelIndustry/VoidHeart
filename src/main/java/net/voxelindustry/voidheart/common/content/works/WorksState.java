@@ -25,9 +25,12 @@ public class WorksState extends SavedData
 {
     /**
      * @param keepJobs the order placed for each kept item, so a level is not ordered again while one is running
+     * @param holds    what each Officiant rebuilding a projector holds back from crafts
      */
-    public record Owner(WorksQueue queue, Map<Integer, WorksGraph> graphs, Map<ItemVariant, Long> keeps, Map<ItemVariant, Integer> keepJobs)
+    public record Owner(WorksQueue queue, Map<Integer, WorksGraph> graphs, Map<ItemVariant, Long> keeps, Map<ItemVariant, Integer> keepJobs,
+                        BuildingHolds<ItemVariant> holds)
     {
+
         private record Keep(ItemVariant item, long level, int job)
         {
             static final Codec<Keep> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -40,17 +43,19 @@ public class WorksState extends SavedData
         static final Codec<Owner> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 WorksQueue.CODEC.optionalFieldOf("queue", new WorksQueue()).forGetter(Owner::queue),
                 Codec.unboundedMap(Codec.STRING.xmap(Integer::parseInt, String::valueOf), WorksGraph.CODEC).optionalFieldOf("graphs", Map.of()).forGetter(Owner::graphs),
-                Keep.CODEC.listOf().optionalFieldOf("keeps", List.of()).forGetter(Owner::keepList)
+                Keep.CODEC.listOf().optionalFieldOf("keeps", List.of()).forGetter(Owner::keepList),
+                BuildingHolds.codec(ItemVariant.CODEC).optionalFieldOf("holds")
+                        .forGetter(owner -> owner.holds().isEmpty() ? java.util.Optional.empty() : java.util.Optional.of(owner.holds()))
         ).apply(instance, Owner::of));
 
         static Owner empty()
         {
-            return new Owner(new WorksQueue(), new HashMap<>(), new LinkedHashMap<>(), new HashMap<>());
+            return new Owner(new WorksQueue(), new HashMap<>(), new LinkedHashMap<>(), new HashMap<>(), new BuildingHolds<>());
         }
 
-        private static Owner of(WorksQueue queue, Map<Integer, WorksGraph> graphs, List<Keep> keeps)
+        private static Owner of(WorksQueue queue, Map<Integer, WorksGraph> graphs, List<Keep> keeps, java.util.Optional<BuildingHolds<ItemVariant>> holds)
         {
-            var owner = new Owner(queue, new HashMap<>(graphs), new LinkedHashMap<>(), new HashMap<>());
+            var owner = new Owner(queue, new HashMap<>(graphs), new LinkedHashMap<>(), new HashMap<>(), holds.orElseGet(BuildingHolds::new));
             for (var keep : keeps)
             {
                 owner.keeps.put(keep.item(), keep.level());
@@ -58,6 +63,16 @@ public class WorksState extends SavedData
                     owner.keepJobs.put(keep.item(), keep.job());
             }
             return owner;
+        }
+
+        public boolean hold(String at, Map<ItemVariant, Long> items)
+        {
+            return holds.hold(at, items);
+        }
+
+        public Map<ItemVariant, Long> held()
+        {
+            return holds.held();
         }
 
         private List<Keep> keepList()

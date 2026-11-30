@@ -25,6 +25,12 @@ public final class ArmorBalance
     public static final double SPRINT_DRAIN_PER_BLOCK = 60;
     /** Guess: what the wings cost a tick in the air, on top of standing; about a minute and a half of flight on a bare frame. */
     public static final long   LEVITATION_DRAIN       = 80;
+    /** Guess: what the inertial anchor costs for each push it holds. */
+    public static final long   ANCHOR_HOLD_DRAIN      = 300;
+    /** Guess: what an arc costs, whatever it strikes. */
+    public static final long   ARC_DRAIN              = 2_000;
+    /** Guess: what the walking pylon costs a tick while on, on top of whatever is drawn from its field. */
+    public static final long   WALKING_PYLON_DRAIN    = 20;
     public static final long   POWERED_JUMP_DRAIN     = 300;
     public static final long   POWERED_HIT_DRAIN      = 200;
     /** Guess: what each shield point the frame refills in its socketed apparatus costs. */
@@ -37,6 +43,8 @@ public final class ArmorBalance
     /** Shares of the capacity below which the frame warns, then cuts its wings, spectral lens, night vision, exoskeleton power and apparatus regen in turn. */
     public static final double LOW               = 0.25;
     public static final double SHED_LEVITATION   = 0.20;
+    public static final double SHED_PYLON        = 0.18;
+    public static final double SHED_ARC          = 0.165;
     public static final double SHED_SPECTRAL     = 0.15;
     public static final double SHED_NIGHT_VISION = 0.10;
     public static final double SHED_EXOSKELETON  = 0.05;
@@ -64,6 +72,16 @@ public final class ArmorBalance
 
     /** Jump strength added by exoskeleton power, about two blocks of jump over vanilla's 0.42. */
     public static final double EXOSKELETON_JUMP_STRENGTH = 0.12;
+
+    // The arc conductor: how far the first mob can be, how far each leap reaches, how many it strikes, how hard, and how soon it throws again
+    public static final double ARC_REACH          = 16;
+    public static final double ARC_LEAP           = 6;
+    public static final int    ARC_TARGETS        = 5;
+    /** Guess: about an iron sword's hit on each mob struck. */
+    public static final float  ARC_DAMAGE         = 7;
+    public static final int    ARC_COOLDOWN_TICKS = 20;
+    /** The walking pylon's field around its wearer. */
+    public static final int    WALKING_PYLON_RADIUS = 6;
 
     public static final float  SCALE             = 1.5F;
     public static final double WEARER_WIDTH      = 0.6 * SCALE;

@@ -580,6 +580,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             case "column_capacity" -> wholeNumber(columns.capacity());
             case "column_count" -> wholeNumber(columns.count());
             case "column_total" -> wholeNumber(columns.total());
+            case "recording_side" -> wholeNumber(net.voxelindustry.voidheart.common.content.recollection.BuildRecording.MAX_SIDE);
             case "press_amount" -> wholeNumber(net.voxelindustry.voidheart.common.energy.pearl.CoalescingPress.AMOUNT);
             case "boundless_limit" -> wholeNumber(columns.boundlessLimit());
             case "searing_charges" -> wholeNumber(OilType.SEARING.charges());
@@ -590,6 +591,13 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             case "arrows_per_flask" -> wholeNumber(OilCoating.ARROWS_PER_FLASK);
             case "belt_flight_cost" -> wholeNumber(LevitationBalance.FLIGHT_COST);
             case "wing_flight_cost" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.LEVITATION_DRAIN);
+            case "anchor_hold_cost" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.ANCHOR_HOLD_DRAIN);
+            case "arc_cost" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.ARC_DRAIN);
+            case "arc_reach" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.ARC_REACH);
+            case "arc_leap" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.ARC_LEAP);
+            case "arc_targets" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.ARC_TARGETS);
+            case "pylon_radius" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.WALKING_PYLON_RADIUS);
+            case "pylon_cost" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.WALKING_PYLON_DRAIN);
             case "anchor_line_reach" -> wholeNumber(WroughtAnchorBalance.LINE_REACH);
             case "rift_key_cooldown" -> wholeNumber(RiftKeys.COOLDOWN_TICKS / 20D);
             case "pour_reach" -> wholeNumber(SuperfluidBalance.REACH);

@@ -78,6 +78,8 @@ import net.voxelindustry.voidheart.common.content.oculus.OculusEntityPayloads;
 import net.voxelindustry.voidheart.common.content.oculus.OculusLeyPayloads;
 import net.voxelindustry.voidheart.common.content.oculus.OculusSightPayloads;
 import net.voxelindustry.voidheart.common.content.coalescence.CoalescenceContent;
+import net.voxelindustry.voidheart.common.content.recollection.RecollectionContent;
+import net.voxelindustry.voidheart.common.content.research.SkinOfTheVoid;
 import net.voxelindustry.voidheart.common.content.research.BoundlessContent;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.divining.LeySightPayload;
@@ -151,6 +153,7 @@ public class VoidHeart implements ModInitializer
     public static SimpleParticleType SHROUD_MOTE_PARTICLE;
     public static SimpleParticleType FUNERARY_FLAME_PARTICLE;
     public static SimpleParticleType SECOND_HEART_INFALL_PARTICLE;
+    public static SimpleParticleType SKIN_GLINT_PARTICLE;
 
     public static PortalLinkCriterion PORTAL_LINK_CRITERION;
 
@@ -210,7 +213,9 @@ public class VoidHeart implements ModInitializer
 
         Knowledge.register();
         BoundlessContent.register();
+        RecollectionContent.register();
         CoalescenceContent.register();
+        SkinOfTheVoid.register();
         UseBlockCallback.EVENT.register(PlacedFlasksBlock::place);
 
         VoidHeartRecipes.registerRecipes();
@@ -362,6 +367,7 @@ public class VoidHeart implements ModInitializer
         SHROUD_MOTE_PARTICLE = registerSimpleParticle("shroud_mote", true);
         FUNERARY_FLAME_PARTICLE = registerSimpleParticle("funerary_flame", true);
         SECOND_HEART_INFALL_PARTICLE = registerSimpleParticle("second_heart_infall", true);
+        SKIN_GLINT_PARTICLE = registerSimpleParticle("skin_glint", false);
 
         EssenceRegistry.bootstrap();
     }

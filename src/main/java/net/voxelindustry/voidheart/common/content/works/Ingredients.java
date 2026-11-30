@@ -8,6 +8,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Picks a recipe's ingredients out of a hoard: for each ingredient, the first option the hoard still holds enough of once the earlier ingredients are
@@ -24,14 +25,32 @@ final class Ingredients
      */
     static @Nullable List<WorksRecipe.Stack<ItemVariant>> plan(WorksRecipe<ItemVariant> recipe, PocketHoard.Hoard hoard)
     {
-        var counted = new HashMap<ItemVariant, Long>();
-        var picks = new ArrayList<WorksRecipe.Stack<ItemVariant>>();
+        return plan(recipe, hoard, Map.of());
+    }
+
+    /**
+     * @param held what of the hoard is spoken for, such as the blocks a rebuild waits to lay, and is never picked
+     */
+    static @Nullable List<WorksRecipe.Stack<ItemVariant>> plan(WorksRecipe<ItemVariant> recipe, PocketHoard.Hoard hoard, Map<ItemVariant, Long> held)
+    {
+        return pick(recipe, hoard::count, held);
+    }
+
+    /**
+     * The first option of each ingredient that what is had, less what is held, covers.
+     *
+     * @return the kind and count taken for each ingredient, in the recipe's order, or null when it falls short
+     */
+    static <K> @Nullable List<WorksRecipe.Stack<K>> pick(WorksRecipe<K> recipe, java.util.function.ToLongFunction<K> has, Map<K, Long> held)
+    {
+        var counted = new HashMap<K, Long>();
+        var picks = new ArrayList<WorksRecipe.Stack<K>>();
         for (var ingredient : recipe.inputs())
         {
-            WorksRecipe.Stack<ItemVariant> pick = null;
+            WorksRecipe.Stack<K> pick = null;
             for (var option : ingredient.options())
             {
-                if (hoard.count(option) - counted.getOrDefault(option, 0L) >= ingredient.count())
+                if (spare(has.applyAsLong(option), held.getOrDefault(option, 0L)) - counted.getOrDefault(option, 0L) >= ingredient.count())
                 {
                     pick = new WorksRecipe.Stack<>(option, ingredient.count());
                     break;
@@ -53,6 +72,11 @@ final class Ingredients
      */
     static @Nullable WorksRecipe.Stack<ItemVariant> batch(WorksRecipe<ItemVariant> recipe, PocketHoard.Hoard hoard, long most)
     {
+        return batch(recipe, hoard, Map.of(), most);
+    }
+
+    static @Nullable WorksRecipe.Stack<ItemVariant> batch(WorksRecipe<ItemVariant> recipe, PocketHoard.Hoard hoard, Map<ItemVariant, Long> held, long most)
+    {
         if (most < 1 || recipe.inputs().size() != 1)
             return null;
         var ingredient = recipe.inputs().getFirst();
@@ -60,7 +84,7 @@ final class Ingredients
         WorksRecipe.Stack<ItemVariant> best = null;
         for (var option : ingredient.options())
         {
-            var crafts = hoard.count(option) / each;
+            var crafts = spare(hoard.count(option), held.getOrDefault(option, 0L)) / each;
             if (crafts > 0 && (best == null || crafts > best.count()))
                 best = new WorksRecipe.Stack<>(option, crafts);
         }
@@ -76,15 +100,21 @@ final class Ingredients
     /**
      * Takes the crafts {@link #batch} finds out of the hoard, as one stack.
      */
-    static List<ItemStack> takeBatch(WorksRecipe<ItemVariant> recipe, PocketHoard.Hoard hoard, int crafts)
+    static List<ItemStack> takeBatch(WorksRecipe<ItemVariant> recipe, PocketHoard.Hoard hoard, Map<ItemVariant, Long> held, int crafts)
     {
         var stacks = new ArrayList<ItemStack>();
-        var pick = batch(recipe, hoard, crafts);
+        var pick = batch(recipe, hoard, held, crafts);
         if (pick == null)
             return stacks;
         var taken = hoard.extract(pick.item(), pick.count() * Math.max(1, recipe.inputs().getFirst().count()));
         stacks.add(pick.item().toStack((int) taken));
         return stacks;
+    }
+
+    /** What may be used of what is had, once what is held back is set aside. */
+    static long spare(long has, long held)
+    {
+        return Math.max(0, has - held);
     }
 
     static long count(List<WorksRecipe.Stack<ItemVariant>> picks)
@@ -100,9 +130,9 @@ final class Ingredients
     /**
      * Takes the ingredients out of the hoard, one stack per ingredient in the recipe's order. Call only after {@link #plan} found them all.
      */
-    static List<ItemStack> take(WorksRecipe<ItemVariant> recipe, PocketHoard.Hoard hoard)
+    static List<ItemStack> take(WorksRecipe<ItemVariant> recipe, PocketHoard.Hoard hoard, Map<ItemVariant, Long> held)
     {
-        var picks = plan(recipe, hoard);
+        var picks = plan(recipe, hoard, held);
         var stacks = new ArrayList<ItemStack>();
         if (picks == null)
             return stacks;

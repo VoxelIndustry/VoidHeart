@@ -22,7 +22,8 @@ class StrainTest
         assertThat(Strain.tolerance(2)).isEqualTo(25);
         assertThat(Strain.tolerance(3)).isEqualTo(45);
         assertThat(Strain.tolerance(4)).isEqualTo(65);
-        assertThat(Strain.tolerance(9)).isEqualTo(65);
+        assertThat(Strain.tolerance(5)).isEqualTo(85);
+        assertThat(Strain.tolerance(9)).isEqualTo(85);
     }
 
     @Test

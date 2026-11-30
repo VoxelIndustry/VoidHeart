@@ -1,0 +1,59 @@
+{
+  "type": "voidheart:altar",
+  "aspects": {
+    "voidheart:suffering": 8000
+  },
+  "inputs": {
+    "minecraft:itemstack": [
+      {
+        "components": {
+          "voidheart:superfluid": 96000
+        },
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:tesseract",
+        "strictTagComparing": true
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:boundless_memoriam"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:coalesced_suffering"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "minecraft:phantom_membrane"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "minecraft:phantom_membrane"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:wraith_ink"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:wraith_ink"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "minecraft:leather"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "minecraft:leather"
+      }
+    ]
+  },
+  "outputs": {
+    "minecraft:itemstack": [
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:skin_of_the_void"
+      }
+    ]
+  },
+  "time": 20
+}
