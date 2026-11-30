@@ -54,15 +54,24 @@ def own_members(source, start):
     return "".join(kept)
 
 
+COMMENT_OR_LITERAL = re.compile(r'//[^\n]*|/\*[\s\S]*?\*/|"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'')
+
+
+def blank_comments_and_literals(source):
+    """Comments and literals turned to spaces, keeping every other character where it was"""
+    return COMMENT_OR_LITERAL.sub(lambda match: re.sub(r"[^\n]", " ", match.group()), source)
+
+
 def block_items_without_register(source):
     """Each BlockItem subclass is checked on its own members, so neither an enclosing nor a sibling class's
     registerBlocks hides it"""
-    for header in CLASS_HEADER.finditer(source):
+    code = blank_comments_and_literals(source)
+    for header in CLASS_HEADER.finditer(code):
         line_end = source.find("\n", header.start())
         line = source[header.start():line_end if line_end >= 0 else len(source)]
         if not BLOCK_ITEM_HEADER.search(header.group()) or "java_guard: ok" in line:
             continue
-        if not re.search(r"\bvoid\s+registerBlocks\s*\(", own_members(source, header.end())):
+        if not re.search(r"\bvoid\s+registerBlocks\s*\(", own_members(code, header.end())):
             return True
     return False
 
