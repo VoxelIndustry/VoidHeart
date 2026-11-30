@@ -72,21 +72,38 @@ def blank_comments_and_literals(source):
 
 
 def block_items_without_register(source):
-    """Each BlockItem subclass is checked on its own members, so neither an enclosing nor a sibling class's
-    registerBlocks hides it"""
+    """How many BlockItem subclasses lack the override. Each is checked on its own members, so neither an enclosing nor
+    a sibling class's registerBlocks hides it"""
     code = blank_comments_and_literals(source)
+    count = 0
     for header in CLASS_HEADER.finditer(code):
         line_end = source.find("\n", header.start())
         line = source[header.start():line_end if line_end >= 0 else len(source)]
         if not extends_block_item(header.group()) or "java_guard: ok" in line:
             continue
         if not re.search(r"\bvoid\s+registerBlocks\s*\(", own_members(code, header.end())):
-            return True
-    return False
+            count += 1
+    return count
 
 
-# Rules about a whole class, checked against the file as it stands after the edit, since an edit to one part of a
-# class, such as removing an override, doesn't show the rest of it
+def added(check, tool_input, text, after):
+    """Whether the edit brought in a problem the file-wide check counts. An Edit is compared with the file before it,
+    rebuilt by putting its new string back to the old one; a deletion, which leaves nothing to find, counts when what
+    it removed names BlockItem or registerBlocks; a whole-file Write counts any"""
+    old, new = tool_input.get("old_string"), tool_input.get("new_string")
+    if old is None or new is None:
+        return check(after) > 0
+    if new and new in after:
+        before = after.replace(new, old) if tool_input.get("replace_all") else after.replace(new, old, 1)
+        return check(after) > check(before)
+    touched = text + old
+    return ("BlockItem" in touched or "registerBlocks" in touched) and check(after) > 0
+
+
+# Rules about a whole class, counted on the file as it stands after any edit and as it stood before, since an edit
+# to one part of a class, such as removing an override or a word of its superclass, doesn't show the rest of it. One
+# is reported when the edit adds to its count, so editing a file that already had one, such as a block's only item,
+# doesn't report it
 FILE_WIDE_BUGS = [
     (block_items_without_register,
      "BlockItem subclass without registerBlocks. Every BlockItem registers itself as its block's item, so a second "
@@ -106,16 +123,12 @@ def main():
     # Only the new text is checked, so editing near an old problem doesn't report it
     text = tool_input.get("new_string") or tool_input.get("content") or ""
     problems = [message for pattern, message in KNOWN_BUGS if pattern.search(text)]
-    # Checked when the edit adds or removes a BlockItem header or an override, so editing elsewhere in a block's only
-    # item doesn't report it
-    touched = text + (tool_input.get("old_string") or "")
-    if BLOCK_ITEM_HEADER.search(touched) or "registerBlocks" in touched:
-        try:
-            with open(tool_input["file_path"], encoding="utf-8") as source:
-                whole = source.read()
-        except OSError:
-            whole = text
-        problems += [message for check, message in FILE_WIDE_BUGS if check(whole)]
+    try:
+        with open(tool_input["file_path"], encoding="utf-8") as source:
+            whole = source.read()
+    except OSError:
+        whole = text
+    problems += [message for check, message in FILE_WIDE_BUGS if added(check, tool_input, text, whole)]
     if not problems:
         return 0
 
