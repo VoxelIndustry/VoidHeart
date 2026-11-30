@@ -84,6 +84,9 @@ public final class ArmorModulesRender
     private static final int   RIPPLE_STEPS   = 3;
     private static final int   RIPPLE_SEGMENTS = 24;
 
+    /** Ticks past which a synced arc or hold first seen is old news rather than new. */
+    private static final long STALE_TICKS = 40;
+
     /** When this client first saw each arc, by its seed. */
     private static final Map<Long, Double> ARCS_SEEN    = new HashMap<>();
     /** When this client first saw each hold, by its wearer, and which hold that was. */
@@ -184,7 +187,7 @@ public final class ArmorModulesRender
         var arc = player.getAttached(ArcConductor.ARC);
         if (arc == null || arc.points().size() < 2)
             return;
-        double first = ARCS_SEEN.computeIfAbsent(arc.seed(), seed -> now);
+        double first = ARCS_SEEN.computeIfAbsent(arc.seed(), seed -> stale(player, arc.at()) ? Double.NEGATIVE_INFINITY : now);
         float age = (float) (now - first);
         if (age > ARC_HOLD + ARC_FADE)
         {
@@ -278,7 +281,7 @@ public final class ArmorModulesRender
         var seen = HOLDS_SEEN.get(player.getUUID());
         if (seen == null || seen[0] != held)
         {
-            seen = new double[] { held, now };
+            seen = new double[] { held, stale(player, held) ? Double.NEGATIVE_INFINITY : now };
             HOLDS_SEEN.put(player.getUUID(), seen);
         }
         float age = (float) (now - seen[1]);
@@ -336,6 +339,15 @@ public final class ArmorModulesRender
             ring.builtAt = now;
         }
         rings.add(new ShownRing(ring, center, fade));
+    }
+
+    /**
+     * Whether a synced arc or hold happened well before this client first saw it, as when it starts tracking a wearer or comes into a new world with
+     * the last one still on them, so it is never played as new. The slack covers this client's clock trailing the server's.
+     */
+    private static boolean stale(Player player, long at)
+    {
+        return player.level().getGameTime() - at > STALE_TICKS;
     }
 
     private static Vector3f relative(Vec3 position, Vec3 camera)

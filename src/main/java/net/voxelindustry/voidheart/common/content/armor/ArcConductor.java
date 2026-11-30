@@ -138,7 +138,9 @@ public final class ArcConductor
         var search = player.getBoundingBox().expandTowards(look.scale(ArmorBalance.ARC_REACH)).inflate(AIM_SLACK + 1);
         for (var entity : level.getEntitiesOfClass(LivingEntity.class, search, entity -> strikable(player, entity)))
         {
-            var hit = entity.getBoundingBox().inflate(AIM_SLACK).clip(eye, end);
+            var box = entity.getBoundingBox().inflate(AIM_SLACK);
+            // A mob pressed up against the frame holds the eye inside its box, which a clip from there never finds
+            var hit = box.contains(eye) ? java.util.Optional.of(eye) : box.clip(eye, end);
             if (hit.isEmpty())
                 continue;
             double distance = hit.get().distanceTo(eye);

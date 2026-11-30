@@ -8,10 +8,14 @@ import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.AbstractCauldronBlock;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -76,7 +80,8 @@ public class BuildProjectorTile extends TileBase
      */
     public void survey(Level level, Consumer<Cell> missing, Consumer<BlockPos> conflict)
     {
-        var recording = this.recording;
+        // Through the getter, so a server that reloaded the projector finds its recording again before any client asks for it
+        var recording = recording();
         if (recording == null)
             return;
         var facing = getBlockState().getValue(BuildProjectorBlock.FACING);
@@ -86,7 +91,7 @@ public class BuildProjectorTile extends TileBase
             for (int z = 0; z < recording.sizeZ(); z++)
                 for (int x = 0; x < recording.sizeX(); x++)
                 {
-                    var wanted = recording.at(x, y, z);
+                    var wanted = asBuilt(recording.at(x, y, z));
                     if (wanted.isAir() || wanted.getBlock().asItem() == net.minecraft.world.item.Items.AIR)
                         continue;
                     var pos = BuildFrame.worldOf(recording, origin, facing, x, y, z);
@@ -109,16 +114,49 @@ public class BuildProjectorTile extends TileBase
         return level.getBlockState(worldPosition.below()).is(WorksContent.OFFICIANT) ? worldPosition.below() : worldPosition;
     }
 
-    /** How many items placing this state takes: none for the second half of a door or bed, which comes with the first, two for a double slab. */
+    /**
+     * How many items placing this state takes: none for the half of a door, tall plant or bed that comes with the other, two for a double slab, and one for
+     * each candle, pickle, egg, petal, leaf or layer it stands as. The half that comes free is the one that drops nothing broken alone (a door's upper, a
+     * bed's foot), so a free half standing without its other never breaks into an item.
+     */
     public static int itemsFor(BlockState state)
     {
         if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) && state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER)
             return 0;
-        if (state.hasProperty(BlockStateProperties.BED_PART) && state.getValue(BlockStateProperties.BED_PART) == BedPart.HEAD)
+        if (state.hasProperty(BlockStateProperties.BED_PART) && state.getValue(BlockStateProperties.BED_PART) == BedPart.FOOT)
             return 0;
         if (state.hasProperty(BlockStateProperties.SLAB_TYPE) && state.getValue(BlockStateProperties.SLAB_TYPE) == SlabType.DOUBLE)
             return 2;
+        for (var count : COUNTS)
+            if (state.hasProperty(count))
+                return state.getValue(count);
         return 1;
+    }
+
+    /** Properties that count how many of the block's item a state stands for. */
+    private static final IntegerProperty[] COUNTS = { BlockStateProperties.CANDLES, BlockStateProperties.PICKLES, BlockStateProperties.EGGS,
+            BlockStateProperties.FLOWER_AMOUNT, BlockStateProperties.SEGMENT_AMOUNT, BlockStateProperties.LAYERS };
+
+    /**
+     * The state a recorded one is rebuilt as: what it had grown or held left out, a crop or bush as just planted, a hive without honey, a composter, anchor
+     * or cauldron empty, so a block never comes back worth more than the item it took.
+     */
+    public static BlockState asBuilt(BlockState state)
+    {
+        if (state.getBlock() instanceof AbstractCauldronBlock && !state.is(Blocks.CAULDRON))
+            return Blocks.CAULDRON.defaultBlockState();
+        for (var property : state.getProperties())
+        {
+            if (property.getName().equals("age") || property == BlockStateProperties.BERRIES || property == BlockStateProperties.LEVEL_HONEY
+                || property == BlockStateProperties.LEVEL_COMPOSTER || property == BlockStateProperties.RESPAWN_ANCHOR_CHARGES)
+                state = reset(state, property);
+        }
+        return state;
+    }
+
+    private static <T extends Comparable<T>> BlockState reset(BlockState state, Property<T> property)
+    {
+        return state.setValue(property, state.getBlock().defaultBlockState().getValue(property));
     }
 
     public void setRecording(UUID id, @Nullable BuildRecording recording)

@@ -221,15 +221,18 @@ public class HangingPearlTile extends TileBase implements IEssenceReceiver
         if (press.isFull() && vesselBelow > 0 && superfluid >= SuperfluidBalance.RING_UNITS)
         {
             var vessel = worldPosition.below(vesselBelow);
-            var fill = VesselFill.of(press.finish());
+            var fill = VesselFill.of(press.essence());
+            // Only finished once the vessel is still there to take it, so a vessel taken away between scans loses nothing
             if (fill != null && BoundlessVesselBlock.isEmpty(level.getBlockState(vessel)))
             {
+                press.finish();
                 level.setBlockAndUpdate(vessel, level.getBlockState(vessel).setValue(BoundlessVesselBlock.FILL, fill));
                 superfluid -= SuperfluidBalance.RING_UNITS;
                 superfluidChanged = true;
                 level.playSound(null, vessel, SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, SoundSource.BLOCKS, 0.8F, 0.6F);
-                vesselBelow = 0;
             }
+            // Filled, or gone since the last scan: either way it waits for the next empty one
+            vesselBelow = 0;
             pressChanged = true;
             setChanged();
         }
