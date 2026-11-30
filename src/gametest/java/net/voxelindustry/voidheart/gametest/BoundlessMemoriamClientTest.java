@@ -1,6 +1,5 @@
 package net.voxelindustry.voidheart.gametest;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -42,6 +41,8 @@ public class BoundlessMemoriamClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+        boolean hidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
@@ -76,6 +77,11 @@ public class BoundlessMemoriamClientTest implements FabricClientGameTest
             checkThought(context, server);
             checkColumn(context, server);
             checkBrokenAndPlaced(context, server);
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+            hideGui(context, hidden);
         }
     }
 
@@ -116,10 +122,10 @@ public class BoundlessMemoriamClientTest implements FabricClientGameTest
             expect(cradle.grownOnThought() && cradle.growth().grown() > 0, "The cradle should be growing on thought");
         });
 
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, true);
         aimFrom(context, server, 1.5, Y + 1.6, 0.5, 2.5, Y + 0.8, 4.5, 20);
         context.takeScreenshot("boundless-thought-motes");
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, false);
 
         server.runOnServer(minecraft ->
         {
@@ -159,7 +165,7 @@ public class BoundlessMemoriamClientTest implements FabricClientGameTest
                     "A boundless column should hold a plain one per insight spent, the cap is " + cap + " where " + expected + " was expected");
         });
 
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, true);
         double centerX = COLUMN.getX() + 0.25;
         double centerZ = COLUMN.getZ() + 0.25;
         aimFrom(context, server, centerX, Y + 0.2, centerZ - 1.6, centerX, Y + 0.9, centerZ, 20);
@@ -171,7 +177,7 @@ public class BoundlessMemoriamClientTest implements FabricClientGameTest
             aimFrom(context, server, centerX - 0.6 + step * 0.24, Y + 0.3, centerZ - 1.4, centerX, Y + 0.9, centerZ, 2);
             context.takeScreenshot("boundless-column-sweep-" + step);
         }
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, false);
     }
 
     /** Broken, the column drops as a boundless column, which places boundless again. */

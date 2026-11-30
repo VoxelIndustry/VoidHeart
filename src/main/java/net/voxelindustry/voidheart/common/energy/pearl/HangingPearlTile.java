@@ -222,8 +222,9 @@ public class HangingPearlTile extends TileBase implements IEssenceReceiver
         {
             var vessel = worldPosition.below(vesselBelow);
             var fill = VesselFill.of(press.essence());
-            // Only finished once the vessel is still there to take it, so a vessel taken away between scans loses nothing
-            if (fill != null && BoundlessVesselBlock.isEmpty(level.getBlockState(vessel)))
+            // Looked at again now, since the vessel or the air over it may have changed since the last scan, and only then
+            // finished, so a press with nowhere to go keeps what it pressed
+            if (fill != null && scanVessel(level) == vesselBelow)
             {
                 press.finish();
                 level.setBlockAndUpdate(vessel, level.getBlockState(vessel).setValue(BoundlessVesselBlock.FILL, fill));
@@ -231,7 +232,7 @@ public class HangingPearlTile extends TileBase implements IEssenceReceiver
                 superfluidChanged = true;
                 level.playSound(null, vessel, SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, SoundSource.BLOCKS, 0.8F, 0.6F);
             }
-            // Filled, or gone since the last scan: either way it waits for the next empty one
+            // Filled, or gone or blocked since the last scan: either way it waits for the next scan to find an empty one
             vesselBelow = 0;
             pressChanged = true;
             setChanged();

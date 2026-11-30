@@ -105,6 +105,18 @@ public final class GameTestKit
     }
 
     /**
+     * Hides or shows the HUD, hand and chat, whatever the last test left it as, where pressing F1 would only flip it.
+     */
+    public static void hideGui(ClientGameTestContext context, boolean hidden)
+    {
+        context.runOnClient(minecraft ->
+        {
+            if (minecraft.gui.hud.isHidden() != hidden)
+                minecraft.gui.hud.toggle();
+        });
+    }
+
+    /**
      * Stops the day cycle at the given time, such as {@code noon} or {@code midnight}.
      */
     public static void freezeTime(TestServerContext server, String time)

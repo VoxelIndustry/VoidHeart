@@ -33,6 +33,11 @@ KNOWN_BUGS = [
      "Daedalus fence gated on isInDaedalus(). The Underway and the atelier lie under the districts' floor in the same "
      "dimension, and a fence there stops a mob falling, walking and striking: the Kernacian Mess never walked. Gate it "
      "on VoidMonster.isInDistricts()."),
+]
+
+# Rules about a whole class, checked against the file as it stands after the edit, since an edit to one part of a
+# class doesn't show the rest of it
+FILE_WIDE_BUGS = [
     (re.compile(r"^(?![\s\S]*registerBlocks)[\s\S]*extends BlockItem\b(?![^\n]*java_guard: ok)"),
      "BlockItem subclass without registerBlocks. Every BlockItem registers itself as its block's item, so a second "
      "item for a block that already has one, such as a filled or upgraded variant, takes over block.asItem() and "
@@ -51,6 +56,14 @@ def main():
     # Only the new text is checked, so editing near an old problem doesn't report it
     text = tool_input.get("new_string") or tool_input.get("content") or ""
     problems = [message for pattern, message in KNOWN_BUGS if pattern.search(text)]
+    file_wide = [(pattern, message) for pattern, message in FILE_WIDE_BUGS if pattern.search(text)]
+    if file_wide:
+        try:
+            with open(tool_input["file_path"], encoding="utf-8") as source:
+                whole = source.read()
+        except OSError:
+            whole = text
+        problems += [message for pattern, message in file_wide if pattern.search(whole)]
     if not problems:
         return 0
 
