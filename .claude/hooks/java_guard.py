@@ -36,7 +36,16 @@ KNOWN_BUGS = [
 ]
 
 CLASS_HEADER = re.compile(r"\b(?:class|interface|enum|record)\s+\w+[^{;]*\{")
-BLOCK_ITEM_HEADER = re.compile(r"\bextends\s+BlockItem\b")
+BLOCK_ITEM_HEADER = re.compile(r"\bextends\s+(?:\w+\s*\.\s*)*BlockItem\b")
+TYPE_ARGUMENTS = re.compile(r"<[^<>]*>")
+
+
+def extends_block_item(header):
+    """Whether a class header names BlockItem, plain or qualified, as its superclass, leaving out bounds such as <T extends BlockItem>"""
+    previous = None
+    while previous != header:
+        previous, header = header, TYPE_ARGUMENTS.sub(" ", header)
+    return BLOCK_ITEM_HEADER.search(header) is not None
 
 
 def own_members(source, start):
@@ -69,7 +78,7 @@ def block_items_without_register(source):
     for header in CLASS_HEADER.finditer(code):
         line_end = source.find("\n", header.start())
         line = source[header.start():line_end if line_end >= 0 else len(source)]
-        if not BLOCK_ITEM_HEADER.search(header.group()) or "java_guard: ok" in line:
+        if not extends_block_item(header.group()) or "java_guard: ok" in line:
             continue
         if not re.search(r"\bvoid\s+registerBlocks\s*\(", own_members(code, header.end())):
             return True
