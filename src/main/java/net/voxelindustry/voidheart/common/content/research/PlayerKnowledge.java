@@ -25,6 +25,9 @@ public class PlayerKnowledge
 {
     public static final int STARTING_INSIGHTS = 1;
 
+    /** Whose owner takes a cut from the growth of insight prices for good, beside the Void Loom's. */
+    public static final Identifier BOUNDLESS_ARCHIVE = Identifier.fromNamespaceAndPath("voidheart", "boundless_archive");
+
     private static final double FINISHED = 1E-6;
 
     // A record codec holds 16 fields at most, so the blueprints and discoveries are added beside them, still flat in the saved data
@@ -50,11 +53,13 @@ public class PlayerKnowledge
     public static final Codec<PlayerKnowledge> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             FIELDS.forGetter(data -> data),
             Identifier.CODEC.listOf().optionalFieldOf("blueprints", List.of()).forGetter(data -> List.copyOf(data.blueprints)),
-            Identifier.CODEC.listOf().optionalFieldOf("discovered", List.of()).forGetter(data -> List.copyOf(data.discovered))
-    ).apply(instance, (data, blueprints, discovered) ->
+            Identifier.CODEC.listOf().optionalFieldOf("discovered", List.of()).forGetter(data -> List.copyOf(data.discovered)),
+            Codec.INT.optionalFieldOf("boundless_columns", 0).forGetter(PlayerKnowledge::getBoundlessColumns)
+    ).apply(instance, (data, blueprints, discovered, boundless) ->
     {
         data.blueprints.addAll(blueprints);
         data.discovered.addAll(discovered);
+        data.boundlessColumns = boundless;
         return data;
     }));
 
@@ -87,6 +92,8 @@ public class PlayerKnowledge
     /** Knowledge Columns around the bound repository when it was last looked at, since it may be unloaded when knowledge flows. */
     @Getter
     private       int                      columns;
+    /** Boundless columns around the bound repository when it was last looked at, counted apart from the plain ones. */
+    private       int                      boundlessColumns;
     /** Raised by the void heart, then by each graft eaten. */
     @Getter
     private       int                      attunement;
@@ -159,7 +166,13 @@ public class PlayerKnowledge
 
     public double insightCost(KnowledgeRules rules)
     {
-        return rules.insightCost(insightsBought, loom);
+        return rules.insightCost(insightsBought, insightCuts());
+    }
+
+    /** The cuts taken from the growth of insight prices: the Void Loom's while one stands by, and the Boundless Archive's for good. */
+    public int insightCuts()
+    {
+        return (loom ? 1 : 0) + (completed.contains(BOUNDLESS_ARCHIVE) ? 1 : 0);
     }
 
     public int tolerance()
@@ -186,7 +199,25 @@ public class PlayerKnowledge
 
     public double cap(KnowledgeRules rules, Map<Identifier, Research> tree)
     {
-        return rules.baseCap() + columns * columnCapacity(tree);
+        return rules.baseCap() + columns * columnCapacity(tree) + countedBoundless(rules) * boundlessCapacity(tree);
+    }
+
+    public int countedBoundless(KnowledgeRules rules)
+    {
+        return Math.min(boundlessColumns, rules.boundlessColumns());
+    }
+
+    /** What a boundless column holds: as much as a plain one for every insight the finished research cost. It grows by the same amount per insight while each
+     * insight costs more than the last, so what can be held never outruns what insights cost. */
+    public double boundlessCapacity(Map<Identifier, Research> tree)
+    {
+        return columnCapacity(tree) * insightsSpent(tree);
+    }
+
+    /** What the finished research cost in insights, by their base prices. */
+    public int insightsSpent(Map<Identifier, Research> tree)
+    {
+        return completedOf(tree).stream().mapToInt(Research::insightCost).sum();
     }
 
     /** What each Knowledge Column holds, from the deepest archive researched. */
@@ -368,11 +399,22 @@ public class PlayerKnowledge
         if (!this.repository.equals(repository))
         {
             columns = 0;
+            boundlessColumns = 0;
             cogitants = 0;
             loom = false;
             proxies = new HashMap<>();
         }
         this.repository = repository;
+    }
+
+    public int getBoundlessColumns()
+    {
+        return boundlessColumns;
+    }
+
+    public void setBoundlessColumns(int boundless)
+    {
+        boundlessColumns = Math.max(0, boundless);
     }
 
     public void setColumns(int columns)

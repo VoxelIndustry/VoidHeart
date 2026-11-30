@@ -77,6 +77,8 @@ import net.voxelindustry.voidheart.common.content.oculus.OculusControlPayload;
 import net.voxelindustry.voidheart.common.content.oculus.OculusEntityPayloads;
 import net.voxelindustry.voidheart.common.content.oculus.OculusLeyPayloads;
 import net.voxelindustry.voidheart.common.content.oculus.OculusSightPayloads;
+import net.voxelindustry.voidheart.common.content.coalescence.CoalescenceContent;
+import net.voxelindustry.voidheart.common.content.research.BoundlessContent;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.divining.LeySightPayload;
 import net.voxelindustry.voidheart.common.ley.LeyDebugPayload;
@@ -207,6 +209,8 @@ public class VoidHeart implements ModInitializer
         PORTAL_LINK_CRITERION = Registry.register(BuiltInRegistries.TRIGGER_TYPES, PortalLinkCriterion.ID, new PortalLinkCriterion());
 
         Knowledge.register();
+        BoundlessContent.register();
+        CoalescenceContent.register();
         UseBlockCallback.EVENT.register(PlacedFlasksBlock::place);
 
         VoidHeartRecipes.registerRecipes();

@@ -8,5 +8,7 @@
   "requires": [
     "voidheart:vast_archive"
   ],
-  "column_capacity": 500
+  "hidden_until": [
+    "voidheart:crystal_cradle"
+  ]
 }

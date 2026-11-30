@@ -20,7 +20,34 @@
             "type": "minecraft:match_block",
             "blocks": "voidheart:knowledge_column",
             "state": {
-              "north_west": "true"
+              "north_west": "true",
+              "boundless_north_west": "false"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "rolls": 1,
+      "bonus_rolls": 0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:boundless_knowledge_column"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:all_of",
+        "terms": [
+          {
+            "type": "minecraft:survives_explosion"
+          },
+          {
+            "type": "minecraft:match_block",
+            "blocks": "voidheart:knowledge_column",
+            "state": {
+              "north_west": "true",
+              "boundless_north_west": "true"
             }
           }
         ]
@@ -45,7 +72,34 @@
             "type": "minecraft:match_block",
             "blocks": "voidheart:knowledge_column",
             "state": {
-              "north_east": "true"
+              "north_east": "true",
+              "boundless_north_east": "false"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "rolls": 1,
+      "bonus_rolls": 0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:boundless_knowledge_column"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:all_of",
+        "terms": [
+          {
+            "type": "minecraft:survives_explosion"
+          },
+          {
+            "type": "minecraft:match_block",
+            "blocks": "voidheart:knowledge_column",
+            "state": {
+              "north_east": "true",
+              "boundless_north_east": "true"
             }
           }
         ]
@@ -70,7 +124,34 @@
             "type": "minecraft:match_block",
             "blocks": "voidheart:knowledge_column",
             "state": {
-              "south_west": "true"
+              "south_west": "true",
+              "boundless_south_west": "false"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "rolls": 1,
+      "bonus_rolls": 0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:boundless_knowledge_column"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:all_of",
+        "terms": [
+          {
+            "type": "minecraft:survives_explosion"
+          },
+          {
+            "type": "minecraft:match_block",
+            "blocks": "voidheart:knowledge_column",
+            "state": {
+              "south_west": "true",
+              "boundless_south_west": "true"
             }
           }
         ]
@@ -95,7 +176,34 @@
             "type": "minecraft:match_block",
             "blocks": "voidheart:knowledge_column",
             "state": {
-              "south_east": "true"
+              "south_east": "true",
+              "boundless_south_east": "false"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "rolls": 1,
+      "bonus_rolls": 0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:boundless_knowledge_column"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:all_of",
+        "terms": [
+          {
+            "type": "minecraft:survives_explosion"
+          },
+          {
+            "type": "minecraft:match_block",
+            "blocks": "voidheart:knowledge_column",
+            "state": {
+              "south_east": "true",
+              "boundless_south_east": "true"
             }
           }
         ]

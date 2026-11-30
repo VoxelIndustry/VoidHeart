@@ -32,6 +32,13 @@ public final class CradleBalance
     /** Essence of each kind a cradle holds ahead of its growth, enough for 2,000 ticks between relay routes. */
     public static final int ESSENCE_TANK = 200;
 
+    /** Stored knowledge a memoriam cradle drinks for each shard's worth it grows into Boundless Memoriam. */
+    public static final double KNOWLEDGE_PER_WORTH = 5000;
+    /** Ticks of thought a cradle draws from its owner's knowledge at a time, so that it settles their knowledge once a second rather than every tick. */
+    public static final int THOUGHT_DRINK_TICKS = 20;
+    /** The smallest worth that folds into a Boundless Memoriam, one for each this much. */
+    public static final int THOUGHT_WORTH = 2;
+
     /** Void energy a cradle draws each tick for what ley doesn't give it, once its owner knows Deep Growth. */
     public static final long VOID_NEED = 24;
 

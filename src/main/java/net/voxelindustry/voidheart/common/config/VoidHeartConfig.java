@@ -185,6 +185,11 @@ public class VoidHeartConfig
     public int discoveryKnowledgePerWorth = 200;
 
     @AutoGen(category = RESEARCH)
+    @IntSlider(min = 0, max = 16, step = 1)
+    @SerialEntry(value = "boundless_column_limit", comment = "How many boundless Knowledge Columns around a repository count at most")
+    public int boundlessColumnLimit = 4;
+
+    @AutoGen(category = RESEARCH)
     @IntSlider(min = 1, max = 50, step = 1)
     @SerialEntry(value = "meat_proxy_strain", comment = "Strain each Meat Proxy bears for its owner")
     public int meatProxyStrain = 10;
@@ -289,6 +294,7 @@ public class VoidHeartConfig
         get().resonancePerResearch = Mth.clamp(get().resonancePerResearch, 0, 0.2F);
         get().resonanceFloor = Mth.clamp(get().resonanceFloor, 0, 1);
         get().discoveryKnowledgePerWorth = Mth.clamp(get().discoveryKnowledgePerWorth, 0, 1000);
+        get().boundlessColumnLimit = Mth.clamp(get().boundlessColumnLimit, 0, 16);
         get().meatProxyStrain = Mth.clamp(get().meatProxyStrain, 1, 50);
         get().meatProxyMinutes = Mth.clamp(get().meatProxyMinutes, 1, 240);
         get().meatProxyLimit = Mth.clamp(get().meatProxyLimit, 0, 12);

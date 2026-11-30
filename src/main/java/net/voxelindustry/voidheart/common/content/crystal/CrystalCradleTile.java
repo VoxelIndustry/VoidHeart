@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.content.crystal;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Containers;
@@ -12,10 +13,15 @@ import net.minecraft.world.level.storage.ValueOutput;
 import com.mojang.serialization.Codec;
 import net.minecraft.util.StringRepresentable;
 import net.voxelindustry.steamlayer.tile.TileBase;
+import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.essence.IEssenceReceiver;
+import net.voxelindustry.voidheart.common.content.research.BoundlessContent;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.voxelindustry.voidheart.common.content.research.KnowledgeRepositoryTile;
+import net.voxelindustry.voidheart.common.content.research.KnowledgeState;
+import net.voxelindustry.voidheart.common.content.research.PlayerKnowledge;
 import net.voxelindustry.voidheart.common.content.research.VoidGrafts;
 import net.voxelindustry.voidheart.common.energy.LeyPower;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
@@ -65,7 +71,7 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
      */
     public enum Source implements StringRepresentable
     {
-        IDLE, LEY, FED, SEEP, SCOURING, BREACHED, VOID, POURING;
+        IDLE, LEY, FED, SEEP, SCOURING, BREACHED, VOID, POURING, THOUGHT;
 
         public static final Codec<Source> CODEC = StringRepresentable.fromEnum(Source::values);
 
@@ -96,6 +102,13 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
     /** The pearl this cradle pours into, and the units of its next shard already poured. Both synced, for the stream and the shrinking crystal. */
     private @Nullable BlockPos pourTarget;
     private           int      pourCredit;
+
+    /** Whether this growth is fed on its owner's thought, decided as it starts, so that it comes out as Boundless Memoriam and never half of each. */
+    private           boolean  thought;
+    /** Knowledge drawn from the owner and not yet grown into the crystal. */
+    private           double   thoughtBank;
+    /** The repository the thought comes from while it does, synced for the motes. */
+    private @Nullable BlockPos thoughtFrom;
 
     // Client only: how far the stream has formed, and where it went while it fades
     private           float    pourShown;
@@ -162,7 +175,12 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
         }
         else if (wasGrowing)
         {
-            cradle.feed(server, pos, now);
+            if (cradle.growth.grown() <= 0)
+                cradle.thought = cradle.thinksAt(server, pos) != null;
+            if (cradle.thought)
+                cradle.think(server, pos);
+            else
+                cradle.feed(server, pos, now);
             if (!cradle.growth.isGrowing())
                 cradle.onFinished(server);
         }
@@ -327,6 +345,68 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
     }
 
     /**
+     * The repository a memoriam here grows on the thought of, or null where it cannot: its owner knows the Boundless Archive, it stands within reach of the
+     * repository they are bound to, it is large enough to fold, and no seep or foulness decides it first.
+     */
+    private @Nullable BlockPos thinksAt(ServerLevel server, BlockPos pos)
+    {
+        var target = growth.target();
+        if (owner == null || growth.kind() != CrystalKind.MEMORIAM || target == null || target.worth() < CradleBalance.THOUGHT_WORTH
+            || growth.seedHabit() == CrystalHabit.FOULED || seep >= CradleBalance.FOUL_SEEP)
+            return null;
+        var data = KnowledgeState.get(server.getServer()).of(owner);
+        if (!data.getCompleted().contains(PlayerKnowledge.BOUNDLESS_ARCHIVE))
+            return null;
+        int radius = Knowledge.columnRadius();
+        return data.getRepository()
+                .filter(repository -> repository.dimension() == server.dimension())
+                .map(GlobalPos::pos)
+                .filter(repository -> Math.abs(repository.getX() - pos.getX()) <= radius && Math.abs(repository.getY() - pos.getY()) <= radius
+                                      && Math.abs(repository.getZ() - pos.getZ()) <= radius)
+                .orElse(null);
+    }
+
+    /**
+     * One tick of growth on thought: the cradle's usual power drives it, and it drinks its owner's stored knowledge in place of essence, waiting whenever they
+     * hold none or it stands out of reach of their repository. It grows plain, since thought teaches no habit.
+     */
+    private void think(ServerLevel server, BlockPos pos)
+    {
+        scourStone = null;
+        flushTaint(server);
+        thoughtFrom = thinksAt(server, pos);
+        if (thoughtFrom == null)
+        {
+            supply = 0;
+            source = Source.IDLE;
+            return;
+        }
+        leyShare = LeyPower.supply(server, pos, CradleBalance.LEY_NEED);
+        voidShare = drawVoid(server, pos);
+        supply = Math.min(1, leyShare + voidShare);
+        double need = supply * CradleBalance.KNOWLEDGE_PER_WORTH / CradleBalance.TICKS_PER_WORTH;
+        if (need > 0 && thoughtBank < need)
+        {
+            var data = Knowledge.of(server.getServer(), owner);
+            double drawn = Math.min(data.getKnowledge(), need * CradleBalance.THOUGHT_DRINK_TICKS);
+            data.addKnowledge(-drawn);
+            KnowledgeState.get(server.getServer()).setDirty();
+            thoughtBank += drawn;
+        }
+        double paid = Math.min(thoughtBank, need);
+        if (paid <= 0)
+        {
+            source = Source.IDLE;
+            return;
+        }
+        thoughtBank -= paid;
+        source = Source.THOUGHT;
+        feed = CrystalHabit.PLAIN;
+        setChanged();
+        growth.grow(CrystalHabit.PLAIN, paid / CradleBalance.KNOWLEDGE_PER_WORTH);
+    }
+
+    /**
      * Void energy for what the ley leaves short, once the owner knows Deep Growth, as a share of a full supply.
      */
     private float drawVoid(ServerLevel server, BlockPos pos)
@@ -455,6 +535,14 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
 
     public static void clientTick(Level level, BlockPos pos, BlockState state, CrystalCradleTile cradle)
     {
+        var thinker = cradle.thoughtFrom();
+        // Thought leaves the repository's tablet as motes and sinks into the bed, as often as the cradle is fed
+        if (thinker != null && level.getBlockEntity(thinker) instanceof KnowledgeRepositoryTile repository
+            && level.getRandom().nextFloat() < cradle.supply * THOUGHT_MOTE_CHANCE)
+        {
+            var from = repository.tabletCenter();
+            level.addParticle(VoidHeart.KNOWLEDGE_MOTE_PARTICLE, from.x, from.y, from.z, pos.getX() + 0.5, pos.getY() + THOUGHT_BED_HEIGHT, pos.getZ() + 0.5);
+        }
         cradle.previousPourShown = cradle.pourShown;
         if (cradle.pourTarget != null)
         {
@@ -538,12 +626,25 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
         var harvest = growth.harvest(CradleResearch.settles(server.getServer(), owner));
         var recorded = recording;
         recording = null;
+        boolean folded = thought;
+        thought = false;
+        // Thought drawn ahead and never grown goes back to its owner rather than being lost with the bed
+        if (thoughtBank > 0 && owner != null)
+        {
+            Knowledge.of(server.getServer(), owner).addKnowledge(thoughtBank);
+            KnowledgeState.get(server.getServer()).setDirty();
+        }
+        thoughtBank = 0;
+        thoughtFrom = null;
         publish();
 
         var items = new ArrayList<ItemStack>();
         if (harvest.kind() == null)
             return items;
-        if (harvest.bundle() != null)
+        // Grown on thought, the bundle folds into Boundless Memoriam, one for each pair of shards it held
+        if (folded && harvest.bundle() != null && harvest.bundle().worth() >= CradleBalance.THOUGHT_WORTH)
+            items.add(new ItemStack(BoundlessContent.BOUNDLESS_MEMORIAM, harvest.bundle().worth() / CradleBalance.THOUGHT_WORTH));
+        else if (harvest.bundle() != null)
         {
             var bundle = CrystalBundles.bundleItem(harvest.kind(), harvest.bundle(), harvest.bundleHabit());
             if (recorded != null && harvest.bundleHabit() == CrystalHabit.DEEP)
@@ -618,6 +719,10 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
         if (pourTarget != null)
             output.store("pourTarget", BlockPos.CODEC, pourTarget);
         output.putInt("pourCredit", pourCredit);
+        output.putBoolean("thought", thought);
+        output.putDouble("thoughtBank", thoughtBank);
+        if (thoughtFrom != null)
+            output.store("thoughtFrom", BlockPos.CODEC, thoughtFrom);
     }
 
     @Override
@@ -641,12 +746,32 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
         recording = input.read("recording", CrystalRecordings.Ref.CODEC).orElse(null);
         pourTarget = input.read("pourTarget", BlockPos.CODEC).orElse(null);
         pourCredit = growth.worth() > 0 ? Math.clamp(input.getIntOr("pourCredit", 0), 0, SuperfluidBalance.SHARD_UNITS - 1) : 0;
+        thought = growth.worth() > 0 && input.getBooleanOr("thought", false);
+        double bank = input.getDoubleOr("thoughtBank", 0);
+        thoughtBank = thought && Double.isFinite(bank) ? Math.max(0, bank) : 0;
+        thoughtFrom = input.read("thoughtFrom", BlockPos.CODEC).orElse(null);
+    }
+
+    public boolean grownOnThought()
+    {
+        return thought;
+    }
+
+    /** The repository thought flows from while it does, for the motes. */
+    public @Nullable BlockPos thoughtFrom()
+    {
+        return source == Source.THOUGHT ? thoughtFrom : null;
     }
 
     public Source source()
     {
         return source;
     }
+
+    /** The chance each tick a cradle fed at full supply sends a mote of thought from the repository. */
+    private static final float THOUGHT_MOTE_CHANCE = 0.25F;
+    /** How high above the cradle's floor the motes sink into its bed. */
+    private static final double THOUGHT_BED_HEIGHT = 0.6;
 
     /** Ticks the stream takes to reach the pearl, and to fade once the pour stops. */
     public static final int POUR_FORM_TICKS = 20;

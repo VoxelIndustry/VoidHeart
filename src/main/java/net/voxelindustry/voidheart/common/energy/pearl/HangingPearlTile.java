@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.energy.pearl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
@@ -15,6 +16,8 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.voxelindustry.steamlayer.tile.TileBase;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
+import net.voxelindustry.voidheart.common.content.coalescence.BoundlessVesselBlock;
+import net.voxelindustry.voidheart.common.content.coalescence.VesselFill;
 import net.voxelindustry.voidheart.common.content.essence.IEssenceReceiver;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
 import net.voxelindustry.voidheart.common.energy.machine.MachinePower;
@@ -81,6 +84,14 @@ public class HangingPearlTile extends TileBase implements IEssenceReceiver
 
     // Superfluid wound about a mature pearl, in units, synced
     private int     superfluid;
+
+    // What a mature, ringed pearl presses toward the next coalescence, and the empty vessel it presses onto, so many blocks below with only air between
+    private final CoalescingPress press = new CoalescingPress();
+    private       int             vesselBelow;
+    private       long            lastPressed = Long.MIN_VALUE / 2;
+    // Synced for the lens: whether essence came in lately, and how far the coalescence has come
+    private       boolean         pressing;
+    private       boolean         pressChanged;
     private boolean superfluidChanged;
     private long    superfluidSyncedAt = Long.MIN_VALUE / 2;
     /** Who last drew its rings off, for the look of the rings unspooling into their tesseract. */
@@ -115,6 +126,7 @@ public class HangingPearlTile extends TileBase implements IEssenceReceiver
     {
         if (growth.isMature())
         {
+            pressTick(level);
             if (superfluidChanged && level.getGameTime() - superfluidSyncedAt >= SuperfluidBalance.SYNC_TICKS)
             {
                 superfluidChanged = false;
@@ -188,6 +200,69 @@ public class HangingPearlTile extends TileBase implements IEssenceReceiver
 
         if (changed || matured)
             sync();
+    }
+
+    /**
+     * Looks for the vessel under it now and then, binds a full press onto it, and tells the clients when the lens should show or change.
+     */
+    private void pressTick(ServerLevel level)
+    {
+        long now = level.getGameTime();
+        if ((now + worldPosition.asLong()) % PearlBalance.VESSEL_SCAN_PERIOD == 0)
+        {
+            int found = scanVessel(level);
+            if (found != vesselBelow)
+            {
+                vesselBelow = found;
+                pressChanged = true;
+            }
+        }
+
+        if (press.isFull() && vesselBelow > 0 && superfluid >= SuperfluidBalance.RING_UNITS)
+        {
+            var vessel = worldPosition.below(vesselBelow);
+            var fill = VesselFill.of(press.essence());
+            // Looked at again now, since the vessel or the air over it may have changed since the last scan, and only then
+            // finished, so a press with nowhere to go keeps what it pressed
+            if (fill != null && scanVessel(level) == vesselBelow
+                && level.setBlockAndUpdate(vessel, level.getBlockState(vessel).setValue(BoundlessVesselBlock.FILL, fill)))
+            {
+                press.finish();
+                superfluid -= SuperfluidBalance.RING_UNITS;
+                superfluidChanged = true;
+                level.playSound(null, vessel, SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, SoundSource.BLOCKS, 0.8F, 0.6F);
+            }
+            // Filled, or gone or blocked since the last scan: either way it waits for the next scan to find an empty one
+            vesselBelow = 0;
+            pressChanged = true;
+            setChanged();
+        }
+
+        boolean nowPressing = vesselBelow > 0 && now - lastPressed < PearlBalance.PRESS_GRACE;
+        if (nowPressing != pressing)
+        {
+            pressing = nowPressing;
+            pressChanged = true;
+        }
+        if (pressChanged && now - superfluidSyncedAt >= SuperfluidBalance.SYNC_TICKS)
+        {
+            pressChanged = false;
+            superfluidSyncedAt = now;
+            sync();
+        }
+    }
+
+    /** How many blocks below stands an empty vessel with only air between, or 0 when none does. */
+    private int scanVessel(ServerLevel level)
+    {
+        for (int depth = 1; depth <= PearlBalance.VESSEL_REACH; depth++)
+        {
+            var state = level.getBlockState(worldPosition.below(depth));
+            if (state.isAir())
+                continue;
+            return BoundlessVesselBlock.isEmpty(state) && depth > 1 ? depth : 0;
+        }
+        return 0;
     }
 
     /**
@@ -428,19 +503,79 @@ public class HangingPearlTile extends TileBase implements IEssenceReceiver
     @Override
     public int spaceFor(EssenceType type)
     {
-        return type == EssenceRegistry.FIERY && !growth.isMature() ? PearlBalance.FIERY_TANK - fiery : 0;
+        if (!growth.isMature())
+            return type == EssenceRegistry.FIERY ? PearlBalance.FIERY_TANK - fiery : 0;
+        // Ripe, it only takes what it can press: an essence that coalesces, while a ring is left to bind it and an empty vessel waits under it
+        if (vesselBelow <= 0 || superfluid < SuperfluidBalance.RING_UNITS || VesselFill.of(type.identifier()) == null)
+            return 0;
+        return press.room(type.identifier());
     }
 
     @Override
     public int receive(EssenceType type, int amount)
     {
         var taken = Math.min(Math.max(0, amount), spaceFor(type));
-        if (taken > 0)
+        if (taken <= 0)
+            return 0;
+        if (growth.isMature())
         {
-            fiery += taken;
-            setChanged();
+            press.press(type.identifier(), taken);
+            lastPressed = level == null ? 0 : level.getGameTime();
+            pressChanged = true;
         }
+        else
+            fiery += taken;
+        setChanged();
         return taken;
+    }
+
+    /** The essence being pressed, or null while none is. */
+    public @Nullable Identifier pressEssence()
+    {
+        return press.essence();
+    }
+
+    /** How far the coalescence has come, from 0 to 1. */
+    public float pressShare()
+    {
+        return press.share();
+    }
+
+    public CoalescingPress press()
+    {
+        return press;
+    }
+
+    /** How many blocks below the empty vessel stands, or 0 when none does. */
+    public int vesselBelow()
+    {
+        return vesselBelow;
+    }
+
+    /** Whether essence came in lately with a vessel to press onto, so that the lens shows. */
+    public boolean isPressing()
+    {
+        return pressing;
+    }
+
+    /** Fills the press to the brim with that essence, for review. */
+    public void fillPress(Identifier essence)
+    {
+        fillPress(essence, CoalescingPress.AMOUNT);
+    }
+
+    /**
+     * Presses that much of an essence at once, for review, whatever stands under the pearl; the lens shows for a moment if a vessel does.
+     *
+     * @return how much was pressed: none while another essence is
+     */
+    public int fillPress(Identifier essence, int amount)
+    {
+        var pressed = press.press(essence, amount);
+        lastPressed = level == null ? 0 : level.getGameTime();
+        pressChanged = true;
+        setChanged();
+        return pressed;
     }
 
     /**
@@ -583,6 +718,9 @@ public class HangingPearlTile extends TileBase implements IEssenceReceiver
         shownStep = (int) (growth.share() * SHOWN_STEPS);
         superfluid = growth.isMature() ? Math.clamp(nbt.getIntOr("superfluid", 0), 0, SuperfluidBalance.PEARL_CAPACITY) : 0;
         drawer = nbt.getIntOr("drawer", -1);
+        press.load(nbt.read("press", CoalescingPress.Saved.CODEC).orElse(CoalescingPress.Saved.EMPTY));
+        vesselBelow = Math.clamp(nbt.getIntOr("vesselBelow", 0), 0, PearlBalance.VESSEL_REACH);
+        pressing = nbt.getBooleanOr("pressing", false);
     }
 
     @Override
@@ -600,5 +738,8 @@ public class HangingPearlTile extends TileBase implements IEssenceReceiver
         nbt.putInt("power", power.ordinal());
         nbt.putInt("superfluid", superfluid);
         nbt.putInt("drawer", drawer);
+        nbt.store("press", CoalescingPress.Saved.CODEC, press.save());
+        nbt.putInt("vesselBelow", vesselBelow);
+        nbt.putBoolean("pressing", pressing);
     }
 }

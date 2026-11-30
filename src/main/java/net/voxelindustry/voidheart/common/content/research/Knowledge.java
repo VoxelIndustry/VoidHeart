@@ -60,7 +60,7 @@ public class Knowledge
         var config = VoidHeartConfig.get();
         return new KnowledgeRules(config.knowledgeBaseRate, config.knowledgeBaseCap, config.insightBaseCost, config.insightCostGrowth, config.voidLoomCut,
                 config.cogitantLimit, config.meatProxyStrain, config.meatProxyLimit, config.meatProxyInsightsPerHour, config.resonancePerResearch,
-                config.resonanceFloor);
+                config.resonanceFloor, config.boundlessColumnLimit);
     }
 
     /** How far from a repository its columns count, in every direction. */
@@ -143,13 +143,14 @@ public class Knowledge
                 data.cap(rules, tree),
                 data.rate(rules, tree),
                 data.getInsights(),
-                new KnowledgePayloads.InsightInfo(data.insightCost(rules), rules.insightGrowth(data.hasLoom()), rules.resonancePerResearch(), rules.resonanceFloor()),
+                new KnowledgePayloads.InsightInfo(data.insightCost(rules), rules.insightGrowth(data.insightCuts()), rules.resonancePerResearch(), rules.resonanceFloor()),
                 data.getActive(),
                 new HashMap<>(data.getProgress()),
                 List.copyOf(data.getRevealed()),
                 List.copyOf(data.getCompleted()),
                 new HashMap<>(data.getFed()),
-                new KnowledgePayloads.ColumnInfo(data.getColumns(), data.columnCapacity(tree), columnRadius()),
+                new KnowledgePayloads.ColumnInfo(data.getColumns(), data.columnCapacity(tree), columnRadius(), data.countedBoundless(rules), data.boundlessCapacity(tree),
+                        rules.boundlessColumns()),
                 new KnowledgePayloads.UpgradeInfo(data.getAttunement(), data.tolerance(), Strain.alive(data.getProxies()), rules.proxyStrain(),
                         data.getCogitants(), rules.cogitants(), data.cogitantRate(tree), data.hasLoom(), rules.proxies(), rules.proxyInsightsPerHour()),
                 List.copyOf(data.getBlueprints()),
@@ -176,16 +177,17 @@ public class Knowledge
     /**
      * Called by a repository for its owner, and ignored unless that owner is bound to it.
      */
-    public static void reportColumns(MinecraftServer server, UUID player, GlobalPos repository, int columns)
+    public static void reportColumns(MinecraftServer server, UUID player, GlobalPos repository, int columns, int boundless)
     {
         var state = KnowledgeState.get(server);
         var data = state.of(player);
-        if (data.getColumns() == columns || data.getRepository().filter(repository::equals).isEmpty())
+        if (data.getColumns() == columns && data.getBoundlessColumns() == boundless || data.getRepository().filter(repository::equals).isEmpty())
             return;
 
         // Settled first, so that the time already passed does not count with the new capacity
         of(server, player);
         data.setColumns(columns);
+        data.setBoundlessColumns(boundless);
         state.setDirty();
     }
 

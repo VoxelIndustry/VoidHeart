@@ -22,6 +22,8 @@ import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.render.energy.superfluid.SuperfluidRingRender;
 import net.voxelindustry.voidheart.client.render.energy.superfluid.SuperfluidRingShape;
 import net.voxelindustry.voidheart.client.render.energy.superfluid.SuperfluidStreamRender;
+import net.voxelindustry.voidheart.common.content.coalescence.BoundlessVesselBlock;
+import net.voxelindustry.voidheart.common.content.coalescence.VesselFill;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalCradleTile;
 import net.voxelindustry.voidheart.common.energy.pearl.HangingPearlTile;
 import net.voxelindustry.voidheart.common.energy.pearl.PearlTremor;
@@ -188,6 +190,8 @@ public class HangingPearlRender implements BlockEntityRenderer<HangingPearlTile,
         public @Nullable Vector3f drawTo;
         /** Cradles pouring into it: where each stands from it, and how far its stream has formed or faded. */
         public final List<Pour> pours = new ArrayList<>();
+        /** The press's lens onto the vessel under it, or null while it presses nothing. */
+        public CoalescingLensRender.@Nullable Input lens;
     }
 
     /**
@@ -268,6 +272,15 @@ public class HangingPearlRender implements BlockEntityRenderer<HangingPearlTile,
         if (!state.pours.isEmpty() && state.superfluid <= 0 && state.ringTremor <= 0)
             state.ringTremor = moment.intensity();
 
+        state.lens = null;
+        if (level != null && pearl.isPressing() && pearl.vesselBelow() > 0)
+        {
+            var fill = VesselFill.of(pearl.pressEssence());
+            var vessel = level.getBlockState(pos.below(pearl.vesselBelow()));
+            if (fill != null && vessel.getBlock() instanceof BoundlessVesselBlock)
+                state.lens = new CoalescingLensRender.Input(center(1), pearl.vesselBelow(), fill.color(), state.time, state.lightCoords, vessel);
+        }
+
         // A thread to each pearl of the choir shuddering with this one, drawn by the lower of the two so it is drawn once
         state.threads.clear();
         state.threadStrengths.clear();
@@ -293,6 +306,8 @@ public class HangingPearlRender implements BlockEntityRenderer<HangingPearlTile,
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera)
     {
         submitPearl(state, poseStack, collector);
+        if (state.lens != null)
+            CoalescingLensRender.submit(state.lens, poseStack, collector);
         if (state.superfluid > 1E-3 || state.draw >= 0)
             SuperfluidRingRender.submit(new SuperfluidRingRender.Input(state.seed, state.time, center(1), state.camera, state.superfluid, state.ringTremor,
                     state.drawTo, state.draw), poseStack, collector);

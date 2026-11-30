@@ -34,6 +34,15 @@ public class KnowledgeColumnRender implements BlockEntityRenderer<KnowledgeColum
     private static final RenderType ACTIVE_TYPE   = RenderTypes.entitySolid(Identifier.fromNamespaceAndPath(MODID, "textures/block/knowledge_column.png"));
     private static final RenderType INACTIVE_TYPE = RenderTypes.entitySolid(Identifier.fromNamespaceAndPath(MODID, "textures/block/knowledge_column_inactive.png"));
 
+    // A boundless column is a frame with a window through each side, runes floating inside it, and a dark far wall deeper still. Each layer is real
+    // geometry set back from the one before, so it shifts against the frame as the view moves and the column looks larger inside than out
+    private static final RenderType BOUNDLESS_FRAME_TYPE = RenderTypes.entityCutout(Identifier.fromNamespaceAndPath(MODID, "textures/block/knowledge_column_boundless.png"));
+    private static final RenderType BOUNDLESS_RUNES_TYPE = RenderTypes.eyes(Identifier.fromNamespaceAndPath(MODID, "textures/block/knowledge_column_boundless_runes.png"));
+    private static final RenderType BOUNDLESS_CORE_TYPE  = RenderTypes.entitySolid(Identifier.fromNamespaceAndPath(MODID, "textures/block/knowledge_column_boundless_core.png"));
+    /** Half widths of the rune layer and of the far wall, against the frame's {@link #HALF_WIDTH}. */
+    private static final float BOUNDLESS_RUNES_HALF = 2.75F / 16;
+    private static final float BOUNDLESS_CORE_HALF  = 1.5F / 16;
+
     private static final float HALF_WIDTH        = 4 / 16F;
     // Resting heights are in KnowledgeColumnBlock, which selects each column where it floats. Its height step is larger than the most the wave can
     // do between two touching columns, about 1.1/16, so that their heights stay apart at every moment
@@ -51,6 +60,8 @@ public class KnowledgeColumnRender implements BlockEntityRenderer<KnowledgeColum
     public static class State extends BlockEntityRenderState
     {
         public int mask;
+        /** The columns a Boundless Memoriam was set into, drawn as windows onto their inside. */
+        public int boundlessMask;
         public int variety;
         public boolean linked;
         public final float[] rises = new float[4];
@@ -75,6 +86,7 @@ public class KnowledgeColumnRender implements BlockEntityRenderer<KnowledgeColum
 
         var pos = tile.getBlockPos();
         state.mask = KnowledgeColumnBlock.maskOf(tile.getBlockState());
+        state.boundlessMask = KnowledgeColumnBlock.boundlessMaskOf(tile.getBlockState());
         state.variety = pos.hashCode();
         state.linked = tile.isActive();
         for (int quarter = 0; quarter < state.rises.length; quarter++)
@@ -111,7 +123,17 @@ public class KnowledgeColumnRender implements BlockEntityRenderer<KnowledgeColum
     @Override
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera)
     {
-        collector.submitCustomGeometry(poseStack, state.linked ? ACTIVE_TYPE : INACTIVE_TYPE, (pose, buffer) -> columns(state, pose, buffer));
+        int plain = state.mask & ~state.boundlessMask;
+        if (plain != 0)
+            collector.submitCustomGeometry(poseStack, state.linked ? ACTIVE_TYPE : INACTIVE_TYPE, (pose, buffer) -> columns(state, plain, pose, buffer));
+        if (state.boundlessMask != 0)
+        {
+            collector.submitCustomGeometry(poseStack, BOUNDLESS_FRAME_TYPE, (pose, buffer) -> columns(state, state.boundlessMask, pose, buffer));
+            collector.submitCustomGeometry(poseStack, BOUNDLESS_CORE_TYPE, (pose, buffer) -> insides(state, BOUNDLESS_CORE_HALF, pose, buffer));
+            // An unlinked column's runes are dark, as a plain one's are
+            if (state.linked)
+                collector.submitCustomGeometry(poseStack, BOUNDLESS_RUNES_TYPE, (pose, buffer) -> insides(state, BOUNDLESS_RUNES_HALF, pose, buffer));
+        }
 
         var breaking = state.breakProgress;
         if (breaking != null)
@@ -119,9 +141,23 @@ public class KnowledgeColumnRender implements BlockEntityRenderer<KnowledgeColum
                     (pose, buffer) -> columns(state, state.crackedMask, pose, new SheetedDecalTextureGenerator(buffer, breaking.cameraPose(), 1)));
     }
 
-    private static void columns(State state, PoseStack.Pose pose, VertexConsumer buffer)
+    /** The sides of a layer set inside each boundless column, as wide as half on each side of its middle. */
+    private static void insides(State state, float half, PoseStack.Pose pose, VertexConsumer buffer)
     {
-        columns(state, state.mask, pose, buffer);
+        for (int quarter = 0; quarter < state.rises.length; quarter++)
+        {
+            if ((state.boundlessMask & 1 << quarter) == 0)
+                continue;
+
+            float x = (float) KnowledgeMath.columnCenterX(quarter);
+            float z = (float) KnowledgeMath.columnCenterZ(quarter);
+            float y = state.rises[quarter];
+            int variety = state.variety + quarter;
+            side(pose, buffer, state.lightCoords, variety, x + half, y, z - half, x - half, y + 1, z - half, 0, -1);
+            side(pose, buffer, state.lightCoords, variety + 1, x + half, y, z + half, x + half, y + 1, z - half, 1, 0);
+            side(pose, buffer, state.lightCoords, variety + 2, x - half, y, z + half, x + half, y + 1, z + half, 0, 1);
+            side(pose, buffer, state.lightCoords, variety + 3, x - half, y, z - half, x - half, y + 1, z + half, -1, 0);
+        }
     }
 
     private static void columns(State state, int mask, PoseStack.Pose pose, VertexConsumer buffer)

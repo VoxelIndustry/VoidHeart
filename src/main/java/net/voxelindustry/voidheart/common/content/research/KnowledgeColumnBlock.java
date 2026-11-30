@@ -46,6 +46,9 @@ public class KnowledgeColumnBlock extends Block implements EntityBlock
 
     /** Indexed by {@link KnowledgeMath#columnQuarter}. */
     private static final BooleanProperty[] QUARTERS = { NORTH_WEST, NORTH_EAST, SOUTH_WEST, SOUTH_EAST };
+    /** Which columns a Boundless Memoriam was set into, by quarter as {@link #QUARTERS}. Only ever true where the column stands. */
+    private static final BooleanProperty[] BOUNDLESS = { BooleanProperty.create("boundless_north_west"), BooleanProperty.create("boundless_north_east"),
+            BooleanProperty.create("boundless_south_west"), BooleanProperty.create("boundless_south_east") };
 
     /** Full quarters of the space, for collision: the columns float and bob, and walking on them stays steady. */
     private static final VoxelShape[] SHAPES = new VoxelShape[1 << QUARTERS.length];
@@ -95,11 +98,14 @@ public class KnowledgeColumnBlock extends Block implements EntityBlock
                 .requiresCorrectToolForDrops()
                 .sound(SoundType.STONE)
                 .noOcclusion());
-        registerDefaultState(stateDefinition.any()
+        var state = stateDefinition.any()
                 .setValue(NORTH_WEST, true)
                 .setValue(NORTH_EAST, false)
                 .setValue(SOUTH_WEST, false)
-                .setValue(SOUTH_EAST, false));
+                .setValue(SOUTH_EAST, false);
+        for (var boundless : BOUNDLESS)
+            state = state.setValue(boundless, false);
+        registerDefaultState(state);
     }
 
     public static int maskOf(BlockState state)
@@ -111,10 +117,30 @@ public class KnowledgeColumnBlock extends Block implements EntityBlock
         return mask;
     }
 
+    public static int boundlessMaskOf(BlockState state)
+    {
+        int mask = 0;
+        for (int quarter = 0; quarter < BOUNDLESS.length; quarter++)
+            if (state.getValue(BOUNDLESS[quarter]))
+                mask |= 1 << quarter;
+        return mask;
+    }
+
+    public static boolean isBoundless(BlockState state, int quarter)
+    {
+        return state.getValue(BOUNDLESS[quarter]);
+    }
+
+    public static BlockState withBoundless(BlockState state, int quarter, boolean boundless)
+    {
+        return state.setValue(BOUNDLESS[quarter], boundless);
+    }
+
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
     {
         builder.add(QUARTERS);
+        builder.add(BOUNDLESS);
     }
 
     private static int targetQuarter(BlockPlaceContext context)
@@ -131,7 +157,7 @@ public class KnowledgeColumnBlock extends Block implements EntityBlock
     @Override
     protected boolean canBeReplaced(BlockState state, BlockPlaceContext context)
     {
-        if (!context.getItemInHand().is(asItem()))
+        if (!context.getItemInHand().is(asItem()) && !(context.getItemInHand().getItem() instanceof BoundlessColumnItem))
             return false;
 
         var click = context.getClickLocation();
@@ -145,7 +171,8 @@ public class KnowledgeColumnBlock extends Block implements EntityBlock
     {
         var existing = context.getLevel().getBlockState(context.getClickedPos());
         var base = existing.is(this) ? existing : defaultBlockState().setValue(NORTH_WEST, false);
-        return base.setValue(QUARTERS[targetQuarter(context)], true);
+        int quarter = targetQuarter(context);
+        return base.setValue(QUARTERS[quarter], true).setValue(BOUNDLESS[quarter], context.getItemInHand().getItem() instanceof BoundlessColumnItem);
     }
 
     /**
@@ -249,7 +276,8 @@ public class KnowledgeColumnBlock extends Block implements EntityBlock
     {
         if (!(state.getBlock() instanceof KnowledgeColumnBlock) || Integer.bitCount(maskOf(state)) <= 1)
             return null;
-        return state.setValue(QUARTERS[quarterBroken(state, pos, player)], false);
+        int quarter = quarterBroken(state, pos, player);
+        return state.setValue(QUARTERS[quarter], false).setValue(BOUNDLESS[quarter], false);
     }
 
     /**
@@ -262,7 +290,7 @@ public class KnowledgeColumnBlock extends Block implements EntityBlock
         if (Integer.bitCount(maskOf(state)) > 1)
         {
             int quarter = quarterBroken(state, pos, player);
-            broken = defaultBlockState().setValue(NORTH_WEST, false).setValue(QUARTERS[quarter], true);
+            broken = defaultBlockState().setValue(NORTH_WEST, false).setValue(QUARTERS[quarter], true).setValue(BOUNDLESS[quarter], state.getValue(BOUNDLESS[quarter]));
         }
         super.playerWillDestroy(level, pos, broken, player);
         return broken;

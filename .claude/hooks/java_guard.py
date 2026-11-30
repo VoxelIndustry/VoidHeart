@@ -35,6 +35,88 @@ KNOWN_BUGS = [
      "on VoidMonster.isInDistricts()."),
 ]
 
+CLASS_HEADER = re.compile(r"\b(?:class|interface|enum|record)\s+\w+[^{;]*\{")
+BLOCK_ITEM_HEADER = re.compile(r"\bextends\s+(?:\w+\s*\.\s*)*BlockItem\b")
+TYPE_ARGUMENTS = re.compile(r"<[^<>]*>")
+
+
+def extends_block_item(header):
+    """Whether a class header names BlockItem, plain or qualified, as its superclass, leaving out bounds such as <T extends BlockItem>"""
+    previous = None
+    while previous != header:
+        previous, header = header, TYPE_ARGUMENTS.sub(" ", header)
+    return BLOCK_ITEM_HEADER.search(header) is not None
+
+
+def own_members(source, start):
+    """The text of a class body opened just before start, without the bodies nested in it"""
+    depth, kept = 1, []
+    for char in source[start:]:
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                break
+        elif depth == 1:
+            kept.append(char)
+    return "".join(kept)
+
+
+COMMENT_OR_LITERAL = re.compile(r'//[^\n]*|/\*[\s\S]*?\*/|"""(?:\\[\s\S]|[^\\])*?"""|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'')
+
+
+def blank_comments_and_literals(source):
+    """Comments and literals turned to spaces, keeping every other character where it was"""
+    return COMMENT_OR_LITERAL.sub(lambda match: re.sub(r"[^\n]", " ", match.group()), source)
+
+
+def block_items_without_register(source):
+    """How many BlockItem subclasses lack the override. Each is checked on its own members, so neither an enclosing nor
+    a sibling class's registerBlocks hides it"""
+    code = blank_comments_and_literals(source)
+    count = 0
+    for header in CLASS_HEADER.finditer(code):
+        line_end = source.find("\n", header.start())
+        line = source[header.start():line_end if line_end >= 0 else len(source)]
+        if not extends_block_item(header.group()) or "java_guard: ok" in line:
+            continue
+        if not re.search(r"\bvoid\s+registerBlocks\s*\(", own_members(code, header.end())):
+            count += 1
+    return count
+
+
+def added(check, tool_input, text, after):
+    """Whether the edit brought in a problem the file-wide check counts. An Edit is compared with the file before it,
+    rebuilt by putting its new string back to the old one; a deletion, which leaves nothing to find, counts when what
+    it removed names BlockItem or registerBlocks; a whole-file Write counts any"""
+    old, new = tool_input.get("old_string"), tool_input.get("new_string")
+    if old is None or new is None:
+        return check(after) > 0
+    if new and new in after:
+        if tool_input.get("replace_all"):
+            return check(after) > check(after.replace(new, old))
+        # Where the new string occurs more than once, any of them may be the edit: it counts if putting any one back
+        # gives fewer
+        starts = [match.start() for match in re.finditer(re.escape(new), after)]
+        return any(check(after) > check(after[:start] + old + after[start + len(new):]) for start in starts)
+    touched = text + old
+    return ("BlockItem" in touched or "registerBlocks" in touched) and check(after) > 0
+
+
+# Rules about a whole class, counted on the file as it stands after any edit and as it stood before, since an edit
+# to one part of a class, such as removing an override or a word of its superclass, doesn't show the rest of it. One
+# is reported when the edit adds to its count, so editing a file that already had one, such as a block's only item,
+# doesn't report it
+FILE_WIDE_BUGS = [
+    (block_items_without_register,
+     "BlockItem subclass without registerBlocks. Every BlockItem registers itself as its block's item, so a second "
+     "item for a block that already has one, such as a filled or upgraded variant, takes over block.asItem() and "
+     "new ItemStack(block): recipes, datagen and tests then get the variant. Boundless columns and coalesced "
+     "essences both did. Override registerBlocks to do nothing, or, if it is the block's only item, end the class "
+     "line with // java_guard: ok."),
+]
+
 
 def main():
     payload = json.loads(sys.stdin.buffer.read().decode("utf-8"))
@@ -45,6 +127,12 @@ def main():
     # Only the new text is checked, so editing near an old problem doesn't report it
     text = tool_input.get("new_string") or tool_input.get("content") or ""
     problems = [message for pattern, message in KNOWN_BUGS if pattern.search(text)]
+    try:
+        with open(tool_input["file_path"], encoding="utf-8") as source:
+            whole = source.read()
+    except OSError:
+        whole = text
+    problems += [message for check, message in FILE_WIDE_BUGS if added(check, tool_input, text, whole)]
     if not problems:
         return 0
 

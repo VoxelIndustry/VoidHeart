@@ -27,6 +27,9 @@ class ResearchTreeDataTest
 
     private static final KnowledgeRules RULES = new KnowledgeRules(0.1, 30, 10, 1.1);
     private static final int[] COLUMNS_BUILT_BY_TIER = { 6, 45, 72 };
+    /** Boundless columns a player has set by the time they research past the Boundless Archive, as many as count. */
+    private static final int BOUNDLESS_COLUMNS_BUILT = 4;
+    private static final Identifier BOUNDLESS_ARCHIVE = Identifier.fromNamespaceAndPath("voidheart", "boundless_archive");
 
     private static final Identifier SEALED_MIND = Identifier.fromNamespaceAndPath("voidheart", "sealed_mind");
 
@@ -231,9 +234,30 @@ class ResearchTreeDataTest
                     .filter(step -> TREE.get(step).columnCapacity() > 0)
                     .mapToDouble(step -> TREE.get(step).columnCapacity() * COLUMNS_BUILT_BY_TIER[TREE.get(step).tier() - 1])
                     .max().orElse(0);
+            // Past the Boundless Archive, some of the tier-2 columns are boundless, each holding a plain one per insight spent before this research
+            if (path.contains(BOUNDLESS_ARCHIVE) && !id.equals(BOUNDLESS_ARCHIVE))
+            {
+                double plain = plainColumnCapacity();
+                int spent = insights - research.insightCost();
+                cap = RULES.baseCap() + plain * (COLUMNS_BUILT_BY_TIER[1] - BOUNDLESS_COLUMNS_BUILT) + BOUNDLESS_COLUMNS_BUILT * plain * spent;
+            }
 
             assertThat(RULES.insightCost(insights - 1)).as("last insight towards %s, after %s", id, path).isLessThanOrEqualTo(cap);
         });
+    }
+
+    /** What a plain column holds at best, from the archives below the boundless one. */
+    private static double plainColumnCapacity()
+    {
+        return TREE.values().stream().filter(research -> research.tier() < 3).mapToDouble(Research::columnCapacity).max().orElse(0);
+    }
+
+    @Test
+    void boundlessArchive_holdsNoPlainCapacityAndWaitsForTheCradle()
+    {
+        var archive = TREE.get(BOUNDLESS_ARCHIVE);
+        assertThat(archive.columnCapacity()).isZero();
+        assertThat(archive.hiddenUntil()).contains(Identifier.fromNamespaceAndPath("voidheart", "crystal_cradle"));
     }
 
     private static List<Identifier> chainOf(Identifier id)

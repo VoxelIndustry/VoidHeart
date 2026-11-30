@@ -32,7 +32,7 @@ final class AltarDraughts
         stillness(1_500, "apparatus_pulse_core", "apparatus_blink_core", "apparatus_stasis_core", "apparatus_mending_core", "hoard_coffer", "fold", "aspect_fold", "void_door");
         stillness(3_000, "shoulder_eye", "azurium_spike", "fouled_azurium_spike", "armor_levitation",
                 "wrought_anchor");
-        stillness(4_000, "deep_siphon", "rift_key");
+        stillness(4_000, "deep_siphon", "rift_key", "boundless_vessel");
 
         suffering(4_000, "void_marrow", "heart_cradle");
         suffering(3_000, "meat_proxy", "fissure_seed");

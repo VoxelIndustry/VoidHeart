@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "fill=empty": {
+      "model": "voidheart:block/boundless_vessel_empty"
+    },
+    "fill=stillness": {
+      "model": "voidheart:block/boundless_vessel_stillness"
+    },
+    "fill=fiery": {
+      "model": "voidheart:block/boundless_vessel_fiery"
+    },
+    "fill=suffering": {
+      "model": "voidheart:block/boundless_vessel_suffering"
+    },
+    "fill=contravoid": {
+      "model": "voidheart:block/boundless_vessel_contravoid"
+    }
+  }
+}

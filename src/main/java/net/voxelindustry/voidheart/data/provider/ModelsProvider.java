@@ -63,7 +63,7 @@ public class ModelsProvider extends FabricModelProvider
             "obsidian_shard", "pocket_wall", "portal_core", "portal_frame", "portal_frame_core", "portal_interior",
             "shatter_forge", "void_altar", "void_amalgam", "void_conduit", "void_heart", "void_heart_block",
             "void_monolith", "void_monolith_cap", "void_pearl", "void_pillar", "voidstone_writhing",
-            "voidstone_writhing_blossom", "voidstone_writhing_maw", "void_key", "permeable_barrier_item", "knowledge_tablet", "knowledge_repository", "knowledge_column", "shoulder_eye", "permeable_barrier", "beam_focus",
+            "voidstone_writhing_blossom", "voidstone_writhing_maw", "void_key", "permeable_barrier_item", "knowledge_tablet", "knowledge_repository", "knowledge_column", "boundless_knowledge_column", "boundless_vessel", "coalesced_stillness", "coalesced_fiery", "coalesced_suffering", "coalesced_contravoid", "shoulder_eye", "permeable_barrier", "beam_focus",
             "ravenous_relay", "ravenous_storage", "ravenous_storage_matrix", "cogitant", "meat_proxy", "void_loom",
             "athanor", "alembic", "crucible", "mending_altar", "dormant_treant", "blessed_cradle"
     );
@@ -348,6 +348,7 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(VoidHeartItems.LEY_DIVINING_ROD, ModelTemplates.FLAT_HANDHELD_ITEM);
         generator.generateFlatItem(VoidHeartItems.BLESSED_CONTRAPTION, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.DARK_AMALGAM, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.research.BoundlessContent.BOUNDLESS_MEMORIAM, ModelTemplates.FLAT_ITEM);
         // A void blight's black sprite with the shimmer running along its edge, plain in screens
         var rapier = generator.createFlatItemModel(VoidHeartItems.VOID_BLIGHT_RAPIER, ModelTemplates.FLAT_HANDHELD_ITEM);
         generator.itemModelOutput.accept(VoidHeartItems.VOID_BLIGHT_RAPIER, ItemModelUtils.select(new DisplayContext(),

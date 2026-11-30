@@ -45,6 +45,13 @@ public final class PearlBalance
      */
     public static final double SEED_PAIRS = 2 * 60 * 60 * 20;
 
+    /** How far below a ripe pearl a Boundless Vessel can stand and be pressed onto: one to three blocks of air between, where the lens forms. */
+    public static final int VESSEL_REACH = 4;
+    /** Ticks between looks for the vessel under a ripe pearl. */
+    public static final int VESSEL_SCAN_PERIOD = 20;
+    /** Ticks the lens keeps showing after essence last came in, so a relay's pulses read as one press. */
+    public static final long PRESS_GRACE = 60;
+
     private PearlBalance()
     {
     }

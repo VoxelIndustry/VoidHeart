@@ -117,7 +117,7 @@ public class ForgePreviewRender
      * The quads a block shows in the world, emitted through Fabric's renderer so that models choosing their sprites in emitQuads,
      * such as the conduit's and monolith's connected faces, look the same here. Collecting the model's parts would skip that step.
      */
-    static List<BakedQuad> quadsOf(BlockState state)
+    public static List<BakedQuad> quadsOf(BlockState state)
     {
         return QUADS_CACHE.computeIfAbsent(state, key ->
         {

@@ -106,14 +106,69 @@ class PlayerKnowledgeTest
     }
 
     @Test
+    void cap_givenBoundlessColumns_thenEachHoldsAPlainColumnPerInsightSpent()
+    {
+        var tree = Map.of(ROOT, research(1, 10, List.of(), 0, 40), CHILD, research(2, 10, List.of(ROOT), 0, 200));
+        data.grant(ROOT);
+        data.grant(CHILD);
+        data.setColumns(6);
+        data.setBoundlessColumns(2);
+
+        // Root and child cost 3 insights in all, so each boundless column holds three plain ones
+        assertThat(data.insightsSpent(tree)).isEqualTo(3);
+        assertThat(data.cap(RULES, tree)).isEqualTo(RULES.baseCap() + 6 * 200 + 2 * 200 * 3);
+
+        data.setBoundlessColumns(9);
+        assertThat(data.countedBoundless(RULES)).isEqualTo(RULES.boundlessColumns());
+        assertThat(data.cap(RULES, tree)).isEqualTo(RULES.baseCap() + 6 * 200 + RULES.boundlessColumns() * 200 * 3);
+    }
+
+    @Test
+    void insightCost_givenTheBoundlessArchive_thenItsCutStacksWithTheLooms()
+    {
+        var tree = Map.of(PlayerKnowledge.BOUNDLESS_ARCHIVE, research(1, 10, List.of(), 0, 0));
+        data.addInsights(10);
+        for (int bought = 0; bought < 3; bought++)
+        {
+            data.addKnowledge(1000);
+            data.buyInsight(RULES);
+        }
+        double growth = 1.2;
+        assertThat(data.insightCost(RULES)).isCloseTo(10 * Math.pow(growth, 3), within(1E-9));
+
+        data.grant(PlayerKnowledge.BOUNDLESS_ARCHIVE);
+        double cut = 1 + (growth - 1) * (1 - RULES.loomCut());
+        assertThat(data.insightCuts()).isEqualTo(1);
+        assertThat(data.insightCost(RULES)).isCloseTo(10 * Math.pow(cut, 3), within(1E-9));
+
+        data.setUpgrades(0, true);
+        double twoCuts = 1 + (growth - 1) * (1 - 2 * RULES.loomCut());
+        assertThat(data.insightCuts()).isEqualTo(2);
+        assertThat(data.insightCost(RULES)).isCloseTo(10 * Math.pow(twoCuts, 3), within(1E-9));
+    }
+
+    @Test
+    void codec_keepsBoundlessColumns()
+    {
+        data.setBoundlessColumns(3);
+
+        var saved = PlayerKnowledge.CODEC.encodeStart(NbtOps.INSTANCE, data).getOrThrow();
+        var loaded = PlayerKnowledge.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
+
+        assertThat(loaded.getBoundlessColumns()).isEqualTo(3);
+    }
+
+    @Test
     void bind_toAnotherRepository_thenForgetsItsColumns()
     {
         data.setColumns(6);
         data.bind(data.getRepository());
         assertThat(data.getColumns()).isEqualTo(6);
 
+        data.setBoundlessColumns(2);
         data.bind(Optional.empty());
         assertThat(data.getColumns()).isZero();
+        assertThat(data.getBoundlessColumns()).isZero();
     }
 
     @Test
@@ -191,7 +246,7 @@ class PlayerKnowledgeTest
         var second = Identifier.fromNamespaceAndPath("voidheart", "second");
         var third = Identifier.fromNamespaceAndPath("voidheart", "third");
         var elsewhere = Identifier.fromNamespaceAndPath("voidheart", "elsewhere");
-        var rules = new KnowledgeRules(0.1, 30, 10, 1.2, 0.25, 12, 10, 3, 2, 0.1, 0.5);
+        var rules = new KnowledgeRules(0.1, 30, 10, 1.2, 0.25, 12, 10, 3, 2, 0.1, 0.5, 4);
         var tree = Map.of(
                 ROOT, TREE.get(ROOT),
                 first, new Research(1, Constellation.RITES, ITEM, 1, 10, 1, List.of(ROOT), 0, 0, 0, 0, List.of(), List.of()),
