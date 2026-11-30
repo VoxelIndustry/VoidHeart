@@ -224,10 +224,10 @@ public class HangingPearlTile extends TileBase implements IEssenceReceiver
             var fill = VesselFill.of(press.essence());
             // Looked at again now, since the vessel or the air over it may have changed since the last scan, and only then
             // finished, so a press with nowhere to go keeps what it pressed
-            if (fill != null && scanVessel(level) == vesselBelow)
+            if (fill != null && scanVessel(level) == vesselBelow
+                && level.setBlockAndUpdate(vessel, level.getBlockState(vessel).setValue(BoundlessVesselBlock.FILL, fill)))
             {
                 press.finish();
-                level.setBlockAndUpdate(vessel, level.getBlockState(vessel).setValue(BoundlessVesselBlock.FILL, fill));
                 superfluid -= SuperfluidBalance.RING_UNITS;
                 superfluidChanged = true;
                 level.playSound(null, vessel, SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, SoundSource.BLOCKS, 0.8F, 0.6F);
