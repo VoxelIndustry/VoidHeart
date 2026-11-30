@@ -63,6 +63,8 @@ public class RecollectionClientTest implements FabricClientGameTest
     private static final BlockPos TABLE     = OFFICIANT.offset(0, 1, 4);
     // How much lower a crouching player's eyes are than a standing one's
     private static final double CROUCH_DROP = 1.62 - 1.27;
+    // How often idle orders are worked out again, WorksContent.KEEP_TICKS
+    private static final int    REPLAN_TICKS = 100;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -99,6 +101,7 @@ public class RecollectionClientTest implements FabricClientGameTest
             var server = world.getServer();
             world.getConnection().waitForChunksRender();
             heldAfterReload(context, server);
+            replansWhenOnlyAHoldChanges(context, server);
             context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
             clearScene(server);
         }
@@ -359,6 +362,76 @@ public class RecollectionClientTest implements FabricClientGameTest
                     "The sticks should take the birch planks and leave the held oak, holds oak " + hoard.count(ItemVariant.of(Items.OAK_PLANKS))
                             + " birch " + hoard.count(ItemVariant.of(Items.BIRCH_PLANKS)));
         });
+    }
+
+    /**
+     * An idle order for sticks planned from spare planks is worked out again when only the building's hold grows over those planks: it then makes planks
+     * from a log, though neither the hoard nor the queue changed.
+     */
+    private static void replansWhenOnlyAHoldChanges(ClientGameTestContext context, TestServerContext server)
+    {
+        var job = server.computeOnServer(minecraft ->
+        {
+            var owner = player(minecraft).getUUID();
+            // No table, so the order waits idle
+            minecraft.overworld().setBlockAndUpdate(TABLE, Blocks.AIR.defaultBlockState());
+            PocketHoard.get(minecraft).of(owner).insert(ItemVariant.of(Items.OAK_LOG), 1);
+            return WorksContent.order(minecraft, owner, ItemVariant.of(Items.STICK), 4).job();
+        });
+        expect(job > 0, "The sticks should be ordered");
+        // Settled once against the hoard as it now stands
+        context.waitTicks(200);
+        expect(!server.computeOnServer(minecraft -> makesPlanks(minecraft, job)), "With planks spare, the sticks should need no planks made");
+
+        // Held just after a pass built the owner's catalogue afresh, so the next pass reuses it and nothing but the hold has changed by then
+        waitFor(context, server, 450, "A pass should build the catalogue afresh", minecraft ->
+        {
+            if (minecraft.getTickCount() % REPLAN_TICKS != 0 || catalogueBuiltAt(minecraft) != minecraft.overworld().getGameTime())
+                return false;
+            var owner = player(minecraft).getUUID();
+            var hoard = PocketHoard.get(minecraft).of(owner);
+            var works = WorksState.get(minecraft);
+            works.owner(owner).hold("minecraft:overworld@" + OFFICIANT.offset(-20, 0, 0).asLong(), java.util.Map.of(
+                    ItemVariant.of(Items.OAK_PLANKS), hoard.count(ItemVariant.of(Items.OAK_PLANKS)),
+                    ItemVariant.of(Items.BIRCH_PLANKS), hoard.count(ItemVariant.of(Items.BIRCH_PLANKS))));
+            works.setDirty();
+            return true;
+        });
+        waitFor(context, server, REPLAN_TICKS + 10, () -> "With every plank held, the next pass should work the idle order out again to make planks from the log, orders "
+                + server.computeOnServer(minecraft -> WorksState.get(minecraft).of(player(minecraft).getUUID()).jobs()),
+                minecraft -> makesPlanks(minecraft, job));
+        server.runOnServer(minecraft ->
+        {
+            var owner = player(minecraft).getUUID();
+            WorksState.get(minecraft).edit(owner).cancel(job);
+            WorksState.get(minecraft).owner(owner).hold("minecraft:overworld@" + OFFICIANT.offset(-20, 0, 0).asLong(), java.util.Map.of());
+        });
+    }
+
+    /** When the owner's catalogue of what their Officiants can make was last built, read from its cache. */
+    private static long catalogueBuiltAt(net.minecraft.server.MinecraftServer minecraft)
+    {
+        try
+        {
+            var field = net.voxelindustry.voidheart.common.content.works.WorksCatalogues.class.getDeclaredField("CACHE");
+            field.setAccessible(true);
+            var cached = ((java.util.Map<?, ?>) field.get(null)).get(player(minecraft).getUUID());
+            if (cached == null)
+                return Long.MIN_VALUE;
+            var builtAt = cached.getClass().getDeclaredMethod("builtAt");
+            builtAt.setAccessible(true);
+            return (long) builtAt.invoke(cached);
+        }
+        catch (ReflectiveOperationException e)
+        {
+            throw new AssertionError("The works catalogue cache should be readable", e);
+        }
+    }
+
+    private static boolean makesPlanks(net.minecraft.server.MinecraftServer minecraft, int job)
+    {
+        return WorksState.get(minecraft).of(player(minecraft).getUUID()).jobs().stream().filter(queued -> queued.id() == job)
+                .anyMatch(queued -> queued.tasks().stream().anyMatch(task -> task.recipe().contains("planks") && task.remaining() > 0));
     }
 
     private static void breaksBack(ClientGameTestContext context, TestServerContext server)
