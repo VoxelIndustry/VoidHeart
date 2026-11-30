@@ -72,38 +72,42 @@ public class RecollectionClientTest implements FabricClientGameTest
         var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
         boolean hudHidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
         TestWorldSave save;
-        try (var world = context.worldBuilder().create())
+        // Both worlds inside one try, so the client's settings come back whichever fails
+        try
         {
-            save = world.getWorldSave();
-            var server = world.getServer();
-            world.getConnection().waitForChunksRender();
-            freezeTime(server, "noon");
-            server.runCommand("gamerule spawn_mobs false");
-            server.runCommand("gamemode creative @a");
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            clearArea(server, 0);
-            clearScene(server);
-            build(server);
-            server.runCommand("tp @a 7.5 " + FLAT_FEET + " 12.5 180 30");
-            context.waitTicks(5);
+            try (var world = context.worldBuilder().create())
+            {
+                save = world.getWorldSave();
+                var server = world.getServer();
+                world.getConnection().waitForChunksRender();
+                freezeTime(server, "noon");
+                server.runCommand("gamerule spawn_mobs false");
+                server.runCommand("gamemode creative @a");
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                clearArea(server, 0);
+                clearScene(server);
+                build(server);
+                server.runCommand("tp @a 7.5 " + FLAT_FEET + " 12.5 180 30");
+                context.waitTicks(5);
 
-            refusedBeforeRecollection(context, server);
-            server.runCommand("execute as @a run voidheart research grant voidheart:recollection");
-            server.runCommand("execute as @a run voidheart research grant voidheart:officiants");
-            recordsTheBuilding(context, server);
-            projectsTheBuilding(context, server);
-            rebuildsTheBuilding(context, server);
-            breaksBack(context, server);
-            holdsForABuilding(context, server);
-        }
-        try (var world = save.open())
-        {
-            var server = world.getServer();
-            world.getConnection().waitForChunksRender();
-            heldAfterReload(context, server);
-            replansWhenOnlyAHoldChanges(context, server);
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            clearScene(server);
+                refusedBeforeRecollection(context, server);
+                server.runCommand("execute as @a run voidheart research grant voidheart:recollection");
+                server.runCommand("execute as @a run voidheart research grant voidheart:officiants");
+                recordsTheBuilding(context, server);
+                projectsTheBuilding(context, server);
+                rebuildsTheBuilding(context, server);
+                breaksBack(context, server);
+                holdsForABuilding(context, server);
+            }
+            try (var world = save.open())
+            {
+                var server = world.getServer();
+                world.getConnection().waitForChunksRender();
+                heldAfterReload(context, server);
+                replansWhenOnlyAHoldChanges(context, server);
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                clearScene(server);
+            }
         }
         finally
         {
