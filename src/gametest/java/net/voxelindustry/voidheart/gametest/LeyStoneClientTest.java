@@ -53,6 +53,9 @@ public class LeyStoneClientTest implements FabricClientGameTest
     private static final int RISES       = 10;
     private static final int RISE        = 2;
     private static final int GROWTH_TICKS = 300;
+    // About 35 control stages a round, so the ratio's spread is near a tenth of its expected 2 once this many are in
+    private static final int CONTROL_STAGES = 150;
+    private static final int MAX_ROUNDS     = 12;
 
     /**
      * Positions along a line: {@code along} runs with the line, {@code out} away from it, toward the base.
@@ -445,23 +448,32 @@ public class LeyStoneClientTest implements FabricClientGameTest
 
     /**
      * A wheat plot around the grower and the same plot out of its reach, each watered at one corner. Random ticks are sped up so growth shows quickly,
-     * and the grower scales its own picks by the same rule, so it still doubles what vanilla gives.
+     * and the grower scales its own picks by the same rule, so it still doubles what vanilla gives. One round grows too few stages to tell 2x from noise, so
+     * both plots are replanted round after round until the control has grown enough to judge by.
      */
     private static void checkGrower(ClientGameTestContext context, TestServerContext server, Scene scene)
     {
-        plot(server, scene.grower());
-        plot(server, scene.control());
-        setblock(server, scene.control(), "cobblestone");
         var between = scene.at(scene.tap(), (GROWER_ALONG + CONTROL_ALONG) / 2.0, -4);
         tp(server, between.getX() + 0.5, FLAT_FEET, between.getZ() + 0.5);
-        server.runCommand("gamerule random_tick_speed 60");
-        context.waitTicks(GROWTH_TICKS);
-        server.runCommand("gamerule random_tick_speed 3");
+        int[] ages = new int[2];
+        int rounds = 0;
+        while (ages[1] < CONTROL_STAGES)
+        {
+            expect(rounds++ < MAX_ROUNDS, "The control plot should grow " + CONTROL_STAGES + " stages within " + MAX_ROUNDS + " rounds, grew " + ages[1]);
+            plot(server, scene.grower());
+            plot(server, scene.control());
+            setblock(server, scene.control(), "cobblestone");
+            server.runCommand("gamerule random_tick_speed 60");
+            context.waitTicks(GROWTH_TICKS);
+            server.runCommand("gamerule random_tick_speed 3");
+            int[] round = server.computeOnServer(minecraft -> new int[] { ages(minecraft.overworld(), scene.grower()), ages(minecraft.overworld(), scene.control()) });
+            ages[0] += round[0];
+            ages[1] += round[1];
+        }
 
-        int[] ages = server.computeOnServer(minecraft -> new int[] { ages(minecraft.overworld(), scene.grower()), ages(minecraft.overworld(), scene.control()) });
         float supply = server.computeOnServer(minecraft -> minecraft.overworld().getBlockEntity(scene.grower()) instanceof LeyGrowerTile grower ? grower.supply() : -1F);
         expect(supply > 0.5F, "The grower should draw from the spur, supply " + supply);
-        expect(ages[0] > ages[1] * 1.3F && ages[0] > 0, "Wheat around a powered grower should grow faster: " + ages[0] + " stages against " + ages[1]);
+        expect(ages[0] > ages[1] * 1.3F && ages[0] > 0, "Wheat around a powered grower should grow faster: " + ages[0] + " stages against " + ages[1] + " over " + rounds + " rounds");
     }
 
     private static void plot(TestServerContext server, BlockPos centre)
@@ -469,6 +481,7 @@ public class LeyStoneClientTest implements FabricClientGameTest
         int x = centre.getX(), z = centre.getZ();
         server.runCommand(String.format("fill %d %d %d %d %d %d farmland[moisture=7]", x - 3, FLAT_GROUND, z - 3, x + 3, FLAT_GROUND, z + 3));
         server.runCommand(String.format("fill %d %d %d %d %d %d wheat[age=0] replace air", x - 3, FLAT_FEET, z - 3, x + 3, FLAT_FEET, z + 3));
+        server.runCommand(String.format("fill %d %d %d %d %d %d wheat[age=0] replace wheat", x - 3, FLAT_FEET, z - 3, x + 3, FLAT_FEET, z + 3));
         setblock(server, centre.below(), "grass_block");
         setblock(server, new BlockPos(x + 3, FLAT_FEET, z + 3), "air");
         setblock(server, new BlockPos(x + 3, FLAT_GROUND, z + 3), "water");
