@@ -94,8 +94,12 @@ def added(check, tool_input, text, after):
     if old is None or new is None:
         return check(after) > 0
     if new and new in after:
-        before = after.replace(new, old) if tool_input.get("replace_all") else after.replace(new, old, 1)
-        return check(after) > check(before)
+        if tool_input.get("replace_all"):
+            return check(after) > check(after.replace(new, old))
+        # Where the new string occurs more than once, any of them may be the edit: it counts if putting any one back
+        # gives fewer
+        starts = [match.start() for match in re.finditer(re.escape(new), after)]
+        return any(check(after) > check(after[:start] + old + after[start + len(new):]) for start in starts)
     touched = text + old
     return ("BlockItem" in touched or "registerBlocks" in touched) and check(after) > 0
 
