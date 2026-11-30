@@ -120,16 +120,22 @@ public final class ArmorModulesRender
     {
     }
 
+    /** Forgets the level and what was seen in it, on leaving a world. */
+    public static void clear()
+    {
+        seenIn = null;
+        ARCS_SEEN.clear();
+        HOLDS_SEEN.clear();
+        RINGS.clear();
+    }
+
     public static void collectSubmits(LevelRenderContext context)
     {
         var minecraft = Minecraft.getInstance();
         var level = minecraft.level;
         if (level == null)
         {
-            seenIn = null;
-            ARCS_SEEN.clear();
-            HOLDS_SEEN.clear();
-            RINGS.clear();
+            clear();
             return;
         }
         if (seenIn != level)

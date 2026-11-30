@@ -33,14 +33,24 @@ final class Ingredients
      */
     static @Nullable List<WorksRecipe.Stack<ItemVariant>> plan(WorksRecipe<ItemVariant> recipe, PocketHoard.Hoard hoard, Map<ItemVariant, Long> held)
     {
-        var counted = new HashMap<ItemVariant, Long>();
-        var picks = new ArrayList<WorksRecipe.Stack<ItemVariant>>();
+        return pick(recipe, hoard::count, held);
+    }
+
+    /**
+     * The first option of each ingredient that what is had, less what is held, covers.
+     *
+     * @return the kind and count taken for each ingredient, in the recipe's order, or null when it falls short
+     */
+    static <K> @Nullable List<WorksRecipe.Stack<K>> pick(WorksRecipe<K> recipe, java.util.function.ToLongFunction<K> has, Map<K, Long> held)
+    {
+        var counted = new HashMap<K, Long>();
+        var picks = new ArrayList<WorksRecipe.Stack<K>>();
         for (var ingredient : recipe.inputs())
         {
-            WorksRecipe.Stack<ItemVariant> pick = null;
+            WorksRecipe.Stack<K> pick = null;
             for (var option : ingredient.options())
             {
-                if (spare(hoard, held, option) - counted.getOrDefault(option, 0L) >= ingredient.count())
+                if (spare(has.applyAsLong(option), held.getOrDefault(option, 0L)) - counted.getOrDefault(option, 0L) >= ingredient.count())
                 {
                     pick = new WorksRecipe.Stack<>(option, ingredient.count());
                     break;
@@ -74,7 +84,7 @@ final class Ingredients
         WorksRecipe.Stack<ItemVariant> best = null;
         for (var option : ingredient.options())
         {
-            var crafts = spare(hoard, held, option) / each;
+            var crafts = spare(hoard.count(option), held.getOrDefault(option, 0L)) / each;
             if (crafts > 0 && (best == null || crafts > best.count()))
                 best = new WorksRecipe.Stack<>(option, crafts);
         }
@@ -101,9 +111,10 @@ final class Ingredients
         return stacks;
     }
 
-    private static long spare(PocketHoard.Hoard hoard, Map<ItemVariant, Long> held, ItemVariant option)
+    /** What may be used of what is had, once what is held back is set aside. */
+    static long spare(long has, long held)
     {
-        return Math.max(0, hoard.count(option) - held.getOrDefault(option, 0L));
+        return Math.max(0, has - held);
     }
 
     static long count(List<WorksRecipe.Stack<ItemVariant>> picks)

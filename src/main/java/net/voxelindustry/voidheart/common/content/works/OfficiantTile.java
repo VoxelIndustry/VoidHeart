@@ -78,10 +78,21 @@ public class OfficiantTile extends TileBase
     private final java.util.Map<ItemVariant, Integer> ordered = new java.util.HashMap<>();
     /** When it last looked for what to order, which it does only now and then since planning walks the owner's whole catalogue. */
     private long orderedAt = Long.MIN_VALUE / 2;
-    /** What of the hoard the blocks this Officiant rebuilds take as they are, kept from every craft its owner's Officiants work. Not saved. */
+    /**
+     * The items the blocks this Officiant still has to rebuild take, held back from every craft its owner's Officiants work. It is saved, so the hold
+     * stands from the first tick after a load, and it doesn't depend on what the hoard holds, so stock brought between passes is held too.
+     */
     private java.util.Map<ItemVariant, Long> building = java.util.Map.of();
 
     /** An order an Officiant under a projector placed for a block the hoard lacked. */
+    private record BuildingNeed(ItemVariant item, long count)
+    {
+        static final com.mojang.serialization.Codec<BuildingNeed> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(instance -> instance.group(
+                ItemVariant.CODEC.fieldOf("item").forGetter(BuildingNeed::item),
+                com.mojang.serialization.Codec.LONG.fieldOf("count").forGetter(BuildingNeed::count)
+        ).apply(instance, BuildingNeed::new));
+    }
+
     private record RebuildOrder(ItemVariant item, int job)
     {
         static final com.mojang.serialization.Codec<RebuildOrder> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(instance -> instance.group(
@@ -202,8 +213,11 @@ public class OfficiantTile extends TileBase
 
         // A projector stands on it: it rebuilds what the projector remembers, once any craft it was working is given back
         var projector = BuildProjectorTile.above(level, worldPosition);
-        if (projector == null)
+        if (projector == null && !building.isEmpty())
+        {
             building = java.util.Map.of();
+            setChanged();
+        }
         if (projector != null && !isLaying() && claim == null)
         {
             rebuild(level, hoard, projector);
@@ -327,9 +341,11 @@ public class OfficiantTile extends TileBase
             if (items > 0)
                 needed.merge(ItemVariant.of(cell.state().getBlock().asItem()), (long) items, Long::sum);
         }
-        var holding = new java.util.HashMap<ItemVariant, Long>();
-        needed.forEach((item, count) -> holding.put(item, Math.min(count, hoard.count(item))));
-        building = holding;
+        if (!needed.equals(building))
+        {
+            building = java.util.Map.copyOf(needed);
+            setChanged();
+        }
         orderLacking(level, hoard, needed);
         int placed = 0;
         for (var cell : missing)
@@ -637,6 +653,9 @@ public class OfficiantTile extends TileBase
         steps = tag.getIntOr("steps", 0);
         ordered.clear();
         tag.read("rebuild_orders", RebuildOrder.CODEC.listOf()).orElse(List.of()).forEach(order -> ordered.put(order.item(), order.job()));
+        var needs = new java.util.HashMap<ItemVariant, Long>();
+        tag.read("building", BuildingNeed.CODEC.listOf()).orElse(List.of()).forEach(need -> needs.merge(need.item(), need.count(), Long::sum));
+        building = java.util.Map.copyOf(needs);
         layingAt = tag.getString("laying_at").map(StationKind::valueOf).orElse(null);
         if (layingAt == null || laying.isEmpty())
             finishLaying();
@@ -659,6 +678,8 @@ public class OfficiantTile extends TileBase
         tag.putLong("charge", charge);
         if (!ordered.isEmpty())
             tag.store("rebuild_orders", RebuildOrder.CODEC.listOf(), ordered.entrySet().stream().map(entry -> new RebuildOrder(entry.getKey(), entry.getValue())).toList());
+        if (!building.isEmpty())
+            tag.store("building", BuildingNeed.CODEC.listOf(), building.entrySet().stream().map(entry -> new BuildingNeed(entry.getKey(), entry.getValue())).toList());
         if (isLaying() && layingAt != null)
         {
             tag.store("laying", ItemStack.OPTIONAL_CODEC.listOf(), List.copyOf(laying));

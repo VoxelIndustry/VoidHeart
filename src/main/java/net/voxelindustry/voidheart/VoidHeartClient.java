@@ -382,6 +382,7 @@ public class VoidHeartClient implements ClientModInitializer
             WallPassages.clearClient();
             AvengingReachRender.clear();
             KleinStarRender.leave();
+            ArmorModulesRender.clear();
         });
         LevelRenderEvents.COLLECT_SUBMITS.register(OculusLeyLayer::collectSubmits);
         ClientPlayNetworking.registerGlobalReceiver(OculusLeyPayloads.Layer.TYPE, OculusLeyLayer::receive);
