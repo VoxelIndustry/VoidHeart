@@ -1,6 +1,5 @@
 package net.voxelindustry.voidheart.gametest;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -27,6 +26,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.clearArea;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.clearScene;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.expect;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.freezeTime;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.hideGui;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.player;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.useOn;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
@@ -51,6 +51,7 @@ public class CoalescenceClientTest implements FabricClientGameTest
     public void runTest(ClientGameTestContext context)
     {
         var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+        boolean hidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
@@ -77,6 +78,7 @@ public class CoalescenceClientTest implements FabricClientGameTest
         finally
         {
             context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+            hideGui(context, hidden);
         }
     }
 
@@ -126,7 +128,7 @@ public class CoalescenceClientTest implements FabricClientGameTest
 
     private static void showLens(ClientGameTestContext context, TestServerContext server)
     {
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, true);
         aimFrom(context, server, 0.5, FLAT_FEET, -3.2, 0.5, FLAT_FEET + 1.6, 0.5, 3);
         for (int moment = 0; moment < 3; moment++)
         {
@@ -153,7 +155,7 @@ public class CoalescenceClientTest implements FabricClientGameTest
         aimFrom(context, server, 0.5, FLAT_FEET, -3.2, 0.5, FLAT_FEET + 1.6, 0.5, 3);
         context.takeScreenshot("coalescence-lens-midnight");
         freezeTime(server, "noon");
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, false);
     }
 
     private static void bindsWithARing(ClientGameTestContext context, TestServerContext server)
@@ -203,11 +205,11 @@ public class CoalescenceClientTest implements FabricClientGameTest
         // A Fiery lens, while it is pressed
         server.runOnServer(minecraft -> pearl(minecraft).receive(EssenceRegistry.FIERY, 7000));
         waitForClient(context, 40, "The client should see the pearl pressing Fiery", minecraft -> clientPearl(minecraft) != null && clientPearl(minecraft).isPressing());
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, true);
         aimFrom(context, server, 0.5, FLAT_FEET, -3.2, 0.5, FLAT_FEET + 1.6, 0.5, 3);
         feed(server, EssenceRegistry.FIERY);
         context.takeScreenshot("coalescence-lens-fiery");
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, false);
 
         server.runCommand("setblock 0 " + FLAT_FEET + " 0 air");
         waitFor(context, server, 30, "The pearl should notice the vessel gone", minecraft -> pearl(minecraft).vesselBelow() == 0);
@@ -282,7 +284,7 @@ public class CoalescenceClientTest implements FabricClientGameTest
             player.getInventory().setSelectedSlot(0);
         });
         context.runOnClient(minecraft -> minecraft.player.getInventory().setSelectedSlot(0));
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, true);
         aimFrom(context, server, 0.5, FLAT_FEET + 1.2, -6, 0.5, FLAT_FEET + 0.4, -2, 5);
         context.takeScreenshot("coalescence-fills-day");
         aimFrom(context, server, -1.2, FLAT_FEET + 0.2, -3.4, -1.5, FLAT_FEET + 0.4, -2, 3);
@@ -292,7 +294,7 @@ public class CoalescenceClientTest implements FabricClientGameTest
         aimFrom(context, server, 0.5, FLAT_FEET + 1.2, -6, 0.5, FLAT_FEET + 0.4, -2, 3);
         context.takeScreenshot("coalescence-fills-midnight");
         freezeTime(server, "noon");
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, false);
 
         aimFrom(context, server, 0.5, FLAT_FEET, -8, 0.5, FLAT_FEET + 1, -12, 3);
         context.takeScreenshot("coalescence-vessel-in-hand");

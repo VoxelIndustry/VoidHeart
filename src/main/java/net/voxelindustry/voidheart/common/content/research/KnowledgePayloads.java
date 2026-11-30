@@ -26,9 +26,9 @@ public class KnowledgePayloads
      * @param boundless         the boundless columns that count, past those standing beyond the limit
      * @param boundlessCapacity what each of them holds, which grows with every insight spent on finished research
      */
-    public record ColumnInfo(int count, double capacity, int radius, int boundless, double boundlessCapacity)
+    public record ColumnInfo(int count, double capacity, int radius, int boundless, double boundlessCapacity, int boundlessLimit)
     {
-        public static final ColumnInfo NONE = new ColumnInfo(0, 0, 0, 0, 0);
+        public static final ColumnInfo NONE = new ColumnInfo(0, 0, 0, 0, 0, 0);
 
         public static final StreamCodec<RegistryFriendlyByteBuf, ColumnInfo> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, ColumnInfo::count,
@@ -36,6 +36,7 @@ public class KnowledgePayloads
                 ByteBufCodecs.VAR_INT, ColumnInfo::radius,
                 ByteBufCodecs.VAR_INT, ColumnInfo::boundless,
                 ByteBufCodecs.DOUBLE, ColumnInfo::boundlessCapacity,
+                ByteBufCodecs.VAR_INT, ColumnInfo::boundlessLimit,
                 ColumnInfo::new);
 
         public double total()

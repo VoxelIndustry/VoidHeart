@@ -81,7 +81,8 @@ public final class CoalescingLensRender
 
     private static void layers(Input input, float topY, float bottomY, int alpha, int light, PoseStack.Pose pose, VertexConsumer buffer)
     {
-        float cycle = (float) (input.time() / LAYER_TICKS);
+        // Wrapped over a whole cycle in double first, so the phase keeps its precision in an old world
+        float cycle = (float) ((input.time() % (LAYERS * (double) LAYER_TICKS)) / LAYER_TICKS);
         for (int layer = 0; layer < LAYERS; layer++)
         {
             // Each layer a step further down than the one above it, all sinking together

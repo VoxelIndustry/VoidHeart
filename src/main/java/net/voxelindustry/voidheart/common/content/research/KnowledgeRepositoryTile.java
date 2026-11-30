@@ -192,7 +192,7 @@ public class KnowledgeRepositoryTile extends TileBase
         var nowIcon = running.map(id -> tree.get(id).icon());
         float nowProgress = running.map(id -> (float) (data.getProgress().getOrDefault(id, 0D) / tree.get(id).knowledgeCost())).orElse(0F);
         float nowFill = cap > 0 ? Mth.clamp((float) (data.getKnowledge() / cap), 0, 1) : 0;
-        boolean nowColumns = data.getColumns() > 0;
+        boolean nowColumns = data.getColumns() > 0 || data.countedBoundless(rules) > 0;
 
         if (bound && watchedResearch.filter(data.getCompleted()::contains).isPresent())
             level.blockEvent(worldPosition, getBlockState().getBlock(), EVENT_FINISHED, 0);

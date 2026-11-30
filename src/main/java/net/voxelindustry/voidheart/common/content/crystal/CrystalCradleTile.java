@@ -628,6 +628,12 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
         recording = null;
         boolean folded = thought;
         thought = false;
+        // Thought drawn ahead and never grown goes back to its owner rather than being lost with the bed
+        if (thoughtBank > 0 && owner != null)
+        {
+            Knowledge.of(server.getServer(), owner).addKnowledge(thoughtBank);
+            KnowledgeState.get(server.getServer()).setDirty();
+        }
         thoughtBank = 0;
         thoughtFrom = null;
         publish();
