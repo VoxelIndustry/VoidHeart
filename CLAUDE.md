@@ -74,4 +74,4 @@ If `python .claude/tools/api.py status` reports no Minecraft sources, run `./gra
 
 ## Hooks
 
-`.claude/settings.json` runs two project hooks. `java_guard.py` flags Java edits that bring back a known bug, and new entries go in its `KNOWN_BUGS` list. `verify_reminder.py` asks once per turn for a game test when `src/main` changed.
+`.claude/settings.json` runs two project hooks. `java_guard.py` flags Java edits that bring back a known bug, and new entries go in its `KNOWN_BUGS` list. Run `python .claude/hooks/java_guard_test.py` after changing its file-wide `BlockItem` rule. `verify_reminder.py` asks once per turn for a game test when `src/main` changed.
