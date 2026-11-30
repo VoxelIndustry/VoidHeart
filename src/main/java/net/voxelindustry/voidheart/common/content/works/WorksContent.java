@@ -184,7 +184,7 @@ public final class WorksContent
                 }
                 var recipes = catalogue.byId(target.recipe());
                 var makes = recipes.isEmpty() ? 1 : Math.max(1, recipes.getFirst().makes(target.item()));
-                var plan = WorksPlan.plan(catalogue.lookup(), spare(hoard, OfficiantTile.buildingHeld(owner)), target.item(),
+                var plan = WorksPlan.plan(catalogue.lookup(), spare(hoard, OfficiantTile.buildingHeld(server, owner)), target.item(),
                         Math.min(crafts * makes, WorksBalance.MAX_ORDER));
                 var tasks = WorksQueue.merged(tasksOf(plan));
                 var left = job.tasks().stream().filter(task -> task.remaining() > 0).toList();
