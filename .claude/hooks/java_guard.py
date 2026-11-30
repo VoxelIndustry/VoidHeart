@@ -39,16 +39,30 @@ CLASS_HEADER = re.compile(r"\b(?:class|interface|enum|record)\s+\w+[^{;]*\{")
 BLOCK_ITEM_HEADER = re.compile(r"\bextends\s+BlockItem\b")
 
 
+def own_members(source, start):
+    """The text of a class body opened just before start, without the bodies nested in it"""
+    depth, kept = 1, []
+    for char in source[start:]:
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                break
+        elif depth == 1:
+            kept.append(char)
+    return "".join(kept)
+
+
 def block_items_without_register(source):
-    """Each BlockItem subclass is checked on its own, from its header to the next class header"""
-    headers = list(CLASS_HEADER.finditer(source))
-    for index, header in enumerate(headers):
+    """Each BlockItem subclass is checked on its own members, so neither an enclosing nor a sibling class's
+    registerBlocks hides it"""
+    for header in CLASS_HEADER.finditer(source):
         line_end = source.find("\n", header.start())
         line = source[header.start():line_end if line_end >= 0 else len(source)]
         if not BLOCK_ITEM_HEADER.search(header.group()) or "java_guard: ok" in line:
             continue
-        end = headers[index + 1].start() if index + 1 < len(headers) else len(source)
-        if "registerBlocks" not in source[header.end():end]:
+        if not re.search(r"\bvoid\s+registerBlocks\s*\(", own_members(source, header.end())):
             return True
     return False
 
