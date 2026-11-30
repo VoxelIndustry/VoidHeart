@@ -1,0 +1,11 @@
+{
+  "tier": 3,
+  "constellation": "archive",
+  "icon": "voidheart:boundless_memoriam",
+  "insight_cost": 12,
+  "knowledge_cost": 1800,
+  "knowledge_per_second": 2,
+  "requires": [
+    "voidheart:boundless_archive"
+  ]
+}

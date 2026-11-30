@@ -14,6 +14,12 @@ public final class WorksBalance
      */
     public static final long MAX_CHARGE = 9 * ITEM_COST;
 
+    /** Guess: the most blocks an Officiant under a projector places in one pass, every half second. */
+    public static final int REBUILD_PER_PASS = 2;
+
+    /** Ticks between two looks by an Officiant under a projector for blocks the hoard lacks and could have crafted. */
+    public static final int REBUILD_ORDER_TICKS = 100;
+
     /** The most crafts an Officiant lays in a Void Furnace at once, all of one item. */
     public static final int MAX_BATCH = 8;
 

@@ -10,12 +10,16 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.voxelindustry.steamlayer.tile.TileBase;
 import net.voxelindustry.voidheart.common.content.hoard.HoardReach;
 import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
+import net.voxelindustry.voidheart.common.content.recollection.BuildProjectorTile;
+import net.voxelindustry.voidheart.common.content.recollection.RecollectionContent;
+import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
 import net.voxelindustry.voidheart.common.recipe.ShatterForgeRecipe;
 import net.voxelindustry.voidheart.common.world.VoidPocketState;
@@ -70,6 +74,19 @@ public class OfficiantTile extends TileBase
     private long charge;
     /** Whether a field reached it when it last gathered. */
     private boolean fielded;
+    /** Under a projector: the orders it placed for blocks the hoard lacked, by item, so it orders each once until it is made. */
+    private final java.util.Map<ItemVariant, Integer> ordered = new java.util.HashMap<>();
+    /** When it last looked for what to order, which it does only now and then since planning walks the owner's whole catalogue. */
+    private long orderedAt = Long.MIN_VALUE / 2;
+
+    /** An order an Officiant under a projector placed for a block the hoard lacked. */
+    private record RebuildOrder(ItemVariant item, int job)
+    {
+        static final com.mojang.serialization.Codec<RebuildOrder> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(instance -> instance.group(
+                ItemVariant.CODEC.fieldOf("item").forGetter(RebuildOrder::item),
+                com.mojang.serialization.Codec.INT.fieldOf("job").forGetter(RebuildOrder::job)
+        ).apply(instance, RebuildOrder::new));
+    }
 
     /** What an Officiant with no work is at, for the roster and Jade. */
     public enum Energy
@@ -170,6 +187,14 @@ public class OfficiantTile extends TileBase
         if (!held.isEmpty() && !store(level, hoard))
             return;
 
+        // A projector stands on it: it rebuilds what the projector remembers, once any craft it was working is given back
+        var projector = BuildProjectorTile.above(level, worldPosition);
+        if (projector != null && !isLaying() && claim == null)
+        {
+            rebuild(level, hoard, projector);
+            return;
+        }
+
         var station = Stations.above(level, worldPosition);
         var claimedAt = claim == null ? null : claim.station();
         if (station == null || claimedAt != null && station.kind() != claimedAt)
@@ -265,6 +290,86 @@ public class OfficiantTile extends TileBase
     public boolean isLaying()
     {
         return step < steps;
+    }
+
+    /**
+     * Places the projector's missing blocks from the ground up, a few at a pass, each taken from the hoard and paid for as an item laid out. A block the
+     * hoard lacks, or one that can't stand yet, such as a torch before its wall, waits for a later pass; a spot another block holds is never touched.
+     */
+    private void rebuild(ServerLevel level, PocketHoard.Hoard hoard, BuildProjectorTile projector)
+    {
+        if (!Knowledge.hasCompleted(level.getServer(), owner, RecollectionContent.OFFICIANTS))
+            return;
+        var missing = new ArrayList<BuildProjectorTile.Cell>();
+        projector.survey(level, missing::add, conflict ->
+        {
+        });
+        orderLacking(level, hoard, missing);
+        int placed = 0;
+        for (var cell : missing)
+        {
+            if (placed >= WorksBalance.REBUILD_PER_PASS || charge < WorksBalance.ITEM_COST)
+                break;
+            var state = cell.state();
+            if (!state.canSurvive(level, cell.pos()))
+                continue;
+            int items = BuildProjectorTile.itemsFor(state);
+            var item = ItemVariant.of(state.getBlock().asItem());
+            if (items > 0 && hoard.count(item) < items)
+                continue;
+            if (items > 0)
+                hoard.extract(item, items);
+            level.setBlock(cell.pos(), state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            charge -= WorksBalance.ITEM_COST;
+            var sound = state.getSoundType();
+            level.playSound(null, cell.pos(), sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1) / 2, sound.getPitch() * 0.8F);
+            if (items > 0)
+                fold(level, new OfficiantStation.Fold(cell.pos(), 0.5F), item.toStack(), OfficiantFolds.LAY);
+            placed++;
+        }
+        if (placed > 0)
+            setChanged();
+    }
+
+    /**
+     * Orders crafted what the building still needs and the hoard lacks, where the hoard holds what makes it: what the missing blocks take of the hoard as
+     * they are is held back from the crafts, so an order never eats a block meant for the building. Each item is ordered once, and again only once that
+     * order is done and some is still lacking.
+     */
+    private void orderLacking(ServerLevel level, PocketHoard.Hoard hoard, List<BuildProjectorTile.Cell> missing)
+    {
+        long now = level.getGameTime();
+        if (now - orderedAt < WorksBalance.REBUILD_ORDER_TICKS)
+            return;
+        orderedAt = now;
+
+        var needed = new java.util.LinkedHashMap<ItemVariant, Long>();
+        for (var cell : missing)
+        {
+            int items = BuildProjectorTile.itemsFor(cell.state());
+            if (items > 0)
+                needed.merge(ItemVariant.of(cell.state().getBlock().asItem()), (long) items, Long::sum);
+        }
+        var queued = WorksState.get(level.getServer()).of(owner).jobs().stream().map(WorksQueue.Job::id).collect(java.util.stream.Collectors.toSet());
+        boolean changed = ordered.values().removeIf(job -> !queued.contains(job));
+
+        var held = new java.util.HashMap<ItemVariant, Long>();
+        needed.forEach((item, count) -> held.put(item, Math.min(count, hoard.count(item))));
+        for (var entry : needed.entrySet())
+        {
+            var item = entry.getKey();
+            long lacking = entry.getValue() - hoard.count(item);
+            if (lacking <= 0 || ordered.containsKey(item))
+                continue;
+            int job = WorksContent.orderIfMakeable(level.getServer(), owner, item, lacking, held);
+            if (job > 0)
+            {
+                ordered.put(item, job);
+                changed = true;
+            }
+        }
+        if (changed)
+            setChanged();
     }
 
     /**
@@ -510,6 +615,8 @@ public class OfficiantTile extends TileBase
         laying.addAll(tag.read("laying", ItemStack.OPTIONAL_CODEC.listOf()).orElse(List.of()));
         step = tag.getIntOr("step", 0);
         steps = tag.getIntOr("steps", 0);
+        ordered.clear();
+        tag.read("rebuild_orders", RebuildOrder.CODEC.listOf()).orElse(List.of()).forEach(order -> ordered.put(order.item(), order.job()));
         layingAt = tag.getString("laying_at").map(StationKind::valueOf).orElse(null);
         if (layingAt == null || laying.isEmpty())
             finishLaying();
@@ -530,6 +637,8 @@ public class OfficiantTile extends TileBase
             tag.store("held", ItemStack.OPTIONAL_CODEC.listOf(), List.copyOf(held));
         tag.putInt("waited", waited);
         tag.putLong("charge", charge);
+        if (!ordered.isEmpty())
+            tag.store("rebuild_orders", RebuildOrder.CODEC.listOf(), ordered.entrySet().stream().map(entry -> new RebuildOrder(entry.getKey(), entry.getValue())).toList());
         if (isLaying() && layingAt != null)
         {
             tag.store("laying", ItemStack.OPTIONAL_CODEC.listOf(), List.copyOf(laying));

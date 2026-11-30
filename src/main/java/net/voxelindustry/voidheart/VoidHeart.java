@@ -78,6 +78,7 @@ import net.voxelindustry.voidheart.common.content.oculus.OculusEntityPayloads;
 import net.voxelindustry.voidheart.common.content.oculus.OculusLeyPayloads;
 import net.voxelindustry.voidheart.common.content.oculus.OculusSightPayloads;
 import net.voxelindustry.voidheart.common.content.coalescence.CoalescenceContent;
+import net.voxelindustry.voidheart.common.content.recollection.RecollectionContent;
 import net.voxelindustry.voidheart.common.content.research.SkinOfTheVoid;
 import net.voxelindustry.voidheart.common.content.research.BoundlessContent;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
@@ -212,6 +213,7 @@ public class VoidHeart implements ModInitializer
 
         Knowledge.register();
         BoundlessContent.register();
+        RecollectionContent.register();
         CoalescenceContent.register();
         SkinOfTheVoid.register();
         UseBlockCallback.EVENT.register(PlacedFlasksBlock::place);

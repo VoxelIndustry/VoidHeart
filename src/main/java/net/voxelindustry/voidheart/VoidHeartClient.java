@@ -66,6 +66,8 @@ import net.voxelindustry.voidheart.client.render.blight.BlightEdgeRender;
 import net.voxelindustry.voidheart.client.render.blight.HarvestWraithRender;
 import net.voxelindustry.voidheart.client.render.blight.EclipseThreadRender;
 import net.voxelindustry.voidheart.client.armor.ArmorModulesRender;
+import net.voxelindustry.voidheart.client.render.BuildProjectorRender;
+import net.voxelindustry.voidheart.client.render.RecordCornersRender;
 import net.voxelindustry.voidheart.client.render.blight.HoleLook;
 import net.voxelindustry.voidheart.client.render.blight.PunctureRender;
 import net.voxelindustry.voidheart.common.content.blight.BlueprintPayloads;
@@ -201,6 +203,7 @@ public class VoidHeartClient implements ClientModInitializer
                 pillar -> pillar.isForgeSource() ? 1.2 : 1.1));
         BlockEntityRenderers.register(VoidHeartTiles.BLESSED_CRADLE, ctx -> new FloatingItemRender<BlessedCradleTile>(ctx, BlessedCradleTile::getContents, 0.85));
         BlockEntityRenderers.register(VoidHeartTiles.SHROUD_ALTAR, ShroudAltarRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.recollection.RecollectionContent.BUILD_PROJECTOR_TILE, BuildProjectorRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.FUNERARY_ORB, FuneraryOrbRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.SARCOPHAGUS, SarcophagusRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.VOID_ALTAR, VoidAltarRender::new);
@@ -329,6 +332,7 @@ public class VoidHeartClient implements ClientModInitializer
         HoleLook.register();
         LevelRenderEvents.COLLECT_SUBMITS.register(EclipseThreadRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(ArmorModulesRender::collectSubmits);
+        LevelRenderEvents.COLLECT_SUBMITS.register(RecordCornersRender::collectSubmits);
         ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(Identifier.fromNamespaceAndPath(VoidHeart.MODID, "temple_mosaic"),
                 (ResourceManagerReloadListener) resources -> MosaicStare.reloaded());
         LevelRenderEvents.AFTER_BLOCK_OUTLINE_EXTRACTION.register(KnowledgeColumnOutline::afterExtraction);
