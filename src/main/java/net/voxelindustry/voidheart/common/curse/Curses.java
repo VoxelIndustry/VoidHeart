@@ -1,9 +1,12 @@
 package net.voxelindustry.voidheart.common.curse;
 
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import org.jspecify.annotations.Nullable;
 
@@ -85,6 +88,29 @@ public final class Curses
         RUNNING.put(player.getUUID(), new Running(kind, seed, player.level()));
         NEXT_STRIKE_AT.put(player.getUUID(), player.level().getServer().overworld().getGameTime() + COOLDOWN_TICKS);
         ServerPlayNetworking.send(player, new CursePayloads.Begin(kind, seed));
+        if (kind.seenByOthers())
+            sendToWatchers(player, new CursePayloads.Bear(player.getId(), seed, 0));
+    }
+
+    /**
+     * Shows a player who starts seeing the afflicted one the curse they bear, if it is one others can see.
+     */
+    public static void onStartTracking(Entity tracked, ServerPlayer watcher)
+    {
+        if (!(tracked instanceof ServerPlayer bearer) || bearer == watcher)
+            return;
+        var running = RUNNING.get(bearer.getUUID());
+        if (running != null && running.kind.seenByOthers())
+            ServerPlayNetworking.send(watcher, new CursePayloads.Bear(bearer.getId(), running.seed, running.age));
+    }
+
+    private static void sendToWatchers(ServerPlayer player, CustomPacketPayload payload)
+    {
+        for (var watcher : PlayerLookup.tracking(player))
+        {
+            if (watcher != player)
+                ServerPlayNetworking.send(watcher, payload);
+        }
     }
 
     /**
@@ -111,7 +137,17 @@ public final class Curses
             return false;
         if (running.kind == CurseKind.RAPTURE)
             RaptureLift.finish(player);
+        if (running.kind.seenByOthers() && player.level() instanceof ServerLevel)
+            sendToWatchers(player, new CursePayloads.Unbear(player.getId()));
         return true;
+    }
+
+    // The client of a curse that lasts until it says so tells it is over; word of one since replaced leaves the new one running
+    public static void onSettled(ServerPlayer player, long seed)
+    {
+        var running = RUNNING.get(player.getUUID());
+        if (running != null && running.seed == seed && CurseTimings.duration(running.kind, running.seed) == Integer.MAX_VALUE)
+            finish(player);
     }
 
     public static void onLeave(ServerPlayer player)

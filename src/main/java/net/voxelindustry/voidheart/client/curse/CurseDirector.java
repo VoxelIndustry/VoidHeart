@@ -54,6 +54,8 @@ public final class CurseDirector
             case RAPTURE -> new RaptureCurse(seed, duration);
             case VIGIL -> new VigilCurse(seed, duration);
             case HYMN -> new HymnCurse(seed, duration);
+            case TITHE -> new TitheCurse(seed, duration);
+            case PSALM -> new PsalmCurse(seed, duration);
         };
     }
 

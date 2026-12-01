@@ -97,6 +97,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartMenus;
 
 import java.util.List;
 import net.voxelindustry.voidheart.client.curse.CurseDirector;
+import net.voxelindustry.voidheart.client.curse.TitheBearers;
 import net.voxelindustry.voidheart.client.render.AvengingReachRender;
 import net.voxelindustry.voidheart.client.render.KleinStarRender;
 import net.voxelindustry.voidheart.client.render.WallPassageRender;
@@ -416,6 +417,7 @@ public class VoidHeartClient implements ClientModInitializer
         LevelRenderEvents.COLLECT_SUBMITS.register(AnchorWaypointRender::collectSubmits);
 
         CurseDirector.register();
+        TitheBearers.register();
         WallPassageRender.register();
         MosaicDoorHint.register();
         AvengingReachRender.register();

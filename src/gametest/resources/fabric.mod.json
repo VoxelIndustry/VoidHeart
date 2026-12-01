@@ -29,6 +29,8 @@
       "net.voxelindustry.voidheart.gametest.OmenClientTest",
       "net.voxelindustry.voidheart.gametest.RaptureClientTest",
       "net.voxelindustry.voidheart.gametest.VigilClientTest",
+      "net.voxelindustry.voidheart.gametest.TitheClientTest",
+      "net.voxelindustry.voidheart.gametest.PsalmClientTest",
       "net.voxelindustry.voidheart.gametest.HymnClientTest",
       "net.voxelindustry.voidheart.gametest.SinInfusionClientTest",
       "net.voxelindustry.voidheart.gametest.MendingAltarClientTest",

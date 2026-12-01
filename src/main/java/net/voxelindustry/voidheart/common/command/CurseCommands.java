@@ -72,7 +72,7 @@ public class CurseCommands
         {
             if (!force && !kind.get().canStrike(target))
             {
-                source.sendFailure(Component.literal(target.getScoreboardName() + " must be outside at night for " + id + ", use force to run it anyway"));
+                source.sendFailure(Component.literal(target.getScoreboardName() + " needs " + kind.get().requirement() + " for " + id + ", use force to run it anyway"));
                 continue;
             }
             Curses.begin(target, kind.get());

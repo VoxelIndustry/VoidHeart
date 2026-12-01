@@ -9,6 +9,9 @@ public final class CurseTimings
     public static final int OMEN_TICKS  = 300;
     public static final int VIGIL_TICKS = 212;
     public static final int HYMN_TICKS  = 100;
+    public static final int TITHE_TICKS = 1800;
+    // Waits for as long as the player takes to look, so its client says when it is over
+    public static final int PSALM_TICKS = Integer.MAX_VALUE;
 
     private CurseTimings()
     {
@@ -22,6 +25,8 @@ public final class CurseTimings
             case OMEN -> OMEN_TICKS;
             case VIGIL -> VIGIL_TICKS;
             case HYMN -> HYMN_TICKS;
+            case TITHE -> TITHE_TICKS;
+            case PSALM -> PSALM_TICKS;
             case RAPTURE -> RaptureLift.totalTicks(seed);
         };
     }
