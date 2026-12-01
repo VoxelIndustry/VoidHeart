@@ -26,6 +26,7 @@ public final class PsalmTimeline
     public static final float ARMS_REACHING = -88;
     public static final float CLAW_SWING    = 28;
     public static final float CLAW_RATE     = 0.45F;
+    public static final int   CLAW_SETTLE   = 10;
 
     public static final int LUNGE_TICKS = 6;
 
@@ -65,7 +66,7 @@ public final class PsalmTimeline
         else
             return ARMS_REACHING;
         float clawing = sinceLooked >= HAND_AT ? Mth.sin(sinceLooked * CLAW_RATE + side * Mth.PI) * CLAW_SWING : 0;
-        return base + clawing * (sinceLooked < STANDING ? 1 : 0);
+        return base + clawing * Mth.clamp((STANDING - sinceLooked) / CLAW_SETTLE, 0, 1);
     }
 
     public static boolean walking(float sinceLooked)

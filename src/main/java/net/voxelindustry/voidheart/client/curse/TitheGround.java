@@ -54,11 +54,8 @@ public record TitheGround(double alongX, double alongZ, double run, double floor
 
     public TitheGround approach(TitheGround target, double share)
     {
-        double x = Mth.lerp(share, alongX, target.alongX);
-        double z = Mth.lerp(share, alongZ, target.alongZ);
-        double length = Math.sqrt(x * x + z * z);
-        if (length < 1.0E-4)
-            return target;
-        return new TitheGround(x / length, z / length, Mth.lerp(share, run, target.run), target.floorY);
+        double turn = Math.atan2(alongX * target.alongZ - alongZ * target.alongX, alongX * target.alongX + alongZ * target.alongZ);
+        double angle = Math.atan2(alongZ, alongX) + turn * share;
+        return new TitheGround(Math.cos(angle), Math.sin(angle), Mth.lerp(share, run, target.run), target.floorY);
     }
 }

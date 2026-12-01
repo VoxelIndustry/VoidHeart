@@ -114,26 +114,24 @@ public final class PsalmSite
             double awayZ = cell[1] + 0.5 - feetZ;
             int stepX = Math.abs(awayX) >= Math.abs(awayZ) ? (int) Math.signum(awayX) : 0;
             int stepZ = stepX == 0 ? (int) Math.signum(awayZ) : 0;
-            var plot = level(terrain, cell[0], feet, cell[1], stepX, stepZ);
+            var plot = highestFitting(terrain, cell[0], feet, cell[1], stepX, stepZ);
             if (plot != null)
                 return plot;
         }
         return null;
     }
 
-    private static @Nullable Plot level(Terrain terrain, int x, int feet, int z, int stepX, int stepZ)
+    static @Nullable Plot highestFitting(Terrain terrain, int x, int feet, int z, int stepX, int stepZ)
     {
-        int y = ground(terrain, x, feet, z);
-        if (y == Integer.MIN_VALUE)
-            return null;
-        for (int i = 1; i < LENGTH; i++)
+        for (int y = feet + HIGHER; y >= feet - LOWER; y--)
         {
-            int cellX = x + stepX * i;
-            int cellZ = z + stepZ * i;
-            if (!terrain.standsOn(cellX, y - 1, cellZ) || !terrain.open(cellX, y, cellZ) || !terrain.open(cellX, y + 1, cellZ))
-                return null;
+            boolean fits = true;
+            for (int i = 0; i < LENGTH && fits; i++)
+                fits = stands(terrain, x + stepX * i, y, z + stepZ * i);
+            if (fits)
+                return new Plot(x, y, z, stepX, stepZ);
         }
-        return new Plot(x, y, z, stepX, stepZ);
+        return null;
     }
 
     // The air just above the ground in this column near the player's feet, or Integer.MIN_VALUE
@@ -141,9 +139,14 @@ public final class PsalmSite
     {
         for (int y = feet + HIGHER; y >= feet - LOWER; y--)
         {
-            if (terrain.standsOn(x, y - 1, z) && terrain.open(x, y, z) && terrain.open(x, y + 1, z))
+            if (stands(terrain, x, y, z))
                 return y;
         }
         return Integer.MIN_VALUE;
+    }
+
+    private static boolean stands(Terrain terrain, int x, int y, int z)
+    {
+        return terrain.standsOn(x, y - 1, z) && terrain.open(x, y, z) && terrain.open(x, y + 1, z);
     }
 }

@@ -27,9 +27,7 @@ public final class CursePayloads
         PayloadTypeRegistry.serverboundPlay().register(Settled.TYPE, Settled.CODEC);
     }
 
-    /**
-     * The seed is shared so that both sides agree on anything the curse decides at random.
-     */
+    // The seed is shared so that both sides agree on anything the curse decides at random
     public record Begin(CurseKind kind, long seed) implements CustomPacketPayload
     {
         public static final Type<Begin> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "curse_begin"));
@@ -94,14 +92,14 @@ public final class CursePayloads
         }
     }
 
-    /**
-     * From the afflicted client: the curse it ran is over, for curses that last until their client says so.
-     */
-    public record Settled() implements CustomPacketPayload
+    // From the afflicted client: the curse it ran with this seed is over, for curses that last until their client says so
+    public record Settled(long seed) implements CustomPacketPayload
     {
         public static final Type<Settled> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "curse_settled"));
 
-        public static final StreamCodec<RegistryFriendlyByteBuf, Settled> CODEC = StreamCodec.unit(new Settled());
+        public static final StreamCodec<RegistryFriendlyByteBuf, Settled> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_LONG, Settled::seed,
+                Settled::new);
 
         @Override
         public Type<Settled> type()

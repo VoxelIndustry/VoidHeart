@@ -47,6 +47,19 @@ class TitheShapesTest
     }
 
     @Test
+    void shadowTurnsRoundToALightOnTheFarSide()
+    {
+        var east = TitheGround.fromLight(1, 1, 0, 0, 0);
+        var west = TitheGround.fromLight(-1, 1, 0, 0, 0);
+        var ground = east;
+        for (int tick = 0; tick < 60; tick++)
+            ground = ground.approach(west, 0.08);
+
+        assertThat(ground.alongX()).as("falling east, away from the light now west").isGreaterThan(0.95);
+        assertThat(Math.hypot(ground.alongX(), ground.alongZ())).isCloseTo(1, within(1.0E-9));
+    }
+
+    @Test
     void hullFillsThePixelsWhoseCentresItCovers()
     {
         var canvas = new TitheCanvas();
@@ -310,7 +323,11 @@ class TitheShapesTest
 
         assertThat(canvas.markCount(TitheMarks.TOOTH)).isGreaterThan(full * 2);
         assertThat(canvas.markCount(TitheMarks.TOOTH_SHADE)).isGreaterThan(full * 2);
-        assertThat(canvas.filledCount()).as("the dark line between the rows").isGreaterThanOrEqualTo(full * 2);
+        boolean gap = false;
+        for (int z = -16; z <= 16; z++)
+            gap |= canvas.filled(0, z) && canvas.markAt(0, z) == 0 && canvas.markAt(0, z - 1) >= TitheMarks.TOOTH_SHADE
+                    && canvas.markAt(0, z + 1) >= TitheMarks.TOOTH_SHADE;
+        assertThat(gap).as("a dark line between the rows").isTrue();
 
         int widest = 0;
         int middleRow = Integer.MAX_VALUE;

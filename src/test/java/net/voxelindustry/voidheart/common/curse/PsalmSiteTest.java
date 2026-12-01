@@ -69,6 +69,19 @@ class PsalmSiteTest
         assertThat(PsalmSite.find(new Flat(steps), 0.5, FLOOR, 0.5, 0, false, 3)).isNull();
     }
 
+    @Test
+    void ledgeOverTheFirstCellLeavesTheGroundBelow()
+    {
+        // A lone block floats over the first cell, with room under it
+        var ledge = new Flat(Set.of(key(0, FLOOR + 2, 0)));
+        var plot = PsalmSite.highestFitting(ledge, 0, FLOOR + 1, 0, 1, 0);
+        assertThat(plot).isNotNull();
+        assertThat(plot.y()).isEqualTo(FLOOR);
+
+        var shelf = new Flat(Set.of(key(0, FLOOR + 2, 0), key(1, FLOOR + 2, 0), key(2, FLOOR + 2, 0)));
+        assertThat(PsalmSite.highestFitting(shelf, 0, FLOOR + 1, 0, 1, 0).y()).as("a whole strip higher up still comes first").isEqualTo(FLOOR + 3);
+    }
+
     private static long key(int x, int y, int z)
     {
         return ((long) x & 0xFFFF) << 32 | ((long) y & 0xFFFF) << 16 | (z & 0xFFFF);

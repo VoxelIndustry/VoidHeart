@@ -1,6 +1,5 @@
 package net.voxelindustry.voidheart.gametest;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -19,6 +18,7 @@ import net.voxelindustry.voidheart.client.curse.TitheBearers;
 import net.voxelindustry.voidheart.client.curse.TitheMarks;
 import net.voxelindustry.voidheart.client.curse.TitheTimeline;
 import net.voxelindustry.voidheart.common.curse.CurseKind;
+import net.voxelindustry.voidheart.common.curse.Curses;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -50,9 +50,18 @@ public class TitheClientTest implements FabricClientGameTest
     private static final double PIG_X = -3.5;
     private static final double PIG_Z = 5.5;
 
+    // A close frozen sweep over the face, from between the player and it
+    private static final double SWEEP_X      = -0.6;
+    private static final double SWEEP_Z      = 0.5;
+    private static final double SWEEP_HEIGHT = 2.2;
+    private static final float  SWEEP_PITCH  = 50;
+    private static final int    SWEEP_STEPS  = 8;
+
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+        boolean hudHidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
@@ -62,14 +71,16 @@ public class TitheClientTest implements FabricClientGameTest
             server.runCommand("weather clear");
             server.runCommand("gamemode creative @a");
             context.waitTicks(10);
-            context.getInput().pressKey(InputConstants.KEY_F1);
+            hideGui(context, true);
 
             testInTheSun(context, server);
             testInTheDark(context, server);
             testOnTheWall(context, server);
-
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            context.getInput().pressKey(InputConstants.KEY_F1);
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+            hideGui(context, hudHidden);
             context.waitTicks(2);
         }
     }
@@ -106,11 +117,35 @@ public class TitheClientTest implements FabricClientGameTest
         shots(context, "tithe-sun-04-face");
         context.takeScreenshot(TestScreenshotOptions.of("tithe-sun-04-face-large").withSize(1280, 720));
         overhead(context, server, -3.2, 0.5, 4.5, 70, "tithe-sun-04-face-overhead");
+        sweep(context, server, "tithe-sun-04-face");
 
         var heard = Collections.synchronizedList(new ArrayList<SoundInstance>());
         SoundEventListener listener = (SoundInstance sound, WeighedSoundEvents events, float range) -> heard.add(sound);
         context.runOnClient(minecraft -> minecraft.getSoundManager().addListener(listener));
+        try
+        {
+            reachForThePig(context, server, heard);
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.getSoundManager().removeListener(listener));
+        }
+        double after = context.computeOnClient(minecraft -> bearer(minecraft).reach().length());
+        expect(after < 1.0E-3, "Expected the arm drawn back once the pig is gone, still " + after + " blocks long");
 
+        lookAhead(context, server, 0.5, 0.5);
+        waitForAge(context, SNAPPED_AGE);
+        int snapped = filled(context);
+        expect(snapped < stretched, "Expected the outline snapped back to the player's own size, " + snapped + " pixels against " + stretched);
+        shots(context, "tithe-sun-06-snapped");
+
+        context.waitFor(minecraft -> bearer(minecraft) == null, TitheTimeline.DURATION);
+        waitFor(context, server, 40, "Expected the server to let go of the tithe once it ends", minecraft -> Curses.running(player(minecraft)) == null);
+        context.takeScreenshot("tithe-sun-07-gone");
+    }
+
+    private void reachForThePig(ClientGameTestContext context, TestServerContext server, List<SoundInstance> heard)
+    {
         waitForAge(context, REACHED_AGE);
         expectClient(context, "Expected it to reach for the pig, the only creature near", minecraft ->
                 bearer(minecraft).target() != null && bearer(minecraft).target().getType() == EntityTypes.PIG);
@@ -130,19 +165,6 @@ public class TitheClientTest implements FabricClientGameTest
         heard.clear();
         context.waitTicks(30);
         expect(bites(heard, true) + bites(heard, false) == 0, "Expected the chewing to stop once the pig is gone");
-        context.runOnClient(minecraft -> minecraft.getSoundManager().removeListener(listener));
-        double after = context.computeOnClient(minecraft -> bearer(minecraft).reach().length());
-        expect(after < 1.0E-3, "Expected the arm drawn back once the pig is gone, still " + after + " blocks long");
-
-        lookAhead(context, server, 0.5, 0.5);
-        waitForAge(context, SNAPPED_AGE);
-        int snapped = filled(context);
-        expect(snapped < stretched, "Expected the outline snapped back to the player's own size, " + snapped + " pixels against " + stretched);
-        shots(context, "tithe-sun-06-snapped");
-
-        context.waitFor(minecraft -> bearer(minecraft) == null, TitheTimeline.DURATION);
-        expectRunning(server, null, "nothing once the tithe ends");
-        context.takeScreenshot("tithe-sun-07-gone");
     }
 
     private void testInTheDark(ClientGameTestContext context, TestServerContext server)
@@ -204,6 +226,48 @@ public class TitheClientTest implements FabricClientGameTest
         context.takeScreenshot(TestScreenshotOptions.of(name).withSize(1280, 720));
         context.runOnClient(minecraft -> minecraft.setCameraEntity(minecraft.player));
         server.runOnServer(minecraft -> first(minecraft, EntityTypes.ARMOR_STAND).discard());
+        context.waitTicks(2);
+    }
+
+    /**
+     * The layered shade and glow held still while a hidden stand steps the camera past them, to show any flicker between frames.
+     */
+    private static void sweep(ClientGameTestContext context, TestServerContext server, String name)
+    {
+        server.runCommand("tick freeze");
+        server.runOnServer(minecraft ->
+        {
+            var stand = EntityTypes.ARMOR_STAND.create(minecraft.overworld(), EntitySpawnReason.COMMAND);
+            stand.snapTo(SWEEP_X, FEET + SWEEP_HEIGHT, SWEEP_Z, 90, SWEEP_PITCH);
+            stand.setNoGravity(true);
+            stand.setInvisible(true);
+            minecraft.overworld().addFreshEntity(stand);
+        });
+        try
+        {
+            context.waitFor(minecraft -> stand(minecraft) != null, 20);
+            context.runOnClient(minecraft -> minecraft.setCameraEntity(stand(minecraft)));
+            for (int step = 0; step < SWEEP_STEPS; step++)
+            {
+                int at = step;
+                context.runOnClient(minecraft ->
+                {
+                    var stand = stand(minecraft);
+                    stand.snapTo(SWEEP_X + at * 0.05, FEET + SWEEP_HEIGHT, SWEEP_Z + at * 0.08, 90, SWEEP_PITCH);
+                    // A stand's view follows its head, which snapTo leaves alone
+                    stand.setYHeadRot(90);
+                    stand.yHeadRotO = 90;
+                });
+                context.waitTicks(1);
+                context.takeScreenshot(TestScreenshotOptions.of(name + "-sweep-" + step).withSize(1280, 720));
+            }
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.setCameraEntity(minecraft.player));
+            server.runOnServer(minecraft -> first(minecraft, EntityTypes.ARMOR_STAND).discard());
+            server.runCommand("tick unfreeze");
+        }
         context.waitTicks(2);
     }
 

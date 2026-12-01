@@ -273,7 +273,7 @@ public class VoidHeart implements ModInitializer
         UseItemCallback.EVENT.register(DungeonTeleportLock::onUseItem);
         ServerPlayerEvents.LEAVE.register(Curses::onLeave);
         EntityTrackingEvents.START_TRACKING.register(Curses::onStartTracking);
-        ServerPlayNetworking.registerGlobalReceiver(CursePayloads.Settled.TYPE, (payload, context) -> Curses.onSettled(context.player()));
+        ServerPlayNetworking.registerGlobalReceiver(CursePayloads.Settled.TYPE, (payload, context) -> Curses.onSettled(context.player(), payload.seed()));
 
         CommandRegistrationCallback.EVENT.register(VoidHeartCommands::register);
         PayloadTypeRegistry.clientboundPlay().register(LeyDebugPayload.TYPE, LeyDebugPayload.CODEC);

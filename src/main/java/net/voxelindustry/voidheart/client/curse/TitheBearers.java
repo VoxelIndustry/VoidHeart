@@ -93,24 +93,29 @@ public final class TitheBearers
                 iterator.remove();
                 continue;
             }
-            bearer.tick(minecraft, player, TitheTimeline.reaching(bearer.age() + 1) ? nearest(player) : null);
+            bearer.tick(minecraft, player, TitheTimeline.reaching(bearer.age() + 1) ? nearest(player, bearer) : null);
         }
     }
 
     /**
-     * Whom the tithe reaches for: the nearest other player in range, or failing one, the nearest creature.
+     * Whom the tithe reaches for: the nearest other player in range, or failing one, the nearest creature, passing over anyone already within its hand.
      */
-    private static @Nullable Entity nearest(AbstractClientPlayer bearer)
+    private static @Nullable Entity nearest(AbstractClientPlayer bearer, TitheBearer tithe)
     {
         var area = bearer.getBoundingBox().inflate(REACH_RANGE);
         var byDistance = Comparator.comparingDouble((Entity entity) -> entity.distanceToSqr(bearer));
         var candidates = bearer.level().getEntitiesOfClass(LivingEntity.class, area,
-                entity -> entity != bearer && entity.isAlive() && !entity.isSpectator() && !(entity instanceof ArmorStand)
-                        && entity.distanceToSqr(bearer) <= REACH_RANGE * REACH_RANGE);
+                entity -> reachable(bearer, entity) && entity.distanceToSqr(bearer) <= REACH_RANGE * REACH_RANGE && !tithe.withinHand(entity));
         var player = candidates.stream().filter(Player.class::isInstance).min(byDistance);
         if (player.isPresent())
             return player.get();
         return candidates.stream().min(byDistance).orElse(null);
+    }
+
+    static boolean reachable(AbstractClientPlayer bearer, Entity entity)
+    {
+        return entity != bearer && entity instanceof LivingEntity && entity.isAlive() && !entity.isRemoved() && !entity.isSpectator()
+                && !(entity instanceof ArmorStand);
     }
 
     private static void collectSubmits(LevelRenderContext context)

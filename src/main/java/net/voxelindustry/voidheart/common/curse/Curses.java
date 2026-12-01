@@ -142,13 +142,11 @@ public final class Curses
         return true;
     }
 
-    /**
-     * The client of a curse that lasts until it says so tells it is over.
-     */
-    public static void onSettled(ServerPlayer player)
+    // The client of a curse that lasts until it says so tells it is over; word of one since replaced leaves the new one running
+    public static void onSettled(ServerPlayer player, long seed)
     {
         var running = RUNNING.get(player.getUUID());
-        if (running != null && CurseTimings.duration(running.kind, running.seed) == Integer.MAX_VALUE)
+        if (running != null && running.seed == seed && CurseTimings.duration(running.kind, running.seed) == Integer.MAX_VALUE)
             finish(player);
     }
 

@@ -108,7 +108,9 @@ public final class TitheBearer
     private int age;
     private int bitesHeard;
     private boolean primed;
+    private @Nullable TitheGround light;
     private @Nullable TitheGround ground;
+    private @Nullable Features shoulders;
     private @Nullable ClampedTexture shade;
     private @Nullable ClampedTexture glow;
     private int reachSide;
@@ -209,13 +211,14 @@ public final class TitheBearer
         tickY = player.getY();
         tickZ = player.getZ();
 
-        var lit = ground == null || age % LIGHT_EVERY == 0 ? lightFor(player) : ground;
-        ground = ground == null ? lit : ground.approach(lit, LIGHT_TURN_SHARE);
+        if (light == null || age % LIGHT_EVERY == 0)
+            light = lightFor(player);
+        ground = ground == null ? light : ground.approach(light, LIGHT_TURN_SHARE);
         ground = ground.withFloor(player.getY());
 
         if (!TitheTimeline.reaching(age))
             target = null;
-        else if (target == null || !target.isAlive() || target.isRemoved() || reach.length() < 1.0E-3
+        else if (target == null || !TitheBearers.reachable(player, target) || reach.length() < 1.0E-3
                 || target.distanceToSqr(player) > TitheBearers.LET_GO_RANGE * TitheBearers.LET_GO_RANGE)
             target = nearest;
 
@@ -225,6 +228,21 @@ public final class TitheBearer
             eat(minecraft, beat, target.position());
         gatherFaces(player.level(), ground);
         upload();
+    }
+
+    /**
+     * Whether someone stands within a hand's length of the shoulder nearer them on the ground, where the arm has no room to reach and is better spent on
+     * someone further.
+     */
+    boolean withinHand(Entity entity)
+    {
+        if (ground == null || shoulders == null)
+            return false;
+        double x = ground.groundX(entity.getX(), entity.getY());
+        double z = ground.groundZ(entity.getZ(), entity.getY());
+        double nearer = Math.min(Mth.lengthSquared(x - shoulders.rightShoulderX, z - shoulders.rightShoulderZ),
+                Mth.lengthSquared(x - shoulders.leftShoulderX, z - shoulders.leftShoulderZ));
+        return nearer <= TitheGesture.STOP_SHORT * TitheGesture.STOP_SHORT;
     }
 
     /**
@@ -280,7 +298,7 @@ public final class TitheBearer
                 }
 
         if (best == null)
-            return ground != null ? ground : TitheGround.fromLight(-look.x, 1, -look.z, yaw, floor);
+            return light != null ? light : TitheGround.fromLight(-look.x, 1, -look.z, yaw, floor);
         return TitheGround.fromLight(best.getX() + 0.5 - middle.x, best.getY() + 0.5 - middle.y, best.getZ() + 0.5 - middle.z, yaw, floor);
     }
 
@@ -308,6 +326,8 @@ public final class TitheBearer
         poseStack.translate(0, -1.501F, 0);
 
         var shapes = new ArrayList<double[][]>();
+        var rightArm = new ArrayList<double[][]>();
+        var leftArm = new ArrayList<double[][]>();
         var feature = new Features();
         int hornPixels = TitheTimeline.hornPixels(age);
         int clawPixels = TitheTimeline.clawPixels(age);
@@ -320,17 +340,16 @@ public final class TitheBearer
                 return;
             boolean right = path.equals(RIGHT_ARM);
             boolean left = path.equals(LEFT_ARM);
+            var into = right ? rightArm : left ? leftArm : shapes;
             if (index == 0 && (right || left))
             {
                 pose.pose().transformPosition(0, 0, 0, corner);
                 feature.shoulder(right, ground, tickX + corner.x, tickY + corner.y, tickZ + corner.z);
             }
-            if ((right && reachSide > 0 || left && reachSide < 0) && reach.replacesArm())
-                return;
 
             boolean head = path.equals(HEAD);
             Matrix4fc matrix = head ? new Matrix4f(pose.pose()).scale(headSwell) : pose.pose();
-            shapes.add(project(matrix, ground, cube.minX, cube.minY, cube.minZ, cube.maxX, cube.maxY, cube.maxZ));
+            into.add(project(matrix, ground, cube.minX, cube.minY, cube.minZ, cube.maxX, cube.maxY, cube.maxZ));
             if (index != 0)
                 return;
             if (head)
@@ -342,9 +361,10 @@ public final class TitheBearer
             else if ((right || left) && clawPixels > 0)
             {
                 for (var box : TitheFigure.claws(clawPixels, cube.minX, cube.maxX, cube.maxY, cube.minZ, cube.maxZ))
-                    shapes.add(project(matrix, ground, box[0], box[1], box[2], box[3], box[4], box[5]));
+                    into.add(project(matrix, ground, box[0], box[1], box[2], box[3], box[4], box[5]));
             }
         });
+        shoulders = feature;
 
         double reachFromX = reachSide > 0 ? feature.rightShoulderX : feature.leftShoulderX;
         double reachFromZ = reachSide > 0 ? feature.rightShoulderZ : feature.leftShoulderZ;
@@ -364,6 +384,10 @@ public final class TitheBearer
         }
         else
             reach.tick(false, reachFromX, reachFromZ, reachFromX, reachFromZ);
+        if (reachSide <= 0 || !reach.replacesArm())
+            shapes.addAll(rightArm);
+        if (reachSide >= 0 || !reach.replacesArm())
+            shapes.addAll(leftArm);
 
         double minX = Double.MAX_VALUE;
         double minZ = Double.MAX_VALUE;

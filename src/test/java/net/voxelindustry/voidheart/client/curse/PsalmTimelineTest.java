@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.client.curse;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 class PsalmTimelineTest
 {
@@ -30,6 +31,9 @@ class PsalmTimelineTest
         assertThat(PsalmTimeline.armPitch(PsalmTimeline.HAND_AT, 0)).isLessThan(-150);
         assertThat(PsalmTimeline.armPitch(PsalmTimeline.STANDING, 0)).isEqualTo(PsalmTimeline.ARMS_REACHING);
         assertThat(PsalmTimeline.armPitch(PsalmTimeline.SHOULDERS, 0)).as("clawing in turn").isNotEqualTo(PsalmTimeline.armPitch(PsalmTimeline.SHOULDERS, 1));
+        for (int side = 0; side < 2; side++)
+            assertThat(PsalmTimeline.armPitch(PsalmTimeline.STANDING - 1, side)).as("its arms settled before it walks")
+                    .isCloseTo(PsalmTimeline.ARMS_REACHING, within(4F));
         assertThat(PsalmTimeline.lean(PsalmTimeline.STANDING + 100)).isEqualTo(PsalmTimeline.SLOUCH);
         assertThat(PsalmTimeline.walking(PsalmTimeline.STANDING - 1)).isFalse();
         assertThat(PsalmTimeline.walking(PsalmTimeline.STANDING)).isTrue();

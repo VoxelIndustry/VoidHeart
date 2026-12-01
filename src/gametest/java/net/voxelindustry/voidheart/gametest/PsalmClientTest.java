@@ -1,6 +1,5 @@
 package net.voxelindustry.voidheart.gametest;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -15,6 +14,7 @@ import net.voxelindustry.voidheart.client.curse.CurseDirector;
 import net.voxelindustry.voidheart.client.curse.PsalmCurse;
 import net.voxelindustry.voidheart.client.curse.PsalmTimeline;
 import net.voxelindustry.voidheart.common.curse.CurseKind;
+import net.voxelindustry.voidheart.common.curse.Curses;
 import net.voxelindustry.voidheart.common.curse.PsalmSite;
 import org.jspecify.annotations.Nullable;
 
@@ -34,6 +34,8 @@ public class PsalmClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+        boolean hudHidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
@@ -43,11 +45,14 @@ public class PsalmClientTest implements FabricClientGameTest
             server.runCommand("gamemode creative @a");
             context.waitTicks(10);
             context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            context.getInput().pressKey(InputConstants.KEY_F1);
+            hideGui(context, true);
 
             testPlaysOut(context, server);
-
-            context.getInput().pressKey(InputConstants.KEY_F1);
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+            hideGui(context, hudHidden);
             context.waitTicks(2);
         }
     }
@@ -124,11 +129,12 @@ public class PsalmClientTest implements FabricClientGameTest
         expect(server.computeOnServer(PsalmClientTest::entityCount) == entitiesBefore, "Expected the server to know of no new entity");
 
         context.waitFor(minecraft -> curse(minecraft) == null || curse(minecraft).lunging(), 200);
+        expectClient(context, "Expected it to lunge on reaching the player, not vanish before", minecraft -> curse(minecraft) != null && curse(minecraft).lunging());
         context.takeScreenshot("psalm-10-lunge");
         context.waitFor(minecraft -> curse(minecraft) == null, PsalmTimeline.LUNGE_TICKS + 5);
         context.waitTicks(2);
         context.takeScreenshot("psalm-11-gone");
-        expectRunning(server, null, "nothing once it has lunged");
+        waitFor(context, server, 40, "Expected the server to let go of the grave curse once it has lunged", minecraft -> Curses.running(player(minecraft)) == null);
     }
 
     /**

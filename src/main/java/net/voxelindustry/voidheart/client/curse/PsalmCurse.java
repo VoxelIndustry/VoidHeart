@@ -55,6 +55,8 @@ public final class PsalmCurse extends ClientCurse
     private static final double LOOK_CONE   = Math.toRadians(14);
     private static final double LOOK_RANGE  = 40;
     private static final double LEAVE_RANGE = 72;
+    private static final double SIGHT_MOUND = 0.25;
+    private static final float  SIGHT_HEADSTONE = 0.8F;
     private static final float  PLOT_SIZE   = 1.6F;
 
     // A walking player's pace, in blocks a tick
@@ -65,6 +67,7 @@ public final class PsalmCurse extends ClientCurse
     private static final double RISE_RATE    = 0.25;
     private static final double FALL_RATE    = 0.5;
     private static final double LUNGE_RANGE  = 1.5;
+    private static final double LUNGE_HEIGHT = 1.2;
     private static final double LUNGE_NEAR   = 0.45;
 
     private static final Identifier COARSE_DIRT = Identifier.withDefaultNamespace("block/coarse_dirt");
@@ -228,8 +231,21 @@ public final class PsalmCurse extends ClientCurse
         double angle = Math.acos(Mth.clamp(player.getLookAngle().dot(to) / distance, -1, 1));
         if (angle > LOOK_CONE + Math.atan(PLOT_SIZE / distance))
             return false;
-        var hit = player.level().clip(new ClipContext(eye, center, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player));
-        return hit.getType() == HitResult.Type.MISS || hit.getLocation().distanceTo(eye) >= distance - 1.2;
+        for (var point : sightPoints())
+            if (player.level().clip(new ClipContext(eye, point, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player)).getType() == HitResult.Type.MISS)
+                return true;
+        return false;
+    }
+
+    // The mound's two cells and the headstone's top, any of which in clear view shows the grave
+    private List<Vec3> sightPoints()
+    {
+        var points = new ArrayList<Vec3>();
+        for (int i = 0; i < PsalmSite.LENGTH - 1; i++)
+            points.add(new Vec3(plot.x() + 0.5 + plot.stepX() * i, plot.y() + SIGHT_MOUND, plot.z() + 0.5 + plot.stepZ() * i));
+        var headstone = plot.headstone();
+        points.add(new Vec3(headstone.getX() + 0.5, plot.y() + HEADSTONE_TALL * SIGHT_HEADSTONE, headstone.getZ() + 0.5));
+        return points;
     }
 
     private void rise(LocalPlayer player)
@@ -275,6 +291,10 @@ public final class PsalmCurse extends ClientCurse
 
         if (distance <= LUNGE_RANGE)
         {
+            // Under someone out of its reach, it stands and waits
+            walkSpeed = Mth.lerp(0.4F, walkSpeed, 0);
+            if (Math.abs(player.getY() - y) > LUNGE_HEIGHT)
+                return;
             lungedAt = age;
             lungeFrom = new Vec3(x, y, z);
             play(minecraft, SoundEvents.ZOMBIE_AMBIENT, LUNGE_VOLUME, 0.45F, player.getX(), player.getEyeY(), player.getZ());
@@ -327,7 +347,7 @@ public final class PsalmCurse extends ClientCurse
     private void settle()
     {
         stop();
-        ClientPlayNetworking.send(new CursePayloads.Settled());
+        ClientPlayNetworking.send(new CursePayloads.Settled(seed));
     }
 
     private static float facing(double dx, double dz)
