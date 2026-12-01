@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.voxelindustry.voidheart.common.curse.Corruption;
+import net.voxelindustry.voidheart.common.curse.CorruptionBalance;
 import net.voxelindustry.voidheart.common.energy.VoidSeep;
 import net.voxelindustry.voidheart.common.energy.VoidWounds;
 import net.voxelindustry.voidheart.common.energy.grid.VoidGrid;
@@ -174,7 +175,7 @@ public final class VoidFissures
         int points = (int) carry;
         if (points > 0)
         {
-            Corruption.raise(player, points);
+            Corruption.raise(player, points, CorruptionBalance.SEEP.ceiling());
             carry -= points;
         }
         RISE_CARRY.put(player.getUUID(), carry);

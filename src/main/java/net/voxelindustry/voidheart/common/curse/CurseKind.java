@@ -15,13 +15,13 @@ import java.util.function.IntFunction;
  */
 public enum CurseKind
 {
-    ECHO("echo", 20, Needs.NOTHING, false),
-    PSALM("psalm", 30, Needs.PLOT, false),
-    OMEN("omen", 40, Needs.NIGHT_SKY, false),
-    HYMN("hymn", 50, Needs.NOTHING, false),
-    VIGIL("vigil", 60, Needs.NOTHING, false),
-    TITHE("tithe", 70, Needs.LIGHT, true),
-    RAPTURE("rapture", 80, Needs.NIGHT_SKY, false);
+    ECHO("echo", 10, Needs.NOTHING, false),
+    PSALM("psalm", 28, Needs.PLOT, false),
+    OMEN("omen", 46, Needs.NIGHT_SKY, false),
+    HYMN("hymn", 64, Needs.NOTHING, false),
+    VIGIL("vigil", 82, Needs.NOTHING, false),
+    TITHE("tithe", 100, Needs.LIGHT, true),
+    RAPTURE("rapture", 118, Needs.NIGHT_SKY, false);
 
     private static final int LIGHT_TO_STRIKE = 9;
 
@@ -30,14 +30,14 @@ public enum CurseKind
     public static final StreamCodec<ByteBuf, CurseKind> STREAM_CODEC = ByteBufCodecs.idMapper((IntFunction<CurseKind>) id -> VALUES[id], Enum::ordinal);
 
     private final String  id;
-    private final int     threshold;
+    private final int     grade;
     private final Needs   needs;
     private final boolean seenByOthers;
 
-    CurseKind(String id, int threshold, Needs needs, boolean seenByOthers)
+    CurseKind(String id, int grade, Needs needs, boolean seenByOthers)
     {
         this.id = id;
-        this.threshold = threshold;
+        this.grade = grade;
         this.needs = needs;
         this.seenByOthers = seenByOthers;
     }
@@ -48,11 +48,11 @@ public enum CurseKind
     }
 
     /**
-     * The corruption at which this curse starts striking.
+     * The corruption this curse belongs to: it strikes most there, less a little above or below, and the worse it is, the higher it sits.
      */
-    public int threshold()
+    public int grade()
     {
-        return threshold;
+        return grade;
     }
 
     public boolean seenByOthers()

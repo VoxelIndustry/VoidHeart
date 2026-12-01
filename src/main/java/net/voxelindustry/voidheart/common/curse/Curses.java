@@ -8,6 +8,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.voxelindustry.voidheart.common.content.research.KnowledgeState;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
@@ -18,12 +20,12 @@ import java.util.UUID;
 /**
  * Decides when a corrupted player is struck, and keeps track of the curse running on each player.
  * Only one runs on a player at a time, since most of them take over the same sky.
+ * Curses strike once corruption passes the strain the player bears, and which one is graded by {@link CurseGrades}.
  */
 public final class Curses
 {
-    private static final int   ROLL_INTERVAL_TICKS  = 30 * 20;
-    private static final float STRIKE_CHANCE_AT_MAX = 0.15F;
-    private static final int   COOLDOWN_TICKS       = 5 * 60 * 20;
+    private static final int ROLL_INTERVAL_TICKS = CorruptionBalance.ROLL_INTERVAL_TICKS;
+    private static final int COOLDOWN_TICKS      = CorruptionBalance.COOLDOWN_TICKS;
 
     private static final Map<UUID, Running> RUNNING        = new HashMap<>();
     private static final Map<UUID, Long>    NEXT_STRIKE_AT = new HashMap<>();
@@ -64,17 +66,40 @@ public final class Curses
 
     private static void roll(ServerPlayer player, long now)
     {
-        int corruption = Corruption.get(player);
-        if (corruption <= 0 || player.isSpectator() || now < NEXT_STRIKE_AT.getOrDefault(player.getUUID(), 0L))
+        if (player.isSpectator() || now < NEXT_STRIKE_AT.getOrDefault(player.getUUID(), 0L))
             return;
-        if (player.getRandom().nextFloat() >= STRIKE_CHANCE_AT_MAX * corruption / Corruption.MAX)
+        float chance = strikeChance(player);
+        if (chance <= 0 || player.getRandom().nextFloat() >= chance)
             return;
 
-        var eligible = Arrays.stream(CurseKind.values())
-                .filter(kind -> corruption >= kind.threshold() && kind.canStrike(player))
-                .toList();
-        if (!eligible.isEmpty())
-            begin(player, eligible.get(player.getRandom().nextInt(eligible.size())));
+        var kind = graded(player);
+        if (kind != null)
+            begin(player, kind);
+    }
+
+    /**
+     * The strain the player bears: the body rites' share and their Meat Proxies' while those last. Corruption up to it never strikes.
+     */
+    public static int tolerance(ServerPlayer player)
+    {
+        return KnowledgeState.get(player.level().getServer()).of(player.getUUID()).bearableStrain(Knowledge.rules());
+    }
+
+    /**
+     * The chance the player is struck at the next roll, before any cooldown.
+     */
+    public static float strikeChance(ServerPlayer player)
+    {
+        return CurseGrades.strikeChance(Corruption.get(player), tolerance(player));
+    }
+
+    /**
+     * The curse the player's corruption calls for among those that can strike where they stand, whether or not it is past what they bear.
+     */
+    public static @Nullable CurseKind graded(ServerPlayer player)
+    {
+        var strikable = Arrays.stream(CurseKind.values()).filter(kind -> kind.canStrike(player)).toList();
+        return CurseGrades.pick(Corruption.get(player), strikable, CurseKind::grade, player.getRandom().nextFloat());
     }
 
     /**
