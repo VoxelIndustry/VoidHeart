@@ -7,6 +7,7 @@ import net.voxelindustry.voidheart.common.content.flask.PlacedFlasksBlock;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.voxelindustry.voidheart.common.content.underway.UnderwaySecurity;
+import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -271,6 +272,8 @@ public class VoidHeart implements ModInitializer
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> DaedalusConnections.onJoin(handler.getPlayer()));
         UseItemCallback.EVENT.register(DungeonTeleportLock::onUseItem);
         ServerPlayerEvents.LEAVE.register(Curses::onLeave);
+        EntityTrackingEvents.START_TRACKING.register(Curses::onStartTracking);
+        ServerPlayNetworking.registerGlobalReceiver(CursePayloads.Settled.TYPE, (payload, context) -> Curses.onSettled(context.player()));
 
         CommandRegistrationCallback.EVENT.register(VoidHeartCommands::register);
         PayloadTypeRegistry.clientboundPlay().register(LeyDebugPayload.TYPE, LeyDebugPayload.CODEC);

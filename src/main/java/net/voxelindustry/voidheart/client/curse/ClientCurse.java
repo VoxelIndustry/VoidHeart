@@ -20,6 +20,7 @@ public abstract class ClientCurse
     protected final int          duration;
 
     protected int age;
+    private boolean stopped;
 
     protected ClientCurse(long seed, int duration)
     {
@@ -36,7 +37,12 @@ public abstract class ClientCurse
 
     final boolean isFinished()
     {
-        return age >= duration;
+        return stopped || age >= duration;
+    }
+
+    protected final void stop()
+    {
+        stopped = true;
     }
 
     /**

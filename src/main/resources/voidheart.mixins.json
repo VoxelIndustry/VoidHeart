@@ -45,6 +45,8 @@
     "client.MixinAbstractClientPlayerMosaic",
     "client.MixinLivingEntityRendererMemory",
     "client.MixinEntityRendererFuneraryFire",
+    "client.MixinEntityRendererTithe",
+    "client.LivingEntityRendererTitheInvoker",
     "client.MixinFlameFeatureRendererFuneraryFire",
     "client.MixinScreenEffectRendererFuneraryFire",
     "client.MixinLivingEntityRendererFold",
