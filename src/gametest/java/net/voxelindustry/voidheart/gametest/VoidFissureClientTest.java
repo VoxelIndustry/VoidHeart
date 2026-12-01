@@ -21,6 +21,8 @@ import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.RavenousCollectorTile;
 import net.voxelindustry.voidheart.common.content.essence.RavenousRelayTile;
 import net.voxelindustry.voidheart.common.curse.Corruption;
+import net.voxelindustry.voidheart.common.curse.CorruptionBalance;
+import net.voxelindustry.voidheart.common.curse.VoidExposure;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
 import net.voxelindustry.voidheart.common.energy.VoidSeep;
 import net.voxelindustry.voidheart.common.energy.fissure.FissureScars;
@@ -330,6 +332,12 @@ public class VoidFissureClientTest implements FabricClientGameTest
             Corruption.set(player, 0);
             VoidFissures.gatherRise(player, 180);
             int value = Corruption.get(player);
+
+            // The seep holds what it gave rather than letting it fade as anywhere else out of the void
+            expect(VoidExposure.depthAt(player) == CorruptionBalance.SEEP, "The seep should hold corruption, the player stands in " + VoidExposure.depthAt(player));
+            Corruption.set(player, 30);
+            VoidExposure.gather(player, 600);
+            expect(Corruption.get(player) == 30, "Ten minutes in the seep should not let corruption fade, it is " + Corruption.get(player));
             Corruption.set(player, 0);
             return value;
         });

@@ -65,6 +65,7 @@ import net.voxelindustry.voidheart.common.content.mausoleum.FuneraryFire;
 import net.voxelindustry.voidheart.common.content.mausoleum.Mausoleums;
 import net.voxelindustry.voidheart.common.content.wraithveil.WallPassages;
 import net.voxelindustry.voidheart.common.curse.Curses;
+import net.voxelindustry.voidheart.common.curse.VoidExposure;
 import net.voxelindustry.voidheart.common.command.VoidHeartCommands;
 import net.voxelindustry.voidheart.common.config.VoidHeartConfig;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryChunkHold;
@@ -251,6 +252,7 @@ public class VoidHeart implements ModInitializer
         ServerPlayerEvents.LEAVE.register(SinCombat::onLeave);
 
         Corruption.register();
+        VoidExposure.register();
         CursePayloads.register();
         WallPassagePayloads.register();
         KleinStarBurstPayload.register();
@@ -274,6 +276,7 @@ public class VoidHeart implements ModInitializer
         ServerPlayerEvents.LEAVE.register(Curses::onLeave);
         EntityTrackingEvents.START_TRACKING.register(Curses::onStartTracking);
         ServerPlayNetworking.registerGlobalReceiver(CursePayloads.Settled.TYPE, (payload, context) -> Curses.onSettled(context.player(), payload.seed()));
+        ServerPlayerEvents.LEAVE.register(VoidExposure::onLeave);
 
         CommandRegistrationCallback.EVENT.register(VoidHeartCommands::register);
         PayloadTypeRegistry.clientboundPlay().register(LeyDebugPayload.TYPE, LeyDebugPayload.CODEC);

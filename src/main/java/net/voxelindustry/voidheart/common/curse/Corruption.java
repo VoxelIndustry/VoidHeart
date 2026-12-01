@@ -13,11 +13,12 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * How far the void has taken hold of a player. It stays on them through death, and decides which curses can strike.
+ * How far the void has taken hold of a player, kept hidden from them. It stays on them through death, rises in the void's depths and its seep, and fades
+ * elsewhere ({@link VoidExposure}). Past what the player bears, curses strike, graded by how high it stands ({@link Curses}).
  */
 public final class Corruption
 {
-    public static final int MAX = 100;
+    public static final int MAX = 130;
 
     private static final AttachmentType<Integer> LEVEL = AttachmentRegistry.create(
             Identifier.fromNamespaceAndPath(MODID, "corruption"),
@@ -59,13 +60,31 @@ public final class Corruption
      */
     public static void raise(ServerPlayer player, int amount)
     {
-        if (amount <= 0)
+        raise(player, amount, MAX);
+    }
+
+    /**
+     * {@link #raise}, never past {@code ceiling}, and never lowering corruption that already stands above it.
+     */
+    public static void raise(ServerPlayer player, int amount, int ceiling)
+    {
+        int level = get(player);
+        if (amount <= 0 || level >= ceiling)
             return;
 
         var rise = CorruptionRise.of(amount, CorruptionRise.multiplier(player, MODIFIERS), player.getAttachedOrElse(CARRY, 0F));
         player.setAttached(CARRY, rise.carry());
         if (rise.points() > 0)
-            set(player, get(player) + rise.points());
+            set(player, Math.min(ceiling, level + rise.points()));
+    }
+
+    /**
+     * Lets corruption fall away, which only happens out of the void's reach.
+     */
+    public static void fade(ServerPlayer player, int amount)
+    {
+        if (amount > 0)
+            set(player, get(player) - amount);
     }
 
     /**

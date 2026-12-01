@@ -26,6 +26,7 @@
       "net.voxelindustry.voidheart.gametest.VoidBlightClientTest",
       "net.voxelindustry.voidheart.gametest.WraithVeilClientTest",
       "net.voxelindustry.voidheart.gametest.CurseClientTest",
+      "net.voxelindustry.voidheart.gametest.CorruptionDepthClientTest",
       "net.voxelindustry.voidheart.gametest.OmenClientTest",
       "net.voxelindustry.voidheart.gametest.RaptureClientTest",
       "net.voxelindustry.voidheart.gametest.VigilClientTest",

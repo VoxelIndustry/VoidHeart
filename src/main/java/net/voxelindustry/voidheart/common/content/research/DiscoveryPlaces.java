@@ -123,7 +123,7 @@ public final class DiscoveryPlaces
     }
 
     /** Whether the feet stand inside the walls of the atelier under this district, if it has one. */
-    private static boolean inAtelier(ServerLevel level, int x, int z)
+    public static boolean inAtelier(ServerLevel level, int x, int z)
     {
         var site = Ateliers.at(level.getSeed(), DistrictPos.at(x, z));
         if (site == null)
