@@ -103,7 +103,8 @@ public class LatticeLeyFlow implements LeyFlowProvider
     public static double nodeFlow(ServerLevel level, long nodeId)
     {
         var topology = LeyTopology.get(level);
-        if (topology.isEmpty())
+        // A broken node is spent: its breach drinks everything that reached it
+        if (topology.isEmpty() || net.voxelindustry.voidheart.common.invasion.Breaches.isBroken(level, nodeId))
             return 0;
         return topology.get().node(nodeId)
                 .map(node -> LeyFlowMath.nodeFlow(node.power(), moonPhase(level), isAwakened(level, nodeId), LeyTaint.taint(level, nodeId)))

@@ -44,6 +44,7 @@ class MobModelGeometryTest
 
     private static final List<Model> MODELS = List.of(
             new Model("arcane_eye", ArcaneEyeModel::createBodyLayer, "arcane_eye"),
+            new Model("gorger", GorgerModel::createBodyLayer, "gorger"),
             new Model("barnacle_growth", BarnacleGrowthModel::createBodyLayer, "barnacle_growth"),
             new Model("centurion", CenturionModel::createBodyLayer, "centurion"),
             new Model("corrupted_barnacle", CorruptedBarnacleModel::createBodyLayer, "corrupted_barnacle"),

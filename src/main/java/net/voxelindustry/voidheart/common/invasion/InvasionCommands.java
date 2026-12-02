@@ -1,0 +1,196 @@
+package net.voxelindustry.voidheart.common.invasion;
+
+import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.voxelindustry.voidheart.common.ley.LeyLattice;
+import org.jspecify.annotations.Nullable;
+
+import java.util.Locale;
+
+import static net.minecraft.commands.Commands.argument;
+import static net.minecraft.commands.Commands.literal;
+
+/**
+ * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|gorger [full]|reset, for review: they break a node at once, skip the gorgers' grazing and the slow
+ * growth, and take a breach away again.
+ */
+public final class InvasionCommands
+{
+    private InvasionCommands()
+    {
+    }
+
+    public static void register(LiteralArgumentBuilder<CommandSourceStack> builder)
+    {
+        builder.then(literal("invasion")
+                .then(literal("break").executes(InvasionCommands::breakNearest))
+                .then(literal("where").executes(InvasionCommands::where))
+                .then(literal("tp").executes(InvasionCommands::teleport))
+                .then(literal("mass").then(argument("amount", DoubleArgumentType.doubleArg()).executes(InvasionCommands::mass)))
+                .then(literal("grow").executes(InvasionCommands::grow))
+                .then(literal("gorger").executes(context -> gorger(context, false))
+                        .then(literal("full").executes(context -> gorger(context, true))))
+                .then(literal("reset").executes(InvasionCommands::reset)));
+    }
+
+    private static @Nullable ServerLevel overworld(CommandContext<CommandSourceStack> context)
+    {
+        var level = context.getSource().getLevel();
+        if (level.dimension() != Level.OVERWORLD)
+        {
+            context.getSource().sendFailure(Component.literal("Breaches only open in the overworld"));
+            return null;
+        }
+        return level;
+    }
+
+    private static @Nullable Breach nearest(CommandContext<CommandSourceStack> context, ServerLevel level)
+    {
+        var position = context.getSource().getPosition();
+        var breach = Breaches.nearest(level, position.x, position.z);
+        if (breach == null)
+            context.getSource().sendFailure(Component.literal("No breach is open"));
+        return breach;
+    }
+
+    private static int breakNearest(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var position = context.getSource().getPosition();
+        var node = LeyLattice.get(level).flatMap(lattice -> lattice.nearestNode((int) Math.floor(position.x), (int) Math.floor(position.z)));
+        if (node.isEmpty())
+        {
+            context.getSource().sendFailure(Component.literal("No ley node near"));
+            return 0;
+        }
+        var breach = Breaches.breakNode(level, node.get().id());
+        if (breach == null)
+        {
+            context.getSource().sendFailure(Component.literal("The nearest node is already broken"));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal("Broke the node at " + breach.x() + ", " + breach.z()
+                + (breach.isFormed() ? ", its tear open at " + breach.core().toShortString() : ", its tear opens when its ground loads")), true);
+        return 1;
+    }
+
+    private static int where(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var state = BreachState.get(level);
+        if (state.isEmpty())
+        {
+            context.getSource().sendSuccess(() -> Component.literal("No breach is open"), false);
+            return 0;
+        }
+        var position = context.getSource().getPosition();
+        for (var breach : state.all())
+        {
+            double distance = Math.sqrt((breach.x() - position.x) * (breach.x() - position.x) + (breach.z() - position.z) * (breach.z() - position.z));
+            context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
+                    "%s at %d, %s, %d (%.0f blocks): mass %.1f, ribs %d/%d, reach %d, %d columns taken",
+                    breach.isFormed() ? "Breach" : "Unformed breach", breach.x(), breach.isFormed() ? String.valueOf(breach.y()) : "?", breach.z(),
+                    distance, breach.mass(), breach.ribs(), BreachGrowth.ribsDue(breach.mass()), BreachGrowth.reach(breach.ribs()), breach.front())), false);
+        }
+        return state.all().size();
+    }
+
+    /**
+     * Stands the caller in front of the nearest tear, facing it.
+     */
+    private static int teleport(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        if (!breach.isFormed())
+        {
+            Breaches.form(level, breach);
+        }
+        var player = context.getSource().getPlayer();
+        if (player == null)
+            return 0;
+        float yaw = breach.yaw();
+        double facingX = -Math.sin(Math.toRadians(yaw)), facingZ = Math.cos(Math.toRadians(yaw));
+        double x = breach.x() + 0.5 + facingX * 12, z = breach.z() + 0.5 + facingZ * 12;
+        int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
+        float lookYaw = (float) Math.toDegrees(Math.atan2(facingX, -facingZ));
+        player.teleportTo(level, x, y, z, java.util.Set.of(), lookYaw, 5, true);
+        return 1;
+    }
+
+    private static int mass(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        breach.addMass(DoubleArgumentType.getDouble(context, "amount"));
+        BreachState.get(level).changed();
+        context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "The breach holds %.1f mass, %d ribs paid for",
+                breach.mass(), BreachGrowth.ribsDue(breach.mass()))), true);
+        return 1;
+    }
+
+    private static int grow(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        if (!breach.isFormed() || !(level.getBlockEntity(breach.core()) instanceof BreachCoreTile core))
+        {
+            context.getSource().sendFailure(Component.literal("The breach's tear isn't loaded"));
+            return 0;
+        }
+        core.hurry();
+        context.getSource().sendSuccess(() -> Component.literal("The breach grows all it is due at once"), true);
+        return 1;
+    }
+
+    private static int gorger(CommandContext<CommandSourceStack> context, boolean full)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null || !breach.isFormed())
+            return 0;
+        var gorger = Gorgers.sendOut(level, breach);
+        if (gorger == null)
+            return 0;
+        if (full)
+            gorger.eat(InvasionBalance.GORGER_CAPACITY);
+        context.getSource().sendSuccess(() -> Component.literal("A gorger came out of the tear"), true);
+        return 1;
+    }
+
+    private static int reset(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        Breaches.reset(level, breach.node());
+        context.getSource().sendSuccess(() -> Component.literal("Closed the breach at " + breach.x() + ", " + breach.z() + " and healed its node"), true);
+        return 1;
+    }
+}

@@ -6,6 +6,7 @@ import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.data.BlockFamilies;
 import net.minecraft.data.BlockFamily.Variant;
 import net.minecraft.tags.BlockTags;
+import net.voxelindustry.voidheart.common.invasion.InvasionContent;
 import net.minecraft.world.level.block.Blocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
@@ -78,5 +79,17 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
         aspectFiery.add(Blocks.LAVA.builtInRegistryHolder().key());
 
         EnergyDatagen.tags(this::builder);
+
+        // A breach's flesh: heightmaps only see blocks in this tag since 26.3, and the breach plans its pools on them
+        var motion = builder(BlockTags.BLOCKS_MOTION_NO_LEAVES).setReplace(false);
+        for (var block : java.util.List.of(InvasionContent.BREACH_FLESH, InvasionContent.BREACH_GRISTLE, InvasionContent.BREACH_BONE,
+                InvasionContent.BREACH_MEMBRANE, InvasionContent.RIB_SINEW, InvasionContent.RIB_BONE, InvasionContent.BREACH_TENTACLE))
+            motion.add(block.builtInRegistryHolder().key());
+        var hoe = builder(BlockTags.MINEABLE_WITH_HOE).setReplace(false);
+        for (var block : java.util.List.of(InvasionContent.BREACH_FLESH, InvasionContent.BREACH_MEMBRANE, InvasionContent.RIB_SINEW, InvasionContent.BREACH_TENTACLE,
+                InvasionContent.BREACH_VEIN))
+            hoe.add(block.builtInRegistryHolder().key());
+        for (var block : java.util.List.of(InvasionContent.BREACH_GRISTLE, InvasionContent.BREACH_BONE, InvasionContent.RIB_BONE))
+            pickaxeMineable.add(block.builtInRegistryHolder().key());
     }
 }

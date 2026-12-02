@@ -1,0 +1,219 @@
+package net.voxelindustry.voidheart.common.invasion;
+
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.voxelindustry.voidheart.common.energy.FoundationBalance;
+import net.voxelindustry.voidheart.common.ley.flow.LeyTopology;
+import net.voxelindustry.voidheart.common.ley.taint.LeyTaintState;
+import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+
+/**
+ * Breaks breached nodes and keeps every breach going on the overworld: forms a broken node's breach once its ground loads, feeds one nothing near has
+ * loaded as if its gorgers grazed unseen, and keeps its node spent.
+ */
+public final class Breaches
+{
+    private static final int    WINDOW_TICKS   = 20;
+    private static final double WINDOW_MINUTES = WINDOW_TICKS / 1200D;
+
+    private Breaches()
+    {
+    }
+
+    public static void install()
+    {
+        ServerTickEvents.END_LEVEL_TICK.register(level ->
+        {
+            if (level.dimension() == Level.OVERWORLD)
+                tick(level);
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> BreachShapes.clear());
+    }
+
+    /**
+     * Whether a node has broken, so its lines carry nothing.
+     */
+    public static boolean isBroken(ServerLevel level, long node)
+    {
+        var state = BreachState.get(level);
+        return !state.isEmpty() && state.isBroken(node);
+    }
+
+    private static void tick(ServerLevel level)
+    {
+        long now = level.getGameTime();
+        if (now % WINDOW_TICKS != 0)
+            return;
+
+        rollBreaks(level, now);
+
+        var state = BreachState.get(level);
+        if (state.isEmpty())
+            return;
+        var taint = LeyTaintState.get(level);
+        for (var breach : state.all())
+        {
+            taint.set(breach.node(), FoundationBalance.MAX_TAINT);
+            if (!breach.isFormed())
+            {
+                // Grazing unseen from the moment it broke, so it may stand grown the first time anyone comes near
+                breach.addMass(InvasionBalance.UNLOADED_MASS_PER_MINUTE * WINDOW_MINUTES);
+                state.changed();
+                var column = new BlockPos(breach.x(), level.getSeaLevel(), breach.z());
+                if (level.isPositionEntityTicking(column))
+                    form(level, breach);
+                continue;
+            }
+
+            var core = breach.core();
+            if (!level.isPositionEntityTicking(core))
+            {
+                breach.addMass(InvasionBalance.UNLOADED_MASS_PER_MINUTE * WINDOW_MINUTES);
+                state.changed();
+                continue;
+            }
+            if (!level.getBlockState(core).is(InvasionContent.BREACH_CORE))
+                placeCore(level, breach);
+        }
+    }
+
+    private static void rollBreaks(ServerLevel level, long now)
+    {
+        var taint = LeyTaintState.get(level);
+        var breaches = BreachState.get(level);
+        var random = level.getRandom();
+        var breaking = new ArrayList<Long>();
+        for (long node : taint.tainted())
+        {
+            float value = taint.taint(node);
+            if (value < FoundationBalance.BREACHED_FROM || breaches.isBroken(node))
+                continue;
+            if (random.nextDouble() < BreachRoll.chance(value, WINDOW_MINUTES))
+                breaking.add(node);
+        }
+        breaking.forEach(node -> breakNode(level, node));
+    }
+
+    /**
+     * Breaks a node now. Its breach forms at once if its ground is loaded, or when it next is.
+     *
+     * @return the breach, or null if the node isn't on the lattice or is already broken
+     */
+    public static @Nullable Breach breakNode(ServerLevel level, long node)
+    {
+        var state = BreachState.get(level);
+        if (state.isBroken(node))
+            return null;
+        var found = LeyTopology.get(level).flatMap(topology -> topology.node(node));
+        if (found.isEmpty())
+            return null;
+
+        var breach = Breach.broken(node, found.get().x(), found.get().z(), level.getGameTime());
+        state.add(breach);
+        LeyTaintState.get(level).set(node, FoundationBalance.MAX_TAINT);
+        if (level.isPositionEntityTicking(new BlockPos(breach.x(), level.getSeaLevel(), breach.z())))
+            form(level, breach);
+        return breach;
+    }
+
+    /**
+     * Opens the tear on the ground at the node.
+     */
+    static void form(ServerLevel level, Breach breach)
+    {
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, breach.x(), breach.z());
+        // Heightmaps don't see the mod's own blocks, so it climbs past any standing there, as an Old Anchor on its node
+        var spot = new BlockPos.MutableBlockPos(breach.x(), y, breach.z());
+        while (spot.getY() < level.getMaxY() && !level.getBlockState(spot).isAir() && !level.getBlockState(spot).canBeReplaced())
+            spot.move(0, 1, 0);
+        y = spot.getY();
+        breach.form(y);
+        BreachState.get(level).changed();
+        placeCore(level, breach);
+
+        var core = breach.core();
+        level.playSound(null, core, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 4, 0.4F);
+        level.playSound(null, core, SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 3, 0.5F);
+    }
+
+    private static void placeCore(ServerLevel level, Breach breach)
+    {
+        var core = breach.core();
+        FleshBlocks.replace(level, core, InvasionContent.BREACH_CORE.defaultBlockState());
+        if (level.getBlockEntity(core) instanceof BreachCoreTile tile)
+            tile.bind(level, breach);
+    }
+
+    /**
+     * Removes a breach for review: its core goes and its node heals clean, though the flesh it grew stays.
+     */
+    public static boolean reset(ServerLevel level, long node)
+    {
+        var breach = BreachState.get(level).remove(node);
+        if (breach == null)
+            return false;
+        if (breach.isFormed() && level.getBlockState(breach.core()).is(InvasionContent.BREACH_CORE))
+            level.setBlock(breach.core(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        LeyTaintState.get(level).set(node, 0);
+        return true;
+    }
+
+    public static @Nullable Breach nearest(ServerLevel level, double x, double z)
+    {
+        Breach best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (var breach : BreachState.get(level).all())
+        {
+            double distance = (breach.x() + 0.5 - x) * (breach.x() + 0.5 - x) + (breach.z() + 0.5 - z) * (breach.z() + 0.5 - z);
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                best = breach;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Whether a player stands on a breach's flesh within its reach, where corruption climbs as in the void.
+     */
+    public static boolean inFlesh(ServerLevel level, ServerPlayer player)
+    {
+        return FleshBlocks.isFlesh(level.getBlockState(player.getOnPos())) && reaches(level, player.getX(), player.getZ());
+    }
+
+    /**
+     * Whether a spot lies within a standing breach's reach, where its veins creep.
+     */
+    public static boolean reaches(ServerLevel level, BlockPos pos)
+    {
+        return reaches(level, pos.getX() + 0.5, pos.getZ() + 0.5);
+    }
+
+    private static boolean reaches(ServerLevel level, double x, double z)
+    {
+        var state = BreachState.get(level);
+        if (state.isEmpty() || level.dimension() != Level.OVERWORLD)
+            return false;
+        for (var breach : state.all())
+        {
+            int reach = BreachGrowth.reach(breach.ribs());
+            if (!breach.isFormed() || reach <= 0)
+                continue;
+            double dx = x - breach.x() - 0.5, dz = z - breach.z() - 0.5;
+            if (dx * dx + dz * dz <= (double) reach * reach)
+                return true;
+        }
+        return false;
+    }
+}

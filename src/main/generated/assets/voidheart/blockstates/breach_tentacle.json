@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "voidheart:block/breach_tentacle_horizontal",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "voidheart:block/breach_tentacle"
+    },
+    "axis=z": {
+      "model": "voidheart:block/breach_tentacle_horizontal",
+      "x": 90
+    }
+  }
+}

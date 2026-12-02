@@ -9,6 +9,7 @@ import net.voxelindustry.voidheart.common.content.mausoleum.Mausoleums;
 import net.voxelindustry.voidheart.common.content.research.DiscoveryPlaces;
 import net.voxelindustry.voidheart.common.content.sanctum.Sanctums;
 import net.voxelindustry.voidheart.common.energy.fissure.VoidFissures;
+import net.voxelindustry.voidheart.common.invasion.Breaches;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonAddress;
 import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
@@ -20,7 +21,7 @@ import java.util.UUID;
 
 /**
  * Once a second, each player's corruption drifts with where they stand: it climbs in the dungeons, the Daedalus and the Underway, each to a ceiling of
- * its own, holds in a fissure's seep, and fades anywhere else, the pockets included.
+ * its own, holds in a fissure's seep, climbs on a breach's flesh, and fades anywhere else, the pockets included.
  */
 public final class VoidExposure
 {
@@ -96,6 +97,8 @@ public final class VoidExposure
         }
         if (VoidFissures.strengthAt(level, player.getX(), player.getY(), player.getZ()) > 0)
             return CorruptionBalance.SEEP;
+        if (Breaches.inFlesh(level, player))
+            return CorruptionBalance.BREACH;
         return null;
     }
 
