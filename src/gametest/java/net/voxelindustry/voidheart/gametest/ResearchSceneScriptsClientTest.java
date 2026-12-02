@@ -279,6 +279,28 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
         captureMoment(context, "hatch-leaves", 7, 32);
         captureMoment(context, "hatch-stairs", 7, 110);
         expect(context.computeOnClient(client -> screen(client).sceneFrame().keys().isEmpty()), "The key should be gone once the hatch opens");
+        var opened = context.computeOnClient(client -> screen(client).sceneFrame().blocks());
+        var shown = new java.util.HashMap<BlockPos, net.minecraft.world.level.block.state.BlockState>();
+        opened.forEach(block -> shown.put(block.pos(), block.state()));
+        for (int u = 1; u < 7; u++)
+        {
+            for (int v = 1; v < 7; v++)
+            {
+                var plate = shown.get(new BlockPos(u, -1, v));
+                expect(plate == null || !plate.is(VoidHeartBlocks.UNDERWAY_HATCH), "The opened hatch should have no plate left at " + u + ", " + v);
+            }
+        }
+        expect(shown.get(new BlockPos(0, -1, 0)) != null && shown.get(new BlockPos(0, -1, 0)).is(VoidHeartBlocks.UNDERWAY_HAZARD_ARMOUR),
+                "The coaming should stay once the hatch opens");
+        // A stair for every block of rise down the west lanes, the top one level with the floor
+        for (int rise = 1; rise <= 4; rise++)
+        {
+            for (int lane = 1; lane <= 2; lane++)
+            {
+                var step = shown.get(new BlockPos(lane, -rise, rise));
+                expect(step != null && step.is(VoidHeartBlocks.UNDERWAY_STEEL_STAIRS), "The opened hatch should have a stair at " + lane + ", " + -rise + ", " + rise);
+            }
+        }
     }
 
     private static SceneFrame.ShownKey key(ClientGameTestContext context)
