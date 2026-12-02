@@ -87,7 +87,7 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
             motion.add(block.builtInRegistryHolder().key());
         var hoe = builder(BlockTags.MINEABLE_WITH_HOE).setReplace(false);
         for (var block : java.util.List.of(InvasionContent.BREACH_FLESH, InvasionContent.BREACH_MEMBRANE, InvasionContent.RIB_SINEW, InvasionContent.BREACH_TENTACLE,
-                InvasionContent.BREACH_VEIN))
+                InvasionContent.BREACH_VEIN, InvasionContent.BREACH_PUSTULE))
             hoe.add(block.builtInRegistryHolder().key());
         for (var block : java.util.List.of(InvasionContent.BREACH_GRISTLE, InvasionContent.BREACH_BONE, InvasionContent.RIB_BONE))
             pickaxeMineable.add(block.builtInRegistryHolder().key());

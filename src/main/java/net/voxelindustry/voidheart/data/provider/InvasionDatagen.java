@@ -13,6 +13,7 @@ import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.data.models.model.TexturedModel;
 import net.minecraft.client.renderer.block.dispatch.Variant;
+import net.minecraft.client.renderer.block.dispatch.VariantMutator;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.data.loot.BlockLootSubProvider;
 import net.minecraft.core.Direction;
@@ -22,6 +23,8 @@ import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.MultifaceBlock;
 import net.voxelindustry.voidheart.common.invasion.BreachFleshBlock;
+import net.voxelindustry.voidheart.common.invasion.BreachPustuleBlock;
+import net.voxelindustry.voidheart.common.invasion.PustuleSacs;
 import net.voxelindustry.voidheart.common.invasion.BreachVeinBlock;
 import net.voxelindustry.voidheart.common.invasion.InvasionContent;
 import net.voxelindustry.voidheart.common.invasion.SheetTiling;
@@ -56,6 +59,7 @@ public final class InvasionDatagen
         generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(InvasionContent.BREACH_CORE,
                 plainVariant(Identifier.fromNamespaceAndPath(MODID, "block/breach_core"))));
         veins(generator);
+        pustules(generator);
     }
 
     public static void loot(BlockLootSubProvider loot)
@@ -102,6 +106,120 @@ public final class InvasionDatagen
         var item = ModelTemplates.FLAT_ITEM.create(ModelLocationUtils.getModelLocation(block.asItem()),
                 TextureMapping.layer0(new Material(Identifier.fromNamespaceAndPath(MODID, "block/breach_vein_0"))), generator.modelOutput);
         generator.itemModelOutput.accept(block.asItem(), ItemModelUtils.plainModel(item));
+    }
+
+    /**
+     * A pus cluster: its bunch of sacs for its stage, swollen when primed, turned to stand out from the side it grew on, over the vein it budded from,
+     * which shows its part of the network by the cluster's piece.
+     */
+    private static void pustules(BlockModelGenerators generator)
+    {
+        var block = InvasionContent.BREACH_PUSTULE;
+        var parts = MultiPartGenerator.multiPart(block);
+        // Every bunch through its stages and primed, each list in the same order so a cluster keeps its bunch as it grows
+        var bunches = PustuleSacs.BUNCHES;
+        var stages = new Identifier[PustuleSacs.STAGES][bunches.size()];
+        var primed = new Identifier[bunches.size()];
+        for (int index = 0; index < bunches.size(); index++)
+        {
+            var bunch = bunches.get(index);
+            for (int stage = 0; stage < PustuleSacs.STAGES; stage++)
+            {
+                var texture = Identifier.fromNamespaceAndPath(MODID, "block/breach_pustule_" + (stage < 2 ? "young" : "ripe") + "_" + bunch.palette());
+                stages[stage][index] = Identifier.fromNamespaceAndPath(MODID, "block/breach_pustule_" + index + "_" + stage);
+                var json = sacModel(bunch.stages().get(stage), texture);
+                generator.modelOutput.accept(stages[stage][index], () -> json);
+            }
+            primed[index] = Identifier.fromNamespaceAndPath(MODID, "block/breach_pustule_" + index + "_primed");
+            var primedJson = sacModel(bunch.primed(), Identifier.fromNamespaceAndPath(MODID, "block/breach_pustule_primed_" + bunch.palette()));
+            generator.modelOutput.accept(primed[index], () -> primedJson);
+        }
+
+        for (var facing : Direction.values())
+        {
+            var turn = facingTurn(facing);
+            for (int stage = 0; stage < PustuleSacs.STAGES; stage++)
+                parts.with(BlockModelGenerators.condition().term(BreachPustuleBlock.FACING, facing).term(BreachPustuleBlock.STAGE, stage)
+                        .term(BreachPustuleBlock.PRIMED, false), anyOf(stages[stage]).with(turn));
+            parts.with(BlockModelGenerators.condition().term(BreachPustuleBlock.FACING, facing).term(BreachPustuleBlock.PRIMED, true),
+                    anyOf(primed).with(turn));
+
+            // The vein under it lies against the side it stands on
+            var lying = facing.getOpposite();
+            for (int column = 0; column < SheetTiling.PERIOD; column++)
+                for (int row = 0; row < SheetTiling.PERIOD; row++)
+                {
+                    var drawings = new ArrayList<Weighted<Variant>>();
+                    for (int variant = 0; variant < SheetTiling.VEIN_WEIGHTS.length; variant++)
+                        drawings.add(new Weighted<>(new Variant(Identifier.fromNamespaceAndPath(MODID,
+                                "block/breach_vein_" + variant + "_" + lying.getSerializedName() + "_" + column + "_" + row)), SheetTiling.VEIN_WEIGHTS[variant]));
+                    var pieces = SheetTiling.piecesShowing(lying, column, row);
+                    var rest = pieces.subList(1, pieces.size()).toArray(Integer[]::new);
+                    parts.with(BlockModelGenerators.condition().term(BreachPustuleBlock.FACING, facing).term(BreachPustuleBlock.PIECE, pieces.getFirst(), rest),
+                            new MultiVariant(WeightedList.of(drawings)));
+                }
+        }
+        generator.blockStateOutput.accept(parts);
+    }
+
+    private static MultiVariant anyOf(Identifier[] models)
+    {
+        var variants = new ArrayList<Weighted<Variant>>();
+        for (var model : models)
+            variants.add(new Weighted<>(new Variant(model), 1));
+        return new MultiVariant(WeightedList.of(variants));
+    }
+
+    /**
+     * Turns a model standing on a floor to stand out from a block the other way, as an amethyst cluster turns.
+     */
+    private static VariantMutator facingTurn(Direction facing)
+    {
+        return switch (facing)
+        {
+            case UP -> BlockModelGenerators.NOP;
+            case DOWN -> BlockModelGenerators.X_ROT_180;
+            case NORTH -> BlockModelGenerators.X_ROT_90;
+            case SOUTH -> BlockModelGenerators.X_ROT_90.then(BlockModelGenerators.Y_ROT_180);
+            case WEST -> BlockModelGenerators.X_ROT_90.then(BlockModelGenerators.Y_ROT_270);
+            case EAST -> BlockModelGenerators.X_ROT_90.then(BlockModelGenerators.Y_ROT_90);
+        };
+    }
+
+    /**
+     * The sacs as cubes, every face showing the drawing of a sac face its size from the cluster's sheet.
+     */
+    private static JsonObject sacModel(java.util.List<PustuleSacs.Sac> sacs, Identifier texture)
+    {
+        var elements = new JsonArray();
+        for (var sac : sacs)
+        {
+            var uv = new JsonArray();
+            for (float value : PustuleSacs.uv(sac))
+                uv.add(value);
+            var faces = new JsonObject();
+            for (var side : Direction.values())
+            {
+                var quad = new JsonObject();
+                quad.add("uv", uv);
+                quad.addProperty("texture", "#sac");
+                if (side == Direction.DOWN && sac.y() == 0)
+                    quad.addProperty("cullface", "down");
+                faces.add(side.getSerializedName(), quad);
+            }
+            var element = new JsonObject();
+            element.add("from", vector(sac.from()));
+            element.add("to", vector(sac.to()));
+            element.add("faces", faces);
+            elements.add(element);
+        }
+        var textures = new JsonObject();
+        textures.addProperty("particle", texture.toString());
+        textures.addProperty("sac", texture.toString());
+        var model = new JsonObject();
+        model.add("textures", textures);
+        model.add("elements", elements);
+        return model;
     }
 
     /**

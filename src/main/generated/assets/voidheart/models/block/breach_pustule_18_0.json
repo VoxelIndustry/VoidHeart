@@ -1,0 +1,77 @@
+{
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#sac",
+          "uv": [
+            5.5,
+            3.25,
+            6.25,
+            4.0
+          ]
+        },
+        "east": {
+          "texture": "#sac",
+          "uv": [
+            5.5,
+            3.25,
+            6.25,
+            4.0
+          ]
+        },
+        "north": {
+          "texture": "#sac",
+          "uv": [
+            5.5,
+            3.25,
+            6.25,
+            4.0
+          ]
+        },
+        "south": {
+          "texture": "#sac",
+          "uv": [
+            5.5,
+            3.25,
+            6.25,
+            4.0
+          ]
+        },
+        "up": {
+          "texture": "#sac",
+          "uv": [
+            5.5,
+            3.25,
+            6.25,
+            4.0
+          ]
+        },
+        "west": {
+          "texture": "#sac",
+          "uv": [
+            5.5,
+            3.25,
+            6.25,
+            4.0
+          ]
+        }
+      },
+      "from": [
+        6.0,
+        0.0,
+        5.5
+      ],
+      "to": [
+        9.0,
+        3.0,
+        8.5
+      ]
+    }
+  ],
+  "textures": {
+    "particle": "voidheart:block/breach_pustule_young_0",
+    "sac": "voidheart:block/breach_pustule_young_0"
+  }
+}

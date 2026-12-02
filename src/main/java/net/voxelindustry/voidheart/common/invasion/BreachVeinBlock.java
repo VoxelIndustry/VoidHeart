@@ -28,7 +28,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * Veins the breach grows over what its flesh can't turn, chests and machines and bedrock, and that creep on over its flesh as a lace. They lie on a face
  * as vines do, but cling to any block whose body comes near that face, so a chest a sixteenth in from its edges is covered too. A click on a vein reaches
- * the block under it, so a covered chest still opens. They creep only within a breach's reach, a face at a time on random ticks. Each keeps where it
+ * the block under it, so a covered chest still opens. They creep only within a breach's reach, a face at a time on random ticks, and now and then bud
+ * a cluster of pus ({@link BreachPustuleBlock}). Each keeps where it
  * stands as its {@link #PIECE}, so its faces show their part of one network drawn across several blocks ({@link SheetTiling}).
  */
 public class BreachVeinBlock extends MultifaceSpreadeableBlock
@@ -149,7 +150,8 @@ public class BreachVeinBlock extends MultifaceSpreadeableBlock
      */
     static boolean growsOn(BlockState state)
     {
-        if (state.is(InvasionContent.BREACH_CORE) || state.is(InvasionContent.BREACH_VEIN) || state.is(InvasionContent.BREACH_ACID))
+        if (state.is(InvasionContent.BREACH_CORE) || state.is(InvasionContent.BREACH_VEIN) || state.is(InvasionContent.BREACH_ACID)
+                || state.is(InvasionContent.BREACH_PUSTULE))
             return false;
         return FleshBlocks.isFlesh(state) || FleshBlocks.holdsEntity(state);
     }
@@ -163,7 +165,11 @@ public class BreachVeinBlock extends MultifaceSpreadeableBlock
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random)
     {
-        if (random.nextFloat() < InvasionBalance.VEIN_CREEP_CHANCE && Breaches.reaches(level, pos))
+        if (!Breaches.reaches(level, pos))
+            return;
+        if (random.nextFloat() < InvasionBalance.PUSTULE_BUD_CHANCE && BreachPustuleBlock.bud(level, pos, state, random))
+            return;
+        if (random.nextFloat() < InvasionBalance.VEIN_CREEP_CHANCE)
             creep.spreadFromRandomFaceTowardRandomDirection(state, level, pos, random);
     }
 

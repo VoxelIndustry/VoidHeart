@@ -1,0 +1,215 @@
+{
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#sac",
+          "uv": [
+            4.5,
+            3.25,
+            5.5,
+            4.25
+          ]
+        },
+        "east": {
+          "texture": "#sac",
+          "uv": [
+            4.5,
+            3.25,
+            5.5,
+            4.25
+          ]
+        },
+        "north": {
+          "texture": "#sac",
+          "uv": [
+            4.5,
+            3.25,
+            5.5,
+            4.25
+          ]
+        },
+        "south": {
+          "texture": "#sac",
+          "uv": [
+            4.5,
+            3.25,
+            5.5,
+            4.25
+          ]
+        },
+        "up": {
+          "texture": "#sac",
+          "uv": [
+            4.5,
+            3.25,
+            5.5,
+            4.25
+          ]
+        },
+        "west": {
+          "texture": "#sac",
+          "uv": [
+            4.5,
+            3.25,
+            5.5,
+            4.25
+          ]
+        }
+      },
+      "from": [
+        3.5,
+        0.0,
+        3.5
+      ],
+      "to": [
+        7.5,
+        4.0,
+        7.5
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#sac",
+          "uv": [
+            5.5,
+            3.25,
+            6.25,
+            4.0
+          ]
+        },
+        "east": {
+          "texture": "#sac",
+          "uv": [
+            5.5,
+            3.25,
+            6.25,
+            4.0
+          ]
+        },
+        "north": {
+          "texture": "#sac",
+          "uv": [
+            5.5,
+            3.25,
+            6.25,
+            4.0
+          ]
+        },
+        "south": {
+          "texture": "#sac",
+          "uv": [
+            5.5,
+            3.25,
+            6.25,
+            4.0
+          ]
+        },
+        "up": {
+          "texture": "#sac",
+          "uv": [
+            5.5,
+            3.25,
+            6.25,
+            4.0
+          ]
+        },
+        "west": {
+          "texture": "#sac",
+          "uv": [
+            5.5,
+            3.25,
+            6.25,
+            4.0
+          ]
+        }
+      },
+      "from": [
+        8.75,
+        0.0,
+        6.25
+      ],
+      "to": [
+        11.75,
+        3.0,
+        9.25
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#sac",
+          "uv": [
+            5.5,
+            3.25,
+            6.25,
+            4.0
+          ]
+        },
+        "east": {
+          "texture": "#sac",
+          "uv": [
+            5.5,
+            3.25,
+            6.25,
+            4.0
+          ]
+        },
+        "north": {
+          "texture": "#sac",
+          "uv": [
+            5.5,
+            3.25,
+            6.25,
+            4.0
+          ]
+        },
+        "south": {
+          "texture": "#sac",
+          "uv": [
+            5.5,
+            3.25,
+            6.25,
+            4.0
+          ]
+        },
+        "up": {
+          "texture": "#sac",
+          "uv": [
+            5.5,
+            3.25,
+            6.25,
+            4.0
+          ]
+        },
+        "west": {
+          "texture": "#sac",
+          "uv": [
+            5.5,
+            3.25,
+            6.25,
+            4.0
+          ]
+        }
+      },
+      "from": [
+        2.75,
+        0.0,
+        9.0
+      ],
+      "to": [
+        5.75,
+        3.0,
+        12.0
+      ]
+    }
+  ],
+  "textures": {
+    "particle": "voidheart:block/breach_pustule_young_1",
+    "sac": "voidheart:block/breach_pustule_young_1"
+  }
+}

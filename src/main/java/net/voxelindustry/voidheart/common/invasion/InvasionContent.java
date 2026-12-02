@@ -9,6 +9,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.RotatedPillarBlock;
@@ -41,6 +42,7 @@ public final class InvasionContent
     public static Block BREACH_TENTACLE;
     public static Block BREACH_ACID;
     public static Block BREACH_VEIN;
+    public static Block BREACH_PUSTULE;
 
     public static FlowingFluid ACID;
     public static FlowingFluid ACID_FLOWING;
@@ -48,6 +50,8 @@ public final class InvasionContent
     public static BlockEntityType<BreachCoreTile> BREACH_CORE_TILE;
 
     public static EntityType<Gorger> GORGER;
+
+    public static final ResourceKey<DamageType> PUSTULE_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(MODID, "pustule"));
 
     private static Set<Block> flesh = Set.of();
 
@@ -110,6 +114,18 @@ public final class InvasionContent
                 .sound(SoundType.SCULK_VEIN)
                 .pushReaction(PushReaction.POPPED), true);
 
+        var pustuleId = Identifier.fromNamespaceAndPath(MODID, "breach_pustule");
+        BREACH_PUSTULE = Registry.register(BuiltInRegistries.BLOCK, pustuleId, new BreachPustuleBlock(BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_YELLOW)
+                .noCollision()
+                .strength(0.2F)
+                .randomTicks()
+                .sound(SoundType.HONEY_BLOCK)
+                .lightLevel(state -> state.getValue(BreachPustuleBlock.PRIMED) ? 7 : BreachPustuleBlock.isRipe(state) ? 3 : 0)
+                .pushReaction(PushReaction.POPPED)
+                .noLootTable()
+                .setId(ResourceKey.create(Registries.BLOCK, pustuleId))));
+
         ACID = Registry.register(BuiltInRegistries.FLUID, Identifier.fromNamespaceAndPath(MODID, "breach_acid"), new BreachAcidFluid.Source());
         ACID_FLOWING = Registry.register(BuiltInRegistries.FLUID, Identifier.fromNamespaceAndPath(MODID, "flowing_breach_acid"), new BreachAcidFluid.Flowing());
         var acidId = Identifier.fromNamespaceAndPath(MODID, "breach_acid");
@@ -125,7 +141,8 @@ public final class InvasionContent
                 .sound(SoundType.EMPTY)
                 .setId(ResourceKey.create(Registries.BLOCK, acidId))));
 
-        flesh = Set.of(BREACH_CORE, BREACH_FLESH, BREACH_GRISTLE, BREACH_BONE, BREACH_MEMBRANE, RIB_SINEW, RIB_BONE, BREACH_TENTACLE, BREACH_VEIN);
+        flesh = Set.of(BREACH_CORE, BREACH_FLESH, BREACH_GRISTLE, BREACH_BONE, BREACH_MEMBRANE, RIB_SINEW, RIB_BONE, BREACH_TENTACLE, BREACH_VEIN,
+                BREACH_PUSTULE);
 
         VoidHeartTiles.registerTile(BREACH_CORE_TILE = FabricBlockEntityTypeBuilder.create(BreachCoreTile::new, BREACH_CORE).build(), "breach_core");
 

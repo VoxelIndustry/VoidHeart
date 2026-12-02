@@ -91,6 +91,8 @@ public final class Breaches
     {
         var taint = LeyTaintState.get(level);
         var breaches = BreachState.get(level);
+        if (!breaches.breaking())
+            return;
         var random = level.getRandom();
         var breaking = new ArrayList<Long>();
         for (long node : taint.tainted())

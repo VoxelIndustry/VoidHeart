@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.invasion;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -16,14 +17,15 @@ import java.util.List;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * Every broken node and its breach, kept on the overworld with the ley lattice they belong to.
+ * Every broken node and its breach, kept on the overworld with the ley lattice they belong to, and whether Breached nodes may break at all, which review
+ * and tests can hold off.
  */
 public class BreachState extends SavedData
 {
-    public static final Codec<BreachState> CODEC = Breach.CODEC.listOf()
-            .fieldOf("breaches")
-            .codec()
-            .xmap(BreachState::new, BreachState::list);
+    public static final Codec<BreachState> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            Breach.CODEC.listOf().fieldOf("breaches").forGetter(BreachState::list),
+            Codec.BOOL.optionalFieldOf("breaking", true).forGetter(BreachState::breaking)
+    ).apply(instance, BreachState::new));
 
     public static final SavedDataType<BreachState> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath(MODID, "breaches"),
@@ -31,15 +33,31 @@ public class BreachState extends SavedData
             CODEC,
             null);
 
-    private final Long2ObjectLinkedOpenHashMap<Breach> byNode = new Long2ObjectLinkedOpenHashMap<>();
+    private final Long2ObjectLinkedOpenHashMap<Breach> byNode   = new Long2ObjectLinkedOpenHashMap<>();
+    private       boolean                            breaking = true;
 
     public BreachState()
     {
     }
 
-    private BreachState(List<Breach> breaches)
+    private BreachState(List<Breach> breaches, boolean breaking)
     {
         breaches.forEach(breach -> byNode.put(breach.node(), breach));
+        this.breaking = breaking;
+    }
+
+    /**
+     * Whether Breached nodes roll to break; breaches already open grow either way.
+     */
+    public boolean breaking()
+    {
+        return breaking;
+    }
+
+    public void setBreaking(boolean breaking)
+    {
+        this.breaking = breaking;
+        setDirty();
     }
 
     public static BreachState get(ServerLevel level)

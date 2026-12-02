@@ -80,6 +80,29 @@ public final class InvasionBalance
     // the flesh in reach is grown over, the network's own gaps leaving it showing through
     public static final float VEIN_CREEP_CHANCE  = 0.5F;
 
+    // Pus clusters: the chance a vein in reach buds one each time it is randomly ticked, where fewer than so many stand within so far, so they grow in
+    // bunches but never carpet the flesh
+    public static final float  PUSTULE_BUD_CHANCE    = 1 / 40F;
+    public static final int    PUSTULE_BUNCH         = 3;
+    public static final int    PUSTULE_BUNCH_RADIUS  = 2;
+    public static final int    PUSTULE_SPREAD        = 7;
+    public static final int    PUSTULE_SPREAD_RADIUS = 6;
+    // The chance a cluster swells a stage each random tick; at the last it is ripe, about three minutes after budding at the default tick speed
+    public static final float  PUSTULE_SWELL_CHANCE  = 1 / 3F;
+    public static final int    PUSTULE_RIPE          = 3;
+    // A ripe cluster feels for the living every this many ticks, this far from its middle, and bursts this long after it does
+    public static final int    PUSTULE_FEEL_TICKS    = 10;
+    public static final double PUSTULE_TRIGGER       = 2;
+    public static final int    PUSTULE_FUSE_TICKS    = 14;
+    // Its burst reaches this far, this hard at its heart down to this at its edge, and poisons this long; it breaks no blocks
+    public static final double PUSTULE_BURST_RADIUS  = 3;
+    public static final float  PUSTULE_DAMAGE_NEAR   = 6;
+    public static final float  PUSTULE_DAMAGE_FAR    = 2;
+    public static final int    PUSTULE_POISON_TICKS  = 60;
+    public static final double PUSTULE_PUSH          = 0.45;
+    // Ripe clusters this near a burst catch it within a few ticks
+    public static final double PUSTULE_CHAIN         = 2.5;
+
     private InvasionBalance()
     {
     }

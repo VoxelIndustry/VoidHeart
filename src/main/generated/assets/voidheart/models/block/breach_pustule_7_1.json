@@ -1,0 +1,146 @@
+{
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#sac",
+          "uv": [
+            1.75,
+            8.5,
+            3.25,
+            10.0
+          ]
+        },
+        "east": {
+          "texture": "#sac",
+          "uv": [
+            1.75,
+            8.5,
+            3.25,
+            10.0
+          ]
+        },
+        "north": {
+          "texture": "#sac",
+          "uv": [
+            1.75,
+            8.5,
+            3.25,
+            10.0
+          ]
+        },
+        "south": {
+          "texture": "#sac",
+          "uv": [
+            1.75,
+            8.5,
+            3.25,
+            10.0
+          ]
+        },
+        "up": {
+          "texture": "#sac",
+          "uv": [
+            1.75,
+            8.5,
+            3.25,
+            10.0
+          ]
+        },
+        "west": {
+          "texture": "#sac",
+          "uv": [
+            1.75,
+            8.5,
+            3.25,
+            10.0
+          ]
+        }
+      },
+      "from": [
+        3.75,
+        0.0,
+        4.5
+      ],
+      "to": [
+        9.75,
+        6.0,
+        10.5
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#sac",
+          "uv": [
+            4.5,
+            3.25,
+            5.5,
+            4.25
+          ]
+        },
+        "east": {
+          "texture": "#sac",
+          "uv": [
+            4.5,
+            3.25,
+            5.5,
+            4.25
+          ]
+        },
+        "north": {
+          "texture": "#sac",
+          "uv": [
+            4.5,
+            3.25,
+            5.5,
+            4.25
+          ]
+        },
+        "south": {
+          "texture": "#sac",
+          "uv": [
+            4.5,
+            3.25,
+            5.5,
+            4.25
+          ]
+        },
+        "up": {
+          "texture": "#sac",
+          "uv": [
+            4.5,
+            3.25,
+            5.5,
+            4.25
+          ]
+        },
+        "west": {
+          "texture": "#sac",
+          "uv": [
+            4.5,
+            3.25,
+            5.5,
+            4.25
+          ]
+        }
+      },
+      "from": [
+        10.5,
+        0.0,
+        10.25
+      ],
+      "to": [
+        14.5,
+        4.0,
+        14.25
+      ]
+    }
+  ],
+  "textures": {
+    "particle": "voidheart:block/breach_pustule_young_0",
+    "sac": "voidheart:block/breach_pustule_young_0"
+  }
+}

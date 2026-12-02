@@ -1,0 +1,7308 @@
+{
+  "multipart": [
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_0",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_0",
+          "x": 180
+        }
+      ],
+      "when": {
+        "facing": "down",
+        "primed": "false",
+        "stage": "0"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_1",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_1",
+          "x": 180
+        }
+      ],
+      "when": {
+        "facing": "down",
+        "primed": "false",
+        "stage": "1"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_2",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_2",
+          "x": 180
+        }
+      ],
+      "when": {
+        "facing": "down",
+        "primed": "false",
+        "stage": "2"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_3",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_3",
+          "x": 180
+        }
+      ],
+      "when": {
+        "facing": "down",
+        "primed": "false",
+        "stage": "3"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_primed",
+          "x": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_primed",
+          "x": 180
+        }
+      ],
+      "when": {
+        "facing": "down",
+        "primed": "true"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_up_0_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_up_0_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_up_0_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_up_0_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_up_0_0"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_up_0_0"
+        }
+      ],
+      "when": {
+        "facing": "down",
+        "piece": "48|52|56|60"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_up_0_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_up_0_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_up_0_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_up_0_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_up_0_1"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_up_0_1"
+        }
+      ],
+      "when": {
+        "facing": "down",
+        "piece": "32|36|40|44"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_up_0_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_up_0_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_up_0_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_up_0_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_up_0_2"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_up_0_2"
+        }
+      ],
+      "when": {
+        "facing": "down",
+        "piece": "16|20|24|28"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_up_0_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_up_0_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_up_0_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_up_0_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_up_0_3"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_up_0_3"
+        }
+      ],
+      "when": {
+        "facing": "down",
+        "piece": "0|12|4|8"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_up_1_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_up_1_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_up_1_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_up_1_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_up_1_0"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_up_1_0"
+        }
+      ],
+      "when": {
+        "facing": "down",
+        "piece": "49|53|57|61"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_up_1_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_up_1_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_up_1_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_up_1_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_up_1_1"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_up_1_1"
+        }
+      ],
+      "when": {
+        "facing": "down",
+        "piece": "33|37|41|45"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_up_1_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_up_1_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_up_1_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_up_1_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_up_1_2"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_up_1_2"
+        }
+      ],
+      "when": {
+        "facing": "down",
+        "piece": "17|21|25|29"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_up_1_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_up_1_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_up_1_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_up_1_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_up_1_3"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_up_1_3"
+        }
+      ],
+      "when": {
+        "facing": "down",
+        "piece": "1|13|5|9"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_up_2_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_up_2_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_up_2_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_up_2_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_up_2_0"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_up_2_0"
+        }
+      ],
+      "when": {
+        "facing": "down",
+        "piece": "50|54|58|62"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_up_2_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_up_2_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_up_2_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_up_2_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_up_2_1"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_up_2_1"
+        }
+      ],
+      "when": {
+        "facing": "down",
+        "piece": "34|38|42|46"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_up_2_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_up_2_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_up_2_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_up_2_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_up_2_2"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_up_2_2"
+        }
+      ],
+      "when": {
+        "facing": "down",
+        "piece": "18|22|26|30"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_up_2_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_up_2_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_up_2_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_up_2_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_up_2_3"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_up_2_3"
+        }
+      ],
+      "when": {
+        "facing": "down",
+        "piece": "10|14|2|6"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_up_3_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_up_3_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_up_3_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_up_3_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_up_3_0"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_up_3_0"
+        }
+      ],
+      "when": {
+        "facing": "down",
+        "piece": "51|55|59|63"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_up_3_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_up_3_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_up_3_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_up_3_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_up_3_1"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_up_3_1"
+        }
+      ],
+      "when": {
+        "facing": "down",
+        "piece": "35|39|43|47"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_up_3_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_up_3_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_up_3_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_up_3_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_up_3_2"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_up_3_2"
+        }
+      ],
+      "when": {
+        "facing": "down",
+        "piece": "19|23|27|31"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_up_3_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_up_3_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_up_3_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_up_3_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_up_3_3"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_up_3_3"
+        }
+      ],
+      "when": {
+        "facing": "down",
+        "piece": "11|15|3|7"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_0"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_0"
+        }
+      ],
+      "when": {
+        "facing": "up",
+        "primed": "false",
+        "stage": "0"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_1"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_1"
+        }
+      ],
+      "when": {
+        "facing": "up",
+        "primed": "false",
+        "stage": "1"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_2"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_2"
+        }
+      ],
+      "when": {
+        "facing": "up",
+        "primed": "false",
+        "stage": "2"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_3"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_3"
+        }
+      ],
+      "when": {
+        "facing": "up",
+        "primed": "false",
+        "stage": "3"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_primed"
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_primed"
+        }
+      ],
+      "when": {
+        "facing": "up",
+        "primed": "true"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_down_0_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_down_0_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_down_0_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_down_0_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_down_0_0"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_down_0_0"
+        }
+      ],
+      "when": {
+        "facing": "up",
+        "piece": "0|12|4|8"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_down_0_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_down_0_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_down_0_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_down_0_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_down_0_1"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_down_0_1"
+        }
+      ],
+      "when": {
+        "facing": "up",
+        "piece": "16|20|24|28"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_down_0_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_down_0_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_down_0_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_down_0_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_down_0_2"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_down_0_2"
+        }
+      ],
+      "when": {
+        "facing": "up",
+        "piece": "32|36|40|44"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_down_0_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_down_0_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_down_0_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_down_0_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_down_0_3"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_down_0_3"
+        }
+      ],
+      "when": {
+        "facing": "up",
+        "piece": "48|52|56|60"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_down_1_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_down_1_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_down_1_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_down_1_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_down_1_0"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_down_1_0"
+        }
+      ],
+      "when": {
+        "facing": "up",
+        "piece": "1|13|5|9"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_down_1_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_down_1_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_down_1_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_down_1_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_down_1_1"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_down_1_1"
+        }
+      ],
+      "when": {
+        "facing": "up",
+        "piece": "17|21|25|29"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_down_1_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_down_1_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_down_1_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_down_1_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_down_1_2"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_down_1_2"
+        }
+      ],
+      "when": {
+        "facing": "up",
+        "piece": "33|37|41|45"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_down_1_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_down_1_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_down_1_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_down_1_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_down_1_3"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_down_1_3"
+        }
+      ],
+      "when": {
+        "facing": "up",
+        "piece": "49|53|57|61"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_down_2_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_down_2_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_down_2_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_down_2_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_down_2_0"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_down_2_0"
+        }
+      ],
+      "when": {
+        "facing": "up",
+        "piece": "10|14|2|6"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_down_2_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_down_2_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_down_2_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_down_2_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_down_2_1"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_down_2_1"
+        }
+      ],
+      "when": {
+        "facing": "up",
+        "piece": "18|22|26|30"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_down_2_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_down_2_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_down_2_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_down_2_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_down_2_2"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_down_2_2"
+        }
+      ],
+      "when": {
+        "facing": "up",
+        "piece": "34|38|42|46"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_down_2_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_down_2_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_down_2_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_down_2_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_down_2_3"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_down_2_3"
+        }
+      ],
+      "when": {
+        "facing": "up",
+        "piece": "50|54|58|62"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_down_3_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_down_3_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_down_3_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_down_3_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_down_3_0"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_down_3_0"
+        }
+      ],
+      "when": {
+        "facing": "up",
+        "piece": "11|15|3|7"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_down_3_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_down_3_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_down_3_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_down_3_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_down_3_1"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_down_3_1"
+        }
+      ],
+      "when": {
+        "facing": "up",
+        "piece": "19|23|27|31"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_down_3_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_down_3_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_down_3_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_down_3_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_down_3_2"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_down_3_2"
+        }
+      ],
+      "when": {
+        "facing": "up",
+        "piece": "35|39|43|47"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_down_3_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_down_3_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_down_3_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_down_3_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_down_3_3"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_down_3_3"
+        }
+      ],
+      "when": {
+        "facing": "up",
+        "piece": "51|55|59|63"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_0",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_0",
+          "x": 90
+        }
+      ],
+      "when": {
+        "facing": "north",
+        "primed": "false",
+        "stage": "0"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_1",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_1",
+          "x": 90
+        }
+      ],
+      "when": {
+        "facing": "north",
+        "primed": "false",
+        "stage": "1"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_2",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_2",
+          "x": 90
+        }
+      ],
+      "when": {
+        "facing": "north",
+        "primed": "false",
+        "stage": "2"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_3",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_3",
+          "x": 90
+        }
+      ],
+      "when": {
+        "facing": "north",
+        "primed": "false",
+        "stage": "3"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_primed",
+          "x": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_primed",
+          "x": 90
+        }
+      ],
+      "when": {
+        "facing": "north",
+        "primed": "true"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_south_0_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_south_0_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_south_0_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_south_0_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_south_0_0"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_south_0_0"
+        }
+      ],
+      "when": {
+        "facing": "north",
+        "piece": "15|31|47|63"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_south_0_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_south_0_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_south_0_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_south_0_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_south_0_1"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_south_0_1"
+        }
+      ],
+      "when": {
+        "facing": "north",
+        "piece": "11|27|43|59"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_south_0_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_south_0_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_south_0_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_south_0_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_south_0_2"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_south_0_2"
+        }
+      ],
+      "when": {
+        "facing": "north",
+        "piece": "23|39|55|7"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_south_0_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_south_0_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_south_0_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_south_0_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_south_0_3"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_south_0_3"
+        }
+      ],
+      "when": {
+        "facing": "north",
+        "piece": "19|3|35|51"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_south_1_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_south_1_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_south_1_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_south_1_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_south_1_0"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_south_1_0"
+        }
+      ],
+      "when": {
+        "facing": "north",
+        "piece": "14|30|46|62"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_south_1_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_south_1_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_south_1_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_south_1_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_south_1_1"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_south_1_1"
+        }
+      ],
+      "when": {
+        "facing": "north",
+        "piece": "10|26|42|58"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_south_1_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_south_1_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_south_1_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_south_1_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_south_1_2"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_south_1_2"
+        }
+      ],
+      "when": {
+        "facing": "north",
+        "piece": "22|38|54|6"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_south_1_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_south_1_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_south_1_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_south_1_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_south_1_3"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_south_1_3"
+        }
+      ],
+      "when": {
+        "facing": "north",
+        "piece": "18|2|34|50"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_south_2_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_south_2_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_south_2_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_south_2_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_south_2_0"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_south_2_0"
+        }
+      ],
+      "when": {
+        "facing": "north",
+        "piece": "13|29|45|61"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_south_2_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_south_2_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_south_2_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_south_2_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_south_2_1"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_south_2_1"
+        }
+      ],
+      "when": {
+        "facing": "north",
+        "piece": "25|41|57|9"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_south_2_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_south_2_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_south_2_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_south_2_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_south_2_2"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_south_2_2"
+        }
+      ],
+      "when": {
+        "facing": "north",
+        "piece": "21|37|5|53"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_south_2_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_south_2_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_south_2_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_south_2_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_south_2_3"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_south_2_3"
+        }
+      ],
+      "when": {
+        "facing": "north",
+        "piece": "1|17|33|49"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_south_3_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_south_3_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_south_3_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_south_3_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_south_3_0"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_south_3_0"
+        }
+      ],
+      "when": {
+        "facing": "north",
+        "piece": "12|28|44|60"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_south_3_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_south_3_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_south_3_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_south_3_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_south_3_1"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_south_3_1"
+        }
+      ],
+      "when": {
+        "facing": "north",
+        "piece": "24|40|56|8"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_south_3_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_south_3_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_south_3_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_south_3_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_south_3_2"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_south_3_2"
+        }
+      ],
+      "when": {
+        "facing": "north",
+        "piece": "20|36|4|52"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_south_3_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_south_3_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_south_3_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_south_3_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_south_3_3"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_south_3_3"
+        }
+      ],
+      "when": {
+        "facing": "north",
+        "piece": "0|16|32|48"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_0",
+          "x": 90,
+          "y": 180
+        }
+      ],
+      "when": {
+        "facing": "south",
+        "primed": "false",
+        "stage": "0"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_1",
+          "x": 90,
+          "y": 180
+        }
+      ],
+      "when": {
+        "facing": "south",
+        "primed": "false",
+        "stage": "1"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_2",
+          "x": 90,
+          "y": 180
+        }
+      ],
+      "when": {
+        "facing": "south",
+        "primed": "false",
+        "stage": "2"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_3",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_3",
+          "x": 90,
+          "y": 180
+        }
+      ],
+      "when": {
+        "facing": "south",
+        "primed": "false",
+        "stage": "3"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_primed",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_primed",
+          "x": 90,
+          "y": 180
+        }
+      ],
+      "when": {
+        "facing": "south",
+        "primed": "true"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_north_0_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_north_0_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_north_0_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_north_0_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_north_0_0"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_north_0_0"
+        }
+      ],
+      "when": {
+        "facing": "south",
+        "piece": "12|28|44|60"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_north_0_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_north_0_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_north_0_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_north_0_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_north_0_1"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_north_0_1"
+        }
+      ],
+      "when": {
+        "facing": "south",
+        "piece": "24|40|56|8"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_north_0_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_north_0_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_north_0_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_north_0_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_north_0_2"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_north_0_2"
+        }
+      ],
+      "when": {
+        "facing": "south",
+        "piece": "20|36|4|52"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_north_0_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_north_0_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_north_0_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_north_0_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_north_0_3"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_north_0_3"
+        }
+      ],
+      "when": {
+        "facing": "south",
+        "piece": "0|16|32|48"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_north_1_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_north_1_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_north_1_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_north_1_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_north_1_0"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_north_1_0"
+        }
+      ],
+      "when": {
+        "facing": "south",
+        "piece": "13|29|45|61"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_north_1_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_north_1_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_north_1_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_north_1_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_north_1_1"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_north_1_1"
+        }
+      ],
+      "when": {
+        "facing": "south",
+        "piece": "25|41|57|9"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_north_1_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_north_1_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_north_1_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_north_1_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_north_1_2"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_north_1_2"
+        }
+      ],
+      "when": {
+        "facing": "south",
+        "piece": "21|37|5|53"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_north_1_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_north_1_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_north_1_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_north_1_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_north_1_3"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_north_1_3"
+        }
+      ],
+      "when": {
+        "facing": "south",
+        "piece": "1|17|33|49"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_north_2_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_north_2_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_north_2_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_north_2_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_north_2_0"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_north_2_0"
+        }
+      ],
+      "when": {
+        "facing": "south",
+        "piece": "14|30|46|62"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_north_2_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_north_2_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_north_2_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_north_2_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_north_2_1"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_north_2_1"
+        }
+      ],
+      "when": {
+        "facing": "south",
+        "piece": "10|26|42|58"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_north_2_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_north_2_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_north_2_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_north_2_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_north_2_2"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_north_2_2"
+        }
+      ],
+      "when": {
+        "facing": "south",
+        "piece": "22|38|54|6"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_north_2_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_north_2_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_north_2_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_north_2_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_north_2_3"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_north_2_3"
+        }
+      ],
+      "when": {
+        "facing": "south",
+        "piece": "18|2|34|50"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_north_3_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_north_3_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_north_3_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_north_3_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_north_3_0"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_north_3_0"
+        }
+      ],
+      "when": {
+        "facing": "south",
+        "piece": "15|31|47|63"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_north_3_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_north_3_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_north_3_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_north_3_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_north_3_1"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_north_3_1"
+        }
+      ],
+      "when": {
+        "facing": "south",
+        "piece": "11|27|43|59"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_north_3_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_north_3_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_north_3_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_north_3_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_north_3_2"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_north_3_2"
+        }
+      ],
+      "when": {
+        "facing": "south",
+        "piece": "23|39|55|7"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_north_3_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_north_3_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_north_3_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_north_3_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_north_3_3"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_north_3_3"
+        }
+      ],
+      "when": {
+        "facing": "south",
+        "piece": "19|3|35|51"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_0",
+          "x": 90,
+          "y": 270
+        }
+      ],
+      "when": {
+        "facing": "west",
+        "primed": "false",
+        "stage": "0"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_1",
+          "x": 90,
+          "y": 270
+        }
+      ],
+      "when": {
+        "facing": "west",
+        "primed": "false",
+        "stage": "1"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_2",
+          "x": 90,
+          "y": 270
+        }
+      ],
+      "when": {
+        "facing": "west",
+        "primed": "false",
+        "stage": "2"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_3",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_3",
+          "x": 90,
+          "y": 270
+        }
+      ],
+      "when": {
+        "facing": "west",
+        "primed": "false",
+        "stage": "3"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_primed",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_primed",
+          "x": 90,
+          "y": 270
+        }
+      ],
+      "when": {
+        "facing": "west",
+        "primed": "true"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_east_0_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_east_0_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_east_0_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_east_0_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_east_0_0"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_east_0_0"
+        }
+      ],
+      "when": {
+        "facing": "west",
+        "piece": "12|13|14|15"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_east_0_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_east_0_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_east_0_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_east_0_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_east_0_1"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_east_0_1"
+        }
+      ],
+      "when": {
+        "facing": "west",
+        "piece": "10|11|8|9"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_east_0_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_east_0_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_east_0_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_east_0_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_east_0_2"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_east_0_2"
+        }
+      ],
+      "when": {
+        "facing": "west",
+        "piece": "4|5|6|7"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_east_0_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_east_0_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_east_0_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_east_0_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_east_0_3"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_east_0_3"
+        }
+      ],
+      "when": {
+        "facing": "west",
+        "piece": "0|1|2|3"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_east_1_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_east_1_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_east_1_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_east_1_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_east_1_0"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_east_1_0"
+        }
+      ],
+      "when": {
+        "facing": "west",
+        "piece": "28|29|30|31"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_east_1_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_east_1_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_east_1_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_east_1_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_east_1_1"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_east_1_1"
+        }
+      ],
+      "when": {
+        "facing": "west",
+        "piece": "24|25|26|27"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_east_1_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_east_1_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_east_1_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_east_1_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_east_1_2"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_east_1_2"
+        }
+      ],
+      "when": {
+        "facing": "west",
+        "piece": "20|21|22|23"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_east_1_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_east_1_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_east_1_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_east_1_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_east_1_3"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_east_1_3"
+        }
+      ],
+      "when": {
+        "facing": "west",
+        "piece": "16|17|18|19"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_east_2_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_east_2_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_east_2_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_east_2_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_east_2_0"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_east_2_0"
+        }
+      ],
+      "when": {
+        "facing": "west",
+        "piece": "44|45|46|47"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_east_2_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_east_2_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_east_2_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_east_2_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_east_2_1"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_east_2_1"
+        }
+      ],
+      "when": {
+        "facing": "west",
+        "piece": "40|41|42|43"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_east_2_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_east_2_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_east_2_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_east_2_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_east_2_2"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_east_2_2"
+        }
+      ],
+      "when": {
+        "facing": "west",
+        "piece": "36|37|38|39"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_east_2_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_east_2_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_east_2_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_east_2_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_east_2_3"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_east_2_3"
+        }
+      ],
+      "when": {
+        "facing": "west",
+        "piece": "32|33|34|35"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_east_3_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_east_3_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_east_3_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_east_3_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_east_3_0"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_east_3_0"
+        }
+      ],
+      "when": {
+        "facing": "west",
+        "piece": "60|61|62|63"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_east_3_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_east_3_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_east_3_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_east_3_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_east_3_1"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_east_3_1"
+        }
+      ],
+      "when": {
+        "facing": "west",
+        "piece": "56|57|58|59"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_east_3_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_east_3_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_east_3_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_east_3_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_east_3_2"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_east_3_2"
+        }
+      ],
+      "when": {
+        "facing": "west",
+        "piece": "52|53|54|55"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_east_3_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_east_3_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_east_3_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_east_3_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_east_3_3"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_east_3_3"
+        }
+      ],
+      "when": {
+        "facing": "west",
+        "piece": "48|49|50|51"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_0",
+          "x": 90,
+          "y": 90
+        }
+      ],
+      "when": {
+        "facing": "east",
+        "primed": "false",
+        "stage": "0"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_1",
+          "x": 90,
+          "y": 90
+        }
+      ],
+      "when": {
+        "facing": "east",
+        "primed": "false",
+        "stage": "1"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_2",
+          "x": 90,
+          "y": 90
+        }
+      ],
+      "when": {
+        "facing": "east",
+        "primed": "false",
+        "stage": "2"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_3",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_3",
+          "x": 90,
+          "y": 90
+        }
+      ],
+      "when": {
+        "facing": "east",
+        "primed": "false",
+        "stage": "3"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_pustule_0_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_1_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_2_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_3_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_4_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_5_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_6_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_7_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_8_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_9_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_10_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_11_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_12_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_13_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_14_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_15_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_16_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_17_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_18_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_19_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_20_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_21_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_22_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_23_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_24_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_25_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_26_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_27_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_28_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_29_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_30_primed",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/breach_pustule_31_primed",
+          "x": 90,
+          "y": 90
+        }
+      ],
+      "when": {
+        "facing": "east",
+        "primed": "true"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_west_0_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_west_0_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_west_0_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_west_0_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_west_0_0"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_west_0_0"
+        }
+      ],
+      "when": {
+        "facing": "east",
+        "piece": "60|61|62|63"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_west_0_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_west_0_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_west_0_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_west_0_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_west_0_1"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_west_0_1"
+        }
+      ],
+      "when": {
+        "facing": "east",
+        "piece": "56|57|58|59"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_west_0_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_west_0_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_west_0_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_west_0_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_west_0_2"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_west_0_2"
+        }
+      ],
+      "when": {
+        "facing": "east",
+        "piece": "52|53|54|55"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_west_0_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_west_0_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_west_0_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_west_0_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_west_0_3"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_west_0_3"
+        }
+      ],
+      "when": {
+        "facing": "east",
+        "piece": "48|49|50|51"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_west_1_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_west_1_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_west_1_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_west_1_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_west_1_0"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_west_1_0"
+        }
+      ],
+      "when": {
+        "facing": "east",
+        "piece": "44|45|46|47"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_west_1_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_west_1_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_west_1_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_west_1_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_west_1_1"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_west_1_1"
+        }
+      ],
+      "when": {
+        "facing": "east",
+        "piece": "40|41|42|43"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_west_1_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_west_1_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_west_1_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_west_1_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_west_1_2"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_west_1_2"
+        }
+      ],
+      "when": {
+        "facing": "east",
+        "piece": "36|37|38|39"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_west_1_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_west_1_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_west_1_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_west_1_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_west_1_3"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_west_1_3"
+        }
+      ],
+      "when": {
+        "facing": "east",
+        "piece": "32|33|34|35"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_west_2_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_west_2_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_west_2_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_west_2_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_west_2_0"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_west_2_0"
+        }
+      ],
+      "when": {
+        "facing": "east",
+        "piece": "28|29|30|31"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_west_2_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_west_2_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_west_2_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_west_2_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_west_2_1"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_west_2_1"
+        }
+      ],
+      "when": {
+        "facing": "east",
+        "piece": "24|25|26|27"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_west_2_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_west_2_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_west_2_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_west_2_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_west_2_2"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_west_2_2"
+        }
+      ],
+      "when": {
+        "facing": "east",
+        "piece": "20|21|22|23"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_west_2_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_west_2_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_west_2_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_west_2_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_west_2_3"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_west_2_3"
+        }
+      ],
+      "when": {
+        "facing": "east",
+        "piece": "16|17|18|19"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_west_3_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_west_3_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_west_3_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_west_3_0",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_west_3_0"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_west_3_0"
+        }
+      ],
+      "when": {
+        "facing": "east",
+        "piece": "12|13|14|15"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_west_3_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_west_3_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_west_3_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_west_3_1",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_west_3_1"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_west_3_1"
+        }
+      ],
+      "when": {
+        "facing": "east",
+        "piece": "10|11|8|9"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_west_3_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_west_3_2",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_west_3_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_west_3_2",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_west_3_2"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_west_3_2"
+        }
+      ],
+      "when": {
+        "facing": "east",
+        "piece": "4|5|6|7"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/breach_vein_0_west_3_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_1_west_3_3",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/breach_vein_2_west_3_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_3_west_3_3",
+          "weight": 2
+        },
+        {
+          "model": "voidheart:block/breach_vein_4_west_3_3"
+        },
+        {
+          "model": "voidheart:block/breach_vein_5_west_3_3"
+        }
+      ],
+      "when": {
+        "facing": "east",
+        "piece": "0|1|2|3"
+      }
+    }
+  ]
+}

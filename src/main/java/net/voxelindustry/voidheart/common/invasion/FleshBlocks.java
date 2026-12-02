@@ -147,7 +147,7 @@ public final class FleshBlocks
             if (surface == null)
             {
                 var left = level.getBlockState(cursor);
-                if (!left.isAir() && !left.is(InvasionContent.BREACH_VEIN))
+                if (!left.isAir() && !left.is(InvasionContent.BREACH_VEIN) && !left.is(InvasionContent.BREACH_PUSTULE))
                     surface = cursor.immutable();
             }
         }

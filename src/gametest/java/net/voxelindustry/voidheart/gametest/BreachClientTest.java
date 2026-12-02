@@ -9,11 +9,13 @@ import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.MultifaceBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -26,6 +28,7 @@ import net.voxelindustry.voidheart.common.invasion.BreachGrowth;
 import net.voxelindustry.voidheart.common.invasion.BreachShapes;
 import net.voxelindustry.voidheart.common.invasion.BreachState;
 import net.voxelindustry.voidheart.common.invasion.BreachFleshBlock;
+import net.voxelindustry.voidheart.common.invasion.BreachPustuleBlock;
 import net.voxelindustry.voidheart.common.invasion.Gorger;
 import net.voxelindustry.voidheart.common.invasion.InvasionBalance;
 import net.voxelindustry.voidheart.common.invasion.InvasionContent;
@@ -101,12 +104,14 @@ public class BreachClientTest implements FabricClientGameTest
             context.takeScreenshot("breach-grown-homestead");
             checkCovered(context, server, x, z);
             checkPools(context, server, node);
-            checkCreep(context, server, breach);
+            // Before the veins creep and bud ripe pus clusters that would burst on a player standing in survival
             server.runCommand("gamemode survival @a");
             aimFrom(context, server, x + 20.5, FLAT_FEET, z + 0.5, x + 0.5, FLAT_FEET + 3, z + 0.5, 10);
             expect(server.computeOnServer(minecraft -> VoidExposure.depthAt(GameTestKit.player(minecraft)) == CorruptionBalance.BREACH),
                     "Standing on the breach's flesh should count as a depth of the void");
             server.runCommand("gamemode creative @a");
+            checkCreep(context, server, breach);
+            checkPustules(context, server, breach);
             sweep(context, server, breach);
 
             freezeTime(server, "midnight");
@@ -341,6 +346,111 @@ public class BreachClientTest implements FabricClientGameTest
         context.takeScreenshot("breach-veins-crept");
         aimFrom(context, server, core.getX() + 26.5, FLAT_FEET + 2.2, core.getZ() + 0.5, core.getX() + 18.5, FLAT_FEET, core.getZ() + 0.5, 10);
         context.takeScreenshot("breach-veins-close");
+    }
+
+    /**
+     * Pus clusters laid on a clear stretch of flesh: a gorger beside a ripe one leaves it be, a pig sets it off, and it swells, bursts, hurts and
+     * poisons the pig, sets off its ripe neighbour and spares the gorger, leaving its vein behind.
+     */
+    private static void checkPustules(ClientGameTestContext context, TestServerContext server, Breach breach)
+    {
+        BlockPos pad = server.computeOnServer(minecraft -> pustulePad(minecraft.overworld(), breach));
+        expect(pad != null, "There should be a clear stretch of flesh to lay pus clusters on");
+        var ripe = pad;
+        var neighbour = pad.offset(2, 0, 0);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            for (var pos : BlockPos.betweenClosed(pad.offset(-PAD, 0, -PAD), pad.offset(PAD, 3, PAD)))
+                if (!level.getBlockState(pos).isAir())
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            for (int stage = 0; stage < InvasionBalance.PUSTULE_RIPE; stage++)
+                cluster(level, pad.offset(stage - 3, 0, -3), stage);
+            cluster(level, ripe, InvasionBalance.PUSTULE_RIPE);
+            cluster(level, neighbour, InvasionBalance.PUSTULE_RIPE);
+        });
+        // Close, though out of the ripe clusters' feel
+        aimFrom(context, server, pad.getX() + 1.5, FLAT_FEET + 1.6, pad.getZ() + 3.5, pad.getX(), FLAT_FEET + 0.2, pad.getZ() - 1, 20);
+        context.takeScreenshot("breach-pustules");
+
+        server.runCommand("summon voidheart:gorger " + (ripe.getX() + 0.5) + " " + FLAT_FEET + " " + (ripe.getZ() + 2) + " {NoAI:1b,PersistenceRequired:1b}");
+        context.waitTicks(60);
+        expect(server.computeOnServer(minecraft -> armed(minecraft.overworld(), ripe) && armed(minecraft.overworld(), neighbour)),
+                "A gorger beside a ripe cluster shouldn't set it off");
+
+        server.runCommand("summon pig " + (ripe.getX() - 0.5) + " " + FLAT_FEET + " " + (ripe.getZ() + 0.5) + " {NoAI:1b,PersistenceRequired:1b}");
+        waitFor(context, server, 60, "A pig beside a ripe cluster should make it swell to burst", minecraft ->
+        {
+            var state = minecraft.overworld().getBlockState(ripe);
+            return !state.is(InvasionContent.BREACH_PUSTULE) || state.getValue(BreachPustuleBlock.PRIMED);
+        });
+        context.takeScreenshot("breach-pustule-primed");
+        waitFor(context, server, 40, "A swollen cluster should burst",
+                minecraft -> !minecraft.overworld().getBlockState(ripe).is(InvasionContent.BREACH_PUSTULE));
+        context.takeScreenshot("breach-pustule-burst");
+        waitFor(context, server, 40, "A burst should set off the ripe cluster beside it",
+                minecraft -> !minecraft.overworld().getBlockState(neighbour).is(InvasionContent.BREACH_PUSTULE));
+
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var around = new AABB(ripe).inflate(6);
+            var pig = level.getEntitiesOfClass(LivingEntity.class, around, living -> living.getType() == EntityTypes.PIG).stream().findFirst();
+            expect(pig.isEmpty() || pig.get().getHealth() < pig.get().getMaxHealth(), "The burst should have hurt the pig");
+            expect(pig.isEmpty() || pig.get().hasEffect(net.minecraft.world.effect.MobEffects.POISON), "The burst should have poisoned the pig");
+            var gorger = level.getEntitiesOfClass(Gorger.class, around).stream().findFirst();
+            expect(gorger.isPresent() && gorger.get().getHealth() >= gorger.get().getMaxHealth(), "The burst should spare the gorger");
+            var left = level.getBlockState(ripe);
+            expect(left.is(InvasionContent.BREACH_VEIN) && MultifaceBlock.hasFace(left, Direction.DOWN), "The burst cluster should leave its vein, got " + left);
+            for (int stage = 0; stage < InvasionBalance.PUSTULE_RIPE; stage++)
+                expect(level.getBlockState(pad.offset(stage - 3, 0, -3)).is(InvasionContent.BREACH_PUSTULE), "Unripe clusters out of reach should stand");
+        });
+        server.runCommand("kill @e[type=pig]");
+        server.runCommand("kill @e[type=voidheart:gorger]");
+    }
+
+    private static final int PAD = 4;
+
+    private static boolean armed(ServerLevel level, BlockPos pos)
+    {
+        var state = level.getBlockState(pos);
+        return BreachPustuleBlock.isRipe(state) && !state.getValue(BreachPustuleBlock.PRIMED);
+    }
+
+    private static void cluster(ServerLevel level, BlockPos pos, int stage)
+    {
+        var state = InvasionContent.BREACH_PUSTULE.defaultBlockState().setValue(BreachPustuleBlock.FACING, Direction.UP).setValue(BreachPustuleBlock.STAGE, stage);
+        level.setBlock(pos, BreachFleshBlock.at(state, pos), Block.UPDATE_ALL);
+    }
+
+    /**
+     * A spot on the plain round the breach whose ground is flesh all round, with no acid near, to lay clusters on.
+     */
+    private static BlockPos pustulePad(ServerLevel level, Breach breach)
+    {
+        var core = breach.core();
+        for (int step = 0; step < 24; step++)
+        {
+            double angle = step * Math.PI * 2 / 24;
+            var spot = new BlockPos(core.getX() + (int) Math.round(Math.cos(angle) * 26), FLAT_FEET, core.getZ() + (int) Math.round(Math.sin(angle) * 26));
+            boolean clear = true;
+            for (int dx = -PAD - 3; dx <= PAD + 3 && clear; dx++)
+                for (int dz = -PAD - 3; dz <= PAD + 3 && clear; dz++)
+                {
+                    var ground = spot.offset(dx, -1, dz);
+                    if (!level.getBlockState(ground).is(InvasionContent.BREACH_FLESH))
+                        clear = false;
+                    for (int dy = 0; dy <= 3 && clear; dy++)
+                    {
+                        var above = level.getBlockState(spot.offset(dx, dy, dz));
+                        if (!above.isAir() && !above.is(InvasionContent.BREACH_VEIN) && !above.is(InvasionContent.BREACH_PUSTULE))
+                            clear = false;
+                    }
+                }
+            if (clear)
+                return spot;
+        }
+        return null;
     }
 
     /**

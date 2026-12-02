@@ -4,23 +4,31 @@ import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Util;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.voxelindustry.voidheart.common.ley.LeyLattice;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Locale;
 
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 /**
- * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|gorger [full]|reset, for review: they break a node at once, skip the gorgers' grazing and the slow
- * growth, and take a breach away again.
+ * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|gorger [full]|pustules [ripe]|breaking on|off|reset, for review: they break a node at once,
+ * skip the gorgers' grazing and the slow growth, bud pus clusters on the veins round the caller and ripen them, hold off or let Breached nodes break,
+ * and take a breach away again.
  */
 public final class InvasionCommands
 {
+    private static final int PUSTULE_REACH = 12;
+    private static final int PUSTULE_BUDS  = 16;
+
     private InvasionCommands()
     {
     }
@@ -35,6 +43,11 @@ public final class InvasionCommands
                 .then(literal("grow").executes(InvasionCommands::grow))
                 .then(literal("gorger").executes(context -> gorger(context, false))
                         .then(literal("full").executes(context -> gorger(context, true))))
+                .then(literal("pustules").executes(context -> pustules(context, false))
+                        .then(literal("ripe").executes(context -> pustules(context, true))))
+                .then(literal("breaking")
+                        .then(literal("on").executes(context -> breaking(context, true)))
+                        .then(literal("off").executes(context -> breaking(context, false))))
                 .then(literal("reset").executes(InvasionCommands::reset)));
     }
 
@@ -178,6 +191,51 @@ public final class InvasionCommands
         if (full)
             gorger.eat(InvasionBalance.GORGER_CAPACITY);
         context.getSource().sendSuccess(() -> Component.literal("A gorger came out of the tear"), true);
+        return 1;
+    }
+
+    /**
+     * Buds pus clusters on veins round the caller, as many as would stand there, and with ripe swells every cluster round them ripe.
+     */
+    private static int pustules(CommandContext<CommandSourceStack> context, boolean ripe)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var center = BlockPos.containing(context.getSource().getPosition());
+        var random = level.getRandom();
+        var veins = new ArrayList<BlockPos>();
+        for (var pos : BlockPos.betweenClosed(center.offset(-PUSTULE_REACH, -4, -PUSTULE_REACH), center.offset(PUSTULE_REACH, 8, PUSTULE_REACH)))
+            if (level.getBlockState(pos).is(InvasionContent.BREACH_VEIN))
+                veins.add(pos.immutable());
+        Util.shuffle(veins, random);
+        int budded = 0;
+        for (var pos : veins)
+            if (budded < PUSTULE_BUDS && BreachPustuleBlock.bud(level, pos, level.getBlockState(pos), random))
+                budded++;
+        int ripened = 0;
+        if (ripe)
+            for (var pos : BlockPos.betweenClosed(center.offset(-PUSTULE_REACH, -4, -PUSTULE_REACH), center.offset(PUSTULE_REACH, 8, PUSTULE_REACH)))
+            {
+                var state = level.getBlockState(pos);
+                if (state.is(InvasionContent.BREACH_PUSTULE) && !BreachPustuleBlock.isRipe(state))
+                {
+                    level.setBlock(pos, state.setValue(BreachPustuleBlock.STAGE, InvasionBalance.PUSTULE_RIPE), Block.UPDATE_ALL);
+                    ripened++;
+                }
+            }
+        int buddedCount = budded, ripenedCount = ripened;
+        context.getSource().sendSuccess(() -> Component.literal("Budded " + buddedCount + " pus clusters" + (ripe ? ", ripened " + ripenedCount : "")), true);
+        return budded + ripened;
+    }
+
+    private static int breaking(CommandContext<CommandSourceStack> context, boolean breaking)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        BreachState.get(level).setBreaking(breaking);
+        context.getSource().sendSuccess(() -> Component.literal(breaking ? "Breached nodes may break again" : "Breached nodes no longer break"), true);
         return 1;
     }
 

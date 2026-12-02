@@ -350,6 +350,91 @@ do
   end
 end
 
+-- Pus clusters' sacs: each sac is a cube a whole number of pixels wide, and each of its faces shows a sac face drawn at that size, so a big sac shows
+-- the detail of a big swelling: a rounded skin lit on its upper left and darkening to its rim, capillaries creeping in from the rim, pus showing through
+-- toward the middle, a pale head on the big ones and a wet glint. Young, firm and fleshy; ripe, amber skin over cream pus; primed to burst, stretched
+-- pale and bright. Every size from 2 to 13 has two drawings, where PustuleSacs.face says, on a 64 pixel sheet, and each stage two palettes.
+local SAC_BIG_AT = { [13] = 0, [12] = 13, [11] = 25, [10] = 36, [9] = 46, [8] = 55 }
+local SAC_SMALL_AT = { [7] = 0, [6] = 7, [5] = 13, [4] = 18, [3] = 22, [2] = 25 }
+local function sacSheet(name, seed, look)
+  local img = Image(64, 64, ColorMode.RGB)
+  img:clear(look.skin[3])
+  local faces = {}
+  for drawing = 0, 1 do
+    for n = 2, 13 do
+      local at = n >= 8 and { SAC_BIG_AT[n], drawing * 21 } or { SAC_SMALL_AT[n], drawing * 21 + 13 }
+      table.insert(faces, { n = n, at = at, seed = seed + n * 7 + drawing * 131 })
+    end
+  end
+  for _, f in ipairs(faces) do
+    local n, at = f.n, f.at
+    local r = random(f.seed)
+    local ox, oy = at[1], at[2]
+    local c, half = (n - 1) / 2, n / 2
+    local function put(x, y, color)
+      if x >= 0 and x < n and y >= 0 and y < n then img:drawPixel(ox + x, oy + y, color) end
+    end
+    for y = 0, n - 1 do
+      for x = 0, n - 1 do
+        local dx, dy = (x - c) / half, (y - c) / half
+        local d = math.sqrt(dx * dx + dy * dy)
+        local light = 0.8 - d * 0.42 - (dx + dy) * 0.14 + (r() - 0.5) * 0.1
+        if d > 1.2 then light = light - 0.25 end
+        local color = pick(look.skin, light)
+        -- Pus showing through, a little below the middle where it pools, shaded as the skin over it
+        if look.pus and n >= 4 and math.sqrt(dx * dx + (dy - 0.15) ^ 2) < 0.45 + (r() - 0.5) * 0.15 then color = pick(look.pus, light + 0.1) end
+        put(x, y, color)
+      end
+    end
+    -- Capillaries creeping in from the rim
+    for _ = 1, math.floor(n / 4) do
+      local side = r(4)
+      local x, y
+      if side == 0 then x, y = r(n), 0 elseif side == 1 then x, y = n - 1, r(n) elseif side == 2 then x, y = r(n), n - 1 else x, y = 0, r(n) end
+      local angle = math.atan(c - y, c - x) + (r() - 0.5) * 1.2
+      for _ = 1, 2 + r(math.max(1, math.floor(n / 2))) do
+        put(math.floor(x + 0.5), math.floor(y + 0.5), look.vein)
+        x, y = x + math.cos(angle), y + math.sin(angle)
+        angle = angle + (r() - 0.5) * 0.8
+      end
+    end
+    -- A soft pale head on the big ones, where the skin is stretched thinnest
+    if look.head and n >= 7 then
+      local hx, hy = math.floor(c + 0.5) - 1, math.floor(c - half * 0.1 + 0.5) - 1
+      put(hx, hy, look.head); put(hx + 1, hy, look.head); put(hx + 1, hy + 1, look.head)
+      put(hx, hy + 1, look.pus[#look.pus]); put(hx + 2, hy, look.pus[#look.pus]); put(hx + 1, hy - 1, look.pus[#look.pus])
+    end
+    -- A wet glint on its upper left
+    if n >= 3 then
+      local gx, gy = math.floor(c - half * 0.5 + 0.5), math.floor(c - half * 0.5 + 0.5)
+      put(gx, gy, look.glint)
+      if n >= 6 then put(gx + 1, gy, look.glint) end
+      if n >= 10 then put(gx, gy + 1, look.glint); put(gx + 3, gy + 1, look.skin[#look.skin]) end
+    end
+  end
+  local sprite = Sprite(64, 64, ColorMode.RGB)
+  sprite.cels[1].image = img
+  sprite:saveAs(OUT .. "/" .. name .. ".png")
+  sprite:close()
+end
+-- Each stage in two palettes: the first amber over cream, the second a sicklier green-yellow over a bruised skin
+sacSheet("breach_pustule_young_0", 191, { skin = ramp({ "3C1218", "58202A", "72303A", "8A404A", "A0525A", "B4666C" }), vein = hex("3A0C14"),
+  glint = hex("D89AA0") })
+sacSheet("breach_pustule_young_1", 211, { skin = ramp({ "2E1020", "4A1A32", "622842", "7A3652", "904664", "A65A76" }), vein = hex("2A0A18"),
+  glint = hex("CC94B0") })
+sacSheet("breach_pustule_ripe_0", 193, { skin = ramp({ "5A2418", "864A24", "AE7A38", "C8A050", "DABC6C", "E8D48C" }),
+  pus = ramp({ "C8B068", "DCC880", "E8DA98", "F2E8B4" }),
+  vein = hex("9A2A36"), glint = hex("FFFBE0"), head = hex("FFF6C8") })
+sacSheet("breach_pustule_ripe_1", 223, { skin = ramp({ "3E2A20", "5E4A28", "7E7034", "9C9046", "B4AA5C", "C8C072" }),
+  pus = ramp({ "B4B060", "C8C678", "DAD892", "EAE8AE" }),
+  vein = hex("7A2440"), glint = hex("F6FAD8"), head = hex("F0F4C4") })
+sacSheet("breach_pustule_primed_0", 197, { skin = ramp({ "7A3A22", "A86A30", "CC9C48", "E0BC62", "ECD27E", "F6E6A6" }),
+  pus = ramp({ "E0CC80", "F0E09C", "F8ECBA", "FFF8DA" }),
+  vein = hex("C8323E"), glint = hex("FFFFFF"), head = hex("FFFFF0") })
+sacSheet("breach_pustule_primed_1", 227, { skin = ramp({ "5E4A2A", "84723A", "A8A04E", "C2BC66", "D6D282", "E8E6A8" }),
+  pus = ramp({ "D2D080", "E2E09C", "EEEEBA", "FAFAD8" }),
+  vein = hex("B02E4C"), glint = hex("FFFFFF"), head = hex("FAFFE8") })
+
 -- A tentacle's side: rings of muscle across it, a row of pale suckers down it; its end, the cut of a fleshy cord round a dark core
 local TENTACLE = ramp({ "3E1220", "52182A", "6B2030", "7A2636", "8A2E3C" })
 local SUCKER = ramp({ "A86A72", "C88A90", "5A1E28" })
