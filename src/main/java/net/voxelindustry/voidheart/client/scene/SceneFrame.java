@@ -2,10 +2,14 @@ package net.voxelindustry.voidheart.client.scene;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryMotion;
+import net.voxelindustry.voidheart.common.content.underway.KeyDefence;
+import net.voxelindustry.voidheart.common.content.underway.KeyMotion;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -21,6 +25,8 @@ import java.util.List;
  * @param labels   words pinned to points of the scene, drawn over the stage
  * @param clicks   right clicks landing just now
  * @param actors   what its own renderer draws
+ * @param keys     Underway keys at work
+ * @param creatures creatures of the game, drawn by their own renderers
  * @param particles every particle alive just now
  * @param beam     how formed the beam is, 0 when there is none to draw
  * @param forming  whether the beam is coming or going, which it draws differently
@@ -29,7 +35,8 @@ import java.util.List;
  * @param rings    the armillary's rings, null when the scene has none
  */
 public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<Lit> highlights, List<ShownItem> items,
-                         List<ShownReach> reaches, List<ShownLink> links, List<ShownOutline> outlines, List<ShownLabel> labels, List<ShownClick> clicks, List<ShownActor> actors, List<ShownParticle> particles,
+                         List<ShownReach> reaches, List<ShownLink> links, List<ShownOutline> outlines, List<ShownLabel> labels, List<ShownClick> clicks, List<ShownActor> actors,
+                         List<ShownKey> keys, List<ShownCreature> creatures, List<ShownParticle> particles,
                          float beam, boolean forming, int warm, int cool, @Nullable ShownRings rings)
 {
     private static final float APPEAR_TICKS    = 10;
@@ -43,6 +50,13 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
     private static final float CLICK_TICKS     = 22;
     private static final float PORTAL_OPEN_TICKS  = 45;
     private static final float PORTAL_CLOSE_TICKS = 30;
+    public static final int    DEATH_TICKS       = 20;
+    // Long enough for the slowest wind-up, a Centurion's sweep
+    private static final float STRIKE_LEAD       = 16;
+    private static final float STRIKE_FOLLOW     = 8;
+    private static final float SETTLE_TICKS      = 6;
+    // As LivingEntity's walk animation: its speed is four times the blocks walked in a tick, at most 1
+    private static final float WALK_SPEED_SCALE  = 4;
 
     /**
      * @param appear how far along its arrival it is, 1 when it has settled. For a ghost, how visible it is
@@ -108,6 +122,19 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
     {
     }
 
+    /** Turn in degrees; rise, light and flare from 0 to 1. */
+    public record ShownKey(BlockPos pos, float age, float turn, float rise, float[] light, float[] flare, int keyHits)
+    {
+    }
+
+    /**
+     * @param strike ticks since the blow it deals landed, negative while it winds up, NaN when it deals none
+     * @param dying  ticks since it fell, negative while it stands
+     */
+    public record ShownCreature(EntityType<?> type, Vec3 pos, float yaw, float walked, float walkSpeed, float strike, float dying, float age)
+    {
+    }
+
     /**
      * @param frame which of the sprite's pictures it shows: a frame of the atlas, or a slice of an item's picture, counted on past the last for what the item becomes
      * @param size  half the side of its square, in blocks
@@ -149,6 +176,8 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
         var labels = new ArrayList<ShownLabel>();
         var clicks = new ArrayList<ShownClick>();
         var actors = new ArrayList<ShownActor>();
+        var keys = new ArrayList<ShownKey>();
+        var creatures = new ArrayList<ShownCreature>();
         var particles = new ArrayList<ShownParticle>();
 
         for (int index = 0; index < scene.cues().size(); index++)
@@ -228,6 +257,17 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
                     float working = ticks - actor.works().resolve(timeline);
                     actors.add(new ShownActor(actor.pos(), actor.role(), Math.min(1, since / APPEAR_TICKS), working < 0 ? -1 : working, actor.target(), actor.rgb(), actor.amount()));
                 }
+                case Scene.Key key ->
+                {
+                    if (ticks >= key.from().resolve(timeline) && ticks < key.to().resolve(timeline))
+                        keys.add(key(key, timeline, ticks));
+                }
+                case Scene.Creature creature ->
+                {
+                    var shown = creature(creature, timeline, ticks);
+                    if (shown != null)
+                        creatures.add(shown);
+                }
                 case Scene.Particles let ->
                 {
                     int from = let.from().resolve(timeline);
@@ -268,7 +308,123 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
         }
 
         var rings = scene.rings() == null ? null : rings(scene.rings(), timeline, ticks);
-        return new SceneFrame(List.copyOf(blocks.values()), ghosts, highlights, items, reaches, links, outlines, labels, clicks, actors, particles, beam, forming, warm, cool, rings);
+        return new SceneFrame(List.copyOf(blocks.values()), ghosts, highlights, items, reaches, links, outlines, labels, clicks, actors, keys, creatures, particles, beam, forming, warm, cool, rings);
+    }
+
+    /** Played from the moment the key is set in, as the rings are, since the key carries its turn, posts and panes from tick to tick. */
+    static ShownKey key(Scene.Key script, SceneTimeline timeline, float ticks)
+    {
+        int from = script.from().resolve(timeline);
+        int charges = script.charges().resolve(timeline);
+        int charged = script.charged().resolve(timeline);
+        var blowsAt = script.blows().stream().mapToInt(blow -> blow.at().resolve(timeline)).toArray();
+        var reformsAt = script.reforms().stream().mapToInt(reform -> reform.resolve(timeline)).toArray();
+
+        var defence = new KeyDefence();
+        float turn = 0;
+        float rise = 0;
+        var light = new float[KeyDefence.PANES];
+        var struck = new int[KeyDefence.PANES];
+        java.util.Arrays.fill(struck, Integer.MIN_VALUE / 2);
+        float previousTurn = 0;
+        float previousRise = 0;
+        var previousLight = new float[KeyDefence.PANES];
+        int nextBlow = 0;
+        int nextReform = 0;
+
+        int last = (int) Math.floor(ticks) + 1;
+        for (int tick = from; tick <= last; tick++)
+        {
+            previousTurn = turn;
+            previousRise = rise;
+            System.arraycopy(light, 0, previousLight, 0, light.length);
+
+            // A reform and a blow on one tick: the shield comes back first, so the blow takes a pane
+            for (; nextReform < reformsAt.length && reformsAt[nextReform] <= tick; nextReform++)
+                defence = new KeyDefence(KeyDefence.ALL_PANES, defence.keyHits(), 0);
+            for (; nextBlow < blowsAt.length && blowsAt[nextBlow] <= tick; nextBlow++)
+            {
+                var blow = script.blows().get(nextBlow).from();
+                double dx = blow.x - script.pos().getX();
+                double dz = blow.z - script.pos().getZ();
+                int pane = defence.paneFor(dx, dz);
+                defence.hit(dx, dz);
+                if (pane >= 0)
+                    struck[pane] = blowsAt[nextBlow];
+            }
+
+            boolean up = defence.isShielded() && tick < charged;
+            float charge = charged <= charges ? 1 : (tick - charges) / (float) (charged - charges);
+            turn += KeyMotion.turnSpeed(Mth.clamp(charge, 0, 1));
+            rise = KeyMotion.rise(rise, up);
+            for (int pane = 0; pane < light.length; pane++)
+                light[pane] = KeyMotion.paneLight(light[pane], KeyMotion.lit(up, rise, defence.panes(), pane));
+        }
+
+        float partial = Mth.clamp(ticks - (last - 1), 0, 1);
+        var shownLight = new float[light.length];
+        var shownFlare = new float[light.length];
+        for (int pane = 0; pane < light.length; pane++)
+        {
+            shownLight[pane] = Mth.lerp(partial, previousLight[pane], light[pane]);
+            float sinceStruck = ticks - struck[pane];
+            shownFlare[pane] = sinceStruck < 0 ? 0 : Mth.clamp(1 - sinceStruck / KeyMotion.FLARE_TICKS, 0, 1);
+        }
+        return new ShownKey(script.pos(), ticks - from, Mth.lerp(partial, previousTurn, turn), Mth.lerp(partial, previousRise, rise), shownLight, shownFlare,
+                defence.keyHits());
+    }
+
+    static @Nullable ShownCreature creature(Scene.Creature script, SceneTimeline timeline, float ticks)
+    {
+        float since = ticks - script.from().resolve(timeline);
+        int falls = script.falls().resolve(timeline);
+        if (since < 0 || falls != Integer.MAX_VALUE && ticks >= falls + DEATH_TICKS)
+            return null;
+
+        var pos = script.start();
+        float walked = 0;
+        // The leg walked last, how fast its walk animation ran, and how long ago it ended: negative while it is still under way
+        Vec3 path = Vec3.ZERO;
+        float walking = 0;
+        float sinceArrived = since;
+        for (var leg : script.legs())
+        {
+            float into = ticks - leg.at().resolve(timeline);
+            if (into < 0)
+                break;
+            int walk = Math.max(1, leg.walk());
+            path = leg.to().subtract(pos);
+            walking = Math.min(1, (float) path.length() / walk * WALK_SPEED_SCALE);
+            // The speed runs down to nothing as it stops, and the walk runs on by what that speed covers
+            float stopping = Math.clamp(into - walk, 0, SETTLE_TICKS);
+            walked += Math.min(into, walk) * walking + walking * (stopping - stopping * stopping / (2 * SETTLE_TICKS));
+            pos = pos.lerp(leg.to(), Math.min(1, into / walk));
+            sinceArrived = into - walk;
+        }
+
+        float settled = Math.clamp(sinceArrived / SETTLE_TICKS, 0, 1);
+        float facing = yaw(script.faces().subtract(pos));
+        float yaw = Mth.rotLerp(settled * settled * (3 - 2 * settled), path.lengthSqr() > 1.0E-6 ? yaw(path) : facing, facing);
+
+        float strike = Float.NaN;
+        for (var blow : script.blows())
+        {
+            float to = ticks - blow.resolve(timeline);
+            if (to >= -STRIKE_LEAD && to < STRIKE_FOLLOW)
+            {
+                strike = to;
+                break;
+            }
+        }
+        float dying = falls == Integer.MAX_VALUE || ticks < falls ? -1 : ticks - falls;
+        float walkSpeed = sinceArrived < 0 ? walking : walking * (1 - Math.min(1, sinceArrived / SETTLE_TICKS));
+        return new ShownCreature(script.type(), pos, yaw, walked, walkSpeed, strike, dying, since);
+    }
+
+    /** The game's yaw: 0 looks south, 90 west. */
+    static float yaw(Vec3 direction)
+    {
+        return (float) Math.toDegrees(Math.atan2(-direction.x, direction.z));
     }
 
     /**

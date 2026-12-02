@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.client.scene;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -48,7 +49,7 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
     /** In place of a color: the one of the research's constellation. */
     public static final int THEME = -1;
 
-    public sealed interface Cue permits Place, Clear, Ghost, Highlight, Flight, Reach, Link, Outline, Label, Click, Actor, Particles
+    public sealed interface Cue permits Place, Clear, Ghost, Highlight, Flight, Reach, Link, Outline, Label, Click, Actor, Particles, Key, Creature
     {
     }
 
@@ -76,6 +77,34 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
      * @param amount how much of it there is, for those that come in sizes: the width of a fissure
      */
     public record Actor(Moment from, Moment to, BlockPos pos, Role role, Moment works, @Nullable Vec3 target, int rgb, float amount) implements Cue
+    {
+    }
+
+    /**
+     * An Underway key at work in its hatch, its shield losing the pane the game picks for each blow and coming back whole at each reform. The hatch opens at
+     * charged.
+     *
+     * @param pos   the key's spot, at a corner of the scene's blocks
+     * @param blows in the order they land
+     */
+    public record Key(Moment from, Moment to, BlockPos pos, Moment charges, Moment charged, List<Blow> blows, List<Moment> reforms) implements Cue
+    {
+    }
+
+    public record Blow(Moment at, Vec3 from)
+    {
+    }
+
+    /**
+     * A creature of the game drawn by its own renderer, facing what it goes for between legs, striking so that each blow lands at its moment.
+     *
+     * @param legs in order, none starting before the one before it ends
+     */
+    public record Creature(Moment from, EntityType<?> type, Vec3 start, List<Leg> legs, Vec3 faces, List<Moment> blows, Moment falls) implements Cue
+    {
+    }
+
+    public record Leg(Moment at, Vec3 to, int walk)
     {
     }
 
@@ -367,6 +396,19 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
         public Builder actor(int offset, Moment to, BlockPos pos, Role role, Moment works, @Nullable Vec3 target, int rgb, float amount)
         {
             cues.add(new Actor(at(offset), to, pos, role, works, target, rgb, amount));
+            return this;
+        }
+
+        /** From a moment of its own, since it is written once all its blows are known. */
+        public Builder key(Moment from, Moment to, BlockPos pos, Moment charges, Moment charged, List<Blow> blows, List<Moment> reforms)
+        {
+            cues.add(new Key(from, to, pos, charges, charged, List.copyOf(blows), List.copyOf(reforms)));
+            return this;
+        }
+
+        public Builder creature(Moment from, EntityType<?> type, Vec3 start, List<Leg> legs, Vec3 faces, List<Moment> blows, Moment falls)
+        {
+            cues.add(new Creature(from, type, start, List.copyOf(legs), faces, List.copyOf(blows), falls));
             return this;
         }
 

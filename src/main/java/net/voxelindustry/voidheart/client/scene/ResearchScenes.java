@@ -38,7 +38,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 /**
  * The scenes a finished research can show. The scripts name real blocks and a real recipe: the Shatter Forge item at the altar, and gold ingots at the forge.
  * They are built on first use since blocks only exist once the game has registered them. Those of the energy system are in EnergyScenes, and those of
- * what is set down in the land in LandScenes, and the Twin Ventricle's in SecondHeartScenes.
+ * what is set down in the land in LandScenes, the Twin Ventricle's in SecondHeartScenes, and the Underway key's in UnderwayScenes.
  */
 public final class ResearchScenes
 {
@@ -74,6 +74,7 @@ public final class ResearchScenes
         script("permeable_barrier", LandScenes::barrier, "permeable_barrier_item");
         script("void_door", DoorScenes::voidDoor, "void_door", "void_key");
         script("rift_key", DoorScenes::riftKey, "rift_key");
+        script("underway_key", UnderwayScenes::key, "underway_key");
         script("second_heart", SecondHeartScenes::ventricle, "heart_cradle", "ventricle_basin", "rubrum_veined_voidstone", "azurium_veined_voidstone",
                 "ravenous_gold_valve");
     }

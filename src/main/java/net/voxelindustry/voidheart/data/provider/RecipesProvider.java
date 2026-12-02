@@ -277,6 +277,11 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartItems.AZURIUM_SHARD, VoidHeartItems.AZURIUM_SHARD, VoidHeartItems.AZURIUM_SHARD,
                     VoidHeartItems.VOID_PEARL, VoidHeartItems.VOID_PEARL,
                     VoidHeartItems.ENDER_SHARD);
+            // Cut in steel to the pattern a Kernacian Core remembers, notched with the shards a Dragoon leaves, and rubrum to carry the hatch's charge
+            offerAltarRecipe("underway_key", VoidHeartItems.UNDERWAY_KEY, VoidHeartItems.SEETHING_STEEL_INGOT,
+                    VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD,
+                    VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.RUBRUM_SHARD,
+                    VoidHeartItems.ARROGANT_IRON_INGOT, VoidHeartItems.ARROGANT_IRON_INGOT);
             offerAltarRecipe("cogitant", VoidHeartBlocks.COGITANT, VoidHeartItems.WRIGGLING_BRAIN,
                     VoidHeartBlocks.VOIDSTONE, VoidHeartBlocks.VOIDSTONE, VoidHeartBlocks.VOIDSTONE, VoidHeartBlocks.VOIDSTONE,
                     VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT,

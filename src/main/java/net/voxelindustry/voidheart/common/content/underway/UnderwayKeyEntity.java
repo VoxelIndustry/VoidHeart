@@ -11,7 +11,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
@@ -51,16 +50,10 @@ public class UnderwayKeyEntity extends Mob
     public static final float SHIELD_WIDTH = 7;
     public static final float SHIELD_HEIGHT = 2.4F;
     /** Ticks a pane flares for when it takes a hit, on the client. */
-    public static final int FLARE_TICKS = 8;
+    public static final int FLARE_TICKS = KeyMotion.FLARE_TICKS;
 
     private static final EntityDimensions SHIELDED = EntityDimensions.fixed(SHIELD_WIDTH, SHIELD_HEIGHT);
     private static final double MESSAGE_RANGE = 48;
-    // Degrees a tick the key turns, at no charge and at full charge
-    private static final float TURN_SLOW = 2;
-    private static final float TURN_FAST = 14;
-    private static final float POST_RISE = 1 / 12F;
-    private static final float PANE_LIGHT = 1 / 10F;
-    private static final float PANE_FADE = 1 / 4F;
     private static final int FLARE_PANE_BITS = 3;
 
     private static final EntityDataAccessor<Integer> DATA_CHARGE = SynchedEntityData.defineId(UnderwayKeyEntity.class, EntityDataSerializers.INT);
@@ -227,15 +220,14 @@ public class UnderwayKeyEntity extends Mob
     private void clientTick()
     {
         turnO = turn;
-        turn += Mth.lerp(charge() / (float) HatchBalance.CHARGE_TICKS, TURN_SLOW, TURN_FAST);
+        turn += KeyMotion.turnSpeed(charge() / (float) HatchBalance.CHARGE_TICKS);
         riseO = rise;
         boolean up = isShielded() && !isOpening();
-        rise = Mth.clamp(rise + (up ? POST_RISE : -POST_RISE), 0, 1);
+        rise = KeyMotion.rise(rise, up);
         for (int pane = 0; pane < KeyDefence.PANES; pane++)
         {
-            boolean lit = up && rise == 1 && (panes() & 1 << pane) != 0;
             paneLightO[pane] = paneLight[pane];
-            paneLight[pane] = Mth.clamp(paneLight[pane] + (lit ? PANE_LIGHT : -PANE_FADE), 0, 1);
+            paneLight[pane] = KeyMotion.paneLight(paneLight[pane], KeyMotion.lit(up, rise, panes(), pane));
             if (paneFlare[pane] > 0)
                 paneFlare[pane]--;
         }

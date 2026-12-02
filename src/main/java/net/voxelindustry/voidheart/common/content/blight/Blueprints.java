@@ -25,7 +25,9 @@ public final class Blueprints
 
     /** Learned by studying a Kernacian Core, never from a contraption. */
     public static final Identifier VOID_ARMOR = Identifier.fromNamespaceAndPath(MODID, "void_armor");
-    public static final Set<Identifier> STUDIED = Set.of(VOID_ARMOR);
+    /** Learned on first holding a Kernacian Core, never from a contraption. */
+    public static final Identifier UNDERWAY_KEY = Identifier.fromNamespaceAndPath(MODID, "underway_key");
+    public static final Set<Identifier> STUDIED = Set.of(VOID_ARMOR, UNDERWAY_KEY);
 
     private Blueprints()
     {

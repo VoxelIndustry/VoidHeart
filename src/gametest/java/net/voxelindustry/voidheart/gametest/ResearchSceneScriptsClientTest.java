@@ -64,10 +64,12 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
     private static final Identifier HEART   = id("second_heart");
     private static final Identifier DOORS   = id("void_door");
     private static final Identifier RIFT    = id("rift_key");
+    private static final Identifier HATCH   = id("underway_key");
 
-    private static final Map<Identifier, String> NAMES = Map.of(GRID, "grid", REACTOR, "reactor", SPIKE, "spike", FISSURE, "fissure",
-            STONES, "stones", PORTAL, "portal", BARRIER, "barrier", HEART, "heart", DOORS, "doors", RIFT, "rift");
-    private static final List<Identifier> ORDER = List.of(GRID, REACTOR, SPIKE, FISSURE, STONES, PORTAL, BARRIER, HEART, DOORS, RIFT);
+    private static final Map<Identifier, String> NAMES = Map.ofEntries(Map.entry(GRID, "grid"), Map.entry(REACTOR, "reactor"), Map.entry(SPIKE, "spike"),
+            Map.entry(FISSURE, "fissure"), Map.entry(STONES, "stones"), Map.entry(PORTAL, "portal"), Map.entry(BARRIER, "barrier"), Map.entry(HEART, "heart"),
+            Map.entry(DOORS, "doors"), Map.entry(RIFT, "rift"), Map.entry(HATCH, "hatch"));
+    private static final List<Identifier> ORDER = List.of(GRID, REACTOR, SPIKE, FISSURE, STONES, PORTAL, BARRIER, HEART, DOORS, RIFT, HATCH);
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -146,6 +148,18 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
                 {
                     captureMoment(context, "rift-rising", 1, 40);
                     captureMoment(context, "rift-collapsing", 4, 32);
+                }
+                if (research.equals(HATCH))
+                {
+                    captureMoment(context, "hatch-shield-up", 2, 60);
+                    captureMoment(context, "hatch-first-blow", 3, 45);
+                    captureMoment(context, "hatch-sweep", 3, 66);
+                    captureMoment(context, "hatch-shield-down", 3, 118);
+                    captureMoment(context, "hatch-key-struck", 4, 41);
+                    captureMoment(context, "hatch-falling", 5, 40);
+                    captureMoment(context, "hatch-reformed", 6, 80);
+                    captureMoment(context, "hatch-leaves", 7, 32);
+                    captureMoment(context, "hatch-stairs", 7, 110);
                 }
                 if (research.equals(BARRIER))
                     captureMoment(context, "barrier-first-corner", 1, 34);

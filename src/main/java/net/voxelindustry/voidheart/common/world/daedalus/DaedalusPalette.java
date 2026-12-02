@@ -110,12 +110,18 @@ public final class DaedalusPalette
      */
     private static BlockState hatch(int x, int y, int z)
     {
-        int u = Math.floorMod(x, DistrictPos.PITCH) % DistrictPos.CELL;
-        int v = Math.floorMod(z, DistrictPos.PITCH) % DistrictPos.CELL;
+        if (y < DistrictPos.floorY(0))
+            return UNDERWAY_HATCH.defaultBlockState();
+        return hatchTop(Math.floorMod(x, DistrictPos.PITCH) % DistrictPos.CELL, Math.floorMod(z, DistrictPos.PITCH) % DistrictPos.CELL);
+    }
+
+    /**
+     * The hatch's top at a place of its cell, counted from its north-west corner. The research's scene lays it out with this too.
+     */
+    public static BlockState hatchTop(int u, int v)
+    {
         int last = DistrictPos.CELL - 1;
         var plate = UNDERWAY_HATCH.defaultBlockState();
-        if (y < DistrictPos.floorY(0))
-            return plate;
         boolean alongZ = u == 0 || u == last;
         boolean alongX = v == 0 || v == last;
         if (alongX || alongZ)

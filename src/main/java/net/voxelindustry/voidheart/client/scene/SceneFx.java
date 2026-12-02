@@ -78,8 +78,42 @@ public final class SceneFx
     private static final float RESHAPE_SIZE  = 0.13F;
     private static final float RESHAPE_LIFE  = 40;
 
+    // As GlowParticle's electric spark tints its glow, living a few ticks longer so that a stage can show it
+    private static final List<Identifier> GLOW = List.of(Identifier.withDefaultNamespace("glow"));
+    private static final int    SPARK_RGB   = 0xFFE6FF;
+    private static final int    SPARK_COUNT = 14;
+    private static final float  SPARK_SIZE  = 0.07F;
+    private static final float  SPARK_LIFE  = 7;
+    private static final double SPARK_THROW = 0.07;
+
+    // As a creature's death throws its poof, pale grey and rising a little
+    private static final int   POOF_RGB   = 0xE0E0E0;
+    private static final int   POOF_COUNT = 20;
+    private static final float POOF_SIZE  = 0.22F;
+    private static final float POOF_LIFE  = 16;
+
     private SceneFx()
     {
+    }
+
+    /**
+     * Sparks thrown off where a blow lands on machinery, as a key's shield gives when it is struck.
+     */
+    public static SceneEmitter sparks(Vec3 at)
+    {
+        return new SceneEmitter(new Look(new Frames(GLOW, false), SPARK_RGB, SPARK_SIZE, 0.5F, 1, 0, 0.3F),
+                new Drift(at, new Vec3(0.3, 0.4, 0.3), Vec3.ZERO, new Vec3(SPARK_THROW, SPARK_THROW, SPARK_THROW), Vec3.ZERO), 0, SPARK_COUNT, SPARK_LIFE, 0.3F);
+    }
+
+    /**
+     * The puff a creature leaves as its body goes.
+     *
+     * @param box how far from the center the puff starts, along each axis: the creature's size
+     */
+    public static SceneEmitter poof(Vec3 center, Vec3 box)
+    {
+        return new SceneEmitter(new Look(new Frames(PUFF, true), POOF_RGB, POOF_SIZE, 0.6F, 0.9F, 0, 0.4F),
+                new Drift(center, box, new Vec3(0, 0.02, 0), new Vec3(0.02, 0.02, 0.02), Vec3.ZERO), 0, POOF_COUNT, POOF_LIFE, 0.3F);
     }
 
     /**
