@@ -82,7 +82,8 @@ public class ScenePictureRender extends PictureInPictureRenderer<ScenePictureRen
 
     private final Map<ItemStack, ItemStackRenderState> items = new HashMap<>();
 
-    private final SceneActorsRender       actors = new SceneActorsRender();
+    private final SceneActorsRender       actors    = new SceneActorsRender();
+    private final SceneCreaturesRender    creatures = new SceneCreaturesRender();
     private final ShatterForgeRenderState beam   = new ShatterForgeRenderState();
     private final VoidAltarRenderState    altar  = new VoidAltarRenderState();
 
@@ -135,6 +136,7 @@ public class ScenePictureRender extends PictureInPictureRenderer<ScenePictureRen
         SceneMarksRender.submit(poseStack, collector, state.frame(), state.view(), shadows(state, floor), state.glowRgb(), state.worldTime());
         submitItems(poseStack, collector, state);
         actors.submit(poseStack, collector, state.frame().actors(), toViewer(state.view()), state.worldTime());
+        creatures.submit(poseStack, collector, state.frame().creatures(), state.frame().keys());
         submitEffects(poseStack, collector, state);
         SceneParticlesRender.submit(poseStack, collector, state.frame().particles(), state.view(), state.glowRgb());
     }

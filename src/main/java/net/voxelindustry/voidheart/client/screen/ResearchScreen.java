@@ -600,6 +600,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             case "pylon_cost" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.WALKING_PYLON_DRAIN);
             case "anchor_line_reach" -> wholeNumber(WroughtAnchorBalance.LINE_REACH);
             case "rift_key_cooldown" -> wholeNumber(RiftKeys.COOLDOWN_TICKS / 20D);
+            case "hatch_minutes" -> wholeNumber(net.voxelindustry.voidheart.common.content.underway.HatchBalance.CHARGE_TICKS / 1200D);
+            case "hatch_reach" -> wholeNumber(net.voxelindustry.voidheart.common.content.underway.HatchBalance.PLAYER_RANGE);
+            case "shield_panes" -> wholeNumber(net.voxelindustry.voidheart.common.content.underway.KeyDefence.PANES);
+            case "shield_lull" -> wholeNumber(net.voxelindustry.voidheart.common.content.underway.HatchBalance.SHIELD_LULL_TICKS / 20D);
+            case "key_hits" -> wholeNumber(net.voxelindustry.voidheart.common.content.underway.HatchBalance.KEY_HITS);
             case "pour_reach" -> wholeNumber(SuperfluidBalance.REACH);
             case "pour_minutes" -> wholeNumber(SuperfluidBalance.SHARD_UNITS / (double) SuperfluidBalance.POUR_PER_TICK / 1200D);
             case "ring_shards" -> wholeNumber(SuperfluidBalance.RING_SHARDS);
@@ -1785,6 +1790,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return sceneView == null ? 0 : sceneView.steps();
     }
 
+    /** What the open scene shows at the tick it stands on, for a test to check without reading the picture. */
+    public net.voxelindustry.voidheart.client.scene.SceneFrame sceneFrame()
+    {
+        return sceneView.frame();
+    }
+
     /** Opens a research's scene whatever is selected, so that a test can look at each of them without walking the map. */
     public void showScene(Identifier research)
     {
@@ -1814,6 +1825,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     public void holdScene(int step, int offset)
     {
         sceneView.holdAt(step, offset);
+    }
+
+    /** Holds the scene still a number of ticks into a step, seen from the given camera. */
+    public void holdScene(int step, int offset, net.voxelindustry.voidheart.client.scene.SceneView view)
+    {
+        sceneView.holdAt(step, offset, view);
     }
 
     /** Every research description and item page as it would be shown, by key. */

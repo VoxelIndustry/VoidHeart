@@ -260,6 +260,20 @@ class ResearchTreeDataTest
         assertThat(archive.hiddenUntil()).contains(Identifier.fromNamespaceAndPath("voidheart", "crystal_cradle"));
     }
 
+    /**
+     * The Underway is reached through the key alone, so its research must come into sight from the Core a Dragoon leaves and never from a contraption.
+     */
+    @Test
+    void underwayKey_waitsForAKernacianCoreAndIsNeverOffered()
+    {
+        var key = TREE.get(Identifier.fromNamespaceAndPath("voidheart", "underway_key"));
+        assertThat(key.constellation()).isEqualTo(Constellation.ARTIFICES);
+        assertThat(key.blueprint()).contains(net.voxelindustry.voidheart.common.content.blight.Blueprints.UNDERWAY_KEY);
+        assertThat(key.unlocks()).contains(Identifier.fromNamespaceAndPath("voidheart", "underway_key"));
+        assertThat(net.voxelindustry.voidheart.common.content.blight.Blueprints.pool(TREE))
+                .doesNotContain(net.voxelindustry.voidheart.common.content.blight.Blueprints.UNDERWAY_KEY);
+    }
+
     private static List<Identifier> chainOf(Identifier id)
     {
         var chain = new ArrayList<Identifier>();

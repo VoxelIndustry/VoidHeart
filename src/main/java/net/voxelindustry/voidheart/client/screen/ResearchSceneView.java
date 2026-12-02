@@ -113,6 +113,8 @@ final class ResearchSceneView
 
     private @Nullable SceneFrame shownFrame;
     private @Nullable SceneView  shownView;
+    // Set only by a test, to move the camera over a frame held still
+    private @Nullable SceneView  heldView;
 
     private Rect tablet = new Rect(0, 0, 0, 0);
     private Rect stage  = new Rect(0, 0, 0, 0);
@@ -173,6 +175,8 @@ final class ResearchSceneView
 
     private SceneView cameraAt(int step)
     {
+        if (heldView != null)
+            return heldView;
         var view = scene.steps().get(step).view();
         if (step == 0)
             return view;
@@ -535,6 +539,11 @@ final class ResearchSceneView
         return timeline.stepAt(ticks);
     }
 
+    SceneFrame frame()
+    {
+        return SceneFrame.of(scene, timeline, ticks);
+    }
+
     int steps()
     {
         return timeline.steps();
@@ -556,6 +565,7 @@ final class ResearchSceneView
     void holdAtEndOf(int step)
     {
         paused = true;
+        heldView = null;
         ticks = (step + 1 < timeline.steps() ? timeline.startOf(step + 1) : timeline.total()) - HOLD_BEFORE_END;
     }
 
@@ -565,6 +575,14 @@ final class ResearchSceneView
     void holdAt(int step, int offset)
     {
         paused = true;
+        heldView = null;
         ticks = timeline.at(step, offset);
+    }
+
+    /** As {@link #holdAt(int, int)}, seen from a camera of the test's own, so that it can sweep the camera over one still frame. */
+    void holdAt(int step, int offset, SceneView view)
+    {
+        holdAt(step, offset);
+        heldView = view;
     }
 }

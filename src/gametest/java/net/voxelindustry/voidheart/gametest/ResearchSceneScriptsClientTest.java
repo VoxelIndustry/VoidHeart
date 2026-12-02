@@ -15,6 +15,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.voxelindustry.voidheart.client.scene.ResearchScenes;
 import net.voxelindustry.voidheart.client.scene.Scene;
+import net.voxelindustry.voidheart.client.scene.SceneFrame;
+import net.voxelindustry.voidheart.client.scene.SceneView;
+import net.voxelindustry.voidheart.common.content.underway.HatchBalance;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen;
 import net.voxelindustry.voidheart.common.content.essence.RavenousRelayTile;
 import net.voxelindustry.voidheart.common.content.portalframe.PortalFormer;
@@ -64,10 +67,12 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
     private static final Identifier HEART   = id("second_heart");
     private static final Identifier DOORS   = id("void_door");
     private static final Identifier RIFT    = id("rift_key");
+    private static final Identifier HATCH   = id("underway_key");
 
-    private static final Map<Identifier, String> NAMES = Map.of(GRID, "grid", REACTOR, "reactor", SPIKE, "spike", FISSURE, "fissure",
-            STONES, "stones", PORTAL, "portal", BARRIER, "barrier", HEART, "heart", DOORS, "doors", RIFT, "rift");
-    private static final List<Identifier> ORDER = List.of(GRID, REACTOR, SPIKE, FISSURE, STONES, PORTAL, BARRIER, HEART, DOORS, RIFT);
+    private static final Map<Identifier, String> NAMES = Map.ofEntries(Map.entry(GRID, "grid"), Map.entry(REACTOR, "reactor"), Map.entry(SPIKE, "spike"),
+            Map.entry(FISSURE, "fissure"), Map.entry(STONES, "stones"), Map.entry(PORTAL, "portal"), Map.entry(BARRIER, "barrier"), Map.entry(HEART, "heart"),
+            Map.entry(DOORS, "doors"), Map.entry(RIFT, "rift"), Map.entry(HATCH, "hatch"));
+    private static final List<Identifier> ORDER = List.of(GRID, REACTOR, SPIKE, FISSURE, STONES, PORTAL, BARRIER, HEART, DOORS, RIFT, HATCH);
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -147,6 +152,8 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
                     captureMoment(context, "rift-rising", 1, 40);
                     captureMoment(context, "rift-collapsing", 4, 32);
                 }
+                if (research.equals(HATCH))
+                    assertHatch(context);
                 if (research.equals(BARRIER))
                     captureMoment(context, "barrier-first-corner", 1, 34);
                 if (research.equals(HEART))
@@ -228,6 +235,99 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
             context.waitTicks(2);
             context.takeScreenshot("research-scripts-" + name + "-step" + step);
         }
+    }
+
+    /**
+     * The hatch's scene, checked on what it computes as well as looked at: the shield whole, broken after six blows, the key struck four times, the shield
+     * whole again with the key's hits kept, and the key gone once the hatch opens. The lit shield is swept close with its frame held still.
+     */
+    private static void assertHatch(ClientGameTestContext context)
+    {
+        // One still frame with the shield whole, the camera turning around it and close to its panes in small steps
+        for (int shot = 0; shot <= 7; shot++)
+        {
+            var view = new SceneView(200 + shot * 4, 30 + shot * 0.5F, 7, 4, 0.9F, 4);
+            context.runOnClient(client -> screen(client).holdScene(2, 60, view));
+            context.waitTicks(2);
+            context.takeScreenshot("research-scripts-hatch-shield-sweep-" + shot);
+        }
+
+        captureMoment(context, "hatch-shield-up", 2, 60);
+        var whole = key(context);
+        expect(whole.rise() == 1 && allLit(whole, 0.99F), "The hatch scene's shield should stand whole once risen, rise " + whole.rise());
+
+        captureMoment(context, "hatch-first-blow", 3, 45);
+        captureMoment(context, "hatch-centurion-strike", 3, 66);
+        captureMoment(context, "hatch-shield-down", 3, 118);
+        var broken = key(context);
+        expect(allDark(broken) && broken.keyHits() == HatchBalance.KEY_HITS, "Six blows should put out every pane and leave the key whole, hits " + broken.keyHits());
+
+        captureMoment(context, "hatch-key-struck", 4, 41);
+        captureMoment(context, "hatch-key-struck-four", 4, 90);
+        int struck = key(context).keyHits();
+        expect(struck == HatchBalance.KEY_HITS - 4, "The bare key should have taken four blows, " + (HatchBalance.KEY_HITS - struck));
+
+        captureMoment(context, "hatch-falling", 5, 40);
+        var creatures = context.computeOnClient(client -> screen(client).sceneFrame().creatures());
+        expect(creatures.size() == 2 && creatures.stream().filter(creature -> creature.dying() >= 0).count() == 1,
+                "One creature should be gone and another falling, " + creatures.size() + " left");
+
+        captureMoment(context, "hatch-reformed", 6, 80);
+        var reformed = key(context);
+        expect(reformed.rise() == 1 && allLit(reformed, 0.99F) && reformed.keyHits() == struck, "The shield should come back whole and the key keep its hits");
+
+        captureMoment(context, "hatch-leaves", 7, 32);
+        captureMoment(context, "hatch-stairs", 7, 110);
+        expect(context.computeOnClient(client -> screen(client).sceneFrame().keys().isEmpty()), "The key should be gone once the hatch opens");
+        var opened = context.computeOnClient(client -> screen(client).sceneFrame().blocks());
+        var shown = new java.util.HashMap<BlockPos, net.minecraft.world.level.block.state.BlockState>();
+        opened.forEach(block -> shown.put(block.pos(), block.state()));
+        for (int u = 1; u < 7; u++)
+        {
+            for (int v = 1; v < 7; v++)
+            {
+                var plate = shown.get(new BlockPos(u, -1, v));
+                expect(plate == null || !plate.is(VoidHeartBlocks.UNDERWAY_HATCH), "The opened hatch should have no plate left at " + u + ", " + v);
+            }
+        }
+        expect(shown.get(new BlockPos(0, -1, 0)) != null && shown.get(new BlockPos(0, -1, 0)).is(VoidHeartBlocks.UNDERWAY_HAZARD_ARMOUR),
+                "The coaming should stay once the hatch opens");
+        // A stair for every block of rise down the west lanes, the top one level with the floor
+        for (int rise = 1; rise <= 4; rise++)
+        {
+            for (int lane = 1; lane <= 2; lane++)
+            {
+                var step = shown.get(new BlockPos(lane, -rise, rise));
+                expect(step != null && step.is(VoidHeartBlocks.UNDERWAY_STEEL_STAIRS), "The opened hatch should have a stair at " + lane + ", " + -rise + ", " + rise);
+            }
+        }
+    }
+
+    private static SceneFrame.ShownKey key(ClientGameTestContext context)
+    {
+        var keys = context.computeOnClient(client -> screen(client).sceneFrame().keys());
+        expect(keys.size() == 1, "The hatch scene should show one key, " + keys.size());
+        return keys.getFirst();
+    }
+
+    private static boolean allLit(SceneFrame.ShownKey key, float least)
+    {
+        for (float light : key.light())
+        {
+            if (light < least)
+                return false;
+        }
+        return true;
+    }
+
+    private static boolean allDark(SceneFrame.ShownKey key)
+    {
+        for (float light : key.light())
+        {
+            if (light > 0)
+                return false;
+        }
+        return true;
     }
 
     private static void captureMoment(ClientGameTestContext context, String name, int step, int offset)

@@ -98,15 +98,21 @@ public class UnderwayKeyRender extends EntityRenderer<UnderwayKeyEntity, Underwa
         state.turn = Mth.lerp(partialTicks, entity.turnO, entity.turn);
         state.rise = Mth.lerp(partialTicks, entity.riseO, entity.rise);
         for (int pane = 0; pane < KeyDefence.PANES; pane++)
-        {
-            float light = Mth.lerp(partialTicks, entity.paneLightO[pane], entity.paneLight[pane]);
-            float pulse = 1 - PANE_PULSE + PANE_PULSE * Mth.sin((state.ageInTicks + pane * 23) * PANE_PULSE_RATE);
-            state.paneFlare[pane] = Mth.clamp((entity.paneFlare[pane] - partialTicks) / UnderwayKeyEntity.FLARE_TICKS, 0, 1);
-            state.paneAlpha[pane] = Math.max(light * pulse * PANE_ALPHA, state.paneFlare[pane] * FLARE_ALPHA);
-        }
+            showPane(state, pane, Mth.lerp(partialTicks, entity.paneLightO[pane], entity.paneLight[pane]),
+                    Mth.clamp((entity.paneFlare[pane] - partialTicks) / UnderwayKeyEntity.FLARE_TICKS, 0, 1));
         if (key.isEmpty())
             key = new ItemStack(VoidHeartItems.UNDERWAY_KEY);
         Minecraft.getInstance().getItemModelResolver().updateForTopItem(state.key, key, ItemDisplayContext.FIXED, entity.level(), null, entity.getId());
+    }
+
+    /**
+     * How a pane shows, from how lit it is and how much of its flare is left, both from 0 to 1. Reads the state's age, so set that first.
+     */
+    public static void showPane(UnderwayKeyRenderState state, int pane, float light, float flare)
+    {
+        float pulse = 1 - PANE_PULSE + PANE_PULSE * Mth.sin((state.ageInTicks + pane * 23) * PANE_PULSE_RATE);
+        state.paneFlare[pane] = flare;
+        state.paneAlpha[pane] = Math.max(light * pulse * PANE_ALPHA, flare * FLARE_ALPHA);
     }
 
     /** The shield reaches past the bare key's own box, and its posts still sink when that box has already shrunk. */
@@ -118,6 +124,13 @@ public class UnderwayKeyRender extends EntityRenderer<UnderwayKeyEntity, Underwa
 
     @Override
     public void submit(UnderwayKeyRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera)
+    {
+        submitKey(state, poseStack, collector);
+        super.submit(state, poseStack, collector, camera);
+    }
+
+    /** The lock, the key and its shield, without what every entity draws, so that a scene can show them with no entity behind them. */
+    public static void submitKey(UnderwayKeyRenderState state, PoseStack poseStack, SubmitNodeCollector collector)
     {
         int light = state.lightCoords;
         float post = POST_HEIGHT * state.rise;
@@ -140,7 +153,6 @@ public class UnderwayKeyRender extends EntityRenderer<UnderwayKeyEntity, Underwa
         poseStack.popPose();
 
         collector.submitCustomGeometry(poseStack, PANE_TYPE, (pose, buffer) -> panes(pose, buffer, state));
-        super.submit(state, poseStack, collector, camera);
     }
 
     private interface PostSpot
