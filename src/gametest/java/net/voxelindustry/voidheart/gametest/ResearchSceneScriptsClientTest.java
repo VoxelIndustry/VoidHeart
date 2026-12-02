@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.voxelindustry.voidheart.client.scene.ResearchScenes;
 import net.voxelindustry.voidheart.client.scene.Scene;
 import net.voxelindustry.voidheart.client.scene.SceneFrame;
+import net.voxelindustry.voidheart.client.scene.SceneView;
 import net.voxelindustry.voidheart.common.content.underway.HatchBalance;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen;
 import net.voxelindustry.voidheart.common.content.essence.RavenousRelayTile;
@@ -238,13 +239,18 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
 
     /**
      * The hatch's scene, checked on what it computes as well as looked at: the shield whole, broken after six blows, the key struck four times, the shield
-     * whole again with the key's hits kept, and the key gone once the hatch opens. The camera circles the lit shield as its step begins, which is swept close.
+     * whole again with the key's hits kept, and the key gone once the hatch opens. The lit shield is swept close with its frame held still.
      */
     private static void assertHatch(ClientGameTestContext context)
     {
-        // As long as the step's camera takes to move, in eight shots
+        // One still frame with the shield whole, the camera turning around it and close to its panes in small steps
         for (int shot = 0; shot <= 7; shot++)
-            captureMoment(context, "hatch-shield-sweep-" + shot, 2, shot * 4);
+        {
+            var view = new SceneView(200 + shot * 4, 30 + shot * 0.5F, 7, 4, 0.9F, 4);
+            context.runOnClient(client -> screen(client).holdScene(2, 60, view));
+            context.waitTicks(2);
+            context.takeScreenshot("research-scripts-hatch-shield-sweep-" + shot);
+        }
 
         captureMoment(context, "hatch-shield-up", 2, 60);
         var whole = key(context);

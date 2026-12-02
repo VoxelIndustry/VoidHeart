@@ -1827,6 +1827,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         sceneView.holdAt(step, offset);
     }
 
+    /** Holds the scene still a number of ticks into a step, seen from the given camera. */
+    public void holdScene(int step, int offset, net.voxelindustry.voidheart.client.scene.SceneView view)
+    {
+        sceneView.holdAt(step, offset, view);
+    }
+
     /** Every research description and item page as it would be shown, by key. */
     public Map<String, String> describedTexts()
     {
