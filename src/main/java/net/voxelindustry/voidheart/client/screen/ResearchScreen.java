@@ -1790,6 +1790,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return sceneView == null ? 0 : sceneView.steps();
     }
 
+    /** What the open scene shows at the tick it stands on, for a test to check without reading the picture. */
+    public net.voxelindustry.voidheart.client.scene.SceneFrame sceneFrame()
+    {
+        return sceneView.frame();
+    }
+
     /** Opens a research's scene whatever is selected, so that a test can look at each of them without walking the map. */
     public void showScene(Identifier research)
     {

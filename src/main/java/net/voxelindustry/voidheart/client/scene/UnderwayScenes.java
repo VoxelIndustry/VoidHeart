@@ -68,6 +68,8 @@ final class UnderwayScenes
         var whole = new SceneView(200, 38, 15, 4.5F, 0.5F, 3.5F);
         var close = new SceneView(200, 30, 8, 4F, 0.9F, 4F);
         var shield = new SceneView(200, 32, 10.5F, 4F, 0.9F, 4F);
+        // Turned a little from the key's view, so the camera circles the lit shield as the step begins
+        var circling = new SceneView(225, 32, 9, 4F, 0.9F, 4F);
         var below = new SceneView(200, 58, 11, 4F, -1.5F, 4.5F);
 
         var scene = Scene.builder(id("underway_key"));
@@ -90,7 +92,7 @@ final class UnderwayScenes
         scene.click(20, new Vec3(KEY.getX(), 0.05, KEY.getZ()));
         scene.label(SET_AT + 10, scene.next(), FRONT, Component.translatable("voidheart.scene.underway_key.charge"));
 
-        scene.step("shield", 90, shield, new Vec3(4, 2.2, 4));
+        scene.step("shield", 90, circling, new Vec3(4, 2.2, 4));
         for (int corner = 0; corner < 4; corner++)
             scene.highlight(4, scene.next(), new BlockPos((corner & 1) == 0 ? 0 : LAST, -1, (corner & 2) == 0 ? 0 : LAST));
 

@@ -535,6 +535,11 @@ final class ResearchSceneView
         return timeline.stepAt(ticks);
     }
 
+    SceneFrame frame()
+    {
+        return SceneFrame.of(scene, timeline, ticks);
+    }
+
     int steps()
     {
         return timeline.steps();

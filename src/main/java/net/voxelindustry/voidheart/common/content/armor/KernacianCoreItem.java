@@ -18,6 +18,7 @@ import net.minecraft.world.level.Level;
 import net.voxelindustry.voidheart.common.content.blight.BlessedContraptionItem;
 import net.voxelindustry.voidheart.common.content.blight.Blueprints;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.voxelindustry.voidheart.common.content.research.KnowledgeState;
 import net.voxelindustry.voidheart.common.item.LoreItem;
 import org.jspecify.annotations.Nullable;
 
@@ -37,11 +38,14 @@ public class KernacianCoreItem extends LoreItem
         super(properties, MODID + ".kernacian_core.lore");
     }
 
-    /** However it came into the inventory: picked up, taken from a chest or given. */
+    /**
+     * However it came into the inventory: picked up, taken from a chest or given. Runs every tick for every Core held, so it reads the saved state alone
+     * rather than settling the player's research as {@link Knowledge#of} does.
+     */
     @Override
     public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, @Nullable EquipmentSlot slot)
     {
-        if (!(entity instanceof ServerPlayer player) || Knowledge.of(level.getServer(), player.getUUID()).knowsBlueprint(Blueprints.UNDERWAY_KEY)
+        if (!(entity instanceof ServerPlayer player) || KnowledgeState.get(level.getServer()).of(player.getUUID()).knowsBlueprint(Blueprints.UNDERWAY_KEY)
             || !BlessedContraptionItem.learn(player, Blueprints.UNDERWAY_KEY))
             return;
         player.sendOverlayMessage(Component.translatable(MODID + ".kernacian_core.recalled"));

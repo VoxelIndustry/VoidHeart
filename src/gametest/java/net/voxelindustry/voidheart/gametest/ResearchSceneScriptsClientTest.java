@@ -15,6 +15,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.voxelindustry.voidheart.client.scene.ResearchScenes;
 import net.voxelindustry.voidheart.client.scene.Scene;
+import net.voxelindustry.voidheart.client.scene.SceneFrame;
+import net.voxelindustry.voidheart.common.content.underway.HatchBalance;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen;
 import net.voxelindustry.voidheart.common.content.essence.RavenousRelayTile;
 import net.voxelindustry.voidheart.common.content.portalframe.PortalFormer;
@@ -150,17 +152,7 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
                     captureMoment(context, "rift-collapsing", 4, 32);
                 }
                 if (research.equals(HATCH))
-                {
-                    captureMoment(context, "hatch-shield-up", 2, 60);
-                    captureMoment(context, "hatch-first-blow", 3, 45);
-                    captureMoment(context, "hatch-sweep", 3, 66);
-                    captureMoment(context, "hatch-shield-down", 3, 118);
-                    captureMoment(context, "hatch-key-struck", 4, 41);
-                    captureMoment(context, "hatch-falling", 5, 40);
-                    captureMoment(context, "hatch-reformed", 6, 80);
-                    captureMoment(context, "hatch-leaves", 7, 32);
-                    captureMoment(context, "hatch-stairs", 7, 110);
-                }
+                    assertHatch(context);
                 if (research.equals(BARRIER))
                     captureMoment(context, "barrier-first-corner", 1, 34);
                 if (research.equals(HEART))
@@ -242,6 +234,72 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
             context.waitTicks(2);
             context.takeScreenshot("research-scripts-" + name + "-step" + step);
         }
+    }
+
+    /**
+     * The hatch's scene, checked on what it computes as well as looked at: the shield whole, broken after six blows, the key struck four times, the shield
+     * whole again with the key's hits kept, and the key gone once the hatch opens. The camera circles the lit shield as its step begins, which is swept close.
+     */
+    private static void assertHatch(ClientGameTestContext context)
+    {
+        // As long as the step's camera takes to move, in eight shots
+        for (int shot = 0; shot <= 7; shot++)
+            captureMoment(context, "hatch-shield-sweep-" + shot, 2, shot * 4);
+
+        captureMoment(context, "hatch-shield-up", 2, 60);
+        var whole = key(context);
+        expect(whole.rise() == 1 && allLit(whole, 0.99F), "The hatch scene's shield should stand whole once risen, rise " + whole.rise());
+
+        captureMoment(context, "hatch-first-blow", 3, 45);
+        captureMoment(context, "hatch-centurion-strike", 3, 66);
+        captureMoment(context, "hatch-shield-down", 3, 118);
+        var broken = key(context);
+        expect(allDark(broken) && broken.keyHits() == HatchBalance.KEY_HITS, "Six blows should put out every pane and leave the key whole, hits " + broken.keyHits());
+
+        captureMoment(context, "hatch-key-struck", 4, 41);
+        captureMoment(context, "hatch-key-struck-four", 4, 90);
+        int struck = key(context).keyHits();
+        expect(struck == HatchBalance.KEY_HITS - 4, "The bare key should have taken four blows, " + (HatchBalance.KEY_HITS - struck));
+
+        captureMoment(context, "hatch-falling", 5, 40);
+        var creatures = context.computeOnClient(client -> screen(client).sceneFrame().creatures());
+        expect(creatures.size() == 2 && creatures.stream().filter(creature -> creature.dying() >= 0).count() == 1,
+                "One creature should be gone and another falling, " + creatures.size() + " left");
+
+        captureMoment(context, "hatch-reformed", 6, 80);
+        var reformed = key(context);
+        expect(reformed.rise() == 1 && allLit(reformed, 0.99F) && reformed.keyHits() == struck, "The shield should come back whole and the key keep its hits");
+
+        captureMoment(context, "hatch-leaves", 7, 32);
+        captureMoment(context, "hatch-stairs", 7, 110);
+        expect(context.computeOnClient(client -> screen(client).sceneFrame().keys().isEmpty()), "The key should be gone once the hatch opens");
+    }
+
+    private static SceneFrame.ShownKey key(ClientGameTestContext context)
+    {
+        var keys = context.computeOnClient(client -> screen(client).sceneFrame().keys());
+        expect(keys.size() == 1, "The hatch scene should show one key, " + keys.size());
+        return keys.getFirst();
+    }
+
+    private static boolean allLit(SceneFrame.ShownKey key, float least)
+    {
+        for (float light : key.light())
+        {
+            if (light < least)
+                return false;
+        }
+        return true;
+    }
+
+    private static boolean allDark(SceneFrame.ShownKey key)
+    {
+        for (float light : key.light())
+        {
+            if (light > 0)
+                return false;
+        }
+        return true;
     }
 
     private static void captureMoment(ClientGameTestContext context, String name, int step, int offset)
