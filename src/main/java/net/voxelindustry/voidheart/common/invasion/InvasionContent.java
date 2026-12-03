@@ -1,6 +1,8 @@
 package net.voxelindustry.voidheart.common.invasion;
 
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -55,6 +57,8 @@ public final class InvasionContent
     public static EntityType<BreachCocoon> COCOON;
     public static EntityType<BileTentacle> BILE_TENTACLE;
     public static EntityType<Spreader> SPREADER;
+    // A gnat of the swarm over infested ground, spawned by each client for its own clouds
+    public static SimpleParticleType SWARM_GNAT;
 
     public static final ResourceKey<DamageType> PUSTULE_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(MODID, "pustule"));
 
@@ -66,6 +70,7 @@ public final class InvasionContent
 
     public static void register()
     {
+        SWARM_GNAT = Registry.register(BuiltInRegistries.PARTICLE_TYPE, Identifier.fromNamespaceAndPath(MODID, "swarm_gnat"), FabricParticleTypes.simple(true));
         var coreId = Identifier.fromNamespaceAndPath(MODID, "breach_core");
         BREACH_CORE = Registry.register(BuiltInRegistries.BLOCK, coreId, new BreachCoreBlock(BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_BLACK)

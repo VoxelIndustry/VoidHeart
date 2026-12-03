@@ -21,6 +21,7 @@ import net.voxelindustry.voidheart.common.invasion.InfestationState;
 import net.voxelindustry.voidheart.common.invasion.InvasionBalance;
 import net.voxelindustry.voidheart.common.invasion.InvasionContent;
 import net.voxelindustry.voidheart.common.invasion.Spreader;
+import net.voxelindustry.voidheart.client.render.invasion.SwarmClient;
 import net.voxelindustry.voidheart.common.invasion.Swarm;
 import net.voxelindustry.voidheart.common.ley.flow.LeyTopology;
 
@@ -235,11 +236,23 @@ public class SpreaderClientTest implements FabricClientGameTest
     }
 
     /**
-     * The swarm over the infestation strikes a survival player flying there; on the ground they are let be.
+     * Clouds of gnats gather over the infestation; the swarm strikes a survival player flying there, its nearest cloud pouring onto them, and lets
+     * them be on the ground.
      */
     private static void checkSwarm(ClientGameTestContext context, TestServerContext server, Vec3 at)
     {
         server.runCommand("effect give @a minecraft:regeneration 60 0 true");
+        aimFrom(context, server, at.x + 18, at.y + 4, at.z + 18, at.x, at.y + 6, at.z, 1);
+        context.waitFor(minecraft -> SwarmClient.clouds() > 0 && SwarmClient.gnats() >= 300, 600);
+        context.waitTicks(60);
+        for (int frame = 0; frame < 3; frame++)
+        {
+            context.takeScreenshot("spreader-swarm-clouds-" + frame);
+            context.waitTicks(4);
+        }
+        aimFrom(context, server, at.x + 7, at.y + 6, at.z + 7, at.x, at.y + 6, at.z, 1);
+        context.takeScreenshot("spreader-swarm-close");
+
         server.runCommand("gamemode survival @a");
         aimFrom(context, server, at.x + 5, at.y + 9, at.z + 5, at.x - 4, at.y + 6, at.z - 4, 1);
         server.runOnServer(minecraft ->
@@ -250,10 +263,13 @@ public class SpreaderClientTest implements FabricClientGameTest
             player.onUpdateAbilities();
             player.setHealth(player.getMaxHealth());
         });
-        context.waitTicks(15);
-        context.takeScreenshot("spreader-swarm");
-        aimFrom(context, server, at.x + 5, at.y + 9, at.z + 5, at.x + 14, at.y + 6, at.z + 14, 1);
-        context.takeScreenshot("spreader-swarm-clouds");
+        context.waitFor(minecraft -> SwarmClient.hunting(), 200);
+        context.waitTicks(25);
+        context.takeScreenshot("spreader-swarm-attack");
+        context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+        context.waitTicks(2);
+        context.takeScreenshot("spreader-swarm-attack-outside");
+        context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
         context.waitTicks(30);
         server.runOnServer(minecraft ->
         {

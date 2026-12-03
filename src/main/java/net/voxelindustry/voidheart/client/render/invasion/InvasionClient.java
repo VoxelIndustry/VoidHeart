@@ -9,7 +9,7 @@ import net.voxelindustry.voidheart.common.invasion.InvasionContent;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * Client side of the first invasion's stage: the acid's still and flowing faces. Its textures carry their own colour and a little see-through, so it
+ * Client side of the first invasion's stage: the acid's still and flowing faces, and the swarm over infested ground. Its textures carry their own colour and a little see-through, so it
  * draws untinted in the translucent layer.
  */
 public final class InvasionClient
@@ -25,5 +25,6 @@ public final class InvasionClient
         var still = new Material(Identifier.fromNamespaceAndPath(MODID, "block/breach_acid_still"));
         var flow = new Material(Identifier.fromNamespaceAndPath(MODID, "block/breach_acid_flow"));
         FluidRenderingRegistry.register(InvasionContent.ACID, InvasionContent.ACID_FLOWING, new FluidModel.Unbaked(still, flow, flow, state -> UNTINTED));
+        SwarmClient.register();
     }
 }
