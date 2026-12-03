@@ -103,6 +103,30 @@ public final class InvasionBalance
     // Ripe clusters this near a burst catch it within a few ticks
     public static final double PUSTULE_CHAIN         = 2.5;
 
+    // Cocoons, once every rib stands: the share of full gorgers that spin one where they finished feeding instead of going back to burst, how long it
+    // takes them, and how many cocoons and the shoggoths out of them a breach keeps round it before its gorgers go back to bursting
+    public static final float  COCOON_SHARE        = 1 / 3F;
+    public static final int    COCOON_SPIN_TICKS   = 60;
+    public static final int    COCOON_NEST         = 6;
+    // How long one takes to ripen, and how grown it must be to hold a shoggoth
+    public static final int    COCOON_GROW_TICKS   = 6000;
+    public static final float  COCOON_HATCHABLE    = 0.2F;
+    // Its health young and ripe, and its size young and ripe against its base size, ripe as big as the shoggoth it holds
+    public static final float  COCOON_HEALTH_YOUNG = 8;
+    public static final float  COCOON_HEALTH_RIPE  = 28;
+    public static final float  COCOON_SCALE_YOUNG  = 0.6F;
+    public static final float  COCOON_SCALE_RIPE   = 1.5F;
+    // How far it hears, the noise that wakes it, how fast noise fades from it a tick, what each vibration adds, by its frequency from 1 to 15, and a blow
+    public static final int    COCOON_HEARING      = 12;
+    public static final float  COCOON_WAKE         = 24;
+    public static final float  COCOON_CALM         = 0.1F;
+    public static final float  COCOON_NOISE_BASE   = 3;
+    public static final float  COCOON_NOISE_PER    = 0.7F;
+    public static final float  COCOON_BLOW_NOISE   = 8;
+    // How hard the shoggoth is flung at whoever woke it
+    public static final double COCOON_LAUNCH       = 1.1;
+    public static final double COCOON_LAUNCH_LIFT  = 0.45;
+
     private InvasionBalance()
     {
     }

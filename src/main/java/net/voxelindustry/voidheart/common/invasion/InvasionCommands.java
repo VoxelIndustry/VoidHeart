@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.invasion;
 
 import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
@@ -20,9 +21,9 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 /**
- * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|gorger [full]|pustules [ripe]|breaking on|off|reset, for review: they break a node at once,
- * skip the gorgers' grazing and the slow growth, bud pus clusters on the veins round the caller and ripen them, hold off or let Breached nodes break,
- * and take a breach away again.
+ * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|gorger [full|spin]|cocoon [percent]|pustules [ripe]|breaking on|off|reset, for review:
+ * they break a node at once, skip the gorgers' grazing and the slow growth, send out a gorger that spins a cocoon or lay one grown so far where the
+ * caller stands, bud pus clusters on the veins round the caller and ripen them, hold off or let Breached nodes break, and take a breach away again.
  */
 public final class InvasionCommands
 {
@@ -41,8 +42,12 @@ public final class InvasionCommands
                 .then(literal("tp").executes(InvasionCommands::teleport))
                 .then(literal("mass").then(argument("amount", DoubleArgumentType.doubleArg()).executes(InvasionCommands::mass)))
                 .then(literal("grow").executes(InvasionCommands::grow))
-                .then(literal("gorger").executes(context -> gorger(context, false))
-                        .then(literal("full").executes(context -> gorger(context, true))))
+                .then(literal("gorger").executes(context -> gorger(context, false, false))
+                        .then(literal("full").executes(context -> gorger(context, true, false)))
+                        .then(literal("spin").executes(context -> gorger(context, true, true))))
+                .then(literal("cocoon").executes(context -> cocoon(context, 0))
+                        .then(argument("percent", IntegerArgumentType.integer(0, 100))
+                                .executes(context -> cocoon(context, IntegerArgumentType.getInteger(context, "percent")))))
                 .then(literal("pustules").executes(context -> pustules(context, false))
                         .then(literal("ripe").executes(context -> pustules(context, true))))
                 .then(literal("breaking")
@@ -177,7 +182,7 @@ public final class InvasionCommands
         return 1;
     }
 
-    private static int gorger(CommandContext<CommandSourceStack> context, boolean full)
+    private static int gorger(CommandContext<CommandSourceStack> context, boolean full, boolean spin)
     {
         var level = overworld(context);
         if (level == null)
@@ -188,9 +193,30 @@ public final class InvasionCommands
         var gorger = Gorgers.sendOut(level, breach);
         if (gorger == null)
             return 0;
+        if (spin)
+            gorger.spinWhenFull();
         if (full)
             gorger.eat(InvasionBalance.GORGER_CAPACITY);
-        context.getSource().sendSuccess(() -> Component.literal("A gorger came out of the tear"), true);
+        context.getSource().sendSuccess(() -> Component.literal(spin ? "A gorger came out of the tear to spin a cocoon" : "A gorger came out of the tear"), true);
+        return 1;
+    }
+
+    /**
+     * A cocoon this grown where the caller stands, spun for the nearest breach.
+     */
+    private static int cocoon(CommandContext<CommandSourceStack> context, int percent)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        var at = context.getSource().getPosition();
+        var cocoon = BreachCocoon.spin(level, at, context.getSource().getRotation().y, breach.node(), percent / 100F);
+        if (cocoon == null)
+            return 0;
+        context.getSource().sendSuccess(() -> Component.literal("A cocoon " + percent + "% grown"), true);
         return 1;
     }
 

@@ -81,6 +81,8 @@ public final class VoidMobRenderers
         ModelLayerRegistry.registerModelLayer(LesserShoggothModel.LAYER, LesserShoggothModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(VileFleshMassModel.LAYER, VileFleshMassModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.GorgerModel.LAYER, net.voxelindustry.voidheart.client.model.mob.GorgerModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.CocoonModel.CORE, net.voxelindustry.voidheart.client.model.mob.CocoonModel::createCoreLayer);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.CocoonSacModel.SAC, net.voxelindustry.voidheart.client.model.mob.CocoonSacModel::createSacLayer);
 
         EntityRenderers.register(VoidHeartEntities.VOID_SKELETON, VoidSkeletonRender::new);
         EntityRenderers.register(VoidHeartEntities.VOID_GHOUL, VoidGhoulRender::new);
@@ -113,6 +115,7 @@ public final class VoidMobRenderers
         EntityRenderers.register(VoidHeartEntities.LESSER_SHOGGOTH, LesserShoggothRender::new);
         EntityRenderers.register(VoidHeartEntities.VILE_FLESH_MASS, VileFleshMassRender::new);
         EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.GORGER, GorgerRender::new);
+        EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.COCOON, CocoonRender::new);
         EntityRenderers.register(VoidHeartEntities.DULLAHAN, DullahanRender::new);
         EntityRenderers.register(VoidHeartEntities.MALEFICENT_WISP, MaleficentWispRender::new);
         EntityRenderers.register(VoidHeartEntities.FLESH_TENTACLE, FleshTentacleRender::new);

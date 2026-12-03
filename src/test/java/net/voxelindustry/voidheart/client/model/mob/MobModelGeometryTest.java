@@ -45,6 +45,8 @@ class MobModelGeometryTest
     private static final List<Model> MODELS = List.of(
             new Model("arcane_eye", ArcaneEyeModel::createBodyLayer, "arcane_eye"),
             new Model("gorger", GorgerModel::createBodyLayer, "gorger"),
+            // Its sac is drawn see-through over this core, so only the core is a cutout
+            new Model("breach_cocoon_core", CocoonModel::createCoreLayer, "breach_cocoon_core"),
             new Model("barnacle_growth", BarnacleGrowthModel::createBodyLayer, "barnacle_growth"),
             new Model("centurion", CenturionModel::createBodyLayer, "centurion"),
             new Model("corrupted_barnacle", CorruptedBarnacleModel::createBodyLayer, "corrupted_barnacle"),

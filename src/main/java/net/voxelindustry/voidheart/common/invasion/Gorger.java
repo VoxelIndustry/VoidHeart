@@ -61,6 +61,11 @@ public class Gorger extends VoidMonster
     private @Nullable BlockPos home;
     private long node;
     private int  foraging;
+    // Whether, once full, it spins a cocoon instead of going back to burst, settled when it first is
+    private boolean spinDecided;
+    private boolean spinner;
+    private int     spinTicks;
+    private static final int VEIN_COLOR = 0x5E1028;
 
     public Gorger(EntityType<? extends Gorger> type, Level level)
     {
@@ -84,6 +89,7 @@ public class Gorger extends VoidMonster
     {
         addIdleGoals(7);
         goalSelector.addGoal(1, new BurstGoal());
+        goalSelector.addGoal(1, new SpinGoal());
         goalSelector.addGoal(2, new MeleeAttackGoal(this, CHASE_SPEED, false));
         goalSelector.addGoal(3, new ReturnGoal());
         goalSelector.addGoal(5, new GrazeGoal());
@@ -190,6 +196,12 @@ public class Gorger extends VoidMonster
         super.customServerAiStep(level);
         if (burstAge() < 0 && mass() > 0)
             foraging++;
+        // Full, it settles once and for all whether it spins a cocoon where it is instead of going back to burst
+        if (isFull() && !spinDecided)
+        {
+            spinDecided = true;
+            spinner = random.nextFloat() < InvasionBalance.COCOON_SHARE && Cocoons.nestHasRoom(level, node);
+        }
         // Full, it lets go of whatever it hunted and makes for the tear
         if (isFull() && getTarget() instanceof Animal)
             setTarget(null);
@@ -202,6 +214,9 @@ public class Gorger extends VoidMonster
 
     private boolean wantsHome()
     {
+        // A spinner full stays where it finished feeding, waiting to land if it must, unless water keeps it from spinning there
+        if (spinner && isFull() && !isInWater())
+            return false;
         return isHomeOpen() && (isFull() || (mass() > 0 && foraging > InvasionBalance.GORGER_FORAGE_TICKS));
     }
 
@@ -256,10 +271,34 @@ public class Gorger extends VoidMonster
         discard();
     }
 
+    /**
+     * Makes it spin a cocoon as soon as it is full, for review.
+     */
+    public void spinWhenFull()
+    {
+        spinDecided = true;
+        spinner = true;
+    }
+
+    public boolean isSpinning()
+    {
+        return spinTicks > 0;
+    }
+
+    /**
+     * Whether, full, it spins a cocoon rather than going back to burst.
+     */
+    public boolean willSpin()
+    {
+        return spinner;
+    }
+
     @Override
     public void addAdditionalSaveData(ValueOutput output)
     {
         super.addAdditionalSaveData(output);
+        output.putBoolean("SpinDecided", spinDecided);
+        output.putBoolean("Spinner", spinner);
         if (home != null)
             output.store("Home", BlockPos.CODEC, home);
         output.putLong("Node", node);
@@ -278,6 +317,8 @@ public class Gorger extends VoidMonster
         float mass = input.getFloatOr("Mass", 0);
         setMass(Float.isFinite(mass) ? mass : 0);
         foraging = Math.max(0, input.getIntOr("Foraging", 0));
+        spinDecided = input.getBooleanOr("SpinDecided", false);
+        spinner = input.getBooleanOr("Spinner", false);
     }
 
     /**
@@ -292,6 +333,71 @@ public class Gorger extends VoidMonster
         if (state.is(BlockTags.LEAVES) || state.is(BlockTags.FLOWERS) || state.is(BlockTags.SAPLINGS) || state.is(BlockTags.REPLACEABLE_BY_TREES))
             return InvasionBalance.MASS_PLANT;
         return 0;
+    }
+
+    /**
+     * Full, a spinner stands where it finished feeding and wraps itself in veined flesh, which becomes a cocoon.
+     */
+    private class SpinGoal extends Goal
+    {
+        SpinGoal()
+        {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse()
+        {
+            return spinner && isFull() && burstAge() < 0 && onGround() && !isInWater() && getLastHurtByMob() == null;
+        }
+
+        @Override
+        public boolean canContinueToUse()
+        {
+            return canUse();
+        }
+
+        @Override
+        public void start()
+        {
+            getNavigation().stop();
+        }
+
+        @Override
+        public void stop()
+        {
+            spinTicks = 0;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick()
+        {
+            return true;
+        }
+
+        @Override
+        public void tick()
+        {
+            getNavigation().stop();
+            spinTicks++;
+            if (!(level() instanceof ServerLevel server))
+                return;
+            // Strands of vein wind up round it as it turns
+            double angle = spinTicks * 0.6;
+            double rise = getBbHeight() * spinTicks / InvasionBalance.COCOON_SPIN_TICKS;
+            server.sendParticles(new DustParticleOptions(VEIN_COLOR, 1.2F), getX() + Math.cos(angle) * getBbWidth() * 0.6, getY() + rise,
+                    getZ() + Math.sin(angle) * getBbWidth() * 0.6, 1, 0, 0, 0, 0);
+            if (spinTicks % 15 == 0)
+                playSound(SoundEvents.SLIME_SQUISH_SMALL, 0.8F, 0.5F + random.nextFloat() * 0.2F);
+            if (spinTicks >= InvasionBalance.COCOON_SPIN_TICKS)
+            {
+                BreachCocoon.spin(server, position(), getYRot(), node, 0);
+                server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, InvasionContent.BREACH_FLESH.defaultBlockState()), getX(),
+                        getY() + getBbHeight() * 0.5, getZ(), 30, getBbWidth() * 0.4, getBbHeight() * 0.4, getBbWidth() * 0.4, 0.15);
+                playSound(SoundEvents.SLIME_SQUISH, 1.2F, 0.5F);
+                discard();
+            }
+        }
     }
 
     /**

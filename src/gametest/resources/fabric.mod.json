@@ -135,6 +135,7 @@
       "net.voxelindustry.voidheart.gametest.LargeRubrumCellClientTest",
       "net.voxelindustry.voidheart.gametest.LeyFlowClientTest",
       "net.voxelindustry.voidheart.gametest.BreachClientTest",
+      "net.voxelindustry.voidheart.gametest.CocoonClientTest",
       "net.voxelindustry.voidheart.gametest.WroughtAnchorClientTest",
       "net.voxelindustry.voidheart.gametest.LeyDiviningRodClientTest",
       "net.voxelindustry.voidheart.gametest.LeyStoneClientTest",

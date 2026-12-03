@@ -50,6 +50,7 @@ public final class InvasionContent
     public static BlockEntityType<BreachCoreTile> BREACH_CORE_TILE;
 
     public static EntityType<Gorger> GORGER;
+    public static EntityType<BreachCocoon> COCOON;
 
     public static final ResourceKey<DamageType> PUSTULE_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(MODID, "pustule"));
 
@@ -153,6 +154,14 @@ public final class InvasionContent
                 .clientTrackingRange(10)
                 .build(gorgerKey));
         FabricDefaultAttributeRegistry.register(GORGER, Gorger.createAttributes());
+
+        var cocoonKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "breach_cocoon"));
+        COCOON = Registry.register(BuiltInRegistries.ENTITY_TYPE, cocoonKey, EntityType.Builder.of(BreachCocoon::new, MobCategory.MONSTER)
+                .sized(0.9F, 1.1F)
+                .eyeHeight(0.7F)
+                .clientTrackingRange(10)
+                .build(cocoonKey));
+        FabricDefaultAttributeRegistry.register(COCOON, BreachCocoon.createAttributes());
 
         Breaches.install();
     }
