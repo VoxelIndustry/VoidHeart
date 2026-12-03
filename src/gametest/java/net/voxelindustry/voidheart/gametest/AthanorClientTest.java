@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -107,6 +108,13 @@ public class AthanorClientTest implements FabricClientGameTest
             context.waitTicks(3 * AthanorTile.CHECK_INTERVAL);
             if (server.computeOnServer(minecraft -> athanor(minecraft).isBrewing()))
                 throw new AssertionError("Expected no brew before its research");
+            // Whoever set the base is told once what the brew waits for, not again at every check
+            if (!GameTestKit.overlay(context).contains("Needs research"))
+                throw new AssertionError("Expected the owner told the brew needs research, the action bar shows: " + GameTestKit.overlay(context));
+            context.runOnClient(minecraft -> minecraft.gui.hud.setOverlayMessage(Component.empty(), false));
+            context.waitTicks(3 * AthanorTile.CHECK_INTERVAL);
+            if (GameTestKit.overlay(context).contains("Needs research"))
+                throw new AssertionError("Expected the owner told only once that the brew needs research, it came back");
             // Handed to someone who knows it and isn't online, it brews all the same
             server.runOnServer(minecraft ->
             {

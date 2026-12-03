@@ -15,6 +15,7 @@ import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents.PortalLinkStart;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
+import net.voxelindustry.voidheart.common.world.VoidPocketState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
@@ -214,6 +215,14 @@ public class PortalLinker
         if (owner != null && !owner.equals(player.getUUID()))
         {
             player.sendOverlayMessage(Component.translatable(MODID + ".portal_relink_not_owner"));
+            return false;
+        }
+        // A pair from before portals kept their owner goes to whoever brings it back, so its far end must not lie in someone else's pocket either
+        var previous = core.getPreviousLink();
+        if (owner == null && previous != null && previous.world().equals(VoidHeart.VOID_WORLD_KEY)
+                && VoidPocketState.getVoidPocketState(core.getLevel()).ownerAt(previous.pos()).filter(other -> !other.equals(player.getUUID())).isPresent())
+        {
+            player.sendOverlayMessage(Component.translatable(MODID + ".portal_not_your_pocket"));
             return false;
         }
         return PortalCoreItem.checkPlayerMayLinkAndWarn(player, core.getLevel(), core.getBlockPos());

@@ -59,20 +59,20 @@ public class HoardCofferBlock extends Block implements EntityBlock
         if (!player.isShiftKeyDown() || !(level.getBlockEntity(pos) instanceof HoardCofferTile coffer) || coffer.getBundle().isEmpty())
             return InteractionResult.PASS;
 
+        // Only the server knows whose pocket this is, so the client leaves the swing to it rather than guess
+        if (level.isClientSide())
+            return InteractionResult.CONSUME;
+
         var owner = coffer.pocketOwner();
         if (owner.isPresent() && !owner.get().equals(player.getUUID()))
         {
-            if (!level.isClientSide())
-                player.sendOverlayMessage(Component.translatable(MODID + ".hoard_coffer.not_yours"));
+            player.sendOverlayMessage(Component.translatable(MODID + ".hoard_coffer.not_yours"));
             return InteractionResult.FAIL;
         }
 
-        if (!level.isClientSide())
-        {
-            player.getInventory().placeItemBackInInventory(coffer.getBundle(), Prediction.SERVER_ONLY);
-            coffer.setBundle(ItemStack.EMPTY);
-        }
-        return InteractionResult.SUCCESS;
+        player.getInventory().placeItemBackInInventory(coffer.getBundle(), Prediction.SERVER_ONLY);
+        coffer.setBundle(ItemStack.EMPTY);
+        return InteractionResult.SUCCESS_SERVER;
     }
 
     @Nullable

@@ -599,7 +599,8 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
      */
     public void grownBy(UUID player)
     {
-        if (player.equals(thinker()))
+        // A growth already under way keeps whoever started it, since whether it grows on thought was settled on their research
+        if (player.equals(thinker()) || growth.grown() > 0)
             return;
         if (level instanceof ServerLevel server)
             returnThought(server);

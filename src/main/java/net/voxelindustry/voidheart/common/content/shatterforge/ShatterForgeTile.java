@@ -407,24 +407,22 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
             return false;
         }
 
-        updateBeamState(resolution.segments(), resolution.result(), null);
-
         var inputStack = pillarTile.getStack();
-        if (inputStack.isEmpty())
-            return false;
-
-        var found = VoidHeartRecipes.SHATTER_FORGE_CATEGORY.findRecipes(inputStack).toList();
-        if (found.isEmpty())
-            return false;
+        var found = inputStack.isEmpty() ? List.<ShatterForgeRecipe>of() : VoidHeartRecipes.SHATTER_FORGE_CATEGORY.findRecipes(inputStack).toList();
         // Only what whoever set the item knows how to forge, as an altar asks of whoever lays its catalyst
         var matching = found.stream().filter(recipe -> mayForge(recipe, pillarTile.getPlacer())).toList();
-        if (matching.isEmpty())
+        if (!found.isEmpty() && matching.isEmpty())
         {
+            // Told once as the lock appears, not on every look the forge takes
             if (formationError != FormationError.RESEARCH_LOCKED)
                 tellLocked(pillarTile.getPlacer(), found.getFirst());
             updateBeamState(resolution.segments(), resolution.result(), FormationError.RESEARCH_LOCKED);
             return false;
         }
+
+        updateBeamState(resolution.segments(), resolution.result(), null);
+        if (matching.isEmpty())
+            return false;
 
         availableExperience = totalExperience(resolution.experienceSources());
         var choice = ForgeSelection.choose(matching, resolution.result(), resolution.totalPairs(), pinned,
