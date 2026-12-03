@@ -19,10 +19,12 @@ import net.voxelindustry.voidheart.common.content.altar.VoidAltarTile;
 import net.voxelindustry.voidheart.common.content.beam.FormationError;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.RavenousCollectorTile;
+import net.voxelindustry.voidheart.common.content.inventorymover.InventoryInserterTile;
 import net.voxelindustry.voidheart.common.content.pillar.VoidPillarTile;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeLayout;
 import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeTile;
+import net.voxelindustry.voidheart.common.energy.pearl.PearlContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.setup.VoidHeartRecipes;
@@ -71,6 +73,7 @@ public class StationFoundationsClientTest implements FabricClientGameTest
             checkPinnedAltar(context, server);
             checkPinnedForge(context, server);
             checkDoubleOutput(context, server);
+            checkLockedForge(context, server);
 
             context.getInput().pressKey(InputConstants.KEY_F1);
         }
@@ -167,8 +170,8 @@ public class StationFoundationsClientTest implements FabricClientGameTest
             expect(runnable.contains(steel) && runnable.contains(arrogant), "a fiery build should be able to run both iron recipes, runs " + runnable);
             var steelRecipe = VoidHeartRecipes.SHATTER_FORGE_CATEGORY.getRecipe(steel).orElseThrow();
             expect(!forge(minecraft).canSupply(steelRecipe), "empty collectors claim to supply Seething Steel");
-            expect(forge(minecraft).placeInput(new ItemStack(Items.IRON_INGOT)), "the forge refused iron on its source pillar");
-            expect(!forge(minecraft).placeInput(new ItemStack(Items.IRON_INGOT)), "the forge put a second input on an occupied pillar");
+            expect(forge(minecraft).placeInput(new ItemStack(Items.IRON_INGOT), player(minecraft).getUUID()), "the forge refused iron on its source pillar");
+            expect(!forge(minecraft).placeInput(new ItemStack(Items.IRON_INGOT), player(minecraft).getUUID()), "the forge put a second input on an occupied pillar");
         });
 
         context.waitTicks(60);
@@ -204,7 +207,7 @@ public class StationFoundationsClientTest implements FabricClientGameTest
             level.setBlockAndUpdate(CHEST, Blocks.CHEST.defaultBlockState());
             level.setBlockAndUpdate(INSERTER, VoidHeartBlocks.INVENTORY_INSERTER.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.SOUTH));
             forge(minecraft).pin(id("shatterforge/iron_ingot_from_raw_iron"));
-            expect(forge(minecraft).placeInput(new ItemStack(Items.RAW_IRON)), "the forge refused raw iron");
+            expect(forge(minecraft).placeInput(new ItemStack(Items.RAW_IRON), player(minecraft).getUUID()), "the forge refused raw iron");
         });
 
         waitFor(context, server, 900, "the chest never held both iron ingots", minecraft -> ironInChest(minecraft) >= 2);
@@ -213,6 +216,75 @@ public class StationFoundationsClientTest implements FabricClientGameTest
         {
             expect(ironInChest(minecraft) == 2, "the chest holds " + ironInChest(minecraft) + " iron ingots, expected 2");
             expect(forge(minecraft).getStack().isEmpty(), "the inserter left " + forge(minecraft).getStack() + " on the forge");
+        });
+    }
+
+    /**
+     * The forge only forges what whoever set its item knows, as an altar asks of whoever lays its catalyst: a Fractal Rubrum Seed set by a player without
+     * Collapsing Pearls is refused and they are told the research; once they know it, the lock lifts. An inserter sets what it brings in the name of
+     * whoever placed it, so its seeds forge for that player's research and not for someone else's.
+     */
+    private static void checkLockedForge(ClientGameTestContext context, TestServerContext server)
+    {
+        var pearls = id("rubrum_pearls");
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            expect(Knowledge.lockOf(minecraft.registryAccess(), id("shatterforge/kindled_fractal_seed_from_fractal_rubrum_seed")).isPresent(),
+                    "kindling a Fractal Rubrum Seed should wait for research");
+            expect(!Knowledge.hasCompleted(minecraft, player.getUUID(), pearls), "the player should not know Collapsing Pearls yet");
+            forge(minecraft).pin(null);
+            expect(forge(minecraft).placeInput(new ItemStack(PearlContent.FRACTAL_RUBRUM_SEED), player.getUUID()), "the forge refused the seed on its pillar");
+        });
+        waitFor(context, server, 60, "the forge should refuse a seed set by a player who can't forge it",
+                minecraft -> forge(minecraft).getFormationError() == FormationError.RESEARCH_LOCKED);
+        context.waitTicks(3);
+        expect(overlay(context).contains("Collapsing Pearls"), "the player should be told the research they lack, the action bar shows: " + overlay(context));
+        expect(server.computeOnServer(minecraft -> !forge(minecraft).isCrafting()), "the forge started on a locked seed");
+
+        server.runCommand("execute as @a run voidheart research grant voidheart:rubrum_pearls");
+        waitFor(context, server, 60, "once the player knows Collapsing Pearls their seed should no longer be locked",
+                minecraft -> forge(minecraft).getFormationError() != FormationError.RESEARCH_LOCKED);
+
+        // Brought by an inserter, the seed is set in the name of whoever placed the inserter
+        var feeder = SOURCE.north();
+        var crate = SOURCE.north(2);
+        var stranger = UUID.randomUUID();
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            pillar(minecraft, SOURCE).setStack(ItemStack.EMPTY);
+            var state = VoidHeartBlocks.INVENTORY_INSERTER.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.SOUTH);
+            level.setBlockAndUpdate(feeder, state);
+            state.getBlock().setPlacedBy(level, feeder, state, player(minecraft), new ItemStack(VoidHeartBlocks.INVENTORY_INSERTER));
+            expect(player(minecraft).getUUID().equals(((InventoryInserterTile) level.getBlockEntity(feeder)).getPlacer()), "the inserter should remember who placed it");
+            level.setBlockAndUpdate(crate, Blocks.CHEST.defaultBlockState());
+            ((Container) level.getBlockEntity(crate)).setItem(0, new ItemStack(PearlContent.FRACTAL_RUBRUM_SEED));
+        });
+        waitFor(context, server, 60, "the inserter should set the seed on the pillar in its placer's name",
+                minecraft -> pillar(minecraft, SOURCE).getStack().is(PearlContent.FRACTAL_RUBRUM_SEED)
+                             && player(minecraft).getUUID().equals(pillar(minecraft, SOURCE).getPlacer()));
+        context.waitTicks(45);
+        expect(server.computeOnServer(minecraft -> forge(minecraft).getFormationError() != FormationError.RESEARCH_LOCKED),
+                "a seed brought by the inserter of a player who knows Collapsing Pearls should not be locked");
+
+        // Placed by someone who doesn't know it, the same inserter's seed stays locked
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            pillar(minecraft, SOURCE).setStack(ItemStack.EMPTY);
+            ((InventoryInserterTile) level.getBlockEntity(feeder)).setPlacer(stranger);
+            ((Container) level.getBlockEntity(crate)).setItem(0, new ItemStack(PearlContent.FRACTAL_RUBRUM_SEED));
+        });
+        waitFor(context, server, 60, "a seed brought by the inserter of someone who can't forge it should be locked",
+                minecraft -> stranger.equals(pillar(minecraft, SOURCE).getPlacer()) && forge(minecraft).getFormationError() == FormationError.RESEARCH_LOCKED);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            level.removeBlock(feeder, false);
+            ((Container) level.getBlockEntity(crate)).clearContent();
+            level.removeBlock(crate, false);
+            pillar(minecraft, SOURCE).setStack(ItemStack.EMPTY);
         });
     }
 

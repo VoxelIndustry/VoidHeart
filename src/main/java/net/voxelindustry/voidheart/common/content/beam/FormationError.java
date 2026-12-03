@@ -12,7 +12,8 @@ public enum FormationError
     BEAM_LOOP,
     MISSING_ASPECTS,
     NOT_ENOUGH_ESSENCE,
-    NOT_ENOUGH_EXPERIENCE;
+    NOT_ENOUGH_EXPERIENCE,
+    RESEARCH_LOCKED;
 
     public String translationKey()
     {

@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.world.Container;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.item.ItemStack;
@@ -11,19 +12,52 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.voxelindustry.steamlayer.common.utils.ItemUtils;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.UUID;
 import java.util.stream.IntStream;
 
 public class InventoryInserterTile extends BlockEntity
 {
+    /** Whoever placed the inserter: what it sets on a pillar is set in their name, so a forge it feeds works with their research. */
+    private @Nullable UUID placer;
+
     public InventoryInserterTile(BlockPos pos, BlockState state)
     {
         super(VoidHeartTiles.INVENTORY_INSERTER, pos, state);
+    }
+
+    public @Nullable UUID getPlacer()
+    {
+        return placer;
+    }
+
+    public void setPlacer(@Nullable UUID placer)
+    {
+        this.placer = placer;
+        setChanged();
+    }
+
+    @Override
+    protected void loadAdditional(ValueInput input)
+    {
+        super.loadAdditional(input);
+        placer = input.read("placer", UUIDUtil.CODEC).orElse(null);
+    }
+
+    @Override
+    protected void saveAdditional(ValueOutput output)
+    {
+        super.saveAdditional(output);
+        if (placer != null)
+            output.store("placer", UUIDUtil.CODEC, placer);
     }
 
     private SingleStackInsertable tryGetInsertable(Direction direction)
@@ -201,7 +235,7 @@ public class InventoryInserterTile extends BlockEntity
 
                 if (!extractionCandidate.isEmpty())
                 {
-                    insertable.setStack(extractionCandidate);
+                    insertable.setStack(extractionCandidate, inserter.placer);
                     inserter.doExtract(extractInventory, extractionCandidate, direction);
                 }
             }

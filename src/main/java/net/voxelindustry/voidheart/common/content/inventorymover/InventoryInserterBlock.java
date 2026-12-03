@@ -3,6 +3,8 @@ package net.voxelindustry.voidheart.common.content.inventorymover;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -47,6 +49,14 @@ public class InventoryInserterBlock extends Block implements EntityBlock
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level world, BlockState state, BlockEntityType<T> type)
     {
         return createTickerHelper(type, VoidHeartTiles.INVENTORY_INSERTER, InventoryInserterTile::tick);
+    }
+
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack)
+    {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (!level.isClientSide() && placer instanceof Player player && level.getBlockEntity(pos) instanceof InventoryInserterTile inserter)
+            inserter.setPlacer(player.getUUID());
     }
 
     @Override

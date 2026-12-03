@@ -14,14 +14,24 @@ import net.voxelindustry.voidheart.common.content.inventorymover.SingleStackExtr
 import net.voxelindustry.voidheart.common.content.inventorymover.SingleStackInsertable;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
+import net.minecraft.core.UUIDUtil;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 public class VoidPillarTile extends TileBase implements SingleStackInsertable, SingleStackExtractable
 {
     @Getter
     private ItemStack stack = ItemStack.EMPTY;
+
+    /**
+     * Whoever set the item lying here, by hand, through their Officiant or through an inserter they placed, whose research a forge fed by this pillar checks;
+     * null when nobody is known to have.
+     */
+    @Getter
+    private @Nullable UUID placer;
 
     private final List<BlockPos> altars = new ArrayList<>();
 
@@ -50,6 +60,7 @@ public class VoidPillarTile extends TileBase implements SingleStackInsertable, S
         super.loadAdditional(tag);
 
         stack = tag.read("stack", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
+        placer = tag.read("placer", UUIDUtil.CODEC).orElse(null);
 
         altars.clear();
         int pillarCount = tag.getIntOr("pillarCount", 0);
@@ -63,6 +74,8 @@ public class VoidPillarTile extends TileBase implements SingleStackInsertable, S
     protected void saveAdditional(ValueOutput tag)
     {
         tag.store("stack", ItemStack.OPTIONAL_CODEC, stack);
+        if (placer != null)
+            tag.store("placer", UUIDUtil.CODEC, placer);
 
         tag.putInt("pillarCount", altars.size());
         for (int index = 0; index < altars.size(); index++)
@@ -124,9 +137,17 @@ public class VoidPillarTile extends TileBase implements SingleStackInsertable, S
         sync();
     }
 
+    /** Sets an item no player is known to have set. */
     public void setStack(ItemStack stack)
     {
+        setStack(stack, null);
+    }
+
+    @Override
+    public void setStack(ItemStack stack, @Nullable UUID placer)
+    {
         this.stack = stack;
+        this.placer = stack.isEmpty() ? null : placer;
 
         setChanged();
         sync();

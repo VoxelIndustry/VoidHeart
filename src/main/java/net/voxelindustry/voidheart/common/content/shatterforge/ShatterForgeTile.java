@@ -38,6 +38,9 @@ import net.voxelindustry.voidheart.common.content.inventorymover.SingleStackExtr
 import net.voxelindustry.voidheart.common.content.pillar.PillarLinkedTile;
 import net.voxelindustry.voidheart.common.content.pillar.VoidPillarTile;
 import net.voxelindustry.voidheart.common.recipe.ShatterForgeRecipe;
+import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartRecipes;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
@@ -410,9 +413,18 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         if (inputStack.isEmpty())
             return false;
 
-        var matching = VoidHeartRecipes.SHATTER_FORGE_CATEGORY.findRecipes(inputStack).toList();
-        if (matching.isEmpty())
+        var found = VoidHeartRecipes.SHATTER_FORGE_CATEGORY.findRecipes(inputStack).toList();
+        if (found.isEmpty())
             return false;
+        // Only what whoever set the item knows how to forge, as an altar asks of whoever lays its catalyst
+        var matching = found.stream().filter(recipe -> mayForge(recipe, pillarTile.getPlacer())).toList();
+        if (matching.isEmpty())
+        {
+            if (formationError != FormationError.RESEARCH_LOCKED)
+                tellLocked(pillarTile.getPlacer(), found.getFirst());
+            updateBeamState(resolution.segments(), resolution.result(), FormationError.RESEARCH_LOCKED);
+            return false;
+        }
 
         availableExperience = totalExperience(resolution.experienceSources());
         var choice = ForgeSelection.choose(matching, resolution.result(), resolution.totalPairs(), pinned,
@@ -907,19 +919,34 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
                 && planExperience(recipe, resolution.experienceSources()) != null;
     }
 
+    /** Whether a recipe may be forged on an item its placer set: free recipes always, locked ones once the placer finished their research. */
+    private boolean mayForge(ShatterForgeRecipe recipe, @Nullable UUID placer)
+    {
+        if (Knowledge.lockOf(level.registryAccess(), recipe.getId()).isEmpty())
+            return true;
+        return placer != null && level instanceof ServerLevel server && Knowledge.canUse(server.getServer(), placer, recipe.getId());
+    }
+
+    /** Tells whoever set the item, if they are about, what they still need to know to forge it. */
+    private void tellLocked(@Nullable UUID placer, ShatterForgeRecipe recipe)
+    {
+        if (placer != null && level instanceof ServerLevel server && server.getServer().getPlayerList().getPlayer(placer) instanceof ServerPlayer player)
+            Knowledge.canUse(player, recipe.getId());
+    }
+
     /**
-     * Sets an input on the source pillar as a hand would.
+     * Sets an input on the source pillar as a hand would, in the name of whoever's work it is.
      *
      * @return false when the forge is busy, holds an output, or has no empty source pillar
      */
-    public boolean placeInput(ItemStack input)
+    public boolean placeInput(ItemStack input, @Nullable UUID placer)
     {
         if (isCrafting || !stack.isEmpty() || input.isEmpty() || sourcePillarPos == null)
             return false;
         if (!(level.getBlockEntity(sourcePillarPos) instanceof VoidPillarTile source) || !source.getStack().isEmpty())
             return false;
 
-        source.setStack(input.copyWithCount(1));
+        source.setStack(input.copyWithCount(1), placer);
         return true;
     }
 

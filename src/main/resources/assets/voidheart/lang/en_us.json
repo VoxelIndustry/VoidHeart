@@ -873,6 +873,7 @@
   "voidheart.beam.error.missing_aspects": "The beam lacks the required aspects",
   "voidheart.beam.error.not_enough_essence": "A collector does not hold enough essence",
   "voidheart.beam.error.not_enough_experience": "The experience skulls do not hold enough experience",
+  "voidheart.beam.error.research_locked": "Whoever set the source item doesn't know how to forge it",
   "__comment": "Jade",
   "config.jade.plugin_voidheart.shatter_forge": "Shatter Forge",
   "config.jade.plugin_voidheart.athanor": "Athanor",
