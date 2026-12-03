@@ -806,6 +806,7 @@
   "voidheart.portal_interior_obstructed": "A portal interior is obstructed",
   "voidheart.portal_cannot_form_back": "Cannot form portal. Frame is still broken.",
   "voidheart.portal_relinked_successful": "Portals successfully relinked",
+  "voidheart.portal_relink_not_owner": "Only whoever linked this portal can bring it back",
   "voidheart.must_be_inside_outside": "Portals cannot link two places outside or two inside the pocket",
   "voidheart.portal_not_your_pocket": "A portal only opens from your own pocket",
   "voidheart.link_started_pocket": "Started Link. Now hit a portal outside your Pocket",

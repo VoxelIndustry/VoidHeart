@@ -6,6 +6,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.voxelindustry.voidheart.common.item.PortalCoreItem;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -203,9 +204,26 @@ public class PortalLinker
                 });
     }
 
+    /**
+     * Whether a player may bring a core back to the portal it was linked to. Only whoever linked it may, since every portal opens into their pocket, and only
+     * with a flexion to spare, since the pair holds one again. Tells them why not.
+     */
+    public static boolean mayRelink(ServerPlayer player, PortalFrameCoreTile core)
+    {
+        var owner = core.getOwnerPlayerUUID();
+        if (owner != null && !owner.equals(player.getUUID()))
+        {
+            player.sendOverlayMessage(Component.translatable(MODID + ".portal_relink_not_owner"));
+            return false;
+        }
+        return PortalCoreItem.checkPlayerMayLinkAndWarn(player, core.getLevel(), core.getBlockPos());
+    }
+
     public static boolean tryRelink(Player player, PortalFrameCoreTile core)
     {
         if (core.isLinked() || core.getPreviousLink() == null)
+            return false;
+        if (!(player instanceof ServerPlayer serverPlayer) || !mayRelink(serverPlayer, core))
             return false;
 
         var previouslyLinkedPortalOpt = core.findPreviouslyLinkedPortal();
@@ -249,6 +267,9 @@ public class PortalLinker
             return false;
         }
 
+        // A pair linked before portals kept their owner is now held by whoever brings it back
+        if (core.getOwnerPlayerUUID() == null)
+            core.setOwnerPlayerUUID(player.getUUID());
         previouslyLinkedPortal.setOwnerPlayerUUID(core.getOwnerPlayerUUID());
         connect(core, previouslyLinkedPortal);
         return true;
