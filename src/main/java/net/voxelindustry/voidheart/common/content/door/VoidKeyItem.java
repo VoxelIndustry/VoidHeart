@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.world.VoidPocketState;
 import org.jetbrains.annotations.Nullable;
 
 public class VoidKeyItem extends Item
@@ -43,6 +44,14 @@ public class VoidKeyItem extends Item
             {
                 if (state.getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER)
                     pos = pos.below();
+                var owner = VoidPocketState.getVoidPocketState(world).ownerAt(pos);
+                var player = context.getPlayer();
+                if (owner.isPresent() && (player == null || !owner.get().equals(player.getUUID())))
+                {
+                    if (player != null)
+                        player.sendOverlayMessage(Component.translatable(VoidHeart.MODID + ".void_key.not_your_pocket"));
+                    return InteractionResult.FAIL;
+                }
                 setDoor(stack, world, pos);
             }
         }

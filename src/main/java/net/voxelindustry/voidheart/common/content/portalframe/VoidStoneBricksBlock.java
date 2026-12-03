@@ -2,14 +2,10 @@ package net.voxelindustry.voidheart.common.content.portalframe;
 
 import net.voxelindustry.voidheart.common.item.PortalCoreItem;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
-import net.voxelindustry.voidheart.common.content.research.VoidGrafts;
-import net.voxelindustry.voidheart.common.world.VoidPocketState;
 import net.minecraft.server.level.ServerPlayer;
 
-import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -35,18 +31,8 @@ public class VoidStoneBricksBlock extends Block
             if (world.isClientSide())
                 return InteractionResult.SUCCESS;
 
-            var voidPocketState = VoidPocketState.getVoidPocketState(world);
-
-            if (!voidPocketState.hasPocket(player.getUUID()))
-            {
-                player.sendOverlayMessage(Component.translatable(MODID + ".no_pocket_for_player"));
+            if (!PortalCoreItem.checkPlayerMayLinkAndWarn((ServerPlayer) player, world, pos))
                 return InteractionResult.PASS;
-            }
-            if (voidPocketState.getHeartData(player.getUUID()).noFlexionLeft(VoidGrafts.attunementOf((ServerPlayer) player)))
-            {
-                player.sendOverlayMessage(Component.translatable(MODID + ".no_flexion_left"));
-                return InteractionResult.PASS;
-            }
 
             boolean isInPocket = PortalFormer.isInPocket(world, pos, player.getUUID());
             if (!PortalCoreItem.checkPearlUseHereAndWarn(stack, isInPocket, player))

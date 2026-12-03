@@ -307,6 +307,6 @@ public class VoidArmorMenu extends AbstractContainerMenu
     @Override
     public boolean stillValid(Player player)
     {
-        return base != null && !base.isRemoved() && base.hasFrame() && player.isAlive() && Container.stillValidBlockEntity(base, player);
+        return base != null && !base.isRemoved() && base.hasFrame() && base.mayWorkOn(player) && player.isAlive() && Container.stillValidBlockEntity(base, player);
     }
 }

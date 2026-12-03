@@ -26,6 +26,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.voxelindustry.voidheart.common.block.PortalFrameStateProperties.FrameConnection;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonTeleportLock;
 import net.voxelindustry.voidheart.common.item.PortalCoreItem;
+import net.minecraft.server.level.ServerPlayer;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
@@ -87,6 +88,8 @@ public class PortalFrameBlock extends Block implements EntityBlock
                 return InteractionResult.SUCCESS;
             if (DungeonTeleportLock.refuse(player))
                 return InteractionResult.SUCCESS;
+            if (!PortalCoreItem.checkPlayerMayLinkAndWarn((ServerPlayer) player, world, pos))
+                return InteractionResult.PASS;
 
             boolean isInPocket = PortalFormer.isInPocket(world, pos, player.getUUID());
             if (!PortalCoreItem.checkPearlUseHereAndWarn(stack, isInPocket, player))

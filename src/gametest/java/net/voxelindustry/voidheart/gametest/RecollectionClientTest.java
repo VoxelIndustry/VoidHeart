@@ -31,6 +31,8 @@ import net.voxelindustry.voidheart.common.content.works.WorksState;
 import net.voxelindustry.voidheart.common.energy.creative.CreativeEnergyContent;
 import net.voxelindustry.voidheart.common.world.VoidPocketState;
 
+import java.util.UUID;
+
 import static net.voxelindustry.voidheart.gametest.GameTestKit.FLAT_FEET;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.aimFrom;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.clearArea;
@@ -277,6 +279,19 @@ public class RecollectionClientTest implements FabricClientGameTest
             level.setBlockAndUpdate(TABLE.below(), WorksContent.OFFICIANT.defaultBlockState());
             ((OfficiantTile) level.getBlockEntity(TABLE.below())).setOwner(owner);
             level.setBlockAndUpdate(WELL, CreativeEnergyContent.CREATIVE_VOID_WELL.defaultBlockState());
+            // Set down by someone else, the projector spends nothing of the Officiant owner's hoard
+            ((BuildProjectorTile) level.getBlockEntity(PROJECTOR)).setSetBy(UUID.randomUUID());
+        });
+        context.waitTicks(100);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            for (int across = -1; across <= 1; across++)
+                for (int ahead = 1; ahead <= 3; ahead++)
+                    expect(!level.getBlockState(OFFICIANT.offset(ahead, 0, across)).is(Blocks.STONE_BRICKS), "The Officiant rebuilt for someone else's projector");
+            var bricks = PocketHoard.get(minecraft).of(player(minecraft).getUUID()).count(ItemVariant.of(Items.STONE_BRICKS));
+            expect(bricks == 5, "Someone else's projector spent the owner's stone bricks, " + bricks + " left");
+            ((BuildProjectorTile) level.getBlockEntity(PROJECTOR)).setSetBy(player(minecraft).getUUID());
         });
         // The floor and the stair go down once crafted; the lantern waits, never ordered, and the glass waits for its spot
         waitFor(context, server, 1200, "The Officiant should rebuild the floor and the stair, crafting what the hoard lacked", minecraft ->

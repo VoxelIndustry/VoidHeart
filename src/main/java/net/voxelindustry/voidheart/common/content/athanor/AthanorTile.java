@@ -407,8 +407,10 @@ public class AthanorTile extends TileBase
         if (owner == null || !(level instanceof ServerLevel serverLevel))
             return false;
 
-        var player = serverLevel.getServer().getPlayerList().getPlayer(owner);
-        return player != null && Knowledge.canUse(player, recipe.getId());
+        // Brewing goes on while whoever set the base is away; only someone online is told what they are missing
+        var server = serverLevel.getServer();
+        var player = server.getPlayerList().getPlayer(owner);
+        return player != null ? Knowledge.canUse(player, recipe.getId()) : Knowledge.canUse(server, owner, recipe.getId());
     }
 
     private void evaluate()

@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.voxelindustry.voidheart.client.screen.ArmillaryScreen;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryChart;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryChunkHold;
+import net.voxelindustry.voidheart.common.content.armillary.ArmillaryConnections;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryHubBlock;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryLayout;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryPayloads;
@@ -28,6 +29,7 @@ import net.voxelindustry.voidheart.common.energy.creative.CreativeEnergyContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
+import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
 
 import java.util.List;
 import java.util.function.Function;
@@ -44,6 +46,7 @@ public class DaedalusAccessClientTest implements FabricClientGameTest
 
     private static final String DAEDALUS = VoidDaedalus.WORLD_KEY.identifier().toString();
     private static final String OVERWORLD = Level.OVERWORLD.identifier().toString();
+    private static final String DUNGEONS  = VoidDungeons.WORLD_KEY.identifier().toString();
 
     private static final int FORMED_TICKS   = 30;
     private static final int VIEW_TICKS     = 25;
@@ -344,7 +347,7 @@ public class DaedalusAccessClientTest implements FabricClientGameTest
     }
 
     /**
-     * The Daedalus is held by the armillary itself: breaking its core severs the way.
+     * The Daedalus is held by the armillary itself: breaking its core severs the way, and its end reaches a player who went on into a mausoleum.
      */
     private static void checkBreakingSevers(ClientGameTestContext context, TestServerContext server)
     {
@@ -365,10 +368,26 @@ public class DaedalusAccessClientTest implements FabricClientGameTest
         int id = onServer(server, minecraft -> armillary(minecraft).getDaedalusConnection());
         expect(id != ArmillaryRiftTile.NONE, "A creative player should open the way for free");
         context.runOnClient(minecraft -> minecraft.player.closeContainer());
+        context.waitTicks(5);
+
+        // A mausoleum's gates only lead back into the Daedalus, so its end must reach whoever went on into one
+        enterThroughHub(context, server);
+        expect(dimension(server).equals(DAEDALUS), "The new way should lead into the Daedalus, the player is in " + dimension(server));
+        server.runCommand("execute as @a at @a run voidheart mausoleum enter");
+        context.waitTicks(20);
+        expect(dimension(server).equals(DUNGEONS), "The player should have gone on into a mausoleum, they are in " + dimension(server));
 
         server.runOnServer(minecraft -> minecraft.overworld().destroyBlock(CORE, true));
         context.waitTicks(5);
         expect(onServer(server, minecraft -> DaedalusConnections.get(minecraft).get(id).isSevered()), "Breaking the core should sever the way");
+
+        server.runOnServer(minecraft -> DaedalusConnections.get(minecraft).decayAt(id, ArmillaryConnections.now(minecraft) + 3 * 20));
+        context.waitTicks(3 * 20 + 20);
+        expect(dimension(server).equals(OVERWORLD), "The end of the way should throw out a player in a mausoleum too, they are in " + dimension(server));
+        double distance = onServer(server, minecraft -> Math.sqrt(player(minecraft).blockPosition().distSqr(CORE)));
+        expect(distance <= 8, "The player in the mausoleum should land beside the armillary, " + distance + " blocks away");
+        expect(onServer(server, minecraft -> DaedalusConnections.get(minecraft).entryOf(player(minecraft).getUUID())) == null,
+                "The player should no longer be known to have come in by the closed way");
     }
 
     /**

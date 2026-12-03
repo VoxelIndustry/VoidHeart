@@ -137,7 +137,10 @@ public class BoundlessMemoriamItem extends LoreItem
         if (!level.setBlockAndUpdate(at, RecollectionContent.BUILD_PROJECTOR.defaultBlockState().setValue(BuildProjectorBlock.FACING, facing)))
             return InteractionResult.FAIL;
         if (level.getBlockEntity(at) instanceof BuildProjectorTile projector)
+        {
             projector.setRecording(id, BuildRecordings.find(server.getServer(), id));
+            projector.setSetBy(context.getPlayer().getUUID());
+        }
         stack.consume(1, context.getPlayer());
         level.playSound(null, at, SoundEvents.AMETHYST_BLOCK_PLACE, SoundSource.BLOCKS, 1, 0.8F);
         return InteractionResult.SUCCESS;
