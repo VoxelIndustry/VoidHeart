@@ -57,6 +57,8 @@ public class FoldBlock extends Block implements EntityBlock
             return InteractionResult.TRY_WITH_EMPTY_HAND;
         if (!(level.getBlockEntity(pos) instanceof FoldTile fold))
             return InteractionResult.PASS;
+        if (refuses(fold, player))
+            return InteractionResult.FAIL;
 
         if (!level.isClientSide())
         {
@@ -71,6 +73,8 @@ public class FoldBlock extends Block implements EntityBlock
     {
         if (!(level.getBlockEntity(pos) instanceof FoldTile fold))
             return InteractionResult.PASS;
+        if (refuses(fold, player))
+            return InteractionResult.FAIL;
 
         if (player.isShiftKeyDown())
         {
@@ -85,6 +89,16 @@ public class FoldBlock extends Block implements EntityBlock
         if (player instanceof ServerPlayer serverPlayer)
             HoardMenu.open(serverPlayer, fold.getOwner(), pos);
         return InteractionResult.SUCCESS;
+    }
+
+    /** A fold opens onto its placer's hoard, and onto nobody else's: anyone else is turned away, though hoppers still feed it. */
+    private static boolean refuses(FoldTile fold, Player player)
+    {
+        if (fold.getOwner() == null || fold.getOwner().equals(player.getUUID()))
+            return false;
+        if (player instanceof ServerPlayer serverPlayer)
+            serverPlayer.sendOverlayMessage(Component.translatable(MODID + ".fold.not_yours"));
+        return true;
     }
 
     @Nullable

@@ -13,12 +13,15 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.armor.ArmorBalance;
 import net.voxelindustry.voidheart.common.content.armor.ArmorWear;
 import net.voxelindustry.voidheart.common.content.armor.ParkedArmor;
 import net.voxelindustry.voidheart.common.content.armor.VoidArmorBaseBlock;
 import net.voxelindustry.voidheart.common.content.armor.VoidArmorBaseTile;
 import net.voxelindustry.voidheart.common.content.armor.VoidArmorContent;
+import net.voxelindustry.voidheart.common.content.armor.VoidArmorMenu;
 import net.voxelindustry.voidheart.common.content.armor.WornArmor;
 import net.voxelindustry.voidheart.common.energy.storage.RubrumBalance;
 import net.voxelindustry.voidheart.common.energy.storage.RubrumCellItem;
@@ -26,6 +29,7 @@ import net.voxelindustry.voidheart.common.energy.storage.RubrumContent;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.UUID;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.expect;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.player;
@@ -73,6 +77,7 @@ public class VoidArmorWearClientTest implements FabricClientGameTest
                 charge(context, server);
                 stepInAndOut(context, server);
                 dockOnStepOut(context, server);
+                othersFrameStaysShut(server);
                 archNeedsRoom(context, server);
                 deathSendsHome(context, server);
                 homelessParksBesideRespawn(context, server);
@@ -170,6 +175,32 @@ public class VoidArmorWearClientTest implements FabricClientGameTest
         boolean docked = server.computeOnServer(minecraft -> base(minecraft, BASE).hasFrame()
                 && minecraft.overworld().getBlockState(BASE).getValue(VoidArmorBaseBlock.DOCKED));
         expect(docked && phase(server) == null && parked(server).isEmpty(), "Expected stepping out on the empty base to dock the frame there");
+    }
+
+    /**
+     * A frame fitted to someone else stays shut at its base: its modules and cell can't be taken. Its wearer still opens it.
+     */
+    private static void othersFrameStaysShut(TestServerContext server)
+    {
+        var stranger = UUID.randomUUID();
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var level = minecraft.overworld();
+            var base = base(minecraft, BASE);
+            var own = base.frame().get(VoidArmorContent.ARMOR_OWNER);
+            expect(player.getUUID().equals(own), "Expected the docked frame fitted to the player who wore it, fitted to " + own);
+            var hit = new BlockHitResult(Vec3.atCenterOf(BASE), Direction.UP, BASE, false);
+
+            base.frame().set(VoidArmorContent.ARMOR_OWNER, stranger);
+            level.getBlockState(BASE).useWithoutItem(level, player, hit);
+            expect(!(player.containerMenu instanceof VoidArmorMenu), "Expected a frame fitted to someone else to stay shut");
+
+            base.frame().set(VoidArmorContent.ARMOR_OWNER, player.getUUID());
+            level.getBlockState(BASE).useWithoutItem(level, player, hit);
+            expect(player.containerMenu instanceof VoidArmorMenu, "Expected the frame's wearer to open it at its base");
+            player.closeContainer();
+        });
     }
 
     /**

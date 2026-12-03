@@ -147,6 +147,13 @@ public class VoidArmorBaseTile extends TileBase
         return frame;
     }
 
+    /** Whether a player may work on the docked frame: anyone until it is fitted to a body, then only its wearer. */
+    public boolean mayWorkOn(Player player)
+    {
+        var owner = frame.get(VoidArmorContent.ARMOR_OWNER);
+        return owner == null || owner.equals(player.getUUID());
+    }
+
     public SimpleContainer slots()
     {
         return slots;

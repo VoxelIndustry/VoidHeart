@@ -12,12 +12,15 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import net.voxelindustry.voidheart.common.content.mausoleum.Mausoleums;
+import net.voxelindustry.voidheart.common.content.sanctum.Sanctums;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusBridge;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusBridges;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
+import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -246,8 +249,7 @@ public final class DaedalusConnections extends SavedData
 
     public static void tickServer(MinecraftServer server)
     {
-        var level = VoidDaedalus.level(server);
-        if (level == null)
+        if (VoidDaedalus.level(server) == null)
             return;
 
         var connections = get(server);
@@ -259,9 +261,9 @@ public final class DaedalusConnections extends SavedData
 
             long remaining = connection.decayAt() - now;
             var inside = new ArrayList<ServerPlayer>();
-            for (var player : level.players())
+            for (var player : server.getPlayerList().getPlayers())
             {
-                if (Integer.valueOf(connection.id()).equals(connections.entries.get(player.getUUID())))
+                if (Integer.valueOf(connection.id()).equals(connections.entries.get(player.getUUID())) && reachedThrough(player))
                     inside.add(player);
             }
             ArmillaryConnections.warn(inside, remaining);
@@ -282,7 +284,7 @@ public final class DaedalusConnections extends SavedData
      */
     public static void onJoin(ServerPlayer player)
     {
-        if (!player.level().dimension().equals(VoidDaedalus.WORLD_KEY))
+        if (!reachedThrough(player))
             return;
 
         var connections = get(player.level().getServer());
@@ -290,6 +292,18 @@ public final class DaedalusConnections extends SavedData
         var connection = id == null ? null : connections.closed.get(id);
         if (connection != null)
             connections.eject(player, connection, "voidheart.connection.collapsed");
+    }
+
+    /**
+     * Whether the way a player came in by is still their way out: in the Daedalus, or in a mausoleum or sanctum, whose gates only lead back into it.
+     */
+    private static boolean reachedThrough(ServerPlayer player)
+    {
+        var dimension = player.level().dimension();
+        if (dimension.equals(VoidDaedalus.WORLD_KEY))
+            return true;
+        var pos = player.blockPosition();
+        return dimension.equals(VoidDungeons.WORLD_KEY) && (Mausoleums.indexAt(pos) >= 0 || Sanctums.indexAt(pos) >= 0);
     }
 
     private void eject(ServerPlayer player, Connection connection, @Nullable String message)

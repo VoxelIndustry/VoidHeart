@@ -9,6 +9,9 @@ import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
 import net.voxelindustry.voidheart.common.energy.VoidNetworkProvider;
 import net.minecraft.client.CameraType;
@@ -18,10 +21,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.client.screen.HoardScreen;
 import net.voxelindustry.voidheart.common.content.crystal.BundleSize;
@@ -40,6 +48,8 @@ import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
 
 import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 import java.util.Set;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
@@ -84,6 +94,7 @@ public class HoardClientTest implements FabricClientGameTest
             checkFoldsShareOnlyTheirField(context, server);
             checkInserterThroughFold(context, server);
             checkForbiddenDimensions(context, server);
+            checkStrangersTurnedAway(context, server);
             context.getInput().pressKey(InputConstants.KEY_F1);
             aimFrom(context, server, FOLD.getX() + 3.5, FLAT_FEET + 1, FOLD.getZ() - 3.5, FOLD.getX() - 0.5, FLAT_FEET + 0.8, FOLD.getZ() + 0.5, 5);
             context.takeScreenshot("hoard-fold-and-coffer");
@@ -286,6 +297,96 @@ public class HoardClientTest implements FabricClientGameTest
             });
         }
         expect(server.computeOnServer(minecraft -> !HoardReach.forbidden(minecraft.overworld())), "the overworld is in the hoard_forbidden tag");
+        server.runCommand("execute in minecraft:overworld run tp @a " + (FOLD.getX() + 0.5) + " " + FLAT_FEET + " " + (FOLD.getZ() - 2.5));
+        context.waitTicks(20);
+    }
+
+    /**
+     * Pockets are kept apart: someone else's Fold, clicked for real, neither opens onto its placer's hoard nor takes an attunement, and a coffer in someone
+     * else's pocket keeps its bundle.
+     */
+    private static void checkStrangersTurnedAway(ClientGameTestContext context, TestServerContext server)
+    {
+        var stranger = UUID.randomUUID();
+        var attunedBefore = server.computeOnServer(minecraft ->
+        {
+            var fold = fold(minecraft.overworld());
+            fold.setOwner(stranger);
+            player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            return fold.getAttuned();
+        });
+        aimFrom(context, server, FOLD.getX() + 0.5, FLAT_FEET, FOLD.getZ() - 2.5, FOLD.getX() + 0.5, FOLD.getY() + 0.5, FOLD.getZ() + 0.5, 5);
+        rightClick(context);
+        context.waitTicks(5);
+        expect(!context.computeOnClient(minecraft -> minecraft.gui.screen() instanceof HoardScreen), "someone else's Fold opened onto their hoard");
+        expect(server.computeOnServer(minecraft -> !(player(minecraft).containerMenu instanceof HoardMenu)), "someone else's Fold opened a hoard menu");
+        expect(overlay(context).contains("another's hoard"), "someone else's Fold should say whose hoard it opens onto, the action bar shows: " + overlay(context));
+
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND)));
+        context.waitTicks(2);
+        rightClick(context);
+        context.waitTicks(5);
+        expect(server.computeOnServer(minecraft -> Objects.equals(fold(minecraft.overworld()).getAttuned(), attunedBefore)), "someone else's Fold took an attunement");
+
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            fold(minecraft.overworld()).setOwner(player.getUUID());
+
+            var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
+            var pockets = VoidPocketState.getVoidPocketState(minecraft.overworld());
+            pockets.createPocket(voidLevel, stranger);
+            var coffer = pockets.getHeartData(stranger).pocketPos().offset(3, 0, 3);
+            voidLevel.setBlockAndUpdate(coffer, HoardContent.HOARD_COFFER.defaultBlockState());
+            ((HoardCofferTile) voidLevel.getBlockEntity(coffer)).setBundle(largeRubrum());
+
+            player.setShiftKeyDown(true);
+            voidLevel.getBlockState(coffer).useWithoutItem(voidLevel, player, new BlockHitResult(Vec3.atCenterOf(coffer), Direction.UP, coffer, false));
+            player.setShiftKeyDown(false);
+            expect(!((HoardCofferTile) voidLevel.getBlockEntity(coffer)).getBundle().isEmpty(), "a coffer in someone else's pocket gave its bundle up");
+            expect(!player.getInventory().contains(stack -> stack.is(largeRubrum().getItem())), "the bundle from someone else's coffer ended up with the player");
+            voidLevel.removeBlock(coffer, false);
+        });
+
+        // A blank Void Key binds only to a door of the binder's own pocket
+        var doors = server.computeOnServer(minecraft ->
+        {
+            var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
+            var pockets = VoidPocketState.getVoidPocketState(minecraft.overworld());
+            var theirs = pockets.getHeartData(stranger).pocketPos().offset(-3, 0, 3);
+            var own = pockets.getHeartData(player(minecraft).getUUID()).pocketPos().offset(-3, 0, 3);
+            for (var door : List.of(theirs, own))
+            {
+                voidLevel.setBlockAndUpdate(door, VoidHeartBlocks.VOID_DOOR.defaultBlockState().setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER));
+                voidLevel.setBlockAndUpdate(door.above(), VoidHeartBlocks.VOID_DOOR.defaultBlockState().setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+            }
+            return List.of(theirs, own);
+        });
+        var own = doors.get(1);
+        server.runCommand("execute in " + VoidHeart.VOID_WORLD_KEY.identifier() + " run tp @a " + (own.getX() + 0.5) + " " + own.getY() + " " + (own.getZ() - 1.5));
+        context.waitTicks(10);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            expect(player.level().dimension().equals(VoidHeart.VOID_WORLD_KEY), "the player should stand in their pocket to bind a key");
+            var bound = new java.util.ArrayList<Boolean>();
+            for (var door : doors)
+            {
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartItems.VOID_KEY));
+                player.getMainHandItem().getItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(door), Direction.NORTH, door, false)));
+                bound.add(player.getMainHandItem().has(VoidHeartDataComponents.DOOR_LINK));
+            }
+            expect(!bound.get(0), "a blank Void Key bound to a door of someone else's pocket");
+            expect(bound.get(1), "a blank Void Key should bind to a door of the player's own pocket");
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
+            for (var door : doors)
+            {
+                voidLevel.removeBlock(door.above(), false);
+                voidLevel.removeBlock(door, false);
+            }
+        });
         server.runCommand("execute in minecraft:overworld run tp @a " + (FOLD.getX() + 0.5) + " " + FLAT_FEET + " " + (FOLD.getZ() - 2.5));
         context.waitTicks(20);
     }

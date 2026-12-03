@@ -285,7 +285,7 @@ final class Stations
             if (!found.isEmpty())
                 pillar.setStack(ItemStack.EMPTY);
             forge.pin(net.minecraft.resources.Identifier.parse(recipeId));
-            var placed = forge.placeInput(ingredients.getFirst());
+            var placed = forge.placeInput(ingredients.getFirst(), owner);
             if (placed)
                 forge.setTicket(ticket);
             else

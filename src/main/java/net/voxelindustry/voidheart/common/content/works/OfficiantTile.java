@@ -213,6 +213,8 @@ public class OfficiantTile extends TileBase
 
         // A projector stands on it: it rebuilds what the projector remembers, once any craft it was working is given back
         var projector = BuildProjectorTile.above(level, worldPosition);
+        if (projector != null && !projector.setFor(owner))
+            projector = null;
         if (projector == null)
             holdForBuilding(level, java.util.Map.of());
         if (projector != null && !isLaying() && claim == null)

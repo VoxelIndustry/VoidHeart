@@ -44,6 +44,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import static net.minecraft.world.level.block.BaseEntityBlock.createTickerHelper;
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * Where a frame stands between sorties and charges: an arch three blocks wide and four high, two pillars and a lintel over a low plinth, the frame held
@@ -293,7 +294,7 @@ public class VoidArmorBaseBlock extends Block implements EntityBlock
                 base.cell().setItem(0, stack.consumeAndReturn(1, player));
             return InteractionResult.SUCCESS;
         }
-        return base.hasFrame() ? open(base.getBlockPos(), player) : InteractionResult.TRY_WITH_EMPTY_HAND;
+        return base.hasFrame() ? openFor(base, player) : InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     @Override
@@ -305,7 +306,7 @@ public class VoidArmorBaseBlock extends Block implements EntityBlock
         if (state.getValue(PART) == Part.FRAME)
             return base.hasFrame() ? stepIn(level, base, player) : InteractionResult.PASS;
         if (base.hasFrame())
-            return open(base.getBlockPos(), player);
+            return openFor(base, player);
 
         var held = base.cell().getItem(0);
         if (held.isEmpty())
@@ -331,6 +332,18 @@ public class VoidArmorBaseBlock extends Block implements EntityBlock
         }
         ArmorWear.stepIn(serverPlayer, base.undock(), feet);
         return InteractionResult.SUCCESS;
+    }
+
+    /** A frame fitted to a body is worked on by its wearer alone. */
+    private static InteractionResult openFor(VoidArmorBaseTile base, Player player)
+    {
+        if (!base.mayWorkOn(player))
+        {
+            if (player instanceof ServerPlayer serverPlayer)
+                serverPlayer.sendOverlayMessage(Component.translatable(MODID + ".void_armor.fitted_to_another"));
+            return InteractionResult.FAIL;
+        }
+        return open(base.getBlockPos(), player);
     }
 
     private static InteractionResult open(BlockPos pos, Player player)

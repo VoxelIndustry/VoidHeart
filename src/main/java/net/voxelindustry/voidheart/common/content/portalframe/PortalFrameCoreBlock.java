@@ -62,6 +62,10 @@ public class PortalFrameCoreBlock extends PortalFrameBlock
         // Core block is probably a previously broken portal
         if (tile.isBroken())
         {
+            // Turned away before the frame forms again, so a refused player leaves it as it was
+            if (tile.getPreviousLink() != null && !PortalLinker.mayRelink((ServerPlayer) player, tile))
+                return InteractionResult.SUCCESS;
+
             // Reform in the original plane whatever the clicked face is
             var portalFormer = PortalFormer.tryForm(world, state, pos, tile.getFacing());
             if (portalFormer.maySucceed())

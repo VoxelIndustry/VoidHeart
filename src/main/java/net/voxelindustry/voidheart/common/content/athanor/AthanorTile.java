@@ -77,6 +77,9 @@ public class AthanorTile extends TileBase
     @Nullable
     private Identifier recipeId;
 
+    /** The locked brew whoever set the base was last told about, so the check every few ticks doesn't tell them again. */
+    private @Nullable Identifier toldLocked;
+
     @Nullable
     private AthanorRecipe currentRecipe;
     private AthanorLayout layout = new AthanorLayout(false, List.of(), false);
@@ -173,6 +176,8 @@ public class AthanorTile extends TileBase
         this.stack = stack;
         if (player != null)
             owner = player.getUUID();
+        // A new base, perhaps set by someone else, is told about afresh
+        toldLocked = null;
 
         stopBrewing();
         if (!stack.isEmpty())
@@ -400,15 +405,27 @@ public class AthanorTile extends TileBase
         return recipes;
     }
 
+    /** Brewing goes on while whoever set the base is away, so their research is read whether or not they are online. */
     private boolean allowed(AthanorRecipe recipe)
     {
         if (Knowledge.lockOf(level.registryAccess(), recipe.getId()).isEmpty())
             return true;
         if (owner == null || !(level instanceof ServerLevel serverLevel))
             return false;
+        return Knowledge.canUse(serverLevel.getServer(), owner, recipe.getId());
+    }
 
-        var player = serverLevel.getServer().getPlayerList().getPlayer(owner);
-        return player != null && Knowledge.canUse(player, recipe.getId());
+    /** Tells whoever set the base, if they are about, what a brew still waits for, once each time it becomes the brew that waits. */
+    private void tellLocked(AthanorRecipe recipe)
+    {
+        if (recipe.getId().equals(toldLocked))
+            return;
+        // Only counted as told once someone heard it, so an owner away when it locked is told on their return
+        if (owner != null && level instanceof ServerLevel serverLevel && serverLevel.getServer().getPlayerList().getPlayer(owner) instanceof ServerPlayer player)
+        {
+            Knowledge.canUse(player, recipe.getId());
+            toldLocked = recipe.getId();
+        }
     }
 
     private void evaluate()
@@ -417,9 +434,14 @@ public class AthanorTile extends TileBase
         var match = findMatch();
         if (match == null || !allowed(match.recipe()))
         {
+            if (match != null)
+                tellLocked(match.recipe());
+            else
+                toldLocked = null;
             setRecipe(null);
             return;
         }
+        toldLocked = null;
 
         setRecipe(match.recipe());
         reagentSources = match.sources();

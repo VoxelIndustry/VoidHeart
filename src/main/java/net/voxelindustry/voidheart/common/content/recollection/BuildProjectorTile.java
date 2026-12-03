@@ -40,6 +40,8 @@ public class BuildProjectorTile extends TileBase
     public static final int LOOK_TICKS = 20;
 
     private @Nullable UUID           recordingId;
+    /** Who set the memoriam down: an Officiant only rebuilds from its own owner's hoard for them. */
+    private @Nullable UUID           setBy;
     private @Nullable BuildRecording recording;
 
     /** On the client: the blocks still missing, where each goes and as what, and the spots another block has taken. */
@@ -174,6 +176,18 @@ public class BuildProjectorTile extends TileBase
         return recordingId;
     }
 
+    public void setSetBy(UUID player)
+    {
+        setBy = player;
+        setChanged();
+    }
+
+    /** Whether an owner's Officiant may rebuild for this projector: they set it down, or it was set before projectors kept who did. */
+    public boolean setFor(UUID owner)
+    {
+        return setBy == null || setBy.equals(owner);
+    }
+
     public @Nullable BuildRecording recording()
     {
         if (recording == null && recordingId != null && level instanceof ServerLevel server)
@@ -211,6 +225,7 @@ public class BuildProjectorTile extends TileBase
     {
         super.loadAdditional(input);
         recordingId = input.read("recording_id", UUIDUtil.CODEC).orElse(null);
+        setBy = input.read("set_by", UUIDUtil.CODEC).orElse(null);
         input.read("recording", BuildRecording.CODEC).ifPresent(read ->
         {
             recording = read;
@@ -224,6 +239,8 @@ public class BuildProjectorTile extends TileBase
         super.saveAdditional(output);
         if (recordingId != null)
             output.store("recording_id", UUIDUtil.CODEC, recordingId);
+        if (setBy != null)
+            output.store("set_by", UUIDUtil.CODEC, setBy);
     }
 
     /** Broken, it gives back its memoriam carrying the recording. */

@@ -65,6 +65,8 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
     private CrystalRecordings.@Nullable Ref recording;
 
     private @Nullable UUID owner;
+    /** Whoever seeded the crystal growing now: a memoriam grows on their thought rather than the owner's. */
+    private @Nullable UUID grower;
 
     /**
      * What drives the cradle now, for its look and Jade.
@@ -103,9 +105,9 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
     private @Nullable BlockPos pourTarget;
     private           int      pourCredit;
 
-    /** Whether this growth is fed on its owner's thought, decided as it starts, so that it comes out as Boundless Memoriam and never half of each. */
+    /** Whether this growth is fed on its grower's thought, decided as it starts, so that it comes out as Boundless Memoriam and never half of each. */
     private           boolean  thought;
-    /** Knowledge drawn from the owner and not yet grown into the crystal. */
+    /** Knowledge drawn from the grower and not yet grown into the crystal. */
     private           double   thoughtBank;
     /** The repository the thought comes from while it does, synced for the motes. */
     private @Nullable BlockPos thoughtFrom;
@@ -345,16 +347,17 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
     }
 
     /**
-     * The repository a memoriam here grows on the thought of, or null where it cannot: its owner knows the Boundless Archive, it stands within reach of the
+     * The repository a memoriam here grows on the thought of, or null where it cannot: its grower knows the Boundless Archive, it stands within reach of the
      * repository they are bound to, it is large enough to fold, and no seep or foulness decides it first.
      */
     private @Nullable BlockPos thinksAt(ServerLevel server, BlockPos pos)
     {
         var target = growth.target();
-        if (owner == null || growth.kind() != CrystalKind.MEMORIAM || target == null || target.worth() < CradleBalance.THOUGHT_WORTH
+        var thinker = thinker();
+        if (thinker == null || growth.kind() != CrystalKind.MEMORIAM || target == null || target.worth() < CradleBalance.THOUGHT_WORTH
             || growth.seedHabit() == CrystalHabit.FOULED || seep >= CradleBalance.FOUL_SEEP)
             return null;
-        var data = KnowledgeState.get(server.getServer()).of(owner);
+        var data = KnowledgeState.get(server.getServer()).of(thinker);
         if (!data.getCompleted().contains(PlayerKnowledge.BOUNDLESS_ARCHIVE))
             return null;
         int radius = Knowledge.columnRadius();
@@ -367,7 +370,7 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
     }
 
     /**
-     * One tick of growth on thought: the cradle's usual power drives it, and it drinks its owner's stored knowledge in place of essence, waiting whenever they
+     * One tick of growth on thought: the cradle's usual power drives it, and it drinks its grower's stored knowledge in place of essence, waiting whenever they
      * hold none or it stands out of reach of their repository. It grows plain, since thought teaches no habit.
      */
     private void think(ServerLevel server, BlockPos pos)
@@ -387,7 +390,7 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
         double need = supply * CradleBalance.KNOWLEDGE_PER_WORTH / CradleBalance.TICKS_PER_WORTH;
         if (need > 0 && thoughtBank < need)
         {
-            var data = Knowledge.of(server.getServer(), owner);
+            var data = Knowledge.of(server.getServer(), thinker());
             double drawn = Math.min(data.getKnowledge(), need * CradleBalance.THOUGHT_DRINK_TICKS);
             data.addKnowledge(-drawn);
             KnowledgeState.get(server.getServer()).setDirty();
@@ -590,6 +593,38 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
         }
     }
 
+    /**
+     * Marks who seeded the crystal now growing. A memoriam grows on their thought, never on that of the cradle's owner, so a mate seeding one spends their
+     * own knowledge; thought already drawn from someone else goes back to them first.
+     */
+    public void grownBy(UUID player)
+    {
+        // A growth already under way keeps whoever started it, since whether it grows on thought was settled on their research
+        if (player.equals(thinker()) || growth.grown() > 0)
+            return;
+        if (level instanceof ServerLevel server)
+            returnThought(server);
+        grower = player;
+        setChanged();
+    }
+
+    /** Whose thought a memoriam here grows on: whoever seeded it, or the owner for growth seeded before growers were kept. */
+    private @Nullable UUID thinker()
+    {
+        return grower != null ? grower : owner;
+    }
+
+    private void returnThought(ServerLevel server)
+    {
+        var thinker = thinker();
+        if (thoughtBank > 0 && thinker != null)
+        {
+            Knowledge.of(server.getServer(), thinker).addKnowledge(thoughtBank);
+            KnowledgeState.get(server.getServer()).setDirty();
+        }
+        thoughtBank = 0;
+    }
+
     public CradleGrowth.Refusal seed(CrystalKind kind, int worth, CrystalHabit habit)
     {
         var refusal = growth.refusal(kind, worth, habit);
@@ -628,13 +663,8 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
         recording = null;
         boolean folded = thought;
         thought = false;
-        // Thought drawn ahead and never grown goes back to its owner rather than being lost with the bed
-        if (thoughtBank > 0 && owner != null)
-        {
-            Knowledge.of(server.getServer(), owner).addKnowledge(thoughtBank);
-            KnowledgeState.get(server.getServer()).setDirty();
-        }
-        thoughtBank = 0;
+        // Thought drawn ahead and never grown goes back to whoever thought it rather than being lost with the bed
+        returnThought(server);
         thoughtFrom = null;
         publish();
 
@@ -703,6 +733,8 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
         output.store("growth", CradleGrowth.Saved.CODEC, growth.save());
         if (owner != null)
             output.store("owner", UUIDUtil.CODEC, owner);
+        if (grower != null)
+            output.store("grower", UUIDUtil.CODEC, grower);
         output.putFloat("supply", supply);
         output.store("feed", CrystalHabit.CODEC, feed);
         output.store("preview", CrystalHabit.CODEC, preview);
@@ -731,6 +763,7 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
         super.loadAdditional(input);
         growth.load(input.read("growth", CradleGrowth.Saved.CODEC).orElse(new CradleGrowth().save()));
         owner = input.read("owner", UUIDUtil.CODEC).orElse(null);
+        grower = input.read("grower", UUIDUtil.CODEC).orElse(null);
         float saved = input.getFloatOr("supply", 0);
         supply = Float.isFinite(saved) ? Math.clamp(saved, 0, 1) : 0;
         feed = input.read("feed", CrystalHabit.CODEC).orElse(CrystalHabit.PLAIN);

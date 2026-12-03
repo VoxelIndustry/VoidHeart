@@ -78,7 +78,7 @@ public class VoidPillarBlock extends Block implements EntityBlock
                         hit.withPosition(pos.above())));
             }
             else
-                pillar.setStack(stackInHand.copyWithCount(1));
+                pillar.setStack(stackInHand.copyWithCount(1), player.getUUID());
 
             if (!player.isCreative())
                 stackInHand.shrink(1);

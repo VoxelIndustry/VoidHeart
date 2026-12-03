@@ -8,6 +8,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -20,10 +22,13 @@ import net.voxelindustry.voidheart.common.content.athanor.CrucibleTile;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.RavenousRelayTile;
 import net.voxelindustry.voidheart.common.content.essence.RavenousStorageTile;
+import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.energy.creative.CreativeEnergyContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.setup.VoidHeartRecipes;
+
+import java.util.UUID;
 
 /**
  * A glass bottle set in the athanor brews into searing oil once an alembic tops it: the crucibles' sulfur and quicksilver go in, and the intake draws
@@ -103,7 +108,29 @@ public class AthanorClientTest implements FabricClientGameTest
             context.waitTicks(3 * AthanorTile.CHECK_INTERVAL);
             if (server.computeOnServer(minecraft -> athanor(minecraft).isBrewing()))
                 throw new AssertionError("Expected no brew before its research");
-            server.runCommand("execute as @a run voidheart research grant voidheart:sulfur_rite");
+            // Whoever set the base is told once what the brew waits for, not again at every check
+            if (!GameTestKit.overlay(context).contains("Needs research"))
+                throw new AssertionError("Expected the owner told the brew needs research, the action bar shows: " + GameTestKit.overlay(context));
+            context.runOnClient(minecraft -> minecraft.gui.hud.setOverlayMessage(Component.empty(), false));
+            context.waitTicks(3 * AthanorTile.CHECK_INTERVAL);
+            if (GameTestKit.overlay(context).contains("Needs research"))
+                throw new AssertionError("Expected the owner told only once that the brew needs research, it came back");
+            // Handed to someone who knows it and isn't online, it brews all the same
+            server.runOnServer(minecraft ->
+            {
+                var away = UUID.randomUUID();
+                Knowledge.of(minecraft, away).grant(Identifier.fromNamespaceAndPath("voidheart", "sulfur_rite"));
+                try
+                {
+                    var owner = AthanorTile.class.getDeclaredField("owner");
+                    owner.setAccessible(true);
+                    owner.set(athanor(minecraft), away);
+                }
+                catch (ReflectiveOperationException e)
+                {
+                    throw new AssertionError(e);
+                }
+            });
             // The relay links what it sees on its next scan, then the intake draws on the next check
             try
             {
