@@ -37,6 +37,7 @@ public class BreachAcidBlock extends LiquidBlock
             if (item.getAge() >= InvasionBalance.ACID_DISSOLVE_TICKS && item.isAlive())
             {
                 server.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.4F, 1.6F);
+                Breaches.feed(server, pos, item.getItem().getCount() * InvasionBalance.ACID_ITEM_MASS);
                 item.discard();
             }
             return;

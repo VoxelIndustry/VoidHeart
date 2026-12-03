@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.invasion;
 
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
@@ -38,6 +39,11 @@ public final class Breaches
                 tick(level);
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> BreachShapes.clear());
+        ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) ->
+        {
+            if (entity.level() instanceof ServerLevel level && inAcid(level, entity))
+                feed(level, entity.blockPosition(), entity.getMaxHealth() * InvasionBalance.ACID_LIFE_MASS);
+        });
     }
 
     /**
@@ -184,6 +190,28 @@ public final class Breaches
             }
         }
         return best;
+    }
+
+    private static boolean inAcid(ServerLevel level, net.minecraft.world.entity.Entity entity)
+    {
+        var feet = entity.blockPosition();
+        return level.getBlockState(feet).is(InvasionContent.BREACH_ACID) || level.getBlockState(feet.above()).is(InvasionContent.BREACH_ACID);
+    }
+
+    /**
+     * Mass a pool of bile took in, carried to the breach whose reach it lies in, which twitches its tear.
+     */
+    public static void feed(ServerLevel level, BlockPos at, float mass)
+    {
+        if (mass <= 0 || !reaches(level, at))
+            return;
+        var breach = nearest(level, at.getX() + 0.5, at.getZ() + 0.5);
+        if (breach == null || !breach.isFormed())
+            return;
+        breach.addMass(mass);
+        BreachState.get(level).changed();
+        if (level.isLoaded(breach.core()) && level.getBlockEntity(breach.core()) instanceof BreachCoreTile core)
+            core.fed(level);
     }
 
     /**

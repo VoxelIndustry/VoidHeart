@@ -127,6 +127,27 @@ public final class InvasionBalance
     public static final double COCOON_LAUNCH       = 1.1;
     public static final double COCOON_LAUNCH_LIFT  = 0.45;
 
+    // Bile tentacles in the pools, once every rib stands: one to so many blocks of acid, at most so many a pool, never two side by side; checked every
+    // so often, and one cut down grows back after a while
+    public static final int    BILE_TENTACLE_PER_VOLUME = 12;
+    public static final int    BILE_TENTACLE_MAX        = 3;
+    public static final int    BILE_TENTACLE_CHECK      = 40;
+    public static final int    BILE_TENTACLE_REGROW     = 600;
+    // What it reaches for: this far from its root across, this far down and up; how long it rears and reaches; how long it holds one under before
+    // letting go, how hard it drags, and how long it rests after
+    public static final double BILE_TENTACLE_REACH      = 4.5;
+    public static final double BILE_TENTACLE_BELOW      = 1.5;
+    public static final double BILE_TENTACLE_ABOVE      = 3;
+    public static final int    BILE_TENTACLE_REAR       = 8;
+    public static final int    BILE_TENTACLE_LASH       = 6;
+    public static final int    BILE_TENTACLE_HOLD       = 200;
+    public static final double BILE_TENTACLE_PULL       = 0.35;
+    public static final int    BILE_TENTACLE_REST       = 40;
+    public static final float  BILE_TENTACLE_HEALTH     = 16;
+    // What the pools pass to the breach: a creature that dies in them its health, an item they dissolve this much a piece
+    public static final float  ACID_LIFE_MASS           = 1;
+    public static final float  ACID_ITEM_MASS           = 0.25F;
+
     private InvasionBalance()
     {
     }

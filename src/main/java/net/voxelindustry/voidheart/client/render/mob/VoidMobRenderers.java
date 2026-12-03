@@ -116,6 +116,7 @@ public final class VoidMobRenderers
         EntityRenderers.register(VoidHeartEntities.VILE_FLESH_MASS, VileFleshMassRender::new);
         EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.GORGER, GorgerRender::new);
         EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.COCOON, CocoonRender::new);
+        EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.BILE_TENTACLE, BileTentacleRender::new);
         EntityRenderers.register(VoidHeartEntities.DULLAHAN, DullahanRender::new);
         EntityRenderers.register(VoidHeartEntities.MALEFICENT_WISP, MaleficentWispRender::new);
         EntityRenderers.register(VoidHeartEntities.FLESH_TENTACLE, FleshTentacleRender::new);

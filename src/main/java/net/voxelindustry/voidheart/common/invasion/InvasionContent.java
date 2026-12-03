@@ -51,6 +51,7 @@ public final class InvasionContent
 
     public static EntityType<Gorger> GORGER;
     public static EntityType<BreachCocoon> COCOON;
+    public static EntityType<BileTentacle> BILE_TENTACLE;
 
     public static final ResourceKey<DamageType> PUSTULE_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(MODID, "pustule"));
 
@@ -162,6 +163,14 @@ public final class InvasionContent
                 .clientTrackingRange(10)
                 .build(cocoonKey));
         FabricDefaultAttributeRegistry.register(COCOON, BreachCocoon.createAttributes());
+
+        var tentacleKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "bile_tentacle"));
+        BILE_TENTACLE = Registry.register(BuiltInRegistries.ENTITY_TYPE, tentacleKey, EntityType.Builder.<BileTentacle>of(BileTentacle::new, MobCategory.MISC)
+                .sized(0.9F, 2.4F)
+                .clientTrackingRange(10)
+                .updateInterval(1)
+                .fireImmune()
+                .build(tentacleKey));
 
         Breaches.install();
     }

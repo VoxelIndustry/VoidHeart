@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.invasion;
 
+import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -45,6 +46,8 @@ public class BreachCoreTile extends TileBase
 
     // Server only
     private boolean hurry;
+    // When each pool, by its tentacle's index, may grow a bile tentacle again after one was cut down
+    private final Int2LongOpenHashMap regrowAt = new Int2LongOpenHashMap();
 
     public BreachCoreTile(BlockPos pos, BlockState state)
     {
@@ -83,6 +86,8 @@ public class BreachCoreTile extends TileBase
             retake(level, breach);
         changed |= BreachTentacles.tick(level, worldPosition, breach, hurry);
         Gorgers.tick(level, this, breach);
+        if (level.getGameTime() % InvasionBalance.BILE_TENTACLE_CHECK == 0)
+            BileTentacles.tick(level, breach, regrowAt, false);
         if (changed)
             state.changed();
         hurry = false;
@@ -199,6 +204,23 @@ public class BreachCoreTile extends TileBase
             if (level.isLoaded(new BlockPos(x, worldPosition.getY(), z)))
                 FleshBlocks.takeColumn(level, x, z, InvasionBalance.VEIN_RESEED_CHANCE);
         }
+    }
+
+    /**
+     * A pool's bile tentacle was cut down: it waits before growing another.
+     */
+    public void tentacleCut(int pool, long now)
+    {
+        regrowAt.put(pool, now + InvasionBalance.BILE_TENTACLE_REGROW);
+    }
+
+    /**
+     * Raises every bile tentacle the pools hold now, for review.
+     */
+    public int raiseBileTentacles(ServerLevel level)
+    {
+        var breach = breach();
+        return breach == null ? 0 : BileTentacles.tick(level, breach, regrowAt, true);
     }
 
     /**

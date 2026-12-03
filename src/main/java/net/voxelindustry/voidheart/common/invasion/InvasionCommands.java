@@ -21,7 +21,7 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 /**
- * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|gorger [full|spin]|cocoon [percent]|pustules [ripe]|breaking on|off|reset, for review:
+ * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|gorger [full|spin]|cocoon [percent]|tentacles|pustules [ripe]|breaking on|off|reset, for review:
  * they break a node at once, skip the gorgers' grazing and the slow growth, send out a gorger that spins a cocoon or lay one grown so far where the
  * caller stands, bud pus clusters on the veins round the caller and ripen them, hold off or let Breached nodes break, and take a breach away again.
  */
@@ -45,6 +45,7 @@ public final class InvasionCommands
                 .then(literal("gorger").executes(context -> gorger(context, false, false))
                         .then(literal("full").executes(context -> gorger(context, true, false)))
                         .then(literal("spin").executes(context -> gorger(context, true, true))))
+                .then(literal("tentacles").executes(InvasionCommands::tentacles))
                 .then(literal("cocoon").executes(context -> cocoon(context, 0))
                         .then(argument("percent", IntegerArgumentType.integer(0, 100))
                                 .executes(context -> cocoon(context, IntegerArgumentType.getInteger(context, "percent")))))
@@ -199,6 +200,22 @@ public final class InvasionCommands
             gorger.eat(InvasionBalance.GORGER_CAPACITY);
         context.getSource().sendSuccess(() -> Component.literal(spin ? "A gorger came out of the tear to spin a cocoon" : "A gorger came out of the tear"), true);
         return 1;
+    }
+
+    /**
+     * Raises every bile tentacle the nearest breach's pools hold, now.
+     */
+    private static int tentacles(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null || !breach.isFormed() || !(level.getBlockEntity(breach.core()) instanceof BreachCoreTile core))
+            return 0;
+        int risen = core.raiseBileTentacles(level);
+        context.getSource().sendSuccess(() -> Component.literal(risen + " bile tentacles rose"), true);
+        return risen;
     }
 
     /**
