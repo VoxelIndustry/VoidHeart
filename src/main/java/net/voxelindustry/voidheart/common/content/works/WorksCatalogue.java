@@ -1,6 +1,8 @@
 package net.voxelindustry.voidheart.common.content.works;
 
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -12,6 +14,7 @@ import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
+import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.recipe.AltarRecipe;
 import net.voxelindustry.voidheart.common.recipe.ShatterForgeRecipe;
@@ -40,6 +43,10 @@ public final class WorksCatalogue
     private final Map<Item, List<WorksRecipe<ItemVariant>>> byOutput = new HashMap<>();
     private final Map<String, Object> sources = new HashMap<>();
     private Set<StationKind> served = Set.of();
+    /** What the altar's rites turn the items held into, such as a sin infused into a weapon: VoidHeart's own work though the item is not. */
+    private final Set<ItemVariant> riteResults = new java.util.HashSet<>();
+    /** Every item some rite transforms, held or not. */
+    private final Set<Item> riteCatalysts = new java.util.HashSet<>();
 
     private WorksCatalogue()
     {
@@ -73,13 +80,44 @@ public final class WorksCatalogue
     }
 
     /**
-     * @return every kind some recipe a served station runs makes
+     * The works help the mod's own progression, not stand in for a storage-and-autocrafting mod: only VoidHeart's own items and blocks may be ordered,
+     * and what the altar's rites make of other items ({@link #canOrder}). What goes into them may come from anywhere, so any recipe can still be planned
+     * as an intermediate.
+     */
+    public static boolean orderable(ItemVariant item)
+    {
+        return orderable(BuiltInRegistries.ITEM.getKey(item.getItem()));
+    }
+
+    /**
+     * @return whether the item is VoidHeart's own, or what one of the altar's rites makes of an item held
+     */
+    public boolean canOrder(ItemVariant item)
+    {
+        return orderable(item) || riteResults.contains(item);
+    }
+
+    /**
+     * @return whether a level kept for the item may still be filled, whatever the hoard holds now
+     */
+    public boolean canKeep(ItemVariant item)
+    {
+        return orderable(item) || riteCatalysts.contains(item.getItem());
+    }
+
+    public static boolean orderable(Identifier id)
+    {
+        return VoidHeart.MODID.equals(id.getNamespace());
+    }
+
+    /**
+     * @return every orderable kind some recipe a served station runs makes
      */
     public java.util.Set<ItemVariant> outputs()
     {
         var outputs = new java.util.LinkedHashSet<ItemVariant>();
         byOutput.values().forEach(recipes -> recipes.stream().filter(recipe -> served.contains(recipe.station()))
-                .forEach(recipe -> outputs.add(recipe.outputs().getFirst().item())));
+                .map(recipe -> recipe.outputs().getFirst().item()).filter(this::canOrder).forEach(outputs::add));
         return outputs;
     }
 
@@ -148,12 +186,16 @@ public final class WorksCatalogue
             // A rite changing the item it is given is offered for each such item held. Its source is known whatever is held, so a craft already
             // begun still finds it once its item has left the hoard
             sources.putIfAbsent(id, recipe);
+            recipe.catalystChoices().forEach(choice -> riteCatalysts.add(choice.getItem()));
             for (var held : hoard.keySet())
             {
                 var stack = held.toStack();
                 if (!inputs.getFirst().match(stack) || !recipe.changes(stack))
                     continue;
                 var result = recipe.resultFor(stack);
+                // A rite only taking something away, such as a cleansing, gives back a plain item the table could make as well
+                if (!result.getComponentsPatch().isEmpty())
+                    riteResults.add(ItemVariant.of(result));
                 var ingredients = new ArrayList<WorksRecipe.Ingredient<ItemVariant>>();
                 ingredients.add(new WorksRecipe.Ingredient<>(List.of(held), 1));
                 ingredients.addAll(pillars);

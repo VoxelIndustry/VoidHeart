@@ -124,6 +124,17 @@ public class VoidFurnaceClientTest implements FabricClientGameTest
         return PocketHoard.get(minecraft).of(player(minecraft).getUUID());
     }
 
+    /** The works only make VoidHeart's own items, so the Officiant's orders smelt voidstone bricks cracked. */
+    private static net.minecraft.world.item.Item brick()
+    {
+        return VoidHeartBlocks.VOIDSTONE_BRICKS.asItem();
+    }
+
+    private static net.minecraft.world.item.Item cracked()
+    {
+        return VoidHeartBlocks.VOIDSTONE_BRICKS_CRACKED.asItem();
+    }
+
     private static long held(MinecraftServer minecraft, net.minecraft.world.level.ItemLike item)
     {
         return hoard(minecraft).count(ItemVariant.of(item));
@@ -355,15 +366,15 @@ public class VoidFurnaceClientTest implements FabricClientGameTest
     }
 
     /**
-     * Twenty iron ingots ordered from twenty raw iron in the hoard come from the furnace's Officiant, laid in batches of eight.
+     * Twenty cracked voidstone bricks ordered from twenty voidstone bricks in the hoard come from the furnace's Officiant, laid in batches of eight.
      */
     private static void checkOfficiant(ClientGameTestContext context, TestServerContext server)
     {
         server.runOnServer(minecraft ->
         {
-            hoard(minecraft).insert(ItemVariant.of(Items.RAW_IRON), 20);
-            var plan = WorksContent.order(minecraft, player(minecraft).getUUID(), ItemVariant.of(Items.IRON_INGOT), 20).plan();
-            expect(plan.isComplete(), "the ingots planned " + plan.tasks() + ", lacking " + plan.lacking());
+            hoard(minecraft).insert(ItemVariant.of(brick()), 20);
+            var plan = WorksContent.order(minecraft, player(minecraft).getUUID(), ItemVariant.of(cracked()), 20).plan();
+            expect(plan.isComplete(), "the cracked bricks planned " + plan.tasks() + ", lacking " + plan.lacking());
         });
         aimFrom(context, server, SERVED.getX() + 0.5, FLAT_FEET + 1, SERVED.getZ() + 3.2, SERVED.getX() + 0.5, FLAT_FEET + 1.2, SERVED.getZ() + 0.5, 2);
         int[] largest = {0};
@@ -374,17 +385,17 @@ public class VoidFurnaceClientTest implements FabricClientGameTest
         });
         context.waitTicks(10);
         shot(context, "void-furnace-officiant");
-        waitFor(context, server, 2000, () -> "the Officiant's furnace made no twenty ingots", minecraft ->
+        waitFor(context, server, 2000, () -> "the Officiant's furnace made no twenty cracked bricks", minecraft ->
         {
             largest[0] = Math.max(largest[0], tile(minecraft, SERVED).getItem(VoidFurnaceTile.INPUT).getCount());
-            return held(minecraft, Items.IRON_INGOT) >= 20;
+            return held(minecraft, cracked()) >= 20;
         });
         expect(largest[0] == BATCH, "the Officiant laid at most " + largest[0] + " at once, not a batch of " + BATCH);
         waitFor(context, server, 60, "the order is still queued", minecraft -> WorksState.get(minecraft).of(player(minecraft).getUUID()).jobs().isEmpty());
         server.runOnServer(minecraft ->
         {
-            expect(held(minecraft, Items.RAW_IRON) == 0, "raw iron is left in the hoard");
-            hoard(minecraft).extract(ItemVariant.of(Items.IRON_INGOT), held(minecraft, Items.IRON_INGOT));
+            expect(held(minecraft, brick()) == 0, "voidstone bricks are left in the hoard");
+            hoard(minecraft).extract(ItemVariant.of(cracked()), held(minecraft, cracked()));
         });
     }
 
@@ -396,8 +407,8 @@ public class VoidFurnaceClientTest implements FabricClientGameTest
     {
         server.runOnServer(minecraft ->
         {
-            hoard(minecraft).insert(ItemVariant.of(Items.RAW_IRON), 8);
-            WorksContent.order(minecraft, player(minecraft).getUUID(), ItemVariant.of(Items.IRON_INGOT), 8);
+            hoard(minecraft).insert(ItemVariant.of(brick()), 8);
+            WorksContent.order(minecraft, player(minecraft).getUUID(), ItemVariant.of(cracked()), 8);
         });
         waitFor(context, server, 600, "the furnace never smelted part of the batch", minecraft ->
         {
@@ -408,18 +419,18 @@ public class VoidFurnaceClientTest implements FabricClientGameTest
         {
             minecraft.overworld().destroyBlock(SERVED, false);
             expect(minecraft.overworld().getEntitiesOfClass(ItemEntity.class, new AABB(SERVED).inflate(2)).stream()
-                    .noneMatch(drop -> drop.getItem().is(Items.RAW_IRON) || drop.getItem().is(Items.IRON_INGOT)), "the batch fell on the ground");
+                    .noneMatch(drop -> drop.getItem().is(brick()) || drop.getItem().is(cracked())), "the batch fell on the ground");
         });
-        waitFor(context, server, 100, "the broken batch never reached the hoard", minecraft -> held(minecraft, Items.IRON_INGOT) + held(minecraft, Items.RAW_IRON) == 8);
+        waitFor(context, server, 100, "the broken batch never reached the hoard", minecraft -> held(minecraft, cracked()) + held(minecraft, brick()) == 8);
         server.runOnServer(minecraft ->
         {
-            var made = held(minecraft, Items.IRON_INGOT);
-            expect(made >= 3, "only " + made + " ingots came back");
+            var made = held(minecraft, cracked());
+            expect(made >= 3, "only " + made + " cracked bricks came back");
             var task = WorksState.get(minecraft).of(player(minecraft).getUUID()).jobs().getFirst().tasks().getLast();
             expect(task.remaining() == 8 - made && task.working() == 0, "the order counts " + task + " after " + made + " of 8 were made");
             furnace(minecraft, SERVED);
         });
-        waitFor(context, server, 900, "a new furnace did not finish the order", minecraft -> held(minecraft, Items.IRON_INGOT) == 8);
+        waitFor(context, server, 900, "a new furnace did not finish the order", minecraft -> held(minecraft, cracked()) == 8);
         waitFor(context, server, 60, "the order is still queued", minecraft -> WorksState.get(minecraft).of(player(minecraft).getUUID()).jobs().isEmpty());
     }
 
@@ -430,9 +441,9 @@ public class VoidFurnaceClientTest implements FabricClientGameTest
     {
         server.runOnServer(minecraft ->
         {
-            hoard(minecraft).extract(ItemVariant.of(Items.IRON_INGOT), held(minecraft, Items.IRON_INGOT));
-            hoard(minecraft).insert(ItemVariant.of(Items.RAW_IRON), 8);
-            WorksContent.order(minecraft, player(minecraft).getUUID(), ItemVariant.of(Items.IRON_INGOT), 8);
+            hoard(minecraft).extract(ItemVariant.of(cracked()), held(minecraft, cracked()));
+            hoard(minecraft).insert(ItemVariant.of(brick()), 8);
+            WorksContent.order(minecraft, player(minecraft).getUUID(), ItemVariant.of(cracked()), 8);
         });
         waitFor(context, server, 600, "the furnace never smelted part of the batch", minecraft ->
         {
@@ -444,17 +455,17 @@ public class VoidFurnaceClientTest implements FabricClientGameTest
             minecraft.overworld().destroyBlock(OFFICIANT, false);
             var furnace = tile(minecraft, SERVED);
             expect(furnace.getTicket() == null && furnace.isEmptied(), "the furnace still holds the batch of a broken Officiant");
-            expect(held(minecraft, Items.IRON_INGOT) + held(minecraft, Items.RAW_IRON) == 8, "the batch did not go back to the hoard: "
-                    + held(minecraft, Items.IRON_INGOT) + " ingots, " + held(minecraft, Items.RAW_IRON) + " raw");
-            var made = held(minecraft, Items.IRON_INGOT);
+            expect(held(minecraft, cracked()) + held(minecraft, brick()) == 8, "the batch did not go back to the hoard: "
+                    + held(minecraft, cracked()) + " cracked, " + held(minecraft, brick()) + " bricks");
+            var made = held(minecraft, cracked());
             var task = WorksState.get(minecraft).of(player(minecraft).getUUID()).jobs().getFirst().tasks().getLast();
             expect(task.remaining() == 8 - made && task.working() == 0, "the order counts " + task + " after " + made + " of 8 were made");
             minecraft.overworld().setBlockAndUpdate(OFFICIANT, WorksContent.OFFICIANT.defaultBlockState());
             ((OfficiantTile) minecraft.overworld().getBlockEntity(OFFICIANT)).setOwner(player(minecraft).getUUID());
         });
-        waitFor(context, server, 900, "a new Officiant did not finish the order", minecraft -> held(minecraft, Items.IRON_INGOT) == 8);
+        waitFor(context, server, 900, "a new Officiant did not finish the order", minecraft -> held(minecraft, cracked()) == 8);
         waitFor(context, server, 60, "the order is still queued", minecraft -> WorksState.get(minecraft).of(player(minecraft).getUUID()).jobs().isEmpty());
-        server.runOnServer(minecraft -> hoard(minecraft).extract(ItemVariant.of(Items.IRON_INGOT), 8));
+        server.runOnServer(minecraft -> hoard(minecraft).extract(ItemVariant.of(cracked()), 8));
     }
 
     /**
@@ -465,8 +476,8 @@ public class VoidFurnaceClientTest implements FabricClientGameTest
     {
         server.runOnServer(minecraft ->
         {
-            hoard(minecraft).insert(ItemVariant.of(Items.RAW_IRON), 8);
-            WorksContent.order(minecraft, player(minecraft).getUUID(), ItemVariant.of(Items.IRON_INGOT), 8);
+            hoard(minecraft).insert(ItemVariant.of(brick()), 8);
+            WorksContent.order(minecraft, player(minecraft).getUUID(), ItemVariant.of(cracked()), 8);
         });
         waitFor(context, server, 300, "the Officiant laid no batch", minecraft -> tile(minecraft, SERVED).getTicket() != null);
         server.runOnServer(minecraft ->
@@ -475,16 +486,16 @@ public class VoidFurnaceClientTest implements FabricClientGameTest
             var furnace = tile(minecraft, SERVED);
             var ticket = furnace.getTicket();
             var laid = furnace.getItem(VoidFurnaceTile.INPUT).getCount();
-            player.getInventory().setItem(9, new ItemStack(Items.RAW_IRON, 5));
+            player.getInventory().setItem(9, new ItemStack(brick(), 5));
             var menu = new net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceMenu(0, player.getInventory(), SERVED);
             // The inventory's first row comes after the furnace's two slots
             menu.quickMoveStack(player, 2);
             expect(ticket.equals(furnace.getTicket()) && furnace.getItem(VoidFurnaceTile.INPUT).getCount() <= laid,
                     "shift-clicking merged into the Officiant's batch: " + furnace.getItem(VoidFurnaceTile.INPUT));
             // It goes to the hotbar instead, as shift-clicking does with nowhere else to go
-            expect(player.getInventory().countItem(Items.RAW_IRON) == 5, "the raw iron left the inventory");
+            expect(player.getInventory().countItem(brick()) == 5, "the bricks left the inventory");
             for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++)
-                if (player.getInventory().getItem(slot).is(Items.RAW_IRON))
+                if (player.getInventory().getItem(slot).is(brick()))
                     player.getInventory().setItem(slot, ItemStack.EMPTY);
 
             // Grown behind its back, the batch is no longer the Officiant's
@@ -493,19 +504,19 @@ public class VoidFurnaceClientTest implements FabricClientGameTest
         waitFor(context, server, 5, "a batch grown unseen kept its ticket", minecraft -> tile(minecraft, SERVED).getTicket() == null);
         server.runOnServer(minecraft ->
         {
-            // What lies in the furnace is a player's now; give the order its raw iron back so it can finish
+            // What lies in the furnace is a player's now; give the order its bricks back so it can finish
             var furnace = tile(minecraft, SERVED);
             var smelted = furnace.getItem(VoidFurnaceTile.OUTPUT).getCount();
             var raw = furnace.getItem(VoidFurnaceTile.INPUT).getCount() - 1;
             furnace.clearContent();
-            hoard(minecraft).insert(ItemVariant.of(Items.RAW_IRON), raw + smelted);
+            hoard(minecraft).insert(ItemVariant.of(brick()), raw + smelted);
         });
-        waitFor(context, server, 900, "the order did not finish after its batch was taken from it", minecraft -> held(minecraft, Items.IRON_INGOT) >= 8);
+        waitFor(context, server, 900, "the order did not finish after its batch was taken from it", minecraft -> held(minecraft, cracked()) >= 8);
         waitFor(context, server, 60, "the order is still queued", minecraft -> WorksState.get(minecraft).of(player(minecraft).getUUID()).jobs().isEmpty());
         server.runOnServer(minecraft ->
         {
-            hoard(minecraft).extract(ItemVariant.of(Items.IRON_INGOT), held(minecraft, Items.IRON_INGOT));
-            hoard(minecraft).extract(ItemVariant.of(Items.RAW_IRON), held(minecraft, Items.RAW_IRON));
+            hoard(minecraft).extract(ItemVariant.of(cracked()), held(minecraft, cracked()));
+            hoard(minecraft).extract(ItemVariant.of(brick()), held(minecraft, brick()));
         });
     }
 

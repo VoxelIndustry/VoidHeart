@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.gametest;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -27,6 +28,8 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.voxelindustry.voidheart.client.render.sin.SinFlare;
 import net.voxelindustry.voidheart.common.content.altar.VoidAltarTile;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.works.WorksCatalogue;
+import net.voxelindustry.voidheart.common.content.works.WorksContent;
 import net.voxelindustry.voidheart.common.content.apparatus.ApparatusComponent;
 import net.voxelindustry.voidheart.common.content.apparatus.ApparatusGrid;
 import net.voxelindustry.voidheart.common.content.pillar.VoidPillarTile;
@@ -118,6 +121,7 @@ public class SinInfusionClientTest implements FabricClientGameTest
             cleanseWithSalt(context, server);
             raiseApparatus(context, server);
             infusionOvertakesWaitingRecipe(context, server);
+            infusionIsOrderable(server);
 
             server.runCommand("difficulty normal");
             wrath(context, server);
@@ -319,6 +323,26 @@ public class SinInfusionClientTest implements FabricClientGameTest
         var before = zombie.getHealth();
         player.attack(zombie);
         return before - zombie.getHealth();
+    }
+
+    /**
+     * The works make only VoidHeart's own items, but a weapon its altar infuses is its own work: with a sword in the hoard the infused sword may be
+     * ordered, while the plain sword, which the cleansing rite gives back too, is refused.
+     */
+    private static void infusionIsOrderable(TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var owner = player(minecraft).getUUID();
+            var sword = ItemVariant.of(Items.DIAMOND_SWORD);
+            var catalogue = WorksCatalogue.of(minecraft, owner, java.util.Set.of(), java.util.Set.of(), java.util.Map.of(sword, 1L));
+            var infused = catalogue.byId("voidheart:altar/sin_infusion_wrath").stream().map(recipe -> recipe.outputs().getFirst().item())
+                    .filter(variant -> variant.getItem() == Items.DIAMOND_SWORD).findFirst().orElse(null);
+            expect(infused != null && infused.getComponents().get(VoidHeartDataComponents.SIN) != null, "the works should plan a wrath-infused diamond sword");
+            expect(catalogue.canOrder(infused), "an infused diamond sword should be orderable");
+            expect(!catalogue.canOrder(sword), "a plain diamond sword should not be orderable");
+            expect(WorksContent.order(minecraft, owner, sword, 1).plan() == null, "an order for a plain diamond sword should be refused");
+        });
     }
 
     private static void standInArena(ClientGameTestContext context, TestServerContext server)

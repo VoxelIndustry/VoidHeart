@@ -26,9 +26,11 @@ import net.voxelindustry.voidheart.common.content.recollection.BuildRecordings;
 import net.voxelindustry.voidheart.common.content.recollection.RecollectionContent;
 import net.voxelindustry.voidheart.common.content.research.BoundlessContent;
 import net.voxelindustry.voidheart.common.content.works.OfficiantTile;
+import net.voxelindustry.voidheart.common.content.works.WorksCatalogues;
 import net.voxelindustry.voidheart.common.content.works.WorksContent;
 import net.voxelindustry.voidheart.common.content.works.WorksState;
 import net.voxelindustry.voidheart.common.energy.creative.CreativeEnergyContent;
+import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.world.VoidPocketState;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.FLAT_FEET;
@@ -46,13 +48,13 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.waitForClient;
  * Recollection. A Boundless Memoriam refuses to remember before its holder knows Recollection; then, its corners marked sneaking, it remembers a small
  * building in the air, as its holder faced, and only one memoriam of the stack does. Set down on an Officiant facing another way, it shows the building in
  * front of it turned, standing on the Officiant's ground, with a spot a stray block holds outlined. The Officiant rebuilds the rest from its owner's hoard,
- * stairs turned with it, never touching the stray block; the stone bricks and the stair the hoard lacks it orders crafted from the stone and planks there,
- * which a table's Officiant makes, while a lantern the hoard has nothing to make is never ordered and waits until one is brought. Broken, the projector
+ * stairs turned with it, never touching the stray block; the voidstone bricks and the stair the hoard lacks it orders crafted from the polished voidstone there,
+ * which a table's Officiant makes, while a Ravenous Gold block, whose recipe the table knows but whose ingots the hoard lacks, is never ordered and waits until one is brought. Broken, the projector
  * gives back its memoriam still remembering. Captures show the corners' box, the ghost from two sides, by night, and the building rebuilt.
  */
 public class RecollectionClientTest implements FabricClientGameTest
 {
-    // The building: a 3x3 floor of stone bricks with a stair on it facing north, a glass block and a lantern on the glass
+    // The building: a 3x3 floor of voidstone bricks with a stair on it facing north, a glass block and a Ravenous Gold block on the glass
     private static final BlockPos FROM = new BlockPos(6, FLAT_FEET, 6);
     private static final BlockPos TO   = new BlockPos(8, FLAT_FEET + 2, 8);
     // The projector, on its Officiant, facing east, with a creative well beside them
@@ -93,6 +95,8 @@ public class RecollectionClientTest implements FabricClientGameTest
                 refusedBeforeRecollection(context, server);
                 server.runCommand("execute as @a run voidheart research grant voidheart:recollection");
                 server.runCommand("execute as @a run voidheart research grant voidheart:officiants");
+                // The Ley Divining Rod, a VoidHeart item made through sticks, stands for an order whose ingredients come from planks
+                server.runCommand("execute as @a run voidheart research grant voidheart:altar_rite");
                 recordsTheBuilding(context, server);
                 projectsTheBuilding(context, server);
                 rebuildsTheBuilding(context, server);
@@ -118,10 +122,10 @@ public class RecollectionClientTest implements FabricClientGameTest
 
     private static void build(TestServerContext server)
     {
-        server.runCommand("fill " + FROM.getX() + " " + FROM.getY() + " " + FROM.getZ() + " " + TO.getX() + " " + FROM.getY() + " " + TO.getZ() + " stone_bricks");
-        server.runCommand("setblock 6 " + (FLAT_FEET + 1) + " 6 oak_stairs[facing=north]");
+        server.runCommand("fill " + FROM.getX() + " " + FROM.getY() + " " + FROM.getZ() + " " + TO.getX() + " " + FROM.getY() + " " + TO.getZ() + " voidheart:voidstone_bricks");
+        server.runCommand("setblock 6 " + (FLAT_FEET + 1) + " 6 voidheart:voidstone_polished_stairs[facing=north]");
         server.runCommand("setblock 8 " + (FLAT_FEET + 1) + " 8 glass");
-        server.runCommand("setblock 8 " + (FLAT_FEET + 2) + " 8 lantern");
+        server.runCommand("setblock 8 " + (FLAT_FEET + 2) + " 8 voidheart:ravenous_gold_block");
     }
 
     /** Right-clicks the point from feet standing there, through the client's own input, holding sneak if asked. */
@@ -145,7 +149,7 @@ public class RecollectionClientTest implements FabricClientGameTest
         context.waitTicks(2);
     }
 
-    /** Sneaking, clicks the west face of the building's first corner, the stone bricks under the stair. */
+    /** Sneaking, clicks the west face of the building's first corner, the voidstone bricks under the stair. */
     private static void clickFirstCorner(ClientGameTestContext context, TestServerContext server)
     {
         click(context, server, FROM.getX() - 2.5, FROM.getZ() + 0.5, FROM.getX(), FROM.getY() + 0.5, FROM.getZ() + 0.5, true);
@@ -170,7 +174,7 @@ public class RecollectionClientTest implements FabricClientGameTest
         context.takeScreenshot("recollection-corners");
         hideGui(context, false);
 
-        // The second corner on the lantern, then a click in the air facing north records the box
+        // The second corner on the Ravenous Gold block, then a click in the air facing north records the box
         click(context, server, TO.getX() + 3.5, TO.getZ() + 0.5, TO.getX() + 0.5, TO.getY() + 0.25, TO.getZ() + 0.5, true);
         server.runCommand("tp @a 7.5 " + FLAT_FEET + " 12.5 180 -60");
         context.waitTicks(3);
@@ -267,26 +271,26 @@ public class RecollectionClientTest implements FabricClientGameTest
         {
             var level = minecraft.overworld();
             var owner = player(minecraft).getUUID();
-            // Five of the nine stone bricks, and what makes the other four and the stair, but nothing that makes a lantern
+            // Five of the nine voidstone bricks, and what makes the other four and the stair, but no Ravenous Gold ingots to make its block: four polished
+            // voidstone make the four bricks, six more the stair
             var hoard = PocketHoard.get(minecraft).of(owner);
-            hoard.insert(ItemVariant.of(Items.STONE_BRICKS), 5);
-            hoard.insert(ItemVariant.of(Items.STONE), 4);
-            hoard.insert(ItemVariant.of(Items.OAK_PLANKS), 6);
+            hoard.insert(ItemVariant.of(VoidHeartBlocks.VOIDSTONE_BRICKS), 5);
+            hoard.insert(ItemVariant.of(VoidHeartBlocks.VOIDSTONE_POLISHED), 10);
             hoard.insert(ItemVariant.of(Items.GLASS), 1);
             level.setBlockAndUpdate(TABLE, Blocks.CRAFTING_TABLE.defaultBlockState());
             level.setBlockAndUpdate(TABLE.below(), WorksContent.OFFICIANT.defaultBlockState());
             ((OfficiantTile) level.getBlockEntity(TABLE.below())).setOwner(owner);
             level.setBlockAndUpdate(WELL, CreativeEnergyContent.CREATIVE_VOID_WELL.defaultBlockState());
         });
-        // The floor and the stair go down once crafted; the lantern waits, never ordered, and the glass waits for its spot
+        // The floor and the stair go down once crafted; the Ravenous Gold block waits, never ordered, and the glass waits for its spot
         waitFor(context, server, 1200, "The Officiant should rebuild the floor and the stair, crafting what the hoard lacked", minecraft ->
         {
             var level = minecraft.overworld();
             for (int across = -1; across <= 1; across++)
                 for (int ahead = 1; ahead <= 3; ahead++)
-                    if (!level.getBlockState(OFFICIANT.offset(ahead, 0, across)).is(Blocks.STONE_BRICKS))
+                    if (!level.getBlockState(OFFICIANT.offset(ahead, 0, across)).is(VoidHeartBlocks.VOIDSTONE_BRICKS))
                         return false;
-            return level.getBlockState(OFFICIANT.offset(3, 1, -1)).is(Blocks.OAK_STAIRS);
+            return level.getBlockState(OFFICIANT.offset(3, 1, -1)).is(VoidHeartBlocks.VOIDSTONE_POLISHED_STAIRS);
         });
         // The orders go once their crafts are taken back to the hoard
         waitFor(context, server, 200, "The rebuild's orders should finish", minecraft -> WorksState.get(minecraft).of(player(minecraft).getUUID()).jobs().isEmpty());
@@ -296,23 +300,28 @@ public class RecollectionClientTest implements FabricClientGameTest
             var stair = level.getBlockState(OFFICIANT.offset(3, 1, -1));
             expect(stair.getValue(StairBlock.FACING) == Direction.EAST, "The stair should be turned with the building, faces " + stair.getValue(StairBlock.FACING));
             expect(level.getBlockState(stray()).is(Blocks.DIRT), "The stray block should be left alone");
-            expect(level.getBlockState(stray().above()).isAir(), "With nothing in the hoard to make one, the lantern should wait");
+            expect(level.getBlockState(stray().above()).isAir(), "With nothing in the hoard to make one, the Ravenous Gold block should wait");
             var hoard = PocketHoard.get(minecraft).of(player(minecraft).getUUID());
-            expect(hoard.count(ItemVariant.of(Items.STONE)) == 0 && hoard.count(ItemVariant.of(Items.OAK_PLANKS)) == 0,
-                    "The stone and the planks should have been crafted into what the building lacked");
-            expect(hoard.count(ItemVariant.of(Items.OAK_STAIRS)) == 3, "The three stairs a craft makes past the one needed should stay in the hoard, holds " + hoard.count(ItemVariant.of(Items.OAK_STAIRS)) + ", orders " + WorksState.get(minecraft).of(player(minecraft).getUUID()).jobs());
+            expect(hoard.count(ItemVariant.of(VoidHeartBlocks.VOIDSTONE_POLISHED)) == 0,
+                    "The polished voidstone should have been crafted into what the building lacked");
+            expect(hoard.count(ItemVariant.of(VoidHeartBlocks.VOIDSTONE_POLISHED_STAIRS)) == 3, "The three stairs a craft makes past the one needed should stay in the hoard, holds " + hoard.count(ItemVariant.of(VoidHeartBlocks.VOIDSTONE_POLISHED_STAIRS)) + ", orders " + WorksState.get(minecraft).of(player(minecraft).getUUID()).jobs());
             var jobs = WorksState.get(minecraft).of(player(minecraft).getUUID()).jobs();
-            expect(jobs.stream().noneMatch(job -> job.what().contains("Lantern")), "A lantern the hoard can't make should never be ordered, orders " + jobs);
-            hoard.insert(ItemVariant.of(Items.LANTERN), 1);
+            var gold = ItemVariant.of(VoidHeartBlocks.RAVENOUS_GOLD_BLOCK);
+            // The block is one the works may make and know a recipe for, so only the missing ingots keep it from being ordered
+            var catalogue = WorksCatalogues.of(minecraft, player(minecraft).getUUID(), hoard);
+            expect(catalogue.canOrder(gold) && !catalogue.recipesFor(gold).isEmpty(), "The works should know how to make a Ravenous Gold block");
+            var name = gold.toStack().getHoverName().getString();
+            expect(jobs.stream().noneMatch(job -> job.what().equals(name)), "A Ravenous Gold block the hoard can't make should never be ordered, orders " + jobs);
+            hoard.insert(gold, 1);
         });
-        waitFor(context, server, 100, "Brought, the lantern should go on the stray block",
-                minecraft -> minecraft.overworld().getBlockState(stray().above()).is(Blocks.LANTERN));
+        waitFor(context, server, 100, "Brought, the Ravenous Gold block should go on the stray block",
+                minecraft -> minecraft.overworld().getBlockState(stray().above()).is(VoidHeartBlocks.RAVENOUS_GOLD_BLOCK));
         context.waitTicks(40);
         server.runOnServer(minecraft ->
         {
             var hoard = PocketHoard.get(minecraft).of(player(minecraft).getUUID());
-            expect(hoard.count(ItemVariant.of(Items.STONE_BRICKS)) == 0 && hoard.count(ItemVariant.of(Items.LANTERN)) == 0,
-                    "The floor and the lantern should come out of the hoard");
+            expect(hoard.count(ItemVariant.of(VoidHeartBlocks.VOIDSTONE_BRICKS)) == 0 && hoard.count(ItemVariant.of(VoidHeartBlocks.RAVENOUS_GOLD_BLOCK)) == 0,
+                    "The floor and the Ravenous Gold block should come out of the hoard");
             expect(hoard.count(ItemVariant.of(Items.GLASS)) == 1, "The glass should wait in the hoard while the stray block holds its spot");
         });
 
@@ -345,7 +354,7 @@ public class RecollectionClientTest implements FabricClientGameTest
     }
 
     /**
-     * Reopened, before any rebuilding Officiant works, the table's Officiant crafts sticks from the planks the building doesn't hold.
+     * Reopened, before any rebuilding Officiant works, the table's Officiant crafts a Ley Divining Rod, its sticks from the planks the building doesn't hold.
      */
     private static void heldAfterReload(ClientGameTestContext context, TestServerContext server)
     {
@@ -355,21 +364,22 @@ public class RecollectionClientTest implements FabricClientGameTest
             expect(WorksState.get(minecraft).owner(owner).held().getOrDefault(ItemVariant.of(Items.OAK_PLANKS), 0L) == 6,
                     "The building's hold should be read back from the save");
             minecraft.overworld().setBlockAndUpdate(WELL, CreativeEnergyContent.CREATIVE_VOID_WELL.defaultBlockState());
-            WorksContent.order(minecraft, owner, ItemVariant.of(Items.STICK), 4);
+            PocketHoard.get(minecraft).of(owner).insert(ItemVariant.of(Items.AMETHYST_SHARD), 2);
+            WorksContent.order(minecraft, owner, rod(), 1);
         });
-        waitFor(context, server, 600, "The sticks should be crafted",
-                minecraft -> PocketHoard.get(minecraft).of(player(minecraft).getUUID()).count(ItemVariant.of(Items.STICK)) >= 4);
+        waitFor(context, server, 600, "The rod should be crafted",
+                minecraft -> PocketHoard.get(minecraft).of(player(minecraft).getUUID()).count(rod()) >= 1);
         server.runOnServer(minecraft ->
         {
             var hoard = PocketHoard.get(minecraft).of(player(minecraft).getUUID());
             expect(hoard.count(ItemVariant.of(Items.OAK_PLANKS)) == 6 && hoard.count(ItemVariant.of(Items.BIRCH_PLANKS)) == 4,
-                    "The sticks should take the birch planks and leave the held oak, holds oak " + hoard.count(ItemVariant.of(Items.OAK_PLANKS))
+                    "The rod's sticks should take the birch planks and leave the held oak, holds oak " + hoard.count(ItemVariant.of(Items.OAK_PLANKS))
                             + " birch " + hoard.count(ItemVariant.of(Items.BIRCH_PLANKS)));
         });
     }
 
     /**
-     * An idle order for sticks planned from spare planks is worked out again when only the building's hold grows over those planks: it then makes planks
+     * An idle order for a rod whose sticks are planned from spare planks is worked out again when only the building's hold grows over those planks: it then makes planks
      * from a log, though neither the hoard nor the queue changed.
      */
     private static void replansWhenOnlyAHoldChanges(ClientGameTestContext context, TestServerContext server)
@@ -380,12 +390,12 @@ public class RecollectionClientTest implements FabricClientGameTest
             // No table, so the order waits idle
             minecraft.overworld().setBlockAndUpdate(TABLE, Blocks.AIR.defaultBlockState());
             PocketHoard.get(minecraft).of(owner).insert(ItemVariant.of(Items.OAK_LOG), 1);
-            return WorksContent.order(minecraft, owner, ItemVariant.of(Items.STICK), 4).job();
+            return WorksContent.order(minecraft, owner, rod(), 1).job();
         });
-        expect(job > 0, "The sticks should be ordered");
+        expect(job > 0, "The rod should be ordered");
         // Settled once against the hoard as it now stands
         context.waitTicks(200);
-        expect(!server.computeOnServer(minecraft -> makesPlanks(minecraft, job)), "With planks spare, the sticks should need no planks made");
+        expect(!server.computeOnServer(minecraft -> makesPlanks(minecraft, job)), "With planks spare, the rod's sticks should need no planks made");
 
         // Held just after a pass built the owner's catalogue afresh, so the next pass reuses it and nothing but the hold has changed by then
         waitFor(context, server, 450, "A pass should build the catalogue afresh", minecraft ->
@@ -430,6 +440,11 @@ public class RecollectionClientTest implements FabricClientGameTest
         {
             throw new AssertionError("The works catalogue cache should be readable", e);
         }
+    }
+
+    private static ItemVariant rod()
+    {
+        return ItemVariant.of(net.voxelindustry.voidheart.common.setup.VoidHeartItems.LEY_DIVINING_ROD);
     }
 
     private static boolean makesPlanks(net.minecraft.server.MinecraftServer minecraft, int job)

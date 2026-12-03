@@ -27,7 +27,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.voxelindustry.steamlayer.recipe.data.RecipeBaseBuilder;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
-import net.voxelindustry.voidheart.common.content.repair.ExperienceSkullTile;
 import net.voxelindustry.steamlayer.recipe.ingredient.ItemStackRecipeIngredient;
 import net.voxelindustry.steamlayer.recipe.ingredient.ItemStackTransformIngredient;
 import net.voxelindustry.steamlayer.recipe.ingredient.ItemTagRecipeIngredient;
@@ -244,9 +243,6 @@ public class RecipesProvider extends FabricRecipeProvider
 
             // Tier 3: prestige transmutations, large structures
             offerShatterForgeRecipe(Items.DIAMOND_BLOCK, Items.HEAVY_CORE, 1, 200, 7, 6000, Map.of(EssenceRegistry.STILLNESS, 6, EssenceRegistry.FIERY, 4));
-            // A full experience skull, 30 levels
-            offerShatterForgeRecipe(Items.GOLDEN_APPLE, Items.ENCHANTED_GOLDEN_APPLE, 1, 200, 8, 10000, Map.of(EssenceRegistry.STILLNESS, 5, EssenceRegistry.FIERY, 6),
-                    ExperienceSkullTile.MAX_EXPERIENCE);
 
             // Altar: the catalyst sits on the altar, each ingredient on one of the eight pillars
             shieldingApparatus();

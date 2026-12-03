@@ -27,6 +27,8 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -87,9 +89,10 @@ public final class WorksContent
     }
 
     /**
-     * @param job the order's id, 0 when nothing needed crafting
+     * @param plan the plan drawn, null when the item can't be ordered at all
+     * @param job  the order's id, 0 when nothing needed crafting
      */
-    public record Ordered(WorksPlan<ItemVariant> plan, int job)
+    public record Ordered(@Nullable WorksPlan<ItemVariant> plan, int job)
     {
     }
 
@@ -100,7 +103,10 @@ public final class WorksContent
     {
         var count = Math.clamp(asked, 1, WorksBalance.MAX_ORDER);
         var hoard = PocketHoard.get(server).of(owner);
-        var plan = WorksPlan.plan(WorksCatalogues.of(server, owner, hoard).lookup(), hoard.view(), item, count);
+        var catalogue = WorksCatalogues.of(server, owner, hoard);
+        if (!catalogue.canOrder(item))
+            return new Ordered(null, 0);
+        var plan = WorksPlan.plan(catalogue.lookup(), hoard.view(), item, count);
         var tasks = tasksOf(plan);
         if (tasks.isEmpty())
             return new Ordered(plan, 0);
@@ -121,7 +127,10 @@ public final class WorksContent
     {
         var count = Math.clamp(asked, 1, WorksBalance.MAX_ORDER);
         var hoard = PocketHoard.get(server).of(owner);
-        var plan = WorksPlan.plan(WorksCatalogues.of(server, owner, hoard).lookup(), spare(hoard, held), item, count);
+        var catalogue = WorksCatalogues.of(server, owner, hoard);
+        if (!catalogue.canOrder(item))
+            return 0;
+        var plan = WorksPlan.plan(catalogue.lookup(), spare(hoard, held), item, count);
         var tasks = tasksOf(plan);
         if (!plan.isComplete() || tasks.isEmpty())
             return 0;
@@ -228,6 +237,10 @@ public final class WorksContent
                 continue;
             works.tidy();
             var hoard = PocketHoard.get(server).of(owner);
+            // A level kept before only VoidHeart's own items could be is never filled again, so it goes
+            var catalogue = WorksCatalogues.of(server, owner, hoard);
+            works.keeps().keySet().removeIf(kept -> !catalogue.canKeep(kept));
+            works.keepJobs().keySet().removeIf(kept -> !catalogue.canKeep(kept));
             for (var keep : List.copyOf(works.keeps().entrySet()))
             {
                 var held = hoard.count(keep.getKey());
@@ -245,8 +258,13 @@ public final class WorksContent
     {
         var item = ItemVariant.of(ItemArgument.getItem(context, "item").createItemStack(1));
         var count = IntegerArgumentType.getInteger(context, "count");
-        var plan = order(context.getSource().getServer(), caller(context), item, count).plan();
         var source = context.getSource();
+        var plan = order(source.getServer(), caller(context), item, count).plan();
+        if (plan == null)
+        {
+            source.sendFailure(Component.literal("The works only make VoidHeart's own items and blocks, and what its rites make of others"));
+            return 0;
+        }
         source.sendSuccess(() -> Component.literal("Queued " + plan.tasks().stream().mapToLong(WorksPlan.Task::crafts).sum() + " craft(s), essence " + plan.essence()), false);
         plan.lacking().forEach((kind, lacking) -> source.sendSuccess(() -> Component.literal("Lacking " + lacking + " ").append(kind.toStack().getHoverName()), false));
         return plan.tasks().size();
