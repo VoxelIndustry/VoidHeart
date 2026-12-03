@@ -123,7 +123,10 @@ public final class WorksSession
     {
         var server = player.level().getServer();
         var hoard = hoard();
-        var plan = WorksPlan.plan(WorksCatalogues.of(server, owner, hoard).lookup(), hoard.view(), item, Math.clamp(count, 1, WorksBalance.MAX_ORDER));
+        var catalogue = WorksCatalogues.of(server, owner, hoard);
+        if (!catalogue.canOrder(item))
+            return;
+        var plan = WorksPlan.plan(catalogue.lookup(), hoard.view(), item, Math.clamp(count, 1, WorksBalance.MAX_ORDER));
         var graph = WorksGraph.of(plan);
         var reserve = new java.util.LinkedHashMap<String, Long>();
         for (var aspect : graph.essence().keySet())
@@ -159,7 +162,7 @@ public final class WorksSession
             if (job != null)
                 works.queue().cancel(job);
         }
-        else
+        else if (WorksCatalogues.of(player.level().getServer(), owner, hoard()).canOrder(item))
             works.keeps().put(item, Math.min(level, WorksBalance.MAX_ORDER));
         state.setDirty();
         broadcast(true);

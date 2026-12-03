@@ -183,19 +183,21 @@ public class OfficiantClientTest implements FabricClientGameTest
             hoard(minecraft).extract(ItemVariant.of(VoidHeartItems.ENDER_SHARD), held(minecraft, VoidHeartItems.ENDER_SHARD));
         });
 
-        // A craft of many ingredients: the planks lie on the table's grid, then the chest takes their place, larger, and sinks into the fold
+        // A craft of many ingredients: the voidstone and books lie on the table's grid, then the bookshelf takes their place, larger, and sinks into the
+        // fold
         server.runOnServer(minecraft ->
         {
-            hoard(minecraft).insert(ItemVariant.of(Items.OAK_PLANKS), 8);
-            WorksContent.order(minecraft, player(minecraft).getUUID(), ItemVariant.of(Items.CHEST), 1);
+            hoard(minecraft).insert(ItemVariant.of(VoidHeartBlocks.VOIDSTONE_POLISHED), 6);
+            hoard(minecraft).insert(ItemVariant.of(Items.BOOK), 3);
+            WorksContent.order(minecraft, player(minecraft).getUUID(), ItemVariant.of(VoidHeartBlocks.VOIDSTONE_BOOKSHELF), 1);
         });
         aimFrom(context, server, TABLE.getX() + 0.5, FLAT_FEET + 1.3, TABLE.getZ() - 1.2, TABLE.getX() + 0.5, FLAT_FEET + 1, TABLE.getZ() + 0.5, 1);
         context.waitFor(minecraft -> OfficiantFoldRender.ingredientsLaid() >= 8, 300);
         shot(context, "officiant-table-grid");
         context.waitFor(minecraft -> OfficiantFoldRender.resultShown(), 100);
         shot(context, "officiant-table-result");
-        waitFor(context, server, 200, "the table's Officiant made no chest", minecraft -> held(minecraft, Items.CHEST) == 1);
-        server.runOnServer(minecraft -> hoard(minecraft).extract(ItemVariant.of(Items.CHEST), 1));
+        waitFor(context, server, 200, "the table's Officiant made no bookshelf", minecraft -> held(minecraft, VoidHeartBlocks.VOIDSTONE_BOOKSHELF) == 1);
+        server.runOnServer(minecraft -> hoard(minecraft).extract(ItemVariant.of(VoidHeartBlocks.VOIDSTONE_BOOKSHELF), 1));
     }
 
     /**
