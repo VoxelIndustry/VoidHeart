@@ -342,6 +342,16 @@ public class SinInfusionClientTest implements FabricClientGameTest
             expect(catalogue.canOrder(infused), "an infused diamond sword should be orderable");
             expect(!catalogue.canOrder(sword), "a plain diamond sword should not be orderable");
             expect(WorksContent.order(minecraft, owner, sword, 1).plan() == null, "an order for a plain diamond sword should be refused");
+
+            // Cleansed, a named infused sword keeps its name: still only what the player brought, so not orderable either
+            var named = new ItemStack(Items.DIAMOND_SWORD);
+            named.set(DataComponents.CUSTOM_NAME, Component.literal("Heirloom"));
+            named.set(VoidHeartDataComponents.SIN, Sin.WRATH);
+            var cleansing = WorksCatalogue.of(minecraft, owner, java.util.Set.of(), java.util.Set.of(), java.util.Map.of(ItemVariant.of(named), 1L));
+            var cleansed = cleansing.byId("voidheart:altar/sin_cleansing").stream().map(recipe -> recipe.outputs().getFirst().item()).findFirst().orElse(null);
+            expect(cleansed != null && cleansed.getComponents().get(VoidHeartDataComponents.SIN) == null
+                    && cleansed.getComponents().get(DataComponents.CUSTOM_NAME) != null, "the works should plan the named sword cleansed, got " + cleansed);
+            expect(!cleansing.canOrder(cleansed), "a cleansed sword should not be orderable");
         });
     }
 

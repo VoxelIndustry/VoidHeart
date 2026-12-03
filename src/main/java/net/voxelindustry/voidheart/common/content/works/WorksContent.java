@@ -240,7 +240,14 @@ public final class WorksContent
             // A level kept before only VoidHeart's own items could be is never filled again, so it goes
             var catalogue = WorksCatalogues.of(server, owner, hoard);
             works.keeps().keySet().removeIf(kept -> !catalogue.canKeep(kept));
-            works.keepJobs().keySet().removeIf(kept -> !catalogue.canKeep(kept));
+            // Its order goes with it, as when a player sets its level to nothing
+            works.keepJobs().entrySet().removeIf(kept ->
+            {
+                if (catalogue.canKeep(kept.getKey()))
+                    return false;
+                works.queue().cancel(kept.getValue());
+                return true;
+            });
             for (var keep : List.copyOf(works.keeps().entrySet()))
             {
                 var held = hoard.count(keep.getKey());

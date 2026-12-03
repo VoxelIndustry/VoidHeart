@@ -193,8 +193,8 @@ public final class WorksCatalogue
                 if (!inputs.getFirst().match(stack) || !recipe.changes(stack))
                     continue;
                 var result = recipe.resultFor(stack);
-                // A rite only taking something away, such as a cleansing, gives back a plain item the table could make as well
-                if (!result.getComponentsPatch().isEmpty())
+                // A rite only taking something away, such as a cleansing, gives back an item the table or another mod made: not the rite's own work
+                if (adds(stack, result))
                     riteResults.add(ItemVariant.of(result));
                 var ingredients = new ArrayList<WorksRecipe.Ingredient<ItemVariant>>();
                 ingredients.add(new WorksRecipe.Ingredient<>(List.of(held), 1));
@@ -202,6 +202,16 @@ public final class WorksCatalogue
                 add(new WorksRecipe<>(id, StationKind.ALTAR, List.of(new WorksRecipe.Stack<>(ItemVariant.of(result), 1)), ingredients, List.of(), essence), recipe);
             }
         }
+    }
+
+    /**
+     * @return whether the result carries a component the catalyst lacked, or holds one with another value
+     */
+    static boolean adds(ItemStack catalyst, ItemStack result)
+    {
+        var components = result.getComponents();
+        return result.getComponentsPatch().split().added().keySet().stream()
+                .anyMatch(type -> !java.util.Objects.equals(catalyst.getComponents().get(type), components.get(type)));
     }
 
     private void addForge(ShatterForgeRecipe recipe)
