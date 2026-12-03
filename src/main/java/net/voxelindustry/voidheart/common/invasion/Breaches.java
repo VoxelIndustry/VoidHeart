@@ -41,8 +41,17 @@ public final class Breaches
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> BreachShapes.clear());
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) ->
         {
-            if (entity.level() instanceof ServerLevel level && inAcid(level, entity))
+            if (!(entity.level() instanceof ServerLevel level) || level.dimension() != Level.OVERWORLD)
+                return;
+            if (inAcid(level, entity))
                 feed(level, entity.blockPosition(), entity.getMaxHealth() * InvasionBalance.ACID_LIFE_MASS);
+            else if (FleshBlocks.isFlesh(level.getBlockState(entity.getOnPos())))
+            {
+                // What dies on an infestation's flesh is its breach's
+                var infestation = InfestationState.get(level).covering(entity.getX(), entity.getZ());
+                if (infestation != null)
+                    Infestations.feed(level, infestation.node(), entity.getMaxHealth() * InvasionBalance.ACID_LIFE_MASS);
+            }
         });
     }
 

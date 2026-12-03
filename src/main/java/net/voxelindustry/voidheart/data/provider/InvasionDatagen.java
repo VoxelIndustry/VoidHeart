@@ -60,6 +60,7 @@ public final class InvasionDatagen
                 plainVariant(Identifier.fromNamespaceAndPath(MODID, "block/breach_core"))));
         veins(generator);
         pustules(generator);
+        generator.createTrivialBlock(InvasionContent.FLESH_NEXUS, TexturedModel.CUBE);
     }
 
     public static void loot(BlockLootSubProvider loot)

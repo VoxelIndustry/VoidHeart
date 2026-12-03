@@ -148,6 +148,36 @@ public final class InvasionBalance
     public static final float  ACID_LIFE_MASS           = 1;
     public static final float  ACID_ITEM_MASS           = 0.25F;
 
+    // Spreaders: the share of cocoons holding one, and how far round a spinning gorger looks for a wall to hang it on
+    public static final float  SPREADER_SHARE       = 1 / 3F;
+    public static final int    SPREADER_WALL_REACH  = 4;
+    // The spreader: its health, its speed in blocks a tick, how high it hovers, how far past its breach's reach it seeks land, how long before it
+    // looks somewhere else
+    public static final float  SPREADER_HEALTH      = 20;
+    public static final double SPREADER_SPEED       = 0.14;
+    public static final int    SPREADER_HOVER_MIN   = 5;
+    public static final int    SPREADER_HOVER_MAX   = 7;
+    public static final int    SPREADER_SEEK_MIN    = 24;
+    public static final int    SPREADER_SEEK_MAX    = 72;
+    public static final int    SPREADER_GIVE_UP     = 2400;
+    // A nexus: how far its infestation reaches, a column every so many ticks, the mass each block turned gives the breach; the health up to which
+    // a creature counts as small and dissolves, how hard and how often; how long a bigger one stands in it before it turns
+    public static final int    NEXUS_RADIUS         = 24;
+    public static final int    NEXUS_COLUMN_TICKS   = 4;
+    public static final float  NEXUS_BLOCK_MASS     = 0.05F;
+    public static final float  NEXUS_SMALL_HEALTH   = 12;
+    public static final float  NEXUS_DISSOLVE       = 2;
+    public static final int    NEXUS_DISSOLVE_TICKS = 20;
+    public static final int    NEXUS_TURN_TICKS     = 200;
+    // The swarm over infested ground: how often it bites a flier and how hard, how much it slows one, how long one must hang in the air off the
+    // ground to count as flying, and how far it looks down for infested ground
+    public static final int    SWARM_TICKS          = 20;
+    public static final float  SWARM_DAMAGE         = 1;
+    public static final double SWARM_DRAG           = 0.65;
+    public static final int    SWARM_HOVER_TICKS    = 40;
+    public static final int    SWARM_HOVER_HEIGHT   = 3;
+    public static final int    SWARM_LOOK_DOWN      = 32;
+
     private InvasionBalance()
     {
     }

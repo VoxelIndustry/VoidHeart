@@ -391,7 +391,13 @@ public class Gorger extends VoidMonster
                 playSound(SoundEvents.SLIME_SQUISH_SMALL, 0.8F, 0.5F + random.nextFloat() * 0.2F);
             if (spinTicks >= InvasionBalance.COCOON_SPIN_TICKS)
             {
-                BreachCocoon.spin(server, position(), getYRot(), node, 0);
+                // A spreader's cocoon hangs from a wall or column near, if there is one
+                boolean spreader = random.nextFloat() < InvasionBalance.SPREADER_SHARE;
+                var wall = spreader ? CocoonWalls.find(server, blockPosition(), random) : null;
+                if (wall != null)
+                    BreachCocoon.spin(server, wall.at(), getYRot(), node, 0, true, wall.toward());
+                else
+                    BreachCocoon.spin(server, position(), getYRot(), node, 0, spreader, null);
                 server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, InvasionContent.BREACH_FLESH.defaultBlockState()), getX(),
                         getY() + getBbHeight() * 0.5, getZ(), 30, getBbWidth() * 0.4, getBbHeight() * 0.4, getBbWidth() * 0.4, 0.15);
                 playSound(SoundEvents.SLIME_SQUISH, 1.2F, 0.5F);

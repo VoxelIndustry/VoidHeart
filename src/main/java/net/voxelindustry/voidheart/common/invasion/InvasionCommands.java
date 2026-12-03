@@ -21,7 +21,8 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 /**
- * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|gorger [full|spin]|cocoon [percent]|tentacles|pustules [ripe]|breaking on|off|reset, for review:
+ * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|gorger [full|spin]|cocoon [percent [spreader]]|spreader|nexus [grow]|tentacles|pustules [ripe]|
+ * breaking on|off|reset, for review:
  * they break a node at once, skip the gorgers' grazing and the slow growth, send out a gorger that spins a cocoon or lay one grown so far where the
  * caller stands, bud pus clusters on the veins round the caller and ripen them, hold off or let Breached nodes break, and take a breach away again.
  */
@@ -46,9 +47,13 @@ public final class InvasionCommands
                         .then(literal("full").executes(context -> gorger(context, true, false)))
                         .then(literal("spin").executes(context -> gorger(context, true, true))))
                 .then(literal("tentacles").executes(InvasionCommands::tentacles))
-                .then(literal("cocoon").executes(context -> cocoon(context, 0))
+                .then(literal("cocoon").executes(context -> cocoon(context, 0, false))
                         .then(argument("percent", IntegerArgumentType.integer(0, 100))
-                                .executes(context -> cocoon(context, IntegerArgumentType.getInteger(context, "percent")))))
+                                .executes(context -> cocoon(context, IntegerArgumentType.getInteger(context, "percent"), false))
+                                .then(literal("spreader").executes(context -> cocoon(context, IntegerArgumentType.getInteger(context, "percent"), true)))))
+                .then(literal("spreader").executes(InvasionCommands::spreader))
+                .then(literal("nexus").executes(context -> nexus(context, false))
+                        .then(literal("grow").executes(context -> nexus(context, true))))
                 .then(literal("pustules").executes(context -> pustules(context, false))
                         .then(literal("ripe").executes(context -> pustules(context, true))))
                 .then(literal("breaking")
@@ -219,9 +224,59 @@ public final class InvasionCommands
     }
 
     /**
+     * A spreader where the caller stands, sent toward the untainted land nearest out from its breach the way the caller faces.
+     */
+    private static int spreader(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        var spreader = Spreader.release(level, context.getSource().getPosition(), breach.node());
+        if (spreader == null)
+            return 0;
+        context.getSource().sendSuccess(() -> Component.literal("A spreader rose"), true);
+        return 1;
+    }
+
+    /**
+     * A nexus planted in the ground under the caller for the nearest breach, or with grow, the nearest nexus spreads all it will at once.
+     */
+    private static int nexus(CommandContext<CommandSourceStack> context, boolean grow)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var at = BlockPos.containing(context.getSource().getPosition());
+        if (grow)
+        {
+            InfestationState.Infestation closest = null;
+            for (var infestation : InfestationState.get(level).all())
+                if (closest == null || infestation.nexus().distSqr(at) < closest.nexus().distSqr(at))
+                    closest = infestation;
+            if (closest == null || !(level.getBlockEntity(closest.nexus()) instanceof FleshNexusTile nexus))
+            {
+                context.getSource().sendFailure(Component.literal("No nexus stands"));
+                return 0;
+            }
+            nexus.hurry();
+            context.getSource().sendSuccess(() -> Component.literal("The nexus spreads all it will at once"), true);
+            return 1;
+        }
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        Infestations.plant(level, at.below(), breach.node());
+        context.getSource().sendSuccess(() -> Component.literal("A nexus took root"), true);
+        return 1;
+    }
+
+    /**
      * A cocoon this grown where the caller stands, spun for the nearest breach.
      */
-    private static int cocoon(CommandContext<CommandSourceStack> context, int percent)
+    private static int cocoon(CommandContext<CommandSourceStack> context, int percent, boolean spreader)
     {
         var level = overworld(context);
         if (level == null)
@@ -230,7 +285,7 @@ public final class InvasionCommands
         if (breach == null)
             return 0;
         var at = context.getSource().getPosition();
-        var cocoon = BreachCocoon.spin(level, at, context.getSource().getRotation().y, breach.node(), percent / 100F);
+        var cocoon = BreachCocoon.spin(level, at, context.getSource().getRotation().y, breach.node(), percent / 100F, spreader, null);
         if (cocoon == null)
             return 0;
         context.getSource().sendSuccess(() -> Component.literal("A cocoon " + percent + "% grown"), true);

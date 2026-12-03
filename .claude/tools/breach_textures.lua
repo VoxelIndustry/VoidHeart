@@ -826,6 +826,44 @@ animated("breach_acid_flow", 32, 32, 2, function(frame, f)
   end
 end)
 
+-- The flesh nexus a spreader plants: a knot of flesh puckered round a wet dark mouth that glows deep red, veins running out from it to every edge
+-- so they meet the flesh it turns around it. One block alone, so its single motif never grids.
+local NEXUS_GLOW = ramp({ "5A0E1A", "8A1A28", "B8323C", "E06A62" })
+local function nexus(name, seed)
+  local img = Image(16, 16, ColorMode.RGB)
+  local n = torusNoise(seed, 4)
+  local r = random(seed + 4)
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local dx, dy = x - 7.5, y - 7.5
+      local d = math.sqrt(dx * dx + dy * dy)
+      local a = math.atan(dy, dx)
+      -- Folds puckering in toward the mouth
+      local fold = math.sin(a * 7 + d * 0.6 + n(x, y) * 3) * 0.18
+      local t = 0.25 + math.min(d, 8) / 8 * 0.45 + fold + (n(x, y) - 0.5) * 0.3 + (r() - 0.5) * 0.1
+      local color = pick(FLESH, t)
+      if d < 2.2 then color = pick(NEXUS_GLOW, 1 - d / 2.2 + (r() - 0.5) * 0.2)
+      elseif d < 3.2 then color = FLESH[1] end
+      img:drawPixel(x, y, color)
+    end
+  end
+  -- Veins out from the rim of the mouth to the edges, glinting near it
+  for i = 0, 5 do
+    local a = i * math.pi / 3 + (r() - 0.5) * 0.6
+    local x, y = 7.5 + math.cos(a) * 3.4, 7.5 + math.sin(a) * 3.4
+    for step = 1, 7 do
+      local px, py = math.floor(x), math.floor(y)
+      if px < 0 or px > 15 or py < 0 or py > 15 then break end
+      img:drawPixel(px, py, step < 3 and NEXUS_GLOW[2] or VEIN)
+      x = x + math.cos(a) + (r() - 0.5) * 0.7
+      y = y + math.sin(a) + (r() - 0.5) * 0.7
+    end
+  end
+  for _ = 1, 3 do img:drawPixel(4 + r(8), 4 + r(8), SHINE) end
+  save(name, img, 1)
+end
+nexus("flesh_nexus", 421)
+
 if PREVIEW then
   local groups = {}
   for _, out in ipairs(outputs) do

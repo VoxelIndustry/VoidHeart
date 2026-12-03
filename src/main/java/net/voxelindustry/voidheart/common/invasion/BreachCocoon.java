@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.invasion;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -47,6 +48,8 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
     private static final EntityDataAccessor<Float>   DATA_GROWTH = SynchedEntityData.defineId(BreachCocoon.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float>   DATA_UNREST = SynchedEntityData.defineId(BreachCocoon.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> DATA_BREAK  = SynchedEntityData.defineId(BreachCocoon.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_SPREADER = SynchedEntityData.defineId(BreachCocoon.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_CLING  = SynchedEntityData.defineId(BreachCocoon.class, EntityDataSerializers.INT);
 
     private static final MobSounds SOUNDS = new MobSounds(SoundEvents.WARDEN_HEARTBEAT, SoundEvents.SLIME_HURT, SoundEvents.SLIME_DEATH,
             SoundEvents.SLIME_SQUISH_SMALL);
@@ -83,11 +86,21 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
      */
     public static @Nullable BreachCocoon spin(ServerLevel level, Vec3 at, float yaw, long node, float growth)
     {
+        return spin(level, at, yaw, node, growth, false, null);
+    }
+
+    /**
+     * A new cocoon, holding a spreader or a shoggoth, standing on the ground or hanging from the side of a block toward a direction.
+     */
+    public static @Nullable BreachCocoon spin(ServerLevel level, Vec3 at, float yaw, long node, float growth, boolean spreader, @Nullable Direction cling)
+    {
         var cocoon = InvasionContent.COCOON.create(level, EntitySpawnReason.MOB_SUMMONED);
         if (cocoon == null)
             return null;
         cocoon.snapTo(at.x, at.y, at.z, yaw, 0);
         cocoon.node = node;
+        cocoon.entityData.set(DATA_SPREADER, spreader);
+        cocoon.setCling(cling);
         cocoon.setGrowth(growth);
         cocoon.setHealth(cocoon.getMaxHealth());
         level.addFreshEntity(cocoon);
@@ -112,6 +125,8 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
         builder.define(DATA_GROWTH, 0F);
         builder.define(DATA_UNREST, 0F);
         builder.define(DATA_BREAK, -1);
+        builder.define(DATA_SPREADER, false);
+        builder.define(DATA_CLING, -1);
     }
 
     public float growth()
@@ -138,6 +153,29 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
     public float noise()
     {
         return noise;
+    }
+
+    /**
+     * Whether it holds a spreader rather than a shoggoth.
+     */
+    public boolean holdsSpreader()
+    {
+        return entityData.get(DATA_SPREADER);
+    }
+
+    /**
+     * The side of the block it hangs from, as the direction from it to that block, or null standing on the ground.
+     */
+    public @Nullable Direction cling()
+    {
+        int cling = entityData.get(DATA_CLING);
+        return cling < 0 ? null : Direction.from3DDataValue(cling);
+    }
+
+    private void setCling(@Nullable Direction cling)
+    {
+        entityData.set(DATA_CLING, cling == null ? -1 : cling.get3DDataValue());
+        setNoGravity(cling != null);
     }
 
     public long node()
@@ -229,7 +267,12 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
 
         float share = CocoonGrowth.shoggothShare(growth());
         if (share > 0)
-            hatch(level, share);
+        {
+            if (holdsSpreader())
+                Spreader.release(level, position(), node);
+            else
+                hatch(level, share);
+        }
         discard();
     }
 
@@ -258,6 +301,9 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage)
     {
+        // Hanging from a wall, it sits partly in it
+        if (source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL))
+            return false;
         // Every blow from a player is loud; one that wakes it breaks it open before it lands
         if (breakAge() < 0 && source.getEntity() instanceof Player player && !player.isSpectator())
         {
@@ -313,6 +359,8 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
         super.addAdditionalSaveData(output);
         output.putLong("Node", node);
         output.putFloat("Growth", growth());
+        output.putBoolean("Spreader", holdsSpreader());
+        output.putInt("Cling", entityData.get(DATA_CLING));
         output.putFloat("Noise", noise);
         if (waker != null)
             output.store("Waker", UUIDUtil.CODEC, waker);
@@ -324,6 +372,9 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
     {
         super.readAdditionalSaveData(input);
         node = input.getLongOr("Node", 0);
+        entityData.set(DATA_SPREADER, input.getBooleanOr("Spreader", false));
+        int cling = input.getIntOr("Cling", -1);
+        setCling(cling < 0 || cling > 5 ? null : Direction.from3DDataValue(cling));
         float growth = input.getFloatOr("Growth", 0);
         setGrowth(Float.isFinite(growth) ? growth : 0);
         float heard = input.getFloatOr("Noise", 0);

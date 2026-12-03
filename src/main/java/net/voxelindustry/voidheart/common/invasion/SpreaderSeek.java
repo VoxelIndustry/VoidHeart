@@ -1,0 +1,44 @@
+package net.voxelindustry.voidheart.common.invasion;
+
+import java.util.List;
+
+/**
+ * Where a spreader looks to plant a nexus: land past its breach's reach, untainted, which is outside every breach's reach and far enough from every
+ * other nexus that their infestations never overlap. Pure, so it is unit tested.
+ */
+public final class SpreaderSeek
+{
+    private SpreaderSeek()
+    {
+    }
+
+    /**
+     * A spot to make for, out from its breach's middle in a direction, a share of the way through the band it seeks in past the breach's reach.
+     */
+    public static double[] spot(double fromX, double fromZ, double reach, double angle, double share)
+    {
+        double distance = reach + InvasionBalance.SPREADER_SEEK_MIN + (InvasionBalance.SPREADER_SEEK_MAX - InvasionBalance.SPREADER_SEEK_MIN) * share;
+        return new double[] { fromX + Math.cos(angle) * distance, fromZ + Math.sin(angle) * distance };
+    }
+
+    /**
+     * @param breaches every breach as its x, z and reach
+     * @param nexuses  every nexus as its x and z
+     */
+    public static boolean untainted(double x, double z, List<double[]> breaches, List<double[]> nexuses)
+    {
+        for (var breach : breaches)
+            if (distanceSqr(x, z, breach[0], breach[1]) <= breach[2] * breach[2])
+                return false;
+        double apart = InvasionBalance.NEXUS_RADIUS * 2;
+        for (var nexus : nexuses)
+            if (distanceSqr(x, z, nexus[0], nexus[1]) < apart * apart)
+                return false;
+        return true;
+    }
+
+    private static double distanceSqr(double x, double z, double ox, double oz)
+    {
+        return (x - ox) * (x - ox) + (z - oz) * (z - oz);
+    }
+}

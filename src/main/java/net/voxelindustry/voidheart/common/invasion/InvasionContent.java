@@ -43,15 +43,18 @@ public final class InvasionContent
     public static Block BREACH_ACID;
     public static Block BREACH_VEIN;
     public static Block BREACH_PUSTULE;
+    public static Block FLESH_NEXUS;
 
     public static FlowingFluid ACID;
     public static FlowingFluid ACID_FLOWING;
 
     public static BlockEntityType<BreachCoreTile> BREACH_CORE_TILE;
+    public static BlockEntityType<FleshNexusTile> FLESH_NEXUS_TILE;
 
     public static EntityType<Gorger> GORGER;
     public static EntityType<BreachCocoon> COCOON;
     public static EntityType<BileTentacle> BILE_TENTACLE;
+    public static EntityType<Spreader> SPREADER;
 
     public static final ResourceKey<DamageType> PUSTULE_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(MODID, "pustule"));
 
@@ -143,10 +146,21 @@ public final class InvasionContent
                 .sound(SoundType.EMPTY)
                 .setId(ResourceKey.create(Registries.BLOCK, acidId))));
 
+        var nexusId = Identifier.fromNamespaceAndPath(MODID, "flesh_nexus");
+        FLESH_NEXUS = Registry.register(BuiltInRegistries.BLOCK, nexusId, new FleshNexusBlock(BlockBehaviour.Properties.of()
+                .mapColor(MapColor.CRIMSON_NYLIUM)
+                .strength(6F, 12F)
+                .sound(SoundType.SCULK_CATALYST)
+                .lightLevel(state -> 6)
+                .pushReaction(PushReaction.IMMOVEABLE)
+                .noLootTable()
+                .setId(ResourceKey.create(Registries.BLOCK, nexusId))));
+
         flesh = Set.of(BREACH_CORE, BREACH_FLESH, BREACH_GRISTLE, BREACH_BONE, BREACH_MEMBRANE, RIB_SINEW, RIB_BONE, BREACH_TENTACLE, BREACH_VEIN,
-                BREACH_PUSTULE);
+                BREACH_PUSTULE, FLESH_NEXUS);
 
         VoidHeartTiles.registerTile(BREACH_CORE_TILE = FabricBlockEntityTypeBuilder.create(BreachCoreTile::new, BREACH_CORE).build(), "breach_core");
+        VoidHeartTiles.registerTile(FLESH_NEXUS_TILE = FabricBlockEntityTypeBuilder.create(FleshNexusTile::new, FLESH_NEXUS).build(), "flesh_nexus");
 
         var gorgerKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "gorger"));
         GORGER = Registry.register(BuiltInRegistries.ENTITY_TYPE, gorgerKey, EntityType.Builder.of(Gorger::new, MobCategory.MONSTER)
@@ -164,6 +178,14 @@ public final class InvasionContent
                 .build(cocoonKey));
         FabricDefaultAttributeRegistry.register(COCOON, BreachCocoon.createAttributes());
 
+        var spreaderKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "spreader"));
+        SPREADER = Registry.register(BuiltInRegistries.ENTITY_TYPE, spreaderKey, EntityType.Builder.of(Spreader::new, MobCategory.MONSTER)
+                .sized(0.9F, 1.0F)
+                .eyeHeight(0.5F)
+                .clientTrackingRange(10)
+                .build(spreaderKey));
+        FabricDefaultAttributeRegistry.register(SPREADER, Spreader.createAttributes());
+
         var tentacleKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "bile_tentacle"));
         BILE_TENTACLE = Registry.register(BuiltInRegistries.ENTITY_TYPE, tentacleKey, EntityType.Builder.<BileTentacle>of(BileTentacle::new, MobCategory.MISC)
                 .sized(0.9F, 2.4F)
@@ -173,6 +195,7 @@ public final class InvasionContent
                 .build(tentacleKey));
 
         Breaches.install();
+        Swarm.install();
     }
 
     /**

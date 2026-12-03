@@ -34,9 +34,22 @@ public final class BreachShapes
         return FRONTS.computeIfAbsent(breach.node(), k -> FleshFront.of(breach.seed(), InvasionBalance.REACH_LAST));
     }
 
+    /**
+     * A nexus's front, seeded by where it stands.
+     */
+    public static synchronized FleshFront nexusFront(net.minecraft.core.BlockPos nexus)
+    {
+        if (NEXUS_FRONTS.size() > MAX_KEPT)
+            NEXUS_FRONTS.clear();
+        return NEXUS_FRONTS.computeIfAbsent(nexus.asLong(), k -> FleshFront.of(k * 0x9E3779B97F4A7C15L, InvasionBalance.NEXUS_RADIUS));
+    }
+
     public static synchronized void clear()
     {
         RIBS.clear();
         FRONTS.clear();
+        NEXUS_FRONTS.clear();
     }
+
+    private static final Long2ObjectOpenHashMap<FleshFront> NEXUS_FRONTS = new Long2ObjectOpenHashMap<>();
 }

@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.client.render.mob;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -45,6 +46,7 @@ public class CocoonRender extends MobRenderer<BreachCocoon, CocoonRenderState, C
         state.unrest = cocoon.unrest();
         int breaking = cocoon.breakAge();
         state.breaking = breaking < 0 ? 0 : Math.min(1, (breaking + partialTicks) / BreachCocoon.BREAK_TICKS);
+        state.cling = cocoon.cling();
     }
 
     @Override
@@ -54,14 +56,26 @@ public class CocoonRender extends MobRenderer<BreachCocoon, CocoonRenderState, C
     }
 
     /**
-     * It neither turns to face anything nor leans when it dies: it is a sac on the ground.
+     * It neither turns to face anything nor leans when it dies: it is a sac on the ground, or hanging from the side of a block, its foot against it.
      */
     @Override
     protected void setupRotations(CocoonRenderState state, PoseStack poseStack, float bodyRot, float scale)
     {
+        var cling = state.cling;
+        if (cling == null)
+            return;
+        poseStack.translate(cling.getStepX() * 0.5, 0.45 * scale, cling.getStepZ() * 0.5);
+        poseStack.rotate(Axis.YP.rotationDegrees(switch (cling)
+        {
+            case SOUTH -> 180;
+            case EAST -> -90;
+            case WEST -> 90;
+            default -> 0;
+        }));
+        poseStack.rotate(Axis.XP.rotationDegrees(90));
     }
 
-    private static class SacLayer extends RenderLayer<CocoonRenderState, CocoonModel>
+    static class SacLayer extends RenderLayer<CocoonRenderState, CocoonModel>
     {
         private final CocoonSacModel sac;
 

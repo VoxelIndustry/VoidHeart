@@ -10,4 +10,6 @@ public class CocoonRenderState extends LivingEntityRenderState
     public float unrest;
     /** How far into bursting open, from 0 to 1 */
     public float breaking;
+    /** The side of the block it hangs from, or null standing */
+    public net.minecraft.core.@org.jspecify.annotations.Nullable Direction cling;
 }
