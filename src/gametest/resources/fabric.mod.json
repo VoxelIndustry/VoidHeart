@@ -138,6 +138,7 @@
       "net.voxelindustry.voidheart.gametest.CocoonClientTest",
       "net.voxelindustry.voidheart.gametest.BileTentacleClientTest",
       "net.voxelindustry.voidheart.gametest.SpreaderClientTest",
+      "net.voxelindustry.voidheart.gametest.BreachPaceClientTest",
       "net.voxelindustry.voidheart.gametest.WroughtAnchorClientTest",
       "net.voxelindustry.voidheart.gametest.LeyDiviningRodClientTest",
       "net.voxelindustry.voidheart.gametest.LeyStoneClientTest",

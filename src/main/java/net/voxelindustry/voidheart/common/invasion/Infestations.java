@@ -36,6 +36,26 @@ public final class Infestations
     }
 
     /**
+     * How many infestations a breach holds now. A nexus broken frees its place.
+     */
+    public static int planted(ServerLevel level, long node)
+    {
+        return (int) InfestationState.get(level).all().stream().filter(infestation -> infestation.node() == node).count();
+    }
+
+    /**
+     * Whether a breach may still have a spreader born: its infestations, the spreaders out seeking and, unless only those already born count, the
+     * cocoons holding one, together short of {@link InvasionBalance#INFESTATIONS_MAX}.
+     */
+    public static boolean roomForSpreader(ServerLevel level, long node, boolean countCocoons)
+    {
+        int pending = level.getEntities(InvasionContent.SPREADER, spreader -> spreader.isAlive() && spreader.node() == node).size();
+        if (countCocoons)
+            pending += level.getEntities(InvasionContent.COCOON, cocoon -> cocoon.isAlive() && cocoon.holdsSpreader() && cocoon.node() == node).size();
+        return planted(level, node) + pending < InvasionBalance.INFESTATIONS_MAX;
+    }
+
+    /**
      * Whether land at a spot is untainted: outside every breach's reach and far from every nexus.
      */
     public static boolean untainted(ServerLevel level, double x, double z)

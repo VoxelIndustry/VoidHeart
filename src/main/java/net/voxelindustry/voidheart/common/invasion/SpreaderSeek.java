@@ -13,12 +13,21 @@ public final class SpreaderSeek
     }
 
     /**
-     * A spot to make for, out from its breach's middle in a direction, a share of the way through the band it seeks in past the breach's reach.
+     * A spot to make for, out from its breach's middle in a direction, a share of the way through the band it seeks in past the breach's reach. The
+     * band's outer edge moves out with each nexus the breach has planted, so there is always room for the next.
      */
-    public static double[] spot(double fromX, double fromZ, double reach, double angle, double share)
+    public static double[] spot(double fromX, double fromZ, double reach, int planted, double angle, double share)
     {
-        double distance = reach + InvasionBalance.SPREADER_SEEK_MIN + (InvasionBalance.SPREADER_SEEK_MAX - InvasionBalance.SPREADER_SEEK_MIN) * share;
+        double distance = reach + InvasionBalance.SPREADER_SEEK_MIN + (outer(planted) - InvasionBalance.SPREADER_SEEK_MIN) * share;
         return new double[] { fromX + Math.cos(angle) * distance, fromZ + Math.sin(angle) * distance };
+    }
+
+    /**
+     * How far past its breach's reach the band a spreader seeks in ends, once the breach has planted so many nexuses.
+     */
+    public static double outer(int planted)
+    {
+        return InvasionBalance.SPREADER_SEEK_MAX + InvasionBalance.SPREADER_SEEK_WIDEN * (double) Math.max(0, planted);
     }
 
     /**

@@ -87,6 +87,11 @@ public class Spreader extends VoidMonster
         seeking = 0;
     }
 
+    public long node()
+    {
+        return node;
+    }
+
     public int hover()
     {
         return hover;
@@ -130,9 +135,10 @@ public class Spreader extends VoidMonster
         var breach = BreachState.get(level).breach(node);
         double fromX = breach == null ? getX() : breach.x() + 0.5, fromZ = breach == null ? getZ() : breach.z() + 0.5;
         double reach = breach == null ? 0 : BreachGrowth.reach(breach.ribs());
+        int planted = Infestations.planted(level, node);
         for (int attempt = 0; attempt < 12; attempt++)
         {
-            var spot = SpreaderSeek.spot(fromX, fromZ, reach, random.nextDouble() * Math.PI * 2, random.nextDouble());
+            var spot = SpreaderSeek.spot(fromX, fromZ, reach, planted, random.nextDouble() * Math.PI * 2, random.nextDouble());
             if (Infestations.untainted(level, spot[0], spot[1]))
             {
                 target = new Vec3(Math.floor(spot[0]) + 0.5, 0, Math.floor(spot[1]) + 0.5);
@@ -151,7 +157,9 @@ public class Spreader extends VoidMonster
     {
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, InvasionContent.BREACH_FLESH.defaultBlockState()), getX(), getY() + 0.5, getZ(), 40,
                 0.4, 0.4, 0.4, 0.2);
-        Infestations.plant(level, ground, node);
+        // One born before its breach was full but come down after it filled withers where it lands
+        if (Infestations.planted(level, node) < InvasionBalance.INFESTATIONS_MAX)
+            Infestations.plant(level, ground, node);
         discard();
     }
 

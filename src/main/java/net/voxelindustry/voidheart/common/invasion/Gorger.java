@@ -61,9 +61,13 @@ public class Gorger extends VoidMonster
     private @Nullable BlockPos home;
     private long node;
     private int  foraging;
+    // Ticks since it last ate anything
+    private int  hungry;
     // Whether, once full, it spins a cocoon instead of going back to burst, settled when it first is
     private boolean spinDecided;
     private boolean spinner;
+    // Whether the cocoon it spins holds a spreader rather than a shoggoth
+    private boolean spinsSpreader;
     private int     spinTicks;
     private static final int VEIN_COLOR = 0x5E1028;
 
@@ -93,7 +97,8 @@ public class Gorger extends VoidMonster
         goalSelector.addGoal(2, new MeleeAttackGoal(this, CHASE_SPEED, false));
         goalSelector.addGoal(3, new ReturnGoal());
         goalSelector.addGoal(5, new GrazeGoal());
-        goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.7));
+        goalSelector.addGoal(6, new RoamGoal());
+        goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.7));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Animal.class, 10, true, false, (target, level) -> wantsToEat(target)));
     }
 
@@ -152,6 +157,7 @@ public class Gorger extends VoidMonster
     void eat(float amount)
     {
         setMass(mass() + amount);
+        hungry = 0;
         playSound(SoundEvents.GENERIC_EAT.value(), 0.8F, 0.6F + random.nextFloat() * 0.2F);
     }
 
@@ -196,11 +202,14 @@ public class Gorger extends VoidMonster
         super.customServerAiStep(level);
         if (burstAge() < 0 && mass() > 0)
             foraging++;
+        if (burstAge() < 0)
+            hungry++;
         // Full, it settles once and for all whether it spins a cocoon where it is instead of going back to burst
         if (isFull() && !spinDecided)
         {
             spinDecided = true;
-            spinner = random.nextFloat() < InvasionBalance.COCOON_SHARE && Cocoons.nestHasRoom(level, node);
+            spinsSpreader = random.nextFloat() < InvasionBalance.SPREADER_SHARE && Infestations.roomForSpreader(level, node, true);
+            spinner = random.nextFloat() < InvasionBalance.COCOON_SHARE && Cocoons.nestHasRoom(level, node, spinsSpreader);
         }
         // Full, it lets go of whatever it hunted and makes for the tear
         if (isFull() && getTarget() instanceof Animal)
@@ -217,7 +226,7 @@ public class Gorger extends VoidMonster
         // A spinner full stays where it finished feeding, waiting to land if it must, unless water keeps it from spinning there
         if (spinner && isFull() && !isInWater())
             return false;
-        return isHomeOpen() && (isFull() || (mass() > 0 && foraging > InvasionBalance.GORGER_FORAGE_TICKS));
+        return isHomeOpen() && (isFull() || (mass() > 0 && foraging > InvasionBalance.GORGER_FORAGE_TICKS) || hungry > InvasionBalance.GORGER_GIVE_UP_TICKS);
     }
 
     private void startBurst()
@@ -278,6 +287,7 @@ public class Gorger extends VoidMonster
     {
         spinDecided = true;
         spinner = true;
+        spinsSpreader = random.nextFloat() < InvasionBalance.SPREADER_SHARE;
     }
 
     public boolean isSpinning()
@@ -299,11 +309,13 @@ public class Gorger extends VoidMonster
         super.addAdditionalSaveData(output);
         output.putBoolean("SpinDecided", spinDecided);
         output.putBoolean("Spinner", spinner);
+        output.putBoolean("SpinsSpreader", spinsSpreader);
         if (home != null)
             output.store("Home", BlockPos.CODEC, home);
         output.putLong("Node", node);
         output.putFloat("Mass", mass());
         output.putInt("Foraging", foraging);
+        output.putInt("Hungry", hungry);
     }
 
     @Override
@@ -317,8 +329,10 @@ public class Gorger extends VoidMonster
         float mass = input.getFloatOr("Mass", 0);
         setMass(Float.isFinite(mass) ? mass : 0);
         foraging = Math.max(0, input.getIntOr("Foraging", 0));
+        hungry = Math.max(0, input.getIntOr("Hungry", 0));
         spinDecided = input.getBooleanOr("SpinDecided", false);
         spinner = input.getBooleanOr("Spinner", false);
+        spinsSpreader = input.getBooleanOr("SpinsSpreader", false);
     }
 
     /**
@@ -392,7 +406,7 @@ public class Gorger extends VoidMonster
             if (spinTicks >= InvasionBalance.COCOON_SPIN_TICKS)
             {
                 // A spreader's cocoon hangs from a wall or column near, if there is one
-                boolean spreader = random.nextFloat() < InvasionBalance.SPREADER_SHARE;
+                boolean spreader = spinsSpreader;
                 var wall = spreader ? CocoonWalls.find(server, blockPosition(), random) : null;
                 if (wall != null)
                     BreachCocoon.spin(server, wall.at(), getYRot(), node, 0, true, wall.toward());
@@ -444,7 +458,9 @@ public class Gorger extends VoidMonster
      */
     private class ReturnGoal extends Goal
     {
-        private int repath;
+        private int    repath;
+        private double best;
+        private int    stuck;
 
         ReturnGoal()
         {
@@ -461,13 +477,33 @@ public class Gorger extends VoidMonster
         public void start()
         {
             repath = 0;
+            best = Double.MAX_VALUE;
+            stuck = 0;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick()
+        {
+            return true;
         }
 
         @Override
         public void tick()
         {
             double dx = getX() - home.getX() - 0.5, dz = getZ() - home.getZ() - 0.5;
-            if (dx * dx + dz * dz <= InvasionBalance.GORGER_BURST_RANGE * InvasionBalance.GORGER_BURST_RANGE)
+            double distance = Math.sqrt(dx * dx + dz * dz);
+            if (distance <= InvasionBalance.GORGER_BURST_RANGE)
+            {
+                startBurst();
+                return;
+            }
+            // Ribs, cliffs or water between it and the tear: it bursts where it stands rather than wait there for good
+            if (distance < best - 1)
+            {
+                best = distance;
+                stuck = 0;
+            }
+            else if (++stuck > InvasionBalance.GORGER_STUCK_TICKS)
             {
                 startBurst();
                 return;
@@ -481,7 +517,58 @@ public class Gorger extends VoidMonster
     }
 
     /**
-     * Picks something edible near it within its tear's range, walks over and chews it away.
+     * Gone a while without finding a bite, it sets off out past its tear's flesh, where there is still something to eat, grazing again as soon as it
+     * finds some.
+     */
+    private class RoamGoal extends Goal
+    {
+        private int age;
+
+        RoamGoal()
+        {
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse()
+        {
+            if (isFull() || getTarget() != null || burstAge() >= 0 || wantsHome() || home == null || hungry < InvasionBalance.GORGER_ROAM_AFTER
+                    || random.nextInt(10) != 0 || !(level() instanceof ServerLevel server))
+                return false;
+            var breach = BreachState.get(server).breach(node);
+            int reach = breach == null ? 0 : BreachGrowth.reach(breach.ribs());
+            double from = Math.min(reach + 6, InvasionBalance.GRAZE_RANGE - 8), to = InvasionBalance.GRAZE_RANGE - 4;
+            double angle = random.nextDouble() * Math.PI * 2, distance = from + random.nextDouble() * (to - from);
+            int x = home.getX() + (int) Math.round(Math.cos(angle) * distance), z = home.getZ() + (int) Math.round(Math.sin(angle) * distance);
+            if (!server.isLoaded(new BlockPos(x, home.getY(), z)))
+                return false;
+            int y = server.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            age = 0;
+            return getNavigation().moveTo(x + 0.5, y, z + 0.5, GRAZE_SPEED);
+        }
+
+        @Override
+        public boolean canContinueToUse()
+        {
+            return !getNavigation().isDone() && age < 600 && getTarget() == null && !wantsHome() && hungry > 0;
+        }
+
+        @Override
+        public void tick()
+        {
+            age++;
+        }
+
+        @Override
+        public void stop()
+        {
+            getNavigation().stop();
+        }
+    }
+
+    /**
+     * Picks something edible near it within its tear's range, walks over and chews it away. Grass and moss it strips to coarse dirt, which grass
+     * never spreads back onto, so the land it grazes stays barren.
      */
     private class GrazeGoal extends Goal
     {
@@ -533,6 +620,9 @@ public class Gorger extends VoidMonster
         @Override
         public void tick()
         {
+            // A bite clears the spot, and the goal is still ticked once more before it is asked whether to go on
+            if (spot == null)
+                return;
             age++;
             getLookControl().setLookAt(spot.getX() + 0.5, spot.getY() + 0.5, spot.getZ() + 0.5);
             double reach = 1.2 + getBbWidth() * 0.5;
@@ -551,7 +641,7 @@ public class Gorger extends VoidMonster
             float mass = massOf(state);
             server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), spot.getX() + 0.5, spot.getY() + 0.8, spot.getZ() + 0.5, 12, 0.3, 0.2, 0.3, 0.05);
             if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.MOSS_BLOCK))
-                server.setBlockAndUpdate(spot, Blocks.DIRT.defaultBlockState());
+                server.setBlockAndUpdate(spot, Blocks.COARSE_DIRT.defaultBlockState());
             else
                 server.destroyBlock(spot, false);
             eat(mass);

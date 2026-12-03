@@ -148,6 +148,17 @@ public class BreachClientTest implements FabricClientGameTest
     }
 
     /**
+     * A block of the flat ground round the tear left coarse dirt by a gorger's grazing, if any.
+     */
+    private static BlockPos bare(ServerLevel level, BlockPos core)
+    {
+        for (var pos : BlockPos.betweenClosed(core.getX() - 40, FLAT_GROUND, core.getZ() - 40, core.getX() + 40, FLAT_GROUND, core.getZ() + 40))
+            if (level.getBlockState(pos).is(Blocks.COARSE_DIRT))
+                return pos.immutable();
+        return null;
+    }
+
+    /**
      * One gorger grazes the grass round the tear and hunts a cow there; a full one sent off a way makes back for the tear and bursts beside it, its mass
      * taken in.
      */
@@ -162,6 +173,14 @@ public class BreachClientTest implements FabricClientGameTest
         var gorger = server.computeOnServer(minecraft -> minecraft.overworld().getEntitiesOfClass(Gorger.class, new AABB(core).inflate(40), g -> true).getFirst());
         aimFrom(context, server, gorger.getX() + 2.5, FLAT_FEET + 0.5, gorger.getZ() + 2.5, gorger.getX(), gorger.getY() + 0.3, gorger.getZ(), 4);
         context.takeScreenshot("breach-gorger-grazing");
+        // Grass it ate is left coarse dirt, which grass never spreads back onto however long the sun shines on it
+        waitFor(context, server, 2400, "A grazing gorger should strip the grass it eats to coarse dirt", minecraft -> bare(minecraft.overworld(), core) != null);
+        var bare = server.computeOnServer(minecraft -> bare(minecraft.overworld(), core));
+        server.runCommand("gamerule random_tick_speed 300");
+        context.waitTicks(100);
+        server.runCommand("gamerule random_tick_speed 3");
+        expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(bare).is(Blocks.COARSE_DIRT)),
+                "The grass a gorger ate should stay barren, not grow back, at " + bare.toShortString());
         server.runOnServer(minecraft -> minecraft.overworld().getEntitiesOfClass(Gorger.class, new AABB(core).inflate(60), g -> true).forEach(net.minecraft.world.entity.Entity::discard));
 
         double before = server.computeOnServer(minecraft -> BreachState.get(minecraft.overworld()).breach(node.id()).mass());

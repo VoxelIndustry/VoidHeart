@@ -46,6 +46,11 @@ public final class InvasionBalance
     public static final float GORGER_FULL_SCALE = 2;
     // How long it grazes before going back with whatever it holds, and how near the tear it bursts
     public static final int   GORGER_FORAGE_TICKS = 3 * 60 * 20;
+    // Gone this long without a bite it roams out past the flesh to find more, and this long it gives up and goes back, empty or not; making no headway
+    // home for this long, it bursts where it stands, its mass still carried to the tear
+    public static final int   GORGER_ROAM_AFTER   = 10 * 20;
+    public static final int   GORGER_GIVE_UP_TICKS = 6 * 60 * 20;
+    public static final int   GORGER_STUCK_TICKS  = 10 * 20;
     public static final double GORGER_BURST_RANGE = 3;
     public static final int   GORGER_BURST_TICKS  = 30;
     // The burst hurts whatever stands this close, breaking nothing
@@ -151,15 +156,18 @@ public final class InvasionBalance
     // Spreaders: the share of cocoons holding one, and how far round a spinning gorger looks for a wall to hang it on
     public static final float  SPREADER_SHARE       = 1 / 3F;
     public static final int    SPREADER_WALL_REACH  = 4;
-    // The spreader: its health, its speed in blocks a tick, how high it hovers, how far past its breach's reach it seeks land, how long before it
-    // looks somewhere else
+    // The spreader: its health, its speed in blocks a tick, how high it hovers, how far past its breach's reach it seeks land, how much farther out
+    // for each nexus its breach has planted, so the ring widens as it fills, and how long before it looks somewhere else
     public static final float  SPREADER_HEALTH      = 20;
     public static final double SPREADER_SPEED       = 0.14;
     public static final int    SPREADER_HOVER_MIN   = 5;
     public static final int    SPREADER_HOVER_MAX   = 7;
     public static final int    SPREADER_SEEK_MIN    = 24;
     public static final int    SPREADER_SEEK_MAX    = 72;
+    public static final int    SPREADER_SEEK_WIDEN  = 12;
     public static final int    SPREADER_GIVE_UP     = 2400;
+    // The most infestations a breach keeps; once it holds that many, counting the spreaders and spreader cocoons on their way, no more are born
+    public static final int    INFESTATIONS_MAX     = 10;
     // A nexus: how far its infestation reaches, a column every so many ticks, the mass each block turned gives the breach; the health up to which
     // a creature counts as small and dissolves, how hard and how often; how long a bigger one stands in it before it turns
     public static final int    NEXUS_RADIUS         = 24;

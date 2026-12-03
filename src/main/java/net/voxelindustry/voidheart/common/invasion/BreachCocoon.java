@@ -268,7 +268,8 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
         float share = CocoonGrowth.shoggothShare(growth());
         if (share > 0)
         {
-            if (holdsSpreader())
+            // A spreader's cocoon opening once its breach is full holds a shoggoth instead, so no spreader is born past the limit
+            if (holdsSpreader() && Infestations.roomForSpreader(level, node, false))
                 Spreader.release(level, position(), node);
             else
                 hatch(level, share);
