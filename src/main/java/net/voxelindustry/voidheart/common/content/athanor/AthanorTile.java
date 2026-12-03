@@ -176,6 +176,8 @@ public class AthanorTile extends TileBase
         this.stack = stack;
         if (player != null)
             owner = player.getUUID();
+        // A new base, perhaps set by someone else, is told about afresh
+        toldLocked = null;
 
         stopBrewing();
         if (!stack.isEmpty())
@@ -418,9 +420,12 @@ public class AthanorTile extends TileBase
     {
         if (recipe.getId().equals(toldLocked))
             return;
-        toldLocked = recipe.getId();
+        // Only counted as told once someone heard it, so an owner away when it locked is told on their return
         if (owner != null && level instanceof ServerLevel serverLevel && serverLevel.getServer().getPlayerList().getPlayer(owner) instanceof ServerPlayer player)
+        {
             Knowledge.canUse(player, recipe.getId());
+            toldLocked = recipe.getId();
+        }
     }
 
     private void evaluate()

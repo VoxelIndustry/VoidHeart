@@ -65,6 +65,10 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     private VoidPillarTile pillar;
     private VoidPillarTile candidatePillar;
 
+    /** Who was last told the source item is locked to them, and for what, so the forge's look every second tells them once. */
+    private @Nullable UUID       toldPlacer;
+    private @Nullable Identifier toldRecipe;
+
     private ShatterForgeRecipe currentRecipe;
     /**
      * The only recipe the forge may run while set, so a build short of essence waits rather than making something else.
@@ -413,12 +417,12 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         var matching = found.stream().filter(recipe -> mayForge(recipe, pillarTile.getPlacer())).toList();
         if (!found.isEmpty() && matching.isEmpty())
         {
-            // Told once as the lock appears, not on every look the forge takes
-            if (formationError != FormationError.RESEARCH_LOCKED)
-                tellLocked(pillarTile.getPlacer(), found.getFirst());
+            tellLocked(pillarTile.getPlacer(), found.getFirst());
             updateBeamState(resolution.segments(), resolution.result(), FormationError.RESEARCH_LOCKED);
             return false;
         }
+        toldPlacer = null;
+        toldRecipe = null;
 
         updateBeamState(resolution.segments(), resolution.result(), null);
         if (matching.isEmpty())
@@ -928,8 +932,15 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     /** Tells whoever set the item, if they are about, what they still need to know to forge it. */
     private void tellLocked(@Nullable UUID placer, ShatterForgeRecipe recipe)
     {
-        if (placer != null && level instanceof ServerLevel server && server.getServer().getPlayerList().getPlayer(placer) instanceof ServerPlayer player)
+        // Told once for each placer and recipe, not on every look the forge takes, and only counted once they heard it
+        if (placer == null || placer.equals(toldPlacer) && recipe.getId().equals(toldRecipe))
+            return;
+        if (level instanceof ServerLevel server && server.getServer().getPlayerList().getPlayer(placer) instanceof ServerPlayer player)
+        {
             Knowledge.canUse(player, recipe.getId());
+            toldPlacer = placer;
+            toldRecipe = recipe.getId();
+        }
     }
 
     /**
@@ -1071,6 +1082,13 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
 
             if (!inputConsumed && forge.recipeState.completionDelta() > 0.5F)
             {
+                // The item may have been swapped since the craft began: whoever set the one taken must be able to forge it too
+                if (!forge.mayForge(forge.currentRecipe, forge.pillar.getPlacer()))
+                {
+                    forge.stopCrafting();
+                    forge.sync();
+                    return;
+                }
                 forge.recipeState.consumeSlotless(ItemStack.class, forge.pillar.getStack());
                 forge.pillar.setStack(ItemStack.EMPTY);
             }

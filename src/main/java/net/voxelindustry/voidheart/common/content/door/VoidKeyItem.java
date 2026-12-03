@@ -46,7 +46,7 @@ public class VoidKeyItem extends Item
                     pos = pos.below();
                 var owner = VoidPocketState.getVoidPocketState(world).ownerAt(pos);
                 var player = context.getPlayer();
-                if (owner.isPresent() && (player == null || !owner.get().equals(player.getUUID())))
+                if (owner.isEmpty() || player == null || !owner.get().equals(player.getUUID()))
                 {
                     if (player != null)
                         player.sendOverlayMessage(Component.translatable(VoidHeart.MODID + ".void_key.not_your_pocket"));

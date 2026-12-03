@@ -279,8 +279,12 @@ public class RecollectionClientTest implements FabricClientGameTest
             level.setBlockAndUpdate(TABLE.below(), WorksContent.OFFICIANT.defaultBlockState());
             ((OfficiantTile) level.getBlockEntity(TABLE.below())).setOwner(owner);
             level.setBlockAndUpdate(WELL, CreativeEnergyContent.CREATIVE_VOID_WELL.defaultBlockState());
+            // Set down by the player's own click, the projector serves their Officiants and nobody else's
+            var projector = (BuildProjectorTile) level.getBlockEntity(PROJECTOR);
+            expect(projector.setFor(owner), "The projector the player set down should serve their Officiants");
+            expect(!projector.setFor(UUID.randomUUID()), "The projector the player set down should not serve someone else's Officiants");
             // Set down by someone else, the projector spends nothing of the Officiant owner's hoard
-            ((BuildProjectorTile) level.getBlockEntity(PROJECTOR)).setSetBy(UUID.randomUUID());
+            projector.setSetBy(UUID.randomUUID());
         });
         context.waitTicks(100);
         server.runOnServer(minecraft ->

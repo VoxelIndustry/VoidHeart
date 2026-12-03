@@ -21,10 +21,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.client.screen.HoardScreen;
 import net.voxelindustry.voidheart.common.content.crystal.BundleSize;
@@ -343,6 +348,47 @@ public class HoardClientTest implements FabricClientGameTest
             expect(!player.getInventory().contains(stack -> stack.is(largeRubrum().getItem())), "the bundle from someone else's coffer ended up with the player");
             voidLevel.removeBlock(coffer, false);
         });
+
+        // A blank Void Key binds only to a door of the binder's own pocket
+        var doors = server.computeOnServer(minecraft ->
+        {
+            var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
+            var pockets = VoidPocketState.getVoidPocketState(minecraft.overworld());
+            var theirs = pockets.getHeartData(stranger).pocketPos().offset(-3, 0, 3);
+            var own = pockets.getHeartData(player(minecraft).getUUID()).pocketPos().offset(-3, 0, 3);
+            for (var door : List.of(theirs, own))
+            {
+                voidLevel.setBlockAndUpdate(door, VoidHeartBlocks.VOID_DOOR.defaultBlockState().setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER));
+                voidLevel.setBlockAndUpdate(door.above(), VoidHeartBlocks.VOID_DOOR.defaultBlockState().setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+            }
+            return List.of(theirs, own);
+        });
+        var own = doors.get(1);
+        server.runCommand("execute in " + VoidHeart.VOID_WORLD_KEY.identifier() + " run tp @a " + (own.getX() + 0.5) + " " + own.getY() + " " + (own.getZ() - 1.5));
+        context.waitTicks(10);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            expect(player.level().dimension().equals(VoidHeart.VOID_WORLD_KEY), "the player should stand in their pocket to bind a key");
+            var bound = new java.util.ArrayList<Boolean>();
+            for (var door : doors)
+            {
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartItems.VOID_KEY));
+                player.getMainHandItem().getItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(door), Direction.NORTH, door, false)));
+                bound.add(player.getMainHandItem().has(VoidHeartDataComponents.DOOR_LINK));
+            }
+            expect(!bound.get(0), "a blank Void Key bound to a door of someone else's pocket");
+            expect(bound.get(1), "a blank Void Key should bind to a door of the player's own pocket");
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
+            for (var door : doors)
+            {
+                voidLevel.removeBlock(door.above(), false);
+                voidLevel.removeBlock(door, false);
+            }
+        });
+        server.runCommand("execute in minecraft:overworld run tp @a " + (FOLD.getX() + 0.5) + " " + FLAT_FEET + " " + (FOLD.getZ() - 2.5));
+        context.waitTicks(20);
     }
 
     /**
