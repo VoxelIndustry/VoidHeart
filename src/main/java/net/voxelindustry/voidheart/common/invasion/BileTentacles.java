@@ -75,8 +75,9 @@ public final class BileTentacles
             var state = level.getBlockState(cell);
             if (!state.is(InvasionContent.BREACH_ACID) || !state.getFluidState().isSource())
                 continue;
-            // A tentacle rises from the surface, so only where open air or more acid stands over it
-            if (level.getBlockState(cell.above()).is(InvasionContent.BREACH_ACID))
+            // A tentacle rises from the surface, so only where open air stands over it, not more acid nor a block laid over the pool
+            var above = level.getBlockState(cell.above());
+            if (above.is(InvasionContent.BREACH_ACID) || !above.getCollisionShape(level, cell.above()).isEmpty())
                 continue;
             if (BileTentacleRoots.apart(cell.getX(), cell.getY(), cell.getZ(), existing))
                 return cell;

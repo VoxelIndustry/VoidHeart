@@ -50,7 +50,7 @@ public final class Gorgers
         double z = core.getZ() + 0.5 + Math.cos(angle) * LANDING * side;
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
         gorger.snapTo(x, y, z, level.getRandom().nextFloat() * 360, 0);
-        gorger.bindTo(core, breach.node());
+        gorger.bindTo(breach);
         gorger.finalizeSpawn(level, level.getCurrentDifficultyAt(BlockPos.containing(x, y, z)), EntitySpawnReason.EVENT, null);
         level.addFreshEntity(gorger);
 

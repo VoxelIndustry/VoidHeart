@@ -264,7 +264,6 @@ public final class BreachTentacles
 
     private static void add(Breach breach, Tentacle tentacle)
     {
-        tentacle.settle();
         breach.addTentacle(tentacle);
     }
 

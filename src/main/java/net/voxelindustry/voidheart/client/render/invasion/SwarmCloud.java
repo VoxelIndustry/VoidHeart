@@ -114,7 +114,8 @@ public final class SwarmCloud
 
     boolean streaming()
     {
-        return age - streamStart < STREAM_TICKS;
+        // Never streamed yet, and the unset start would overflow the subtraction into a stream that never ends
+        return streamStart != Integer.MIN_VALUE && age - streamStart < STREAM_TICKS;
     }
 
     /**

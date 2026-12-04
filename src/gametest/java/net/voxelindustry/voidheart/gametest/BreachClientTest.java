@@ -404,7 +404,10 @@ public class BreachClientTest implements FabricClientGameTest
         expect(server.computeOnServer(minecraft -> armed(minecraft.overworld(), ripe) && armed(minecraft.overworld(), neighbour)),
                 "A gorger beside a ripe cluster shouldn't set it off");
 
-        server.runCommand("summon pig " + (ripe.getX() - 0.5) + " " + FLAT_FEET + " " + (ripe.getZ() + 0.5) + " {NoAI:1b,PersistenceRequired:1b}");
+        // Hardy enough to live through both bursts, so it can be found hurt and poisoned after
+        server.runCommand("summon pig " + (ripe.getX() - 0.5) + " " + FLAT_FEET + " " + (ripe.getZ() + 0.5)
+                + " {NoAI:1b,PersistenceRequired:1b,Tags:[\"" + PUSTULE_PIG + "\"],Health:" + PUSTULE_PIG_HEALTH + "f,attributes:[{id:\"minecraft:max_health\",base:"
+                + PUSTULE_PIG_HEALTH + "d}]}");
         waitFor(context, server, 60, "A pig beside a ripe cluster should make it swell to burst", minecraft ->
         {
             var state = minecraft.overworld().getBlockState(ripe);
@@ -421,9 +424,11 @@ public class BreachClientTest implements FabricClientGameTest
         {
             var level = minecraft.overworld();
             var around = new AABB(ripe).inflate(6);
-            var pig = level.getEntitiesOfClass(LivingEntity.class, around, living -> living.getType() == EntityTypes.PIG).stream().findFirst();
-            expect(pig.isEmpty() || pig.get().getHealth() < pig.get().getMaxHealth(), "The burst should have hurt the pig");
-            expect(pig.isEmpty() || pig.get().hasEffect(net.minecraft.world.effect.MobEffects.POISON), "The burst should have poisoned the pig");
+            var pig = level.getEntitiesOfClass(LivingEntity.class, around,
+                    living -> living.getType() == EntityTypes.PIG && living.isAlive() && living.entityTags().contains(PUSTULE_PIG)).stream().findFirst();
+            expect(pig.isPresent(), "The pig should have lived through the bursts");
+            expect(pig.get().getHealth() < pig.get().getMaxHealth(), "The burst should have hurt the pig");
+            expect(pig.get().hasEffect(net.minecraft.world.effect.MobEffects.POISON), "The burst should have poisoned the pig");
             var gorger = level.getEntitiesOfClass(Gorger.class, around).stream().findFirst();
             expect(gorger.isPresent() && gorger.get().getHealth() >= gorger.get().getMaxHealth(), "The burst should spare the gorger");
             var left = level.getBlockState(ripe);
@@ -436,6 +441,8 @@ public class BreachClientTest implements FabricClientGameTest
     }
 
     private static final int PAD = 4;
+    private static final String PUSTULE_PIG        = "voidheart_pustule_pig";
+    private static final int    PUSTULE_PIG_HEALTH = 40;
 
     private static boolean armed(ServerLevel level, BlockPos pos)
     {

@@ -123,7 +123,7 @@ public class FleshNexusTile extends BlockEntity
         {
             gorger.snapTo(mob.getX(), mob.getY(), mob.getZ(), mob.getYRot(), 0);
             if (breach != null && breach.isFormed())
-                gorger.bindTo(breach.core(), breach.node());
+                gorger.bindTo(breach);
             level.addFreshEntity(gorger);
         }
         Infestations.feed(level, infestation.node(), mob.getMaxHealth() * InvasionBalance.ACID_LIFE_MASS);

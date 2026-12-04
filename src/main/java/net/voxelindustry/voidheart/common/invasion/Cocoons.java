@@ -15,6 +15,10 @@ public final class Cocoons
 {
     // How far past its reach a breach still counts its cocoons and shoggoths
     private static final int NEST_MARGIN = 16;
+    // How far from the core a gorger may spin, every way, up and down too: it feeds within GRAZE_RANGE of it, chewing from a few blocks off what it
+    // eats, and a spreader's cocoon hangs from a wall a little further off
+    private static final int CHEW_STANDOFF = 3;
+    private static final int SPUN_REACH    = InvasionBalance.GRAZE_RANGE + CHEW_STANDOFF + InvasionBalance.SPREADER_WALL_REACH;
 
     private Cocoons()
     {
@@ -35,9 +39,9 @@ public final class Cocoons
 
     private static AABB area(Breach breach)
     {
-        double reach = BreachGrowth.reach(breach.ribs()) + NEST_MARGIN;
+        double reach = Math.max(BreachGrowth.reach(breach.ribs()) + NEST_MARGIN, SPUN_REACH);
         var middle = Vec3.atBottomCenterOf(breach.core());
-        return new AABB(middle, middle).inflate(reach, 32, reach);
+        return new AABB(middle, middle).inflate(reach, SPUN_REACH, reach);
     }
 
     /**

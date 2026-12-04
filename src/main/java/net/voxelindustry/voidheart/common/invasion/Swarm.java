@@ -76,6 +76,8 @@ public final class Swarm
             AIRBORNE.clear();
             return;
         }
+        // One who left the overworld starts a fresh hover on coming back
+        AIRBORNE.keySet().removeIf(id -> level.getPlayerByUUID(id) == null);
         for (var player : level.players())
         {
             int ground = infestedGround(level, player.blockPosition());

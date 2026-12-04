@@ -67,6 +67,8 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
     private long            node;
     // Spun for a breach, so gone with it
     private boolean         bound;
+    // When that breach broke, so one broken again after a reset doesn't take it for its own
+    private long            brokeAt = Breach.ANY_BREAK;
     private float           noise;
     private @Nullable UUID  waker;
 
@@ -102,6 +104,9 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
         cocoon.snapTo(at.x, at.y, at.z, yaw, 0);
         cocoon.node = node;
         cocoon.bound = true;
+        var breach = BreachState.get(level).breach(node);
+        if (breach != null)
+            cocoon.brokeAt = breach.brokeAt();
         cocoon.entityData.set(DATA_SPREADER, spreader);
         cocoon.setCling(cling);
         cocoon.setGrowth(growth);
@@ -187,11 +192,12 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
     }
 
     /**
-     * Whether it was spun for a breach that is gone. Node 0 is a node like any other, so being spun for one is kept apart.
+     * Whether it was spun for a breach that is gone, or since reset and broken anew. Node 0 is a node like any other, so being spun for one is kept
+     * apart.
      */
     private boolean orphaned(ServerLevel level)
     {
-        return bound && BreachState.get(level).breach(node) == null;
+        return bound && !Breach.holds(BreachState.get(level).breach(node), brokeAt);
     }
 
     /**
@@ -207,7 +213,7 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
         var scale = getAttribute(Attributes.SCALE);
         if (scale != null)
             scale.setBaseValue(CocoonGrowth.scale(growth()));
-        setHealth(Math.max(1, share * getMaxHealth()));
+        setHealth(share * getMaxHealth());
     }
 
     /**
@@ -391,6 +397,8 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
         super.addAdditionalSaveData(output);
         output.putLong("Node", node);
         output.putBoolean("Bound", bound);
+        if (brokeAt != Breach.ANY_BREAK)
+            output.putLong("BrokeAt", brokeAt);
         output.putFloat("Growth", growth());
         output.putBoolean("Spreader", holdsSpreader());
         output.putInt("Cling", entityData.get(DATA_CLING));
@@ -407,6 +415,7 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
         super.readAdditionalSaveData(input);
         node = input.getLongOr("Node", 0);
         bound = input.getBooleanOr("Bound", node != 0);
+        brokeAt = input.getLongOr("BrokeAt", Breach.ANY_BREAK);
         entityData.set(DATA_SPREADER, input.getBooleanOr("Spreader", false));
         int cling = input.getIntOr("Cling", -1);
         setCling(cling < 0 || cling > 5 ? null : Direction.from3DDataValue(cling));

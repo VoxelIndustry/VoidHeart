@@ -54,6 +54,8 @@ public final class Tentacle
         this.body = List.copyOf(body);
         this.dig = List.copyOf(dig);
         this.fill = List.copyOf(fill);
+        // Planned or read back, it starts on a stage with something left to do
+        settle();
     }
 
     public int rib()

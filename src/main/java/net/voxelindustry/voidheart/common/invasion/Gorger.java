@@ -60,6 +60,8 @@ public class Gorger extends VoidMonster
 
     private @Nullable BlockPos home;
     private long node;
+    // When its breach broke, so one broken again after a reset doesn't take it for its own
+    private long brokeAt = Breach.ANY_BREAK;
     private int  foraging;
     // Ticks since it last ate anything
     private int  hungry;
@@ -116,11 +118,12 @@ public class Gorger extends VoidMonster
     /**
      * Ties it to the tear that sent it out.
      */
-    public void bindTo(BlockPos core, long node)
+    public void bindTo(Breach breach)
     {
-        this.home = core.immutable();
-        this.node = node;
-        setHomeTo(core, InvasionBalance.GRAZE_RANGE);
+        this.home = breach.core().immutable();
+        this.node = breach.node();
+        this.brokeAt = breach.brokeAt();
+        setHomeTo(home, InvasionBalance.GRAZE_RANGE);
     }
 
     public @Nullable BlockPos home()
@@ -213,16 +216,22 @@ public class Gorger extends VoidMonster
     }
 
     @Override
-    protected void customServerAiStep(ServerLevel level)
+    public void aiStep()
     {
-        super.customServerAiStep(level);
-        // Its breach closed or deleted while it was out, perhaps while its chunk lay unloaded, it has nothing left to feed and is gone. Bound to a
-        // breach is having a home; node 0 is a node like any other
-        if (home != null && BreachState.get(level).breach(node) == null)
+        // Its breach closed or deleted while it was out, perhaps while its chunk lay unloaded, or broken anew since, it has nothing left to feed and is
+        // gone, before its goals can take another bite. Bound to a breach is having a home; node 0 is a node like any other
+        if (home != null && level() instanceof ServerLevel level && !Breach.holds(BreachState.get(level).breach(node), brokeAt))
         {
             discard();
             return;
         }
+        super.aiStep();
+    }
+
+    @Override
+    protected void customServerAiStep(ServerLevel level)
+    {
+        super.customServerAiStep(level);
         if (burstAge() < 0 && mass() > 0)
             foraging++;
         if (burstAge() < 0)
@@ -338,6 +347,8 @@ public class Gorger extends VoidMonster
         if (home != null)
             output.store("Home", BlockPos.CODEC, home);
         output.putLong("Node", node);
+        if (brokeAt != Breach.ANY_BREAK)
+            output.putLong("BrokeAt", brokeAt);
         output.putFloat("Mass", mass());
         output.putInt("Foraging", foraging);
         output.putInt("Hungry", hungry);
@@ -349,6 +360,7 @@ public class Gorger extends VoidMonster
         super.readAdditionalSaveData(input);
         home = input.read("Home", BlockPos.CODEC).orElse(null);
         node = input.getLongOr("Node", 0);
+        brokeAt = input.getLongOr("BrokeAt", Breach.ANY_BREAK);
         if (home != null)
             setHomeTo(home, InvasionBalance.GRAZE_RANGE);
         float mass = input.getFloatOr("Mass", 0);
@@ -432,6 +444,10 @@ public class Gorger extends VoidMonster
             if (spinTicks >= InvasionBalance.COCOON_SPIN_TICKS)
             {
                 boolean spreader = spinsSpreader;
+                // Others may have spent its breach's last spreaders while it spun, and then its cocoon holds a shoggoth instead, as one opening
+                // past the limit does
+                if (spreader && !spinForced && !Infestations.roomForSpreader(server, node, true))
+                    spreader = false;
                 // Another may have filled its nest while it spun, and then it goes back to burst after all
                 if (!spinForced && !Cocoons.nestHasRoom(server, node, spreader))
                 {
@@ -440,10 +456,15 @@ public class Gorger extends VoidMonster
                 }
                 // A spreader's cocoon hangs from a wall or column near, if there is one
                 var wall = spreader ? CocoonWalls.find(server, blockPosition(), random) : null;
-                if (wall != null)
-                    BreachCocoon.spin(server, wall.at(), getYRot(), node, 0, true, wall.toward());
-                else
-                    BreachCocoon.spin(server, position(), getYRot(), node, 0, spreader, null);
+                var cocoon = wall != null
+                        ? BreachCocoon.spin(server, wall.at(), getYRot(), node, 0, true, wall.toward())
+                        : BreachCocoon.spin(server, position(), getYRot(), node, 0, spreader, null);
+                // No cocoon made, it keeps its mass and goes back to burst
+                if (cocoon == null)
+                {
+                    spinner = false;
+                    return;
+                }
                 server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, InvasionContent.BREACH_FLESH.defaultBlockState()), getX(),
                         getY() + getBbHeight() * 0.5, getZ(), 30, getBbWidth() * 0.4, getBbHeight() * 0.4, getBbWidth() * 0.4, 0.15);
                 playSound(SoundEvents.SLIME_SQUISH, 1.2F, 0.5F);
@@ -677,6 +698,12 @@ public class Gorger extends VoidMonster
             }
             var state = server.getBlockState(spot);
             float mass = massOf(state);
+            // On ticks the goal runs without being asked whether to go on, what stood on the spot may have been swapped for something it can't eat
+            if (mass <= 0 || state.hasBlockEntity())
+            {
+                spot = null;
+                return;
+            }
             server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), spot.getX() + 0.5, spot.getY() + 0.8, spot.getZ() + 0.5, 12, 0.3, 0.2, 0.3, 0.05);
             if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.MOSS_BLOCK))
                 server.setBlockAndUpdate(spot, Blocks.COARSE_DIRT.defaultBlockState());

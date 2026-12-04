@@ -16,7 +16,9 @@ import java.util.List;
  */
 public final class Breach
 {
-    public static final int UNFORMED = Integer.MIN_VALUE;
+    public static final int  UNFORMED  = Integer.MIN_VALUE;
+    // When a breach broke tells it from another of the same node, broken again after a reset; this, from none
+    public static final long ANY_BREAK = Long.MIN_VALUE;
 
     public static final Codec<Breach> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.LONG.fieldOf("node").forGetter(Breach::node),
@@ -116,6 +118,15 @@ public final class Breach
     public long brokeAt()
     {
         return brokeAt;
+    }
+
+    /**
+     * Whether what was bound to a node's breach that broke at a time still has it: none left, or one broken again since a reset, leaves it orphaned.
+     * {@link #ANY_BREAK} stands for one bound before breaches were told apart by when they broke, which any breach of its node keeps.
+     */
+    public static boolean holds(@Nullable Breach breach, long brokeAt)
+    {
+        return breach != null && (brokeAt == ANY_BREAK || breach.brokeAt() == brokeAt);
     }
 
     public double mass()

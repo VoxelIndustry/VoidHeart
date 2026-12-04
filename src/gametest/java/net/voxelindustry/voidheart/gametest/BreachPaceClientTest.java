@@ -29,6 +29,8 @@ public class BreachPaceClientTest implements FabricClientGameTest
 
     private static volatile long node = Long.MIN_VALUE;
     private static volatile long start;
+    // The last minute sampled, so the run waits for the final line
+    private static volatile long sampled;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -96,18 +98,27 @@ public class BreachPaceClientTest implements FabricClientGameTest
             System.out.println("PACE,minute,mass,ribs,front,gorgers,cocoons,spreaders,infestations,infested_columns,shoggoths");
 
             server.runCommand("execute as @a at @a run voidheart invasion break");
-            node = found.id();
+            sampled = 0;
             start = server.computeOnServer(minecraft -> minecraft.overworld().getGameTime());
-            install();
-            server.runCommand("tick sprint " + (long) minutes * MINUTE);
-            long end = start + (long) minutes * MINUTE;
-            var now = new AtomicLong();
-            while (now.get() < end - 5)
+            node = found.id();
+            // Disarmed before the world closes, however the run ends, so no later world's breach at the same node is sampled
+            try
             {
-                context.waitTicks(20);
-                now.set(server.computeOnServer(minecraft -> minecraft.overworld().getGameTime()));
+                install();
+                server.runCommand("tick sprint " + (long) minutes * MINUTE);
+                // Until the final minute's line is out, or a minute past it if the breach was gone and nothing more is written
+                long end = start + (long) (minutes + 1) * MINUTE;
+                var now = new AtomicLong();
+                while (sampled < minutes && now.get() < end)
+                {
+                    context.waitTicks(20);
+                    now.set(server.computeOnServer(minecraft -> minecraft.overworld().getGameTime()));
+                }
             }
-            node = Long.MIN_VALUE;
+            finally
+            {
+                node = Long.MIN_VALUE;
+            }
         }
         finally
         {
@@ -134,6 +145,7 @@ public class BreachPaceClientTest implements FabricClientGameTest
         long elapsed = level.getGameTime() - start;
         if (elapsed <= 0 || elapsed % MINUTE != 0)
             return;
+        sampled = elapsed / MINUTE;
         var breach = BreachState.get(level).breach(watched);
         if (breach == null)
             return;
