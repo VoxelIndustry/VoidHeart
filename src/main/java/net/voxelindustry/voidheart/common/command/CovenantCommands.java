@@ -70,6 +70,7 @@ final class CovenantCommands
         var covenants = Covenants.get(context.getSource().getServer());
         var invited = covenants.change(book -> book.invite(owner.getUUID(), player.getUUID()));
         var accepted = covenants.change(book -> book.accept(player.getUUID(), owner.getUUID()));
+        net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads.sendToEveryoneAtARepository(context.getSource().getServer());
         context.getSource().sendSuccess(() -> Component.literal("Invite " + invited + ", accept " + accepted), true);
         return accepted.done() ? 1 : 0;
     }

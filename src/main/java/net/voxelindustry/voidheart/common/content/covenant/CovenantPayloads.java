@@ -112,6 +112,22 @@ public final class CovenantPayloads
         }
     }
 
+    /** The player's covenant mates, so their own client knows whom a barrier lets through or holds back. Sent on joining and on every change. */
+    public record Mates(List<UUID> mates) implements CustomPacketPayload
+    {
+        public static final Type<Mates> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "covenant_mates"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, Mates> STREAM_CODEC = StreamCodec.composite(
+                UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list()), Mates::mates,
+                Mates::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type()
+        {
+            return TYPE;
+        }
+    }
+
     public record Act(Kind kind, Optional<UUID> target, String name) implements CustomPacketPayload
     {
         public static final Type<Act> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "covenant_act"));
@@ -151,6 +167,7 @@ public final class CovenantPayloads
     {
         PayloadTypeRegistry.clientboundPlay().register(View.TYPE, View.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Result.TYPE, Result.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Mates.TYPE, Mates.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Act.TYPE, Act.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Act.TYPE, CovenantPayloads::handle);
     }
@@ -232,10 +249,17 @@ public final class CovenantPayloads
                     : Component.translatable(MODID + ".covenant.ejected", covenant));
     }
 
+    public static void sendMates(ServerPlayer player)
+    {
+        ServerPlayNetworking.send(player, new Mates(List.copyOf(Covenants.matesOf(player.level().getServer(), player.getUUID()))));
+    }
+
+    /** After a change, everyone online learns their mates anew and everyone at a repository sees the covenant as it now stands. */
     public static void sendToEveryoneAtARepository(MinecraftServer server)
     {
         for (var player : server.getPlayerList().getPlayers())
         {
+            sendMates(player);
             if (player.containerMenu instanceof KnowledgeRepositoryMenu)
                 send(player);
         }

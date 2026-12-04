@@ -92,7 +92,7 @@ public class PermeableBarrierStructure
         }
 
         boolean joined = !blockCounts.isEmpty();
-        var config = BarrierConfig.merge(blockCounts, id -> getPlayerName(level, id))
+        var config = BarrierConfig.merge(blockCounts)
                 .orElseGet(() -> placer != null ? BarrierConfig.ownedBy(placer) : BarrierConfig.EMPTY);
 
         for (var member : structure.keySet())
@@ -110,11 +110,6 @@ public class PermeableBarrierStructure
         }
     }
 
-    private static String getPlayerName(ServerLevel level, UUID id)
-    {
-        var player = level.getServer().getPlayerList().getPlayer(id);
-        return player != null ? player.getGameProfile().name() : id.toString().substring(0, 8);
-    }
 
     public static void updateConfig(Level level, BlockPos start, UnaryOperator<BarrierConfig> change)
     {

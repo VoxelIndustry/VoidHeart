@@ -255,6 +255,8 @@ public class VoidHeartClient implements ClientModInitializer
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.Visit.TYPE, (payload, context) -> ResearchScreen.visit = payload);
         ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads.View.TYPE,
                 (payload, context) -> ResearchScreen.covenant = payload);
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads.Mates.TYPE,
+                (payload, context) -> net.voxelindustry.voidheart.common.content.covenant.Allies.setClientMates(payload.mates()));
         ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads.Result.TYPE, (payload, context) ->
         {
             ResearchScreen.covenantResult = payload;

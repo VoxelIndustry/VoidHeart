@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.content.permeablebarrier;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.UUIDUtil;
+import net.voxelindustry.voidheart.common.content.covenant.Allies;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
@@ -24,17 +25,14 @@ import java.util.function.Function;
  * where no ticked filter matches every entity.
  */
 public record BarrierConfig(Optional<UUID> owner,
-                            Optional<String> ownerTeam,
-                            List<CoOwner> coOwners,
                             Optional<BlockState> appearance,
                             int flags)
 {
-    public static final BarrierConfig EMPTY = new BarrierConfig(Optional.empty(), Optional.empty(), List.of(), Optional.empty(), 0);
+    public static final BarrierConfig EMPTY = new BarrierConfig(Optional.empty(), Optional.empty(), 0);
 
+    /** Barriers saved with co-owners or a team load without them: their allies are now the owner's covenant. */
     public static final Codec<BarrierConfig> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             UUIDUtil.CODEC.optionalFieldOf("owner").forGetter(BarrierConfig::owner),
-            Codec.STRING.optionalFieldOf("ownerTeam").forGetter(BarrierConfig::ownerTeam),
-            CoOwner.CODEC.listOf().optionalFieldOf("coOwners", List.of()).forGetter(BarrierConfig::coOwners),
             BlockState.CODEC.optionalFieldOf("appearance").forGetter(BarrierConfig::appearance),
             Codec.INT.optionalFieldOf("flags", 0).forGetter(BarrierConfig::flags)
     ).apply(instance, BarrierConfig::new));
@@ -54,17 +52,10 @@ public record BarrierConfig(Optional<UUID> owner,
         }
     }
 
-    public record CoOwner(UUID id, String name)
-    {
-        public static final Codec<CoOwner> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                UUIDUtil.CODEC.fieldOf("id").forGetter(CoOwner::id),
-                Codec.STRING.fieldOf("name").forGetter(CoOwner::name)
-        ).apply(instance, CoOwner::new));
-    }
 
     public static BarrierConfig ownedBy(UUID owner)
     {
-        return new BarrierConfig(Optional.of(owner), Optional.empty(), List.of(), Optional.empty(), Flag.ALLIES.mask());
+        return new BarrierConfig(Optional.of(owner), Optional.empty(), Flag.ALLIES.mask());
     }
 
     /**
@@ -76,43 +67,17 @@ public record BarrierConfig(Optional<UUID> owner,
     }
 
     /**
-     * Settings of structures joined into one. The configured structure with the most blocks keeps its look,
-     * behavior and team, while every co-owner is kept and the other owners become co-owners.
+     * Settings of structures joined into one. The configured structure with the most blocks keeps its owner, look and behavior; owners of the others
+     * keep a say only as members of that owner's covenant.
      *
      * @param blockCounts each distinct non-blank config with how many blocks carry it
-     * @param nameOf      resolves the display name of an owner turned co-owner
      */
-    public static Optional<BarrierConfig> merge(Map<BarrierConfig, Integer> blockCounts, Function<UUID, String> nameOf)
+    public static Optional<BarrierConfig> merge(Map<BarrierConfig, Integer> blockCounts)
     {
-        var primary = blockCounts.entrySet().stream()
+        return blockCounts.entrySet().stream()
                 .max(Comparator.<Map.Entry<BarrierConfig, Integer>, Boolean>comparing(entry -> entry.getKey().isConfigured())
                         .thenComparing(Map.Entry::getValue))
                 .map(Map.Entry::getKey);
-        if (primary.isEmpty())
-            return Optional.empty();
-
-        var merged = primary.get();
-        for (var config : blockCounts.keySet())
-        {
-            if (config == merged)
-                continue;
-            for (var coOwner : config.coOwners())
-                merged = merged.withCoOwner(coOwner);
-            var otherOwner = config.owner();
-            if (otherOwner.isPresent())
-                merged = merged.withCoOwner(new CoOwner(otherOwner.get(), nameOf.apply(otherOwner.get())));
-        }
-        return Optional.of(merged);
-    }
-
-    /**
-     * Adds a co-owner unless they already own or co-own the barrier.
-     */
-    public BarrierConfig withCoOwner(CoOwner coOwner)
-    {
-        if (owner.filter(coOwner.id()::equals).isPresent() || coOwners.stream().anyMatch(existing -> existing.id().equals(coOwner.id())))
-            return this;
-        return toggleCoOwner(coOwner);
     }
 
     public boolean has(Flag flag)
@@ -125,15 +90,10 @@ public record BarrierConfig(Optional<UUID> owner,
         return appearance.isPresent();
     }
 
+    /** Its owner and their covenant's members, as the covenant stands now: joining or leaving lets one through or holds them back at once. */
     public boolean isAlly(Player player)
     {
-        if (owner.isEmpty())
-            return true;
-        if (owner.get().equals(player.getUUID()))
-            return true;
-        if (coOwners.stream().anyMatch(coOwner -> coOwner.id().equals(player.getUUID())))
-            return true;
-        return ownerTeam.isPresent() && player.getTeam() != null && ownerTeam.get().equals(player.getTeam().getName());
+        return owner.isEmpty() || Allies.allied(player, owner.get());
     }
 
     /**
@@ -164,24 +124,11 @@ public record BarrierConfig(Optional<UUID> owner,
 
     public BarrierConfig toggle(Flag flag)
     {
-        return new BarrierConfig(owner, ownerTeam, coOwners, appearance, flags ^ flag.mask());
+        return new BarrierConfig(owner, appearance, flags ^ flag.mask());
     }
 
     public BarrierConfig withAppearance(Optional<BlockState> appearance)
     {
-        return new BarrierConfig(owner, ownerTeam, coOwners, appearance, flags);
-    }
-
-    public BarrierConfig withOwnerTeam(Optional<String> ownerTeam)
-    {
-        return new BarrierConfig(owner, ownerTeam, coOwners, appearance, flags);
-    }
-
-    public BarrierConfig toggleCoOwner(CoOwner coOwner)
-    {
-        var updated = new ArrayList<>(coOwners);
-        if (!updated.removeIf(existing -> existing.id().equals(coOwner.id())))
-            updated.add(coOwner);
-        return new BarrierConfig(owner, ownerTeam, List.copyOf(updated), appearance, flags);
+        return new BarrierConfig(owner, appearance, flags);
     }
 }
