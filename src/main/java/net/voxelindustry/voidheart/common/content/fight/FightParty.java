@@ -20,11 +20,12 @@ public final class FightParty
     /** How long a player stays engaged after their last blow given or taken. */
     public static final long ENGAGE_WINDOW = 20 * 30;
 
-    private record Saved(Map<UUID, Long> engaged, int peak)
+    private record Saved(Map<UUID, Long> engaged, int peak, int fight)
     {
         static final Codec<Saved> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).optionalFieldOf("engaged", Map.of()).forGetter(Saved::engaged),
-                Codec.INT.optionalFieldOf("peak", 0).forGetter(Saved::peak)
+                Codec.INT.optionalFieldOf("peak", 0).forGetter(Saved::peak),
+                Codec.INT.optionalFieldOf("fight", 0).forGetter(Saved::fight)
         ).apply(instance, Saved::new));
     }
 
@@ -33,11 +34,14 @@ public final class FightParty
         var party = new FightParty();
         party.engaged.putAll(saved.engaged());
         party.peak = saved.peak();
+        party.fight = saved.fight();
         return party;
-    }, party -> new Saved(Map.copyOf(party.engaged), party.peak));
+    }, party -> new Saved(Map.copyOf(party.engaged), party.peak, party.fight));
 
     private final Map<UUID, Long> engaged = new HashMap<>();
     private int peak;
+    /** Counts the fights it has seen end, so what a boss keeps for one fight can tell when the next began. */
+    private int fight;
     /** Whom the boss goes after; short lived, so it isn't saved. */
     private final FightThreat threat = new FightThreat();
 
@@ -102,7 +106,14 @@ public final class FightParty
     {
         engaged.clear();
         peak = 0;
+        fight++;
         threat.reset();
+    }
+
+    /** Which fight this is: it changes each time a fight ends, however the reset came. */
+    public int fight()
+    {
+        return fight;
     }
 
     public void copyFrom(FightParty other)
@@ -110,6 +121,7 @@ public final class FightParty
         engaged.clear();
         engaged.putAll(other.engaged);
         peak = other.peak;
+        fight = other.fight;
     }
 
     /** What a boss's health is multiplied by for a party: a share more for each player past the first. Less than linear by design. */

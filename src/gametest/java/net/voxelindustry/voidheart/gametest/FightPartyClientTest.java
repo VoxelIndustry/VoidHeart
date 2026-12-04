@@ -166,6 +166,36 @@ public class FightPartyClientTest implements FabricClientGameTest
                 rider.discard();
             });
 
+            // A fight that ended as a blow landed, and two players joined before its next tick, still draws the new party its shoggoth
+            server.runOnServer(minecraft ->
+            {
+                var mass = mass(minecraft);
+                minecraft.overworld().getEntities(VoidHeartEntities.LESSER_SHOGGOTH, entity -> true).forEach(net.minecraft.world.entity.Entity::discard);
+                // Counted for a fight of two that has gone quiet, the mass whole again
+                mass.fightParty().reset();
+                long longAgo = minecraft.overworld().getGameTime() - FightParty.ENGAGE_WINDOW - 1;
+                mass.fightParty().engage(MATE, longAgo);
+                mass.fightParty().engage(new UUID(0xA1A1L, 7), longAgo);
+                setIntField(mass, VileFleshMass.class, "partyShoggoths", 1);
+                setIntField(mass, VileFleshMass.class, "shoggothsFight", mass.fightParty().fight());
+                FightParties.rescale(mass);
+                mass.setHealth(mass.getMaxHealth());
+                var player = player(minecraft);
+                mass.hurtServer(minecraft.overworld(), player.damageSources().playerAttack(player), 1);
+                joinMate(minecraft, mass);
+                expect(mass.fightParty().size() == 2, "The new fight should be of two, is " + mass.fightParty().size());
+            });
+            server.runCommand("gamemode survival @a");
+            context.waitTicks(10);
+            server.runCommand("gamemode creative @a");
+            server.runOnServer(minecraft ->
+            {
+                int shoggoths = minecraft.overworld().getEntities(VoidHeartEntities.LESSER_SHOGGOTH, entity -> true).size();
+                int party = mass(minecraft).fightParty().size();
+                expect(party >= 2 && shoggoths == party - 1, "A new fight of " + party + " should draw " + (party - 1) + " shoggoths, drew " + shoggoths);
+                minecraft.overworld().getEntities(VoidHeartEntities.LESSER_SHOGGOTH, entity -> true).forEach(net.minecraft.world.entity.Entity::discard);
+            });
+
             // A player whose only blow kills it still took part
             server.runOnServer(minecraft ->
             {

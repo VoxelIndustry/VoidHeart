@@ -97,6 +97,18 @@ class FightPartyTest
     }
 
     @Test
+    void eachResetStartsANewFight()
+    {
+        int first = party.fight();
+        party.engage(ada, 0);
+        party.reset();
+        assertThat(party.fight()).isEqualTo(first + 1);
+        var copy = new FightParty();
+        copy.copyFrom(FightParty.CODEC.parse(JsonOps.INSTANCE, FightParty.CODEC.encodeStart(JsonOps.INSTANCE, party).getOrThrow()).getOrThrow());
+        assertThat(copy.fight()).as("saved with it").isEqualTo(first + 1);
+    }
+
+    @Test
     void engagedAtListsWhoFoughtWithinTheWindow()
     {
         party.engage(ada, 0);

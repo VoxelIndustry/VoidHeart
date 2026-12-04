@@ -101,8 +101,9 @@ public class VileFleshMass extends VoidMonster implements PartyBoss
     private int spitCooldown;
     /** What feeding has given back so far, kept with the mass so leaving and coming back does not reset the cap. */
     private float fedHealth;
-    /** Shoggoths it has given up for players past the first, so a party only draws each one once. */
+    /** Shoggoths it has given up for players past the first in the fight it was counted for, so a party only draws each one once. */
     private int partyShoggoths;
+    private int shoggothsFight;
     /** Whom the spit winding up is for, picked when it began. */
     private @Nullable Player spitAt;
 
@@ -199,8 +200,12 @@ public class VileFleshMass extends VoidMonster implements PartyBoss
     {
         super.customServerAiStep(level);
         FightParties.tick(this);
-        // A fight that ended, even while it slept, lets the next party draw its own
-        partyShoggoths = Math.min(partyShoggoths, fightParty.size() - 1);
+        // A fight that ended, while it slept or as a blow landed, lets the next party draw its own
+        if (shoggothsFight != fightParty.fight())
+        {
+            shoggothsFight = fightParty.fight();
+            partyShoggoths = 0;
+        }
         bossEvent.setProgress(getHealth() / getMaxHealth());
 
         var target = pickTarget(level);
@@ -591,6 +596,7 @@ public class VileFleshMass extends VoidMonster implements PartyBoss
         output.putBoolean("Awake", isAwake());
         output.putFloat("FedHealth", fedHealth);
         output.putInt("PartyShoggoths", partyShoggoths);
+        output.putInt("ShoggothsFight", shoggothsFight);
     }
 
     @Override
@@ -601,6 +607,7 @@ public class VileFleshMass extends VoidMonster implements PartyBoss
         setAwake(input.getBooleanOr("Awake", false));
         fedHealth = input.getFloatOr("FedHealth", 0);
         partyShoggoths = input.getIntOr("PartyShoggoths", 0);
+        shoggothsFight = input.getIntOr("ShoggothsFight", 0);
         if (hasCustomName())
             bossEvent.setName(getDisplayName());
     }
