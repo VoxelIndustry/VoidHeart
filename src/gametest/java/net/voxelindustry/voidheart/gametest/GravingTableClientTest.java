@@ -1,0 +1,196 @@
+package net.voxelindustry.voidheart.gametest;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+import net.voxelindustry.voidheart.client.screen.GravingScreen;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
+import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.rune.Glyph;
+import net.voxelindustry.voidheart.common.content.rune.GravingMenu;
+import net.voxelindustry.voidheart.common.content.rune.GravingTableBlock;
+import net.voxelindustry.voidheart.common.content.rune.GravingTableTile;
+import net.voxelindustry.voidheart.common.content.rune.Rune;
+import net.voxelindustry.voidheart.common.content.rune.Rune.Placement;
+import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
+import net.voxelindustry.voidheart.common.content.rune.RuneContent;
+import net.voxelindustry.voidheart.common.content.rune.RuneStaffItem;
+import net.voxelindustry.voidheart.common.content.rune.SlateSize;
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+
+import java.util.List;
+import java.util.function.Function;
+
+import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
+
+/**
+ * A slate graved at the Graving Table through its screen: known glyphs are picked and laid, each paid for in essence from the table, ink or a habit shard, a
+ * glyph heavier than the player bears is refused, one lifted off gives nothing back, and the slate is then set into a Rune Staff's core and lifted out again.
+ */
+public class GravingTableClientTest implements FabricClientGameTest
+{
+    private static final int      GROUND_Y   = -60;
+    private static final BlockPos TABLE      = new BlockPos(0, GROUND_Y, 2);
+    private static final int      SLATE_SLOT = 28;
+    private static final int      STAFF_SLOT = 29;
+    private static final int      WORK_SLOT  = 0;
+    private static final int      ESSENCE    = 600;
+
+    private static final Rune GRAVED = new Rune(SlateSize.LESSER, List.of(
+            new Placement(Glyph.FIERY, 0, 0, 0), new Placement(Glyph.TOUCH, 1, 0, 0), new Placement(Glyph.SEARING, 0, 1, 0)));
+
+    @Override
+    public void runTest(ClientGameTestContext context)
+    {
+        try (var world = context.worldBuilder().create())
+        {
+            var server = world.getServer();
+            world.getConnection().waitForChunksRender();
+            server.runCommand("time set noon");
+            server.runCommand("gamerule advance_time false");
+            server.runCommand("gamerule spawn_mobs false");
+            server.runCommand("gamemode survival @a");
+            server.runCommand("clear @a");
+            server.runCommand("tp @a 0.5 " + (GROUND_Y + 1) + " 0.5 0 30");
+            for (var glyph : List.of("fiery", "touch", "searing", "still"))
+                server.runCommand("execute as @p run voidheart rune learn " + glyph);
+            server.runOnServer(minecraft ->
+            {
+                // A heart's attunement, so the player bears a strain of ten
+                knowledge(minecraft).attune(1);
+                minecraft.overworld().setBlockAndUpdate(TABLE, RuneContent.GRAVING_TABLE.defaultBlockState());
+                table(minecraft).receive(EssenceRegistry.FIERY, ESSENCE);
+                var inventory = player(minecraft).getInventory();
+                inventory.setItem(0, new ItemStack(RuneContent.LESSER_SLATE));
+                inventory.setItem(1, new ItemStack(RuneContent.RUNE_STAFF));
+                inventory.setItem(2, new ItemStack(RuneContent.GRAVING_INK, 2));
+                inventory.setItem(3, CrystalBundles.shards(CrystalKind.AZURIUM, 1, CrystalHabit.SEARING));
+                inventory.setItem(4, CrystalBundles.shards(CrystalKind.AZURIUM, 1, CrystalHabit.STILL));
+            });
+            context.waitTicks(10);
+            expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(TABLE).is(RuneContent.GRAVING_TABLE)), "The table should stand");
+
+            server.runOnServer(minecraft -> GravingTableBlock.open(player(minecraft), TABLE));
+            waitForClient(context, 40, "The Graving Table's screen should open", minecraft -> minecraft.gui.screen() instanceof GravingScreen);
+            double scale = context.computeOnClient(minecraft -> minecraft.getWindow().getGuiScale());
+            context.getInput().setCursorPos(5, 5);
+            context.waitTicks(2);
+            context.takeScreenshot("graving-empty");
+
+            click(context, scale, screen -> screen.slotCenter(SLATE_SLOT));
+            click(context, scale, screen -> screen.slotCenter(WORK_SLOT));
+            context.waitTicks(3);
+
+            for (var placement : GRAVED.placements())
+            {
+                lay(context, scale, placement.glyph(), placement.x(), placement.y());
+                context.waitTicks(3);
+                expect(workRune(server).has(placement.glyph()), placement.glyph() + " should be laid, got " + workRune(server));
+            }
+            expect(workRune(server).equals(GRAVED), "Fiery, Touch and Searing should lie where they were laid, got " + workRune(server));
+            server.runOnServer(minecraft ->
+            {
+                expect(table(minecraft).held(EssenceRegistry.FIERY) == ESSENCE - RuneBalance.ELEMENT_ESSENCE, "The Fiery glyph should be paid from the table");
+                var inventory = player(minecraft).getInventory();
+                expect(inventory.getItem(2).getCount() == 1, "The Touch glyph should take one ink, left " + inventory.getItem(2));
+                expect(inventory.getItem(3).isEmpty(), "The Searing glyph should take the Searing shard");
+            });
+
+            // Fiery, Touch and Searing weigh all ten a fresh heart bears, so Still is refused and costs nothing
+            pick(context, scale, Glyph.STILL);
+            aim(context, scale, screen -> screen.cellCenter(1, 1));
+            context.takeScreenshot("graving-strained");
+            context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+            context.waitTicks(5);
+            expect(workRune(server).equals(GRAVED), "A glyph past the bearable strain should be refused");
+            expect(server.computeOnServer(minecraft -> player(minecraft).getInventory().getItem(4).getCount() == 1), "A refused glyph should cost nothing");
+            pick(context, scale, Glyph.STILL);
+
+            click(context, scale, screen -> screen.cellCenter(0, 1));
+            context.waitTicks(5);
+            expect(!workRune(server).has(Glyph.SEARING), "A glyph clicked with nothing picked should lift off");
+            expect(server.computeOnServer(minecraft -> player(minecraft).getInventory().getItem(3).isEmpty()), "A lifted glyph should give nothing back");
+            lay(context, scale, Glyph.STILL, 0, 1);
+            context.waitTicks(5);
+            aim(context, scale, screen -> screen.cellCenter(2, 2));
+            context.takeScreenshot("graving-slate");
+
+            // The slate onto the cursor, swapped for the staff, the staff into the slot, then the slate set into its core
+            click(context, scale, screen -> screen.slotCenter(WORK_SLOT));
+            click(context, scale, screen -> screen.slotCenter(STAFF_SLOT));
+            click(context, scale, screen -> screen.slotCenter(WORK_SLOT));
+            click(context, scale, screen -> screen.slotCenter(STAFF_SLOT));
+            click(context, scale, screen -> screen.slotCenter(WORK_SLOT));
+            context.waitTicks(5);
+            var staffRune = server.computeOnServer(minecraft -> RuneStaffItem.rune(menu(minecraft).workStack()));
+            expect(staffRune != null && staffRune.has(Glyph.FIERY) && staffRune.has(Glyph.STILL), "The graved slate should be set in the staff's core, got " + staffRune);
+            expect(server.computeOnServer(minecraft -> player(minecraft).containerMenu.getCarried().isEmpty()), "The slate should leave the cursor");
+            context.takeScreenshot("graving-staff");
+
+            server.runOnServer(minecraft -> player(minecraft).closeContainer());
+            context.waitTicks(5);
+            server.runOnServer(minecraft ->
+            {
+                var inventory = player(minecraft).getInventory();
+                boolean returned = false;
+                for (int i = 0; i < inventory.getContainerSize(); i++)
+                    returned |= RuneStaffItem.rune(inventory.getItem(i)) != null;
+                expect(returned, "Closing the table should give the staff back");
+            });
+            server.runCommand("setblock 0 " + GROUND_Y + " 2 air destroy");
+            context.waitTicks(10);
+            expect(server.computeOnServer(minecraft -> !minecraft.overworld().getEntitiesOfClass(ItemEntity.class,
+                    new AABB(TABLE).inflate(2), item -> item.getItem().is(RuneContent.GRAVING_TABLE.asItem())).isEmpty()),
+                    "A broken table should drop itself");
+        }
+    }
+
+    private static GravingTableTile table(MinecraftServer minecraft)
+    {
+        return (GravingTableTile) minecraft.overworld().getBlockEntity(TABLE);
+    }
+
+    private static GravingMenu menu(MinecraftServer minecraft)
+    {
+        return (GravingMenu) player(minecraft).containerMenu;
+    }
+
+    private static Rune workRune(TestServerContext server)
+    {
+        return server.computeOnServer(minecraft -> menu(minecraft).workStack().getOrDefault(VoidHeartDataComponents.RUNE, Rune.blank(SlateSize.LESSER)));
+    }
+
+    private static void pick(ClientGameTestContext context, double scale, Glyph glyph)
+    {
+        click(context, scale, screen -> screen.chipCenter(glyph));
+    }
+
+    private static void lay(ClientGameTestContext context, double scale, Glyph glyph, int x, int y)
+    {
+        pick(context, scale, glyph);
+        click(context, scale, screen -> screen.cellCenter(x, y));
+        pick(context, scale, glyph);
+    }
+
+    private static void aim(ClientGameTestContext context, double scale, Function<GravingScreen, int[]> point)
+    {
+        int[] at = context.computeOnClient(minecraft -> point.apply((GravingScreen) minecraft.gui.screen()));
+        context.getInput().setCursorPos(at[0] * scale, at[1] * scale);
+        context.waitTicks(2);
+    }
+
+    private static void click(ClientGameTestContext context, double scale, Function<GravingScreen, int[]> point)
+    {
+        aim(context, scale, point);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(3);
+    }
+}

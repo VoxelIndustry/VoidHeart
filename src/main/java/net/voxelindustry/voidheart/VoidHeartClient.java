@@ -52,6 +52,8 @@ import net.voxelindustry.voidheart.client.render.temple.MosaicDoorHint;
 import net.voxelindustry.voidheart.common.content.apparatus.ApparatusTooltip;
 import net.voxelindustry.voidheart.client.apparatus.ShieldRuneRender;
 import net.voxelindustry.voidheart.client.screen.ApparatusScreen;
+import net.voxelindustry.voidheart.client.screen.GravingScreen;
+import net.voxelindustry.voidheart.common.content.rune.RuneContent;
 import net.voxelindustry.voidheart.client.screen.VoidArmorScreen;
 import net.voxelindustry.voidheart.client.screen.HoardScreen;
 import net.voxelindustry.voidheart.common.content.hoard.HoardContent;
@@ -285,6 +287,7 @@ public class VoidHeartClient implements ClientModInitializer
         EntityRendererRegistry.register(VoidArmorContent.PARKED_ARMOR, ParkedArmorRender::new);
         BlockEntityRenderers.register(VoidArmorContent.VOID_ARMOR_BASE_TILE, VoidArmorBaseRender::new);
         MenuScreens.register(VoidHeartMenus.APPARATUS, ApparatusScreen::new);
+        MenuScreens.register(RuneContent.GRAVING_MENU, GravingScreen::new);
         MenuScreens.register(VoidArmorContent.VOID_ARMOR_MENU, VoidArmorScreen::new);
         MenuScreens.register(HoardContent.HOARD_MENU, HoardScreen::new);
         MenuScreens.register(net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceContent.VOID_FURNACE_MENU,

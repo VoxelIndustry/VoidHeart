@@ -35,6 +35,7 @@ import com.geckolib.renderer.internal.GeckolibItemSpecialRenderer;
 import net.voxelindustry.voidheart.common.content.depths.StrandPlantBlock;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryCoreBlock;
 import net.voxelindustry.voidheart.common.content.mausoleum.SarcophagusBlock;
+import net.voxelindustry.voidheart.common.content.rune.RuneContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.client.render.tormenter.MalignantTormenterItemRender;
 import net.voxelindustry.voidheart.client.render.blight.BlightEdgeRender;
@@ -211,6 +212,13 @@ public class ModelsProvider extends FabricModelProvider
                 .put(TextureSlot.TOP, TextureMapping.getBlockTexture(VoidHeartBlocks.ASPECT_INTAKE, "_top"));
         generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(VoidHeartBlocks.ASPECT_INTAKE,
                 plainVariant(ModelTemplates.CUBE_BOTTOM_TOP.create(VoidHeartBlocks.ASPECT_INTAKE, intakeTextures, generator.modelOutput))));
+
+        var gravingTextures = new TextureMapping()
+                .put(TextureSlot.SIDE, TextureMapping.getBlockTexture(RuneContent.GRAVING_TABLE, "_side"))
+                .put(TextureSlot.BOTTOM, TextureMapping.getBlockTexture(VoidHeartBlocks.VOIDSTONE_BRICKS))
+                .put(TextureSlot.TOP, TextureMapping.getBlockTexture(RuneContent.GRAVING_TABLE, "_top"));
+        generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(RuneContent.GRAVING_TABLE,
+                plainVariant(ModelTemplates.CUBE_BOTTOM_TOP.create(RuneContent.GRAVING_TABLE, gravingTextures, generator.modelOutput))));
     }
 
     /**
@@ -345,6 +353,11 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(VoidHeartItems.UNDERWAY_KEY, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.WRAITH_VEIL, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.LEVITATION_BELT, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(RuneContent.LESSER_SLATE, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(RuneContent.GREATER_SLATE, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(RuneContent.SUPREME_SLATE, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(RuneContent.GRAVING_INK, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(RuneContent.RUNE_STAFF, ModelTemplates.FLAT_HANDHELD_ITEM);
         generator.generateFlatItem(VoidHeartItems.LEY_DIVINING_ROD, ModelTemplates.FLAT_HANDHELD_ITEM);
         generator.generateFlatItem(VoidHeartItems.BLESSED_CONTRAPTION, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.DARK_AMALGAM, ModelTemplates.FLAT_ITEM);

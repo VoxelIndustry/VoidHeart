@@ -7,6 +7,43 @@ public final class RuneBalance
 {
     public static final int ELEMENT_WEIGHT = 5;
 
+    /** Essence an element glyph draws from the Graving Table when laid. */
+    public static final int ELEMENT_ESSENCE    = 250;
+    /** Experience levels a Void or Offering glyph takes when laid, since neither is an essence. */
+    public static final int ELEMENT_EXPERIENCE = 3;
+    /** Essence each aspect's tank in the Graving Table holds. */
+    public static final int TABLE_TANK         = 1_000;
+
+    /**
+     * What laying a glyph costs, paid once and never given back.
+     */
+    public enum Payment
+    {
+        /** The element's own essence, from the table's tanks */
+        ESSENCE,
+        EXPERIENCE,
+        /** Graving Ink from the inscriber's inventory, one per cell the glyph covers */
+        INK,
+        /** A crystal shard of the temper's habit, of any crystal */
+        SHARD
+    }
+
+    public record Cost(Payment payment, int amount)
+    {
+    }
+
+    public static Cost cost(Glyph glyph)
+    {
+        return switch (glyph.role())
+        {
+            case ELEMENT -> glyph == Glyph.VOID || glyph == Glyph.OFFERING
+                            ? new Cost(Payment.EXPERIENCE, ELEMENT_EXPERIENCE)
+                            : new Cost(Payment.ESSENCE, ELEMENT_ESSENCE);
+            case TEMPER -> new Cost(Payment.SHARD, 1);
+            case FORM, TRIGGER, TARGET -> new Cost(Payment.INK, glyph.shape().size());
+        };
+    }
+
     private RuneBalance()
     {
     }

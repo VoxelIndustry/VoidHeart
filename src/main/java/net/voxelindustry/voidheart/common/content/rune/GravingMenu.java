@@ -1,0 +1,424 @@
+package net.voxelindustry.voidheart.common.content.rune;
+
+import lombok.Getter;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.inventory.SimpleContainerData;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
+import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.voxelindustry.voidheart.common.content.rune.Rune.Placement;
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+import org.jspecify.annotations.Nullable;
+
+import java.util.Set;
+import java.util.function.Predicate;
+
+/**
+ * The inscribing grid of a Graving Table, editing the rune of the slate or Rune Staff laid in its one slot. Glyphs come from what the player knows, through menu
+ * buttons that carry the glyph and the cell, so the server checks every edit, takes its price and refuses a rune heavier than the player can bear. Lifting a
+ * glyph off gives nothing back.
+ */
+public class GravingMenu extends AbstractContainerMenu
+{
+    public static final int WORK_X      = 133;
+    public static final int WORK_Y      = 27;
+    public static final int INVENTORY_X = 44;
+    public static final int INVENTORY_Y = 144;
+    private static final int HOTBAR_GAP = 4;
+
+    private static final int PLACE      = 0;
+    private static final int TAKE       = 1;
+    private static final int SET_SLATE  = 2;
+    private static final int TAKE_SLATE = 3;
+
+    private static final int WORK_SLOT  = 0;
+    private static final int FIRST_INV  = 1;
+    private static final int MAIN_END   = FIRST_INV + 27;
+    private static final int ALL_END    = FIRST_INV + 36;
+
+    // Known glyphs as three 16-bit masks, the bearable strain, then the table's four tanks
+    private static final int KNOWN_WORDS = 3;
+    private static final int STRAIN      = KNOWN_WORDS;
+    private static final int TANKS       = STRAIN + 1;
+    private static final int DATA_SIZE   = TANKS + 4;
+    private static final Glyph[] TANK_ELEMENTS = {Glyph.FIERY, Glyph.STILLNESS, Glyph.SUFFERING, Glyph.CONTRAVOID};
+
+    @Getter
+    private final BlockPos        pos;
+    private final Player          player;
+    private final SimpleContainer work = new SimpleContainer(1);
+    private final ContainerData   data;
+
+    public GravingMenu(int containerId, Inventory inventory, BlockPos pos)
+    {
+        super(RuneContent.GRAVING_MENU, containerId);
+        this.pos = pos;
+        this.player = inventory.player;
+        this.data = inventory.player instanceof ServerPlayer serverPlayer ? new ServerData(serverPlayer, pos) : new SimpleContainerData(DATA_SIZE);
+        addDataSlots(data);
+
+        addSlot(new Slot(work, 0, WORK_X, WORK_Y)
+        {
+            @Override
+            public boolean mayPlace(ItemStack stack)
+            {
+                return stack.getItem() instanceof RuneSlateItem || stack.getItem() instanceof RuneStaffItem;
+            }
+
+            @Override
+            public int getMaxStackSize()
+            {
+                return 1;
+            }
+        });
+        for (int row = 0; row < 3; row++)
+            for (int column = 0; column < 9; column++)
+                addSlot(new Slot(inventory, column + row * 9 + 9, INVENTORY_X + column * 18, INVENTORY_Y + row * 18));
+        for (int column = 0; column < 9; column++)
+            addSlot(new Slot(inventory, column, INVENTORY_X + column * 18, INVENTORY_Y + 3 * 18 + HOTBAR_GAP));
+    }
+
+    /**
+     * Keeps the known glyphs, the strain the player bears and the table's tanks current for the screen.
+     */
+    private static final class ServerData implements ContainerData
+    {
+        private final ServerPlayer player;
+        private final BlockPos     pos;
+
+        ServerData(ServerPlayer player, BlockPos pos)
+        {
+            this.player = player;
+            this.pos = pos;
+        }
+
+        @Override
+        public int get(int index)
+        {
+            if (index < KNOWN_WORDS)
+                return knownWord(Knowledge.of(player.level().getServer(), player.getUUID()).getGlyphs(), index);
+            if (index == STRAIN)
+                return Knowledge.of(player.level().getServer(), player.getUUID()).bearableStrain(Knowledge.rules());
+            if (index < DATA_SIZE && player.level().getBlockEntity(pos) instanceof GravingTableTile table)
+            {
+                var essence = GravingTableTile.essenceOf(TANK_ELEMENTS[index - TANKS]);
+                return essence == null ? 0 : table.held(essence);
+            }
+            return 0;
+        }
+
+        @Override
+        public void set(int index, int value)
+        {
+        }
+
+        @Override
+        public int getCount()
+        {
+            return DATA_SIZE;
+        }
+    }
+
+    static int knownWord(Set<Glyph> known, int word)
+    {
+        int bits = 0;
+        for (var glyph : known)
+            if (glyph.ordinal() / 16 == word)
+                bits |= 1 << glyph.ordinal() % 16;
+        return bits;
+    }
+
+    public boolean knows(Glyph glyph)
+    {
+        return (data.get(glyph.ordinal() / 16) & 1 << glyph.ordinal() % 16) != 0;
+    }
+
+    public int bearableStrain()
+    {
+        return data.get(STRAIN);
+    }
+
+    public int tank(Glyph element)
+    {
+        for (int i = 0; i < TANK_ELEMENTS.length; i++)
+            if (TANK_ELEMENTS[i] == element)
+                return data.get(TANKS + i);
+        return 0;
+    }
+
+    public ItemStack workStack()
+    {
+        return work.getItem(0);
+    }
+
+    /**
+     * The rune being edited, or null when the slot holds nothing to inscribe, such as a staff with no slate set in it.
+     */
+    public @Nullable Rune rune()
+    {
+        var stack = workStack();
+        if (stack.getItem() instanceof RuneSlateItem slate)
+            return slate.rune(stack);
+        if (stack.getItem() instanceof RuneStaffItem)
+            return RuneStaffItem.rune(stack);
+        return null;
+    }
+
+    public RuneCarrier carrier()
+    {
+        return RuneCarrier.STAFF;
+    }
+
+    public static int placeButton(Glyph glyph, int x, int y, int rotation)
+    {
+        return button(PLACE, x, y, rotation) | glyph.ordinal() << 13;
+    }
+
+    public static int takeButton(int x, int y)
+    {
+        return button(TAKE, x, y, 0);
+    }
+
+    public static int setSlateButton()
+    {
+        return SET_SLATE;
+    }
+
+    public static int takeSlateButton()
+    {
+        return TAKE_SLATE;
+    }
+
+    private static int button(int action, int x, int y, int rotation)
+    {
+        return action | (rotation & 3) << 3 | (x & 15) << 5 | (y & 15) << 9;
+    }
+
+    @Override
+    public boolean clickMenuButton(Player player, int id)
+    {
+        int action = id & 7;
+        int rotation = id >> 3 & 3;
+        int x = id >> 5 & 15;
+        int y = id >> 9 & 15;
+        int glyph = id >> 13;
+        boolean accepted = switch (action)
+        {
+            case PLACE -> glyph < Glyph.values().length && place(player, Glyph.values()[glyph], x, y, rotation);
+            case TAKE -> take(player, x, y);
+            case SET_SLATE -> setSlate(player);
+            case TAKE_SLATE -> takeSlate(player);
+            default -> false;
+        };
+        if (!accepted && player instanceof ServerPlayer)
+            sendAllDataToRemote();
+        return accepted;
+    }
+
+    /**
+     * Why a glyph can't be laid there, or null when it can. The price is checked only on the server, which holds the table and the inventory.
+     */
+    public @Nullable String refusal(Glyph glyph, int x, int y, int rotation)
+    {
+        var rune = rune();
+        if (rune == null)
+            return "nothing";
+        if (!knows(glyph))
+            return "unknown";
+        if (rune.refusal(glyph, x, y, rotation) != null)
+            return "space";
+        if (rune.weight() + glyph.weight() > bearableStrain())
+            return "strain";
+        return null;
+    }
+
+    private boolean place(Player player, Glyph glyph, int x, int y, int rotation)
+    {
+        if (player.level().isClientSide() || refusal(glyph, x, y, rotation) != null)
+            return false;
+        if (!pay(player, glyph))
+            return false;
+        store(rune().with(new Placement(glyph, x, y, rotation)));
+        sound(player, true);
+        return true;
+    }
+
+    private boolean take(Player player, int x, int y)
+    {
+        var rune = rune();
+        if (rune == null)
+            return false;
+        var placement = rune.at(x, y);
+        if (placement == null)
+            return false;
+        store(rune.without(placement));
+        sound(player, false);
+        return true;
+    }
+
+    private void store(Rune rune)
+    {
+        var stack = workStack();
+        stack.set(VoidHeartDataComponents.RUNE, rune);
+        work.setChanged();
+    }
+
+    /**
+     * Sets the slate on the cursor into the staff in the slot, when the staff's core is empty and takes a slate that size.
+     */
+    private boolean setSlate(Player player)
+    {
+        var staff = workStack();
+        var carried = getCarried();
+        if (!(staff.getItem() instanceof RuneStaffItem) || RuneStaffItem.rune(staff) != null || !(carried.getItem() instanceof RuneSlateItem slate))
+            return false;
+        if (!slate.size().fitsWithin(RuneCarrier.STAFF.largest()))
+            return false;
+        staff.set(VoidHeartDataComponents.RUNE, slate.rune(carried));
+        carried.shrink(1);
+        work.setChanged();
+        sound(player, true);
+        return true;
+    }
+
+    /**
+     * Lifts the slate out of the staff in the slot, glyphs and all, onto the cursor or into the inventory.
+     */
+    private boolean takeSlate(Player player)
+    {
+        var staff = workStack();
+        var rune = staff.getItem() instanceof RuneStaffItem ? RuneStaffItem.rune(staff) : null;
+        if (rune == null)
+            return false;
+        var slate = new ItemStack(RuneContent.slate(rune.slate()));
+        if (!rune.isEmpty())
+            slate.set(VoidHeartDataComponents.RUNE, rune);
+        if (getCarried().isEmpty())
+            setCarried(slate);
+        else if (!moveItemStackTo(slate, FIRST_INV, ALL_END, false))
+            return false;
+        staff.remove(VoidHeartDataComponents.RUNE);
+        work.setChanged();
+        sound(player, false);
+        return true;
+    }
+
+    private boolean pay(Player player, Glyph glyph)
+    {
+        if (player.isCreative())
+            return true;
+        var cost = RuneBalance.cost(glyph);
+        return switch (cost.payment())
+        {
+            case ESSENCE ->
+            {
+                var essence = GravingTableTile.essenceOf(glyph);
+                yield essence != null && player.level().getBlockEntity(pos) instanceof GravingTableTile table && table.spend(essence, cost.amount());
+            }
+            case EXPERIENCE ->
+            {
+                if (player.experienceLevel < cost.amount())
+                    yield false;
+                player.giveExperienceLevels(-cost.amount());
+                yield true;
+            }
+            case INK -> takeFromInventory(player, stack -> stack.is(RuneContent.GRAVING_INK), cost.amount());
+            case SHARD -> takeFromInventory(player, stack -> isShardOf(stack, glyph.habit()), cost.amount());
+        };
+    }
+
+    static boolean isShardOf(ItemStack stack, @Nullable CrystalHabit habit)
+    {
+        if (habit == null || stack.has(VoidHeartDataComponents.CRYSTAL_SOAK))
+            return false;
+        boolean shard = false;
+        for (var kind : CrystalKind.values())
+            shard |= stack.is(CrystalBundles.shard(kind));
+        return shard && CrystalBundles.habitOf(stack) == habit;
+    }
+
+    private static boolean takeFromInventory(Player player, Predicate<ItemStack> matches, int count)
+    {
+        var inventory = player.getInventory();
+        int found = 0;
+        for (int i = 0; i < inventory.getContainerSize(); i++)
+            if (matches.test(inventory.getItem(i)))
+                found += inventory.getItem(i).getCount();
+        if (found < count)
+            return false;
+        int left = count;
+        for (int i = 0; i < inventory.getContainerSize() && left > 0; i++)
+        {
+            var stack = inventory.getItem(i);
+            if (!matches.test(stack))
+                continue;
+            int taken = Math.min(left, stack.getCount());
+            stack.shrink(taken);
+            left -= taken;
+        }
+        inventory.setChanged();
+        return true;
+    }
+
+    private void sound(Player player, boolean placed)
+    {
+        if (!player.level().isClientSide())
+            player.level().playSound(null, pos, placed ? SoundEvents.AMETHYST_BLOCK_RESONATE : SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.BLOCKS, 0.7F,
+                    placed ? 1.1F : 0.7F);
+    }
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int index)
+    {
+        var slot = slots.get(index);
+        if (!slot.hasItem())
+            return ItemStack.EMPTY;
+        var stack = slot.getItem();
+        var original = stack.copy();
+
+        boolean moved;
+        if (index == WORK_SLOT)
+            moved = moveItemStackTo(stack, FIRST_INV, ALL_END, true);
+        else if (slots.get(WORK_SLOT).mayPlace(stack) && !slots.get(WORK_SLOT).hasItem())
+            moved = moveItemStackTo(stack, WORK_SLOT, WORK_SLOT + 1, false);
+        else if (index < MAIN_END)
+            moved = moveItemStackTo(stack, MAIN_END, ALL_END, false);
+        else
+            moved = moveItemStackTo(stack, FIRST_INV, MAIN_END, false);
+        if (!moved)
+            return ItemStack.EMPTY;
+        if (stack.isEmpty())
+            slot.setByPlayer(ItemStack.EMPTY);
+        else
+            slot.setChanged();
+        if (stack.getCount() == original.getCount())
+            return ItemStack.EMPTY;
+        slot.onTake(player, stack);
+        return original;
+    }
+
+    @Override
+    public void removed(Player player)
+    {
+        super.removed(player);
+        clearContainer(player, work);
+    }
+
+    @Override
+    public boolean stillValid(Player player)
+    {
+        return player.isAlive() && player.level().getBlockState(pos).is(RuneContent.GRAVING_TABLE)
+                && player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64;
+    }
+}

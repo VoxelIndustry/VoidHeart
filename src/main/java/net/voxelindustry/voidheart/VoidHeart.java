@@ -48,6 +48,7 @@ import net.voxelindustry.voidheart.common.content.avengingreach.AvengingReach;
 import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarBurstPayload;
 import net.voxelindustry.voidheart.common.content.secondheart.SecondHeart;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalContent;
+import net.voxelindustry.voidheart.common.content.rune.RuneContent;
 import net.voxelindustry.voidheart.common.content.secondheart.ventricle.TwinVentricleContent;
 import net.voxelindustry.voidheart.common.content.armor.VoidArmorContent;
 import net.voxelindustry.voidheart.common.content.hoard.HoardContent;
@@ -192,6 +193,7 @@ public class VoidHeart implements ModInitializer
         EnergySetup.register();
         TwinVentricleContent.register();
         CrystalContent.register();
+        RuneContent.register();
         VoidArmorContent.register();
         HoardContent.register();
         AtelierContent.register();
