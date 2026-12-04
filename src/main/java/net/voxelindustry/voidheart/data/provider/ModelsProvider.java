@@ -66,7 +66,7 @@ public class ModelsProvider extends FabricModelProvider
             "void_monolith", "void_monolith_cap", "void_pearl", "void_pillar", "voidstone_writhing",
             "voidstone_writhing_blossom", "voidstone_writhing_maw", "void_key", "permeable_barrier_item", "knowledge_tablet", "knowledge_repository", "knowledge_column", "boundless_knowledge_column", "boundless_vessel", "coalesced_stillness", "coalesced_fiery", "coalesced_suffering", "coalesced_contravoid", "shoulder_eye", "permeable_barrier", "beam_focus",
             "ravenous_relay", "ravenous_storage", "ravenous_storage_matrix", "cogitant", "meat_proxy", "void_loom",
-            "athanor", "alembic", "crucible", "mending_altar", "dormant_treant", "blessed_cradle"
+            "athanor", "alembic", "crucible", "mending_altar", "dormant_treant", "blessed_cradle", "rune_pedestal"
     );
 
     /**

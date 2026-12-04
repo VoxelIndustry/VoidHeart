@@ -2929,6 +2929,8 @@
   "voidheart.void_armor_screen.whisper.cell": "A rubrum cell here charges the frame away from any pylon",
   "block.voidheart.graving_table": "Graving Table",
   "voidheart.graving_table.lore": "Lay a slate on it to grave glyphs into it, or a staff, weapon or armor to set a slate in. Relays fill it with the essence elements are paid in.",
+  "block.voidheart.rune_pedestal": "Rune Pedestal",
+  "voidheart.rune_pedestal.lore": "Holds a staff, weapon or armor that carries a rune and charges it. Relays fill it with essence; a Void rune drinks void energy instead.",
   "item.voidheart.lesser_slate": "Lesser Slate",
   "item.voidheart.greater_slate": "Greater Slate",
   "item.voidheart.supreme_slate": "Supreme Slate",

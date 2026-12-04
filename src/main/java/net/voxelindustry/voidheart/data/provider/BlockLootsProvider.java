@@ -56,6 +56,7 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         this.dropSelf(VoidHeartBlocks.CRUCIBLE);
         this.dropSelf(VoidHeartBlocks.ASPECT_INTAKE);
         this.dropSelf(RuneContent.GRAVING_TABLE);
+        this.dropSelf(RuneContent.RUNE_PEDESTAL);
         this.dropSelf(VoidHeartBlocks.COGITANT);
         this.dropSelf(VoidHeartBlocks.VOID_LOOM);
         this.dropSelf(VoidHeartBlocks.MENDING_ALTAR);

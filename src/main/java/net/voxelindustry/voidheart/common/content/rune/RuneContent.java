@@ -33,13 +33,17 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * Runes: the Graving Table, the slates and ink it works with, and the Rune Staff, registered once at startup.
+ * Runes: the Graving Table, the slates and ink it works with, the Rune Staff and the Rune Pedestal that charges what carries a rune, registered once at startup.
  */
 public final class RuneContent
 {
     public static Block GRAVING_TABLE;
 
     public static BlockEntityType<GravingTableTile> GRAVING_TABLE_TILE;
+
+    public static Block RUNE_PEDESTAL;
+
+    public static BlockEntityType<RunePedestalTile> RUNE_PEDESTAL_TILE;
 
     public static ExtendedMenuType<GravingMenu, BlockPos> GRAVING_MENU;
 
@@ -73,6 +77,15 @@ public final class RuneContent
                 .strength(1.5F, 6F)
                 .sound(SoundType.STONE), (block, properties) -> new LoreBlockItem(block, properties, MODID + ".graving_table.lore"));
         VoidHeartTiles.registerTile(GRAVING_TABLE_TILE = FabricBlockEntityTypeBuilder.create(GravingTableTile::new, GRAVING_TABLE).build(), "graving_table");
+
+        RUNE_PEDESTAL = VoidHeartBlocks.registerBlock("rune_pedestal", RunePedestalBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_BLACK)
+                .instrument(NoteBlockInstrument.BASEDRUM)
+                .requiresCorrectToolForDrops()
+                .strength(1.5F, 6F)
+                .noOcclusion()
+                .sound(SoundType.STONE), (block, properties) -> new LoreBlockItem(block, properties, MODID + ".rune_pedestal.lore"));
+        VoidHeartTiles.registerTile(RUNE_PEDESTAL_TILE = FabricBlockEntityTypeBuilder.create(RunePedestalTile::new, RUNE_PEDESTAL).build(), "rune_pedestal");
 
         LESSER_SLATE = VoidHeartItems.registerItem("lesser_slate", properties -> new RuneSlateItem(properties, SlateSize.LESSER));
         GREATER_SLATE = VoidHeartItems.registerItem("greater_slate", properties -> new RuneSlateItem(properties.rarity(Rarity.UNCOMMON), SlateSize.GREATER));

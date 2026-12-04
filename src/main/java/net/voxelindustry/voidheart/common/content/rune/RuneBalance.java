@@ -40,9 +40,12 @@ public final class RuneBalance
     /** Essence of its rune's element a weapon holds, and an armor piece. */
     public static final int    WEAPON_CHARGE         = 600;
     public static final int    ARMOR_CHARGE          = 400;
-    /** Essence a Graving Table pours into what lies on it, every {@link #TABLE_POUR_TICKS}. */
-    public static final int    TABLE_POUR            = 20;
-    public static final int    TABLE_POUR_TICKS      = 10;
+    /** Essence of each element a Rune Pedestal holds, and what it pours into the tool floating over it every {@link #PEDESTAL_POUR_TICKS}. */
+    public static final int    PEDESTAL_TANK         = 1_000;
+    public static final int    PEDESTAL_POUR         = 20;
+    public static final int    PEDESTAL_POUR_TICKS   = 10;
+    /** Void energy a Rune Pedestal draws for each point of charge it pours into a Void rune, which no essence pays. */
+    public static final long   PEDESTAL_VOID_PER_CHARGE = 24;
     /** Memoriam shards and Graving Ink setting a slate into a weapon or armor piece takes, so it remembers the rune. */
     public static final int    GEAR_MEMORIAM         = 1;
     public static final int    GEAR_INK              = 1;
