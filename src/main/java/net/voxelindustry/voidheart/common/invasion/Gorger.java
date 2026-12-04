@@ -61,7 +61,7 @@ public class Gorger extends VoidMonster
     private @Nullable BlockPos home;
     private long node;
     // When its breach broke, so one broken again after a reset doesn't take it for its own
-    private long brokeAt = Breach.ANY_BREAK;
+    private long instance = Breach.ANY_BREAK;
     private int  foraging;
     // Ticks since it last ate anything
     private int  hungry;
@@ -122,7 +122,7 @@ public class Gorger extends VoidMonster
     {
         this.home = breach.core().immutable();
         this.node = breach.node();
-        this.brokeAt = breach.brokeAt();
+        this.instance = breach.instance();
         setHomeTo(home, InvasionBalance.GRAZE_RANGE);
     }
 
@@ -220,7 +220,7 @@ public class Gorger extends VoidMonster
     {
         // Its breach closed or deleted while it was out, perhaps while its chunk lay unloaded, or broken anew since, it has nothing left to feed and is
         // gone, before its goals can take another bite. Bound to a breach is having a home; node 0 is a node like any other
-        if (home != null && level() instanceof ServerLevel level && !Breach.holds(BreachState.get(level).breach(node), brokeAt))
+        if (home != null && level() instanceof ServerLevel level && !Breach.holds(BreachState.get(level).breach(node), instance))
         {
             discard();
             return;
@@ -347,8 +347,8 @@ public class Gorger extends VoidMonster
         if (home != null)
             output.store("Home", BlockPos.CODEC, home);
         output.putLong("Node", node);
-        if (brokeAt != Breach.ANY_BREAK)
-            output.putLong("BrokeAt", brokeAt);
+        if (instance != Breach.ANY_BREAK)
+            output.putLong("Instance", instance);
         output.putFloat("Mass", mass());
         output.putInt("Foraging", foraging);
         output.putInt("Hungry", hungry);
@@ -360,7 +360,7 @@ public class Gorger extends VoidMonster
         super.readAdditionalSaveData(input);
         home = input.read("Home", BlockPos.CODEC).orElse(null);
         node = input.getLongOr("Node", 0);
-        brokeAt = input.getLongOr("BrokeAt", Breach.ANY_BREAK);
+        instance = input.getLongOr("Instance", input.getLongOr("BrokeAt", Breach.ANY_BREAK));
         if (home != null)
             setHomeTo(home, InvasionBalance.GRAZE_RANGE);
         float mass = input.getFloatOr("Mass", 0);

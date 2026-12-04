@@ -145,7 +145,6 @@ public class BreachPaceClientTest implements FabricClientGameTest
         long elapsed = level.getGameTime() - start;
         if (elapsed <= 0 || elapsed % MINUTE != 0)
             return;
-        sampled = elapsed / MINUTE;
         var breach = BreachState.get(level).breach(watched);
         if (breach == null)
             return;
@@ -170,5 +169,7 @@ public class BreachPaceClientTest implements FabricClientGameTest
                         level.isPositionEntityTicking(spreader.blockPosition()), spreader.tickCount);
         System.out.printf(java.util.Locale.ROOT, "PACE,%d,%.1f,%d,%d,%d,%d,%d,%d,%d,%d%n", elapsed / MINUTE, breach.mass(), breach.ribs(), breach.front(), gorgers, cocoons, spreaders,
                 infestations.size(), columns, shoggoths);
+        // Only once its row is out, so the run waits on the row and not just the minute
+        sampled = elapsed / MINUTE;
     }
 }

@@ -68,7 +68,7 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
     // Spun for a breach, so gone with it
     private boolean         bound;
     // When that breach broke, so one broken again after a reset doesn't take it for its own
-    private long            brokeAt = Breach.ANY_BREAK;
+    private long            instance = Breach.ANY_BREAK;
     private float           noise;
     private @Nullable UUID  waker;
 
@@ -106,7 +106,7 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
         cocoon.bound = true;
         var breach = BreachState.get(level).breach(node);
         if (breach != null)
-            cocoon.brokeAt = breach.brokeAt();
+            cocoon.instance = breach.instance();
         cocoon.entityData.set(DATA_SPREADER, spreader);
         cocoon.setCling(cling);
         cocoon.setGrowth(growth);
@@ -197,7 +197,7 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
      */
     private boolean orphaned(ServerLevel level)
     {
-        return bound && !Breach.holds(BreachState.get(level).breach(node), brokeAt);
+        return bound && !Breach.holds(BreachState.get(level).breach(node), instance);
     }
 
     /**
@@ -397,8 +397,8 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
         super.addAdditionalSaveData(output);
         output.putLong("Node", node);
         output.putBoolean("Bound", bound);
-        if (brokeAt != Breach.ANY_BREAK)
-            output.putLong("BrokeAt", brokeAt);
+        if (instance != Breach.ANY_BREAK)
+            output.putLong("Instance", instance);
         output.putFloat("Growth", growth());
         output.putBoolean("Spreader", holdsSpreader());
         output.putInt("Cling", entityData.get(DATA_CLING));
@@ -415,7 +415,7 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
         super.readAdditionalSaveData(input);
         node = input.getLongOr("Node", 0);
         bound = input.getBooleanOr("Bound", node != 0);
-        brokeAt = input.getLongOr("BrokeAt", Breach.ANY_BREAK);
+        instance = input.getLongOr("Instance", input.getLongOr("BrokeAt", Breach.ANY_BREAK));
         entityData.set(DATA_SPREADER, input.getBooleanOr("Spreader", false));
         int cling = input.getIntOr("Cling", -1);
         setCling(cling < 0 || cling > 5 ? null : Direction.from3DDataValue(cling));

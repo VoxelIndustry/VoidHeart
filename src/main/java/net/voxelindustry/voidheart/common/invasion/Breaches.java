@@ -135,7 +135,7 @@ public final class Breaches
         if (found.isEmpty())
             return null;
 
-        var breach = Breach.broken(node, found.get().x(), found.get().z(), level.getGameTime());
+        var breach = Breach.broken(node, found.get().x(), found.get().z(), level.getGameTime(), level.getRandom().nextLong());
         state.add(breach);
         LeyTaintState.get(level).set(node, FoundationBalance.MAX_TAINT);
         if (level.isPositionEntityTicking(new BlockPos(breach.x(), level.getSeaLevel(), breach.z())))

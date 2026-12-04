@@ -17,7 +17,7 @@ import java.util.List;
 public final class Breach
 {
     public static final int  UNFORMED  = Integer.MIN_VALUE;
-    // When a breach broke tells it from another of the same node, broken again after a reset; this, from none
+    // A breach's instance tells it from another of the same node broken again after a reset, even in the same tick; this, from none
     public static final long ANY_BREAK = Long.MIN_VALUE;
 
     public static final Codec<Breach> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -31,7 +31,8 @@ public final class Breach
             Codec.INT.optionalFieldOf("rib_blocks", 0).forGetter(Breach::ribBlocks),
             Codec.INT.optionalFieldOf("front", 0).forGetter(Breach::front),
             Tentacle.CODEC.listOf().optionalFieldOf("tentacles", List.of()).forGetter(Breach::tentacles),
-            Regrow.CODEC.listOf().optionalFieldOf("regrow", List.of()).forGetter(Breach::regrowList)
+            Regrow.CODEC.listOf().optionalFieldOf("regrow", List.of()).forGetter(Breach::regrowList),
+            Codec.LONG.optionalFieldOf("instance", ANY_BREAK).forGetter(Breach::instance)
     ).apply(instance, Breach::new));
 
     /**
@@ -50,6 +51,7 @@ public final class Breach
     private       int  y;
     private final int  z;
     private final long brokeAt;
+    private final long instance;
     private double mass;
     private int    ribs;
     private int    ribBlocks;
@@ -58,13 +60,15 @@ public final class Breach
     private final Int2LongOpenHashMap regrowAt = new Int2LongOpenHashMap();
 
     private Breach(long node, int x, int y, int z, long brokeAt, double mass, int ribs, int ribBlocks, int front, List<Tentacle> tentacles,
-            List<Regrow> regrow)
+            List<Regrow> regrow, long instance)
     {
         this.node = node;
         this.x = x;
         this.y = y;
         this.z = z;
         this.brokeAt = brokeAt;
+        // Saved before breaches had instances, one goes by when it broke, as the creatures bound to it then did
+        this.instance = instance == ANY_BREAK ? brokeAt : instance;
         // Saved values may be stale or hand-edited
         this.mass = Double.isFinite(mass) ? Math.max(0, mass) : 0;
         this.ribs = Math.clamp(ribs, 0, InvasionBalance.RIBS);
@@ -77,9 +81,9 @@ public final class Breach
         regrow.forEach(wait -> regrowAt.put(wait.pool(), wait.at()));
     }
 
-    public static Breach broken(long node, int x, int z, long now)
+    public static Breach broken(long node, int x, int z, long now, long instance)
     {
-        return new Breach(node, x, UNFORMED, z, now, 0, 0, 0, 0, List.of(), List.of());
+        return new Breach(node, x, UNFORMED, z, now, 0, 0, 0, 0, List.of(), List.of(), instance == ANY_BREAK ? instance + 1 : instance);
     }
 
     public long node()
@@ -121,12 +125,21 @@ public final class Breach
     }
 
     /**
-     * Whether what was bound to a node's breach that broke at a time still has it: none left, or one broken again since a reset, leaves it orphaned.
-     * {@link #ANY_BREAK} stands for one bound before breaches were told apart by when they broke, which any breach of its node keeps.
+     * What tells this breach from any other its node had or will have: random when it broke.
      */
-    public static boolean holds(@Nullable Breach breach, long brokeAt)
+    public long instance()
     {
-        return breach != null && (brokeAt == ANY_BREAK || breach.brokeAt() == brokeAt);
+        return instance;
+    }
+
+    /**
+     * Whether what was bound to a node's breach of an instance still has it: none left, or one broken again since a reset, leaves it orphaned.
+     * {@link #ANY_BREAK} stands for one bound before breaches were told apart, which any breach of its node keeps: such creatures only exist in saves
+     * from before this was released.
+     */
+    public static boolean holds(@Nullable Breach breach, long instance)
+    {
+        return breach != null && (instance == ANY_BREAK || breach.instance() == instance);
     }
 
     public double mass()
