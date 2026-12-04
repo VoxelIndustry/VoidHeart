@@ -397,7 +397,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         frontier = tree.entrySet().stream()
                 .filter(entry -> stateOf(entry.getKey(), entry.getValue()) == NodeState.REVEALED || stateOf(entry.getKey(), entry.getValue()) == NodeState.UNKNOWN)
                 .sorted(Comparator.<Map.Entry<Identifier, Research>>comparingInt(entry -> stateOf(entry.getKey(), entry.getValue()) == NodeState.REVEALED ? 0 : 1)
-                        .thenComparingDouble(entry -> -snapshot.progress().getOrDefault(entry.getKey(), 0D) / entry.getValue().knowledgeCost())
+                        .thenComparingDouble(entry -> -snapshot.progress().getOrDefault(entry.getKey(), 0D) / snapshot.knowledgeCost(entry.getKey(), entry.getValue()))
                         .thenComparingInt(entry -> snapshot.insightPrice(entry.getValue(), tree))
                         .thenComparing(entry -> entry.getKey().toString()))
                 .map(Map.Entry::getKey)
@@ -449,14 +449,14 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         double progress = snapshot.progress().getOrDefault(id, 0D);
         if (snapshot.active().filter(id::equals).isEmpty() || tooStrained(research))
             return progress;
-        return Math.min(research.knowledgeCost(), progress + (starving() ? snapshot.rate() : research.speed(snapshot.rate())) * secondsSinceSnapshot());
+        return Math.min(snapshot.knowledgeCost(id, research), progress + (starving() ? snapshot.rate() : research.speed(snapshot.rate())) * secondsSinceSnapshot());
     }
 
     private double secondsToFinish(Identifier id, Research research)
     {
         if (tooStrained(research))
             return Double.POSITIVE_INFINITY;
-        return KnowledgeMath.secondsToFinish(shownKnowledge(), snapshot.rate(), research.knowledgeCost() - shownProgress(id, research), research.speed(snapshot.rate()));
+        return KnowledgeMath.secondsToFinish(shownKnowledge(), snapshot.rate(), snapshot.knowledgeCost(id, research) - shownProgress(id, research), research.speed(snapshot.rate()));
     }
 
     private boolean canRefine()
@@ -1170,14 +1170,16 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         int unlocksAt = lines.size();
         if (!unknown)
             effects(research).forEach(effect -> font.split(effect, inner).forEach(line -> lines.add(new Line(line, FRONTIER_COLOR))));
-        if (unknown && snapshot.insightPrice(research, tree) < research.insightCost())
+        if (unknown && snapshot.resonantPrice(research, tree) < research.insightCost())
             font.split(Component.translatable("voidheart.research.resonance"), inner).forEach(line -> lines.add(new Line(line, FRONTIER_COLOR)));
+        if (state != NodeState.DONE && snapshot.mateKnows(selected))
+            font.split(Component.translatable("voidheart.research.mate_known"), inner).forEach(line -> lines.add(new Line(line, FRONTIER_COLOR)));
         if (!unknown && state != NodeState.DONE && research.strain() > 0)
             font.split(strainOf(research), inner).forEach(line -> lines.add(new Line(line, tooStrained(research) ? LACK_COLOR : FRONTIER_COLOR)));
         boolean lacking = state == NodeState.ACTIVE && (starving() || tooStrained(research));
         statusOf(selected, research, state).ifPresent(status -> font.split(status, inner).forEach(line -> lines.add(new Line(line, lacking ? LACK_COLOR : MUTED_COLOR))));
 
-        double progress = state == NodeState.DONE || unknown ? 0 : shownProgress(selected, research) / research.knowledgeCost();
+        double progress = state == NodeState.DONE || unknown ? 0 : shownProgress(selected, research) / snapshot.knowledgeCost(selected, research);
         boolean hasButton = state != NodeState.DONE || ResearchScenes.has(selected);
         int bodyHeight = PAD * 2 + lines.size() * LINE + 3 + (progress > 0 ? 5 : 0) + (hasButton ? BUTTON_H + 4 : 0);
 
@@ -1310,10 +1312,10 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             {
                 double done = snapshot.progress().getOrDefault(id, 0D);
                 if (done > 0)
-                    yield Optional.of(Component.translatable("voidheart.research.row_paused", String.format(Locale.ROOT, "%.0f%%", 100 * done / research.knowledgeCost())));
+                    yield Optional.of(Component.translatable("voidheart.research.row_paused", String.format(Locale.ROOT, "%.0f%%", 100 * done / snapshot.knowledgeCost(id, research))));
                 yield Optional.of(Double.isInfinite(seconds)
-                        ? Component.translatable("voidheart.research.row_cost", wholeNumber(research.knowledgeCost()))
-                        : Component.translatable("voidheart.research.row_ready", wholeNumber(research.knowledgeCost()), duration(seconds)));
+                        ? Component.translatable("voidheart.research.row_cost", wholeNumber(snapshot.knowledgeCost(id, research)))
+                        : Component.translatable("voidheart.research.row_ready", wholeNumber(snapshot.knowledgeCost(id, research)), duration(seconds)));
             }
             default -> Optional.empty();
         };

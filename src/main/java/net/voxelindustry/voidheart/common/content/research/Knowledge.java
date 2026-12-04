@@ -87,6 +87,11 @@ public class Knowledge
         var state = KnowledgeState.get(server);
         var data = state.of(player);
         attuneToHeart(server, player, data);
+        // What mates already know costs less, for as long as they are mates
+        var mateKnown = new java.util.HashSet<Identifier>();
+        for (var mate : net.voxelindustry.voidheart.common.content.covenant.Covenants.matesOf(server, player))
+            mateKnown.addAll(state.of(mate).getCompleted());
+        data.setMateKnown(mateKnown);
         var tree = tree(server.registryAccess());
         var online = server.getPlayerList().getPlayer(player);
         // Granted once the player is in and can be told, which also covers someone away since before the research existed
@@ -147,7 +152,8 @@ public class Knowledge
                 data.cap(rules, tree),
                 data.rate(rules, tree),
                 data.getInsights(),
-                new KnowledgePayloads.InsightInfo(data.insightCost(rules), rules.insightGrowth(data.insightCuts()), rules.resonancePerResearch(), rules.resonanceFloor()),
+                new KnowledgePayloads.InsightInfo(data.insightCost(rules), rules.insightGrowth(data.insightCuts()), rules.resonancePerResearch(), rules.resonanceFloor(),
+                        List.copyOf(data.getMateKnown())),
                 data.getActive(),
                 new HashMap<>(data.getProgress()),
                 List.copyOf(data.getRevealed()),

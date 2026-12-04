@@ -31,6 +31,7 @@ public class CovenantClientTest implements FabricClientGameTest
     private static final BlockPos REPOSITORY = new BlockPos(3, GROUND, 0);
     private static final UUID     MATE       = UUID.fromString("a1a1a1a1-0000-4000-8000-0000000000a1");
     private static final UUID     INVITER    = UUID.fromString("b2b2b2b2-0000-4000-8000-0000000000b2");
+    private static final net.minecraft.resources.Identifier ALTAR_RITE = net.minecraft.resources.Identifier.fromNamespaceAndPath("voidheart", "altar_rite");
     private static final UUID     THIRD      = UUID.fromString("c3c3c3c3-0000-4000-8000-0000000000c3");
 
     @Override
@@ -57,10 +58,23 @@ public class CovenantClientTest implements FabricClientGameTest
                         "The inviter should found a covenant of their own");
                 covenants.change(book -> book.rename(INVITER, "Lantern Court"));
                 expect(covenants.change(book -> book.invite(INVITER, self)).done(), "The inviter should invite the player");
+                // The mate already finished the Altar Rite, which the player has yet to study
+                net.voxelindustry.voidheart.common.content.research.KnowledgeState.get(minecraft).of(MATE).grant(ALTAR_RITE);
             });
 
             openRepository(context, server);
             context.waitFor(client -> ResearchScreen.covenant.members().size() == 2 && ResearchScreen.covenant.received().size() == 1, 100);
+
+            // What the mate knows costs the player a fifth less to study, and the research says so
+            var cost = server.computeOnServer(minecraft -> net.voxelindustry.voidheart.common.content.research.Knowledge.of(minecraft, player(minecraft).getUUID())
+                    .knowledgeCostOf(ALTAR_RITE, net.voxelindustry.voidheart.common.content.research.Knowledge.tree(minecraft.registryAccess()).get(ALTAR_RITE)));
+            expect(Math.abs(cost - 12) < 1e-6, "The Altar Rite should take 12 knowledge with a mate who knows it, takes " + cost);
+            context.waitFor(client -> ResearchScreen.snapshot.mateKnows(ALTAR_RITE), 60);
+            click(context, context.computeOnClient(client -> screen(client).nodePosition(ALTAR_RITE)));
+            context.waitTicks(5);
+            context.takeScreenshot("covenant-mate-knows");
+            context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+            context.waitTicks(3);
 
             click(context, context.computeOnClient(client -> screen(client).covenantGlyphPosition()));
             context.waitTicks(5);
@@ -87,6 +101,7 @@ public class CovenantClientTest implements FabricClientGameTest
             context.takeScreenshot("covenant-plate-eject-confirm");
             pressWord(context, "eject");
             waitFor(context, server, 40, "The second press should eject the mate", minecraft -> !covenantOf(minecraft).orElseThrow().members().contains(MATE));
+            context.waitFor(client -> !ResearchScreen.snapshot.mateKnows(ALTAR_RITE), 60);
 
             // A refusal is told on the screen too: someone who logged out can't be invited
             server.runOnServer(minecraft -> net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player(minecraft),

@@ -109,6 +109,11 @@ public class PlayerKnowledge
     /** Learned from what the void's bosses leave behind, each one bringing its research into sight. */
     @Getter
     private final Set<Identifier>          blueprints = new HashSet<>();
+    /**
+     * What the player's covenant mates have finished, which costs them less. Never saved: it is the mates' own knowledge, read again on every lookup, so
+     * leaving a covenant takes the discount away and research already under way keeps its progress.
+     */
+    private       Set<Identifier>          mateKnown  = Set.of();
     private final Set<Identifier>          discovered = new HashSet<>();
 
     public PlayerKnowledge()
@@ -253,7 +258,7 @@ public class PlayerKnowledge
         }
 
         var id = active.orElseThrow();
-        double cost = research.get().knowledgeCost();
+        double cost = knowledgeCostOf(id, research.get());
         // Strain beyond what the player bears lets the research run only as long as proxies carry it, knowledge still gathers for the rest
         int needed = Strain.proxiesNeeded(research.get().strain(), tolerance(), rules.proxyStrain());
         double covered = Strain.cover(proxies, needed, seconds).seconds();
@@ -343,10 +348,27 @@ public class PlayerKnowledge
         return blueprints.remove(blueprint);
     }
 
-    /** What revealing it costs now, lowered by what is already finished in its constellation. */
+    /** What revealing it costs now, lowered by what is already finished in its constellation and by a mate knowing it. */
     public int insightPriceOf(Research research, KnowledgeRules rules, Map<Identifier, Research> tree)
     {
-        return rules.insightPrice(research, completed, tree);
+        var id = tree.entrySet().stream().filter(entry -> entry.getValue() == research).map(Map.Entry::getKey).findFirst();
+        return KnowledgeMath.mateInsightPrice(rules.insightPrice(research, completed, tree), id.filter(mateKnown::contains).isPresent());
+    }
+
+    /** What finishing it takes, lowered when a mate already knows it. */
+    public double knowledgeCostOf(Identifier id, Research research)
+    {
+        return KnowledgeMath.mateKnowledgeCost(research.knowledgeCost(), mateKnown.contains(id));
+    }
+
+    public Set<Identifier> getMateKnown()
+    {
+        return mateKnown;
+    }
+
+    public void setMateKnown(Set<Identifier> mateKnown)
+    {
+        this.mateKnown = Set.copyOf(mateKnown);
     }
 
     public boolean reveal(Identifier id, KnowledgeRules rules, Map<Identifier, Research> tree)

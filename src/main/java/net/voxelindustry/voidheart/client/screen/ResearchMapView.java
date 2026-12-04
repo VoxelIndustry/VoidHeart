@@ -700,7 +700,7 @@ final class ResearchMapView
         };
         sprite(graphics, cell, x, y, ARGB.color((int) (presence * 255), 0xFFFFFF));
 
-        double progress = ResearchScreen.snapshot.progress().getOrDefault(id, 0D) / research.knowledgeCost();
+        double progress = ResearchScreen.snapshot.progress().getOrDefault(id, 0D) / ResearchScreen.snapshot.knowledgeCost(id, research);
         if (state != NodeState.DONE && progress > 0)
         {
             int filled = (int) Math.ceil(NODE_SIZE * Math.min(1, progress));
