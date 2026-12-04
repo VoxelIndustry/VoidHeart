@@ -44,7 +44,7 @@ public final class BileTentacles
                 var spot = spot(level, tentacle, existing);
                 if (spot == null)
                     break;
-                BileTentacle.rise(level, spot, breach.node(), pool);
+                BileTentacle.rise(level, spot, breach, pool);
                 risen++;
             }
             while (force);
@@ -56,7 +56,7 @@ public final class BileTentacles
     {
         var roots = new ArrayList<int[]>();
         for (var other : level.getEntitiesOfClass(BileTentacle.class, bounds(tentacle).inflate(2),
-                found -> found.isAlive() && found.node() == breach.node() && found.pool() == pool && found.mood() != BileTentacle.Mood.SINKING))
+                found -> found.isAlive() && found.heldBy(breach) && found.pool() == pool && found.mood() != BileTentacle.Mood.SINKING))
         {
             var at = other.blockPosition();
             roots.add(new int[] { at.getX(), at.getY(), at.getZ() });

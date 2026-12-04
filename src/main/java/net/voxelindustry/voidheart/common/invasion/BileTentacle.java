@@ -51,6 +51,8 @@ public class BileTentacle extends Entity
     private int   moodTicks;
     private int   rest;
     private long  node;
+    // Which breach of its node it rose for, so one broken again after a reset doesn't keep it
+    private long  instance = Breach.ANY_BREAK;
     private int   pool;
 
     /** Client only: its own tick when it last saw the mood change, so its motion starts when it sees it */
@@ -66,11 +68,12 @@ public class BileTentacle extends Entity
     /**
      * A tentacle rising in a breach's pool, rooted in the acid at a spot.
      */
-    public static BileTentacle rise(ServerLevel level, BlockPos acid, long node, int pool)
+    public static BileTentacle rise(ServerLevel level, BlockPos acid, Breach breach, int pool)
     {
         var tentacle = new BileTentacle(InvasionContent.BILE_TENTACLE, level);
         tentacle.setPos(acid.getX() + 0.5, acid.getY() + 0.7, acid.getZ() + 0.5);
-        tentacle.node = node;
+        tentacle.node = breach.node();
+        tentacle.instance = breach.instance();
         tentacle.pool = pool;
         level.addFreshEntity(tentacle);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, InvasionContent.BREACH_ACID.defaultBlockState()), acid.getX() + 0.5,
@@ -109,6 +112,14 @@ public class BileTentacle extends Entity
         return node;
     }
 
+    /**
+     * Whether it still belongs to a breach: the one it rose for, and not another of its node broken again since.
+     */
+    public boolean heldBy(@Nullable Breach breach)
+    {
+        return breach != null && breach.node() == node && Breach.holds(breach, instance);
+    }
+
     public int pool()
     {
         return pool;
@@ -128,7 +139,7 @@ public class BileTentacle extends Entity
             return;
         moodTicks++;
         // Gone dry under it, or its breach closed, it has nothing to stand in
-        if (mood() != Mood.SINKING && (!level.getBlockState(blockPosition()).is(InvasionContent.BREACH_ACID) || BreachState.get(level).breach(node) == null))
+        if (mood() != Mood.SINKING && (!level.getBlockState(blockPosition()).is(InvasionContent.BREACH_ACID) || !heldBy(BreachState.get(level).breach(node))))
         {
             sink(level);
             return;
@@ -279,7 +290,7 @@ public class BileTentacle extends Entity
         {
             level.playSound(null, blockPosition(), VoidHeartSounds.TENTACLE_SEVER, SoundSource.HOSTILE, 1.4F, 0.7F);
             var breach = BreachState.get(level).breach(node);
-            if (breach != null)
+            if (heldBy(breach))
             {
                 breach.tentacleCut(pool, level.getGameTime());
                 BreachState.get(level).changed();
@@ -307,6 +318,7 @@ public class BileTentacle extends Entity
         float saved = input.getFloatOr("Health", InvasionBalance.BILE_TENTACLE_HEALTH);
         health = Float.isFinite(saved) ? saved : InvasionBalance.BILE_TENTACLE_HEALTH;
         node = input.getLongOr("Node", 0);
+        instance = input.getLongOr("Instance", Breach.ANY_BREAK);
         pool = input.getIntOr("Pool", 0);
         // Saved while it sank, it goes on sinking rather than standing again
         if (health <= 0)
@@ -318,6 +330,8 @@ public class BileTentacle extends Entity
     {
         output.putFloat("Health", health);
         output.putLong("Node", node);
+        if (instance != Breach.ANY_BREAK)
+            output.putLong("Instance", instance);
         output.putInt("Pool", pool);
     }
 }
