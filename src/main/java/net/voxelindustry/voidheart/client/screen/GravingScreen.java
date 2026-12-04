@@ -244,7 +244,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         ResearchVoid.upload(minecraft, PANEL, image);
     }
 
-    static int rgb(Glyph glyph)
+    public static int rgb(Glyph glyph)
     {
         return switch (glyph.role())
         {

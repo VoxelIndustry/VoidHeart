@@ -53,6 +53,7 @@ import net.voxelindustry.voidheart.common.content.apparatus.ApparatusTooltip;
 import net.voxelindustry.voidheart.client.apparatus.ShieldRuneRender;
 import net.voxelindustry.voidheart.client.screen.ApparatusScreen;
 import net.voxelindustry.voidheart.client.screen.GravingScreen;
+import net.voxelindustry.voidheart.client.render.GravingTableRender;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
 import net.voxelindustry.voidheart.client.screen.VoidArmorScreen;
 import net.voxelindustry.voidheart.client.screen.HoardScreen;
@@ -352,6 +353,7 @@ public class VoidHeartClient implements ClientModInitializer
         SinTooltip.register();
         CrystalHabitTooltip.register();
         BlockEntityRenderers.register(CrystalContent.CRYSTAL_CRADLE_TILE, CrystalCradleRender::new);
+        BlockEntityRenderers.register(RuneContent.GRAVING_TABLE_TILE, GravingTableRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.KNOWLEDGE_COLUMN, KnowledgeColumnRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.COGITANT, CogitantRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.MEAT_PROXY, MeatProxyRender::new);

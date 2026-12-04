@@ -156,12 +156,34 @@ public class GravingTableClientTest implements FabricClientGameTest
             context.waitTicks(5);
             server.runOnServer(minecraft ->
             {
+                expect(RuneStaffItem.rune(table(minecraft).laid()) != null, "Closing the table should leave the staff lying on it");
                 var inventory = player(minecraft).getInventory();
-                boolean returned = false;
                 for (int i = 0; i < inventory.getContainerSize(); i++)
-                    returned |= RuneStaffItem.rune(inventory.getItem(i)) != null;
-                expect(returned, "Closing the table should give the staff back");
+                    expect(!(inventory.getItem(i).getItem() instanceof RuneStaffItem), "Closing the table should not hand the staff back");
             });
+
+            // What lies on the table shows above it: the staff with its slate hovering, then a graved slate resting on the top
+            server.runCommand("tp @a 0.5 " + (GROUND_Y + 1) + " -0.5");
+            aimCamera(server, 0.5, GROUND_Y + 1, -0.5, 0.5, GROUND_Y + 1, 2.5);
+            context.waitTicks(10);
+            shot(context, "graving-world-staff");
+            server.runOnServer(minecraft ->
+            {
+                var slate = new ItemStack(RuneContent.LESSER_SLATE);
+                slate.set(VoidHeartDataComponents.RUNE, GRAVED);
+                table(minecraft).work().setItem(0, slate);
+            });
+            context.waitTicks(10);
+            shot(context, "graving-world-slate");
+
+            // The table keeps it through a reload of what it saved
+            server.runOnServer(minecraft ->
+            {
+                var table = table(minecraft);
+                var saved = table.saveWithFullMetadata(minecraft.registryAccess());
+                expect(saved.toString().contains("lesser_slate"), "The table should save what lies on it, got " + saved);
+            });
+
             // Out of reach, so the player doesn't pick up the drop before it is looked for
             server.runCommand("tp @a 0.5 " + (GROUND_Y + 1) + " 12.5");
             context.waitTicks(5);
@@ -170,6 +192,9 @@ public class GravingTableClientTest implements FabricClientGameTest
             expect(server.computeOnServer(minecraft -> !minecraft.overworld().getEntitiesOfClass(ItemEntity.class,
                     new AABB(TABLE).inflate(2), item -> item.getItem().is(RuneContent.GRAVING_TABLE.asItem())).isEmpty()),
                     "A broken table should drop itself");
+            expect(server.computeOnServer(minecraft -> !minecraft.overworld().getEntitiesOfClass(ItemEntity.class,
+                    new AABB(TABLE).inflate(2), item -> item.getItem().is(RuneContent.LESSER_SLATE)).isEmpty()),
+                    "A broken table should drop what lay on it");
         }
     }
 

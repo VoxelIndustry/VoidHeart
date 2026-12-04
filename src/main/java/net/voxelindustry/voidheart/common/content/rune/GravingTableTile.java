@@ -1,6 +1,9 @@
 package net.voxelindustry.voidheart.common.content.rune;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.Containers;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -13,16 +16,55 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Holds the essence element glyphs are paid in, one small tank for each of the four, filled by Ravenous Relays like any machine. Nothing is drawn back out.
+ * <p>
+ * It also keeps the slate or staff laid on it, saved and synced so it is drawn above the table for anyone to see, and dropped only when the table breaks.
  */
 public class GravingTableTile extends TileBase implements IEssenceReceiver
 {
     private static final int ASPECTS = 4;
 
     private MultiEssenceStorage tanks = new MultiEssenceStorage(RuneBalance.TABLE_TANK, ASPECTS);
+    private final SimpleContainer work = new SimpleContainer(1)
+    {
+        @Override
+        public void setChanged()
+        {
+            super.setChanged();
+            laidChanged();
+        }
+    };
 
     public GravingTableTile(BlockPos pos, BlockState state)
     {
         super(RuneContent.GRAVING_TABLE_TILE, pos, state);
+    }
+
+    private void laidChanged()
+    {
+        setChanged();
+        if (level != null && !level.isClientSide())
+            sync();
+    }
+
+    /**
+     * What lies on the table, the slot its grid edits.
+     */
+    public SimpleContainer work()
+    {
+        return work;
+    }
+
+    public ItemStack laid()
+    {
+        return work.getItem(0);
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state)
+    {
+        if (level != null)
+            Containers.dropContents(level, pos, work);
+        super.preRemoveSideEffects(pos, state);
     }
 
     /**
@@ -103,6 +145,8 @@ public class GravingTableTile extends TileBase implements IEssenceReceiver
                     fresh.fill(type, read.amountOf(type));
         });
         tanks = fresh;
+        // Set straight into the list, so reading it doesn't sync it back
+        work.getItems().set(0, tag.read("work", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY));
     }
 
     @Override
@@ -110,5 +154,6 @@ public class GravingTableTile extends TileBase implements IEssenceReceiver
     {
         super.saveAdditional(tag);
         tag.store("tanks", MultiEssenceStorage.CODEC, tanks);
+        tag.store("work", ItemStack.OPTIONAL_CODEC, laid());
     }
 }

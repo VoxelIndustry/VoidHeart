@@ -57,7 +57,8 @@ public class GravingMenu extends AbstractContainerMenu
     @Getter
     private final BlockPos        pos;
     private final Player          player;
-    private final SimpleContainer work = new SimpleContainer(1);
+    /** The table's own slot, so what lies on it stays there when the grid closes. */
+    private final SimpleContainer work;
     private final ContainerData   data;
 
     public GravingMenu(int containerId, Inventory inventory, BlockPos pos)
@@ -66,6 +67,7 @@ public class GravingMenu extends AbstractContainerMenu
         this.pos = pos;
         this.player = inventory.player;
         this.data = inventory.player instanceof ServerPlayer serverPlayer ? new ServerData(serverPlayer, pos) : new SimpleContainerData(DATA_SIZE);
+        this.work = inventory.player.level().getBlockEntity(pos) instanceof GravingTableTile table ? table.work() : new SimpleContainer(1);
         addDataSlots(data);
 
         addSlot(new Slot(work, 0, WORK_X, WORK_Y)
@@ -431,13 +433,6 @@ public class GravingMenu extends AbstractContainerMenu
             return ItemStack.EMPTY;
         slot.onTake(player, stack);
         return original;
-    }
-
-    @Override
-    public void removed(Player player)
-    {
-        super.removed(player);
-        clearContainer(player, work);
     }
 
     @Override
