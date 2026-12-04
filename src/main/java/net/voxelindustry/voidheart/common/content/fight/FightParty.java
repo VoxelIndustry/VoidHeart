@@ -67,6 +67,18 @@ public final class FightParty
         return (int) engaged.values().stream().filter(last -> tick - last <= ENGAGE_WINDOW).count();
     }
 
+    /** The players engaged at that tick. */
+    public Set<UUID> engagedAt(long tick)
+    {
+        var now = new java.util.HashSet<UUID>();
+        engaged.forEach((player, last) ->
+        {
+            if (tick - last <= ENGAGE_WINDOW)
+                now.add(player);
+        });
+        return now;
+    }
+
     /** Whether no one has fought the boss for a while, though someone did. */
     public boolean quietAt(long tick)
     {

@@ -21,6 +21,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -32,6 +33,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.mob.VoidMonster;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
 import org.jspecify.annotations.Nullable;
@@ -99,6 +101,10 @@ public class VileFleshMass extends VoidMonster implements PartyBoss
     private int spitCooldown;
     /** What feeding has given back so far, kept with the mass so leaving and coming back does not reset the cap. */
     private float fedHealth;
+    /** Shoggoths it has given up for players past the first, so a party only draws each one once. */
+    private int partyShoggoths;
+    /** Whom the spit winding up is for, picked when it began. */
+    private @Nullable Player spitAt;
 
     /** Client only: ticks since each kind of move began, or -1. */
     public int sweepAge = -1, grabAge = -1, spitAge = -1, biteAge = -1, feedAge = -1;
@@ -211,6 +217,12 @@ public class VileFleshMass extends VoidMonster implements PartyBoss
         if (spitCooldown > 0)
             spitCooldown--;
 
+        while (partyShoggoths < fightParty.size() - 1)
+        {
+            partyShoggoths++;
+            birthShoggoth(level);
+        }
+
         if (--eruptTicks <= 0)
         {
             eruptTicks = enraged() ? ERUPT_INTERVAL_ENRAGED : ERUPT_INTERVAL;
@@ -276,21 +288,63 @@ public class VileFleshMass extends VoidMonster implements PartyBoss
         }
         if (target == null)
             return;
-        double distance = edgeDistance(target);
-        if (grabCooldown == 0 && distance >= GRAB_MIN && distance <= GRAB_RANGE && hasLineOfSight(target) && !holding())
+        // Grabs and spit go for whoever keeps farthest from it among those fighting, so no one is safe hanging back
+        var grabbed = grabCooldown == 0 && !holding() ? farthestFighting(level, target, GRAB_MIN, GRAB_RANGE) : null;
+        if (grabbed != null)
         {
             grabCooldown = GRAB_COOLDOWN;
             pause = MASS_PAUSE_TICKS;
             level.broadcastEntityEvent(this, EVENT_GRAB);
             playSound(VoidHeartSounds.MASS_GRAB, 2, 0.8F);
-            FleshTentacle.grab(level, this, target);
+            FleshTentacle.grab(level, this, grabbed);
             return;
         }
-        if (spitCooldown == 0 && distance >= SPIT_MIN && hasLineOfSight(target))
+        var spat = spitCooldown == 0 ? farthestFighting(level, target, SPIT_MIN, MASS_RANGE) : null;
+        if (spat != null)
         {
+            spitAt = spat;
             start(level, Action.SPIT, EVENT_SPIT);
             spitCooldown = SPIT_COOLDOWN;
         }
+    }
+
+    /**
+     * The player farthest from its edge, within that band and in its sight, among its target and those engaged in the fight; null when none is.
+     */
+    private @Nullable Player farthestFighting(ServerLevel level, Player target, double min, double max)
+    {
+        var engaged = fightParty.engagedAt(level.getGameTime());
+        Player farthest = null;
+        double best = -1;
+        for (var player : playersWithin(level, max))
+        {
+            if (player != target && !engaged.contains(player.getUUID()))
+                continue;
+            double distance = edgeDistance(player);
+            if (distance >= min && distance > best && hasLineOfSight(player))
+            {
+                best = distance;
+                farthest = player;
+            }
+        }
+        return farthest;
+    }
+
+    /** A shoggoth heaves itself out of its flesh, for a player more who fights it. */
+    private void birthShoggoth(ServerLevel level)
+    {
+        var shoggoth = VoidHeartEntities.LESSER_SHOGGOTH.create(level, EntitySpawnReason.MOB_SUMMONED);
+        if (shoggoth == null)
+            return;
+        double angle = random.nextDouble() * Math.PI * 2;
+        double reach = getBbWidth() / 2 + 1.5;
+        var at = floorUnder(position().add(Math.cos(angle) * reach, 0, Math.sin(angle) * reach));
+        shoggoth.snapTo(at.x, at.y, at.z, (float) Math.toDegrees(angle) - 90, 0);
+        shoggoth.setPersistenceRequired();
+        shoggoth.finalizeSpawn(level, level.getCurrentDifficultyAt(BlockPos.containing(at)), EntitySpawnReason.MOB_SUMMONED, null);
+        level.addFreshEntity(shoggoth);
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, VoidHeartBlocks.VILE_FLESH.defaultBlockState()), at.x, at.y + 0.5, at.z, 30, 0.5, 0.5, 0.5, 0.1);
+        playSound(VoidHeartSounds.MASS_BITE, 2, 0.5F);
     }
 
     private void start(ServerLevel level, Action action, byte event)
@@ -313,8 +367,9 @@ public class VileFleshMass extends VoidMonster implements PartyBoss
             }
             case SPIT ->
             {
-                if (actionTicks == SPIT_WINDUP && target != null)
-                    spit(level, target);
+                var at = spitAt != null && spitAt.isAlive() ? spitAt : target;
+                if (actionTicks == SPIT_WINDUP && at != null)
+                    spit(level, at);
                 if (actionTicks >= SPIT_WINDUP + 6)
                     finish();
             }
@@ -325,6 +380,7 @@ public class VileFleshMass extends VoidMonster implements PartyBoss
     private void finish()
     {
         action = Action.NONE;
+        spitAt = null;
         pause = MASS_PAUSE_TICKS;
     }
 
@@ -353,9 +409,11 @@ public class VileFleshMass extends VoidMonster implements PartyBoss
     private void erupt(ServerLevel level)
     {
         int count = 0;
+        // Up to one under each player of the party, and never fewer than it raises for one
+        int most = Math.max(ERUPT_MAX, fightParty.size());
         for (var player : playersWithin(level, MASS_RANGE))
         {
-            if (count >= ERUPT_MAX)
+            if (count >= most)
                 break;
             if (hasLineOfSight(player) || edgeDistance(player) < 12)
             {
@@ -526,6 +584,7 @@ public class VileFleshMass extends VoidMonster implements PartyBoss
         output.store("fight_party", FightParty.CODEC, fightParty);
         output.putBoolean("Awake", isAwake());
         output.putFloat("FedHealth", fedHealth);
+        output.putInt("PartyShoggoths", partyShoggoths);
     }
 
     @Override
@@ -535,6 +594,7 @@ public class VileFleshMass extends VoidMonster implements PartyBoss
         input.read("fight_party", FightParty.CODEC).ifPresent(fightParty::copyFrom);
         setAwake(input.getBooleanOr("Awake", false));
         fedHealth = input.getFloatOr("FedHealth", 0);
+        partyShoggoths = input.getIntOr("PartyShoggoths", 0);
         if (hasCustomName())
             bossEvent.setName(getDisplayName());
     }

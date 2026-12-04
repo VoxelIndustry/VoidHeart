@@ -95,4 +95,14 @@ class FightPartyTest
         assertThat(loaded.participants()).containsExactlyInAnyOrder(ada, ben);
         assertThat(loaded.activeAt(30)).isEqualTo(2);
     }
+
+    @Test
+    void engagedAtListsWhoFoughtWithinTheWindow()
+    {
+        party.engage(ada, 0);
+        party.engage(ben, 100);
+        assertThat(party.engagedAt(100)).containsExactlyInAnyOrder(ada, ben);
+        assertThat(party.engagedAt(FightParty.ENGAGE_WINDOW + 1)).containsExactly(ben);
+        assertThat(party.engagedAt(FightParty.ENGAGE_WINDOW + 101)).isEmpty();
+    }
 }

@@ -107,6 +107,9 @@ public class KernacianDragoon extends Automaton implements PartyBoss
     /** Share of its health it gains for each player past the first who fights it. */
     public static final double HEALTH_PER_MATE = 0.5;
 
+    /** Health each kind has taken off it since its last step of adaptation to that kind. */
+    private final float[] adaptationTaken = new float[Kind.values().length];
+
     /** Who fights it, so its health stands up to a party; its health modifier is saved with it, the party alongside. */
     private final FightParty fightParty = new FightParty();
 
@@ -609,15 +612,20 @@ public class KernacianDragoon extends Automaton implements PartyBoss
         if (kind != null)
             damage *= DragoonAdaptation.multiplier(before, kind);
 
+        float whole = getHealth() + getAbsorptionAmount();
         boolean hurt = super.hurtServer(level, source, damage);
         if (hurt && kind != null && isAlive())
-            adapt(level, kind, before);
+            adapt(kind, before, whole - getHealth() - getAbsorptionAmount());
         return hurt;
     }
 
-    private void adapt(ServerLevel level, Kind kind, int before)
+    /** Takes what a blow cost it towards adapting to its kind; a party's blows take as long per step as its health is greater. */
+    private void adapt(Kind kind, int before, float dealt)
     {
-        int after = DragoonAdaptation.adapt(before, kind);
+        float step = DragoonAdaptation.DAMAGE_PER_STEP * (float) FightParty.healthMultiplier(fightParty.size(), HEALTH_PER_MATE);
+        var absorbed = DragoonAdaptation.absorb(before, kind, adaptationTaken[kind.ordinal()], dealt, step);
+        adaptationTaken[kind.ordinal()] = absorbed.left();
+        int after = absorbed.packed();
         if (after == before)
             return;
         setAdaptation(after);
@@ -632,6 +640,10 @@ public class KernacianDragoon extends Automaton implements PartyBoss
         super.addAdditionalSaveData(output);
         output.store("fight_party", FightParty.CODEC, fightParty);
         output.putInt("Adaptation", adaptation());
+        var taken = new java.util.ArrayList<Float>(adaptationTaken.length);
+        for (float each : adaptationTaken)
+            taken.add(each);
+        output.store("AdaptationTaken", com.mojang.serialization.Codec.FLOAT.listOf(), taken);
         if (post != null)
         {
             output.store("Post", BlockPos.CODEC, post);
@@ -645,6 +657,9 @@ public class KernacianDragoon extends Automaton implements PartyBoss
         super.readAdditionalSaveData(input);
         input.read("fight_party", FightParty.CODEC).ifPresent(fightParty::copyFrom);
         setAdaptation(input.getIntOr("Adaptation", 0));
+        var taken = input.read("AdaptationTaken", com.mojang.serialization.Codec.FLOAT.listOf()).orElse(java.util.List.of());
+        for (int index = 0; index < adaptationTaken.length; index++)
+            adaptationTaken[index] = index < taken.size() ? taken.get(index) : 0;
         post = input.read("Post", BlockPos.CODEC).orElse(null);
         postYaw = input.getFloatOr("PostYaw", 0);
         if (hasCustomName())

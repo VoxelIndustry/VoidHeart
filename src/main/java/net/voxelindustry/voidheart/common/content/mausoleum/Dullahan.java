@@ -464,13 +464,24 @@ public class Dullahan extends VoidMonster implements PartyBoss
             return;
         entityData.set(DATA_RELEASED, released + 1);
 
-        var wisp = VoidHeartEntities.MALEFICENT_WISP.create(level, EntitySpawnReason.MOB_SUMMONED);
-        if (wisp != null)
+        // A bigger party splits the flame into more wisps, each sent at a different player who fights here, and each harder to put out
+        int party = fightParty().size();
+        var prey = preyFor(level, DullahanCrown.wispsPerFlame(party));
+        double wispHealth = WISP_HEALTH * FightParty.healthMultiplier(party, WISP_HEALTH_PER_MATE);
+        for (int index = 0; index < prey.size(); index++)
         {
+            var wisp = VoidHeartEntities.MALEFICENT_WISP.create(level, EntitySpawnReason.MOB_SUMMONED);
+            if (wisp == null)
+                continue;
             var at = crownFlame(released);
-            wisp.snapTo(at.x, at.y - MaleficentWisp.SIZE / 2, at.z, getYRot(), 0);
+            double spread = index * Mth.TWO_PI / prey.size();
+            wisp.snapTo(at.x + Math.cos(spread) * 0.3 * index, at.y - MaleficentWisp.SIZE / 2, at.z + Math.sin(spread) * 0.3 * index, getYRot(), 0);
             wisp.setPersistenceRequired();
-            wisp.born(this, getTarget());
+            var maxHealth = wisp.getAttribute(Attributes.MAX_HEALTH);
+            if (maxHealth != null)
+                maxHealth.setBaseValue(wispHealth);
+            wisp.setHealth(wisp.getMaxHealth());
+            wisp.born(this, prey.get(index));
             level.addFreshEntity(wisp);
             wisps.add(wisp.getUUID());
         }
@@ -480,7 +491,27 @@ public class Dullahan extends VoidMonster implements PartyBoss
         level.playSound(null, getX(), getY() + CROWN_HEIGHT, getZ(), VoidHeartSounds.DULLAHAN_RELEASE, SoundSource.HOSTILE, 2, 0.6F);
         var crown = crownCenter();
         level.sendParticles(VoidHeart.FUNERARY_FLAME_PARTICLE, crown.x, crown.y, crown.z, 30, 0.3, 0.3, 0.3, 0.08);
-        wave(level, DullahanCrown.wave(released + 1));
+        wave(level, DullahanCrown.wave(released + 1, party));
+    }
+
+    /**
+     * Whom each wisp of a flame goes after: its target first, then each other player engaged in the fight and near, and round again when there are
+     * fewer of them than wisps. Never empty, so a flame always leaves as at least one wisp.
+     */
+    private List<@Nullable LivingEntity> preyFor(ServerLevel level, int count)
+    {
+        var engaged = fightParty().engagedAt(level.getGameTime());
+        var players = new ArrayList<LivingEntity>();
+        if (getTarget() != null)
+            players.add(getTarget());
+        level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(RIDER_RANGE), EntitySelector.NO_CREATIVE_OR_SPECTATOR.and(Entity::isAlive)).stream()
+                .filter(player -> player != getTarget() && engaged.contains(player.getUUID()))
+                .sorted(Comparator.comparingDouble(this::distanceToSqr))
+                .forEach(players::add);
+        var prey = new ArrayList<@Nullable LivingEntity>(count);
+        for (int index = 0; index < count; index++)
+            prey.add(players.isEmpty() ? null : players.get(index % players.size()));
+        return prey;
     }
 
     /** Wraiths come into the burial chambers off the hall, as far apart as there are chambers, and cross the walls to whoever fights here. */

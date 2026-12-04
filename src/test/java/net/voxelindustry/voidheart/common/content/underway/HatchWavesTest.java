@@ -67,4 +67,15 @@ class HatchWavesTest
         assertThat(HatchWaves.goesForKey(DaedalusMob.KERNACIAN_DRAGOON)).isFalse();
         assertThat(HatchWaves.goesForKey(DaedalusMob.BARNACLE_NEST)).isFalse();
     }
+
+    @Test
+    void eachDefenderPastTheFirstBringsAMobMore()
+    {
+        for (int wave = 0; wave < 5; wave++)
+        {
+            assertThat(HatchWaves.size(wave, 1)).isEqualTo(HatchWaves.size(wave));
+            assertThat(HatchWaves.size(wave, 0)).isEqualTo(HatchWaves.size(wave));
+            assertThat(HatchWaves.size(wave, 3)).isEqualTo(HatchWaves.size(wave) + 2);
+        }
+    }
 }

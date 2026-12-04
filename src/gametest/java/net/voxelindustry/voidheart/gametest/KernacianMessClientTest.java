@@ -95,6 +95,7 @@ public class KernacianMessClientTest implements FabricClientGameTest
             armour(server);
 
             dormantAndWaking(context, server, site);
+            letBackIn(context, server, site);
             twinCut(context, server, site);
             hammer(context, server, site);
             arbalest(context, server, site);
@@ -157,6 +158,47 @@ public class KernacianMessClientTest implements FabricClientGameTest
         stand(server, site, CENTRE_X - 6, FOUNDRY_FLOOR + 1, CENTRE_Z + 12, CENTRE_X - 14, GALLERY_FLOOR + 3, CENTRE_Z + 20);
         context.waitTicks(4);
         shot(context, "mess-lockdown-grilles");
+        calm(server);
+    }
+
+    /**
+     * Someone fighting the Mess who stands before a shut hall gate from outside, as after falling and coming back, is let through onto the hall's
+     * side; someone who never fought it is kept out.
+     */
+    private static void letBackIn(ClientGameTestContext context, TestServerContext server, AtelierSite site)
+    {
+        var gate = AtelierPlan.get().gates().stream().filter(AtelierPlan.Gate::lockdown).findFirst().orElseThrow();
+        var low = AtelierArena.world(site, gate.x0(), gate.y0(), gate.z0());
+        var high = AtelierArena.world(site, gate.x1(), gate.y1(), gate.z1());
+        var centre = new Vec3((low.getX() + high.getX()) / 2.0 + 0.5, Math.min(low.getY(), high.getY()), (low.getZ() + high.getZ()) / 2.0 + 0.5);
+        var hall = new Direction[] { Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST }[site.toWorld(gate.front())];
+        var outside = centre.add(-hall.getStepX() * 1.5, 0, -hall.getStepZ() * 1.5);
+        String tp = "execute in voidheart:daedalus run tp @a " + outside.x + " " + outside.y + " " + outside.z;
+
+        server.runCommand("gamemode survival @a");
+        server.runOnServer(minecraft -> mess(minecraft, site).fightParty().reset());
+        server.runCommand(tp);
+        context.waitTicks(25);
+        server.runOnServer(minecraft ->
+        {
+            var at = player(minecraft).position().subtract(centre);
+            expect(at.x * hall.getStepX() + at.z * hall.getStepZ() < 0, "Someone who never fought the Mess was let through a shut gate");
+        });
+
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            mess(minecraft, site).fightParty().engage(player(minecraft).getUUID(), level.getGameTime());
+        });
+        server.runCommand(tp);
+        context.waitTicks(25);
+        server.runOnServer(minecraft ->
+        {
+            var at = player(minecraft).position().subtract(centre);
+            expect(at.x * hall.getStepX() + at.z * hall.getStepZ() > 0.5, "A fighter before a shut gate was not let back into the hall, stands at " + at);
+        });
+        shot(context, "mess-let-back-in");
+        server.runOnServer(minecraft -> mess(minecraft, site).fightParty().reset());
         calm(server);
     }
 

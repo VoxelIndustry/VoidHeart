@@ -132,7 +132,7 @@ public class TurretWell extends MountedUnit
         var seen = UnderwayShots.nearestSeen(level, this, muzzle(), SecurityBalance.WELL_RANGE);
         if (seen != null)
             return seen;
-        var spotted = link().spotted(level);
+        var spotted = link().spotted(level, position());
         return spotted != null && spotted.distanceToSqr(this) <= SecurityBalance.WELL_RANGE * SecurityBalance.WELL_RANGE ? spotted : null;
     }
 

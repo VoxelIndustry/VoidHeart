@@ -53,4 +53,24 @@ class DullahanCrownTest
         assertEquals(5, DullahanCrown.wave(DullahanCrown.FLAMES));
         assertEquals(24, total);
     }
+
+    @Test
+    void aBiggerPartyBringsAWraithMoreForEachPlayerPastTheFirst()
+    {
+        for (int released = 1; released <= DullahanCrown.FLAMES; released++)
+        {
+            assertEquals(DullahanCrown.wave(released), DullahanCrown.wave(released, 1));
+            assertEquals(DullahanCrown.wave(released) + 3, DullahanCrown.wave(released, 4));
+        }
+    }
+
+    @Test
+    void aFlameSplitsIntoMoreWispsForABiggerPartyUpToFour()
+    {
+        assertEquals(1, DullahanCrown.wispsPerFlame(1));
+        assertEquals(1, DullahanCrown.wispsPerFlame(2));
+        assertEquals(2, DullahanCrown.wispsPerFlame(3));
+        assertEquals(3, DullahanCrown.wispsPerFlame(5));
+        assertEquals(DullahanCrown.MAX_WISPS_PER_FLAME, DullahanCrown.wispsPerFlame(40));
+    }
 }

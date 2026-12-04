@@ -72,4 +72,29 @@ class DragoonAdaptationTest
         assertThat(DragoonAdaptation.grewTier(3, 4)).isTrue();
         assertThat(DragoonAdaptation.grewTier(4, 5)).isFalse();
     }
+
+    @Test
+    void itAdaptsByDamageTakenNotByHits()
+    {
+        float step = DragoonAdaptation.DAMAGE_PER_STEP;
+        var small = DragoonAdaptation.absorb(0, Kind.BLADE, 0, step / 4, step);
+        assertThat(DragoonAdaptation.count(small.packed(), Kind.BLADE)).as("a sliver of a hit doesn't adapt it").isZero();
+        assertThat(small.left()).isCloseTo(step / 4, within(1e-6F));
+
+        var more = DragoonAdaptation.absorb(small.packed(), Kind.BLADE, small.left(), step, step);
+        assertThat(DragoonAdaptation.count(more.packed(), Kind.BLADE)).isEqualTo(1);
+        assertThat(more.left()).as("the rest carries to the next step").isCloseTo(step / 4, within(1e-6F));
+
+        var heavy = DragoonAdaptation.absorb(0, Kind.EXPLOSION, 0, step * 3, step);
+        assertThat(DragoonAdaptation.count(heavy.packed(), Kind.EXPLOSION)).as("a heavy blow counts for what it took").isEqualTo(3);
+        assertThat(DragoonAdaptation.count(heavy.packed(), Kind.BLADE)).isZero();
+    }
+
+    @Test
+    void absorbingStopsAtTheCap()
+    {
+        var full = DragoonAdaptation.absorb(0, Kind.FIRE, 0, DragoonAdaptation.DAMAGE_PER_STEP * 100, DragoonAdaptation.DAMAGE_PER_STEP);
+        assertThat(DragoonAdaptation.count(full.packed(), Kind.FIRE)).isEqualTo(DragoonAdaptation.MAX_HITS);
+        assertThat(full.left()).isZero();
+    }
 }

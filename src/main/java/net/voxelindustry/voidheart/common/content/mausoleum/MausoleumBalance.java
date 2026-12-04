@@ -45,6 +45,8 @@ public final class MausoleumBalance
 
     // Maleficent wisps
     public static final double WISP_HEALTH = 14;
+    /** Share of its health a wisp gains for each player past the first who fights the rider. */
+    public static final double WISP_HEALTH_PER_MATE = 0.5;
     public static final float WISP_RAM_DAMAGE = 8;
     /** How long a ram leaves its victim burning. */
     public static final int WISP_FIRE_TICKS = 100;

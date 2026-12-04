@@ -6,6 +6,8 @@ import net.minecraft.client.CameraType;
 import net.minecraft.server.MinecraftServer;
 import net.voxelindustry.voidheart.common.content.fight.FightParties;
 import net.voxelindustry.voidheart.common.content.fight.FightParty;
+import net.voxelindustry.voidheart.common.content.mausoleum.DullahanCrown;
+import net.voxelindustry.voidheart.common.content.mausoleum.MausoleumBalance;
 import net.voxelindustry.voidheart.common.content.sanctum.SanctumBalance;
 import net.voxelindustry.voidheart.common.content.sanctum.VileFleshMass;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
@@ -110,6 +112,18 @@ public class FightPartyClientTest implements FabricClientGameTest
                 expect(expected > 1024 && Math.abs(mass.getMaxHealth() - expected) < 1e-3, "Four players should give it " + expected + " health, has " + mass.getMaxHealth());
             });
 
+            // Awake, it heaves out a shoggoth for each player past the first, once
+            server.runCommand("gamemode survival @a");
+            context.waitTicks(10);
+            server.runCommand("gamemode creative @a");
+            context.waitTicks(5);
+            server.runOnServer(minecraft ->
+            {
+                int shoggoths = minecraft.overworld().getEntities(VoidHeartEntities.LESSER_SHOGGOTH, entity -> true).size();
+                expect(shoggoths == 3, "A party of four should draw three shoggoths out of it, drew " + shoggoths);
+                minecraft.overworld().getEntities(VoidHeartEntities.LESSER_SHOGGOTH, entity -> true).forEach(net.minecraft.world.entity.Entity::discard);
+            });
+
             // A fight that went quiet while the mass skipped its ticks is closed by the next blow, before that blow counts
             server.runOnServer(minecraft ->
             {
@@ -125,6 +139,27 @@ public class FightPartyClientTest implements FabricClientGameTest
                 expect(mass.fightParty().size() == 1 && mass.fightParty().participants().equals(java.util.Set.of(player.getUUID())),
                         "A blow after a quiet, healed rest should start a new fight of one, has " + mass.fightParty().participants());
                 expect(mass.getMaxHealth() == (float) SanctumBalance.MASS_HEALTH, "The new fight should face its own health, has " + mass.getMaxHealth());
+            });
+
+            // Against a party of three, each of the Dullahan's flames splits into two wisps, each twice as hard to put out
+            server.runOnServer(minecraft -> spawn(minecraft, VoidHeartEntities.DULLAHAN, -12.5, GROUND, 0.5));
+            context.waitTicks(5);
+            server.runOnServer(minecraft ->
+            {
+                var rider = first(minecraft, VoidHeartEntities.DULLAHAN);
+                long now = minecraft.overworld().getGameTime();
+                for (int mate = 0; mate < 3; mate++)
+                    rider.fightParty().engage(new UUID(0xD1D1L, mate), now);
+                rider.release(minecraft.overworld());
+                var wisps = minecraft.overworld().getEntities(VoidHeartEntities.MALEFICENT_WISP, entity -> true);
+                int expected = DullahanCrown.wispsPerFlame(3);
+                expect(expected == 2 && wisps.size() == expected, "A flame should split into " + expected + " wisps against three, split into " + wisps.size());
+                double health = MausoleumBalance.WISP_HEALTH * FightParty.healthMultiplier(3, MausoleumBalance.WISP_HEALTH_PER_MATE);
+                for (var wisp : wisps)
+                    expect(Math.abs(wisp.getMaxHealth() - health) < 1e-3 && wisp.getHealth() == wisp.getMaxHealth(), "A wisp should have " + health + " health, has " + wisp.getHealth() + "/" + wisp.getMaxHealth());
+                expect(rider.wispsBurning(), "The rider should know its wisps burn");
+                rider.putOutWisps(minecraft.overworld());
+                rider.discard();
             });
 
             // A player whose only blow kills it still took part

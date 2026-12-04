@@ -788,8 +788,12 @@ public class KernacianMess extends Automaton implements PartyBoss
             emptyTicks = 0;
             return;
         }
+        // Someone on the chart keeps the fight going, and so does anyone fighting it still alive in the hall, wherever they took cover
+        var engaged = fightParty().engagedAt(level.getGameTime());
         boolean anyone = !level.getEntitiesOfClass(Player.class, new AABB(centre, centre).inflate(AtelierPlan.ARENA_RADIUS, 4, AtelierPlan.ARENA_RADIUS),
-                player -> valid(player) && onTheChart(player.position()) && player.getY() < floorY + 4).isEmpty();
+                player -> valid(player) && (onTheChart(player.position()) && player.getY() < floorY + 4 || engaged.contains(player.getUUID()))).isEmpty();
+        if (tickCount % LET_IN_EVERY == 0 && site(level) != null)
+            letFightersIn(level, engaged);
         emptyTicks = anyone ? 0 : emptyTicks + 1;
         if (emptyTicks < RESET_TICKS || action == Action.CROUCH || action == Action.LEAP || action == Action.OPENING)
             return;
@@ -807,6 +811,20 @@ public class KernacianMess extends Automaton implements PartyBoss
         setTarget(null);
         act(Action.RETURNING);
     }
+
+    /** Those fighting it who fell and came back are let in through the shut gates, so the lockdown keeps others out but not them. */
+    private void letFightersIn(ServerLevel level, java.util.Set<UUID> engaged)
+    {
+        for (var id : engaged)
+        {
+            if (level.getPlayerByUUID(id) instanceof ServerPlayer player && player.isAlive() && !player.isSpectator()
+                && player.distanceToSqr(centre) < LET_IN_RANGE * LET_IN_RANGE)
+                AtelierArena.letIn(level, site, player);
+        }
+    }
+
+    private static final int    LET_IN_EVERY = 10;
+    private static final double LET_IN_RANGE = 48;
 
     private void returning()
     {
