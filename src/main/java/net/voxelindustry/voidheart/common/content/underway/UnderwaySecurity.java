@@ -311,6 +311,12 @@ public class UnderwaySecurity extends SavedData
     /** @return the nearest to that place of those a searchlight of the section caught lately and who can still be hunted */
     public @Nullable Player spotted(ServerLevel level, Key key, net.minecraft.world.phys.Vec3 near)
     {
+        return spotted(level, key, near, player -> true);
+    }
+
+    /** @return the nearest to that place of those a searchlight of the section caught lately, can still be hunted, and pass the filter */
+    public @Nullable Player spotted(ServerLevel level, Key key, net.minecraft.world.phys.Vec3 near, java.util.function.Predicate<Player> filter)
+    {
         var seen = spotted.get(key);
         // Nothing hunts in peaceful, whoever was caught
         if (seen == null || level.getDifficulty() == Difficulty.PEACEFUL)
@@ -326,7 +332,7 @@ public class UnderwaySecurity extends SavedData
         for (var id : seen.keySet())
         {
             var player = level.getPlayerByUUID(id);
-            if (player != null && player.isAlive() && !player.isCreative() && !player.isSpectator()
+            if (player != null && player.isAlive() && !player.isCreative() && !player.isSpectator() && filter.test(player)
                 && (nearest == null || player.distanceToSqr(near) < nearest.distanceToSqr(near)))
                 nearest = player;
         }

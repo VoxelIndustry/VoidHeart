@@ -346,6 +346,25 @@ public class SanctumClientTest implements FabricClientGameTest
         server.runOnServer(minecraft -> expect(Sanctums.state(minecraft).claim(index, MATE) == net.voxelindustry.voidheart.common.content.fight.RewardClaims.Outcome.GIVEN,
                 "The mate should still have a share"));
         expect(server.computeOnServer(minecraft -> !Sanctums.state(minecraft).get(index).claims().left()), "Every share should be taken");
+
+        // Taking the last share by hand empties the cradle: the mate took theirs first this time
+        server.runOnServer(minecraft ->
+        {
+            var state = Sanctums.state(minecraft);
+            state.reset(index);
+            state.markSlain(index);
+            state.markRaised(index);
+            state.participate(index, java.util.Set.of(player(minecraft).getUUID(), MATE));
+            state.claim(index, MATE);
+            if (dungeons(minecraft).getBlockEntity(altar.above(2)) instanceof BlessedCradleTile cradle)
+                cradle.hold(new ItemStack(Items.NETHER_STAR));
+        });
+        context.waitTicks(3);
+        rightClick(context);
+        waitFor(context, server, 20, "Taking the last share did not hand it over",
+                minecraft -> player(minecraft).getInventory().countItem(Items.NETHER_STAR) == 2);
+        expect(server.computeOnServer(minecraft -> dungeons(minecraft).getBlockEntity(altar.above(2)) instanceof BlessedCradleTile cradle && cradle.getContents().isEmpty()),
+                "The cradle should stand empty once the last share is taken");
     }
 
     private static final java.util.UUID MATE = java.util.UUID.fromString("a1a1a1a1-0000-4000-8000-0000000000b2");

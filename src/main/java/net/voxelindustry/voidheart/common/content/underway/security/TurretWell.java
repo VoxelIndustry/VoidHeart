@@ -136,6 +136,15 @@ public class TurretWell extends MountedUnit
         return spotted != null && spotted.distanceToSqr(this) <= SecurityBalance.WELL_RANGE * SecurityBalance.WELL_RANGE ? spotted : null;
     }
 
+    /** @return the nearest player it sees and can reach, or failing that the nearest a searchlight holds that it can reach, unseen from here */
+    private @Nullable Player reachable(ServerLevel level)
+    {
+        var seen = UnderwayShots.nearestSeen(level, this, muzzle(), SecurityBalance.WELL_RANGE, this::canReach);
+        if (seen != null)
+            return seen;
+        return link().spotted(level, position(), player -> canReach(player) && player.distanceToSqr(this) <= SecurityBalance.WELL_RANGE * SecurityBalance.WELL_RANGE);
+    }
+
     /** @return whether it can drop a shell on someone: not right beside it, nor on another level */
     private boolean canReach(Player seen)
     {
@@ -157,7 +166,7 @@ public class TurretWell extends MountedUnit
         }
         var seen = phase == Phase.COOLING ? null : findSeen(level);
         // Someone right beside it must not shield someone further off
-        var target = seen == null || canReach(seen) ? seen : UnderwayShots.nearestSeen(level, this, muzzle(), SecurityBalance.WELL_RANGE, this::canReach);
+        var target = seen == null || canReach(seen) ? seen : reachable(level);
         if (seen != null)
             link().raiseAlarm(level);
         switch (phase)

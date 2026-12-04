@@ -99,6 +99,13 @@ public final class UnitLink
         return posted && security != null ? security.spotted(level, key(), near) : null;
     }
 
+    /** @return the nearest to that place of those a searchlight of its section caught lately who pass the filter */
+    public @Nullable Player spotted(ServerLevel level, net.minecraft.world.phys.Vec3 near, java.util.function.Predicate<Player> filter)
+    {
+        var security = UnderwaySecurity.of(level);
+        return posted && security != null ? security.spotted(level, key(), near, filter) : null;
+    }
+
     public void destroyed(ServerLevel level)
     {
         var security = UnderwaySecurity.of(level);

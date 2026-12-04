@@ -791,7 +791,10 @@ public class KernacianMess extends Automaton implements PartyBoss
         // Someone on the chart keeps the fight going, and so does anyone fighting it still alive in the hall, wherever they took cover
         var engaged = fightParty().engagedAt(level.getGameTime());
         boolean anyone = !level.getEntitiesOfClass(Player.class, new AABB(centre, centre).inflate(AtelierPlan.ARENA_RADIUS, 4, AtelierPlan.ARENA_RADIUS),
-                player -> valid(player) && (onTheChart(player.position()) && player.getY() < floorY + 4 || engaged.contains(player.getUUID()))).isEmpty();
+                player -> valid(player) && onTheChart(player.position()) && player.getY() < floorY + 4).isEmpty()
+                         // The hall is all it may go after, the balcony included
+                         || !level.getEntitiesOfClass(Player.class, new AABB(centre, centre).inflate(AtelierPlan.BALCONY_RADIUS + 2, TARGET_REACH, AtelierPlan.BALCONY_RADIUS + 2),
+                player -> valid(player) && engaged.contains(player.getUUID())).isEmpty();
         if (tickCount % LET_IN_EVERY == 0 && site(level) != null)
             letFightersIn(level, fightParty().participants());
         emptyTicks = anyone ? 0 : emptyTicks + 1;

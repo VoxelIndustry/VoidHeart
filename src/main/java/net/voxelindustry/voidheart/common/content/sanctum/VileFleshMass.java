@@ -199,6 +199,8 @@ public class VileFleshMass extends VoidMonster implements PartyBoss
     {
         super.customServerAiStep(level);
         FightParties.tick(this);
+        // A fight that ended, even while it slept, lets the next party draw its own
+        partyShoggoths = Math.min(partyShoggoths, fightParty.size() - 1);
         bossEvent.setProgress(getHealth() / getMaxHealth());
 
         var target = pickTarget(level);
@@ -217,8 +219,6 @@ public class VileFleshMass extends VoidMonster implements PartyBoss
         if (spitCooldown > 0)
             spitCooldown--;
 
-        // A fight that ended lets the next party draw its own
-        partyShoggoths = Math.min(partyShoggoths, fightParty.size() - 1);
         while (partyShoggoths < fightParty.size() - 1)
         {
             partyShoggoths++;

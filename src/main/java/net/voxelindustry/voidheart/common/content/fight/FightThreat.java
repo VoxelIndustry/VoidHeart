@@ -79,13 +79,12 @@ public final class FightThreat
             }
         }
 
-        if (current == null || !candidates.contains(current))
+        // Nobody's blows count: it goes after whom it would without threat, at once, as it did before threat
+        if (current == null || !candidates.contains(current) || bestThreat == 0)
             return turnTo(best, tick);
         if (tick - since < MIN_HOLD || best.equals(current))
             return current;
-        double held = threatOf(current, tick);
-        // Nobody's blows count: it goes after whom it would without threat
-        if (bestThreat > held * SWITCH_MARGIN || bestThreat == 0)
+        if (bestThreat > threatOf(current, tick) * SWITCH_MARGIN)
             return turnTo(best, tick);
         return current;
     }

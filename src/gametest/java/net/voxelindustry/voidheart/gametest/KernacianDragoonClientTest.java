@@ -362,6 +362,22 @@ public class KernacianDragoonClientTest implements FabricClientGameTest
             for (var kind : List.of(Kind.BLADE, Kind.BLUNT, Kind.PROJECTILE, Kind.FIRE, Kind.EXPLOSION))
                 expect(DragoonAdaptation.count(packed, kind) >= 1, kind + " should have adapted, got " + DragoonAdaptation.count(packed, kind));
             expect(DragoonAdaptation.count(packed, Kind.MAGIC) == DragoonAdaptation.MAX_HITS, "The void must not count as any kind");
+
+            // Against a party of two each step needs half as much again, so a blow of 10 is one step, not the two it is alone
+            var paired = spawn(minecraft, ADAPT_X + 3.5, 6.5);
+            paired.setNoAi(true);
+            long now = level.getGameTime();
+            paired.fightParty().engage(player.getUUID(), now);
+            paired.fightParty().engage(java.util.UUID.fromString("a1a1a1a1-0000-4000-8000-0000000000d2"), now);
+            net.voxelindustry.voidheart.common.content.fight.FightParties.rescale(paired);
+            paired.setHealth(paired.getMaxHealth());
+            float step = DragoonAdaptation.DAMAGE_PER_STEP * (float) net.voxelindustry.voidheart.common.content.fight.FightParty.healthMultiplier(2, KernacianDragoon.HEALTH_PER_MATE);
+            float lost = hit(paired, player.damageSources().indirectMagic(player, player), MAGIC_HIT);
+            expect(lost >= step && lost < 2 * step && lost >= 2 * DragoonAdaptation.DAMAGE_PER_STEP, "The test blow should take one party step and two solo ones, took " + lost);
+            expect(DragoonAdaptation.count(paired.adaptation(), Kind.MAGIC) == 1, "Against a party of two a blow of " + lost + " should adapt it once, adapted "
+                    + DragoonAdaptation.count(paired.adaptation(), Kind.MAGIC));
+            paired.discard();
+
             dragoon.setYRot(-90);
             dragoon.setYBodyRot(-90);
             dragoon.setYHeadRot(-90);

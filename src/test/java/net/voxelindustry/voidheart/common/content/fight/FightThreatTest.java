@@ -83,6 +83,13 @@ class FightThreatTest
     }
 
     @Test
+    void withoutBlowsItFollowsTheFirstCandidateAtOnce()
+    {
+        assertThat(threat.choose(List.of(ada, ben), 0)).isEqualTo(ada);
+        assertThat(threat.choose(List.of(ben, ada), 1)).as("ben came nearest, and no hold keeps it on ada").isEqualTo(ben);
+    }
+
+    @Test
     void resetForgetsEverything()
     {
         threat.add(ada, 10, 0);
