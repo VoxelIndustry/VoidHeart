@@ -1,21 +1,13 @@
 package net.voxelindustry.voidheart.common.content.rune;
 
 /**
- * When the triggers of weapon and armor runes answer, apart from the game: a charged swing or a full draw for Strike, the step below a share of health for
- * Brink, and the rest each piece takes between answers.
+ * When the triggers of weapon and armor runes answer, apart from the game: a full draw for Strike, the step below a share of health for Brink, and the rest
+ * each piece takes between answers. A swing's charge for Strike is read by ChargedSwings, the rapier's rule.
  */
 public final class GearTriggers
 {
     private GearTriggers()
     {
-    }
-
-    /**
-     * Whether a melee hit struck with this much of the swing's charge answers Strike.
-     */
-    public static boolean swingStrikes(float swingCharge)
-    {
-        return swingCharge >= RuneBalance.STRIKE_CHARGE;
     }
 
     /**

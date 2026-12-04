@@ -57,10 +57,13 @@ public final class GearRunes
     {
         final long[] readyAt = new long[ARMOR_SLOTS.length];
         long lastStrike = Long.MIN_VALUE;
+        /** The wearer's health as the hit being dealt began, since the damage the hit reports is counted before armor and absorption. */
+        float healthBefore = Float.NaN;
     }
 
     public static void register()
     {
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register(GearRunes::beforeDamage);
         ServerLivingEntityEvents.AFTER_DAMAGE.register(GearRunes::onDamage);
         ServerLivingEntityEvents.AFTER_DEATH.register(GearRunes::onDeath);
         ServerPlayerEvents.LEAVE.register(player -> WEARERS.remove(player.getUUID()));
@@ -69,6 +72,13 @@ public final class GearRunes
     private static Wearer wearer(ServerPlayer player)
     {
         return WEARERS.computeIfAbsent(player.getUUID(), uuid -> new Wearer());
+    }
+
+    private static boolean beforeDamage(LivingEntity entity, DamageSource source, float amount)
+    {
+        if (entity instanceof ServerPlayer player)
+            wearer(player).healthBefore = player.getHealth();
+        return true;
     }
 
     private static void onDamage(LivingEntity entity, DamageSource source, float baseDamage, float damage, boolean blocked)
@@ -87,6 +97,8 @@ public final class GearRunes
             return;
         if (source.is(DamageTypes.INDIRECT_MAGIC))
             return;
+        // A killing blow never reaches AFTER_DAMAGE, so a Strike landing it is answered here
+        strike(level, killer, entity, source);
         var weapon = weaponOf(killer, source);
         if (weapon == null || !answersOn(weapon, Glyph.KILL))
             return;
@@ -116,16 +128,14 @@ public final class GearRunes
             return;
         var rune = RuneHolders.rune(weapon);
         var cast = RuneEffects.resolve(rune, RuneCarrier.WEAPON);
+        // The bolt passes through what was struck and flies on to the next foe, or lands on the struck one when there is none
+        var next = cast.flies() ? nearestFoe(level, striker, target.getBoundingBox().getCenter(), RuneBalance.LEAP_REACH, target) : null;
+        // A blow that slew leaves nothing for a Touch to land on, only a next foe for a Bolt
+        if (next == null && !target.isAlive())
+            return;
         if (!pay(striker, weapon, rune))
             return;
         wearer.lastStrike = now;
-        if (!cast.flies())
-        {
-            touch(level, striker, cast, target);
-            return;
-        }
-        // The bolt passes through what was struck and flies on to the next foe, or lands on the struck one when there is none
-        var next = nearestFoe(level, striker, target.getBoundingBox().getCenter(), RuneBalance.LEAP_REACH, target);
         if (next == null)
             touch(level, striker, cast, target);
         else
@@ -136,9 +146,11 @@ public final class GearRunes
     {
         boolean fall = source.is(DamageTypeTags.IS_FALL);
         var attacker = source.getEntity() instanceof LivingEntity living && living != wearer && living.isAlive() ? living : null;
-        boolean brink = GearTriggers.crossesBrink(wearer.getHealth() + damage, wearer.getHealth(), wearer.getMaxHealth());
-        long now = level.getGameTime();
         var state = wearer(wearer);
+        float before = Float.isNaN(state.healthBefore) ? wearer.getHealth() + damage : state.healthBefore;
+        state.healthBefore = Float.NaN;
+        boolean brink = GearTriggers.crossesBrink(before, wearer.getHealth(), wearer.getMaxHealth());
+        long now = level.getGameTime();
         for (int i = 0; i < ARMOR_SLOTS.length; i++)
         {
             var piece = wearer.getItemBySlot(ARMOR_SLOTS[i]);

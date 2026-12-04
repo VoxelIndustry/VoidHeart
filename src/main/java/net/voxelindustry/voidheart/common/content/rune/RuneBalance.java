@@ -49,8 +49,6 @@ public final class RuneBalance
     /** Memoriam shards and Graving Ink setting a slate into a weapon or armor piece takes, so it remembers the rune. */
     public static final int    GEAR_MEMORIAM         = 1;
     public static final int    GEAR_INK              = 1;
-    /** How charged a swing must be for Strike, the rapier's rule, so spam clicking does nothing. */
-    public static final float  STRIKE_CHARGE         = 0.9F;
     /** How far Kill's rune leaps from the slain to the next creature, and how far Wound and Brink look for one when no attacker is in reach. */
     public static final double LEAP_REACH            = 8;
     /** How wide Fall's Touch lands around the wearer. */

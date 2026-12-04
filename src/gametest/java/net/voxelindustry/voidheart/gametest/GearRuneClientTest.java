@@ -38,8 +38,9 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
  * Weapon and armor runes answering their triggers in play, for a survival player: Strike on a charged swing and not a hasty one, a Strike Bolt passing on
- * to the next foe, on a full bow draw and not a half one; Kill leaping from the slain to the nearest foe; Wound on a creature's hit, then resting; Brink once
- * as health drops below a third; Fall around a hurting landing. Each answer draws the item's charge, a spent item or a rune heavier than its holder bears
+ * to the next foe, even from one it slew while a Touch on the slain is not paid; on a full bow draw and not a half one; Kill leaping from the slain to the
+ * nearest foe; Wound on a creature's hit, then resting; Brink once as health drops below a third, and not for a hit already below it; Fall around a hurting
+ * landing. Each answer draws the item's charge, a spent item or a rune heavier than its holder bears
  * does nothing, and setting a slate into a sword at the Graving Table takes memoriam and ink and lifting it out gives the slate back.
  */
 public class GearRuneClientTest implements FabricClientGameTest
@@ -70,9 +71,11 @@ public class GearRuneClientTest implements FabricClientGameTest
 
                 strikeBySwing(context, server);
                 strikeBolt(context, server);
+                strikeKilling(context, server);
                 strikeByBow(context, server);
                 kill(context, server);
                 wound(context, server);
+                brinkAlreadyLow(context, server);
                 brink(context, server);
                 fall(context, server);
                 spentAndForeign(context, server);
@@ -125,6 +128,33 @@ public class GearRuneClientTest implements FabricClientGameTest
                 "The bolt should fly on from the struck zombie, not pin it");
         int left = heldCharge(server);
         expect(left == RuneBalance.WEAPON_CHARGE - RuneBalance.castCost(rune), "The Strike Bolt should draw its cost, left " + left);
+        reset(context, server);
+    }
+
+    private static void strikeKilling(ClientGameTestContext context, TestServerContext server)
+    {
+        // A Bolt's Strike on a killing blow flies on from the slain to the next foe
+        var bolt = rune(RuneCarrier.WEAPON, Glyph.STILLNESS, Glyph.BOLT, Glyph.STRIKE);
+        hold(server, Items.IRON_SWORD, bolt);
+        var weak = target(server, 0.5, 2.5, 1);
+        var next = target(server, 4.5, 5.5, 200);
+        aimFrom(context, server, 0.5, Y, 0.5, 0.5, Y + 1.2, 2.5, CHARGED);
+        swing(context);
+        expect(dead(server, weak), "The charged swing should kill the weak zombie");
+        waitFor(context, server, 40, "A Strike Bolt on a killing blow should fly on and pin the next zombie",
+                minecraft -> living(minecraft, next).hasEffect(RuneContent.PINNED));
+        int left = heldCharge(server);
+        expect(left == RuneBalance.WEAPON_CHARGE - RuneBalance.castCost(bolt), "The killing Strike Bolt should draw its cost, left " + left);
+        reset(context, server);
+
+        // A Touch's Strike on a killing blow has nothing to land on and is not paid
+        var touch = rune(RuneCarrier.WEAPON, Glyph.FIERY, Glyph.TOUCH, Glyph.STRIKE);
+        hold(server, Items.IRON_SWORD, touch);
+        var slain = target(server, 0.5, 2.5, 1);
+        aimFrom(context, server, 0.5, Y, 0.5, 0.5, Y + 1.2, 2.5, CHARGED);
+        swing(context);
+        expect(dead(server, slain), "The charged swing should kill the weak zombie");
+        expect(heldCharge(server) == RuneBalance.WEAPON_CHARGE, "A Touch Strike on a killing blow should not draw charge, left " + heldCharge(server));
         reset(context, server);
     }
 
@@ -199,6 +229,49 @@ public class GearRuneClientTest implements FabricClientGameTest
         server.runOnServer(minecraft ->
         {
             player(minecraft).setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+            heal(minecraft);
+        });
+        reset(context, server);
+    }
+
+    /**
+     * Already below a third, a hit armor softens must not answer Brink, though its health plus the damage the hit reports before armor stands above it.
+     * Runs before the brink scene, so the helmet isn't resting from an answer.
+     */
+    private static void brinkAlreadyLow(ClientGameTestContext context, TestServerContext server)
+    {
+        var rune = rune(RuneCarrier.ARMOR, Glyph.FIERY, Glyph.BOLT, Glyph.BRINK);
+        wear(server, EquipmentSlot.HEAD, Items.IRON_HELMET, rune);
+        float low = 6;
+        float hit = 6;
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+            player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
+            player.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
+            player.setHealth(low);
+            expect(low < player.getMaxHealth() * RuneBalance.BRINK_SHARE, "The wearer should start below a third of their health");
+        });
+        var zombie = target(server, 0.5, 5.5, 200);
+        aimFrom(context, server, 0.5, Y, 0.5, 0.5, Y + 1.2, 5.5, 3);
+        grounded(server);
+        hurtBy(server, zombie, hit);
+        context.waitTicks(15);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            expect(player.getHealth() < low, "The hit should have landed on the wearer");
+            expect(player.getHealth() + hit >= player.getMaxHealth() * RuneBalance.BRINK_SHARE,
+                    "Armor should soften the hit enough that health plus its unarmored damage stands above a third, health " + player.getHealth());
+        });
+        expect(!burning(server, zombie), "A hit on a wearer already below a third should not answer Brink");
+        int left = server.computeOnServer(minecraft -> RuneHolders.charge(player(minecraft).getItemBySlot(EquipmentSlot.HEAD)));
+        expect(left == RuneBalance.ARMOR_CHARGE, "A quiet Brink should not draw the helmet's charge, left " + left);
+        server.runOnServer(minecraft ->
+        {
+            for (var slot : List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET))
+                player(minecraft).setItemSlot(slot, ItemStack.EMPTY);
             heal(minecraft);
         });
         reset(context, server);
@@ -485,6 +558,11 @@ public class GearRuneClientTest implements FabricClientGameTest
     private static float health(TestServerContext server, UUID id)
     {
         return server.computeOnServer(minecraft -> living(minecraft, id).getHealth());
+    }
+
+    private static boolean dead(TestServerContext server, UUID id)
+    {
+        return server.computeOnServer(minecraft -> minecraft.overworld().getEntity(id) == null || !living(minecraft, id).isAlive());
     }
 
     private static boolean burning(TestServerContext server, UUID id)

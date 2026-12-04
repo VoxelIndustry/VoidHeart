@@ -16,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
+import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.rune.Rune.Placement;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
@@ -433,10 +434,15 @@ public class GravingMenu extends AbstractContainerMenu
         var carried = getCarried();
         var slate = (RuneSlateItem) carried.getItem();
         var carrier = RuneHolders.carrierOf(holder);
-        if (rememberedBy(carrier) && !player.isCreative() && !player.level().isClientSide()
-                && !(take(player, stack -> stack.is(VoidHeartItems.MEMORIAM_SHARD), RuneBalance.GEAR_MEMORIAM)
-                     && take(player, stack -> stack.is(RuneContent.GRAVING_INK), RuneBalance.GEAR_INK)))
-            return false;
+        if (rememberedBy(carrier) && !player.isCreative() && !player.level().isClientSide())
+        {
+            Predicate<ItemStack> memoriam = stack -> stack.is(VoidHeartItems.MEMORIAM_SHARD);
+            Predicate<ItemStack> ink = stack -> stack.is(RuneContent.GRAVING_INK);
+            // Both are counted afresh before either is taken, so a shortfall of one never spends the other
+            if (!holds(player, memoriam, RuneBalance.GEAR_MEMORIAM) || !holds(player, ink, RuneBalance.GEAR_INK)
+                    || !take(player, memoriam, RuneBalance.GEAR_MEMORIAM) || !take(player, ink, RuneBalance.GEAR_INK))
+                return false;
+        }
         holder.set(VoidHeartDataComponents.RUNE, slate.rune(carried));
         carried.shrink(1);
         work.setChanged();
@@ -512,22 +518,41 @@ public class GravingMenu extends AbstractContainerMenu
         return shard && CrystalBundles.habitOf(stack) == habit;
     }
 
+    private PocketHoard.@Nullable Hoard hoard(Player player)
+    {
+        return player.level().getBlockEntity(pos) instanceof GravingTableTile table ? table.hoardFor(player) : null;
+    }
+
+    private static long inHoard(PocketHoard.@Nullable Hoard hoard, Predicate<ItemStack> matches)
+    {
+        long held = 0;
+        if (hoard != null)
+            for (var entry : hoard.view().entrySet())
+                if (matches.test(entry.getKey().toStack()))
+                    held += entry.getValue();
+        return held;
+    }
+
+    /**
+     * Whether the inventory and the hoard hold this many, counted now rather than from the synced counts.
+     */
+    private boolean holds(Player player, Predicate<ItemStack> matches, int count)
+    {
+        int carried = Math.min(count, countInInventory(player, matches));
+        return carried >= count || inHoard(hoard(player), matches) >= count - carried;
+    }
+
     /**
      * Takes from the inventory first, then from the hoard of a table its owner graves at, all or nothing.
      */
     private boolean take(Player player, Predicate<ItemStack> matches, int count)
     {
-        var hoard = player.level().getBlockEntity(pos) instanceof GravingTableTile table ? table.hoardFor(player) : null;
+        var hoard = hoard(player);
         int carried = Math.min(count, countInInventory(player, matches));
         int fromHoard = count - carried;
         if (fromHoard > 0)
         {
-            long held = 0;
-            if (hoard != null)
-                for (var entry : hoard.view().entrySet())
-                    if (matches.test(entry.getKey().toStack()))
-                        held += entry.getValue();
-            if (held < fromHoard)
+            if (inHoard(hoard, matches) < fromHoard)
                 return false;
             long left = fromHoard;
             for (var entry : List.copyOf(hoard.view().entrySet()))

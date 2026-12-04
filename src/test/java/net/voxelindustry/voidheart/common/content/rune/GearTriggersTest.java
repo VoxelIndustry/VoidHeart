@@ -11,14 +11,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 class GearTriggersTest
 {
     @Test
-    void onlyAChargedSwingStrikes()
-    {
-        assertThat(GearTriggers.swingStrikes(1)).isTrue();
-        assertThat(GearTriggers.swingStrikes(RuneBalance.STRIKE_CHARGE)).isTrue();
-        assertThat(GearTriggers.swingStrikes(0.5F)).isFalse();
-    }
-
-    @Test
     void aBowStrikesOnlyAtFullDrawACrossbowAlways()
     {
         assertThat(GearTriggers.shotStrikes(true, true)).isTrue();
