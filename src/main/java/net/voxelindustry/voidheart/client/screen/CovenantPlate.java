@@ -115,6 +115,8 @@ final class CovenantPlate
     private @Nullable String focusId;
     /** A step the keyboard took past the words shown, taken once the plate has scrolled and its words are laid out again. */
     private int     pendingStep;
+    /** Coming round past an end: the light goes to the first word (1) or the last (-1) once the plate has scrolled back to that end. */
+    private int     wrapTo;
     private int     nameRowY;
 
     static Component nameOf(Person person)
@@ -268,6 +270,7 @@ final class CovenantPlate
         focus = -1;
         focusId = null;
         pendingStep = 0;
+        wrapTo = 0;
         confirming = null;
         renaming = false;
     }
@@ -339,11 +342,18 @@ final class CovenantPlate
                 scroll(pendingStep, view, shownRows);
                 if (before == scroll)
                 {
-                    focus = pendingStep > 0 ? 0 : hits.size() - 1;
-                    focusId = hits.get(focus).action().id();
+                    // Nothing further that way: come round to the other end, scrolled there first
+                    scroll = pendingStep > 0 ? 0 : Integer.MAX_VALUE;
+                    wrapTo = pendingStep > 0 ? 1 : -1;
                     pendingStep = 0;
                 }
             }
+        }
+        else if (wrapTo != 0 && !hits.isEmpty())
+        {
+            focus = wrapTo > 0 ? 0 : hits.size() - 1;
+            focusId = hits.get(focus).action().id();
+            wrapTo = 0;
         }
         else
             pendingStep = 0;
@@ -461,7 +471,10 @@ final class CovenantPlate
                 pendingStep = by;
                 return;
             }
-            next = next < 0 ? hits.size() - 1 : 0;
+            // Past an end: come round to the other, scrolled back there so the next step goes on in order
+            scroll = next < 0 ? Integer.MAX_VALUE : 0;
+            wrapTo = next < 0 ? -1 : 1;
+            return;
         }
         focus = next;
         focusId = hits.get(next).action().id();
