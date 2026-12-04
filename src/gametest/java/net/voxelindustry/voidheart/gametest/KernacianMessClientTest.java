@@ -683,7 +683,13 @@ public class KernacianMessClientTest implements FabricClientGameTest
         });
         server.runCommand("execute in voidheart:daedalus run tp @a " + aimedPose(watch.x, FLOOR + 1, watch.z, messAt.x, messAt.y + 2, messAt.z));
         context.waitTicks(2);
-        server.runOnServer(minecraft -> mess(minecraft, site).kill(VoidDaedalus.level(minecraft)));
+        // Only those who fought it share in what it guarded, so the player strikes it before it falls
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            mess(minecraft, site).hurtServer(VoidDaedalus.level(minecraft), player.damageSources().playerAttack(player), 1);
+            mess(minecraft, site).kill(VoidDaedalus.level(minecraft));
+        });
         dyingFor(context, server, site, DEATH_DROPS[1] + 3);
         shot(context, "mess-falling-drops");
         dyingFor(context, server, site, DEATH_KNEELS + 12);

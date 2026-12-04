@@ -324,6 +324,8 @@ public class SanctumClientTest implements FabricClientGameTest
         {
             if (dungeons(minecraft).getBlockEntity(altar.above(2)) instanceof BlessedCradleTile cradle)
                 cradle.hold(new ItemStack(Items.NETHER_STAR));
+            // The player fought it beside a mate who is away: each of them has a share
+            Sanctums.state(minecraft).participate(index, java.util.Set.of(player(minecraft).getUUID(), MATE));
         });
         context.waitTicks(10);
         shot(context, "pillar");
@@ -334,11 +336,29 @@ public class SanctumClientTest implements FabricClientGameTest
         rightClick(context);
         waitFor(context, server, 20, "Using the cradle did not hand over what it held",
                 minecraft -> player(minecraft).getInventory().countItem(Items.NETHER_STAR) == 1);
-        expect(server.computeOnServer(minecraft -> dungeons(minecraft).getBlockEntity(altar.above(2)) instanceof BlessedCradleTile cradle && cradle.getContents().isEmpty()),
-                "The cradle still holds what it handed over");
+        expect(server.computeOnServer(minecraft -> dungeons(minecraft).getBlockEntity(altar.above(2)) instanceof BlessedCradleTile cradle && !cradle.getContents().isEmpty()),
+                "The cradle should hold the mate's share once the player took theirs");
         rightClick(context);
         context.waitTicks(5);
-        expect(server.computeOnServer(minecraft -> player(minecraft).getInventory().countItem(Items.NETHER_STAR) == 1), "The cradle handed over a second reward");
+        expect(server.computeOnServer(minecraft -> player(minecraft).getInventory().countItem(Items.NETHER_STAR) == 1
+                && player(minecraft).getInventory().getContainerSize() > 0 && countContraptions(player(minecraft)) == 0), "The cradle handed the player a second share");
+        // The mate's share taken, the cradle stands empty
+        server.runOnServer(minecraft -> expect(Sanctums.state(minecraft).claim(index, MATE) == net.voxelindustry.voidheart.common.content.fight.RewardClaims.Outcome.GIVEN,
+                "The mate should still have a share"));
+        expect(server.computeOnServer(minecraft -> !Sanctums.state(minecraft).get(index).claims().left()), "Every share should be taken");
+    }
+
+    private static final java.util.UUID MATE = java.util.UUID.fromString("a1a1a1a1-0000-4000-8000-0000000000b2");
+
+    private static int countContraptions(net.minecraft.world.entity.player.Player player)
+    {
+        int count = 0;
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++)
+        {
+            if (player.getInventory().getItem(slot).is(net.voxelindustry.voidheart.common.setup.VoidHeartTags.BLESSED_CONTRAPTIONS))
+                count += player.getInventory().getItem(slot).getCount();
+        }
+        return count;
     }
 
     private static void leave(ClientGameTestContext context, TestSingleplayerContext world, BlockPos origin, MosaicDoor door)

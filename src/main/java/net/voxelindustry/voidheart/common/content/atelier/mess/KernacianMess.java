@@ -846,11 +846,8 @@ public class KernacianMess extends Automaton implements PartyBoss
         super.die(source);
         if (!(level() instanceof ServerLevel level) || centre == null || site(level) == null)
             return;
-        var witnesses = new HashSet<UUID>();
-        for (var player : level.getEntitiesOfClass(Player.class, new AABB(centre, centre).inflate(AtelierPlan.BALCONY_RADIUS + 2, TARGET_REACH, AtelierPlan.BALCONY_RADIUS + 2),
-                player -> !player.isSpectator() && player.getY() >= floorY))
-            witnesses.add(player.getUUID());
-        AtelierArena.fallen(level, site, witnesses);
+        // Its witnesses are those who fought it: a mate who fell and came back keeps their share, and one who only watched from the balcony has none
+        AtelierArena.fallen(level, site, fightParty().participants());
     }
 
     /** Falling it stands frozen, drops each weapon in turn, kneels, and a few seconds later collapses into a wreck that stays on the floor. */

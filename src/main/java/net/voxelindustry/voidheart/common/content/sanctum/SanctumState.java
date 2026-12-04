@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.content.sanctum;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.GlobalPos;
+import net.voxelindustry.voidheart.common.content.fight.RewardClaims;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
@@ -26,14 +27,20 @@ public final class SanctumState extends SavedData
      * @param slain  whether its guardian is dead
      * @param raised whether the pillar has risen where the guardian sat
      */
-    public record Sanctum(long door, Optional<GlobalPos> home, float homeYaw, boolean slain, boolean raised)
+    public record Sanctum(long door, Optional<GlobalPos> home, float homeYaw, boolean slain, boolean raised, RewardClaims claims)
     {
+        public Sanctum(long door, Optional<GlobalPos> home, float homeYaw, boolean slain, boolean raised)
+        {
+            this(door, home, homeYaw, slain, raised, RewardClaims.NONE);
+        }
+
         static final Codec<Sanctum> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.LONG.fieldOf("door").forGetter(Sanctum::door),
                 GlobalPos.CODEC.optionalFieldOf("home").forGetter(Sanctum::home),
                 Codec.FLOAT.optionalFieldOf("home_yaw", 0F).forGetter(Sanctum::homeYaw),
                 Codec.BOOL.optionalFieldOf("slain", false).forGetter(Sanctum::slain),
-                Codec.BOOL.optionalFieldOf("raised", false).forGetter(Sanctum::raised)
+                Codec.BOOL.optionalFieldOf("raised", false).forGetter(Sanctum::raised),
+                RewardClaims.CODEC.optionalFieldOf("claims", RewardClaims.NONE).forGetter(Sanctum::claims)
         ).apply(instance, Sanctum::new));
     }
 
@@ -92,14 +99,14 @@ public final class SanctumState extends SavedData
     {
         var sanctum = get(index);
         if (sanctum != null && !sanctum.slain())
-            set(index, new Sanctum(sanctum.door(), sanctum.home(), sanctum.homeYaw(), true, sanctum.raised()));
+            set(index, new Sanctum(sanctum.door(), sanctum.home(), sanctum.homeYaw(), true, sanctum.raised(), sanctum.claims()));
     }
 
     public void markRaised(int index)
     {
         var sanctum = get(index);
         if (sanctum != null && !sanctum.raised())
-            set(index, new Sanctum(sanctum.door(), sanctum.home(), sanctum.homeYaw(), true, true));
+            set(index, new Sanctum(sanctum.door(), sanctum.home(), sanctum.homeYaw(), true, true, sanctum.claims()));
     }
 
     /** Lets a review run the fight again. Does nothing to the world, which a command has to put back. */
@@ -114,7 +121,27 @@ public final class SanctumState extends SavedData
     {
         var sanctum = get(index);
         if (sanctum != null)
-            set(index, new Sanctum(sanctum.door(), Optional.of(home), homeYaw, sanctum.slain(), sanctum.raised()));
+            set(index, new Sanctum(sanctum.door(), Optional.of(home), homeYaw, sanctum.slain(), sanctum.raised(), sanctum.claims()));
+    }
+
+    /** Records who took part in the fight, each to take their own share of what it guarded. */
+    public void participate(int index, java.util.Set<java.util.UUID> players)
+    {
+        var sanctum = get(index);
+        if (sanctum != null && !players.isEmpty())
+            set(index, new Sanctum(sanctum.door(), sanctum.home(), sanctum.homeYaw(), sanctum.slain(), sanctum.raised(), sanctum.claims().with(players)));
+    }
+
+    /** A player asks for their share: it is marked taken if it is theirs to take. */
+    public RewardClaims.Outcome claim(int index, java.util.UUID player)
+    {
+        var sanctum = get(index);
+        if (sanctum == null)
+            return RewardClaims.Outcome.SPENT;
+        var outcome = sanctum.claims().check(player);
+        if (outcome == RewardClaims.Outcome.GIVEN)
+            set(index, new Sanctum(sanctum.door(), sanctum.home(), sanctum.homeYaw(), sanctum.slain(), sanctum.raised(), sanctum.claims().claim(player)));
+        return outcome;
     }
 
     private void set(int index, Sanctum sanctum)

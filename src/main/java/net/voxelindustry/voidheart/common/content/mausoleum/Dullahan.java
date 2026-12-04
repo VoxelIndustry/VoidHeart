@@ -608,7 +608,11 @@ public class Dullahan extends VoidMonster implements PartyBoss
         {
             int index = Mausoleums.indexAt(blockPosition());
             if (index >= 0)
+            {
                 Mausoleums.state(level.getServer()).markSlain(index);
+                // Everyone who fought it takes their own share of the sarcophagus
+                Mausoleums.state(level.getServer()).participate(index, fightParty().participants());
+            }
             bossEvent.setVisible(false);
         }
     }

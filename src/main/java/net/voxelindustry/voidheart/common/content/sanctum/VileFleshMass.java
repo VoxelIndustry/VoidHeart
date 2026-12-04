@@ -521,7 +521,11 @@ public class VileFleshMass extends VoidMonster implements PartyBoss
         {
             int index = Sanctums.indexAt(blockPosition());
             if (index >= 0)
+            {
                 Sanctums.state(level.getServer()).markSlain(index);
+                // Everyone who fought it takes their own share of the cradle
+                Sanctums.state(level.getServer()).participate(index, fightParty().participants());
+            }
             bossEvent.setVisible(false);
         }
     }
