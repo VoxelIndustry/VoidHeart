@@ -5,8 +5,13 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -50,8 +55,11 @@ public final class FightParties
     private static void onHurt(LivingEntity entity, DamageSource source, float baseDamage, float damage, boolean blocked)
     {
         var from = source.getEntity();
-        if (entity instanceof PartyBoss && from instanceof ServerPlayer player && !player.isSpectator())
+        if (entity instanceof PartyBoss boss && from instanceof ServerPlayer player && !player.isSpectator())
+        {
+            boss.fightParty().threat().add(player.getUUID(), damage, entity.level().getGameTime());
             engage(entity, player);
+        }
         else if (entity instanceof ServerPlayer player && from instanceof PartyBoss && from instanceof LivingEntity boss && !player.isSpectator())
             engage(boss, player);
     }
@@ -82,6 +90,28 @@ public final class FightParties
             party.reset();
             rescale(boss);
         }
+    }
+
+    /**
+     * Picks whom the boss goes after by {@link FightThreat}: the player whose blows hurt it most lately, held for a while, and the first candidate
+     * while nobody's blows count.
+     *
+     * @param candidates the players it may go after, the one it would pick without threat first, such as the nearest
+     */
+    public static <T extends LivingEntity> @Nullable T target(LivingEntity boss, List<T> candidates)
+    {
+        if (!(boss instanceof PartyBoss partyBoss))
+            return candidates.isEmpty() ? null : candidates.getFirst();
+        var ids = new ArrayList<UUID>(candidates.size());
+        for (var candidate : candidates)
+            ids.add(candidate.getUUID());
+        var chosen = partyBoss.fightParty().threat().choose(ids, boss.level().getGameTime());
+        for (var candidate : candidates)
+        {
+            if (candidate.getUUID().equals(chosen))
+                return candidate;
+        }
+        return null;
     }
 
     /** Sets the boss's health for its party, keeping the share it has left. */

@@ -239,10 +239,12 @@ public class VileFleshMass extends VoidMonster implements PartyBoss
     private @Nullable Player pickTarget(ServerLevel level)
     {
         double range = isAwake() ? MASS_RANGE : MASS_WAKE_RANGE;
-        return level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(range), EntitySelector.NO_CREATIVE_OR_SPECTATOR.and(Entity::isAlive)).stream()
+        var players = level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(range), EntitySelector.NO_CREATIVE_OR_SPECTATOR.and(Entity::isAlive)).stream()
                 .filter(player -> distanceTo(player) <= range && canAttack(player))
-                .min(Comparator.comparingDouble(this::distanceToSqr))
-                .orElse(null);
+                .sorted(Comparator.comparingDouble(this::distanceToSqr))
+                .toList();
+        // The nearest wakes it; once blows land it goes after whoever hurts it most
+        return FightParties.target(this, players);
     }
 
     private List<Player> playersWithin(ServerLevel level, double range)

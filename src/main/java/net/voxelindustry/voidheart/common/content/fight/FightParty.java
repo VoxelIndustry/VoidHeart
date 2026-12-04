@@ -38,6 +38,13 @@ public final class FightParty
 
     private final Map<UUID, Long> engaged = new HashMap<>();
     private int peak;
+    /** Whom the boss goes after; short lived, so it isn't saved. */
+    private final FightThreat threat = new FightThreat();
+
+    public FightThreat threat()
+    {
+        return threat;
+    }
 
     /**
      * Counts a blow between the boss and a player.
@@ -83,6 +90,7 @@ public final class FightParty
     {
         engaged.clear();
         peak = 0;
+        threat.reset();
     }
 
     public void copyFrom(FightParty other)

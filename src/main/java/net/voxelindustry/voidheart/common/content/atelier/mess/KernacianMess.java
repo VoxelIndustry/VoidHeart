@@ -1105,21 +1105,13 @@ public class KernacianMess extends Automaton implements PartyBoss
         if (centre == null)
             return null;
         var current = getTarget();
-        if (current instanceof Player player && valid(player))
+        // An attack winding up stays on whom it was aimed at; between attacks it turns to whoever hurts it most
+        if (action() != Action.STALKING && current instanceof Player player && valid(player))
             return current;
-        Player nearest = null;
-        double best = Double.MAX_VALUE;
-        for (var player : level.getEntitiesOfClass(Player.class, new AABB(centre, centre).inflate(AtelierPlan.BALCONY_RADIUS + 2, TARGET_REACH, AtelierPlan.BALCONY_RADIUS + 2),
-                this::valid))
-        {
-            double distance = player.distanceToSqr(this);
-            if (distance < best)
-            {
-                best = distance;
-                nearest = player;
-            }
-        }
-        return nearest;
+        var players = new java.util.ArrayList<>(level.getEntitiesOfClass(Player.class,
+                new AABB(centre, centre).inflate(AtelierPlan.BALCONY_RADIUS + 2, TARGET_REACH, AtelierPlan.BALCONY_RADIUS + 2), this::valid));
+        players.sort(java.util.Comparator.comparingDouble(this::distanceToSqr));
+        return FightParties.target(this, players);
     }
 
     private boolean valid(Player player)

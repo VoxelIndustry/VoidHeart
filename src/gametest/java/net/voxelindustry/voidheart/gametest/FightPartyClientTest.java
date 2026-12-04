@@ -62,7 +62,18 @@ public class FightPartyClientTest implements FabricClientGameTest
                 expect(mass.fightParty().participants().contains(player.getUUID()), "The player's blow should make them part of the fight");
                 expect(mass.fightParty().size() == 1, "One player should be a party of one, is " + mass.fightParty().size());
                 expect(mass.getMaxHealth() == (float) SanctumBalance.MASS_HEALTH, "A party of one should not change its health, has " + mass.getMaxHealth());
+                expect(mass.fightParty().threat().threatOf(player.getUUID(), minecraft.overworld().getGameTime()) > 0, "The player's blow should count as threat");
             });
+            // Survival for a moment, so the mass may go after the one who hurt it
+            server.runCommand("gamemode survival @a");
+            context.waitTicks(3);
+            server.runOnServer(minecraft ->
+            {
+                var mass = mass(minecraft);
+                expect(mass.getTarget() == player(minecraft), "The mass should go after the player who hurt it, goes after " + mass.getTarget());
+                expect(player(minecraft).getUUID().equals(mass.fightParty().threat().current()), "Threat should hold the player as its target");
+            });
+            server.runCommand("gamemode creative @a");
 
             // A second player joins: half again its health, the same share of it left
             server.runOnServer(minecraft ->

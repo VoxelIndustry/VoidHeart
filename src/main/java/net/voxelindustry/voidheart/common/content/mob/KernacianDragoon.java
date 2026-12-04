@@ -524,8 +524,30 @@ public class KernacianDragoon extends Automaton implements PartyBoss
         if (climbCooldown > 0)
             climbCooldown--;
         FightParties.tick(this);
+        weighThreat(level);
         bossEvent.setProgress(getHealth() / getMaxHealth());
         bossEvent.setVisible(getTarget() != null && !isDormant());
+    }
+
+    /**
+     * Once it has a target, it turns to whoever hurts it most among the players in its reach, though never while a beam or kick is winding up at the
+     * one it has. Its target goal still finds the first one, and keeps after them out of sight.
+     */
+    private void weighThreat(ServerLevel level)
+    {
+        var current = getTarget();
+        if (current == null || beamTicks() > 0 || kickTicks() > 0)
+            return;
+        double reach = getAttributeValue(Attributes.FOLLOW_RANGE);
+        var players = new java.util.ArrayList<LivingEntity>();
+        if (current.isAlive() && canAttack(current))
+            players.add(current);
+        for (var player : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(reach),
+                player -> player != current && player.isAlive() && !player.isCreative() && !player.isSpectator() && canAttack(player) && hasLineOfSight(player)))
+            players.add(player);
+        var chosen = FightParties.target(this, players);
+        if (chosen != null && chosen != current)
+            setTarget(chosen);
     }
 
     @Override
