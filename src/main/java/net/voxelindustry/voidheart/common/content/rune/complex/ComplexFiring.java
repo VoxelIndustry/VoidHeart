@@ -105,7 +105,9 @@ public record ComplexFiring(float[][] glyphs, float[] sent, float[] length)
                 if (leaves[line] == light.glyph() && lines.get(line).from() == light.node() && Float.isNaN(sent[line]))
                 {
                     sent[line] = light.at() + SEND_DELAY;
-                    queue.add(new Light(sent[line] + length[line] / MESSAGE_SPEED, lines.get(line).to(), reaches[line]));
+                    // A blank rune has no glyph for the message to light
+                    if (glyphs[lines.get(line).to()].length > 0)
+                        queue.add(new Light(sent[line] + length[line] / MESSAGE_SPEED, lines.get(line).to(), reaches[line]));
                 }
         }
         return new ComplexFiring(glyphs, sent, length);

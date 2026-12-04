@@ -209,7 +209,10 @@ public final class ComplexRender
         {
             float age = levelState.gameTime - shown.since() + levelState.worldPartialTicks;
             if (age > GHOST_TICKS || age < -20)
+            {
+                TRACKS.remove(shown.complex());
                 ghost = null;
+            }
             else
             {
                 float alpha = GHOST_ALPHA * (1 - GHOST_WAVER + GHOST_WAVER * Mth.sin(time * GHOST_WAVER_SPEED)) * Math.min(1, (GHOST_TICKS - age) / GHOST_FADE);

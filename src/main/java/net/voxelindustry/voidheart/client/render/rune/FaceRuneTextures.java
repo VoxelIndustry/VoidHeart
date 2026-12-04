@@ -6,6 +6,7 @@ import com.mojang.renderpearl.api.textures.FilterMode;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
 import net.voxelindustry.voidheart.client.screen.FaceRuneImage;
 import net.voxelindustry.voidheart.client.screen.GravingScreen;
 import net.voxelindustry.voidheart.client.screen.KernacianCarvings;
@@ -19,6 +20,7 @@ import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -57,7 +59,11 @@ public final class FaceRuneTextures
     {
     }
 
+    /** How lately a rune drawn is still taken to be on screen, so its textures are not released under a frame drawing it. */
+    private static final long IN_USE_NS = 1_000_000_000L;
+
     private static final Map<Key, Graved> PAINTED = new LinkedHashMap<>(16, 0.75F, true);
+    private static final Map<Key, Long>   DRAWN   = new HashMap<>();
     private static int next;
     private static @Nullable Identifier white;
     private static @Nullable Identifier softLine;
@@ -70,10 +76,14 @@ public final class FaceRuneTextures
 
     public static Graved of(Rune rune, int span)
     {
+        long now = Util.getNanos();
         var key = new Key(rune, span);
         var graved = PAINTED.get(key);
         if (graved != null)
+        {
+            DRAWN.put(key, now);
             return graved;
+        }
         var minecraft = Minecraft.getInstance();
         var painted = FaceRuneImage.paint(rune, span, KernacianCarvings.get(minecraft));
         var rims = new ArrayList<Rim>();
@@ -86,12 +96,18 @@ public final class FaceRuneTextures
         graved = new Graved(upload(minecraft, "dynamic/face_rune/" + id, painted.image()), upload(minecraft, "dynamic/face_rune/" + id + "_lit", painted.lit()),
                 painted.strokes(), rims, outline(rune), rune.single(GlyphRole.ELEMENT).map(GravingScreen::rgb).orElse(OUTLINE_RGB));
         PAINTED.put(key, graved);
-        if (PAINTED.size() > KEPT)
+        DRAWN.put(key, now);
+        // Oldest drawn first: once one was drawn lately, all the rest were, so more runes than kept are on screen and the cache grows instead
+        var eldest = PAINTED.entrySet().iterator();
+        while (PAINTED.size() > KEPT && eldest.hasNext())
         {
-            var eldest = PAINTED.entrySet().iterator().next();
-            minecraft.getTextureManager().release(eldest.getValue().texture());
-            minecraft.getTextureManager().release(eldest.getValue().lit());
-            PAINTED.remove(eldest.getKey());
+            var entry = eldest.next();
+            if (now - DRAWN.get(entry.getKey()) < IN_USE_NS)
+                break;
+            minecraft.getTextureManager().release(entry.getValue().texture());
+            minecraft.getTextureManager().release(entry.getValue().lit());
+            DRAWN.remove(entry.getKey());
+            eldest.remove();
         }
         return graved;
     }
