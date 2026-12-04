@@ -131,6 +131,9 @@ public final class AvengingReach
         var level = owner.level();
         if (!(level.getEntity(strike.target()) instanceof LivingEntity target) || !target.isAlive())
             return;
+        // Joined the bearer's covenant while the claw was drawn: it is held back
+        if (target instanceof net.minecraft.world.entity.player.Player mate && net.voxelindustry.voidheart.common.content.covenant.Allies.allied(mate, owner.getUUID()))
+            return;
         // Out of reach by the time the claw arrives: the lash falls short
         if (!ReachArms.inReach(chestOf(owner), target.getBoundingBox()))
             return;
