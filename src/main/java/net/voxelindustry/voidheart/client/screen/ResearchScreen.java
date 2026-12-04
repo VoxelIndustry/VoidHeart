@@ -69,6 +69,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     public static KnowledgePayloads.Snapshot snapshot = KnowledgePayloads.Snapshot.EMPTY;
     public static List<RecipeSheet> recipeSheets = List.of();
     public static CovenantPayloads.View covenant = CovenantPayloads.View.NONE;
+    /** Whether the screen shows a covenant mate's repository, read but never worked, and how far the reader may see into it. */
+    public static KnowledgePayloads.Visit visit = KnowledgePayloads.Visit.NONE;
     /** What came of the last press on the covenant plate, and when it came back, told on the whisper line for a few seconds. */
     public static CovenantPayloads.@org.jspecify.annotations.Nullable Result covenantResult;
     public static long covenantResultAt;
@@ -189,6 +191,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private Identifier                 voidCurrent = VOID_A;
     private Identifier                 voidPrevious = VOID_B;
     private KnowledgePayloads.Snapshot seen;
+    /** Whether the snapshot last seen was a mate's, so the swap between someone's tree and one's own plays none of its changes as news. */
+    private boolean                    seenVisiting;
     private Identifier                 selected;
     private Identifier                 lastClicked;
     private Identifier                 learned;
@@ -294,11 +298,26 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private static void send(Action.Kind kind, Identifier research)
     {
-        ClientPlayNetworking.send(new Action(kind, Optional.ofNullable(research)));
+        // Someone else's repository is only read: the server would refuse anyway
+        if (!visiting())
+            ClientPlayNetworking.send(new Action(kind, Optional.ofNullable(research)));
+    }
+
+    static boolean visiting()
+    {
+        return visit.visiting();
+    }
+
+    /** Whether a mate's research lies past what the reader knows, so it shows only as a dark shape. */
+    static boolean veiled(Identifier id)
+    {
+        return visit.visiting() && visit.veiled().contains(id);
     }
 
     static NodeState stateOf(Identifier id, Research research)
     {
+        if (visit.visiting() && !visit.reach().contains(id))
+            return NodeState.HIDDEN;
         if (snapshot.completed().contains(id))
             return NodeState.DONE;
         if (snapshot.active().filter(id::equals).isPresent())
@@ -326,6 +345,14 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         var before = seen;
         seen = snapshot;
         snapshotAt = Util.getMillis();
+        boolean quiet = visiting() || seenVisiting;
+        seenVisiting = visiting();
+        if (quiet)
+        {
+            rebuildFrontier();
+            swapVoids();
+            return;
+        }
 
         if (before.nextInsightCost() > 0 && snapshot.nextInsightCost() > before.nextInsightCost())
             onInsightCrafted();
@@ -522,7 +549,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         graphics.blit(RenderPipelines.GUI_TEXTURED, SLAB, 0, 0, 0, 0, width, height, width, height);
 
         insightButton.active = canRefine();
-        insightButton.visible = !modal();
+        insightButton.visible = !modal() && !visiting();
 
         extractFlight(graphics);
         extractReadout(graphics, mouseX, mouseY);
@@ -904,6 +931,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             text = covenantResultText(covenantResult);
             color = covenantResult.done() ? FRONTIER_COLOR : LACK_COLOR;
         }
+        else if (visiting())
+        {
+            var owner = visit.owner().isEmpty() ? Component.translatable("voidheart.covenant.unknown") : Component.literal(visit.owner());
+            text = Component.translatable("voidheart.research.visiting", owner);
+            color = KNOWN_COLOR;
+        }
         else if (learned != null && Util.getMillis() - learnedAt < LEARNED_MILLIS)
         {
             text = Component.translatable("voidheart.research.learned", Component.translatable(Research.nameKey(learned)));
@@ -979,6 +1012,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private void extractDiscoveryGlyph(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
     {
+        // What the owner remembers is theirs; a reader is shown none of it
+        if (visiting())
+            return;
         var glyph = discoveryGlyph();
         graphics.item(new ItemStack(VoidHeartItems.MEMORIAM_SHARD), glyph.x(), glyph.y());
         if (!discoveriesOpen && !glyph.contains(mouseX, mouseY))
@@ -1323,6 +1359,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private void placeAction(Research research, NodeState state, int x, int y, int buttonWidth)
     {
+        // A reader may open what a finished research shows, but neither reveal nor study anything
+        if (visiting() && state != NodeState.DONE)
+            return;
         actionButton.setX(x);
         actionButton.setY(y);
         actionButton.setWidth(buttonWidth);
@@ -1419,7 +1458,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             graphics.setComponentTooltipForNextFrame(font, fedTooltip(fed.getKey()), mouseX, mouseY);
         else if (!snapshot.fed().isEmpty() && fedGlyph().contains(mouseX, mouseY))
             graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable("voidheart.research.extracted")), mouseX, mouseY);
-        else if (!discoveriesOpen && discoveryGlyph().contains(mouseX, mouseY))
+        else if (!visiting() && !discoveriesOpen && discoveryGlyph().contains(mouseX, mouseY))
             graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable("voidheart.research.discoveries")), mouseX, mouseY);
         else if (!covenantOpen && covenantGlyph().contains(mouseX, mouseY))
         {
@@ -1580,7 +1619,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             return true;
         }
 
-        if (discoveryGlyph().contains(event.x(), event.y()))
+        if (!visiting() && discoveryGlyph().contains(event.x(), event.y()))
         {
             discoveriesOpen = !discoveriesOpen;
             covenantOpen = false;

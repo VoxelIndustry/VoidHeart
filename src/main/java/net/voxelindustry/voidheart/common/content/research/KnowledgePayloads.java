@@ -188,6 +188,32 @@ public class KnowledgePayloads
     }
 
     /**
+     * Whether the screen shows a covenant mate's repository rather than the player's own, sent with every snapshot.
+     *
+     * @param reach  what the reader may see of it: what they finished themselves, and what lies one step beyond
+     * @param veiled what the owner revealed or finished past that reach, shown only as a dark shape
+     */
+    public record Visit(boolean visiting, String owner, List<Identifier> reach, List<Identifier> veiled) implements CustomPacketPayload
+    {
+        public static final Visit NONE = new Visit(false, "", List.of(), List.of());
+
+        public static final Type<Visit> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "knowledge_visit"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, Visit> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.BOOL, Visit::visiting,
+                ByteBufCodecs.stringUtf8(32), Visit::owner,
+                Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()), Visit::reach,
+                Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()), Visit::veiled,
+                Visit::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type()
+        {
+            return TYPE;
+        }
+    }
+
+    /**
      * Sent when a player presses something on the repository screen.
      */
     public record Action(Kind kind, Optional<Identifier> research) implements CustomPacketPayload
@@ -224,6 +250,7 @@ public class KnowledgePayloads
     {
         PayloadTypeRegistry.clientboundPlay().register(Snapshot.TYPE, Snapshot.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Recipes.TYPE, Recipes.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Visit.TYPE, Visit.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Action.TYPE, Action.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Action.TYPE, KnowledgePayloads::handle);
     }
@@ -231,7 +258,8 @@ public class KnowledgePayloads
     private static void handle(Action action, ServerPlayNetworking.Context context)
     {
         var player = context.player();
-        if (!(player.containerMenu instanceof KnowledgeRepositoryMenu))
+        // A mate reading someone else's repository can do nothing in it
+        if (!(player.containerMenu instanceof KnowledgeRepositoryMenu menu) || menu.getVisiting() != null)
             return;
 
         var server = player.level().getServer();

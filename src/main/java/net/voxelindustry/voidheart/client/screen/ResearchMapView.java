@@ -36,6 +36,15 @@ final class ResearchMapView
     static final int        ATLAS   = 256;
 
     static final int NODE_SIZE = 24;
+    /** A mate's research past the reader's reach: a black node, a faint frame, and vapour off it. */
+    private static final int    VEIL_FRAME_RGB   = 0x3A2D4D;
+    private static final int    VEIL_FRAME_ALPHA = 190;
+    private static final int    VEIL_FILL        = 0xFF050308;
+    private static final int    VEIL_WISP_RGB    = 0x9A8AB4;
+    private static final int    VEIL_WISP_ALPHA  = 150;
+    private static final int    VEIL_WISPS       = 6;
+    private static final int    VEIL_RISE        = 22;
+    private static final double VEIL_RISE_MILLIS = 2600;
 
     private static final int GLYPH_ROW     = 24;
     private static final int EYE_ROW       = 48;
@@ -427,6 +436,7 @@ final class ResearchMapView
         extractInsights(graphics, now);
         extractNames(graphics, selected, hovered);
         tree.forEach((id, research) -> extractNode(graphics, id, research, now));
+        extractVeiled(graphics, now);
         extractMarks(graphics, selected, hovered);
         tree.forEach((id, research) -> extractLabel(graphics, id, research, selected, hovered, screenH));
         extractBlooms(graphics, screenH, now);
@@ -462,7 +472,7 @@ final class ResearchMapView
     {
         tree.forEach((id, research) ->
         {
-            if (ResearchScreen.stateOf(id, research) != NodeState.HIDDEN)
+            if (ResearchScreen.stateOf(id, research) != NodeState.HIDDEN || ResearchScreen.veiled(id))
                 return;
 
             float wave = 0.5F + 0.5F * (float) Math.sin(now / 1900D + id.hashCode() * 0.7);
@@ -472,6 +482,41 @@ final class ResearchMapView
             graphics.fill(x - 3, y, x + 3, y + 1, ARGB.color((int) (18 + 26 * wave), ResearchScreen.REVEALED_RGB));
             graphics.fill(x, y - 3, x + 1, y + 3, ARGB.color((int) (18 + 26 * wave), ResearchScreen.REVEALED_RGB));
         });
+    }
+
+    /**
+     * In a mate's repository, what they know past the reader's reach: the node blacked out, its frame barely there, and vapour rising off it, so the
+     * reader sees that something is known there, never what.
+     */
+    private void extractVeiled(GuiGraphicsExtractor graphics, long now)
+    {
+        if (!ResearchScreen.visiting())
+            return;
+        for (var id : ResearchScreen.visit.veiled())
+        {
+            if (!tree.containsKey(id))
+                continue;
+            int x = nodeX(id) - NODE_SIZE / 2;
+            int y = nodeY(id) - NODE_SIZE / 2;
+            // The node's own disc, filled black, under its frame barely lit
+            sprite(graphics, 5, x, y, VEIL_FILL);
+            sprite(graphics, 3, x, y, ARGB.color(VEIL_FRAME_ALPHA, VEIL_FRAME_RGB));
+
+            int seed = id.hashCode();
+            for (int wisp = 0; wisp < VEIL_WISPS; wisp++)
+            {
+                // Each wisp rises from the node and thins out, on its own clock so they never move as one
+                double period = VEIL_RISE_MILLIS + (Math.floorMod(seed + wisp * 977, 600));
+                double phase = ((now + Math.floorMod(seed * 31 + wisp * 1543, (int) period)) % period) / period;
+                double sway = Math.sin(phase * Math.PI * 2 + wisp * 1.7 + seed) * 3;
+                int wx = (int) Math.round(nodeX(id) - NODE_SIZE / 2D + 5 + Math.floorMod(seed >> (wisp * 3), NODE_SIZE - 10) + sway);
+                int wy = (int) Math.round(y + NODE_SIZE - 6 - phase * VEIL_RISE);
+                int alpha = (int) (VEIL_WISP_ALPHA * Math.sin(phase * Math.PI));
+                // A puff two wide, its tail one wide trailing below, thinner as it climbs
+                graphics.fill(wx, wy, wx + 2, wy + 2, ARGB.color(alpha, VEIL_WISP_RGB));
+                graphics.fill(wx + (wisp % 2), wy + 2, wx + 1 + (wisp % 2), wy + 4, ARGB.color(alpha / 2, VEIL_WISP_RGB));
+            }
+        }
     }
 
     private void extractLink(GuiGraphicsExtractor graphics, Link link, Set<Identifier> lineage, Set<Identifier> running, boolean flowing, long now)

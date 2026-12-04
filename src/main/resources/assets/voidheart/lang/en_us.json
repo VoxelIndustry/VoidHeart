@@ -1890,6 +1890,7 @@
   "voidheart.covenant.result.not_member": "That member already left your covenant.",
   "voidheart.covenant.result.no_covenant": "You are in no covenant.",
   "voidheart.covenant.result.bad_name": "A name is at most 32 characters, with no line breaks.",
+  "voidheart.research.visiting": "Reading the repository of %s.",
   "voidheart.research.mate_known": "A covenant mate knows this: it costs you less.",
   "voidheart.research.locked": "Needs research: %s",
   "voidheart.research.command_done": "Updated the research of %s",

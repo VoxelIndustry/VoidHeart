@@ -142,11 +142,18 @@ public class Knowledge
 
     public static void sendSnapshot(ServerPlayer player)
     {
+        if (player.containerMenu instanceof KnowledgeRepositoryMenu menu && menu.getVisiting() != null)
+        {
+            sendVisit(player, menu.getVisiting());
+            return;
+        }
+
         var server = player.level().getServer();
         var data = of(server, player.getUUID());
         var tree = tree(server.registryAccess());
         var rules = rules();
 
+        ServerPlayNetworking.send(player, KnowledgePayloads.Visit.NONE);
         ServerPlayNetworking.send(player, new KnowledgePayloads.Snapshot(
                 data.getKnowledge(),
                 data.cap(rules, tree),
@@ -165,6 +172,67 @@ public class Knowledge
                         data.getCogitants(), rules.cogitants(), data.cogitantRate(tree), data.hasLoom(), rules.proxies(), rules.proxyInsightsPerHour()),
                 List.copyOf(data.getBlueprints()),
                 List.copyOf(data.getDiscovered())));
+    }
+
+    /**
+     * A covenant mate reading the owner's repository sees it only as far as their own research reaches: what they finished themselves and what lies one
+     * step beyond. What the owner revealed or finished further out is told only as veiled, a dark shape on the map. They hold nothing of the owner's
+     * insights, and nothing they feed or discover shows.
+     */
+    private static void sendVisit(ServerPlayer player, UUID owner)
+    {
+        var server = player.level().getServer();
+        var data = of(server, owner);
+        var reader = of(server, player.getUUID());
+        var tree = tree(server.registryAccess());
+        var rules = rules();
+
+        var reach = new java.util.LinkedHashSet<Identifier>();
+        tree.forEach((id, research) ->
+        {
+            if (reader.getCompleted().contains(id) || research.isDiscoverable(reader.getCompleted(), reader.getBlueprints()))
+                reach.add(id);
+        });
+        var veiled = new java.util.ArrayList<Identifier>();
+        for (var id : tree.keySet())
+        {
+            if (!reach.contains(id) && (data.getCompleted().contains(id) || data.getRevealed().contains(id)))
+                veiled.add(id);
+        }
+        var progress = new HashMap<Identifier, Double>();
+        data.getProgress().forEach((id, done) ->
+        {
+            if (reach.contains(id))
+                progress.put(id, done);
+        });
+
+        ServerPlayNetworking.send(player, new KnowledgePayloads.Visit(true, nameOf(server, owner), List.copyOf(reach), veiled));
+        ServerPlayNetworking.send(player, new KnowledgePayloads.Snapshot(
+                data.getKnowledge(),
+                data.cap(rules, tree),
+                data.rate(rules, tree),
+                0,
+                new KnowledgePayloads.InsightInfo(data.insightCost(rules), rules.insightGrowth(data.insightCuts()), rules.resonancePerResearch(), rules.resonanceFloor(),
+                        List.copyOf(data.getMateKnown())),
+                data.getActive().filter(reach::contains),
+                progress,
+                data.getRevealed().stream().filter(reach::contains).toList(),
+                data.getCompleted().stream().filter(reach::contains).toList(),
+                Map.of(),
+                new KnowledgePayloads.ColumnInfo(data.getColumns(), data.columnCapacity(tree), columnRadius(), data.countedBoundless(rules), data.boundlessCapacity(tree),
+                        rules.boundlessColumns()),
+                new KnowledgePayloads.UpgradeInfo(data.getAttunement(), data.tolerance(), Strain.alive(data.getProxies()), rules.proxyStrain(),
+                        data.getCogitants(), rules.cogitants(), data.cogitantRate(tree), data.hasLoom(), rules.proxies(), rules.proxyInsightsPerHour()),
+                List.copyOf(reader.getBlueprints()),
+                List.of()));
+    }
+
+    private static String nameOf(MinecraftServer server, UUID player)
+    {
+        var online = server.getPlayerList().getPlayer(player);
+        if (online != null)
+            return online.getScoreboardName();
+        return server.services().nameToIdCache().get(player).map(net.minecraft.server.players.NameAndId::name).orElse("");
     }
 
     public static void bind(MinecraftServer server, UUID player, GlobalPos repository)
