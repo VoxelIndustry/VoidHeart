@@ -68,8 +68,6 @@ public final class InvasionPurge
             seedFront(BreachShapes.front(remains), remains.front(), remains.x(), remains.z(), visited, queue);
         for (var infestation : infestations)
             seedFront(BreachShapes.nexusFront(infestation.nexus()), infestation.front(), infestation.nexus().getX(), infestation.nexus().getZ(), visited, queue);
-        for (var infestation : infestations)
-            InfestationState.get(level).remove(infestation.nexus());
         if (breach != null)
             Breaches.reset(level, node);
         var others = others(level, node);
@@ -107,7 +105,9 @@ public final class InvasionPurge
                     queue.add(new long[] { nx, nz });
             }
         }
-        // Its record of a reset breach goes only once the land is cleared, so a purge cut short can be run again
+        // Its records of a reset breach and of its infestations go only once the land is cleared, so a purge cut short can be run again
+        for (var infestation : infestations)
+            InfestationState.get(level).remove(infestation.nexus());
         BreachState.get(level).forget(node);
         return new Purged(blocks, creatures, infestations.size());
     }
@@ -134,7 +134,8 @@ public final class InvasionPurge
             if (breach.node() != node)
                 others.add(new double[] { breach.x() + 0.5, breach.z() + 0.5, BreachGrowth.reach(breach.ribs()) });
         for (var infestation : InfestationState.get(level).all())
-            others.add(new double[] { infestation.nexus().getX() + 0.5, infestation.nexus().getZ() + 0.5, InvasionBalance.NEXUS_RADIUS });
+            if (infestation.node() != node)
+                others.add(new double[] { infestation.nexus().getX() + 0.5, infestation.nexus().getZ() + 0.5, InvasionBalance.NEXUS_RADIUS });
         return others;
     }
 
