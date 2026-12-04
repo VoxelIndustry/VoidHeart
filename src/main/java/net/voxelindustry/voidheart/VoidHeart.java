@@ -265,6 +265,7 @@ public class VoidHeart implements ModInitializer
         Sanctums.register();
         Ateliers.register();
         Mausoleums.register();
+        net.voxelindustry.voidheart.common.content.fight.FightParties.register();
         ServerTickEvents.END_SERVER_TICK.register(Curses::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(VoidDungeons::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(VoidDaedalus::tickServer);

@@ -33,6 +33,12 @@ public final class HatchWaves
         return HatchBalance.WAVE_SIZE + wave / HatchBalance.WAVE_GROWTH_EVERY;
     }
 
+    /** @return how many mobs that wave brings against that many players defending the key: one more for each past the first */
+    public static int size(int wave, int defenders)
+    {
+        return size(wave) + Math.max(0, defenders - 1);
+    }
+
     /**
      * Mobs whose blows land on anything go for the key. Those whose kit is made against a player, the stalker's stare, lances, orbs and bolts, hunt its defenders instead.
      */
@@ -50,10 +56,19 @@ public final class HatchWaves
      */
     public static List<DaedalusMob> compose(DistrictPos district, int wave, SplittableRandom random)
     {
+        return compose(district, wave, 1, random);
+    }
+
+    /**
+     * @return the mobs of that wave against that many players defending the key, a Legionary appearing twice for its pair, at least one of them
+     * going for the key
+     */
+    public static List<DaedalusMob> compose(DistrictPos district, int wave, int defenders, SplittableRandom random)
+    {
         List<DaedalusMob> mobs = List.of();
         for (int attempt = 0; attempt < TRIES; attempt++)
         {
-            mobs = SiphonWaves.compose(district, district, size(wave), random);
+            mobs = SiphonWaves.compose(district, district, size(wave, defenders), random);
             if (mobs.stream().anyMatch(HatchWaves::goesForKey))
                 return mobs;
         }

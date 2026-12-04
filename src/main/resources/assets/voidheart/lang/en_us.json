@@ -2183,6 +2183,8 @@
   "voidheart.atelier.vault.claimed": "You have taken your share",
   "voidheart.atelier.vault.stranger": "It opens only for those who saw the Mess fall",
   "voidheart.atelier.vault.given": "The vault gives you your share",
+  "voidheart.reward.claimed": "You have taken your share",
+  "voidheart.reward.stranger": "It gives only to those who fought here",
   "voidheart.leaf.scroll": "Scroll to read on",
   "voidheart.leaf.study.title": "A Leaf from the Study",
   "voidheart.leaf.study.0": "Thirty-one years at this bench. The Dragoons stood finished in their rows, and I believed we were ready.",

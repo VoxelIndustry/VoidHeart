@@ -9,6 +9,9 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerBossEvent;
+import net.voxelindustry.voidheart.common.content.fight.FightParties;
+import net.voxelindustry.voidheart.common.content.fight.FightParty;
+import net.voxelindustry.voidheart.common.content.fight.PartyBoss;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
@@ -48,7 +51,7 @@ import java.util.EnumSet;
  * void fire that follows its target. Every hit teaches it: each kind of damage does less the more it has been used on it. Nothing it can't walk to is out of its
  * reach: it climbs pillars and walls after its target, edges out from under overhangs, and strikes from the wall at anything on the ledge above it.
  */
-public class KernacianDragoon extends Automaton
+public class KernacianDragoon extends Automaton implements PartyBoss
 {
     public static final ResourceKey<DamageType> DAMAGE = VoidFireBeam.DAMAGE;
 
@@ -100,6 +103,27 @@ public class KernacianDragoon extends Automaton
     private static final int POST_REPATH_TICKS = 20;
     // A post it can't find its way back to becomes wherever it gave up
     private static final int POST_GIVE_UP_TICKS = 600;
+
+    /** Share of its health it gains for each player past the first who fights it. */
+    public static final double HEALTH_PER_MATE = 0.5;
+
+    /** Health each kind has taken off it since its last step of adaptation to that kind. */
+    private final float[] adaptationTaken = new float[Kind.values().length];
+
+    /** Who fights it, so its health stands up to a party; its health modifier is saved with it, the party alongside. */
+    private final FightParty fightParty = new FightParty();
+
+    @Override
+    public FightParty fightParty()
+    {
+        return fightParty;
+    }
+
+    @Override
+    public double healthPerMate()
+    {
+        return HEALTH_PER_MATE;
+    }
 
     private final ServerBossEvent bossEvent = new ServerBossEvent(getUUID(), getDisplayName(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_10);
 
@@ -502,8 +526,31 @@ public class KernacianDragoon extends Automaton
             kickCooldown--;
         if (climbCooldown > 0)
             climbCooldown--;
+        FightParties.tick(this);
+        weighThreat(level);
         bossEvent.setProgress(getHealth() / getMaxHealth());
         bossEvent.setVisible(getTarget() != null && !isDormant());
+    }
+
+    /**
+     * Once it has a target, it turns to whoever hurts it most among the players in its reach, though never while a beam or kick is winding up at the
+     * one it has. Its target goal still finds the first one, and keeps after them out of sight.
+     */
+    private void weighThreat(ServerLevel level)
+    {
+        var current = getTarget();
+        if (current == null || beamTicks() > 0 || kickTicks() > 0)
+            return;
+        double reach = getAttributeValue(Attributes.FOLLOW_RANGE);
+        var players = new java.util.ArrayList<LivingEntity>();
+        if (current.isAlive() && canAttack(current))
+            players.add(current);
+        for (var player : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(reach),
+                player -> player != current && player.isAlive() && !player.isCreative() && !player.isSpectator() && canAttack(player) && hasLineOfSight(player)))
+            players.add(player);
+        var chosen = FightParties.target(this, players);
+        if (chosen != null && chosen != current)
+            setTarget(chosen);
     }
 
     @Override
@@ -565,15 +612,21 @@ public class KernacianDragoon extends Automaton
         if (kind != null)
             damage *= DragoonAdaptation.multiplier(before, kind);
 
+        float health = getHealth(), absorption = getAbsorptionAmount(), maxBefore = getMaxHealth();
         boolean hurt = super.hurtServer(level, source, damage);
+        // Its party may grow or end with the blow, rescaling its health: measured in its health as it stands now
         if (hurt && kind != null && isAlive())
-            adapt(level, kind, before);
+            adapt(kind, before, health * (getMaxHealth() / maxBefore) + absorption - getHealth() - getAbsorptionAmount());
         return hurt;
     }
 
-    private void adapt(ServerLevel level, Kind kind, int before)
+    /** Takes what a blow cost it towards adapting to its kind; a party's blows take as long per step as its health is greater. */
+    private void adapt(Kind kind, int before, float dealt)
     {
-        int after = DragoonAdaptation.adapt(before, kind);
+        float step = DragoonAdaptation.DAMAGE_PER_STEP * (float) FightParty.healthMultiplier(fightParty.size(), HEALTH_PER_MATE);
+        var absorbed = DragoonAdaptation.absorb(before, kind, adaptationTaken[kind.ordinal()], dealt, step);
+        adaptationTaken[kind.ordinal()] = absorbed.left();
+        int after = absorbed.packed();
         if (after == before)
             return;
         setAdaptation(after);
@@ -586,7 +639,12 @@ public class KernacianDragoon extends Automaton
     protected void addAdditionalSaveData(ValueOutput output)
     {
         super.addAdditionalSaveData(output);
+        output.store("fight_party", FightParty.CODEC, fightParty);
         output.putInt("Adaptation", adaptation());
+        var taken = new java.util.ArrayList<Float>(adaptationTaken.length);
+        for (float each : adaptationTaken)
+            taken.add(each);
+        output.store("AdaptationTaken", com.mojang.serialization.Codec.FLOAT.listOf(), taken);
         if (post != null)
         {
             output.store("Post", BlockPos.CODEC, post);
@@ -598,7 +656,11 @@ public class KernacianDragoon extends Automaton
     protected void readAdditionalSaveData(ValueInput input)
     {
         super.readAdditionalSaveData(input);
+        input.read("fight_party", FightParty.CODEC).ifPresent(fightParty::copyFrom);
         setAdaptation(input.getIntOr("Adaptation", 0));
+        var taken = input.read("AdaptationTaken", com.mojang.serialization.Codec.FLOAT.listOf()).orElse(java.util.List.of());
+        for (int index = 0; index < adaptationTaken.length; index++)
+            adaptationTaken[index] = index < taken.size() ? taken.get(index) : 0;
         post = input.read("Post", BlockPos.CODEC).orElse(null);
         postYaw = input.getFloatOr("PostYaw", 0);
         if (hasCustomName())

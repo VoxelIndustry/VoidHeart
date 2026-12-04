@@ -4,6 +4,8 @@ package net.voxelindustry.voidheart.common.content.atelier.mess;
 public final class AtelierBalance
 {
     public static final float HEALTH = 900;
+    /** Share of its health it gains for each player past the first who fights it. */
+    public static final double HEALTH_PER_MATE = 0.5;
     public static final double ARMOR = 12;
     public static final double TOUGHNESS = 4;
     public static final double SPEED = 0.2;

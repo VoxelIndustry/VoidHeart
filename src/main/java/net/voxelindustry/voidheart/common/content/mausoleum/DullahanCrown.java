@@ -41,4 +41,18 @@ public final class DullahanCrown
     {
         return 1 + Math.max(1, Math.min(FLAMES, released)) / 2;
     }
+
+    /** @return how many wraiths come with that flame against a party of that size: one more for each player past the first */
+    public static int wave(int released, int party)
+    {
+        return wave(released) + Math.max(0, party - 1);
+    }
+
+    /** @return how many wisps each flame splits into against a party of that size: one more for every two players past the first, up to four */
+    public static int wispsPerFlame(int party)
+    {
+        return Math.min(MAX_WISPS_PER_FLAME, 1 + Math.max(0, party - 1) / 2);
+    }
+
+    public static final int MAX_WISPS_PER_FLAME = 4;
 }

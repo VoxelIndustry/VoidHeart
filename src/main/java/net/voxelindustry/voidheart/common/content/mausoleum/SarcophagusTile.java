@@ -62,6 +62,14 @@ public class SarcophagusTile extends TileBase
         sync();
     }
 
+    /** Lays what lies inside next, as the share after one taken. */
+    public void lay(ItemStack stack)
+    {
+        contents = stack;
+        setChanged();
+        sync();
+    }
+
     public ItemStack take()
     {
         var taken = contents;

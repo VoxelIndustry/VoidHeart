@@ -484,14 +484,14 @@ public class UnderwaySecurityClientTest implements FabricClientGameTest
             var level = VoidDaedalus.level(minecraft);
             var security = UnderwaySecurity.of(level);
             security.spot(level, key, player(minecraft));
-            expect(security.spotted(level, key) == player(minecraft), "A section does not know whom its searchlight caught");
+            expect(security.spotted(level, key, player(minecraft).position()) == player(minecraft), "A section does not know whom its searchlight caught");
         });
         server.runCommand("gamemode creative @a");
         server.runOnServer(minecraft ->
         {
             var level = VoidDaedalus.level(minecraft);
             var security = UnderwaySecurity.of(level);
-            expect(security.spotted(level, key) == null, "A section still hunts a player who went into creative");
+            expect(security.spotted(level, key, player(minecraft).position()) == null, "A section still hunts a player who went into creative");
             // Back to sleep, so that nothing of this level wanders into the stages that follow
             security.reset(level, key);
         });
