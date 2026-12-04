@@ -127,7 +127,11 @@ public class Knowledge
             of(server, player.getUUID());
             DiscoveryPlaces.at(player).forEach(place -> Discoveries.visit(player, place));
             if (player.containerMenu instanceof KnowledgeRepositoryMenu)
+            {
                 sendSnapshot(player);
+                // Who is online to invite changes as players come and go
+                net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads.send(player);
+            }
         }
     }
 

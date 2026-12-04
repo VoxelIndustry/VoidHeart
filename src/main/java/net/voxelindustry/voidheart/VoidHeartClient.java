@@ -252,6 +252,13 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(VoidHeartTiles.ARMILLARY, ArmillaryRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.ARMILLARY_RIFT, ArmillaryRiftRender::new);
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.Snapshot.TYPE, (payload, context) -> ResearchScreen.snapshot = payload);
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads.View.TYPE,
+                (payload, context) -> ResearchScreen.covenant = payload);
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads.Result.TYPE, (payload, context) ->
+        {
+            ResearchScreen.covenantResult = payload;
+            ResearchScreen.covenantResultAt = net.minecraft.util.Util.getMillis();
+        });
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.Recipes.TYPE, (payload, context) -> ResearchScreen.recipeSheets = payload.sheets());
         ItemTooltipCallback.EVENT.register(ResearchScreen::appendKnowledgeTooltip);
         ItemTooltipCallback.EVENT.register(OilTooltip::append);

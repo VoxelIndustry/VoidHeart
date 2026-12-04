@@ -1,0 +1,169 @@
+package net.voxelindustry.voidheart.gametest;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.minecraft.client.CameraType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.voxelindustry.voidheart.client.screen.ResearchScreen;
+import net.voxelindustry.voidheart.common.content.covenant.CovenantBook;
+import net.voxelindustry.voidheart.common.content.covenant.Covenants;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
+
+import java.util.Optional;
+import java.util.UUID;
+
+import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
+
+/**
+ * The covenant plate of the repository, worked by real clicks and typing. The player owns a covenant with a mate who is away, and someone else has invited
+ * them: they name the covenant, let the mate invite, eject them, dissolve it with a confirming second press, then accept the other invitation and see the
+ * plate as a member does. The others are not online, so the server's own rules are what stand behind each press.
+ */
+public class CovenantClientTest implements FabricClientGameTest
+{
+    private static final int      GROUND     = -60;
+    private static final BlockPos REPOSITORY = new BlockPos(3, GROUND, 0);
+    private static final UUID     MATE       = UUID.fromString("a1a1a1a1-0000-4000-8000-0000000000a1");
+    private static final UUID     INVITER    = UUID.fromString("b2b2b2b2-0000-4000-8000-0000000000b2");
+    private static final UUID     THIRD      = UUID.fromString("c3c3c3c3-0000-4000-8000-0000000000c3");
+
+    @Override
+    public void runTest(ClientGameTestContext context)
+    {
+        try (var world = context.worldBuilder().create())
+        {
+            var server = world.getServer();
+            world.getConnection().waitForChunksRender();
+            freezeTime(server, "noon");
+            server.runCommand("gamemode survival @a");
+            server.runCommand("tp @a 0.5 " + GROUND + " 0.5 -90 10");
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+            context.waitTicks(10);
+
+            server.runOnServer(minecraft ->
+            {
+                var self = player(minecraft).getUUID();
+                var covenants = Covenants.get(minecraft);
+                expect(covenants.change(book -> book.invite(self, MATE)).done() && covenants.change(book -> book.accept(MATE, self)).done(),
+                        "The player should found a covenant with their mate");
+                // The inviter owns a covenant of their own, which the player will join
+                expect(covenants.change(book -> book.invite(INVITER, THIRD)).done() && covenants.change(book -> book.accept(THIRD, INVITER)).done(),
+                        "The inviter should found a covenant of their own");
+                covenants.change(book -> book.rename(INVITER, "Lantern Court"));
+                expect(covenants.change(book -> book.invite(INVITER, self)).done(), "The inviter should invite the player");
+            });
+
+            openRepository(context, server);
+            context.waitFor(client -> ResearchScreen.covenant.members().size() == 2 && ResearchScreen.covenant.received().size() == 1, 100);
+
+            click(context, context.computeOnClient(client -> screen(client).covenantGlyphPosition()));
+            context.waitTicks(5);
+            expectClient(context, "A click on the heart glyph should open the covenant", client -> screen(client).covenantOpen());
+            context.takeScreenshot("covenant-plate-owner");
+
+            // Named by typing over the title
+            pressWord(context, "rename");
+            context.getInput().typeChars("Hollow Choir");
+            context.getInput().pressKey(InputConstants.KEY_RETURN);
+            waitFor(context, server, 40, "Typing a name and pressing Enter should name the covenant",
+                    minecraft -> covenantOf(minecraft).flatMap(CovenantBook.Covenant::name).equals(Optional.of("Hollow Choir")));
+            context.waitFor(client -> ResearchScreen.covenant.name().isPresent(), 40);
+            context.takeScreenshot("covenant-plate-named");
+
+            pressWord(context, "allow_invites");
+            waitFor(context, server, 40, "The owner should let the mate invite", minecraft -> covenantOf(minecraft).orElseThrow().inviters().contains(MATE));
+            context.waitFor(client -> ResearchScreen.covenantResult != null && ResearchScreen.covenantResult.key().equals("allowed"), 40);
+            expectClient(context, "The screen should say what came of the press", client -> whisperShown(client, "Invites are open"));
+
+            // Ejecting asks for a second press, as dissolving does
+            pressWord(context, "eject");
+            expect(server.computeOnServer(minecraft -> covenantOf(minecraft).orElseThrow().members().contains(MATE)), "A single press should only ask to confirm the ejection");
+            context.takeScreenshot("covenant-plate-eject-confirm");
+            pressWord(context, "eject");
+            waitFor(context, server, 40, "The second press should eject the mate", minecraft -> !covenantOf(minecraft).orElseThrow().members().contains(MATE));
+
+            // A refusal is told on the screen too: someone who logged out can't be invited
+            server.runOnServer(minecraft -> net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player(minecraft),
+                    new net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads.Result(false, "offline", java.util.List.of("Ben"))));
+            context.waitFor(client -> ResearchScreen.covenantResult != null && ResearchScreen.covenantResult.key().equals("offline"), 40);
+            context.waitTicks(2);
+            context.takeScreenshot("covenant-plate-refused");
+
+
+            pressWord(context, "dissolve");
+            context.waitTicks(5);
+            expect(server.computeOnServer(minecraft -> covenantOf(minecraft).isPresent()), "A single press should only ask to confirm the dissolving");
+            context.takeScreenshot("covenant-plate-confirm");
+            pressWord(context, "dissolve");
+            waitFor(context, server, 40, "A second press should dissolve the covenant", minecraft -> covenantOf(minecraft).isEmpty());
+
+            // Alone again, the plate says what a covenant is for; the keyboard lights the first word, accept, and Enter presses it
+            context.waitFor(client -> !ResearchScreen.covenant.inCovenant(), 40);
+            context.waitTicks(3);
+            context.takeScreenshot("covenant-plate-alone");
+            context.getInput().pressKey(InputConstants.KEY_DOWN);
+            context.waitTicks(2);
+            context.takeScreenshot("covenant-plate-keyboard");
+            context.getInput().pressKey(InputConstants.KEY_RETURN);
+            context.waitTicks(5);
+            waitFor(context, server, 40, "Accepting should join the inviter's covenant",
+                    minecraft -> covenantOf(minecraft).map(covenant -> covenant.owner().equals(INVITER)).orElse(false));
+            context.waitFor(client -> ResearchScreen.covenant.inCovenant() && !ResearchScreen.covenant.owner(), 40);
+            context.waitTicks(3);
+            expectClient(context, "A member who may not invite should be offered no one to invite", client -> screen(client).covenantActionPosition("invite") == null);
+            expectClient(context, "A member should be offered to leave", client -> screen(client).covenantActionPosition("leave") != null);
+            context.takeScreenshot("covenant-plate-member");
+
+            context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+            context.waitTicks(3);
+            context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        }
+    }
+
+    private static void openRepository(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.level().setBlockAndUpdate(REPOSITORY, Blocks.LECTERN.defaultBlockState());
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartItems.KNOWLEDGE_TABLET));
+            useOn(player, REPOSITORY);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            useOn(player, REPOSITORY);
+        });
+        context.waitFor(client -> client.gui.screen() instanceof ResearchScreen);
+        context.waitTicks(20);
+    }
+
+    /** Clicks a word on the plate, once it shows. */
+    private static void pressWord(ClientGameTestContext context, String key)
+    {
+        context.waitFor(client -> client.gui.screen() instanceof ResearchScreen screen && screen.covenantActionPosition(key) != null, 40);
+        click(context, context.computeOnClient(client -> screen(client).covenantActionPosition(key)));
+        context.waitTicks(5);
+    }
+
+    /** Whether the research screen's whisper line, its one sentence at the bottom, is telling the given text. */
+    private static boolean whisperShown(net.minecraft.client.Minecraft client, String text)
+    {
+        return ResearchScreen.covenantResult != null
+               && net.minecraft.network.chat.Component.translatable("voidheart.covenant.result." + ResearchScreen.covenantResult.key(),
+                ResearchScreen.covenantResult.args().toArray()).getString().contains(text);
+    }
+
+    private static Optional<CovenantBook.Covenant> covenantOf(MinecraftServer minecraft)
+    {
+        return Covenants.of(minecraft, player(minecraft).getUUID());
+    }
+
+    private static ResearchScreen screen(net.minecraft.client.Minecraft client)
+    {
+        return (ResearchScreen) client.gui.screen();
+    }
+}

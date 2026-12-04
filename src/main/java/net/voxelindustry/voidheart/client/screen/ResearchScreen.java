@@ -8,6 +8,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -43,6 +44,8 @@ import net.voxelindustry.voidheart.common.content.research.KnowledgeRepositoryMe
 import net.voxelindustry.voidheart.common.content.research.RecipeSheet;
 import net.voxelindustry.voidheart.common.content.research.Research;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
+import net.voxelindustry.voidheart.common.content.covenant.CovenantBook;
+import net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import org.joml.Vector2i;
 
@@ -65,6 +68,10 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 {
     public static KnowledgePayloads.Snapshot snapshot = KnowledgePayloads.Snapshot.EMPTY;
     public static List<RecipeSheet> recipeSheets = List.of();
+    public static CovenantPayloads.View covenant = CovenantPayloads.View.NONE;
+    /** What came of the last press on the covenant plate, and when it came back, told on the whisper line for a few seconds. */
+    public static CovenantPayloads.@org.jspecify.annotations.Nullable Result covenantResult;
+    public static long covenantResultAt;
 
     static final int KNOWN_RGB    = 0xD6C9F5;
     static final int FRONTIER_RGB = 0x36C5B0;
@@ -124,6 +131,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private static final double EMPTY_WARNING_SECONDS = 60;
 
     private static final long LEARNED_MILLIS = 7000;
+    private static final long COVENANT_RESULT_MILLIS = 4500;
     private static final long FADE_MILLIS    = 1200;
     private static final long CARD_GROW      = 230;
     private static final long CARD_SHRINK    = 110;
@@ -194,6 +202,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private boolean                    discoveriesOpen;
     private Bounds                     discoveryBounds;
     private int                        discoveryScroll;
+    private boolean                    covenantOpen;
+    private Bounds                     covenantBounds;
+    private int                        covenantShown;
+    private final CovenantPlate        covenantPlate = new CovenantPlate();
+    private EditBox                    covenantName;
     private long                       learnedAt;
     private long                       snapshotAt;
     private long                       bakedAt;
@@ -243,6 +256,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             act();
         }));
         actionButton.visible = false;
+
+        covenantName = addRenderableWidget(new EditBox(font, 0, 0, 100, 12, Component.translatable("voidheart.covenant.name")));
+        covenantName.setMaxLength(CovenantBook.MAX_NAME_LENGTH);
+        covenantName.setBordered(true);
+        covenantName.visible = false;
 
         insightButton = addRenderableWidget(new ResearchInsightButton((left + right - ResearchInsightButton.WIDTH) / 2, height - PAD - LINE - 3 - ResearchInsightButton.HEIGHT,
                 Component.translatable("voidheart.research.craft"),
@@ -512,9 +530,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             extractWhisper(graphics);
         extractFedGlyph(graphics, mouseX, mouseY);
         extractDiscoveryGlyph(graphics, mouseX, mouseY);
+        extractCovenantGlyph(graphics, mouseX, mouseY);
         extractDetail(graphics, mouseX, mouseY);
         extractFed(graphics);
         extractDiscoveries(graphics);
+        extractCovenant(graphics, mouseX, mouseY);
         extractCard(graphics, mouseX, mouseY);
 
         int windowBottom = insightButton.getY() + ResearchInsightButton.HEIGHT;
@@ -714,7 +734,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private boolean overTablet(double mouseX, double mouseY)
     {
         return detailBounds != null && detailBounds.contains(mouseX, mouseY) || fedOpen && fedBounds != null && fedBounds.contains(mouseX, mouseY)
-               || discoveriesOpen && discoveryBounds != null && discoveryBounds.contains(mouseX, mouseY);
+               || discoveriesOpen && discoveryBounds != null && discoveryBounds.contains(mouseX, mouseY)
+               || covenantOpen && covenantBounds != null && covenantBounds.contains(mouseX, mouseY);
     }
 
     private Identifier hoveredNode(int mouseX, int mouseY)
@@ -878,7 +899,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         Component text = null;
         int color = MUTED_COLOR;
 
-        if (learned != null && Util.getMillis() - learnedAt < LEARNED_MILLIS)
+        if (covenantResult != null && Util.getMillis() - covenantResultAt < COVENANT_RESULT_MILLIS)
+        {
+            text = covenantResultText(covenantResult);
+            color = covenantResult.done() ? FRONTIER_COLOR : LACK_COLOR;
+        }
+        else if (learned != null && Util.getMillis() - learnedAt < LEARNED_MILLIS)
         {
             text = Component.translatable("voidheart.research.learned", Component.translatable(Research.nameKey(learned)));
             color = KNOWN_COLOR;
@@ -978,6 +1004,77 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         discoveryBounds = new Bounds(x, bottom - boxHeight, DiscoveryPlate.WIDTH, boxHeight);
         tablet(graphics, discoveryBounds);
         DiscoveryPlate.extract(graphics, font, discoveryBounds, shown, discoveryScroll, all, snapshot.discovered());
+    }
+
+    private static Component covenantResultText(CovenantPayloads.Result result)
+    {
+        var args = result.args().stream()
+                .map(arg -> arg.isEmpty() ? Component.translatable("voidheart.covenant.unknown") : Component.literal(arg))
+                .toArray();
+        return Component.translatable("voidheart.covenant.result." + result.key(), args);
+    }
+
+    /** Left of the discovery glyph: the heart given to the void, which mates share a covenant through. */
+    private Bounds covenantGlyph()
+    {
+        return new Bounds(right - PAD - 6 - GLYPH_SIZE * 3 - 8, height - PAD - GLYPH_SIZE, GLYPH_SIZE, GLYPH_SIZE);
+    }
+
+    private void extractCovenantGlyph(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
+    {
+        var glyph = covenantGlyph();
+        graphics.item(new ItemStack(VoidHeartItems.VOID_HEART), glyph.x(), glyph.y());
+        if (!covenantOpen && !glyph.contains(mouseX, mouseY))
+            graphics.fill(glyph.x(), glyph.y(), glyph.x() + GLYPH_SIZE, glyph.y() + GLYPH_SIZE, GLYPH_DIM);
+        // An invitation waiting lights a mark on the glyph, so it is seen without opening the plate
+        if (!covenant.received().isEmpty())
+            graphics.fill(glyph.x() + GLYPH_SIZE - 4, glyph.y(), glyph.x() + GLYPH_SIZE, glyph.y() + 4, FRONTIER_COLOR);
+    }
+
+    private void extractCovenant(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
+    {
+        covenantBounds = null;
+        if (!covenantOpen)
+        {
+            covenantName.visible = false;
+            covenantPlate.reset();
+            return;
+        }
+
+        int x = right - PAD - CovenantPlate.WIDTH;
+        boolean overLantern = x < insightButton.getX() + insightButton.getWidth() + 4;
+        int bottom = (overLantern ? Math.min(covenantGlyph().y(), insightButton.getY()) : covenantGlyph().y()) - 4;
+        covenantShown = Math.min(Math.min(CovenantPlate.ROWS, covenantPlate.rowCount(covenant)), CovenantPlate.rowsFitting(bottom - 6));
+        int boxHeight = covenantPlate.height(covenant, covenantShown);
+        covenantBounds = new Bounds(x, bottom - boxHeight, CovenantPlate.WIDTH, boxHeight);
+        tablet(graphics, covenantBounds);
+        covenantPlate.extract(graphics, font, covenantBounds, covenantShown, covenant, mouseX, mouseY);
+
+        boolean renaming = covenantPlate.renaming() && covenant.owner();
+        if (renaming && !covenantName.visible)
+        {
+            covenantName.setValue(covenant.name().orElse(""));
+            setFocused(covenantName);
+            covenantName.setFocused(true);
+        }
+        covenantName.visible = renaming;
+        if (renaming)
+        {
+            var field = covenantPlate.nameField(covenantBounds);
+            covenantName.setX(field.x());
+            covenantName.setY(field.y());
+            covenantName.setWidth(field.width());
+        }
+    }
+
+    private void finishRenaming(boolean keep)
+    {
+        if (keep)
+            CovenantPlate.rename(covenantName.getValue());
+        covenantPlate.stopRenaming();
+        covenantName.visible = false;
+        covenantName.setFocused(false);
+        setFocused(null);
     }
 
     private List<Map.Entry<Identifier, Integer>> fedItems()
@@ -1322,6 +1419,15 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable("voidheart.research.extracted")), mouseX, mouseY);
         else if (!discoveriesOpen && discoveryGlyph().contains(mouseX, mouseY))
             graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable("voidheart.research.discoveries")), mouseX, mouseY);
+        else if (!covenantOpen && covenantGlyph().contains(mouseX, mouseY))
+        {
+            var lines = new ArrayList<Component>();
+            lines.add(Component.translatable("voidheart.covenant"));
+            int waiting = covenant.received().size();
+            if (waiting > 0)
+                lines.add(Component.translatable(waiting == 1 ? "voidheart.covenant.waiting_one" : "voidheart.covenant.waiting", waiting).withColor(FRONTIER_COLOR));
+            graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
+        }
         else if (mouseX >= insightButton.getX() && mouseX < insightButton.getX() + insightButton.getWidth() && mouseY >= insightButton.getY() && mouseY < insightButton.getY() + insightButton.getHeight())
             extractInsightTooltip(graphics, mouseX, mouseY);
     }
@@ -1383,11 +1489,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             sceneView = null;
         else if (!pages.isEmpty())
             pages.pop();
-        else if (selected != null || fedOpen || discoveriesOpen)
+        else if (selected != null || fedOpen || discoveriesOpen || covenantOpen)
         {
             selected = null;
             fedOpen = false;
             discoveriesOpen = false;
+            covenantOpen = false;
         }
         else
             return false;
@@ -1449,12 +1556,32 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             lastClicked = null;
             return super.mouseClicked(event, doubleClick);
         }
+        if (covenantName.visible && covenantName.isMouseOver(event.x(), event.y()))
+            return super.mouseClicked(event, doubleClick);
+        if (covenantName.visible)
+            finishRenaming(true);
+        if (covenantOpen && covenantBounds != null && covenantBounds.contains(event.x(), event.y()))
+        {
+            covenantPlate.click(event.x(), event.y());
+            return true;
+        }
         if (overTablet(event.x(), event.y()))
             return true;
+
+        if (covenantGlyph().contains(event.x(), event.y()))
+        {
+            covenantOpen = !covenantOpen;
+            discoveriesOpen = false;
+            fedOpen = false;
+            selected = null;
+            lastClicked = null;
+            return true;
+        }
 
         if (discoveryGlyph().contains(event.x(), event.y()))
         {
             discoveriesOpen = !discoveriesOpen;
+            covenantOpen = false;
             fedOpen = false;
             selected = null;
             lastClicked = null;
@@ -1465,6 +1592,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         {
             fedOpen = !fedOpen;
             discoveriesOpen = false;
+            covenantOpen = false;
             selected = null;
             lastClicked = null;
             return true;
@@ -1479,6 +1607,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             selected = node.get();
             fedOpen = false;
             discoveriesOpen = false;
+            covenantOpen = false;
             if (doubleClick && again)
                 act();
             return true;
@@ -1499,6 +1628,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         selected = null;
         fedOpen = false;
         discoveriesOpen = false;
+        covenantOpen = false;
         return super.mouseClicked(event, doubleClick);
     }
 
@@ -1575,6 +1705,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             discoveryScroll -= (int) Math.signum(scrollY);
             return true;
         }
+        if (covenantOpen && covenantBounds != null && covenantBounds.contains(mouseX, mouseY))
+        {
+            covenantPlate.scroll(-(int) Math.signum(scrollY), covenant, covenantShown);
+            return true;
+        }
         if (map.canPan() && !modal() && mouseX >= left && mouseX < right && !overTablet(mouseX, mouseY))
         {
             // The wheel pans down and up, and across with shift held, as a trackpad's sideways scroll does
@@ -1592,6 +1727,43 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     @Override
     public boolean keyPressed(KeyEvent event)
     {
+        if (covenantName != null && covenantName.visible)
+        {
+            if (event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER)
+                finishRenaming(true);
+            else if (event.key() == InputConstants.KEY_ESCAPE)
+                finishRenaming(false);
+            else
+                covenantName.keyPressed(event);
+            return true;
+        }
+        if (covenantOpen && sceneView == null && pages.isEmpty())
+        {
+            switch (event.key())
+            {
+                case InputConstants.KEY_UP ->
+                {
+                    covenantPlate.moveFocus(-1, covenant, covenantShown);
+                    return true;
+                }
+                case InputConstants.KEY_DOWN ->
+                {
+                    covenantPlate.moveFocus(1, covenant, covenantShown);
+                    return true;
+                }
+                case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER ->
+                {
+                    if (covenantPlate.hasFocus())
+                    {
+                        covenantPlate.pressFocused();
+                        return true;
+                    }
+                }
+                default ->
+                {
+                }
+            }
+        }
         if (sceneView != null)
         {
             if (event.key() == InputConstants.KEY_ESCAPE)
@@ -1694,6 +1866,22 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     {
         var glyph = discoveryGlyph();
         return new int[] { glyph.x() + GLYPH_SIZE / 2, glyph.y() + GLYPH_SIZE / 2 };
+    }
+
+    public int[] covenantGlyphPosition()
+    {
+        var glyph = covenantGlyph();
+        return new int[] { glyph.x() + GLYPH_SIZE / 2, glyph.y() + GLYPH_SIZE / 2 };
+    }
+
+    public int @org.jspecify.annotations.Nullable [] covenantActionPosition(String key)
+    {
+        return covenantPlate.actionPosition(key);
+    }
+
+    public boolean covenantOpen()
+    {
+        return covenantOpen && covenantBounds != null;
     }
 
     public boolean discoveriesOpen()
