@@ -215,6 +215,11 @@ public class GravingMenu extends AbstractContainerMenu
         return data.get(LINKED) != 0;
     }
 
+    public int hoardInk()
+    {
+        return data.get(HOARD_INK);
+    }
+
     public int reserve(Glyph element)
     {
         for (int i = 0; i < TANK_ELEMENTS.length; i++)
@@ -223,7 +228,7 @@ public class GravingMenu extends AbstractContainerMenu
         return 0;
     }
 
-    private int hoardShards(Glyph temper)
+    public int hoardShards(Glyph temper)
     {
         for (int i = 0; i < TEMPERS.length; i++)
             if (TEMPERS[i] == temper)

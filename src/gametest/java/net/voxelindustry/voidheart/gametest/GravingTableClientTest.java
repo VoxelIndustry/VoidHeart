@@ -69,6 +69,8 @@ public class GravingTableClientTest implements FabricClientGameTest
                 // A heart's attunement, so the player bears a strain of ten
                 knowledge(minecraft).attune(1);
                 minecraft.overworld().setBlockAndUpdate(TABLE, RuneContent.GRAVING_TABLE.defaultBlockState());
+                // As if placed by this player, who faces south toward it, so the slate's top points away from them
+                table(minecraft).setFacing(net.minecraft.core.Direction.SOUTH);
                 table(minecraft).receive(EssenceRegistry.FIERY, ESSENCE);
                 var inventory = player(minecraft).getInventory();
                 inventory.setItem(0, new ItemStack(RuneContent.LESSER_SLATE));
@@ -163,8 +165,8 @@ public class GravingTableClientTest implements FabricClientGameTest
             });
 
             // What lies on the table shows above it: the staff with its slate hovering, then a graved slate resting on the top
-            server.runCommand("tp @a 0.5 " + (GROUND_Y + 1) + " -0.5");
-            aimCamera(server, 0.5, GROUND_Y + 1, -0.5, 0.5, GROUND_Y + 1, 2.5);
+            server.runCommand("tp @a 0.5 " + (GROUND_Y + 1) + " 0.9");
+            aimCamera(server, 0.5, GROUND_Y + 1, 0.9, 0.5, GROUND_Y + 1.05, 2.5);
             context.waitTicks(10);
             shot(context, "graving-world-staff");
             server.runOnServer(minecraft ->

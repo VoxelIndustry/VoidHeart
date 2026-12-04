@@ -39,7 +39,10 @@ public class GravingTableBlock extends Block implements EntityBlock
     {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!level.isClientSide() && placer instanceof Player player && level.getBlockEntity(pos) instanceof GravingTableTile table)
+        {
             table.setOwner(player.getUUID());
+            table.setFacing(player.getDirection());
+        }
     }
 
     @Override

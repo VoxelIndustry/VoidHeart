@@ -14,6 +14,10 @@ import net.minecraft.util.Util;
 import net.minecraft.world.entity.player.Inventory;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen.Bounds;
 import net.voxelindustry.voidheart.common.content.apparatus.ComponentShape;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
+import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.common.content.rune.RuneContent;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
 import net.voxelindustry.voidheart.common.content.rune.GravingMenu;
@@ -62,7 +66,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private static final int WELL_Y    = 20;
     private static final int WELL      = 108;
     private static final int WELL_RIM  = 4;
-    private static final int CELL      = RuneCarving.SIZE;
+    static final int CELL      = RuneCarving.SIZE;
     private static final int TABLET_X  = WELL_X + WELL + 8;
     private static final int TABLET_W  = PANEL_W - TABLET_X - PAD;
     private static final int TABLET_H  = 122;
@@ -83,11 +87,14 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private static final int CHIP_GAP   = 1;
     private static final int ROW_GAP    = 1;
     private static final int CHIPS_ROW  = 9;
-    private static final int SLATE_LIP  = 4;
+    static final int SLATE_LIP  = 4;
+    private static final int SIDE_GAP   = 4;
+    private static final int SIDE_W     = 104;
+    private static final int SIDE_ROW   = 17;
 
-    private static final int PLATE_COLOR   = 0xFF0B0810;
-    private static final int CELL_BACK     = 0xC0130D16;
-    private static final int CELL_LINE     = 0xFF2A2038;
+    static final int PLATE_COLOR   = 0xFF0B0810;
+    static final int CELL_BACK     = 0xC0130D16;
+    static final int CELL_LINE     = 0xFF2A2038;
     private static final int SLOT_BACK     = 0xF40B0810;
     private static final int OUTLINE_COLOR = 0xFF040208;
     private static final int GHOST_ALPHA   = 0xB0;
@@ -97,18 +104,18 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private static final int ADDED_COLOR   = 0xFF8E78B8;
     private static final int BAR_BACK      = 0xFF08050C;
     private static final int NOTCH_COLOR   = 0xFF2A2038;
-    private static final int SLATE_COLOR   = 0xFF2D262F;
-    private static final int SLATE_EDGE    = 0xFF130D0E;
-    private static final int SLATE_LIGHT   = 0xFF3E3C45;
-    private static final int MEMORIAM_RGB  = 0xFFB433;
-    private static final int GROOVE_COLOR  = 0xF0050308;
+    static final int SLATE_COLOR   = 0xFF2D262F;
+    static final int SLATE_EDGE    = 0xFF130D0E;
+    static final int SLATE_LIGHT   = 0xFF3E3C45;
+    static final int MEMORIAM_RGB  = 0xFFB433;
+    static final int GROOVE_COLOR  = 0xF0050308;
     private static final int DIM_ALPHA     = 0x60;
 
-    private static final float CARVED_TINT  = 0.12F;
-    private static final float LIGHT_TINT   = 0.42F;
-    private static final float SHADE_TINT   = 0.55F;
-    private static final float LESSER_TINT  = 0.6F;
-    private static final float RIM_TINT     = 0.3F;
+    static final float CARVED_TINT  = 0.12F;
+    static final float LIGHT_TINT   = 0.42F;
+    static final float SHADE_TINT   = 0.55F;
+    static final float LESSER_TINT  = 0.6F;
+    static final float RIM_TINT     = 0.3F;
     private static final int   RIM_ALPHA    = 0xD0;
     private static final long  RIM_PERIOD   = 2600;
     private static final float RIM_GLINT    = 0.09F;
@@ -145,8 +152,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private static final int        SCRIPT_W    = RuneScript.CHARACTERS * SCRIPT_CELL;
     private static final int        SCRIPT_H    = 4 * SCRIPT_CELL;
 
-    /** Each character of the script cut at each turn, read from the atlas once a screen. */
-    private final byte[][][] carvings = new byte[RuneScript.CHARACTERS][4][];
+    /** Each character of the script cut at each turn. */
+    private byte[][][] carvings;
 
     private @Nullable Glyph picked;
     private int rotation;
@@ -161,7 +168,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     {
         super.init();
         bakePanel();
-        readScript();
+        carvings = KernacianCarvings.get(minecraft);
     }
 
     @Override
@@ -169,33 +176,6 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     {
         minecraft.getTextureManager().release(PANEL);
         super.removed();
-    }
-
-    private void readScript()
-    {
-        try (var stream = minecraft.getResourceManager().getResourceOrThrow(SCRIPT).open(); var atlas = NativeImage.read(stream))
-        {
-            for (int character = 0; character < RuneScript.CHARACTERS; character++)
-            {
-                var source = new byte[SCRIPT_CELL * SCRIPT_CELL];
-                for (int y = 0; y < SCRIPT_CELL; y++)
-                    for (int x = 0; x < SCRIPT_CELL; x++)
-                    {
-                        int pixel = atlas.getPixel(character * SCRIPT_CELL + x, y);
-                        if (ARGB.alpha(pixel) < 128)
-                            continue;
-                        source[y * SCRIPT_CELL + x] = ARGB.red(pixel) > 230 && ARGB.green(pixel) > 230 ? RuneCarving.BODY : RuneCarving.LESSER;
-                    }
-                for (int turn = 0; turn < 4; turn++)
-                    carvings[character][turn] = RuneCarving.carve(source, turn);
-            }
-        }
-        catch (IOException exception)
-        {
-            for (var character : carvings)
-                for (int turn = 0; turn < 4; turn++)
-                    character[turn] = new byte[CELL * CELL];
-        }
     }
 
     private int size()
@@ -451,6 +431,18 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
 
     // Drawing
 
+    /**
+     * The hoard's tablet hangs beside the slab, so while it shows the two are centred together. The link is only known once the menu has synced, after the
+     * screen opened, so this follows it rather than being set once.
+     */
+    @Override
+    protected void containerTick()
+    {
+        super.containerTick();
+        int span = menu.linked() ? PANEL_W + SIDE_GAP + SIDE_W : PANEL_W;
+        leftPos = (width - span) / 2;
+    }
+
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
     {
@@ -507,7 +499,55 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             extractGlyphs(graphics, rune, mouseX, mouseY);
         extractTablet(graphics, rune, mouseX, mouseY);
         extractWhisper(graphics, rune, mouseX, mouseY);
+        if (menu.linked())
+            extractHoardStock(graphics);
         extractHovered(graphics, rune, mouseX, mouseY);
+    }
+
+    private Bounds sidePanel()
+    {
+        return new Bounds(leftPos + PANEL_W + SIDE_GAP, topPos, SIDE_W, PANEL_H);
+    }
+
+    /**
+     * While the table draws on the player's hoard, a tablet beside the slab shows what the hoard holds toward each price: ink, a shard of each temper's
+     * habit and the reserve of each element's essence. Rows the picked glyph would draw on are lit.
+     */
+    private void extractHoardStock(GuiGraphicsExtractor graphics)
+    {
+        var side = sidePanel();
+        ResearchScreen.tablet(graphics, side);
+        graphics.text(font, Component.translatable(MODID + ".graving_screen.hoard"), side.x() + 7, side.y() + 7, FITS_COLOR, false);
+        graphics.fill(side.x() + 6, side.y() + 18, side.x() + side.width() - 6, side.y() + 19, RULE_COLOR);
+
+        int y = side.y() + 22;
+        y = stockRow(graphics, side, y, new ItemStack(RuneContent.GRAVING_INK), 0,
+                menu.hoardInk(), picked != null && RuneBalance.cost(picked).payment() == RuneBalance.Payment.INK);
+        for (var temper : Glyph.of(GlyphRole.TEMPER))
+            y = stockRow(graphics, side, y, CrystalBundles.shards(CrystalKind.AZURIUM, 1, temper.habit()), 0, menu.hoardShards(temper), picked == temper);
+        for (var element : VIALS)
+            y = stockRow(graphics, side, y, ItemStack.EMPTY, 0xFF000000 | rgb(element), menu.reserve(element), picked == element);
+    }
+
+    /**
+     * One kind of stock: its item, or a vial of its essence's colour, and how much the hoard holds, dimmed at none and lit when the picked glyph draws on it.
+     */
+    private int stockRow(GuiGraphicsExtractor graphics, Bounds side, int y, ItemStack icon, int essenceColor, int count, boolean drawn)
+    {
+        int x = side.x() + 6;
+        if (drawn)
+            graphics.fill(x - 2, y - 1, side.x() + side.width() - 4, y + SIDE_ROW - 1, CELL_LINE);
+        if (!icon.isEmpty())
+            graphics.item(icon, x, y);
+        else
+        {
+            graphics.fill(x + 4, y + 2, x + 12, y + 14, BAR_BACK);
+            graphics.fill(x + 5, y + 3, x + 11, y + 13, essenceColor);
+        }
+        var shown = count >= Short.MAX_VALUE ? count + "+" : String.valueOf(count);
+        int color = count == 0 ? LACK_COLOR : drawn ? PICKED_COLOR : MUTED_COLOR;
+        graphics.text(font, shown, side.x() + side.width() - 7 - font.width(shown), y + 4, color, false);
+        return y + SIDE_ROW;
     }
 
     /**
@@ -805,10 +845,34 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         }
         if (chip != null)
             graphics.setComponentTooltipForNextFrame(font, RuneText.glyphTooltip(chip), mouseX, mouseY);
+        else if (stockUnder(mouseX, mouseY) != null)
+            graphics.setComponentTooltipForNextFrame(font, List.of(stockUnder(mouseX, mouseY)), mouseX, mouseY);
         else if (overHoard(mouseX, mouseY))
             graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable(MODID + ".graving_screen.hoard.hint")), mouseX, mouseY);
         else if (staffHoldsSlate() && overLift(mouseX, mouseY))
             graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable(MODID + ".graving_screen.lift.hint")), mouseX, mouseY);
+    }
+
+    /**
+     * The name of the stock row under the pointer in the hoard's tablet, or null.
+     */
+    private @Nullable Component stockUnder(int mouseX, int mouseY)
+    {
+        if (!menu.linked())
+            return null;
+        var side = sidePanel();
+        if (mouseX < side.x() || mouseX >= side.x() + side.width() || mouseY < side.y() + 22)
+            return null;
+        int row = (mouseY - side.y() - 22) / SIDE_ROW;
+        var tempers = Glyph.of(GlyphRole.TEMPER);
+        if (row == 0)
+            return new ItemStack(RuneContent.GRAVING_INK).getHoverName();
+        if (row - 1 < tempers.size())
+            return Component.translatable(MODID + ".graving_screen.stock.shard", Component.translatable(tempers.get(row - 1).habit().translationKey()));
+        int element = row - 1 - tempers.size();
+        if (element < VIALS.length)
+            return Component.translatable(MODID + ".graving_screen.stock.reserve", RuneText.name(VIALS[element]));
+        return null;
     }
 
     private boolean overHoard(int mouseX, int mouseY)

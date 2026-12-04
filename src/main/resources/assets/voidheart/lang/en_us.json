@@ -3068,5 +3068,7 @@
   "voidheart.rune_staff.charge.spent": "It is spent",
   "voidheart.rune_staff.charge.low": "It is nearly spent",
   "voidheart.rune_staff.charge.holds": "It holds its charge",
-  "voidheart.rune_staff.charge.brims": "It brims"
+  "voidheart.rune_staff.charge.brims": "It brims",
+  "voidheart.graving_screen.stock.shard": "%s crystal shards in the hoard",
+  "voidheart.graving_screen.stock.reserve": "%s essence in the pocket's reserve"
 }

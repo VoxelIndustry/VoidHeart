@@ -14,14 +14,12 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.Vec3;
-import net.voxelindustry.voidheart.client.screen.GravingScreen;
+import net.voxelindustry.voidheart.client.render.rune.SlateTextures;
 import net.voxelindustry.voidheart.common.content.rune.GravingTableTile;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
-import net.voxelindustry.voidheart.common.content.rune.RuneScript;
 import net.voxelindustry.voidheart.common.content.rune.RuneSlateItem;
 import net.voxelindustry.voidheart.common.content.rune.RuneStaffItem;
 import org.jspecify.annotations.Nullable;
@@ -29,33 +27,23 @@ import org.jspecify.annotations.Nullable;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * What lies on a Graving Table, for anyone nearby to see: its slate hovers over the table as a stone tablet leaning back toward whoever looks at it, its glyphs'
- * characters of the Kernacian script lit in their colours. A Rune Staff lies across the top under its slate.
+ * What lies on a Graving Table, for anyone nearby to see: its slate rests on the table top as a stone tablet painted exactly as the table's screen draws it,
+ * its glyphs carved in the Kernacian script and lit in their colours, and a Rune Staff lies along the table's back edge beside its slate.
  * <p>
- * The tablet is a small opaque box in the block's own texture, then a dark piece and a character for each cell a glyph covers, lifted a hair above it in
- * turn so no two layers share a plane. The characters are emissive and alpha-tested, so they never sort against each other. At most 36 cells, a few hundred
- * vertices a frame.
+ * The tablet is a thin opaque box in the block's own texture whose top face carries the slate's painted stone, taking the world's light, with its strokes and
+ * rims a hair above in an emissive layer. Both are baked once per rune by {@link SlateTextures}, so a frame draws a few quads.
  */
 public class GravingTableRender implements BlockEntityRenderer<GravingTableTile, GravingTableRender.State>
 {
-    private static final Identifier STONE  = Identifier.fromNamespaceAndPath(MODID, "textures/block/voidstone_polished.png");
-    private static final Identifier SCRIPT = Identifier.fromNamespaceAndPath(MODID, "textures/gui/kernacian_script.png");
+    private static final Identifier STONE = Identifier.fromNamespaceAndPath(MODID, "textures/block/voidstone_polished.png");
 
-    private static final float TABLET      = 10 / 16F;
+    private static final float TABLET      = 12 / 16F;
     private static final float THICKNESS   = 1 / 16F;
-    private static final float HOVERING    = 1 + 7 / 16F;
-    private static final float LEAN        = 50;
+    private static final float RESTING     = 1 + 0.001F;
+    private static final float LAYER       = 0.001F;
     private static final float STAFF_LIFT  = 1 + 1 / 32F;
-    private static final float STAFF_SCALE = 0.8F;
-    private static final float LAYER       = 0.0015F;
-    private static final float CELL_INSET  = 0.06F;
-    private static final float PIECE_TINT  = 0.22F;
-    private static final int   PIECE_DARK  = 0xFF1B1017;
-    private static final int   MEMORIAM    = 0xFFFFB433;
-    private static final float CORNER      = 1 / 32F;
-
-    private static final float SCRIPT_U = 1F / RuneScript.CHARACTERS;
-    private static final float SCRIPT_V = 1F / 4;
+    private static final float STAFF_EDGE  = 0.1F;
+    private static final float STAFF_SCALE = 0.75F;
 
     private final ItemModelResolver itemModelResolver;
 
@@ -69,9 +57,8 @@ public class GravingTableRender implements BlockEntityRenderer<GravingTableTile,
         public final ItemStackRenderState staff = new ItemStackRenderState();
         public @Nullable Rune rune;
         public boolean onStaff;
-        /** Turn about the vertical that faces the tablet's lower edge toward the camera, in degrees. */
-        public float facing;
-        public int tabletLight;
+        public int light;
+        public float turn;
     }
 
     @Override
@@ -87,9 +74,9 @@ public class GravingTableRender implements BlockEntityRenderer<GravingTableTile,
         var laid = table.laid();
         state.onStaff = laid.getItem() instanceof RuneStaffItem;
         state.rune = laid.getItem() instanceof RuneSlateItem slate ? slate.rune(laid) : state.onStaff ? RuneStaffItem.rune(laid) : null;
-        var pos = table.getBlockPos();
-        state.facing = (float) Math.toDegrees(Math.atan2(cameraPosition.x - pos.getX() - 0.5, cameraPosition.z - pos.getZ() - 0.5));
-        state.tabletLight = LightCoordsUtil.getLightCoords(table.getLevel(), pos.above());
+        state.light = LightCoordsUtil.getLightCoords(table.getLevel(), table.getBlockPos().above());
+        // The painting's top points north unturned; turn it so its top points the way the placer faced
+        state.turn = -table.getFacing().toYRot() + 180;
         if (state.onStaff)
             itemModelResolver.updateForTopItem(state.staff, laid, ItemDisplayContext.FIXED, table.getLevel(), null, (int) table.getBlockPos().asLong());
         else
@@ -102,85 +89,58 @@ public class GravingTableRender implements BlockEntityRenderer<GravingTableTile,
         if (state.onStaff)
         {
             poseStack.pushPose();
-            poseStack.translate(0.5, STAFF_LIFT, 0.5);
+            poseStack.translate(0.5, STAFF_LIFT, STAFF_EDGE);
             poseStack.rotate(Axis.YP.rotationDegrees(45));
             poseStack.rotate(Axis.XP.rotationDegrees(90));
             poseStack.scale(STAFF_SCALE, STAFF_SCALE, STAFF_SCALE);
-            state.staff.submit(poseStack, collector, state.tabletLight, OverlayTexture.NO_OVERLAY, 0);
+            state.staff.submit(poseStack, collector, state.light, OverlayTexture.NO_OVERLAY, 0);
             poseStack.popPose();
         }
         var rune = state.rune;
         if (rune == null)
             return;
 
+        var painted = SlateTextures.of(rune);
         poseStack.pushPose();
-        poseStack.translate(0.5, HOVERING, 0.5);
-        poseStack.rotate(Axis.YP.rotationDegrees(state.facing));
-        poseStack.rotate(Axis.XP.rotationDegrees(LEAN));
-        float base = -THICKNESS;
-        float x0 = -TABLET / 2;
-        float top = 0;
-        int light = state.tabletLight;
-        collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(STONE), (pose, buffer) ->
-        {
-            box(pose, buffer, x0, base, x0, x0 + TABLET, top, x0 + TABLET, light);
-            for (float[] corner : new float[][] { { x0, x0 }, { x0 + TABLET - CORNER, x0 }, { x0, x0 + TABLET - CORNER }, { x0 + TABLET - CORNER, x0 + TABLET - CORNER } })
-                flat(pose, buffer, corner[0], top + LAYER, corner[1], CORNER, CORNER, 0, 0, 1, 1, MEMORIAM, light);
-        });
-
-        float cell = TABLET / rune.slate().grid();
-        collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(STONE), (pose, buffer) ->
-        {
-            for (var placement : rune.placements())
-            {
-                int tint = ARGB.srgbLerp(PIECE_TINT, PIECE_DARK, 0xFF000000 | GravingScreen.rgb(placement.glyph()));
-                for (var mark : RuneScript.marks(placement.glyph(), placement.rotation()))
-                    flat(pose, buffer, x0 + (placement.x() + mark.x()) * cell, top + LAYER, x0 + (placement.y() + mark.y()) * cell, cell, cell, 0, 0, 1, 1, tint,
-                            light);
-            }
-        });
-        collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucentEmissive(SCRIPT), (pose, buffer) ->
-        {
-            for (var placement : rune.placements())
-            {
-                int lit = 0xFF000000 | GravingScreen.rgb(placement.glyph());
-                for (var mark : RuneScript.marks(placement.glyph(), placement.rotation()))
-                {
-                    float inset = cell * CELL_INSET;
-                    float u = mark.character() * SCRIPT_U;
-                    float v = mark.turn() * SCRIPT_V;
-                    flat(pose, buffer, x0 + (placement.x() + mark.x()) * cell + inset, top + 2 * LAYER, x0 + (placement.y() + mark.y()) * cell + inset,
-                            cell - 2 * inset, cell - 2 * inset, u, v, u + SCRIPT_U, v + SCRIPT_V, lit, LightCoordsUtil.FULL_BRIGHT);
-                }
-            }
-        });
+        poseStack.translate(0.5, 0, 0.5);
+        poseStack.rotate(Axis.YP.rotationDegrees(state.turn));
+        poseStack.translate(-0.5, 0, -0.5);
+        float x0 = (1 - TABLET) / 2;
+        float x1 = x0 + TABLET;
+        float top = RESTING + THICKNESS;
+        int light = state.light;
+        collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(STONE), (pose, buffer) -> sides(pose, buffer, x0, RESTING, x1, top, light));
+        collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(painted.stone()),
+                (pose, buffer) -> flat(pose, buffer, x0, top, x0, TABLET, 0xFFFFFFFF, light));
+        collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucentEmissive(painted.glow()),
+                (pose, buffer) -> flat(pose, buffer, x0, top + LAYER, x0, TABLET, 0xFFFFFFFF, LightCoordsUtil.FULL_BRIGHT));
         poseStack.popPose();
     }
 
     /**
-     * A square facing up, its texture's top toward the north and its left toward the west, the way the screen lays the slate out.
+     * A square facing up, the painting's top toward the north, the way the screen lays the slate out.
      */
-    private static void flat(PoseStack.Pose pose, VertexConsumer buffer, float x, float y, float z, float width, float depth, float u0, float v0, float u1,
-                             float v1, int tint, int light)
+    private static void flat(PoseStack.Pose pose, VertexConsumer buffer, float x, float y, float z, float side, int tint, int light)
     {
-        vertex(pose, buffer, x, y, z, u0, v0, tint, light, 0, 1, 0);
-        vertex(pose, buffer, x, y, z + depth, u0, v1, tint, light, 0, 1, 0);
-        vertex(pose, buffer, x + width, y, z + depth, u1, v1, tint, light, 0, 1, 0);
-        vertex(pose, buffer, x + width, y, z, u1, v0, tint, light, 0, 1, 0);
+        vertex(pose, buffer, x, y, z, 0, 0, tint, light, 0, 1, 0);
+        vertex(pose, buffer, x, y, z + side, 0, 1, tint, light, 0, 1, 0);
+        vertex(pose, buffer, x + side, y, z + side, 1, 1, tint, light, 0, 1, 0);
+        vertex(pose, buffer, x + side, y, z, 1, 0, tint, light, 0, 1, 0);
     }
 
-    private static void box(PoseStack.Pose pose, VertexConsumer buffer, float x0, float y0, float z0, float x1, float y1, float z1, int light)
+    /**
+     * The tablet's four edges and its underside, in the table's stone, each face counter-clockwise seen from outside.
+     */
+    private static void sides(PoseStack.Pose pose, VertexConsumer buffer, float x0, float y0, float x1, float y1, int light)
     {
         int tint = 0xFFFFFFFF;
         float u = x1 - x0;
         float h = y1 - y0;
-        // Each face listed counter-clockwise seen from outside, as ArmillaryRender.box does
-        quad(pose, buffer, x0, y1, z1, x0, y0, z1, x1, y0, z1, x1, y1, z1, u, h, tint, light, 0, 0, 1);
-        quad(pose, buffer, x1, y1, z0, x1, y0, z0, x0, y0, z0, x0, y1, z0, u, h, tint, light, 0, 0, -1);
-        quad(pose, buffer, x0, y1, z0, x0, y0, z0, x0, y0, z1, x0, y1, z1, u, h, tint, light, -1, 0, 0);
-        quad(pose, buffer, x1, y1, z1, x1, y0, z1, x1, y0, z0, x1, y1, z0, u, h, tint, light, 1, 0, 0);
-        quad(pose, buffer, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, u, u, tint, light, 0, 1, 0);
-        quad(pose, buffer, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1, u, u, tint, light, 0, -1, 0);
+        quad(pose, buffer, x0, y1, x1, x0, y0, x1, x1, y0, x1, x1, y1, x1, u, h, tint, light, 0, 0, 1);
+        quad(pose, buffer, x1, y1, x0, x1, y0, x0, x0, y0, x0, x0, y1, x0, u, h, tint, light, 0, 0, -1);
+        quad(pose, buffer, x0, y1, x0, x0, y0, x0, x0, y0, x1, x0, y1, x1, u, h, tint, light, -1, 0, 0);
+        quad(pose, buffer, x1, y1, x1, x1, y0, x1, x1, y0, x0, x1, y1, x0, u, h, tint, light, 1, 0, 0);
+        quad(pose, buffer, x0, y0, x1, x0, y0, x0, x1, y0, x0, x1, y0, x1, u, u, tint, light, 0, -1, 0);
     }
 
     private static void quad(PoseStack.Pose pose, VertexConsumer buffer, float x0, float y0, float z0, float x1, float y1, float z1, float x2, float y2, float z2,

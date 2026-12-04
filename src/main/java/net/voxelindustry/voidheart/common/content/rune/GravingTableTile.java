@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.content.rune;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
@@ -35,6 +36,8 @@ public class GravingTableTile extends TileBase implements IEssenceReceiver
     private static final int ASPECTS = 4;
 
     private @Nullable UUID owner;
+    /** Which way the slate's top edge points, away from whoever placed the table, so they read it upright. */
+    private Direction facing = Direction.NORTH;
     private MultiEssenceStorage tanks = new MultiEssenceStorage(RuneBalance.TABLE_TANK, ASPECTS);
     private final SimpleContainer work = new SimpleContainer(1)
     {
@@ -56,6 +59,18 @@ public class GravingTableTile extends TileBase implements IEssenceReceiver
         this.owner = owner;
         setChanged();
         sync();
+    }
+
+    public void setFacing(Direction facing)
+    {
+        this.facing = facing.getAxis().isHorizontal() ? facing : Direction.NORTH;
+        setChanged();
+        sync();
+    }
+
+    public Direction getFacing()
+    {
+        return facing;
     }
 
     public @Nullable UUID getOwner()
@@ -185,6 +200,7 @@ public class GravingTableTile extends TileBase implements IEssenceReceiver
         });
         tanks = fresh;
         owner = tag.read("owner", UUIDUtil.CODEC).orElse(null);
+        facing = tag.read("facing", Direction.CODEC).filter(direction -> direction.getAxis().isHorizontal()).orElse(Direction.NORTH);
         // Set straight into the list, so reading it doesn't sync it back
         work.getItems().set(0, tag.read("work", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY));
     }
@@ -196,6 +212,7 @@ public class GravingTableTile extends TileBase implements IEssenceReceiver
         tag.store("tanks", MultiEssenceStorage.CODEC, tanks);
         if (owner != null)
             tag.store("owner", UUIDUtil.CODEC, owner);
+        tag.store("facing", Direction.CODEC, facing);
         tag.store("work", ItemStack.OPTIONAL_CODEC, laid());
     }
 }
