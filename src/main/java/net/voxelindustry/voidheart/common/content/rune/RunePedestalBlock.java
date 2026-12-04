@@ -3,7 +3,6 @@ package net.voxelindustry.voidheart.common.content.rune;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -69,25 +68,6 @@ public class RunePedestalBlock extends Block implements EntityBlock
         return InteractionResult.SUCCESS;
     }
 
-    /**
-     * While it pours, fragments of the script light between the pedestal and the tool and burn out, climbing toward it.
-     */
-    @Override
-    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random)
-    {
-        if (!(level.getBlockEntity(pos) instanceof RunePedestalTile pedestal) || !pedestal.isPouring() || random.nextInt(2) != 0)
-            return;
-        var element = RuneHolders.element(pedestal.getHeld());
-        if (element == null)
-            return;
-        double rise = random.nextDouble();
-        double spread = 0.18 * (1 - rise);
-        level.addParticle(new RuneGlyphParticleOptions(random.nextInt(RuneScript.CHARACTERS), RuneCasting.rgb(element), 0.04F, 8,
-                        RuneGlyphParticleOptions.FACING_CAMERA),
-                pos.getX() + 0.5 + (random.nextDouble() - 0.5) * 2 * spread, pos.getY() + 0.6 + rise * (FLOAT_HEIGHT - 0.6),
-                pos.getZ() + 0.5 + (random.nextDouble() - 0.5) * 2 * spread, 0, 0, 0);
-    }
-
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context)
     {
@@ -103,6 +83,6 @@ public class RunePedestalBlock extends Block implements EntityBlock
     @Override
     public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type)
     {
-        return level.isClientSide() ? null : createTickerHelper(type, RuneContent.RUNE_PEDESTAL_TILE, RunePedestalTile::tick);
+        return createTickerHelper(type, RuneContent.RUNE_PEDESTAL_TILE, level.isClientSide() ? RunePedestalTile::clientTick : RunePedestalTile::tick);
     }
 }

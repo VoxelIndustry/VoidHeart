@@ -59,6 +59,26 @@ public class RunePedestalTile extends TileBase implements IEssenceReceiver
             pedestal.pour(serverLevel);
     }
 
+    /**
+     * While it pours, fragments of the script light between the pedestal and the tool and burn out, climbing toward it. Drawn from the block entity's
+     * client tick, since a block's animateTick only reaches a random few blocks around the player each tick.
+     */
+    public static void clientTick(Level level, BlockPos pos, BlockState state, RunePedestalTile pedestal)
+    {
+        var random = level.getRandom();
+        if (!pedestal.pouring || random.nextInt(2) != 0)
+            return;
+        var element = RuneHolders.element(pedestal.held);
+        if (element == null)
+            return;
+        double rise = random.nextDouble();
+        double spread = 0.18 * (1 - rise);
+        level.addParticle(new RuneGlyphParticleOptions(random.nextInt(RuneScript.CHARACTERS), RuneCasting.rgb(element), 0.04F, 8,
+                        RuneGlyphParticleOptions.FACING_CAMERA),
+                pos.getX() + 0.5 + (random.nextDouble() - 0.5) * 2 * spread, pos.getY() + 0.6 + rise * (RunePedestalBlock.FLOAT_HEIGHT - 0.6),
+                pos.getZ() + 0.5 + (random.nextDouble() - 0.5) * 2 * spread, 0, 0, 0);
+    }
+
     private void pour(ServerLevel level)
     {
         int poured = 0;
