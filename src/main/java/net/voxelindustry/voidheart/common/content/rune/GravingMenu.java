@@ -33,8 +33,8 @@ public class GravingMenu extends AbstractContainerMenu
 {
     public static final int WORK_X      = 133;
     public static final int WORK_Y      = 27;
-    public static final int INVENTORY_X = 44;
-    public static final int INVENTORY_Y = 144;
+    public static final int INVENTORY_X = 69;
+    public static final int INVENTORY_Y = 158;
     private static final int HOTBAR_GAP = 4;
 
     private static final int PLACE      = 0;
@@ -240,7 +240,36 @@ public class GravingMenu extends AbstractContainerMenu
             return "space";
         if (rune.weight() + glyph.weight() > bearableStrain())
             return "strain";
+        if (!canAfford(glyph))
+            return "price";
         return null;
+    }
+
+    /**
+     * Whether the table, the player's inventory or their experience holds the glyph's price. Both sides know: the tanks are synced, and so is the inventory.
+     */
+    public boolean canAfford(Glyph glyph)
+    {
+        if (player.isCreative())
+            return true;
+        var cost = RuneBalance.cost(glyph);
+        return switch (cost.payment())
+        {
+            case ESSENCE -> tank(glyph) >= cost.amount();
+            case EXPERIENCE -> player.experienceLevel >= cost.amount();
+            case INK -> countInInventory(player, stack -> stack.is(RuneContent.GRAVING_INK)) >= cost.amount();
+            case SHARD -> countInInventory(player, stack -> isShardOf(stack, glyph.habit())) >= cost.amount();
+        };
+    }
+
+    private static int countInInventory(Player player, Predicate<ItemStack> matches)
+    {
+        var inventory = player.getInventory();
+        int found = 0;
+        for (int i = 0; i < inventory.getContainerSize(); i++)
+            if (matches.test(inventory.getItem(i)))
+                found += inventory.getItem(i).getCount();
+        return found;
     }
 
     private boolean place(Player player, Glyph glyph, int x, int y, int rotation)
@@ -351,11 +380,7 @@ public class GravingMenu extends AbstractContainerMenu
     private static boolean takeFromInventory(Player player, Predicate<ItemStack> matches, int count)
     {
         var inventory = player.getInventory();
-        int found = 0;
-        for (int i = 0; i < inventory.getContainerSize(); i++)
-            if (matches.test(inventory.getItem(i)))
-                found += inventory.getItem(i).getCount();
-        if (found < count)
+        if (countInInventory(player, matches) < count)
             return false;
         int left = count;
         for (int i = 0; i < inventory.getContainerSize() && left > 0; i++)

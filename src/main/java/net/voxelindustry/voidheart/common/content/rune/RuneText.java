@@ -6,6 +6,8 @@ import net.minecraft.network.chat.MutableComponent;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -44,6 +46,30 @@ public final class RuneText
             line.append(parts.get(i));
         }
         return line;
+    }
+
+    /**
+     * A glyph as the Graving Table names it: what it is, its part in a rune, what it says, how heavy it is and what it is graved with, all in words.
+     */
+    public static List<Component> glyphTooltip(Glyph glyph)
+    {
+        var lines = new ArrayList<Component>();
+        lines.add(name(glyph));
+        lines.add(Component.translatable(MODID + ".rune.role." + glyph.role().name().toLowerCase(Locale.ROOT)).withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(phrase(glyph).copy().withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+        int weight = glyph.weight();
+        String heft = weight == 0 ? "none" : weight <= 5 ? "light" : weight <= 10 ? "heavy" : "grave";
+        lines.add(Component.translatable(MODID + ".rune.weight." + heft).withStyle(ChatFormatting.GRAY));
+        var cost = RuneBalance.cost(glyph);
+        Component price = switch (cost.payment())
+        {
+            case ESSENCE -> Component.translatable(MODID + ".rune.price.essence", name(glyph));
+            case EXPERIENCE -> Component.translatable(MODID + ".rune.price.experience");
+            case INK -> Component.translatable(MODID + ".rune.price.ink");
+            case SHARD -> Component.translatable(MODID + ".rune.price.shard", Component.translatable(glyph.habit().translationKey()));
+        };
+        lines.add(price.copy().withStyle(ChatFormatting.DARK_AQUA));
+        return lines;
     }
 
     /**

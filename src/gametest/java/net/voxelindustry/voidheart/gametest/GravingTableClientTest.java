@@ -4,6 +4,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -78,12 +80,14 @@ public class GravingTableClientTest implements FabricClientGameTest
             context.waitTicks(10);
             expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(TABLE).is(RuneContent.GRAVING_TABLE)), "The table should stand");
 
+            // A large window at a large scale, so the carving and the light can be judged pixel by pixel
+            resize(context, 1600, 1000, 4);
             server.runOnServer(minecraft -> GravingTableBlock.open(player(minecraft), TABLE));
             waitForClient(context, 40, "The Graving Table's screen should open", minecraft -> minecraft.gui.screen() instanceof GravingScreen);
             double scale = context.computeOnClient(minecraft -> minecraft.getWindow().getGuiScale());
             context.getInput().setCursorPos(5, 5);
             context.waitTicks(2);
-            context.takeScreenshot("graving-empty");
+            shot(context, "graving-empty");
 
             click(context, scale, screen -> screen.slotCenter(SLATE_SLOT));
             click(context, scale, screen -> screen.slotCenter(WORK_SLOT));
@@ -107,7 +111,7 @@ public class GravingTableClientTest implements FabricClientGameTest
             // Fiery, Touch and Searing weigh all ten a fresh heart bears, so Still is refused and costs nothing
             pick(context, scale, Glyph.STILL);
             aim(context, scale, screen -> screen.cellCenter(2, 3));
-            context.takeScreenshot("graving-strained");
+            shot(context, "graving-strained");
             context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             context.waitTicks(5);
             expect(workRune(server).equals(GRAVED), "A glyph past the bearable strain should be refused");
@@ -116,12 +120,16 @@ public class GravingTableClientTest implements FabricClientGameTest
 
             click(context, scale, screen -> screen.cellCenter(0, 1));
             context.waitTicks(5);
-            expect(!workRune(server).has(Glyph.SEARING), "A glyph clicked with nothing picked should lift off");
+            expect(workRune(server).has(Glyph.SEARING), "A plain click should never lift a glyph");
+            aim(context, scale, screen -> screen.cellCenter(2, 2));
+            shot(context, "graving-light");
+            shiftClick(context, scale, screen -> screen.cellCenter(0, 1));
+            expect(!workRune(server).has(Glyph.SEARING), "A shift click should lift the glyph off");
             expect(server.computeOnServer(minecraft -> player(minecraft).getInventory().getItem(3).isEmpty()), "A lifted glyph should give nothing back");
             lay(context, scale, Glyph.STILL, 0, 2);
             context.waitTicks(5);
             aim(context, scale, screen -> screen.cellCenter(3, 3));
-            context.takeScreenshot("graving-slate");
+            shot(context, "graving-slate");
 
             // The slate onto the cursor, swapped for the staff, the staff into the slot, then the slate set into its core
             click(context, scale, screen -> screen.slotCenter(WORK_SLOT));
@@ -133,9 +141,18 @@ public class GravingTableClientTest implements FabricClientGameTest
             var staffRune = server.computeOnServer(minecraft -> RuneStaffItem.rune(menu(minecraft).workStack()));
             expect(staffRune != null && staffRune.has(Glyph.FIERY) && staffRune.has(Glyph.STILL), "The graved slate should be set in the staff's core, got " + staffRune);
             expect(server.computeOnServer(minecraft -> player(minecraft).containerMenu.getCarried().isEmpty()), "The slate should leave the cursor");
-            context.takeScreenshot("graving-staff");
+            shot(context, "graving-staff");
+
+            // Lifted out by the tablet's button onto the cursor, glyphs and all, then set back
+            click(context, scale, GravingScreen::liftCenter);
+            expect(server.computeOnServer(minecraft -> RuneStaffItem.rune(menu(minecraft).workStack()) == null
+                    && player(minecraft).containerMenu.getCarried().getOrDefault(VoidHeartDataComponents.RUNE, Rune.blank(SlateSize.LESSER)).has(Glyph.STILL)),
+                    "The lift button should bring the graved slate out onto the cursor");
+            click(context, scale, screen -> screen.slotCenter(WORK_SLOT));
+            expect(server.computeOnServer(minecraft -> RuneStaffItem.rune(menu(minecraft).workStack()) != null), "The slate should go back into the staff");
 
             server.runOnServer(minecraft -> player(minecraft).closeContainer());
+            resize(context, 854, 480, 2);
             context.waitTicks(5);
             server.runOnServer(minecraft ->
             {
@@ -145,6 +162,9 @@ public class GravingTableClientTest implements FabricClientGameTest
                     returned |= RuneStaffItem.rune(inventory.getItem(i)) != null;
                 expect(returned, "Closing the table should give the staff back");
             });
+            // Out of reach, so the player doesn't pick up the drop before it is looked for
+            server.runCommand("tp @a 0.5 " + (GROUND_Y + 1) + " 12.5");
+            context.waitTicks(5);
             server.runCommand("setblock 0 " + GROUND_Y + " 2 air destroy");
             context.waitTicks(10);
             expect(server.computeOnServer(minecraft -> !minecraft.overworld().getEntitiesOfClass(ItemEntity.class,
@@ -180,6 +200,28 @@ public class GravingTableClientTest implements FabricClientGameTest
         var shape = glyph.shape();
         click(context, scale, screen -> screen.cellCenter(x + (shape.width() - 1) / 2, y + (shape.height() - 1) / 2));
         pick(context, scale, glyph);
+    }
+
+    /**
+     * The test input sends mouse buttons without modifier keys, so the press goes to the screen itself with shift in its modifiers.
+     */
+    private static void shiftClick(ClientGameTestContext context, double scale, Function<GravingScreen, int[]> point)
+    {
+        aim(context, scale, point);
+        context.runOnClient(minecraft ->
+        {
+            var screen = (GravingScreen) minecraft.gui.screen();
+            int[] at = point.apply(screen);
+            var event = new MouseButtonEvent(at[0], at[1], new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, InputConstants.MOD_SHIFT));
+            screen.mouseClicked(event, false);
+            screen.mouseReleased(event);
+        });
+        context.waitTicks(5);
+    }
+
+    private static void shot(ClientGameTestContext context, String name)
+    {
+        context.takeScreenshot(name);
     }
 
     private static void aim(ClientGameTestContext context, double scale, Function<GravingScreen, int[]> point)
