@@ -1117,7 +1117,7 @@ public class KernacianMess extends Automaton implements PartyBoss
                 continue;
             var column = new AABB(x, floorY, z, x + 1, floorY + 1 + VENT_HEIGHT, z + 1);
             for (var body : level.getEntitiesOfClass(LivingEntity.class, column, body -> body != this && body.isAlive()))
-                body.hurtServer(level, damageSources().source(STEAM), VENT_DAMAGE);
+                body.hurtServer(level, damageSources().source(STEAM, this), VENT_DAMAGE);
         }
     }
 
