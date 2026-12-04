@@ -272,7 +272,11 @@ public final class InvasionCommands
         var breach = nearest(context, level);
         if (breach == null)
             return 0;
-        Infestations.plant(level, at.below(), breach.node());
+        if (!Infestations.plant(level, at.below(), breach.node()))
+        {
+            context.getSource().sendFailure(Component.literal("No nexus could take root there"));
+            return 0;
+        }
         context.getSource().sendSuccess(() -> Component.literal("A nexus took root"), true);
         return 1;
     }
@@ -354,16 +358,19 @@ public final class InvasionCommands
         if (all)
         {
             BreachState.get(level).all().forEach(breach -> nodes.add(breach.node()));
+            for (var breach : BreachState.get(level).remains())
+                if (!nodes.contains(breach.node()))
+                    nodes.add(breach.node());
             for (var infestation : InfestationState.get(level).all())
                 if (!nodes.contains(infestation.node()))
                     nodes.add(infestation.node());
         }
         else
         {
-            var breach = nearest(context, level);
-            if (breach == null)
+            var node = nearestInvasion(context, level);
+            if (node == null)
                 return 0;
-            nodes.add(breach.node());
+            nodes.add(node);
         }
         if (nodes.isEmpty())
         {
@@ -382,6 +389,39 @@ public final class InvasionCommands
         context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Deleted %d invasion%s: %d infestations, %d blocks, %d creatures",
                 count, count == 1 ? "" : "s", infestationCount, blockCount, creatureCount)), true);
         return count;
+    }
+
+    /**
+     * The node of the invasion nearest the caller, by its breach, what remains of a breach reset, or any of its nexuses.
+     */
+    private static @Nullable Long nearestInvasion(CommandContext<CommandSourceStack> context, ServerLevel level)
+    {
+        var position = context.getSource().getPosition();
+        Long best = null;
+        double bestDistance = Double.MAX_VALUE;
+        var breaches = new ArrayList<>(BreachState.get(level).all());
+        breaches.addAll(BreachState.get(level).remains());
+        for (var breach : breaches)
+        {
+            double distance = position.distanceToSqr(breach.x() + 0.5, position.y, breach.z() + 0.5);
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                best = breach.node();
+            }
+        }
+        for (var infestation : InfestationState.get(level).all())
+        {
+            double distance = position.distanceToSqr(infestation.nexus().getX() + 0.5, position.y, infestation.nexus().getZ() + 0.5);
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                best = infestation.node();
+            }
+        }
+        if (best == null)
+            context.getSource().sendFailure(Component.literal("No invasion is left"));
+        return best;
     }
 
     private static int reset(CommandContext<CommandSourceStack> context)

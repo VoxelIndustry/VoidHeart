@@ -215,6 +215,20 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
     protected void customServerAiStep(ServerLevel level)
     {
         super.customServerAiStep(level);
+        // Its breach closed or deleted, perhaps while its chunk lay unloaded, nothing inside it comes out
+        if (node != 0 && tickCount % GROWTH_STEP == 0 && BreachState.get(level).breach(node) == null)
+        {
+            discard();
+            return;
+        }
+        // The block it hung from broken away, it drops
+        var cling = cling();
+        if (cling != null)
+        {
+            var support = blockPosition().relative(cling);
+            if (level.isLoaded(support) && !level.getBlockState(support).isFaceSturdy(level, support, cling.getOpposite()))
+                setCling(null);
+        }
         VibrationSystem.Ticker.tick(level, vibrations, hearing);
 
         int breaking = breakAge();
@@ -363,6 +377,7 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
         output.putBoolean("Spreader", holdsSpreader());
         output.putInt("Cling", entityData.get(DATA_CLING));
         output.putFloat("Noise", noise);
+        output.putInt("Break", breakAge());
         if (waker != null)
             output.store("Waker", UUIDUtil.CODEC, waker);
         output.store("listener", VibrationSystem.Data.CODEC, vibrations);
@@ -380,6 +395,7 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
         setGrowth(Float.isFinite(growth) ? growth : 0);
         float heard = input.getFloatOr("Noise", 0);
         noise = Float.isFinite(heard) ? Math.max(0, heard) : 0;
+        entityData.set(DATA_BREAK, Math.clamp(input.getIntOr("Break", -1), -1, BREAK_TICKS));
         waker = input.read("Waker", UUIDUtil.CODEC).orElse(null);
         vibrations = input.read("listener", VibrationSystem.Data.CODEC).orElseGet(VibrationSystem.Data::new);
     }
@@ -424,7 +440,8 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
                 return player;
             if (source instanceof Player player && !player.isSpectator())
                 return player;
-            if (source instanceof net.minecraft.world.entity.projectile.Projectile projectile && projectile.getOwner() instanceof Player player)
+            if (source instanceof net.minecraft.world.entity.projectile.Projectile projectile && projectile.getOwner() instanceof Player player
+                    && !player.isSpectator())
                 return player;
             return null;
         }

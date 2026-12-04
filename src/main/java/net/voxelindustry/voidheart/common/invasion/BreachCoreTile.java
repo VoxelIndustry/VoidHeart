@@ -1,6 +1,5 @@
 package net.voxelindustry.voidheart.common.invasion;
 
-import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -46,8 +45,6 @@ public class BreachCoreTile extends TileBase
 
     // Server only
     private boolean hurry;
-    // When each pool, by its tentacle's index, may grow a bile tentacle again after one was cut down
-    private final Int2LongOpenHashMap regrowAt = new Int2LongOpenHashMap();
 
     public BreachCoreTile(BlockPos pos, BlockState state)
     {
@@ -87,7 +84,7 @@ public class BreachCoreTile extends TileBase
         changed |= BreachTentacles.tick(level, worldPosition, breach, hurry);
         Gorgers.tick(level, this, breach);
         if (level.getGameTime() % InvasionBalance.BILE_TENTACLE_CHECK == 0)
-            BileTentacles.tick(level, breach, regrowAt, false);
+            BileTentacles.tick(level, breach, breach.regrowAt(), false);
         if (changed)
             state.changed();
         hurry = false;
@@ -165,8 +162,12 @@ public class BreachCoreTile extends TileBase
      */
     private boolean spreadFlesh(ServerLevel level, Breach breach)
     {
+        // Nothing spreads before the first rib stands, though the ground under the core lies within a reach of 0
+        int reach = BreachGrowth.reach(breach.ribs());
+        if (reach <= 0)
+            return false;
         var front = front(breach);
-        int target = front.within(BreachGrowth.reach(breach.ribs()));
+        int target = front.within(reach);
         if (breach.front() >= target)
             return false;
 
@@ -195,10 +196,14 @@ public class BreachCoreTile extends TileBase
         if (breach.front() <= 0)
             return;
         var front = front(breach);
+        // A stale or hand-edited save may count more columns than the front holds
+        int taken = Math.min(breach.front(), front.size());
+        if (taken <= 0)
+            return;
         var random = level.getRandom();
         for (int i = 0; i < RETAKE_PER_ROUND; i++)
         {
-            int index = random.nextInt(breach.front());
+            int index = random.nextInt(taken);
             int x = worldPosition.getX() + front.dx(index);
             int z = worldPosition.getZ() + front.dz(index);
             if (level.isLoaded(new BlockPos(x, worldPosition.getY(), z)))
@@ -207,20 +212,12 @@ public class BreachCoreTile extends TileBase
     }
 
     /**
-     * A pool's bile tentacle was cut down: it waits before growing another.
-     */
-    public void tentacleCut(int pool, long now)
-    {
-        regrowAt.put(pool, now + InvasionBalance.BILE_TENTACLE_REGROW);
-    }
-
-    /**
      * Raises every bile tentacle the pools hold now, for review.
      */
     public int raiseBileTentacles(ServerLevel level)
     {
         var breach = breach();
-        return breach == null ? 0 : BileTentacles.tick(level, breach, regrowAt, true);
+        return breach == null ? 0 : BileTentacles.tick(level, breach, breach.regrowAt(), true);
     }
 
     /**

@@ -172,13 +172,17 @@ public final class Breaches
     }
 
     /**
-     * Removes a breach for review: its core goes and its node heals clean, though the flesh it grew stays.
+     * Removes a breach for review: its core goes and its node heals clean, though the flesh it grew stays, and its record with the remains until its
+     * invasion is deleted.
      */
     public static boolean reset(ServerLevel level, long node)
     {
-        var breach = BreachState.get(level).remove(node);
+        var state = BreachState.get(level);
+        var breach = state.remove(node);
         if (breach == null)
             return false;
+        if (breach.isFormed())
+            state.leave(breach);
         if (breach.isFormed() && level.getBlockState(breach.core()).is(InvasionContent.BREACH_CORE))
             level.setBlock(breach.core(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         LeyTaintState.get(level).set(node, 0);
@@ -212,10 +216,10 @@ public final class Breaches
      */
     public static void feed(ServerLevel level, BlockPos at, float mass)
     {
-        if (mass <= 0 || !reaches(level, at))
+        if (mass <= 0)
             return;
-        var breach = nearest(level, at.getX() + 0.5, at.getZ() + 0.5);
-        if (breach == null || !breach.isFormed())
+        var breach = reaching(level, at.getX() + 0.5, at.getZ() + 0.5);
+        if (breach == null)
             return;
         breach.addMass(mass);
         BreachState.get(level).changed();
@@ -241,18 +245,31 @@ public final class Breaches
 
     private static boolean reaches(ServerLevel level, double x, double z)
     {
+        return reaching(level, x, z) != null;
+    }
+
+    /**
+     * The nearest standing breach whose reach a spot lies in, or null if none reaches it.
+     */
+    private static @Nullable Breach reaching(ServerLevel level, double x, double z)
+    {
         var state = BreachState.get(level);
         if (state.isEmpty() || level.dimension() != Level.OVERWORLD)
-            return false;
+            return null;
+        Breach best = null;
+        double bestDistance = Double.MAX_VALUE;
         for (var breach : state.all())
         {
             int reach = BreachGrowth.reach(breach.ribs());
             if (!breach.isFormed() || reach <= 0)
                 continue;
-            double dx = x - breach.x() - 0.5, dz = z - breach.z() - 0.5;
-            if (dx * dx + dz * dz <= (double) reach * reach)
-                return true;
+            double dx = x - breach.x() - 0.5, dz = z - breach.z() - 0.5, distance = dx * dx + dz * dz;
+            if (distance <= (double) reach * reach && distance < bestDistance)
+            {
+                bestDistance = distance;
+                best = breach;
+            }
         }
-        return false;
+        return best;
     }
 }

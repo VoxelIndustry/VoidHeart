@@ -1,6 +1,5 @@
 package net.voxelindustry.voidheart.gametest;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -34,6 +33,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.FLAT_GROUND;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.aimFrom;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.expect;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.freezeTime;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.hideGui;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
 
 /**
@@ -53,6 +53,8 @@ public class SpreaderClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+        boolean hidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
@@ -78,16 +80,19 @@ public class SpreaderClientTest implements FabricClientGameTest
                 return breach != null && breach.ribs() == InvasionBalance.RIBS;
             });
             context.waitTicks(40);
-            context.getInput().pressKey(InputConstants.KEY_F1);
+            hideGui(context, true);
 
             checkWallCocoon(context, server, x, z, node.id());
             var spot = checkFlight(context, server, x, z);
             checkNexus(context, server, spot, node.id());
             checkSwarm(context, server, spot);
             checkDelete(context, server, x, z, spot, node.id());
-
-            context.getInput().pressKey(InputConstants.KEY_F1);
             server.runCommand("gamemode creative @a");
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+            hideGui(context, hidden);
         }
     }
 

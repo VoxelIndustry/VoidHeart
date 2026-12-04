@@ -279,8 +279,11 @@ public class BileTentacle extends Entity
         {
             level.playSound(null, blockPosition(), VoidHeartSounds.TENTACLE_SEVER, SoundSource.HOSTILE, 1.4F, 0.7F);
             var breach = BreachState.get(level).breach(node);
-            if (breach != null && breach.isFormed() && level.getBlockEntity(breach.core()) instanceof BreachCoreTile core)
-                core.tentacleCut(pool, level.getGameTime());
+            if (breach != null)
+            {
+                breach.tentacleCut(pool, level.getGameTime());
+                BreachState.get(level).changed();
+            }
             sink(level);
         }
         return true;
@@ -305,6 +308,9 @@ public class BileTentacle extends Entity
         health = Float.isFinite(saved) ? saved : InvasionBalance.BILE_TENTACLE_HEALTH;
         node = input.getLongOr("Node", 0);
         pool = input.getIntOr("Pool", 0);
+        // Saved while it sank, it goes on sinking rather than standing again
+        if (health <= 0)
+            setMood(Mood.SINKING);
     }
 
     @Override

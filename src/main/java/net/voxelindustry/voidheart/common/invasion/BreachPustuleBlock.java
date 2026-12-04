@@ -255,7 +255,8 @@ public class BreachPustuleBlock extends Block
             for (int dy = -chain; dy <= chain; dy++)
                 for (int dz = -chain; dz <= chain; dz++)
                 {
-                    if (dx * dx + dy * dy + dz * dz > InvasionBalance.PUSTULE_CHAIN * InvasionBalance.PUSTULE_CHAIN)
+                    // Not itself, still standing when a player breaks it
+                    if ((dx == 0 && dy == 0 && dz == 0) || dx * dx + dy * dy + dz * dz > InvasionBalance.PUSTULE_CHAIN * InvasionBalance.PUSTULE_CHAIN)
                         continue;
                     cursor.setWithOffset(pos, dx, dy, dz);
                     var other = level.getBlockState(cursor);

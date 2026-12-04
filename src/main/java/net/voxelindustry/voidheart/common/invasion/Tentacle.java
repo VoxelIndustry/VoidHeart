@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.StringRepresentable;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * The tentacle one rib sends out, planned once when it first can be and kept in its {@link Breach}: the blocks of its body in the order they grow, the
@@ -25,7 +26,7 @@ public final class Tentacle
         @Override
         public String getSerializedName()
         {
-            return name().toLowerCase();
+            return name().toLowerCase(Locale.ROOT);
         }
     }
 

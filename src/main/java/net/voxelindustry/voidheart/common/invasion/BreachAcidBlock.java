@@ -30,6 +30,9 @@ public class BreachAcidBlock extends LiquidBlock
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effects, boolean intersects)
     {
         super.entityInside(state, level, pos, entity, effects, intersects);
+        // Dragged on both sides, as a player's own client moves it
+        if (entity instanceof LivingEntity && !(entity instanceof Gorger))
+            entity.setDeltaMovement(entity.getDeltaMovement().multiply(WADE, 1, WADE));
         if (!(level instanceof ServerLevel server))
             return;
         if (entity instanceof ItemEntity item)
@@ -44,7 +47,6 @@ public class BreachAcidBlock extends LiquidBlock
         }
         if (!(entity instanceof LivingEntity living) || entity instanceof Gorger)
             return;
-        entity.setDeltaMovement(entity.getDeltaMovement().multiply(WADE, 1, WADE));
         if (living.tickCount % InvasionBalance.ACID_TICKS == 0)
             living.hurtServer(server, server.damageSources().source(BilePool.DAMAGE), InvasionBalance.ACID_DAMAGE);
     }

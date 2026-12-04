@@ -49,6 +49,8 @@ public class SwarmGnatParticle extends SingleQuadParticle
     private static final double ATTACK_SPEED = 0.7;
 
     private final SwarmCloud cloud;
+    // Whether it counted itself among its cloud's living, which it does once the engine took it
+    private boolean counted;
     private final SpriteSet  sprites;
     private final double     orbit;
     private final double     spin;
@@ -92,6 +94,11 @@ public class SwarmGnatParticle extends SingleQuadParticle
     @Override
     public void tick()
     {
+        if (!counted)
+        {
+            counted = true;
+            cloud.alive++;
+        }
         xo = x;
         yo = y;
         zo = z;
@@ -192,7 +199,7 @@ public class SwarmGnatParticle extends SingleQuadParticle
     @Override
     public void remove()
     {
-        if (!removed)
+        if (!removed && counted)
             cloud.alive--;
         super.remove();
     }

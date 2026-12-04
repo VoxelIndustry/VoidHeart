@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.invasion;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import net.minecraft.core.BlockPos;
 import org.jspecify.annotations.Nullable;
 
@@ -27,8 +28,20 @@ public final class Breach
             Codec.INT.optionalFieldOf("ribs", 0).forGetter(Breach::ribs),
             Codec.INT.optionalFieldOf("rib_blocks", 0).forGetter(Breach::ribBlocks),
             Codec.INT.optionalFieldOf("front", 0).forGetter(Breach::front),
-            Tentacle.CODEC.listOf().optionalFieldOf("tentacles", List.of()).forGetter(Breach::tentacles)
+            Tentacle.CODEC.listOf().optionalFieldOf("tentacles", List.of()).forGetter(Breach::tentacles),
+            Regrow.CODEC.listOf().optionalFieldOf("regrow", List.of()).forGetter(Breach::regrowList)
     ).apply(instance, Breach::new));
+
+    /**
+     * When a pool, by its tentacle's index, may grow a bile tentacle again after one was cut down.
+     */
+    private record Regrow(int pool, long at)
+    {
+        static final Codec<Regrow> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.INT.fieldOf("pool").forGetter(Regrow::pool),
+                Codec.LONG.fieldOf("at").forGetter(Regrow::at)
+        ).apply(instance, Regrow::new));
+    }
 
     private final long node;
     private final int  x;
@@ -40,8 +53,10 @@ public final class Breach
     private int    ribBlocks;
     private int    front;
     private final List<Tentacle> tentacles = new ArrayList<>();
+    private final Int2LongOpenHashMap regrowAt = new Int2LongOpenHashMap();
 
-    private Breach(long node, int x, int y, int z, long brokeAt, double mass, int ribs, int ribBlocks, int front, List<Tentacle> tentacles)
+    private Breach(long node, int x, int y, int z, long brokeAt, double mass, int ribs, int ribBlocks, int front, List<Tentacle> tentacles,
+            List<Regrow> regrow)
     {
         this.node = node;
         this.x = x;
@@ -57,11 +72,12 @@ public final class Breach
         for (var tentacle : tentacles)
             if (tentacle.rib() >= 0 && tentacle.rib() < this.ribs && tentacle(tentacle.rib()) == null)
                 this.tentacles.add(tentacle);
+        regrow.forEach(wait -> regrowAt.put(wait.pool(), wait.at()));
     }
 
     public static Breach broken(long node, int x, int z, long now)
     {
-        return new Breach(node, x, UNFORMED, z, now, 0, 0, 0, 0, List.of());
+        return new Breach(node, x, UNFORMED, z, now, 0, 0, 0, 0, List.of(), List.of());
     }
 
     public long node()
@@ -179,6 +195,29 @@ public final class Breach
     {
         return ribs >= InvasionBalance.RIBS && tentacles.size() >= InvasionBalance.RIBS
                 && tentacles.stream().allMatch(tentacle -> tentacle.stage() == Tentacle.Stage.DONE);
+    }
+
+    /**
+     * When each pool, by its tentacle's index, may grow a bile tentacle again after one was cut down, kept here so the wait outlasts its core unloading.
+     */
+    Int2LongOpenHashMap regrowAt()
+    {
+        return regrowAt;
+    }
+
+    /**
+     * A pool's bile tentacle was cut down: it waits before growing another.
+     */
+    void tentacleCut(int pool, long now)
+    {
+        regrowAt.put(pool, now + InvasionBalance.BILE_TENTACLE_REGROW);
+    }
+
+    private List<Regrow> regrowList()
+    {
+        var list = new ArrayList<Regrow>();
+        regrowAt.int2LongEntrySet().forEach(entry -> list.add(new Regrow(entry.getIntKey(), entry.getLongValue())));
+        return list;
     }
 
     void form(int y)

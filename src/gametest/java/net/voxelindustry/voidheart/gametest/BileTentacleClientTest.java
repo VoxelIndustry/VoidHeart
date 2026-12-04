@@ -22,6 +22,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.FLAT_FEET;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.aimFrom;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.expect;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.freezeTime;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.hideGui;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
 
 /**
@@ -31,9 +32,15 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
  */
 public class BileTentacleClientTest implements FabricClientGameTest
 {
+    // How many swings a sword gets to cut a tentacle down, a full swing apart
+    private static final int CUT_SWINGS  = 8;
+    private static final int SWING_TICKS = 14;
+
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+        boolean hidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
@@ -64,7 +71,7 @@ public class BileTentacleClientTest implements FabricClientGameTest
             }
             expect(server.computeOnServer(minecraft -> BreachState.get(minecraft.overworld()).breach(node.id()).isStageDone()), "The pools should be full");
             server.runCommand("kill @e[type=voidheart:gorger]");
-            context.getInput().pressKey(InputConstants.KEY_F1);
+            hideGui(context, true);
 
             server.runCommand("execute as @a run voidheart invasion tentacles");
             context.waitTicks(20);
@@ -75,8 +82,11 @@ public class BileTentacleClientTest implements FabricClientGameTest
             checkGrab(context, server, node, pool);
             checkItemsFeed(context, server, node, pool);
             checkCutDown(context, server, node, pool);
-
-            context.getInput().pressKey(InputConstants.KEY_F1);
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+            hideGui(context, hidden);
         }
     }
 
@@ -167,19 +177,21 @@ public class BileTentacleClientTest implements FabricClientGameTest
     }
 
     /**
-     * A tentacle cut down sinks back, and its pool waits before growing another.
+     * A tentacle cut down by the player's own swings sinks back, and its pool waits before growing another.
      */
     private static void checkCutDown(ClientGameTestContext context, TestServerContext server, LeyNode node, BlockPos root)
     {
-        int rootPool = server.computeOnServer(minecraft -> minecraft.overworld().getEntitiesOfClass(BileTentacle.class, new AABB(root).inflate(1)).getFirst().pool());
-        int before = count(server, node, rootPool);
-        int pool = server.computeOnServer(minecraft ->
+        int pool = server.computeOnServer(minecraft -> minecraft.overworld().getEntitiesOfClass(BileTentacle.class, new AABB(root).inflate(1)).getFirst().pool());
+        int before = count(server, node, pool);
+        server.runCommand("item replace entity @a weapon.mainhand with minecraft:netherite_sword");
+        // Close beside it, looking at its middle, swinging as a player does until it sinks
+        aimFrom(context, server, root.getX() + 2.5, root.getY() + 1.2, root.getZ() + 0.5, root.getX() + 0.5, root.getY() + 1.8, root.getZ() + 0.5, 10);
+        for (int swing = 0; swing < CUT_SWINGS && !sinking(server, root); swing++)
         {
-            var level = minecraft.overworld();
-            var tentacle = level.getEntitiesOfClass(BileTentacle.class, new AABB(root).inflate(1)).getFirst();
-            tentacle.hurtServer(level, level.damageSources().playerAttack(GameTestKit.player(minecraft)), 1000);
-            return tentacle.pool();
-        });
+            context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+            context.waitTicks(SWING_TICKS);
+        }
+        expect(sinking(server, root), "The tentacle should sink once the player's swings cut it down");
         context.waitTicks(4);
         context.takeScreenshot("bile-tentacle-cut");
         context.waitTicks(BileTentacle.SINK_TICKS + InvasionBalance.BILE_TENTACLE_CHECK * 3);
@@ -188,6 +200,12 @@ public class BileTentacleClientTest implements FabricClientGameTest
         server.runCommand("execute as @a run voidheart invasion tentacles");
         context.waitTicks(5);
         expect(count(server, node, pool) > after, "Raising tentacles for review should grow it back at once");
+    }
+
+    private static boolean sinking(TestServerContext server, BlockPos root)
+    {
+        return server.computeOnServer(minecraft -> minecraft.overworld().getEntitiesOfClass(BileTentacle.class, new AABB(root).inflate(1),
+                tentacle -> tentacle.mood() == BileTentacle.Mood.SINKING).size() > 0);
     }
 
     private static int count(TestServerContext server, LeyNode node, int pool)

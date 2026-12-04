@@ -93,6 +93,8 @@ public final class BreachTentacles
             return false;
         var state = level.getBlockState(pos);
         boolean unbreakable = !state.isAir() && state.getDestroySpeed(level, pos) < 0;
+        // A ward set over the bowl since it was planned keeps its ground undug and unfilled
+        boolean warded = tentacle.stage() != Tentacle.Stage.GROWING && FleshBlocks.warded(level, pos.getX(), pos.getY(), pos.getZ());
         switch (tentacle.stage())
         {
             case GROWING ->
@@ -112,7 +114,7 @@ public final class BreachTentacles
             case DIGGING ->
             {
                 // A chest or a machine in the bowl stays, standing in the acid
-                if (!unbreakable && !state.isAir() && !FleshBlocks.holdsEntity(state))
+                if (!unbreakable && !warded && !state.isAir() && !FleshBlocks.holdsEntity(state))
                 {
                     level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 10, 0.3, 0.3, 0.3, 0.1);
                     level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
@@ -122,7 +124,7 @@ public final class BreachTentacles
             }
             case FILLING ->
             {
-                if (state.isAir() || state.canBeReplaced() || state.getBlock() == InvasionContent.BREACH_ACID)
+                if (!warded && (state.isAir() || state.canBeReplaced() || state.getBlock() == InvasionContent.BREACH_ACID))
                 {
                     level.setBlock(pos, InvasionContent.BREACH_ACID.defaultBlockState(), Block.UPDATE_ALL);
                     var tip = tentacle.body().getLast();
@@ -164,9 +166,11 @@ public final class BreachTentacles
         int startZ = core.getZ() + Mth.floor(dirZ * InvasionBalance.TENTACLE_FROM + 0.5);
         int originX = startX - HALF, originZ = startZ - HALF;
 
-        if (!level.isLoaded(new BlockPos(originX, core.getY(), originZ)) || !level.isLoaded(new BlockPos(originX + SIZE - 1, core.getY(), originZ + SIZE - 1))
-                || !level.isLoaded(new BlockPos(originX, core.getY(), originZ + SIZE - 1)) || !level.isLoaded(new BlockPos(originX + SIZE - 1, core.getY(), originZ)))
-            return false;
+        // Every chunk the square crosses, as one left unloaded between its corners would give heights that aren't the ground's
+        for (int chunkX = originX >> 4; chunkX <= (originX + SIZE - 1) >> 4; chunkX++)
+            for (int chunkZ = originZ >> 4; chunkZ <= (originZ + SIZE - 1) >> 4; chunkZ++)
+                if (!level.isLoaded(new BlockPos(chunkX << 4, core.getY(), chunkZ << 4)))
+                    return false;
 
         var heights = new int[SIZE * SIZE];
         for (int z = 0; z < SIZE; z++)

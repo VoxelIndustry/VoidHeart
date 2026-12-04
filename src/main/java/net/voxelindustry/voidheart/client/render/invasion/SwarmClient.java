@@ -161,9 +161,9 @@ public final class SwarmClient
         double angle = random.nextDouble() * Math.PI * 2, out = Math.sqrt(random.nextDouble()) * cloud.radius * 1.5;
         var gnat = new SwarmGnatParticle(level, cloud.anchorX + Math.cos(angle) * out, cloud.ground + 0.2, cloud.anchorZ + Math.sin(angle) * out, cloud,
                 sprites);
+        // It counts itself alive on its first tick, as the engine may refuse it when full
         minecraft.particleEngine.add(gnat);
         cloud.born++;
-        cloud.alive++;
     }
 
     /**

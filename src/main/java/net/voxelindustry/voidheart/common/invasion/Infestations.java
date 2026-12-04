@@ -22,17 +22,22 @@ public final class Infestations
 
     /**
      * Plants a nexus in the ground at a spot and starts its infestation, gathering for a breach.
+     *
+     * @return whether a new infestation started, which it doesn't where one already stands or the ground won't take a nexus
      */
-    public static void plant(ServerLevel level, BlockPos ground, long node)
+    public static boolean plant(ServerLevel level, BlockPos ground, long node)
     {
+        if (InfestationState.get(level).at(ground) != null)
+            return false;
         FleshBlocks.replace(level, ground, InvasionContent.FLESH_NEXUS.defaultBlockState());
         if (!level.getBlockState(ground).is(InvasionContent.FLESH_NEXUS))
-            return;
+            return false;
         InfestationState.get(level).add(new InfestationState.Infestation(ground, node, 0));
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, InvasionContent.BREACH_FLESH.defaultBlockState()), ground.getX() + 0.5,
                 ground.getY() + 1, ground.getZ() + 0.5, 60, 0.6, 0.4, 0.6, 0.2);
         level.playSound(null, ground, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 2, 0.7F);
         level.playSound(null, ground, SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.HOSTILE, 2, 0.5F);
+        return true;
     }
 
     /**

@@ -42,32 +42,39 @@ public final class InvasionPurge
     }
 
     /**
-     * Purges the invasion of a node: its breach if it still has one, and every infestation gathering for it.
+     * Purges the invasion of a node: its breach if it still has one or what remains of one reset, and every infestation gathering for it.
      */
     public static Purged purge(ServerLevel level, long node)
     {
         var breach = BreachState.get(level).breach(node);
+        // What a breach reset earlier grew still stands, even if the node broke again since
+        var remains = BreachState.get(level).remainsOf(node);
         // Round the breach, then round each nexus it planted
         List<double[]> areas = new ArrayList<>();
         if (breach != null)
             areas.add(new double[] { breach.x() + 0.5, breach.z() + 0.5, BreachGrowth.reach(breach.ribs()) + MARGIN });
+        if (remains != null)
+            areas.add(new double[] { remains.x() + 0.5, remains.z() + 0.5, BreachGrowth.reach(remains.ribs()) + MARGIN });
         var infestations = InfestationState.get(level).all().stream().filter(infestation -> infestation.node() == node).toList();
         for (var infestation : infestations)
             areas.add(new double[] { infestation.nexus().getX() + 0.5, infestation.nexus().getZ() + 0.5, InvasionBalance.NEXUS_RADIUS + MARGIN });
 
-        int creatures = creatures(level, node, areas);
         var visited = new LongOpenHashSet();
         var queue = new ArrayDeque<long[]>();
         // Every column its fronts took, as their lobes stretch well past the reach and their roughness leaves islands no neighbour leads to
         if (breach != null && breach.isFormed())
             seedFront(BreachShapes.front(breach), breach.front(), breach.x(), breach.z(), visited, queue);
+        if (remains != null)
+            seedFront(BreachShapes.front(remains), remains.front(), remains.x(), remains.z(), visited, queue);
         for (var infestation : infestations)
             seedFront(BreachShapes.nexusFront(infestation.nexus()), infestation.front(), infestation.nexus().getX(), infestation.nexus().getZ(), visited, queue);
         for (var infestation : infestations)
             InfestationState.get(level).remove(infestation.nexus());
         if (breach != null)
             Breaches.reset(level, node);
+        BreachState.get(level).forget(node);
         var others = others(level);
+        int creatures = creatures(level, node, areas, others);
 
         // Every column of the areas, then on out through any column next to one that held something of the invasion, as the flesh's ragged edge runs
         // past its reach, though never past a bound round the areas nor into land another invasion holds
@@ -115,12 +122,14 @@ public final class InvasionPurge
     }
 
     /**
-     * The land the invasions left standing hold: round each breach and each nexus.
+     * The land the invasions left standing hold: round each breach, each one reset whose flesh still stands, and each nexus.
      */
     private static List<double[]> others(ServerLevel level)
     {
         List<double[]> others = new ArrayList<>();
         for (var breach : BreachState.get(level).all())
+            others.add(new double[] { breach.x() + 0.5, breach.z() + 0.5, BreachGrowth.reach(breach.ribs()) });
+        for (var breach : BreachState.get(level).remains())
             others.add(new double[] { breach.x() + 0.5, breach.z() + 0.5, BreachGrowth.reach(breach.ribs()) });
         for (var infestation : InfestationState.get(level).all())
             others.add(new double[] { infestation.nexus().getX() + 0.5, infestation.nexus().getZ() + 0.5, InvasionBalance.NEXUS_RADIUS });
@@ -189,9 +198,9 @@ public final class InvasionPurge
 
     /**
      * Discards every creature of the invasion wherever it is loaded, its gorgers, cocoons, spreaders and bile tentacles, and the shoggoths about its
-     * land.
+     * land but not on land another invasion holds.
      */
-    private static int creatures(ServerLevel level, long node, List<double[]> areas)
+    private static int creatures(ServerLevel level, long node, List<double[]> areas, List<double[]> others)
     {
         var gone = new ArrayList<Entity>();
         gone.addAll(level.getEntities(InvasionContent.GORGER, gorger -> gorger.node() == node));
@@ -208,7 +217,13 @@ public final class InvasionPurge
                 minZ = Math.min(minZ, area[1] - area[2]);
                 maxZ = Math.max(maxZ, area[1] + area[2]);
             }
-            gone.addAll(level.getEntitiesOfClass(LesserShoggoth.class, new AABB(minX, level.getMinY(), minZ, maxX, level.getMaxY(), maxZ)));
+            // The box spans every area and the land between, so only those in one are taken
+            for (var shoggoth : level.getEntitiesOfClass(LesserShoggoth.class, new AABB(minX, level.getMinY(), minZ, maxX, level.getMaxY(), maxZ)))
+            {
+                int x = shoggoth.getBlockX(), z = shoggoth.getBlockZ();
+                if (within(areas, x, z, 0) && !within(others, x, z, 0))
+                    gone.add(shoggoth);
+            }
         }
         gone.forEach(Entity::discard);
         return gone.size();

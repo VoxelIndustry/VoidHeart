@@ -57,6 +57,8 @@ public class Gorger extends VoidMonster
     private static final int    HUNT_RANGE   = 16;
     private static final int    MOTES        = 24;
     private static final int    FLESH_COLOR  = 0x8C2030;
+    // How often it looks whether its breach still stands
+    private static final int    BREACH_CHECK = 20;
 
     private @Nullable BlockPos home;
     private long node;
@@ -68,6 +70,8 @@ public class Gorger extends VoidMonster
     private boolean spinner;
     // Whether the cocoon it spins holds a spreader rather than a shoggoth
     private boolean spinsSpreader;
+    // Whether review made it a spinner, so it spins however full its nest
+    private boolean spinForced;
     private int     spinTicks;
     private static final int VEIN_COLOR = 0x5E1028;
 
@@ -193,6 +197,12 @@ public class Gorger extends VoidMonster
     @Override
     public boolean doHurtTarget(ServerLevel level, Entity target)
     {
+        // An animal that fled into a ward since it was picked is let go
+        if (target instanceof Animal && FleshBlocks.warded(level, target.getBlockX(), target.getBlockY(), target.getBlockZ()))
+        {
+            setTarget(null);
+            return false;
+        }
         boolean hurt = super.doHurtTarget(level, target);
         if (hurt && target instanceof Animal animal && animal.isDeadOrDying())
         {
@@ -208,6 +218,12 @@ public class Gorger extends VoidMonster
     protected void customServerAiStep(ServerLevel level)
     {
         super.customServerAiStep(level);
+        // Its breach closed or deleted while it was out, perhaps while its chunk lay unloaded, it has nothing left to feed and is gone
+        if (node != 0 && tickCount % BREACH_CHECK == 0 && BreachState.get(level).breach(node) == null)
+        {
+            discard();
+            return;
+        }
         if (burstAge() < 0 && mass() > 0)
             foraging++;
         if (burstAge() < 0)
@@ -295,6 +311,7 @@ public class Gorger extends VoidMonster
     {
         spinDecided = true;
         spinner = true;
+        spinForced = true;
         spinsSpreader = random.nextFloat() < InvasionBalance.SPREADER_SHARE;
     }
 
@@ -318,6 +335,7 @@ public class Gorger extends VoidMonster
         output.putBoolean("SpinDecided", spinDecided);
         output.putBoolean("Spinner", spinner);
         output.putBoolean("SpinsSpreader", spinsSpreader);
+        output.putBoolean("SpinForced", spinForced);
         if (home != null)
             output.store("Home", BlockPos.CODEC, home);
         output.putLong("Node", node);
@@ -341,6 +359,7 @@ public class Gorger extends VoidMonster
         spinDecided = input.getBooleanOr("SpinDecided", false);
         spinner = input.getBooleanOr("Spinner", false);
         spinsSpreader = input.getBooleanOr("SpinsSpreader", false);
+        spinForced = input.getBooleanOr("SpinForced", false);
     }
 
     /**
@@ -413,8 +432,14 @@ public class Gorger extends VoidMonster
                 playSound(SoundEvents.SLIME_SQUISH_SMALL, 0.8F, 0.5F + random.nextFloat() * 0.2F);
             if (spinTicks >= InvasionBalance.COCOON_SPIN_TICKS)
             {
-                // A spreader's cocoon hangs from a wall or column near, if there is one
                 boolean spreader = spinsSpreader;
+                // Another may have filled its nest while it spun, and then it goes back to burst after all
+                if (!spinForced && !Cocoons.nestHasRoom(server, node, spreader))
+                {
+                    spinner = false;
+                    return;
+                }
+                // A spreader's cocoon hangs from a wall or column near, if there is one
                 var wall = spreader ? CocoonWalls.find(server, blockPosition(), random) : null;
                 if (wall != null)
                     BreachCocoon.spin(server, wall.at(), getYRot(), node, 0, true, wall.toward());
@@ -645,6 +670,12 @@ public class Gorger extends VoidMonster
             if (++chewed < CHEW_TICKS || !(level() instanceof ServerLevel server))
                 return;
 
+            // A ward set over the spot since it was picked keeps it whole
+            if (FleshBlocks.warded(server, spot.getX(), spot.getY(), spot.getZ()))
+            {
+                spot = null;
+                return;
+            }
             var state = server.getBlockState(spot);
             float mass = massOf(state);
             server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), spot.getX() + 0.5, spot.getY() + 0.8, spot.getZ() + 0.5, 12, 0.3, 0.2, 0.3, 0.05);

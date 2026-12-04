@@ -42,6 +42,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.FLAT_GROUND;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.aimFrom;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.expect;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.freezeTime;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.hideGui;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
 
 /**
@@ -58,6 +59,8 @@ public class BreachClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+        boolean hidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
@@ -82,7 +85,7 @@ public class BreachClientTest implements FabricClientGameTest
                     "The core should stand at the node");
             expect(server.computeOnServer(minecraft -> LatticeLeyFlow.nodeFlow(minecraft.overworld(), node.id())) == 0, "A broken node should carry nothing");
 
-            context.getInput().pressKey(InputConstants.KEY_F1);
+            hideGui(context, true);
             context.waitTicks(80);
             view(context, server, breach, 9, 0, "breach-open-front");
             view(context, server, breach, 9, 180, "breach-open-back");
@@ -120,7 +123,11 @@ public class BreachClientTest implements FabricClientGameTest
 
             server.runCommand("execute as @a run voidheart invasion reset");
             expect(server.computeOnServer(minecraft -> BreachState.get(minecraft.overworld()).isEmpty()), "Reset should close the breach");
-            context.getInput().pressKey(InputConstants.KEY_F1);
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+            hideGui(context, hidden);
         }
     }
 
