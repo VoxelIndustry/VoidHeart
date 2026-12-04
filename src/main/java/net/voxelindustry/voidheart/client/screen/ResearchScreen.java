@@ -1920,6 +1920,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return covenantPlate.actionPosition(key);
     }
 
+    public @org.jspecify.annotations.Nullable String covenantFocusedId()
+    {
+        return covenantPlate.focusedId();
+    }
+
     public boolean covenantOpen()
     {
         return covenantOpen && covenantBounds != null;

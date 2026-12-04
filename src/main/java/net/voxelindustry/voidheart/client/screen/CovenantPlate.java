@@ -113,6 +113,8 @@ final class CovenantPlate
     /** The word lit by the keyboard, as an index into what is on the plate, or -1. Found again by its identity each frame, as words come and go. */
     private int     focus = -1;
     private @Nullable String focusId;
+    /** A step the keyboard took past the words shown, taken once the plate has scrolled and its words are laid out again. */
+    private int     pendingStep;
     private int     nameRowY;
 
     static Component nameOf(Person person)
@@ -265,6 +267,7 @@ final class CovenantPlate
     {
         focus = -1;
         focusId = null;
+        pendingStep = 0;
         confirming = null;
         renaming = false;
     }
@@ -319,6 +322,31 @@ final class CovenantPlate
             if (hits.get(index).action().id().equals(focusId))
                 focus = index;
         }
+        // Scrolled to make room, the step goes on from the word lit to the one beside it among those now shown. Rows without words, such as a
+        // heading, may have scrolled in instead: then it scrolls on, and past the end it comes round to the other end
+        if (pendingStep != 0 && !hits.isEmpty())
+        {
+            int next = focus < 0 ? (pendingStep > 0 ? 0 : hits.size() - 1) : focus + pendingStep;
+            if (next >= 0 && next < hits.size())
+            {
+                focus = next;
+                focusId = hits.get(next).action().id();
+                pendingStep = 0;
+            }
+            else
+            {
+                int before = scroll;
+                scroll(pendingStep, view, shownRows);
+                if (before == scroll)
+                {
+                    focus = pendingStep > 0 ? 0 : hits.size() - 1;
+                    focusId = hits.get(focus).action().id();
+                    pendingStep = 0;
+                }
+            }
+        }
+        else
+            pendingStep = 0;
     }
 
     /** A small arrowhead at the plate's edge, saying more lies that way. */
@@ -423,17 +451,17 @@ final class CovenantPlate
         if (hits.isEmpty())
             return;
         int next = focus < 0 ? (by > 0 ? 0 : hits.size() - 1) : focus + by;
-        if (next >= hits.size())
+        if (next >= hits.size() || next < 0)
         {
             int before = scroll;
-            scroll(1, view, shown);
-            next = before == scroll ? 0 : hits.size() - 1;
-        }
-        else if (next < 0)
-        {
-            int before = scroll;
-            scroll(-1, view, shown);
-            next = before == scroll ? hits.size() - 1 : 0;
+            scroll(next < 0 ? -1 : 1, view, shown);
+            if (before != scroll)
+            {
+                // The words shown change with the scroll: the step is taken once they are laid out again
+                pendingStep = by;
+                return;
+            }
+            next = next < 0 ? hits.size() - 1 : 0;
         }
         focus = next;
         focusId = hits.get(next).action().id();
@@ -474,6 +502,12 @@ final class CovenantPlate
         confirming = null;
         if (action.act() != null)
             ClientPlayNetworking.send(action.act());
+    }
+
+    /** The word the keyboard has lit, by its identity, for game tests. */
+    @Nullable String focusedId()
+    {
+        return focusId;
     }
 
     /** The middle of the first word of that kind on the plate, for game tests, or null when none shows. */

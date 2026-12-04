@@ -32,6 +32,8 @@ public class CovenantClientTest implements FabricClientGameTest
     private static final UUID     MATE       = UUID.fromString("a1a1a1a1-0000-4000-8000-0000000000a1");
     private static final UUID     INVITER    = UUID.fromString("b2b2b2b2-0000-4000-8000-0000000000b2");
     private static final net.minecraft.resources.Identifier ALTAR_RITE = net.minecraft.resources.Identifier.fromNamespaceAndPath("voidheart", "altar_rite");
+    /** Enough mates that the plate has to scroll. */
+    private static final int      CROWD      = 16;
     private static final UUID     THIRD      = UUID.fromString("c3c3c3c3-0000-4000-8000-0000000000c3");
 
     @Override
@@ -148,6 +150,34 @@ public class CovenantClientTest implements FabricClientGameTest
             expectClient(context, "A member who may not invite should be offered no one to invite", client -> screen(client).covenantActionPosition("invite") == null);
             expectClient(context, "A member should be offered to leave", client -> screen(client).covenantActionPosition("leave") != null);
             context.takeScreenshot("covenant-plate-member");
+
+            // A covenant too long for the plate: Down walks every word, the list scrolling under it, and never stays on one word twice
+            server.runOnServer(minecraft ->
+            {
+                var self = player(minecraft).getUUID();
+                var covenants = Covenants.get(minecraft);
+                covenants.change(book -> book.leave(self));
+                for (int index = 0; index < CROWD; index++)
+                {
+                    var member = new UUID(0xC0C0C0C0L, index + 1);
+                    covenants.change(book -> book.invite(self, member));
+                    covenants.change(book -> book.accept(member, self));
+                }
+                net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads.sendToEveryoneAtARepository(minecraft);
+            });
+            context.waitFor(client -> ResearchScreen.covenant.owner() && ResearchScreen.covenant.members().size() == CROWD + 1, 60);
+            context.waitTicks(3);
+            var visited = new java.util.ArrayList<String>();
+            for (int press = 0; press < CROWD * 2 + 4; press++)
+            {
+                context.getInput().pressKey(InputConstants.KEY_DOWN);
+                context.waitTicks(2);
+                visited.add(context.computeOnClient(client -> String.valueOf(screen(client).covenantFocusedId())));
+            }
+            for (int index = 1; index < visited.size(); index++)
+                expect(!visited.get(index).equals(visited.get(index - 1)), "Down should always light another word, it stayed on " + visited.get(index) + " at press " + index);
+            expect(new java.util.HashSet<>(visited).size() >= CROWD * 2, "Down should reach the words scrolled into view, it lit " + new java.util.HashSet<>(visited).size());
+            context.takeScreenshot("covenant-plate-scrolled");
 
             context.getInput().pressKey(InputConstants.KEY_ESCAPE);
             context.waitTicks(3);
