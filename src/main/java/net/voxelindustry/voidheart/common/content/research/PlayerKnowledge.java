@@ -259,6 +259,13 @@ public class PlayerKnowledge
 
         var id = active.orElseThrow();
         double cost = knowledgeCostOf(id, research.get());
+        if (cost - progress.getOrDefault(id, 0D) <= FINISHED)
+        {
+            progress.put(id, cost);
+            grant(id);
+            knowledge = KnowledgeMath.accrue(knowledge, cap(rules, tree), rate(rules, tree), seconds);
+            return Optional.of(id);
+        }
         // Strain beyond what the player bears lets the research run only as long as proxies carry it, knowledge still gathers for the rest
         int needed = Strain.proxiesNeeded(research.get().strain(), tolerance(), rules.proxyStrain());
         double covered = Strain.cover(proxies, needed, seconds).seconds();

@@ -304,6 +304,23 @@ class PlayerKnowledgeTest
     }
 
     @Test
+    void settle_givenProgressPastACostAMateJustLowered_thenFinishesAndGathersOnlyTheTimeThatPassed()
+    {
+        data.addInsights(1);
+        data.reveal(ROOT, RULES, TREE);
+        data.toggleActive(ROOT);
+        data.settle(seconds(90), RULES, TREE);
+        assertThat(data.getProgress().get(ROOT)).isCloseTo(9, within(1E-9));
+
+        data.setMateKnown(Set.of(ROOT));
+
+        assertThat(data.settle(seconds(100), RULES, TREE)).contains(ROOT);
+        assertThat(data.getCompleted()).contains(ROOT);
+        // Ten seconds passed, and they gather at the base rate with nothing running
+        assertThat(data.getKnowledge()).isBetween(0.0, 1.0 + 1E-9);
+    }
+
+    @Test
     void reveal_givenAMateKnowsIt_thenCostsTenPercentLess()
     {
         var pricey = Identifier.fromNamespaceAndPath("voidheart", "pricey");

@@ -65,12 +65,12 @@ public final class Covenants extends SavedData
         return reader.apply(book);
     }
 
-    /** Changes the book, saving it whenever the change went through. */
+    /** Changes the book, and saves it whatever came of the change. */
     public Outcome change(Function<CovenantBook, Outcome> change)
     {
         var outcome = change.apply(book);
-        if (outcome.done())
-            setDirty();
+        // Even a refusal can change the book: an acceptance refused still spends its invitation
+        setDirty();
         return outcome;
     }
 }

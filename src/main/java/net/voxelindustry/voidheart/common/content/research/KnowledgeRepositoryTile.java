@@ -181,6 +181,8 @@ public class KnowledgeRepositoryTile extends TileBase
     {
         var server = level.getServer();
         var data = KnowledgeState.get(server).of(owner.orElseThrow());
+        // What mates know isn't saved, and an absent owner's research must not be settled here, so only that is read again
+        Knowledge.refreshMates(server, owner.get(), data);
         var tree = Knowledge.tree(server.registryAccess());
         var rules = Knowledge.rules();
 

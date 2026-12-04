@@ -37,6 +37,20 @@ public class CovenantClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        // All tests share one client, so it gets back the camera it came with
+        var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+        try
+        {
+            run(context);
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+        }
+    }
+
+    private void run(ClientGameTestContext context)
+    {
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();

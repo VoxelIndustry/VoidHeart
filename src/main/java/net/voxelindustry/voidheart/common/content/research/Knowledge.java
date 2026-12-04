@@ -87,11 +87,7 @@ public class Knowledge
         var state = KnowledgeState.get(server);
         var data = state.of(player);
         attuneToHeart(server, player, data);
-        // What mates already know costs less, for as long as they are mates
-        var mateKnown = new java.util.HashSet<Identifier>();
-        for (var mate : net.voxelindustry.voidheart.common.content.covenant.Covenants.matesOf(server, player))
-            mateKnown.addAll(state.of(mate).getCompleted());
-        data.setMateKnown(mateKnown);
+        refreshMates(server, player, data);
         var tree = tree(server.registryAccess());
         var online = server.getPlayerList().getPlayer(player);
         // Granted once the player is in and can be told, which also covers someone away since before the research existed
@@ -140,11 +136,27 @@ public class Knowledge
         }
     }
 
+    /**
+     * What a player's mates already know, which costs them less, read again from the covenant and the mates' own research. Settles nothing, so it may be
+     * called for an absent player.
+     */
+    public static void refreshMates(MinecraftServer server, UUID player, PlayerKnowledge data)
+    {
+        var state = KnowledgeState.get(server);
+        var mateKnown = new java.util.HashSet<Identifier>();
+        for (var mate : net.voxelindustry.voidheart.common.content.covenant.Covenants.matesOf(server, player))
+            mateKnown.addAll(state.of(mate).getCompleted());
+        data.setMateKnown(mateKnown);
+    }
+
     public static void sendSnapshot(ServerPlayer player)
     {
         if (player.containerMenu instanceof KnowledgeRepositoryMenu menu && menu.getVisiting() != null)
         {
-            sendVisit(player, menu.getVisiting());
+            if (net.voxelindustry.voidheart.common.content.covenant.Covenants.allied(player.level().getServer(), menu.getVisiting(), player.getUUID()))
+                sendVisit(player, menu.getVisiting());
+            else
+                player.closeContainer();
             return;
         }
 

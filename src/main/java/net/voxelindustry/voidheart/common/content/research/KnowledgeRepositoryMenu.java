@@ -44,6 +44,10 @@ public class KnowledgeRepositoryMenu extends AbstractContainerMenu
     @Override
     public boolean stillValid(Player player)
     {
+        // A mate reading someone else's repository only stays while they are still a mate
+        if (visiting != null && player.level() instanceof net.minecraft.server.level.ServerLevel level
+            && !net.voxelindustry.voidheart.common.content.covenant.Covenants.allied(level.getServer(), visiting, player.getUUID()))
+            return false;
         return player.level().getBlockState(pos).is(VoidHeartBlocks.KNOWLEDGE_REPOSITORY)
                 && player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64;
     }

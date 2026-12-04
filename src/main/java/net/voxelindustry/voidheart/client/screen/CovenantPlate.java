@@ -85,7 +85,7 @@ final class CovenantPlate
         /** Tells two guarded words apart, so confirming one member's ejection never ejects another. */
         String id()
         {
-            return key + act.target().map(Object::toString).orElse("");
+            return key + (act == null ? "" : act.target().map(Object::toString).orElse(""));
         }
     }
 
@@ -110,8 +110,9 @@ final class CovenantPlate
     private boolean renaming;
     private @Nullable String confirming;
     private long    confirmUntil;
-    /** The word lit by the keyboard, as an index into what is on the plate, or -1. */
+    /** The word lit by the keyboard, as an index into what is on the plate, or -1. Found again by its identity each frame, as words come and go. */
     private int     focus = -1;
+    private @Nullable String focusId;
     private int     nameRowY;
 
     static Component nameOf(Person person)
@@ -170,7 +171,11 @@ final class CovenantPlate
                 // What they would join comes first: it is what the answer turns on
                 var covenant = received.covenant().<Component>map(Component::literal).orElse(Component.translatable(MODID + ".covenant.new"));
                 rows.add(new Row(Kind.ENTRY, covenant, NAME_COLOR, List.of(
-                        Action.send("accept", false, Act.on(Act.Kind.ACCEPT, received.from().id())),
+                        // Joining another leaves the covenant the viewer owns dissolved behind them, so that asks for the second press too
+                        view.owner()
+                                ? new Action("accept", Component.translatable(MODID + ".covenant.action.accept"), false, Act.on(Act.Kind.ACCEPT, received.from().id()), false,
+                                Component.translatable(MODID + ".covenant.action.accept_dissolve_confirm"))
+                                : Action.send("accept", false, Act.on(Act.Kind.ACCEPT, received.from().id())),
                         Action.send("decline", true, Act.on(Act.Kind.DECLINE, received.from().id())))));
                 rows.add(Row.of(Kind.SUB, Component.translatable(MODID + ".covenant.from", nameOf(received.from())), NOTE_COLOR));
             }
@@ -259,6 +264,7 @@ final class CovenantPlate
     void reset()
     {
         focus = -1;
+        focusId = null;
         confirming = null;
         renaming = false;
     }
@@ -307,8 +313,12 @@ final class CovenantPlate
             chevron(graphics, chevronX, listTop - 4, true);
         if (last < rows.size() - 1)
             chevron(graphics, chevronX, bounds.y() + bounds.height() - 5, false);
-        if (focus >= hits.size())
-            focus = hits.isEmpty() ? -1 : hits.size() - 1;
+        focus = -1;
+        for (int index = 0; focusId != null && index < hits.size(); index++)
+        {
+            if (hits.get(index).action().id().equals(focusId))
+                focus = index;
+        }
     }
 
     /** A small arrowhead at the plate's edge, saying more lies that way. */
@@ -347,7 +357,7 @@ final class CovenantPlate
             hits.add(hit);
             var action = hit.action();
             boolean asking = action.confirm() != null && action.id().equals(confirming);
-            boolean lit = hit.contains(mouseX, mouseY) || at == focus;
+            boolean lit = hit.contains(mouseX, mouseY) || action.id().equals(focusId);
             int color;
             if (asking)
             {
@@ -399,6 +409,7 @@ final class CovenantPlate
             if (hits.get(index).contains(mouseX, mouseY))
             {
                 focus = -1;
+                focusId = null;
                 press(hits.get(index).action());
                 return true;
             }
@@ -425,6 +436,7 @@ final class CovenantPlate
             next = before == scroll ? hits.size() - 1 : 0;
         }
         focus = next;
+        focusId = hits.get(next).action().id();
     }
 
     boolean hasFocus()
@@ -439,7 +451,10 @@ final class CovenantPlate
         var action = hits.get(focus).action();
         // What the press changes moves the words around, so the light is put out rather than left on whatever takes this place
         if (action.confirm() == null || action.id().equals(confirming))
+        {
             focus = -1;
+            focusId = null;
+        }
         press(action);
     }
 
