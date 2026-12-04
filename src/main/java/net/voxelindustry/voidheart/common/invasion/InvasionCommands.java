@@ -15,6 +15,7 @@ import net.voxelindustry.voidheart.common.ley.LeyLattice;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 import static net.minecraft.commands.Commands.argument;
@@ -22,9 +23,10 @@ import static net.minecraft.commands.Commands.literal;
 
 /**
  * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|gorger [full|spin]|cocoon [percent [spreader]]|spreader|nexus [grow]|tentacles|pustules [ripe]|
- * breaking on|off|reset, for review:
+ * breaking on|off|reset|delete [all], for review:
  * they break a node at once, skip the gorgers' grazing and the slow growth, send out a gorger that spins a cocoon or lay one grown so far where the
- * caller stands, bud pus clusters on the veins round the caller and ripen them, hold off or let Breached nodes break, and take a breach away again.
+ * caller stands, bud pus clusters on the veins round the caller and ripen them, hold off or let Breached nodes break, take a breach away again, and
+ * delete the nearest invasion or every one, with all it grew and every creature of it.
  */
 public final class InvasionCommands
 {
@@ -59,7 +61,9 @@ public final class InvasionCommands
                 .then(literal("breaking")
                         .then(literal("on").executes(context -> breaking(context, true)))
                         .then(literal("off").executes(context -> breaking(context, false))))
-                .then(literal("reset").executes(InvasionCommands::reset)));
+                .then(literal("reset").executes(InvasionCommands::reset))
+                .then(literal("delete").executes(context -> delete(context, false))
+                        .then(literal("all").executes(context -> delete(context, true)))));
     }
 
     private static @Nullable ServerLevel overworld(CommandContext<CommandSourceStack> context)
@@ -335,6 +339,49 @@ public final class InvasionCommands
         BreachState.get(level).setBreaking(breaking);
         context.getSource().sendSuccess(() -> Component.literal(breaking ? "Breached nodes may break again" : "Breached nodes no longer break"), true);
         return 1;
+    }
+
+    /**
+     * Deletes the nearest invasion, or every one, those whose breach was reset included: its breach and infestations, the blocks they grew and their
+     * creatures, healing the node.
+     */
+    private static int delete(CommandContext<CommandSourceStack> context, boolean all)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        List<Long> nodes = new ArrayList<>();
+        if (all)
+        {
+            BreachState.get(level).all().forEach(breach -> nodes.add(breach.node()));
+            for (var infestation : InfestationState.get(level).all())
+                if (!nodes.contains(infestation.node()))
+                    nodes.add(infestation.node());
+        }
+        else
+        {
+            var breach = nearest(context, level);
+            if (breach == null)
+                return 0;
+            nodes.add(breach.node());
+        }
+        if (nodes.isEmpty())
+        {
+            context.getSource().sendFailure(Component.literal("No invasion is left"));
+            return 0;
+        }
+        int blocks = 0, creatures = 0, infestations = 0;
+        for (long node : nodes)
+        {
+            var purged = InvasionPurge.purge(level, node);
+            blocks += purged.blocks();
+            creatures += purged.creatures();
+            infestations += purged.infestations();
+        }
+        int count = nodes.size(), blockCount = blocks, creatureCount = creatures, infestationCount = infestations;
+        context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Deleted %d invasion%s: %d infestations, %d blocks, %d creatures",
+                count, count == 1 ? "" : "s", infestationCount, blockCount, creatureCount)), true);
+        return count;
     }
 
     private static int reset(CommandContext<CommandSourceStack> context)

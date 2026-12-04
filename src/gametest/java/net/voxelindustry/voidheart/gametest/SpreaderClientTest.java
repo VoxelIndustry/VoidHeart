@@ -8,10 +8,12 @@ import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.animal.chicken.Chicken;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.sanctum.LesserShoggoth;
+import net.voxelindustry.voidheart.common.invasion.BileTentacle;
 import net.voxelindustry.voidheart.common.invasion.BreachCocoon;
 import net.voxelindustry.voidheart.common.invasion.BreachState;
 import net.voxelindustry.voidheart.common.invasion.CocoonWalls;
@@ -25,7 +27,10 @@ import net.voxelindustry.voidheart.client.render.invasion.SwarmClient;
 import net.voxelindustry.voidheart.common.invasion.Swarm;
 import net.voxelindustry.voidheart.common.ley.flow.LeyTopology;
 
+import java.util.List;
+
 import static net.voxelindustry.voidheart.gametest.GameTestKit.FLAT_FEET;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.FLAT_GROUND;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.aimFrom;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.expect;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.freezeTime;
@@ -79,6 +84,7 @@ public class SpreaderClientTest implements FabricClientGameTest
             var spot = checkFlight(context, server, x, z);
             checkNexus(context, server, spot, node.id());
             checkSwarm(context, server, spot);
+            checkDelete(context, server, x, z, spot, node.id());
 
             context.getInput().pressKey(InputConstants.KEY_F1);
             server.runCommand("gamemode creative @a");
@@ -290,6 +296,51 @@ public class SpreaderClientTest implements FabricClientGameTest
         });
         server.runCommand("gamemode creative @a");
         server.runCommand("effect clear @a");
+    }
+
+    /**
+     * Deleting the invasion takes its breach, its infestations, every block they grew and every creature of theirs, and lays dirt under grass where
+     * the flesh lay.
+     */
+    private static void checkDelete(ClientGameTestContext context, TestServerContext server, int x, int z, Vec3 spot, long node)
+    {
+        server.runCommand("execute as @a run voidheart invasion cocoon 50");
+        server.runCommand("execute as @a run voidheart invasion gorger");
+        context.waitTicks(5);
+        server.runCommand("execute as @a positioned " + x + " " + FLAT_FEET + " " + z + " run voidheart invasion delete");
+        context.waitTicks(5);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            expect(BreachState.get(level).breach(node) == null, "The deleted breach should be gone");
+            expect(InfestationState.get(level).all().stream().noneMatch(infestation -> infestation.node() == node), "Its infestations should be gone");
+            int reach = InvasionBalance.REACH_LAST + PAST + InvasionBalance.NEXUS_RADIUS + 8;
+            var box = new AABB(x - reach, level.getMinY(), z - reach, x + reach, level.getMaxY(), z + reach);
+            for (var kind : List.of(Gorger.class, BreachCocoon.class, Spreader.class, BileTentacle.class))
+                expect(level.getEntitiesOfClass(kind, box).isEmpty(), "No " + kind.getSimpleName() + " of the deleted invasion should be left");
+            int left = 0;
+            var where = new StringBuilder();
+            var pos = new BlockPos.MutableBlockPos();
+            for (int bx = x - reach; bx <= x + reach; bx++)
+                for (int bz = z - reach; bz <= z + reach; bz++)
+                    for (int y = FLAT_GROUND - 6; y <= FLAT_FEET + 24; y++)
+                    {
+                        var state = level.getBlockState(pos.set(bx, y, bz));
+                        if (FleshBlocks.isFlesh(state) || state.is(InvasionContent.BREACH_ACID))
+                        {
+                            if (left < 12)
+                                where.append(' ').append(bx - x).append(',').append(y).append(',').append(bz - z).append('=').append(state.getBlock().getDescriptionId());
+                            left++;
+                        }
+                    }
+            expect(left == 0, left + " blocks of the deleted invasion are left, from the breach:" + where);
+            expect(level.getBlockState(BlockPos.containing(spot.x, FLAT_GROUND, spot.z)).is(Blocks.GRASS_BLOCK),
+                    "Flesh ground should turn back to grass on top");
+        });
+        aimFrom(context, server, x + 14.5, FLAT_FEET + 8, z + 14.5, x + 0.5, FLAT_FEET, z + 0.5, 10);
+        context.takeScreenshot("spreader-deleted");
+        context.waitTicks(100);
+        context.takeScreenshot("spreader-deleted-later");
     }
 
     private static AABB around(int x, int z, double reach)

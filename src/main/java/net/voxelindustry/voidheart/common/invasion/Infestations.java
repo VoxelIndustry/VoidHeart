@@ -49,6 +49,9 @@ public final class Infestations
      */
     public static boolean roomForSpreader(ServerLevel level, long node, boolean countCocoons)
     {
+        // A closed breach has none born for it
+        if (BreachState.get(level).breach(node) == null)
+            return false;
         int pending = level.getEntities(InvasionContent.SPREADER, spreader -> spreader.isAlive() && spreader.node() == node).size();
         if (countCocoons)
             pending += level.getEntities(InvasionContent.COCOON, cocoon -> cocoon.isAlive() && cocoon.holdsSpreader() && cocoon.node() == node).size();

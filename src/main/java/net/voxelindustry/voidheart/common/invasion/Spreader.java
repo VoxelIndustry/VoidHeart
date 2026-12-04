@@ -157,8 +157,8 @@ public class Spreader extends VoidMonster
     {
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, InvasionContent.BREACH_FLESH.defaultBlockState()), getX(), getY() + 0.5, getZ(), 40,
                 0.4, 0.4, 0.4, 0.2);
-        // One born before its breach was full but come down after it filled withers where it lands
-        if (Infestations.planted(level, node) < InvasionBalance.INFESTATIONS_MAX)
+        // One born before its breach was full but come down after it filled, or after its breach was closed, withers where it lands
+        if (BreachState.get(level).breach(node) != null && Infestations.planted(level, node) < InvasionBalance.INFESTATIONS_MAX)
             Infestations.plant(level, ground, node);
         discard();
     }

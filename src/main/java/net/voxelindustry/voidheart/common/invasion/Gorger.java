@@ -126,6 +126,14 @@ public class Gorger extends VoidMonster
         return home;
     }
 
+    /**
+     * The node of the breach it feeds, or 0 if it was never bound to one.
+     */
+    public long node()
+    {
+        return node;
+    }
+
     public float mass()
     {
         return entityData.get(DATA_MASS);
