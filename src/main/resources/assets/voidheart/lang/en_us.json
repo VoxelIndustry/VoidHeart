@@ -3058,5 +3058,15 @@
   "voidheart.rune.price.ink": "Graved with Graving Ink",
   "voidheart.rune.price.shard": "Graved with a %s crystal shard",
   "voidheart.graving_screen.hoard": "Hoard",
-  "voidheart.graving_screen.hoard.hint": "Your table: what your inventory and its tanks lack is drawn from your hoard and your pocket's essence reserve"
+  "voidheart.graving_screen.hoard.hint": "Your table: what your inventory and its tanks lack is drawn from your hoard and your pocket's essence reserve",
+  "effect.voidheart.stilled": "Stilled",
+  "effect.voidheart.pinned": "Pinned",
+  "entity.voidheart.rune_bolt": "Rune Bolt",
+  "voidheart.rune_staff.silent": "The rune does not yet answer",
+  "voidheart.rune_staff.spent": "The staff is spent",
+  "voidheart.rune_staff.foreign": "It does not know your hand",
+  "voidheart.rune_staff.charge.spent": "It is spent",
+  "voidheart.rune_staff.charge.low": "It is nearly spent",
+  "voidheart.rune_staff.charge.holds": "It holds its charge",
+  "voidheart.rune_staff.charge.brims": "It brims"
 }

@@ -14,6 +14,39 @@ public final class RuneBalance
     /** Essence each aspect's tank in the Graving Table holds. */
     public static final int TABLE_TANK         = 1_000;
 
+    /** Essence of its rune's element a Rune Staff holds. */
+    public static final int    STAFF_CHARGE          = 1_000;
+    /** Essence a cast draws: a base, and more the heavier the rune. */
+    public static final int    CAST_BASE             = 10;
+    public static final int    CAST_PER_WEIGHT       = 3;
+    /** Ticks the glyph lights on the staff's head before the cast leaves it. */
+    public static final int    CAST_WINDUP           = 4;
+    public static final int    COOLDOWN_BASE         = 10;
+    public static final int    COOLDOWN_PER_WEIGHT   = 2;
+    /** How far a staff's Touch reaches, in blocks. */
+    public static final double TOUCH_REACH           = 4;
+    public static final double BOLT_SPEED            = 1.1;
+    public static final double BOLT_RANGE            = 32;
+    public static final int    FIERY_BURN_SECONDS    = 5;
+    public static final float  FIERY_BOLT_DAMAGE     = 3;
+    public static final double FIERY_BOLT_KNOCKBACK  = 0.6;
+    /** Ticks Stillness's Touch keeps a creature from jumping and sprinting. */
+    public static final int    STILLED_TICKS         = 100;
+    /** Ticks a Stillness Bolt pins its target in place. */
+    public static final int    PINNED_TICKS          = 30;
+    /** What a boss takes instead of being stilled or pinned: a brief slow. */
+    public static final int    BOSS_SLOW_TICKS       = 20;
+
+    public static int castCost(Rune rune)
+    {
+        return CAST_BASE + CAST_PER_WEIGHT * rune.weight();
+    }
+
+    public static int cooldown(Rune rune)
+    {
+        return COOLDOWN_BASE + COOLDOWN_PER_WEIGHT * rune.weight();
+    }
+
     /**
      * What laying a glyph costs, paid once and never given back.
      */

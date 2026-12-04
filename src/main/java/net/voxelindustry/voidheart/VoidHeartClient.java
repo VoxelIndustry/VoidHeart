@@ -54,6 +54,9 @@ import net.voxelindustry.voidheart.client.apparatus.ShieldRuneRender;
 import net.voxelindustry.voidheart.client.screen.ApparatusScreen;
 import net.voxelindustry.voidheart.client.screen.GravingScreen;
 import net.voxelindustry.voidheart.client.render.GravingTableRender;
+import net.voxelindustry.voidheart.client.render.rune.RuneBoltRender;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.voxelindustry.voidheart.client.particle.RuneGlyphParticle;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
 import net.voxelindustry.voidheart.client.screen.VoidArmorScreen;
 import net.voxelindustry.voidheart.client.screen.HoardScreen;
@@ -354,6 +357,7 @@ public class VoidHeartClient implements ClientModInitializer
         CrystalHabitTooltip.register();
         BlockEntityRenderers.register(CrystalContent.CRYSTAL_CRADLE_TILE, CrystalCradleRender::new);
         BlockEntityRenderers.register(RuneContent.GRAVING_TABLE_TILE, GravingTableRender::new);
+        EntityRenderers.register(RuneContent.RUNE_BOLT, RuneBoltRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.KNOWLEDGE_COLUMN, KnowledgeColumnRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.COGITANT, CogitantRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.MEAT_PROXY, MeatProxyRender::new);
@@ -451,6 +455,10 @@ public class VoidHeartClient implements ClientModInitializer
                 spriteSet ->
                         (options, level, x, y, z, xAux, yAux, zAux, random) ->
                                 new PortalFrameParticle(level, x, y, z, spriteSet, options.direction(), options.width(), options.height()));
+
+        particles.register(
+                RuneContent.GLYPH_PARTICLE,
+                spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) -> new RuneGlyphParticle(level, x, y, z, options));
 
         particles.register(
                 SHATTER_FORGE_RUNE_PARTICLE,

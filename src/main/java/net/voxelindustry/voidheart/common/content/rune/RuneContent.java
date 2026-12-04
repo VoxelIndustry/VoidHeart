@@ -2,7 +2,17 @@ package net.voxelindustry.voidheart.common.content.rune;
 
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -33,6 +43,17 @@ public final class RuneContent
 
     public static ExtendedMenuType<GravingMenu, BlockPos> GRAVING_MENU;
 
+    public static EntityType<RuneBolt> RUNE_BOLT;
+
+    public static ParticleType<RuneGlyphParticleOptions> GLYPH_PARTICLE;
+
+    private static final int STILLNESS_COLOR = 0x7FB8FF;
+
+    /** Stillness's Touch: no jump, no sprint, a slower step. */
+    public static Holder<MobEffect> STILLED;
+    /** A Stillness Bolt: held in place. */
+    public static Holder<MobEffect> PINNED;
+
     public static Item LESSER_SLATE;
     public static Item GREATER_SLATE;
     public static Item SUPREME_SLATE;
@@ -58,6 +79,28 @@ public final class RuneContent
         SUPREME_SLATE = VoidHeartItems.registerItem("supreme_slate", properties -> new RuneSlateItem(properties.rarity(Rarity.RARE), SlateSize.SUPREME));
         GRAVING_INK = VoidHeartItems.registerItem("graving_ink", properties -> new LoreItem(properties, MODID + ".graving_ink.lore"));
         RUNE_STAFF = VoidHeartItems.registerItem("rune_staff", RuneStaffItem::new);
+
+        var boltKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "rune_bolt"));
+        RUNE_BOLT = Registry.register(BuiltInRegistries.ENTITY_TYPE, boltKey, EntityType.Builder.<RuneBolt>of(RuneBolt::new, MobCategory.MISC)
+                .sized(0.3F, 0.3F)
+                .clientTrackingRange(8)
+                .updateInterval(1)
+                .fireImmune()
+                .noSave()
+                .noSummon()
+                .noLootTable()
+                .build(boltKey));
+
+        GLYPH_PARTICLE = Registry.register(BuiltInRegistries.PARTICLE_TYPE, Identifier.fromNamespaceAndPath(MODID, "rune_glyph"),
+                FabricParticleTypes.complex(true, RuneGlyphParticleOptions.CODEC, RuneGlyphParticleOptions.STREAM_CODEC));
+
+        STILLED = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT, Identifier.fromNamespaceAndPath(MODID, "stilled"), new StillnessEffect(STILLNESS_COLOR)
+                .addAttributeModifier(Attributes.JUMP_STRENGTH, Identifier.fromNamespaceAndPath(MODID, "stilled_jump"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+                .addAttributeModifier(Attributes.MOVEMENT_SPEED, Identifier.fromNamespaceAndPath(MODID, "stilled_step"), -0.25,
+                        AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        PINNED = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT, Identifier.fromNamespaceAndPath(MODID, "pinned"), new StillnessEffect(STILLNESS_COLOR)
+                .addAttributeModifier(Attributes.JUMP_STRENGTH, Identifier.fromNamespaceAndPath(MODID, "pinned_jump"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+                .addAttributeModifier(Attributes.MOVEMENT_SPEED, Identifier.fromNamespaceAndPath(MODID, "pinned_step"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
         GRAVING_MENU = Registry.register(BuiltInRegistries.MENU, Identifier.fromNamespaceAndPath(MODID, "graving_table"),
                 new ExtendedMenuType<>(GravingMenu::new, BlockPos.STREAM_CODEC));

@@ -25,6 +25,7 @@ import net.voxelindustry.voidheart.common.content.essence.MultiEssenceStorage;
 import net.voxelindustry.voidheart.common.content.oil.Brew;
 import net.voxelindustry.voidheart.common.content.oil.WeaponOil;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
+import net.voxelindustry.voidheart.common.content.rune.RuneCharge;
 import net.voxelindustry.voidheart.common.content.tormenter.TormenterSouls;
 
 import java.util.List;
@@ -117,6 +118,8 @@ public class VoidHeartDataComponents
     public static DataComponentType<CrystalRecordings.Ref> CRYSTAL_RECORDING;
     /** The glyphs inscribed on a slate, or copied from one onto what carries the rune. */
     public static DataComponentType<Rune>            RUNE;
+    /** The essence a Rune Staff holds for its rune's element. */
+    public static DataComponentType<RuneCharge>      RUNE_CHARGE;
 
     public static void registerComponents()
     {
@@ -144,6 +147,7 @@ public class VoidHeartDataComponents
         APPARATUS_GRUDGE = register("apparatus_grudge", GrudgeWard.KIND_CODEC);
         CRYSTAL_RECORDING = register("crystal_recording", CrystalRecordings.Ref.CODEC);
         RUNE = register("rune", Rune.CODEC);
+        RUNE_CHARGE = register("rune_charge", RuneCharge.CODEC);
     }
 
     private static <T> DataComponentType<T> register(String name, Codec<T> codec)
