@@ -14,7 +14,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.voxelindustry.voidheart.common.content.permeablebarrier.BarrierConfig;
-import net.voxelindustry.voidheart.common.content.permeablebarrier.BarrierConfig.CoOwner;
+import net.voxelindustry.voidheart.common.content.covenant.Allies;
 import net.voxelindustry.voidheart.common.content.permeablebarrier.BarrierConfig.Flag;
 import net.voxelindustry.voidheart.common.content.permeablebarrier.BarrierConfigurePayload;
 import net.voxelindustry.voidheart.common.content.permeablebarrier.BarrierConfigurePayload.Action;
@@ -50,10 +50,8 @@ public class PermeableBarrierScreen extends AbstractContainerScreen<PermeableBar
 
     private static final int SIDE_WIDTH    = 104;
     private static final int SIDE_GAP      = 4;
-    private static final int TEAM_Y        = 18;
-    private static final int CO_OWNERS_Y   = 40;
-    private static final int ROWS_Y        = CO_OWNERS_Y + 11;
-    private static final int ROW_HEIGHT    = 14;
+    private static final int ALLIES_Y = 48;
+    private static final int NOTE_COLOR = 0xFF707070;
 
     private static final Map<Flag, ItemStack> ICONS = Map.of(
             Flag.ALLIES, new ItemStack(Items.PLAYER_HEAD),
@@ -70,10 +68,6 @@ public class PermeableBarrierScreen extends AbstractContainerScreen<PermeableBar
     private static final List<Flag> CONTROLS = List.of(Flag.INVERTED, Flag.REDSTONE, Flag.INVISIBLE_WHEN_OPEN);
 
     private final Map<Flag, IconToggleButton> flagButtons    = new LinkedHashMap<>();
-    private final List<Button>                coOwnerButtons = new ArrayList<>();
-    private       Button                      teamButton;
-    private       List<CoOwner>               coOwnerEntries = List.of();
-    private       int                         coOwnerScroll;
     private       int                         sideLeft;
 
     public PermeableBarrierScreen(PermeableBarrierMenu menu, Inventory inventory, Component title)
@@ -97,10 +91,6 @@ public class PermeableBarrierScreen extends AbstractContainerScreen<PermeableBar
         return "gui.voidheart.permeable_barrier.flag." + flag.name().toLowerCase(Locale.ROOT);
     }
 
-    private int sideRows()
-    {
-        return (imageHeight - ROWS_Y - 6) / (ROW_HEIGHT + 1);
-    }
 
     @Override
     protected void init()
@@ -117,12 +107,6 @@ public class PermeableBarrierScreen extends AbstractContainerScreen<PermeableBar
         addFlagButtons(FILTERS, FILTERS_X);
         addFlagButtons(CONTROLS, CONTROLS_X);
 
-        teamButton = addRenderableWidget(Button.builder(Component.empty(), pressed -> send(BarrierConfigurePayload.of(Action.TOGGLE_TEAM)))
-                .bounds(sideLeft + 4, topPos + TEAM_Y, SIDE_WIDTH - 8, 16)
-                .tooltip(Tooltip.create(Component.translatable("gui.voidheart.permeable_barrier.team.tooltip")))
-                .build());
-
-        rebuildCoOwnerButtons();
         refreshLabels();
     }
 
@@ -133,48 +117,32 @@ public class PermeableBarrierScreen extends AbstractContainerScreen<PermeableBar
             var flag = flags.get(i);
             var button = new IconToggleButton(leftPos + sectionX + i * TOGGLE_SPACING, topPos + TOGGLES_Y, ICONS.get(flag), OFF_SPRITES.get(flag),
                     Component.translatable(flagKey(flag)), () -> config().has(flag),
-                    pressed -> send(new BarrierConfigurePayload(Action.TOGGLE_FLAG, flag.ordinal(), Optional.empty())));
+                    pressed -> send(new BarrierConfigurePayload(Action.TOGGLE_FLAG, flag.ordinal())));
             flagButtons.put(flag, addRenderableWidget(button));
         }
     }
 
-    private List<CoOwner> collectCoOwnerEntries()
+    /**
+     * Who the barrier counts as allies, as far as this client can tell: its owner, and when the player is one of them, the player's covenant. Only
+     * those online are named.
+     */
+    private List<String> allyNames()
     {
+        var owner = config().owner();
+        if (owner.isEmpty())
+            return List.of();
         var self = minecraft.player.getUUID();
-        var entries = new LinkedHashMap<UUID, CoOwner>();
+        var mates = Allies.clientMates();
+        boolean allied = owner.get().equals(self) || mates.contains(owner.get());
+        var names = new ArrayList<String>();
         for (var info : minecraft.getConnection().getOnlinePlayers())
         {
-            var profile = info.getProfile();
-            if (!profile.id().equals(self))
-                entries.put(profile.id(), new CoOwner(profile.id(), profile.name()));
+            var id = info.getProfile().id();
+            if (id.equals(owner.get()) || allied && (id.equals(self) || mates.contains(id)))
+                names.add(info.getProfile().name() + (id.equals(owner.get()) ? " · " + Component.translatable("gui.voidheart.permeable_barrier.owner_mark").getString() : ""));
         }
-        // Co-owners that are offline stay listed so they can still be removed
-        for (var coOwner : config().coOwners())
-            entries.putIfAbsent(coOwner.id(), coOwner);
-        return List.copyOf(entries.values());
-    }
-
-    private void rebuildCoOwnerButtons()
-    {
-        coOwnerButtons.forEach(this::removeWidget);
-        coOwnerButtons.clear();
-
-        coOwnerEntries = collectCoOwnerEntries();
-        coOwnerScroll = Math.clamp(coOwnerScroll, 0, Math.max(0, coOwnerEntries.size() - sideRows()));
-
-        for (int row = 0; row < sideRows() && coOwnerScroll + row < coOwnerEntries.size(); row++)
-        {
-            var entry = coOwnerEntries.get(coOwnerScroll + row);
-            var button = Button.builder(Component.literal(entry.name()), pressed -> send(new BarrierConfigurePayload(Action.TOGGLE_CO_OWNER, 0, Optional.of(entry))))
-                    .bounds(sideLeft + 4, topPos + ROWS_Y + row * (ROW_HEIGHT + 1), SIDE_WIDTH - 8, ROW_HEIGHT)
-                    .build();
-            coOwnerButtons.add(addRenderableWidget(button));
-        }
-    }
-
-    private static Component checkbox(boolean checked, Component label)
-    {
-        return Component.literal(checked ? "■ " : "□ ").withStyle(checked ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY).append(label.copy().withStyle(ChatFormatting.WHITE));
+        names.sort(String.CASE_INSENSITIVE_ORDER);
+        return names;
     }
 
     private void refreshLabels()
@@ -189,27 +157,12 @@ public class PermeableBarrierScreen extends AbstractContainerScreen<PermeableBar
                     .append("\n").append(Component.translatable(flagKey(flag) + ".tooltip").withStyle(ChatFormatting.GRAY))));
         });
 
-        var team = config.ownerTeam();
-        teamButton.setMessage(team
-                .map(name -> checkbox(true, Component.translatable("gui.voidheart.permeable_barrier.team", name)))
-                .orElseGet(() -> checkbox(false, Component.translatable("gui.voidheart.permeable_barrier.team.none"))));
-        teamButton.active = team.isPresent() || minecraft.player.getTeam() != null;
-
-        for (int row = 0; row < coOwnerButtons.size(); row++)
-        {
-            var entry = coOwnerEntries.get(coOwnerScroll + row);
-            boolean isCoOwner = config.coOwners().stream().anyMatch(coOwner -> coOwner.id().equals(entry.id()));
-            coOwnerButtons.get(row).setMessage(checkbox(isCoOwner, Component.literal(entry.name())));
-        }
     }
 
     @Override
     protected void containerTick()
     {
         super.containerTick();
-
-        if (!collectCoOwnerEntries().equals(coOwnerEntries))
-            rebuildCoOwnerButtons();
         refreshLabels();
     }
 
@@ -235,13 +188,6 @@ public class PermeableBarrierScreen extends AbstractContainerScreen<PermeableBar
     @Override
     public boolean mouseScrolled(double x, double y, double scrollX, double scrollY)
     {
-        if (x >= sideLeft && x < sideLeft + SIDE_WIDTH && coOwnerEntries.size() > sideRows())
-        {
-            coOwnerScroll -= (int) Math.signum(scrollY);
-            rebuildCoOwnerButtons();
-            refreshLabels();
-            return true;
-        }
         return super.mouseScrolled(x, y, scrollX, scrollY);
     }
 
@@ -267,7 +213,7 @@ public class PermeableBarrierScreen extends AbstractContainerScreen<PermeableBar
         int dividerX = leftPos + CONTROLS_X - 6;
         graphics.verticalLine(dividerX, topPos + SECTION_Y - 2, topPos + TOGGLES_Y + IconToggleButton.SIZE, DIVIDER_COLOR);
         graphics.horizontalLine(leftPos + 7, leftPos + imageWidth - 8, topPos + SECTION_Y - 4, DIVIDER_COLOR);
-        graphics.horizontalLine(sideLeft + 4, sideLeft + SIDE_WIDTH - 5, topPos + CO_OWNERS_Y - 4, DIVIDER_COLOR);
+        graphics.horizontalLine(sideLeft + 4, sideLeft + SIDE_WIDTH - 5, topPos + ALLIES_Y - 4, DIVIDER_COLOR);
 
         config().appearance().ifPresent(state -> graphics.fakeItem(new ItemStack(state.getBlock()), leftPos + APPEARANCE_X, topPos + APPEARANCE_Y));
     }
@@ -286,11 +232,21 @@ public class PermeableBarrierScreen extends AbstractContainerScreen<PermeableBar
         graphics.text(font, Component.translatable("gui.voidheart.permeable_barrier.filters"), FILTERS_X, SECTION_Y, LABEL_COLOR, false);
         graphics.text(font, Component.translatable("gui.voidheart.permeable_barrier.controls"), CONTROLS_X, SECTION_Y, LABEL_COLOR, false);
 
+        // Its allies are its owner's covenant, as it stands: nothing here to tick, the repository's covenant plate decides
         int side = sideLeft - leftPos;
-        graphics.text(font, Component.translatable("gui.voidheart.permeable_barrier.owners"), side + 6, 6, LABEL_COLOR, false);
-        graphics.text(font, Component.translatable("gui.voidheart.permeable_barrier.co_owners"), side + 6, CO_OWNERS_Y, LABEL_COLOR, false);
-        if (coOwnerEntries.isEmpty())
-            graphics.text(font, Component.translatable("gui.voidheart.permeable_barrier.co_owners.empty"), side + 6, ROWS_Y + 2, LABEL_COLOR, false);
+        graphics.text(font, Component.translatable("gui.voidheart.permeable_barrier.allies"), side + 6, 6, LABEL_COLOR, false);
+        int y = 20;
+        for (var line : font.split(Component.translatable("gui.voidheart.permeable_barrier.allies.covenant"), SIDE_WIDTH - 12))
+        {
+            graphics.text(font, line, side + 6, y, NOTE_COLOR, false);
+            y += 10;
+        }
+        var names = allyNames();
+        int rows = Math.max(0, (imageHeight - ALLIES_Y - 6) / 10);
+        for (int index = 0; index < names.size() && index < rows; index++)
+            graphics.text(font, font.plainSubstrByWidth(names.get(index), SIDE_WIDTH - 12), side + 6, ALLIES_Y + index * 10, LABEL_COLOR, false);
+        if (names.isEmpty())
+            graphics.text(font, Component.translatable("gui.voidheart.permeable_barrier.allies.none"), side + 6, ALLIES_Y, NOTE_COLOR, false);
     }
 
     @Override

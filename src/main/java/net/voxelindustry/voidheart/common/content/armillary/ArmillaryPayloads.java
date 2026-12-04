@@ -106,7 +106,7 @@ public final class ArmillaryPayloads
      * What an armillary's screen draws, sent every second while it is open and after every change.
      */
     public record View(List<BubbleView> bubbles, int target, int phase, int searchTicks, int searchDuration, int stage, int pearls, int connectionTicks, int connectionDuration,
-                       StrataView strata, int charge, int power) implements CustomPacketPayload
+                       StrataView strata, int charge, int power, boolean maySever) implements CustomPacketPayload
     {
         public static final Type<View> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "armillary_view"));
 
@@ -117,7 +117,7 @@ public final class ArmillaryPayloads
         /** In place of an opening's charge, while no opening is on offer. */
         public static final int NO_CHARGE = -1;
 
-        public static final View EMPTY = new View(List.of(), -1, 0, 0, 0, 0, 0, 0, 0, StrataView.NONE, NO_CHARGE, 0);
+        public static final View EMPTY = new View(List.of(), -1, 0, 0, 0, 0, 0, 0, 0, StrataView.NONE, NO_CHARGE, 0, false);
 
         public static final StreamCodec<RegistryFriendlyByteBuf, View> STREAM_CODEC = StreamCodec.composite(
                 BubbleView.STREAM_CODEC.apply(ByteBufCodecs.list()), View::bubbles,
@@ -132,16 +132,17 @@ public final class ArmillaryPayloads
                 StrataView.STREAM_CODEC, View::strata,
                 ByteBufCodecs.VAR_INT, View::charge,
                 ByteBufCodecs.VAR_INT, View::power,
+                ByteBufCodecs.BOOL, View::maySever,
                 View::new);
 
         static View of(ArmillaryChart chart, ArmillaryChart.Rules rules, ConnectionTimeline.Stage stage, int pearls, int connectionTicks, int connectionDuration, StrataView strata,
-                       int charge, MachinePower power)
+                       int charge, MachinePower power, boolean maySever)
         {
             var bubbles = new ArrayList<BubbleView>();
             for (var bubble : chart.bubbles())
                 bubbles.add(BubbleView.of(bubble, chart, rules));
             return new View(bubbles, chart.getTargetId(), chart.getPhase().ordinal(), chart.getSearchTicks(), chart.getSearchDuration(), stage.ordinal(), pearls, connectionTicks, connectionDuration,
-                    strata, charge, power.ordinal());
+                    strata, charge, power.ordinal(), maySever);
         }
 
         public boolean targetsStrata()

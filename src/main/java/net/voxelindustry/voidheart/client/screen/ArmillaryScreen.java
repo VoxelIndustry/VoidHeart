@@ -647,8 +647,10 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
         Component quietText = null;
         if (known && isTarget && !connected)
             quietText = Component.translatable(phase == Phase.REACHED ? "voidheart.armillary.screen.abandon_path" : "voidheart.armillary.screen.abandon_search");
-        else if (isTarget && connected && view.isStable())
+        else if (isTarget && connected && view.isStable() && view.maySever())
             quietText = Component.translatable("voidheart.armillary.strata.sever");
+        else if (isTarget && connected && view.isStable())
+            split(status, Component.translatable("voidheart.armillary.strata.sever_refused"), inner, ResearchScreen.MUTED_COLOR);
 
         int cost = known && !connected ? strata.cost() : -1;
         return new Tablet(head, body, cost, canPay(strata.cost()), status, bar, barColor, primaryText, primaryActive, quietText);

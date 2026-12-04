@@ -57,6 +57,14 @@ public class ArmillaryCoreBlock extends Block implements EntityBlock
     }
 
     @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.@Nullable LivingEntity placer, net.minecraft.world.item.ItemStack stack)
+    {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (!level.isClientSide() && placer instanceof Player player && level.getBlockEntity(pos) instanceof ArmillaryTile armillary)
+            armillary.setOwner(player.getUUID());
+    }
+
+    @Override
     protected InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hit)
     {
         if (player instanceof ServerPlayer serverPlayer && world.getBlockEntity(pos) instanceof ArmillaryTile armillary)
