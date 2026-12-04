@@ -217,6 +217,8 @@ public class VileFleshMass extends VoidMonster implements PartyBoss
         if (spitCooldown > 0)
             spitCooldown--;
 
+        // A fight that ended lets the next party draw its own
+        partyShoggoths = Math.min(partyShoggoths, fightParty.size() - 1);
         while (partyShoggoths < fightParty.size() - 1)
         {
             partyShoggoths++;

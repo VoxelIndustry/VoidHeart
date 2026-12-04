@@ -612,10 +612,11 @@ public class KernacianDragoon extends Automaton implements PartyBoss
         if (kind != null)
             damage *= DragoonAdaptation.multiplier(before, kind);
 
-        float whole = getHealth() + getAbsorptionAmount();
+        float health = getHealth(), absorption = getAbsorptionAmount(), maxBefore = getMaxHealth();
         boolean hurt = super.hurtServer(level, source, damage);
+        // Its party may grow or end with the blow, rescaling its health: measured in its health as it stands now
         if (hurt && kind != null && isAlive())
-            adapt(kind, before, whole - getHealth() - getAbsorptionAmount());
+            adapt(kind, before, health * (getMaxHealth() / maxBefore) + absorption - getHealth() - getAbsorptionAmount());
         return hurt;
     }
 

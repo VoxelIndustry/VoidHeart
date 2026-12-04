@@ -112,7 +112,8 @@ public class FightPartyClientTest implements FabricClientGameTest
                 expect(expected > 1024 && Math.abs(mass.getMaxHealth() - expected) < 1e-3, "Four players should give it " + expected + " health, has " + mass.getMaxHealth());
             });
 
-            // Awake, it heaves out a shoggoth for each player past the first, once
+            // Awake, it heaves out a shoggoth for each player past the first, once; the one drawn for the earlier fight of two is cleared first
+            server.runOnServer(minecraft -> minecraft.overworld().getEntities(VoidHeartEntities.LESSER_SHOGGOTH, entity -> true).forEach(net.minecraft.world.entity.Entity::discard));
             server.runCommand("gamemode survival @a");
             context.waitTicks(10);
             server.runCommand("gamemode creative @a");
@@ -120,7 +121,10 @@ public class FightPartyClientTest implements FabricClientGameTest
             server.runOnServer(minecraft ->
             {
                 int shoggoths = minecraft.overworld().getEntities(VoidHeartEntities.LESSER_SHOGGOTH, entity -> true).size();
-                expect(shoggoths == 3, "A party of four should draw three shoggoths out of it, drew " + shoggoths);
+                // The player may have been struck while it was awake, joining the four
+                int party = mass(minecraft).fightParty().size();
+                expect(party >= 4 && shoggoths == party - 1, "A party of " + party + " should draw " + (party - 1) + " shoggoths out of it, drew " + shoggoths + ": "
+                        + minecraft.overworld().getEntities(VoidHeartEntities.LESSER_SHOGGOTH, entity -> true).stream().map(o -> o.getHealth() + "/" + o.getMaxHealth() + " age " + o.tickCount).toList());
                 minecraft.overworld().getEntities(VoidHeartEntities.LESSER_SHOGGOTH, entity -> true).forEach(net.minecraft.world.entity.Entity::discard);
             });
 

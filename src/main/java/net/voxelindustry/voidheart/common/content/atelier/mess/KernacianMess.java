@@ -793,7 +793,7 @@ public class KernacianMess extends Automaton implements PartyBoss
         boolean anyone = !level.getEntitiesOfClass(Player.class, new AABB(centre, centre).inflate(AtelierPlan.ARENA_RADIUS, 4, AtelierPlan.ARENA_RADIUS),
                 player -> valid(player) && (onTheChart(player.position()) && player.getY() < floorY + 4 || engaged.contains(player.getUUID()))).isEmpty();
         if (tickCount % LET_IN_EVERY == 0 && site(level) != null)
-            letFightersIn(level, engaged);
+            letFightersIn(level, fightParty().participants());
         emptyTicks = anyone ? 0 : emptyTicks + 1;
         if (emptyTicks < RESET_TICKS || action == Action.CROUCH || action == Action.LEAP || action == Action.OPENING)
             return;
@@ -847,7 +847,15 @@ public class KernacianMess extends Automaton implements PartyBoss
         if (!(level() instanceof ServerLevel level) || centre == null || site(level) == null)
             return;
         // Its witnesses are those who fought it: a mate who fell and came back keeps their share, and one who only watched from the balcony has none
-        AtelierArena.fallen(level, site, fightParty().participants());
+        var witnesses = new HashSet<>(fightParty().participants());
+        // Felled with no fighter on record, as by a review, those standing in the hall saw it fall
+        if (witnesses.isEmpty())
+        {
+            for (var player : level.getEntitiesOfClass(Player.class, new AABB(centre, centre).inflate(AtelierPlan.BALCONY_RADIUS + 2, TARGET_REACH, AtelierPlan.BALCONY_RADIUS + 2),
+                    player -> !player.isSpectator() && player.getY() >= floorY))
+                witnesses.add(player.getUUID());
+        }
+        AtelierArena.fallen(level, site, witnesses);
     }
 
     /** Falling it stands frozen, drops each weapon in turn, kneels, and a few seconds later collapses into a wreck that stays on the floor. */

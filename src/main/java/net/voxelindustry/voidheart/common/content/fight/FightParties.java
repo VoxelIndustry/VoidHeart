@@ -48,6 +48,9 @@ public final class FightParties
     private static boolean beforeHurt(LivingEntity entity, DamageSource source, float amount)
     {
         endIfOver(entity);
+        // A player joining lands their first blow on a boss already sized for them, so a threshold it crosses counts them in
+        if (entity instanceof PartyBoss && source.getEntity() instanceof ServerPlayer player && !player.isSpectator())
+            engage(entity, player);
         return true;
     }
 
