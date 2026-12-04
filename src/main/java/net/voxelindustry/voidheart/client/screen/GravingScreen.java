@@ -26,7 +26,7 @@ import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
 import net.voxelindustry.voidheart.common.content.rune.RuneGrammar;
 import net.voxelindustry.voidheart.common.content.rune.RuneScript;
 import net.voxelindustry.voidheart.common.content.rune.RuneSlateItem;
-import net.voxelindustry.voidheart.common.content.rune.RuneStaffItem;
+import net.voxelindustry.voidheart.common.content.rune.RuneHolders;
 import net.voxelindustry.voidheart.common.content.rune.RuneText;
 import org.jspecify.annotations.Nullable;
 
@@ -322,7 +322,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
 
     private boolean staffHoldsSlate()
     {
-        return menu.workStack().getItem() instanceof RuneStaffItem && RuneStaffItem.rune(menu.workStack()) != null;
+        return RuneHolders.rune(menu.workStack()) != null;
     }
 
     private int[] liftBounds()
@@ -382,8 +382,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
 
     private boolean settingSlate()
     {
-        return menu.getCarried().getItem() instanceof RuneSlateItem && menu.workStack().getItem() instanceof RuneStaffItem
-                && RuneStaffItem.rune(menu.workStack()) == null;
+        return menu.getCarried().getItem() instanceof RuneSlateItem && RuneHolders.carrierOf(menu.workStack()) != null
+                && RuneHolders.rune(menu.workStack()) == null;
     }
 
     @Override
@@ -923,9 +923,19 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         Component text;
         int color = MUTED_COLOR;
         if (settingSlate())
-            text = Component.translatable(MODID + ".graving_screen.whisper.set_slate");
+        {
+            var refusal = menu.setRefusal();
+            boolean remembers = GravingMenu.rememberedBy(menu.carrier());
+            text = Component.translatable(MODID + ".graving_screen.whisper." + (refusal != null ? "refusal." + refusal : remembers ? "set_slate_gear" : "set_slate"));
+            if (refusal != null)
+                color = LACK_COLOR;
+        }
         else if (rune == null)
-            text = Component.translatable(MODID + ".graving_screen.whisper." + (menu.workStack().getItem() instanceof RuneStaffItem ? "staff_empty" : "lay_slate"));
+        {
+            var holder = RuneHolders.carrierOf(menu.workStack());
+            String empty = holder == null ? "lay_slate" : GravingMenu.rememberedBy(holder) ? "gear_empty" : "staff_empty";
+            text = Component.translatable(MODID + ".graving_screen.whisper." + empty);
+        }
         else if (minecraft.hasShiftDown() && overGrid(mouseX, mouseY) && rune.at(cellAtX(mouseX), cellAtY(mouseY)) != null)
         {
             text = Component.translatable(MODID + ".graving_screen.whisper.lift");

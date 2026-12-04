@@ -20,7 +20,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.essence.RavenousStorageTile;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
-import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import org.jspecify.annotations.Nullable;
 
 import java.util.function.Consumer;
@@ -54,26 +53,22 @@ public class RuneStaffItem extends Item
      */
     public static @Nullable Rune rune(ItemStack stack)
     {
-        var rune = stack.get(VoidHeartDataComponents.RUNE);
-        return rune != null && rune.slate().fitsWithin(RuneCarrier.STAFF.largest()) ? rune : null;
+        return RuneHolders.rune(stack);
     }
 
     public static @Nullable Glyph element(ItemStack stack)
     {
-        var rune = rune(stack);
-        return rune == null ? null : rune.single(GlyphRole.ELEMENT).orElse(null);
+        return RuneHolders.element(stack);
     }
 
     public static int charge(ItemStack stack)
     {
-        var element = element(stack);
-        var charge = stack.get(VoidHeartDataComponents.RUNE_CHARGE);
-        return element == null || charge == null ? 0 : charge.amountFor(element);
+        return RuneHolders.charge(stack);
     }
 
     public static void setCharge(ItemStack stack, Glyph element, int amount)
     {
-        stack.set(VoidHeartDataComponents.RUNE_CHARGE, new RuneCharge(element, Math.clamp(amount, 0, RuneBalance.STAFF_CHARGE)));
+        RuneHolders.setCharge(stack, element, amount);
     }
 
     @Override
@@ -86,9 +81,7 @@ public class RuneStaffItem extends Item
             return;
         }
         RuneText.tooltip(rune, RuneCarrier.STAFF, tooltip);
-        float fill = charge(stack) / (float) RuneBalance.STAFF_CHARGE;
-        String held = fill <= 0 ? "spent" : fill < 0.25F ? "low" : fill < 0.75F ? "holds" : "brims";
-        tooltip.accept(Component.translatable(MODID + ".rune_staff.charge." + held).withStyle(ChatFormatting.DARK_AQUA));
+        tooltip.accept(Component.translatable(MODID + ".rune_staff.charge." + RuneHolders.fillWord(stack)).withStyle(ChatFormatting.DARK_AQUA));
     }
 
     @Override

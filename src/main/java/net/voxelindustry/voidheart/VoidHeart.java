@@ -16,6 +16,7 @@ import net.voxelindustry.voidheart.common.content.apparatus.ShieldPayloads;
 import net.voxelindustry.voidheart.common.content.blight.BlueprintPayloads;
 import net.voxelindustry.voidheart.common.content.blight.RapierStrikes;
 import net.voxelindustry.voidheart.common.content.blight.ChargedSwings;
+import net.voxelindustry.voidheart.common.content.rune.GearRunes;
 import net.voxelindustry.voidheart.common.content.blight.EclipseLinks;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexPayloads;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplexes;
@@ -256,6 +257,7 @@ public class VoidHeart implements ModInitializer
         ServerPlayerEvents.LEAVE.register(AvengingReach::onLeave);
         ServerTickEvents.END_SERVER_TICK.register(SinCombat::tickServer);
         ServerPlayerEvents.LEAVE.register(SinCombat::onLeave);
+        GearRunes.register();
 
         Corruption.register();
         VoidExposure.register();
@@ -326,6 +328,7 @@ public class VoidHeart implements ModInitializer
             ShoulderEyes.clear();
             AvengingReach.clear();
             SinCombat.clear();
+            GearRunes.clear();
             SecondHeart.clear();
             RadiantCover.clear();
             KleinStarSettings.clear();

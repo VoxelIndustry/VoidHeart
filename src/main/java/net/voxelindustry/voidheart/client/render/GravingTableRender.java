@@ -21,7 +21,7 @@ import net.voxelindustry.voidheart.client.render.rune.SlateTextures;
 import net.voxelindustry.voidheart.common.content.rune.GravingTableTile;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.RuneSlateItem;
-import net.voxelindustry.voidheart.common.content.rune.RuneStaffItem;
+import net.voxelindustry.voidheart.common.content.rune.RuneHolders;
 import org.jspecify.annotations.Nullable;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -72,8 +72,9 @@ public class GravingTableRender implements BlockEntityRenderer<GravingTableTile,
     {
         BlockEntityRenderer.super.extractRenderState(table, state, partialTicks, cameraPosition, breakProgress);
         var laid = table.laid();
-        state.onStaff = laid.getItem() instanceof RuneStaffItem;
-        state.rune = laid.getItem() instanceof RuneSlateItem slate ? slate.rune(laid) : state.onStaff ? RuneStaffItem.rune(laid) : null;
+        // A staff, weapon or armor piece lies across the table, with the slate set in it shown above
+        state.onStaff = RuneHolders.carrierOf(laid) != null;
+        state.rune = laid.getItem() instanceof RuneSlateItem slate ? slate.rune(laid) : RuneHolders.rune(laid);
         state.light = LightCoordsUtil.getLightCoords(table.getLevel(), table.getBlockPos().above());
         // The painting's top points north unturned; turn it so its top points the way the placer faced
         state.turn = -table.getFacing().toYRot() + 180;

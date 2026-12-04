@@ -37,6 +37,27 @@ public final class RuneBalance
     /** What a boss takes instead of being stilled or pinned: a brief slow. */
     public static final int    BOSS_SLOW_TICKS       = 20;
 
+    /** Essence of its rune's element a weapon holds, and an armor piece. */
+    public static final int    WEAPON_CHARGE         = 600;
+    public static final int    ARMOR_CHARGE          = 400;
+    /** Essence a Graving Table pours into what lies on it, every {@link #TABLE_POUR_TICKS}. */
+    public static final int    TABLE_POUR            = 20;
+    public static final int    TABLE_POUR_TICKS      = 10;
+    /** Memoriam shards and Graving Ink setting a slate into a weapon or armor piece takes, so it remembers the rune. */
+    public static final int    GEAR_MEMORIAM         = 1;
+    public static final int    GEAR_INK              = 1;
+    /** How charged a swing must be for Strike, the rapier's rule, so spam clicking does nothing. */
+    public static final float  STRIKE_CHARGE         = 0.9F;
+    /** How far Kill's rune leaps from the slain to the next creature, and how far Wound and Brink look for one when no attacker is in reach. */
+    public static final double LEAP_REACH            = 8;
+    /** How wide Fall's Touch lands around the wearer. */
+    public static final double FALL_RADIUS           = 3;
+    /** Brink answers when the wearer drops below this share of their health. */
+    public static final float  BRINK_SHARE           = 1F / 3;
+    /** Ticks before an armor piece's rune answers again: Wound and Fall, then Brink. */
+    public static final int    ARMOR_REST_TICKS      = 30;
+    public static final int    BRINK_REST_TICKS      = 600;
+
     public static int castCost(Rune rune)
     {
         return CAST_BASE + CAST_PER_WEIGHT * rune.weight();

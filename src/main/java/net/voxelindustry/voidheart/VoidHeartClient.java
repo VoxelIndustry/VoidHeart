@@ -84,6 +84,7 @@ import net.voxelindustry.voidheart.common.content.apparatus.ShieldingApparatusIt
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.voxelindustry.voidheart.client.OilTooltip;
+import net.voxelindustry.voidheart.client.GearRuneTooltip;
 import net.voxelindustry.voidheart.client.render.PermeableBarrierRender;
 import net.voxelindustry.voidheart.client.render.WeaverPreviewRender;
 import net.voxelindustry.voidheart.client.render.mob.VoidMobRenderers;
@@ -267,6 +268,7 @@ public class VoidHeartClient implements ClientModInitializer
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.Recipes.TYPE, (payload, context) -> ResearchScreen.recipeSheets = payload.sheets());
         ItemTooltipCallback.EVENT.register(ResearchScreen::appendKnowledgeTooltip);
         ItemTooltipCallback.EVENT.register(OilTooltip::append);
+        ItemTooltipCallback.EVENT.register(GearRuneTooltip::append);
         ItemTooltipCallback.EVENT.register(BrewTooltip::append);
         ClientTickEvents.END_CLIENT_TICK.register(OilEmbers::tick);
         LevitationClient.register();

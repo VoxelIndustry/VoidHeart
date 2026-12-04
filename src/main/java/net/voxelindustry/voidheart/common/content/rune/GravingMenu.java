@@ -19,6 +19,7 @@ import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.rune.Rune.Placement;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
@@ -27,7 +28,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 /**
- * The inscribing grid of a Graving Table, editing the rune of the slate or Rune Staff laid in its one slot. Glyphs come from what the player knows, through menu
+ * The inscribing grid of a Graving Table, editing the rune of the slate, Rune Staff, weapon or armor piece laid in its one slot. Glyphs come from what the player knows, through menu
  * buttons that carry the glyph and the cell, so the server checks every edit, takes its price and refuses a rune heavier than the player can bear. Lifting a
  * glyph off gives nothing back.
  */
@@ -50,7 +51,7 @@ public class GravingMenu extends AbstractContainerMenu
     private static final int ALL_END    = FIRST_INV + 36;
 
     // Known glyphs as three 16-bit masks, the bearable strain, the table's four tanks, then what the player's hoard holds toward each price: whether it is
-    // reached at all, its ink, its shard of each temper's habit and its reserve of each element's essence, capped to fit a synced short
+    // reached at all, its ink, its shard of each temper's habit, its reserve of each element's essence and its memoriam shards, capped to fit a synced short
     private static final int KNOWN_WORDS = 3;
     private static final int STRAIN      = KNOWN_WORDS;
     private static final int TANKS       = STRAIN + 1;
@@ -58,7 +59,8 @@ public class GravingMenu extends AbstractContainerMenu
     private static final int HOARD_INK   = LINKED + 1;
     private static final int HOARD_SHARD = HOARD_INK + 1;
     private static final int RESERVE     = HOARD_SHARD + 7;
-    private static final int DATA_SIZE   = RESERVE + 4;
+    private static final int HOARD_MEMORIAM = RESERVE + 4;
+    private static final int DATA_SIZE   = HOARD_MEMORIAM + 1;
     private static final int SHORT_CAP   = Short.MAX_VALUE;
     private static final Glyph[] TEMPERS = Glyph.of(GlyphRole.TEMPER).toArray(Glyph[]::new);
     private static final Glyph[] TANK_ELEMENTS = {Glyph.FIERY, Glyph.STILLNESS, Glyph.SUFFERING, Glyph.CONTRAVOID};
@@ -84,7 +86,7 @@ public class GravingMenu extends AbstractContainerMenu
             @Override
             public boolean mayPlace(ItemStack stack)
             {
-                return stack.getItem() instanceof RuneSlateItem || stack.getItem() instanceof RuneStaffItem;
+                return stack.getItem() instanceof RuneSlateItem || RuneHolders.carrierOf(stack) != null;
             }
 
             @Override
@@ -155,6 +157,8 @@ public class GravingMenu extends AbstractContainerMenu
                 var stack = entry.getKey().toStack();
                 if (stack.is(RuneContent.GRAVING_INK))
                     hoardCounts[HOARD_INK - LINKED] = cap(hoardCounts[HOARD_INK - LINKED] + entry.getValue());
+                if (stack.is(VoidHeartItems.MEMORIAM_SHARD))
+                    hoardCounts[HOARD_MEMORIAM - LINKED] = cap(hoardCounts[HOARD_MEMORIAM - LINKED] + entry.getValue());
                 for (int i = 0; i < TEMPERS.length; i++)
                     if (isShardOf(stack, TEMPERS[i].habit()))
                         hoardCounts[HOARD_SHARD - LINKED + i] = cap(hoardCounts[HOARD_SHARD - LINKED + i] + entry.getValue());
@@ -249,14 +253,19 @@ public class GravingMenu extends AbstractContainerMenu
         var stack = workStack();
         if (stack.getItem() instanceof RuneSlateItem slate)
             return slate.rune(stack);
-        if (stack.getItem() instanceof RuneStaffItem)
-            return RuneStaffItem.rune(stack);
-        return null;
+        return RuneHolders.rune(stack);
     }
 
+    /**
+     * What the rune is read against: the item it is set in, or for a bare slate, the carrier its trigger belongs to.
+     */
     public RuneCarrier carrier()
     {
-        return RuneCarrier.STAFF;
+        var holder = RuneHolders.carrierOf(workStack());
+        if (holder != null)
+            return holder;
+        var rune = rune();
+        return rune == null ? RuneCarrier.STAFF : RuneHolders.meantFor(rune);
     }
 
     public static int placeButton(Glyph glyph, int x, int y, int rotation)
@@ -387,17 +396,48 @@ public class GravingMenu extends AbstractContainerMenu
     }
 
     /**
-     * Sets the slate on the cursor into the staff in the slot, when the staff's core is empty and takes a slate that size.
+     * Why the slate on the cursor can't be set into what lies in the slot, or null when it can: the item must take a slate, hold none yet and take one that
+     * size. A weapon or armor piece must also be made to remember the rune, with memoriam and Graving Ink, from the inventory or the owner's hoard.
+     */
+    public @Nullable String setRefusal()
+    {
+        var holder = workStack();
+        var carrier = RuneHolders.carrierOf(holder);
+        if (carrier == null || RuneHolders.rune(holder) != null || !(getCarried().getItem() instanceof RuneSlateItem slate))
+            return "nothing";
+        if (!slate.size().fitsWithin(carrier.largest()))
+            return "slate_size";
+        if (rememberedBy(carrier) && !player.isCreative()
+                && (countInInventory(player, stack -> stack.is(VoidHeartItems.MEMORIAM_SHARD)) + data.get(HOARD_MEMORIAM) < RuneBalance.GEAR_MEMORIAM
+                    || countInInventory(player, stack -> stack.is(RuneContent.GRAVING_INK)) + data.get(HOARD_INK) < RuneBalance.GEAR_INK))
+            return "memory";
+        return null;
+    }
+
+    /**
+     * Whether setting a slate into the carrier costs memoriam and ink. The staff's memoriam core already remembers.
+     */
+    public static boolean rememberedBy(RuneCarrier carrier)
+    {
+        return carrier == RuneCarrier.WEAPON || carrier == RuneCarrier.ARMOR;
+    }
+
+    /**
+     * Sets the slate on the cursor into the staff, weapon or armor piece in the slot.
      */
     private boolean setSlate(Player player)
     {
-        var staff = workStack();
+        if (setRefusal() != null)
+            return false;
+        var holder = workStack();
         var carried = getCarried();
-        if (!(staff.getItem() instanceof RuneStaffItem) || RuneStaffItem.rune(staff) != null || !(carried.getItem() instanceof RuneSlateItem slate))
+        var slate = (RuneSlateItem) carried.getItem();
+        var carrier = RuneHolders.carrierOf(holder);
+        if (rememberedBy(carrier) && !player.isCreative() && !player.level().isClientSide()
+                && !(take(player, stack -> stack.is(VoidHeartItems.MEMORIAM_SHARD), RuneBalance.GEAR_MEMORIAM)
+                     && take(player, stack -> stack.is(RuneContent.GRAVING_INK), RuneBalance.GEAR_INK)))
             return false;
-        if (!slate.size().fitsWithin(RuneCarrier.STAFF.largest()))
-            return false;
-        staff.set(VoidHeartDataComponents.RUNE, slate.rune(carried));
+        holder.set(VoidHeartDataComponents.RUNE, slate.rune(carried));
         carried.shrink(1);
         work.setChanged();
         sound(player, true);
@@ -405,12 +445,13 @@ public class GravingMenu extends AbstractContainerMenu
     }
 
     /**
-     * Lifts the slate out of the staff in the slot, glyphs and all, onto the cursor or into the inventory.
+     * Lifts the slate out of what lies in the slot, glyphs and all, onto the cursor or into the inventory. What a weapon or armor piece was made to remember it
+     * with is lost.
      */
     private boolean takeSlate(Player player)
     {
-        var staff = workStack();
-        var rune = staff.getItem() instanceof RuneStaffItem ? RuneStaffItem.rune(staff) : null;
+        var holder = workStack();
+        var rune = RuneHolders.rune(holder);
         if (rune == null)
             return false;
         var slate = new ItemStack(RuneContent.slate(rune.slate()));
@@ -420,7 +461,7 @@ public class GravingMenu extends AbstractContainerMenu
             setCarried(slate);
         else if (!moveItemStackTo(slate, FIRST_INV, ALL_END, false))
             return false;
-        staff.remove(VoidHeartDataComponents.RUNE);
+        holder.remove(VoidHeartDataComponents.RUNE);
         work.setChanged();
         sound(player, false);
         return true;
