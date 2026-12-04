@@ -89,15 +89,18 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private static final int CHIPS_ROW  = 9;
     static final int SLATE_LIP  = 4;
     private static final int SIDE_GAP     = 3;
-    private static final int SIDE_W       = 104;
+    private static final int SIDE_W       = 92;
     private static final int SIDE_TABLET  = 7;
     private static final int PLATE        = 18;
-    private static final int PLATE_GAP    = 3;
+    private static final int PLATE_GAP    = 0;
+    private static final int VIAL_GAP     = 6;
     private static final int PLATES_ROW   = 4;
     private static final int SECTION_GAP  = 6;
     private static final int LABEL_H      = 11;
     private static final int RESERVE_VIAL_W = 12;
-    private static final int RESERVE_VIAL_H = 30;
+    private static final int RESERVE_VIAL_H = 22;
+    /** The hoard's slab is only as tall as what it shows. */
+    private static final int SIDE_H         = WELL_Y + 4 + LABEL_H + 2 * PLATE + SECTION_GAP + LABEL_H + RESERVE_VIAL_H + 12 + 4 + 10;
     /** Reserve shown full at this much essence, since the reserve's own room isn't synced. */
     private static final int RESERVE_SHOWN = 2_000;
     private static final int DRAWN_COLOR  = 0xFF7CE8D6;
@@ -234,11 +237,11 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         ResearchVoid.upload(minecraft, PANEL, image);
 
         // The hoard's slab: the same voidstone and lip, with no hole
-        var side = new NativeImage(SIDE_W, PANEL_H, false);
-        for (int y = 0; y < PANEL_H; y++)
+        var side = new NativeImage(SIDE_W, SIDE_H, false);
+        for (int y = 0; y < SIDE_H; y++)
             for (int x = 0; x < SIDE_W; x++)
             {
-                int rim = Math.min(Math.min(x, y), Math.min(SIDE_W - 1 - x, PANEL_H - 1 - y));
+                int rim = Math.min(Math.min(x, y), Math.min(SIDE_W - 1 - x, SIDE_H - 1 - y));
                 side.setPixel(x, y, rim == 0 ? OUTLINE_COLOR : ResearchVoid.stoneAt(stone, PANEL_W + x, y, rim, seed));
             }
         if (stone != null)
@@ -473,7 +476,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         if (menu.linked())
         {
             var side = sidePanel();
-            graphics.blit(RenderPipelines.GUI_TEXTURED, SIDE, side.x(), side.y(), 0, 0, SIDE_W, PANEL_H, SIDE_W, PANEL_H);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, SIDE, side.x(), side.y(), 0, 0, SIDE_W, SIDE_H, SIDE_W, SIDE_H);
             ResearchScreen.tablet(graphics, sideTablet());
         }
         ResearchScreen.tablet(graphics, tablet());
@@ -534,13 +537,13 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
 
     private Bounds sidePanel()
     {
-        return new Bounds(leftPos + PANEL_W + SIDE_GAP, topPos, SIDE_W, PANEL_H);
+        return new Bounds(leftPos + PANEL_W + SIDE_GAP, topPos, SIDE_W, SIDE_H);
     }
 
     private Bounds sideTablet()
     {
         var side = sidePanel();
-        return new Bounds(side.x() + SIDE_TABLET, side.y() + WELL_Y, SIDE_W - 2 * SIDE_TABLET, PANEL_H - WELL_Y - SIDE_TABLET - 3);
+        return new Bounds(side.x() + SIDE_TABLET, side.y() + WELL_Y, SIDE_W - 2 * SIDE_TABLET, SIDE_H - WELL_Y - SIDE_TABLET);
     }
 
     /**
@@ -558,27 +561,26 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     {
         var tablet = sideTablet();
         var stocks = new ArrayList<Stock>();
-        int x0 = tablet.x() + (tablet.width() - (PLATES_ROW * PLATE + (PLATES_ROW - 1) * PLATE_GAP)) / 2;
+        int x0 = tablet.x() + (tablet.width() - PLATES_ROW * PLATE) / 2;
         int y = tablet.y() + 4 + LABEL_H;
         stocks.add(new Stock(new ItemStack(RuneContent.GRAVING_INK).getHoverName(), new ItemStack(RuneContent.GRAVING_INK), 0, menu.hoardInk(),
                 picked != null && RuneBalance.cost(picked).payment() == RuneBalance.Payment.INK, x0, y));
-
-        y += PLATE + SECTION_GAP + LABEL_H;
         var tempers = Glyph.of(GlyphRole.TEMPER);
         for (int i = 0; i < tempers.size(); i++)
         {
             var temper = tempers.get(i);
+            int at = i + 1;
             stocks.add(new Stock(Component.translatable(MODID + ".graving_screen.stock.shard", Component.translatable(temper.habit().translationKey())),
                     CrystalBundles.shards(CrystalKind.AZURIUM, 1, temper.habit()), 0, menu.hoardShards(temper), picked == temper,
-                    x0 + i % PLATES_ROW * (PLATE + PLATE_GAP), y + i / PLATES_ROW * (PLATE + PLATE_GAP)));
+                    x0 + at % PLATES_ROW * PLATE, y + at / PLATES_ROW * PLATE));
         }
 
-        y += 2 * PLATE + PLATE_GAP + SECTION_GAP + LABEL_H;
-        int vialsWidth = VIALS.length * RESERVE_VIAL_W + (VIALS.length - 1) * (PLATE_GAP + 6);
+        y += 2 * PLATE + SECTION_GAP + LABEL_H;
+        int vialsWidth = VIALS.length * RESERVE_VIAL_W + (VIALS.length - 1) * VIAL_GAP;
         int vx = tablet.x() + (tablet.width() - vialsWidth) / 2;
         for (int i = 0; i < VIALS.length; i++)
             stocks.add(new Stock(Component.translatable(MODID + ".graving_screen.stock.reserve", RuneText.name(VIALS[i])), ItemStack.EMPTY,
-                    0xFF000000 | rgb(VIALS[i]), menu.reserve(VIALS[i]), picked == VIALS[i], vx + i * (RESERVE_VIAL_W + PLATE_GAP + 6), y));
+                    0xFF000000 | rgb(VIALS[i]), menu.reserve(VIALS[i]), picked == VIALS[i], vx + i * (RESERVE_VIAL_W + VIAL_GAP), y));
         return stocks;
     }
 
@@ -589,8 +591,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         graphics.text(font, Component.translatable(MODID + ".graving_screen.hoard"), side.x() + PAD, side.y() + TITLE_Y, KNOWN_COLOR, false);
 
         var stocks = stocks();
-        label(graphics, tablet, stocks.getFirst().y() - LABEL_H, "ink");
-        label(graphics, tablet, stocks.get(1).y() - LABEL_H, "shards");
+        label(graphics, tablet, stocks.getFirst().y() - LABEL_H, "stock");
         label(graphics, tablet, stocks.get(stocks.size() - 1).y() - LABEL_H, "reserve_label");
         for (var stock : stocks)
         {
@@ -617,15 +618,15 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         int x = stock.x();
         int y = stock.y();
         graphics.fill(x, y, x + PLATE, y + PLATE, SLOT_BACK);
-        graphics.outline(x, y, PLATE, PLATE, stock.drawn() ? DRAWN_COLOR : CELL_LINE);
+        graphics.outline(x, y, PLATE, PLATE, CELL_LINE);
         graphics.item(stock.icon(), x + 1, y + 1);
         if (stock.count() == 0)
             graphics.fill(x + 1, y + 1, x + PLATE - 1, y + PLATE - 1, ARGB.color(0xB0, PLATE_COLOR));
         else
-        {
-            var shown = compact(stock.count());
-            graphics.text(font, shown, x + PLATE - font.width(shown), y + PLATE - font.lineHeight + 1, stock.drawn() ? PICKED_COLOR : 0xFFFFFFFF, true);
-        }
+            graphics.itemDecorations(font, stock.icon(), x + 1, y + 1, compact(stock.count()));
+        // Drawn over its neighbours' shared edges, so a plate the picked glyph draws on stands out whole
+        if (stock.drawn())
+            graphics.outline(x, y, PLATE, PLATE, DRAWN_COLOR);
     }
 
     /**

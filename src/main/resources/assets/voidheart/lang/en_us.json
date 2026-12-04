@@ -3071,7 +3071,6 @@
   "voidheart.rune_staff.charge.brims": "It brims",
   "voidheart.graving_screen.stock.shard": "%s crystal shards in the hoard",
   "voidheart.graving_screen.stock.reserve": "%s essence in the pocket's reserve",
-  "voidheart.graving_screen.stock.ink": "Ink",
-  "voidheart.graving_screen.stock.shards": "Shards",
-  "voidheart.graving_screen.stock.reserve_label": "Reserve"
+  "voidheart.graving_screen.stock.reserve_label": "Reserve",
+  "voidheart.graving_screen.stock.stock": "Stock"
 }
