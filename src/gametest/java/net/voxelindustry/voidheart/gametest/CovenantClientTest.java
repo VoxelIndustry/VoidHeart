@@ -183,6 +183,22 @@ public class CovenantClientTest implements FabricClientGameTest
             expect(visited.get(wrapped + 1).equals(visited.get(1)), "After coming round, Down should light the second word again, it lit " + visited.get(wrapped + 1));
             context.takeScreenshot("covenant-plate-scrolled");
 
+            // Up walks the same words back in reverse, never jumping to the pinned title's word from a member scrolled into view
+            var cycle = visited.subList(0, wrapped);
+            var back = new java.util.ArrayList<String>();
+            for (int press = 0; press < cycle.size(); press++)
+            {
+                context.getInput().pressKey(InputConstants.KEY_UP);
+                context.waitTicks(2);
+                back.add(context.computeOnClient(client -> String.valueOf(screen(client).covenantFocusedId())));
+            }
+            int at = cycle.indexOf(visited.getLast());
+            for (int press = 0; press < back.size(); press++)
+            {
+                var expected = cycle.get(Math.floorMod(at - 1 - press, cycle.size()));
+                expect(back.get(press).equals(expected), "Up should retrace Down's words, press " + press + " lit " + back.get(press) + " not " + expected);
+            }
+
             context.getInput().pressKey(InputConstants.KEY_ESCAPE);
             context.waitTicks(3);
             context.getInput().pressKey(InputConstants.KEY_ESCAPE);
