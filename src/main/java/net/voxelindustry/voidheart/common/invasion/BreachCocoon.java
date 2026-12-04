@@ -65,6 +65,8 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
     private       VibrationSystem.Data                               vibrations = new VibrationSystem.Data();
 
     private long            node;
+    // Spun for a breach, so gone with it
+    private boolean         bound;
     private float           noise;
     private @Nullable UUID  waker;
 
@@ -99,6 +101,7 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
             return null;
         cocoon.snapTo(at.x, at.y, at.z, yaw, 0);
         cocoon.node = node;
+        cocoon.bound = true;
         cocoon.entityData.set(DATA_SPREADER, spreader);
         cocoon.setCling(cling);
         cocoon.setGrowth(growth);
@@ -184,6 +187,14 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
     }
 
     /**
+     * Whether it was spun for a breach that is gone. Node 0 is a node like any other, so being spun for one is kept apart.
+     */
+    private boolean orphaned(ServerLevel level)
+    {
+        return bound && BreachState.get(level).breach(node) == null;
+    }
+
+    /**
      * Sets how grown it is, its health and size following, its share of health kept.
      */
     public void setGrowth(float growth)
@@ -216,7 +227,7 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
     {
         super.customServerAiStep(level);
         // Its breach closed or deleted, perhaps while its chunk lay unloaded, nothing inside it comes out
-        if (node != 0 && tickCount % GROWTH_STEP == 0 && BreachState.get(level).breach(node) == null)
+        if (orphaned(level))
         {
             discard();
             return;
@@ -270,8 +281,8 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
      */
     private void burst(ServerLevel level)
     {
-        // Its breach gone since it last looked, perhaps while it lay unloaded mid-break, it falls apart with nothing inside
-        if (node != 0 && BreachState.get(level).breach(node) == null)
+        // Its breach gone, perhaps while it lay unloaded mid-break, it falls apart with nothing inside
+        if (orphaned(level))
         {
             discard();
             return;
@@ -379,6 +390,7 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
     {
         super.addAdditionalSaveData(output);
         output.putLong("Node", node);
+        output.putBoolean("Bound", bound);
         output.putFloat("Growth", growth());
         output.putBoolean("Spreader", holdsSpreader());
         output.putInt("Cling", entityData.get(DATA_CLING));
@@ -394,6 +406,7 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
     {
         super.readAdditionalSaveData(input);
         node = input.getLongOr("Node", 0);
+        bound = input.getBooleanOr("Bound", node != 0);
         entityData.set(DATA_SPREADER, input.getBooleanOr("Spreader", false));
         int cling = input.getIntOr("Cling", -1);
         setCling(cling < 0 || cling > 5 ? null : Direction.from3DDataValue(cling));

@@ -57,8 +57,6 @@ public class Gorger extends VoidMonster
     private static final int    HUNT_RANGE   = 16;
     private static final int    MOTES        = 24;
     private static final int    FLESH_COLOR  = 0x8C2030;
-    // How often it looks whether its breach still stands
-    private static final int    BREACH_CHECK = 20;
 
     private @Nullable BlockPos home;
     private long node;
@@ -131,7 +129,7 @@ public class Gorger extends VoidMonster
     }
 
     /**
-     * The node of the breach it feeds, or 0 if it was never bound to one.
+     * The node of the breach it feeds, meaningful only once it has a home.
      */
     public long node()
     {
@@ -218,8 +216,9 @@ public class Gorger extends VoidMonster
     protected void customServerAiStep(ServerLevel level)
     {
         super.customServerAiStep(level);
-        // Its breach closed or deleted while it was out, perhaps while its chunk lay unloaded, it has nothing left to feed and is gone
-        if (node != 0 && tickCount % BREACH_CHECK == 0 && BreachState.get(level).breach(node) == null)
+        // Its breach closed or deleted while it was out, perhaps while its chunk lay unloaded, it has nothing left to feed and is gone. Bound to a
+        // breach is having a home; node 0 is a node like any other
+        if (home != null && BreachState.get(level).breach(node) == null)
         {
             discard();
             return;

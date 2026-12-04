@@ -153,6 +153,21 @@ public class CocoonClientTest implements FabricClientGameTest
             expect(level.getEntitiesOfClass(BreachCocoon.class, around(sx, sz, 8)).isEmpty(), "The cocoon of a breach gone should fall apart");
             expect(level.getEntitiesOfClass(LesserShoggoth.class, around(sx, sz, 8)).isEmpty(), "Nothing should hatch from the cocoon of a breach gone");
         });
+
+        // Node 0 is a node like any other: a ripe cocoon spun for it, its breach gone, falls apart before it can burst, on its very first tick
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            BreachState.get(level).remove(0L);
+            BreachCocoon.spin(level, new net.minecraft.world.phys.Vec3(sx + 4.5, FLAT_FEET, sz + 0.5), 0, 0L, 1);
+        });
+        context.waitTicks(3);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            expect(level.getEntitiesOfClass(BreachCocoon.class, around(sx + 4, sz, 4)).isEmpty(), "A cocoon spun for node 0, its breach gone, should fall apart");
+            expect(level.getEntitiesOfClass(LesserShoggoth.class, around(sx + 4, sz, 8)).isEmpty(), "Nothing should hatch from a cocoon of node 0 gone");
+        });
     }
 
     /**
