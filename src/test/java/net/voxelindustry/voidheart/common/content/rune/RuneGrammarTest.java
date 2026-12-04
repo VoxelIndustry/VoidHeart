@@ -1,0 +1,148 @@
+package net.voxelindustry.voidheart.common.content.rune;
+
+import com.mojang.serialization.JavaOps;
+import net.voxelindustry.voidheart.common.content.rune.Rune.Placement;
+import net.voxelindustry.voidheart.common.content.rune.RuneGrammar.Flaw;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static net.voxelindustry.voidheart.common.content.rune.Glyph.*;
+import static org.assertj.core.api.Assertions.assertThat;
+
+class RuneGrammarTest
+{
+    private static Rune rune(SlateSize slate, Placement... placements)
+    {
+        return new Rune(slate, List.of(placements));
+    }
+
+    // Fiery touch, struck: F T S in the top row, Searing under the Fiery
+    private static final Rune FIERY_TOUCH = rune(SlateSize.LESSER,
+            new Placement(FIERY, 0, 0, 0), new Placement(TOUCH, 1, 0, 0), new Placement(STRIKE, 2, 0, 0), new Placement(SEARING, 0, 1, 0));
+
+    @Test
+    void aWholeRuneReadsOnItsCarrier()
+    {
+        assertThat(RuneGrammar.flaws(FIERY_TOUCH, RuneCarrier.WEAPON)).isEmpty();
+    }
+
+    @Test
+    void aTriggerTheCarrierDoesNotOfferIsRefused()
+    {
+        assertThat(RuneGrammar.flaws(FIERY_TOUCH, RuneCarrier.ARMOR)).containsExactly(Flaw.FOREIGN_TRIGGER);
+    }
+
+    @Test
+    void aStaffNeedsNoTriggerGlyphButAWeaponDoes()
+    {
+        var untriggered = FIERY_TOUCH.without(FIERY_TOUCH.placements().get(2));
+        assertThat(RuneGrammar.reads(untriggered, RuneCarrier.STAFF)).isTrue();
+        assertThat(RuneGrammar.flaws(untriggered, RuneCarrier.WEAPON)).containsExactly(Flaw.NO_TRIGGER);
+    }
+
+    @Test
+    void aRuneNeedsExactlyOneElementAndOneForm()
+    {
+        assertThat(RuneGrammar.flaws(rune(SlateSize.LESSER, new Placement(TOUCH, 0, 0, 0)), RuneCarrier.STAFF)).containsExactly(Flaw.NO_ELEMENT);
+        assertThat(RuneGrammar.flaws(rune(SlateSize.LESSER, new Placement(FIERY, 0, 0, 0)), RuneCarrier.STAFF)).containsExactly(Flaw.NO_FORM);
+        var twice = rune(SlateSize.LESSER, new Placement(FIERY, 0, 0, 0), new Placement(STILLNESS, 1, 0, 0), new Placement(TOUCH, 2, 0, 0),
+                new Placement(BOLT, 0, 1, 0));
+        assertThat(RuneGrammar.flaws(twice, RuneCarrier.STAFF)).containsExactlyInAnyOrder(Flaw.SECOND_ELEMENT, Flaw.SECOND_FORM);
+    }
+
+    @Test
+    void aTemperMustTouchTheElementOrTheForm()
+    {
+        // Searing in the far corner, touching only the trigger
+        var loose = rune(SlateSize.LESSER, new Placement(FIERY, 0, 0, 0), new Placement(TOUCH, 1, 0, 0), new Placement(STRIKE, 2, 1, 0),
+                new Placement(SEARING, 2, 2, 0));
+        assertThat(RuneGrammar.flaws(loose, RuneCarrier.WEAPON)).containsExactly(Flaw.LOOSE_TEMPER);
+
+        var diagonal = rune(SlateSize.LESSER, new Placement(FIERY, 0, 0, 0), new Placement(TOUCH, 0, 1, 0), new Placement(SEARING, 1, 2, 0));
+        assertThat(RuneGrammar.flaws(diagonal, RuneCarrier.STAFF)).containsExactly(Flaw.LOOSE_TEMPER);
+    }
+
+    @Test
+    void aTemperIsLaidOnlyOnce()
+    {
+        var twice = FIERY_TOUCH.with(new Placement(SEARING, 1, 1, 0));
+        assertThat(RuneGrammar.flaws(twice, RuneCarrier.WEAPON)).containsExactly(Flaw.REPEATED_TEMPER);
+    }
+
+    @Test
+    void aSlateLargerThanTheCarrierTakesIsRefused()
+    {
+        var supreme = new Rune(SlateSize.SUPREME, FIERY_TOUCH.placements());
+        assertThat(RuneGrammar.flaws(supreme, RuneCarrier.STAFF)).doesNotContain(Flaw.SLATE_TOO_LARGE);
+        assertThat(RuneGrammar.flaws(supreme, RuneCarrier.WEAPON)).containsExactly(Flaw.SLATE_TOO_LARGE);
+    }
+
+    @Test
+    void editedDataWithGlyphsOffOrOverlappingTheSlateIsFlawed()
+    {
+        var off = FIERY_TOUCH.with(new Placement(BOLT, 2, 2, 0));
+        assertThat(RuneGrammar.flaws(off, RuneCarrier.WEAPON)).contains(Flaw.OUTSIDE_SLATE);
+        var stacked = FIERY_TOUCH.with(new Placement(CLEAR, 0, 0, 0));
+        assertThat(RuneGrammar.flaws(stacked, RuneCarrier.WEAPON)).contains(Flaw.OVERLAPPING);
+    }
+
+    @Test
+    void theSlateRefusesGlyphsOutsideItOrOnAnother()
+    {
+        assertThat(FIERY_TOUCH.refusal(BURST, 1, 1, 0)).isNull();
+        assertThat(FIERY_TOUCH.refusal(BURST, 2, 1, 0)).isEqualTo(Rune.Refusal.OUTSIDE);
+        assertThat(FIERY_TOUCH.refusal(BEAM, 0, 1, 1)).isEqualTo(Rune.Refusal.OVERLAPS);
+        assertThat(FIERY_TOUCH.refusal(BEAM, 2, 0, 1)).isEqualTo(Rune.Refusal.OVERLAPS);
+    }
+
+    @Test
+    void onlyOneTarget()
+    {
+        var both = FIERY_TOUCH.with(new Placement(BLOCK, 1, 1, 0)).with(new Placement(ITEM, 1, 2, 0));
+        assertThat(RuneGrammar.flaws(both, RuneCarrier.WEAPON)).containsExactly(Flaw.SECOND_TARGET);
+    }
+
+    @Test
+    void complexNodesAnswerByDefault()
+    {
+        var node = rune(SlateSize.LESSER, new Placement(CONTRAVOID, 0, 0, 0), new Placement(TOUCH, 0, 1, 0), new Placement(BLOCK, 1, 1, 0));
+        assertThat(RuneGrammar.reads(node, RuneCarrier.COMPLEX_NODE)).isTrue();
+        assertThat(RuneGrammar.flaws(node.with(new Placement(TIDE, 2, 2, 0)), RuneCarrier.FACE)).contains(Flaw.FOREIGN_TRIGGER);
+    }
+
+    @Test
+    void weightIsTheSumOfItsGlyphs()
+    {
+        assertThat(FIERY_TOUCH.weight()).isEqualTo(5 + 0 + 0 + 5);
+    }
+
+    @Test
+    void aFreshHeartBearsAFieryTouchOrAStillnessBolt()
+    {
+        int heartTolerance = 10;
+        assertThat(rune(SlateSize.LESSER, new Placement(FIERY, 0, 0, 0), new Placement(TOUCH, 1, 0, 0)).weight()).isLessThanOrEqualTo(heartTolerance);
+        assertThat(rune(SlateSize.LESSER, new Placement(STILLNESS, 0, 0, 0), new Placement(BOLT, 1, 0, 0)).weight()).isLessThanOrEqualTo(heartTolerance);
+    }
+
+    @Test
+    void everyGlyphFitsALesserSlate()
+    {
+        for (var glyph : Glyph.values())
+            assertThat(Rune.blank(SlateSize.LESSER).refusal(glyph, 0, 0, 0)).as(glyph.name()).isNull();
+    }
+
+    @Test
+    void everyTemperIsPaidInItsHabitAndNothingElseIs()
+    {
+        for (var glyph : Glyph.values())
+            assertThat(glyph.habit() != null).as(glyph.name()).isEqualTo(glyph.role() == GlyphRole.TEMPER);
+    }
+
+    @Test
+    void aRuneSurvivesSaving()
+    {
+        var saved = Rune.CODEC.encodeStart(JavaOps.INSTANCE, FIERY_TOUCH.with(new Placement(BEAM, 1, 1, 1))).getOrThrow();
+        assertThat(Rune.CODEC.parse(JavaOps.INSTANCE, saved).getOrThrow()).isEqualTo(FIERY_TOUCH.with(new Placement(BEAM, 1, 1, 1)));
+    }
+}

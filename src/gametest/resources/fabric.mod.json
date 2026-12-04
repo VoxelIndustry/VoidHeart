@@ -37,6 +37,7 @@
       "net.voxelindustry.voidheart.gametest.MendingAltarClientTest",
       "net.voxelindustry.voidheart.gametest.ExcavationClientTest",
       "net.voxelindustry.voidheart.gametest.ResearchClientTest",
+      "net.voxelindustry.voidheart.gametest.RuneClientTest",
       "net.voxelindustry.voidheart.gametest.ResearchScreenClientTest",
       "net.voxelindustry.voidheart.gametest.ResonanceClientTest",
       "net.voxelindustry.voidheart.gametest.DiscoveryClientTest",
