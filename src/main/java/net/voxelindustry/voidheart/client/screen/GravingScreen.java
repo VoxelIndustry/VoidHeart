@@ -88,9 +88,19 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private static final int ROW_GAP    = 1;
     private static final int CHIPS_ROW  = 9;
     static final int SLATE_LIP  = 4;
-    private static final int SIDE_GAP   = 4;
-    private static final int SIDE_W     = 104;
-    private static final int SIDE_ROW   = 17;
+    private static final int SIDE_GAP     = 3;
+    private static final int SIDE_W       = 104;
+    private static final int SIDE_TABLET  = 7;
+    private static final int PLATE        = 18;
+    private static final int PLATE_GAP    = 3;
+    private static final int PLATES_ROW   = 4;
+    private static final int SECTION_GAP  = 6;
+    private static final int LABEL_H      = 11;
+    private static final int RESERVE_VIAL_W = 12;
+    private static final int RESERVE_VIAL_H = 30;
+    /** Reserve shown full at this much essence, since the reserve's own room isn't synced. */
+    private static final int RESERVE_SHOWN = 2_000;
+    private static final int DRAWN_COLOR  = 0xFF7CE8D6;
 
     static final int PLATE_COLOR   = 0xFF0B0810;
     static final int CELL_BACK     = 0xC0130D16;
@@ -147,6 +157,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private static final GlyphRole[] ROWS  = {GlyphRole.ELEMENT, GlyphRole.FORM, GlyphRole.TEMPER, GlyphRole.TARGET, GlyphRole.TRIGGER};
 
     private static final Identifier PANEL       = Identifier.fromNamespaceAndPath(MODID, "dynamic/graving_panel");
+    private static final Identifier SIDE        = Identifier.fromNamespaceAndPath(MODID, "dynamic/graving_hoard_panel");
     private static final Identifier SCRIPT      = Identifier.fromNamespaceAndPath(MODID, "textures/gui/kernacian_script.png");
     private static final int        SCRIPT_CELL = RuneCarving.SOURCE;
     private static final int        SCRIPT_W    = RuneScript.CHARACTERS * SCRIPT_CELL;
@@ -175,6 +186,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     public void removed()
     {
         minecraft.getTextureManager().release(PANEL);
+        minecraft.getTextureManager().release(SIDE);
         super.removed();
     }
 
@@ -219,9 +231,19 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
                     color = ResearchVoid.stoneAt(stone, x, y, Math.min(-hole, rim), seed);
                 image.setPixel(x, y, color);
             }
+        ResearchVoid.upload(minecraft, PANEL, image);
+
+        // The hoard's slab: the same voidstone and lip, with no hole
+        var side = new NativeImage(SIDE_W, PANEL_H, false);
+        for (int y = 0; y < PANEL_H; y++)
+            for (int x = 0; x < SIDE_W; x++)
+            {
+                int rim = Math.min(Math.min(x, y), Math.min(SIDE_W - 1 - x, PANEL_H - 1 - y));
+                side.setPixel(x, y, rim == 0 ? OUTLINE_COLOR : ResearchVoid.stoneAt(stone, PANEL_W + x, y, rim, seed));
+            }
         if (stone != null)
             stone.close();
-        ResearchVoid.upload(minecraft, PANEL, image);
+        ResearchVoid.upload(minecraft, SIDE, side);
     }
 
     public static int rgb(Glyph glyph)
@@ -448,6 +470,12 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     {
         super.extractBackground(graphics, mouseX, mouseY, partialTick);
         graphics.blit(RenderPipelines.GUI_TEXTURED, PANEL, leftPos, topPos, 0, 0, PANEL_W, PANEL_H, PANEL_W, PANEL_H);
+        if (menu.linked())
+        {
+            var side = sidePanel();
+            graphics.blit(RenderPipelines.GUI_TEXTURED, SIDE, side.x(), side.y(), 0, 0, SIDE_W, PANEL_H, SIDE_W, PANEL_H);
+            ResearchScreen.tablet(graphics, sideTablet());
+        }
         ResearchScreen.tablet(graphics, tablet());
         for (var slot : menu.slots)
         {
@@ -509,45 +537,120 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         return new Bounds(leftPos + PANEL_W + SIDE_GAP, topPos, SIDE_W, PANEL_H);
     }
 
-    /**
-     * While the table draws on the player's hoard, a tablet beside the slab shows what the hoard holds toward each price: ink, a shard of each temper's
-     * habit and the reserve of each element's essence. Rows the picked glyph would draw on are lit.
-     */
-    private void extractHoardStock(GuiGraphicsExtractor graphics)
+    private Bounds sideTablet()
     {
         var side = sidePanel();
-        ResearchScreen.tablet(graphics, side);
-        graphics.text(font, Component.translatable(MODID + ".graving_screen.hoard"), side.x() + 7, side.y() + 7, FITS_COLOR, false);
-        graphics.fill(side.x() + 6, side.y() + 18, side.x() + side.width() - 6, side.y() + 19, RULE_COLOR);
-
-        int y = side.y() + 22;
-        y = stockRow(graphics, side, y, new ItemStack(RuneContent.GRAVING_INK), 0,
-                menu.hoardInk(), picked != null && RuneBalance.cost(picked).payment() == RuneBalance.Payment.INK);
-        for (var temper : Glyph.of(GlyphRole.TEMPER))
-            y = stockRow(graphics, side, y, CrystalBundles.shards(CrystalKind.AZURIUM, 1, temper.habit()), 0, menu.hoardShards(temper), picked == temper);
-        for (var element : VIALS)
-            y = stockRow(graphics, side, y, ItemStack.EMPTY, 0xFF000000 | rgb(element), menu.reserve(element), picked == element);
+        return new Bounds(side.x() + SIDE_TABLET, side.y() + WELL_Y, SIDE_W - 2 * SIDE_TABLET, PANEL_H - WELL_Y - SIDE_TABLET - 3);
     }
 
     /**
-     * One kind of stock: its item, or a vial of its essence's colour, and how much the hoard holds, dimmed at none and lit when the picked glyph draws on it.
+     * One thing the hoard holds toward a price, where it sits in the hoard's tablet.
      */
-    private int stockRow(GuiGraphicsExtractor graphics, Bounds side, int y, ItemStack icon, int essenceColor, int count, boolean drawn)
+    private record Stock(Component name, ItemStack icon, int essenceColor, int count, boolean drawn, int x, int y)
     {
-        int x = side.x() + 6;
-        if (drawn)
-            graphics.fill(x - 2, y - 1, side.x() + side.width() - 4, y + SIDE_ROW - 1, CELL_LINE);
-        if (!icon.isEmpty())
-            graphics.item(icon, x, y);
+    }
+
+    /**
+     * The hoard's slab beside the table's: its ink on a plate, the shard of each temper's habit on plates four to a row, and the reserve of each element's
+     * essence as vials, each section under a quiet label, the way the main tablet sets its socket, weight and vials.
+     */
+    private List<Stock> stocks()
+    {
+        var tablet = sideTablet();
+        var stocks = new ArrayList<Stock>();
+        int x0 = tablet.x() + (tablet.width() - (PLATES_ROW * PLATE + (PLATES_ROW - 1) * PLATE_GAP)) / 2;
+        int y = tablet.y() + 4 + LABEL_H;
+        stocks.add(new Stock(new ItemStack(RuneContent.GRAVING_INK).getHoverName(), new ItemStack(RuneContent.GRAVING_INK), 0, menu.hoardInk(),
+                picked != null && RuneBalance.cost(picked).payment() == RuneBalance.Payment.INK, x0, y));
+
+        y += PLATE + SECTION_GAP + LABEL_H;
+        var tempers = Glyph.of(GlyphRole.TEMPER);
+        for (int i = 0; i < tempers.size(); i++)
+        {
+            var temper = tempers.get(i);
+            stocks.add(new Stock(Component.translatable(MODID + ".graving_screen.stock.shard", Component.translatable(temper.habit().translationKey())),
+                    CrystalBundles.shards(CrystalKind.AZURIUM, 1, temper.habit()), 0, menu.hoardShards(temper), picked == temper,
+                    x0 + i % PLATES_ROW * (PLATE + PLATE_GAP), y + i / PLATES_ROW * (PLATE + PLATE_GAP)));
+        }
+
+        y += 2 * PLATE + PLATE_GAP + SECTION_GAP + LABEL_H;
+        int vialsWidth = VIALS.length * RESERVE_VIAL_W + (VIALS.length - 1) * (PLATE_GAP + 6);
+        int vx = tablet.x() + (tablet.width() - vialsWidth) / 2;
+        for (int i = 0; i < VIALS.length; i++)
+            stocks.add(new Stock(Component.translatable(MODID + ".graving_screen.stock.reserve", RuneText.name(VIALS[i])), ItemStack.EMPTY,
+                    0xFF000000 | rgb(VIALS[i]), menu.reserve(VIALS[i]), picked == VIALS[i], vx + i * (RESERVE_VIAL_W + PLATE_GAP + 6), y));
+        return stocks;
+    }
+
+    private void extractHoardStock(GuiGraphicsExtractor graphics)
+    {
+        var side = sidePanel();
+        var tablet = sideTablet();
+        graphics.text(font, Component.translatable(MODID + ".graving_screen.hoard"), side.x() + PAD, side.y() + TITLE_Y, KNOWN_COLOR, false);
+
+        var stocks = stocks();
+        label(graphics, tablet, stocks.getFirst().y() - LABEL_H, "ink");
+        label(graphics, tablet, stocks.get(1).y() - LABEL_H, "shards");
+        label(graphics, tablet, stocks.get(stocks.size() - 1).y() - LABEL_H, "reserve_label");
+        for (var stock : stocks)
+        {
+            if (stock.icon().isEmpty())
+                extractReserveVial(graphics, stock);
+            else
+                extractStockPlate(graphics, stock);
+        }
+    }
+
+    private void label(GuiGraphicsExtractor graphics, Bounds tablet, int y, String key)
+    {
+        graphics.text(font, Component.translatable(MODID + ".graving_screen.stock." + key), tablet.x() + 6, y + 1, MUTED_COLOR, false);
+        int textEnd = tablet.x() + 8 + font.width(Component.translatable(MODID + ".graving_screen.stock." + key));
+        graphics.fill(textEnd, y + 5, tablet.x() + tablet.width() - 6, y + 6, RULE_COLOR);
+    }
+
+    /**
+     * A plate like the slots below, its item dimmed when the hoard has none, its count in the corner as a stack's, rimmed in teal when the picked glyph draws
+     * on it.
+     */
+    private void extractStockPlate(GuiGraphicsExtractor graphics, Stock stock)
+    {
+        int x = stock.x();
+        int y = stock.y();
+        graphics.fill(x, y, x + PLATE, y + PLATE, SLOT_BACK);
+        graphics.outline(x, y, PLATE, PLATE, stock.drawn() ? DRAWN_COLOR : CELL_LINE);
+        graphics.item(stock.icon(), x + 1, y + 1);
+        if (stock.count() == 0)
+            graphics.fill(x + 1, y + 1, x + PLATE - 1, y + PLATE - 1, ARGB.color(0xB0, PLATE_COLOR));
         else
         {
-            graphics.fill(x + 4, y + 2, x + 12, y + 14, BAR_BACK);
-            graphics.fill(x + 5, y + 3, x + 11, y + 13, essenceColor);
+            var shown = compact(stock.count());
+            graphics.text(font, shown, x + PLATE - font.width(shown), y + PLATE - font.lineHeight + 1, stock.drawn() ? PICKED_COLOR : 0xFFFFFFFF, true);
         }
-        var shown = count >= Short.MAX_VALUE ? count + "+" : String.valueOf(count);
-        int color = count == 0 ? LACK_COLOR : drawn ? PICKED_COLOR : MUTED_COLOR;
-        graphics.text(font, shown, side.x() + side.width() - 7 - font.width(shown), y + 4, color, false);
-        return y + SIDE_ROW;
+    }
+
+    /**
+     * An upright vial like the table's own, filled in its essence's colour by what the reserve holds, with the amount under it.
+     */
+    private void extractReserveVial(GuiGraphicsExtractor graphics, Stock stock)
+    {
+        int x = stock.x();
+        int y = stock.y();
+        graphics.fill(x, y, x + RESERVE_VIAL_W, y + RESERVE_VIAL_H, BAR_BACK);
+        int fill = (int) Math.ceil((RESERVE_VIAL_H - 2) * Math.min(1F, stock.count() / (float) RESERVE_SHOWN));
+        graphics.fill(x + 1, y + RESERVE_VIAL_H - 1 - fill, x + RESERVE_VIAL_W - 1, y + RESERVE_VIAL_H - 1, stock.essenceColor());
+        graphics.outline(x, y, RESERVE_VIAL_W, RESERVE_VIAL_H, stock.drawn() ? DRAWN_COLOR : CELL_LINE);
+        var shown = compact(stock.count());
+        graphics.text(font, shown, x + (RESERVE_VIAL_W - font.width(shown)) / 2, y + RESERVE_VIAL_H + 3,
+                stock.count() == 0 ? LACK_COLOR : stock.drawn() ? PICKED_COLOR : MUTED_COLOR, false);
+    }
+
+    private static String compact(int count)
+    {
+        if (count >= Short.MAX_VALUE)
+            return "32k+";
+        if (count >= 1_000)
+            return (count / 100) / 10F + "k";
+        return String.valueOf(count);
     }
 
     /**
@@ -854,24 +957,19 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     }
 
     /**
-     * The name of the stock row under the pointer in the hoard's tablet, or null.
+     * The name of the stock under the pointer in the hoard's slab, or null.
      */
     private @Nullable Component stockUnder(int mouseX, int mouseY)
     {
         if (!menu.linked())
             return null;
-        var side = sidePanel();
-        if (mouseX < side.x() || mouseX >= side.x() + side.width() || mouseY < side.y() + 22)
-            return null;
-        int row = (mouseY - side.y() - 22) / SIDE_ROW;
-        var tempers = Glyph.of(GlyphRole.TEMPER);
-        if (row == 0)
-            return new ItemStack(RuneContent.GRAVING_INK).getHoverName();
-        if (row - 1 < tempers.size())
-            return Component.translatable(MODID + ".graving_screen.stock.shard", Component.translatable(tempers.get(row - 1).habit().translationKey()));
-        int element = row - 1 - tempers.size();
-        if (element < VIALS.length)
-            return Component.translatable(MODID + ".graving_screen.stock.reserve", RuneText.name(VIALS[element]));
+        for (var stock : stocks())
+        {
+            int width = stock.icon().isEmpty() ? RESERVE_VIAL_W : PLATE;
+            int height = stock.icon().isEmpty() ? RESERVE_VIAL_H : PLATE;
+            if (mouseX >= stock.x() && mouseX < stock.x() + width && mouseY >= stock.y() && mouseY < stock.y() + height)
+                return stock.name();
+        }
         return null;
     }
 
