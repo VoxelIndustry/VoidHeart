@@ -113,10 +113,6 @@ final class CovenantPlate
     /** The word lit by the keyboard, as an index into what is on the plate, or -1. Found again by its identity each frame, as words come and go. */
     private int     focus = -1;
     private @Nullable String focusId;
-    /** A step the keyboard took past the words shown, taken once the plate has scrolled and its words are laid out again. */
-    private int     pendingStep;
-    /** Coming round past an end: the light goes to the first word (1) or the last (-1) once the plate has scrolled back to that end. */
-    private int     wrapTo;
     private int     nameRowY;
 
     static Component nameOf(Person person)
@@ -269,8 +265,6 @@ final class CovenantPlate
     {
         focus = -1;
         focusId = null;
-        pendingStep = 0;
-        wrapTo = 0;
         confirming = null;
         renaming = false;
     }
@@ -325,38 +319,6 @@ final class CovenantPlate
             if (hits.get(index).action().id().equals(focusId))
                 focus = index;
         }
-        // Scrolled to make room, the step goes on from the word lit to the one beside it among those now shown. Rows without words, such as a
-        // heading, may have scrolled in instead: then it scrolls on, and past the end it comes round to the other end
-        if (pendingStep != 0 && !hits.isEmpty())
-        {
-            int next = focus < 0 ? (pendingStep > 0 ? 0 : hits.size() - 1) : focus + pendingStep;
-            if (next >= 0 && next < hits.size())
-            {
-                focus = next;
-                focusId = hits.get(next).action().id();
-                pendingStep = 0;
-            }
-            else
-            {
-                int before = scroll;
-                scroll(pendingStep, view, shownRows);
-                if (before == scroll)
-                {
-                    // Nothing further that way: come round to the other end, scrolled there first
-                    scroll = pendingStep > 0 ? 0 : Integer.MAX_VALUE;
-                    wrapTo = pendingStep > 0 ? 1 : -1;
-                    pendingStep = 0;
-                }
-            }
-        }
-        else if (wrapTo != 0 && !hits.isEmpty())
-        {
-            focus = wrapTo > 0 ? 0 : hits.size() - 1;
-            focusId = hits.get(focus).action().id();
-            wrapTo = 0;
-        }
-        else
-            pendingStep = 0;
     }
 
     /** A small arrowhead at the plate's edge, saying more lies that way. */
@@ -455,29 +417,60 @@ final class CovenantPlate
         return false;
     }
 
-    /** Lights the next or previous word, scrolling the list along when it runs past what shows. */
+    /** A word the keyboard can light, and the row it stands on. */
+    private record Reachable(int row, Action action)
+    {
+    }
+
+    /**
+     * Every word on the plate in reading order, shown or scrolled away, as the keyboard walks them. A row asking to confirm offers only its prompt, as
+     * it shows only that.
+     */
+    private List<Reachable> reachable(List<Row> rows)
+    {
+        var words = new ArrayList<Reachable>();
+        for (int index = 0; index < rows.size(); index++)
+        {
+            var actions = rows.get(index).actions();
+            var asking = actions.stream().filter(action -> action.confirm() != null && action.id().equals(confirming)).toList();
+            for (var action : asking.isEmpty() ? actions : asking)
+                words.add(new Reachable(index, action));
+        }
+        return words;
+    }
+
+    /**
+     * Lights the next or previous word in the whole list, coming round past either end, and scrolls just enough to bring its row into view. The title
+     * and notes stay pinned, so their words need no scrolling.
+     */
     void moveFocus(int by, View view, int shown)
     {
-        if (hits.isEmpty())
+        var rows = rows(view);
+        var words = reachable(rows);
+        if (words.isEmpty())
             return;
-        int next = focus < 0 ? (by > 0 ? 0 : hits.size() - 1) : focus + by;
-        if (next >= hits.size() || next < 0)
+        int at = -1;
+        for (int index = 0; focusId != null && index < words.size(); index++)
         {
-            int before = scroll;
-            scroll(next < 0 ? -1 : 1, view, shown);
-            if (before != scroll)
-            {
-                // The words shown change with the scroll: the step is taken once they are laid out again
-                pendingStep = by;
-                return;
-            }
-            // Past an end: come round to the other, scrolled back there so the next step goes on in order
-            scroll = next < 0 ? Integer.MAX_VALUE : 0;
-            wrapTo = next < 0 ? -1 : 1;
-            return;
+            if (words.get(index).action().id().equals(focusId))
+                at = index;
         }
-        focus = next;
-        focusId = hits.get(next).action().id();
+        int next = at < 0 ? (by > 0 ? 0 : words.size() - 1) : Math.floorMod(at + by, words.size());
+        var word = words.get(next);
+        focusId = word.action().id();
+
+        int fixed = 1;
+        while (fixed < rows.size() && rows.get(fixed).kind() == Kind.NOTE)
+            fixed++;
+        if (word.row() >= fixed)
+        {
+            // A list row shows while fixed + scroll <= row < scroll + shown
+            if (word.row() < fixed + scroll)
+                scroll = word.row() - fixed;
+            else if (word.row() >= scroll + shown)
+                scroll = word.row() - shown + 1;
+            scroll = Math.clamp(scroll, 0, Math.max(0, rows.size() - shown));
+        }
     }
 
     boolean hasFocus()
