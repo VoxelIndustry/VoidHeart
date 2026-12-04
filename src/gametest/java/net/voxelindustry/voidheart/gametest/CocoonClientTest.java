@@ -73,6 +73,7 @@ public class CocoonClientTest implements FabricClientGameTest
             checkGrowthAndHatching(context, server, x, z);
             checkWaking(context, server, x, z);
             checkBlows(context, server, x, z);
+            checkOrphaned(context, server, x, z, node.id());
         }
         finally
         {
@@ -132,6 +133,26 @@ public class CocoonClientTest implements FabricClientGameTest
             expect(minecraft.overworld().getEntitiesOfClass(BreachCocoon.class, around(sx, sz, 8)).size() == 2, "The unripe cocoons should still stand");
         });
         clearMobs(server);
+    }
+
+    /**
+     * A cocoon already breaking open when its breach goes, as when the invasion is deleted while it lies unloaded, falls apart with nothing inside.
+     */
+    private static void checkOrphaned(ClientGameTestContext context, TestServerContext server, int x, int z, long node)
+    {
+        clearMobs(server);
+        int sx = x + SHOW_DX, sz = z + SHOW_DZ;
+        place(server, sx, sz, 100);
+        waitFor(context, server, 40, "The ripe cocoon should start breaking open", minecraft ->
+                minecraft.overworld().getEntitiesOfClass(BreachCocoon.class, around(sx, sz, 4)).stream().anyMatch(cocoon -> cocoon.breakAge() >= 0));
+        server.runOnServer(minecraft -> BreachState.get(minecraft.overworld()).remove(node));
+        context.waitTicks(80);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            expect(level.getEntitiesOfClass(BreachCocoon.class, around(sx, sz, 8)).isEmpty(), "The cocoon of a breach gone should fall apart");
+            expect(level.getEntitiesOfClass(LesserShoggoth.class, around(sx, sz, 8)).isEmpty(), "Nothing should hatch from the cocoon of a breach gone");
+        });
     }
 
     /**

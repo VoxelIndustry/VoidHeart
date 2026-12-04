@@ -117,10 +117,14 @@ public class BreachState extends SavedData
     }
 
     /**
-     * Keeps a reset breach among the remains, so deleting its invasion still finds the flesh it grew.
+     * Keeps a reset breach among the remains, so deleting its invasion still finds the flesh it grew. A node reset again keeps whichever grew more:
+     * its fronts share one seed, so the larger takes in every column the smaller did.
      */
     void leave(Breach breach)
     {
+        var kept = remains.get(breach.node());
+        if (kept != null && (kept.front() > breach.front() || kept.front() == breach.front() && kept.ribs() >= breach.ribs()))
+            return;
         remains.put(breach.node(), breach);
         setDirty();
     }

@@ -270,6 +270,12 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
      */
     private void burst(ServerLevel level)
     {
+        // Its breach gone since it last looked, perhaps while it lay unloaded mid-break, it falls apart with nothing inside
+        if (node != 0 && BreachState.get(level).breach(node) == null)
+        {
+            discard();
+            return;
+        }
         var center = position().add(0, getBbHeight() * 0.5, 0);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, InvasionContent.BREACH_FLESH.defaultBlockState()), center.x, center.y, center.z,
                 50, getBbWidth() * 0.4, getBbHeight() * 0.4, getBbWidth() * 0.4, 0.3);

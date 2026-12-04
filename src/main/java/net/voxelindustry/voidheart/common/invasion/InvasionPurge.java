@@ -72,8 +72,7 @@ public final class InvasionPurge
             InfestationState.get(level).remove(infestation.nexus());
         if (breach != null)
             Breaches.reset(level, node);
-        BreachState.get(level).forget(node);
-        var others = others(level);
+        var others = others(level, node);
         int creatures = creatures(level, node, areas, others);
 
         // Every column of the areas, then on out through any column next to one that held something of the invasion, as the flesh's ragged edge runs
@@ -108,6 +107,8 @@ public final class InvasionPurge
                     queue.add(new long[] { nx, nz });
             }
         }
+        // Its record of a reset breach goes only once the land is cleared, so a purge cut short can be run again
+        BreachState.get(level).forget(node);
         return new Purged(blocks, creatures, infestations.size());
     }
 
@@ -124,13 +125,14 @@ public final class InvasionPurge
     /**
      * The land the invasions left standing hold: round each breach, each one reset whose flesh still stands, and each nexus.
      */
-    private static List<double[]> others(ServerLevel level)
+    private static List<double[]> others(ServerLevel level, long node)
     {
         List<double[]> others = new ArrayList<>();
         for (var breach : BreachState.get(level).all())
             others.add(new double[] { breach.x() + 0.5, breach.z() + 0.5, BreachGrowth.reach(breach.ribs()) });
         for (var breach : BreachState.get(level).remains())
-            others.add(new double[] { breach.x() + 0.5, breach.z() + 0.5, BreachGrowth.reach(breach.ribs()) });
+            if (breach.node() != node)
+                others.add(new double[] { breach.x() + 0.5, breach.z() + 0.5, BreachGrowth.reach(breach.ribs()) });
         for (var infestation : InfestationState.get(level).all())
             others.add(new double[] { infestation.nexus().getX() + 0.5, infestation.nexus().getZ() + 0.5, InvasionBalance.NEXUS_RADIUS });
         return others;
