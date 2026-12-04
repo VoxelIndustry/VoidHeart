@@ -300,7 +300,8 @@ public class ShoulderEyeEntity extends Mob
             return false;
         if (entity instanceof Mob mob)
             return mob.getTarget() == owner;
-        return entity instanceof Player player && !player.isCreative() && !player.isSpectator() && ShoulderEyes.isAggressor(owner, player);
+        return entity instanceof Player player && !player.isCreative() && !player.isSpectator() && !net.voxelindustry.voidheart.common.content.covenant.Allies.allied(owner, player.getUUID())
+               && ShoulderEyes.isAggressor(owner, player);
     }
 
     @Override

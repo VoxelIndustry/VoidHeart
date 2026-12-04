@@ -323,7 +323,9 @@ public final class SecondHeart
         var center = player.position();
         var box = player.getBoundingBox().inflate(HeartRules.BURST_RADIUS);
         var source = level.damageSources().playerAttack(player);
-        for (var entity : level.getEntitiesOfClass(LivingEntity.class, box, entity -> entity != player && entity.isAlive() && !entity.isSpectator()))
+        // Its covenant is spared the burst
+        for (var entity : level.getEntitiesOfClass(LivingEntity.class, box, entity -> entity != player && entity.isAlive() && !entity.isSpectator()
+                                                                                       && !(entity instanceof Player mate && net.voxelindustry.voidheart.common.content.covenant.Allies.allied(player, mate.getUUID()))))
         {
             double dx = entity.getX() - center.x, dz = entity.getZ() - center.z;
             double strength = HeartRules.burstStrength(Math.sqrt(dx * dx + dz * dz));

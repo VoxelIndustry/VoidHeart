@@ -203,7 +203,8 @@ public class ShoulderEyes
     {
         if (!(victim instanceof ServerPlayer owner) || !hasEye(owner))
             return;
-        if (!(source.getEntity() instanceof Player attacker) || attacker == owner)
+        // A covenant mate's stray blow is not remembered against them
+        if (!(source.getEntity() instanceof Player attacker) || attacker == owner || net.voxelindustry.voidheart.common.content.covenant.Allies.allied(owner, attacker.getUUID()))
             return;
 
         AGGRESSORS.computeIfAbsent(owner.getUUID(), uuid -> new HashMap<>())

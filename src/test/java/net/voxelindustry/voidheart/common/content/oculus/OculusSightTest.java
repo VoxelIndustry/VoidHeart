@@ -11,8 +11,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class OculusSightTest
 {
-    private static final Source TABLE = new Source(new BlockPos(0, 64, 0), 16, 0, false);
-    private static final Source BEHOLDER = new Source(new BlockPos(100, 70, 0), 64, 32, true);
+    private static final Source TABLE = new Source(new BlockPos(0, 64, 0), 16, 0, false, false);
+    private static final Source BEHOLDER = new Source(new BlockPos(100, 70, 0), 64, 32, true, false);
 
     @Test
     void tableAloneSeesDimlyAroundItself()
@@ -40,7 +40,7 @@ class OculusSightTest
     @Test
     void clearSightWinsOverlappingDimSight()
     {
-        var near = new Source(new BlockPos(10, 64, 0), 64, 8, true);
+        var near = new Source(new BlockPos(10, 64, 0), 64, 8, true, false);
         var sight = new OculusSight(List.of(TABLE, near));
 
         assertThat(sight.resolutionAt(10.5, 0.5)).isEqualTo(Resolution.HIGH);

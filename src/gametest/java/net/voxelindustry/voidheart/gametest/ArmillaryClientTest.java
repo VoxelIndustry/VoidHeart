@@ -36,6 +36,7 @@ import net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme;
 import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
 
 import java.util.List;
+import net.voxelindustry.voidheart.common.content.armillary.ArmillaryPayloads;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -660,6 +661,19 @@ public class ArmillaryClientTest implements FabricClientGameTest
         int cost = onServer(server, minecraft -> armillary(minecraft).getChart().target().openCost());
         server.runOnServer(minecraft -> player(minecraft).getInventory().add(new ItemStack(VoidHeartItems.VOID_PEARL, cost + 2)));
         waitForCharge(context, server);
+
+        // Someone else's armillary: the player may look but not open, abandon or search, and the server refuses it however it is asked
+        var self = onServer(server, minecraft -> player(minecraft).getUUID());
+        act(server, armillary -> armillary.setOwner(java.util.UUID.fromString("a1a1a1a1-0000-4000-8000-0000000000c3")));
+        context.waitTicks(25);
+        expect(!context.computeOnClient(minecraft -> screen(minecraft).primaryVisible()) && context.computeOnClient(minecraft -> screen(minecraft).quietLabel()).isEmpty(),
+                "Someone outside the owner's covenant should be offered nothing to do");
+        for (var kind : List.of(ArmillaryPayloads.ActionKind.OPEN, ArmillaryPayloads.ActionKind.ABANDON))
+            context.runOnClient(minecraft -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new ArmillaryPayloads.Action(kind, -1)));
+        context.waitTicks(5);
+        expect(onServer(server, minecraft -> armillary(minecraft).getChart().getPhase()) == ArmillaryChart.Phase.REACHED,
+                "The server should refuse to open or abandon someone else's path");
+        act(server, armillary -> armillary.setOwner(self));
         context.waitTicks(25);
         expect(context.computeOnClient(minecraft -> screen(minecraft).primaryActive()), "With the pearls in hand opening should be on offer");
         expect(primaryLabel(context).equals("Open: 5 void pearls"), "The plate should give the price, not " + primaryLabel(context));

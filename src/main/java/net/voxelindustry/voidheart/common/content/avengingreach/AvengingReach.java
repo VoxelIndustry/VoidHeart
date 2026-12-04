@@ -82,7 +82,9 @@ public final class AvengingReach
             return;
         if (!(source.getEntity() instanceof LivingEntity aggressor) || aggressor == owner || !aggressor.isAlive() || aggressor.level() != owner.level())
             return;
-        if (aggressor.isAlliedTo(owner) || aggressor instanceof OwnableEntity pet && pet.getOwner() == owner)
+        // Its bearer's covenant is spared, as are their own pets
+        if (aggressor instanceof net.minecraft.world.entity.player.Player mate && net.voxelindustry.voidheart.common.content.covenant.Allies.allied(mate, owner.getUUID())
+            || aggressor instanceof OwnableEntity pet && pet.getOwner() == owner)
             return;
         if (!ReachArms.inReach(chestOf(owner), aggressor.getBoundingBox()))
             return;

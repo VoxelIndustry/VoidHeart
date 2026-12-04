@@ -147,11 +147,11 @@ public class VoidArmorBaseTile extends TileBase
         return frame;
     }
 
-    /** Whether a player may work on the docked frame: anyone until it is fitted to a body, then only its wearer. */
+    /** Whether a player may work on the docked frame: anyone until it is fitted to a body, then its wearer and their covenant. */
     public boolean mayWorkOn(Player player)
     {
         var owner = frame.get(VoidArmorContent.ARMOR_OWNER);
-        return owner == null || owner.equals(player.getUUID());
+        return owner == null || net.voxelindustry.voidheart.common.content.covenant.Allies.allied(player, owner);
     }
 
     public SimpleContainer slots()

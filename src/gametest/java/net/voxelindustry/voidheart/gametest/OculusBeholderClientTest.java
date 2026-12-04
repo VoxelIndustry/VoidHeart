@@ -76,6 +76,32 @@ public class OculusBeholderClientTest implements FabricClientGameTest
                     throw new AssertionError("Expected the pig near the table to be seen dimly");
             });
 
+            // Owned: the table is the player's and the beholder a stranger's, unseen, until the stranger is a covenant mate, then seen apart
+            var mate = java.util.UUID.fromString("a1a1a1a1-0000-4000-8000-0000000000e4");
+            server.runOnServer(minecraft ->
+            {
+                var level = minecraft.overworld();
+                var self = java.util.Optional.of(player(minecraft).getUUID());
+                for (var pos : BlockPos.betweenClosed(-2, TABLE.getY(), -2, 2, TABLE.getY(), 2))
+                    if (level.getBlockEntity(pos) instanceof net.voxelindustry.voidheart.common.content.oculus.OculusTableTile table)
+                        table.setOwner(self);
+                if (level.getBlockEntity(BEHOLDER) instanceof net.voxelindustry.voidheart.common.content.beholder.BeholderTile beholder)
+                    beholder.setOwner(java.util.Optional.of(mate));
+                net.voxelindustry.voidheart.common.content.beholder.BeholderRegistry.get(level).put(BEHOLDER, java.util.Optional.of(mate));
+                if (OculusSight.of(level, TABLE).sources().stream().anyMatch(OculusSight.Source::beholder))
+                    throw new AssertionError("Expected a stranger's beholder to stay out of the player's table");
+                var covenants = net.voxelindustry.voidheart.common.content.covenant.Covenants.get(minecraft);
+                covenants.change(book -> book.invite(mate, player(minecraft).getUUID()));
+                covenants.change(book -> book.accept(player(minecraft).getUUID(), mate));
+                var sources = OculusSight.of(level, TABLE).sources();
+                if (sources.stream().noneMatch(source -> source.beholder() && source.mate() && source.pos().equals(BEHOLDER)))
+                    throw new AssertionError("Expected a covenant mate's beholder to see for the table, marked as a mate's, got " + sources);
+            });
+            context.waitTicks(40);
+            var shared = context.computeOnClient(minecraft -> OculusRenderer.sight(ANCHOR).orElse(null));
+            if (shared == null || shared.sources().stream().noneMatch(source -> source.beholder() && source.mate()))
+                throw new AssertionError("Expected the client to know the mate's beholder as a mate's, got " + shared);
+
             server.runCommand("tp @a 0.5 " + (GROUND + 4) + " 6 180 40");
             context.waitTicks(20);
             context.takeScreenshot("oculus-beholder-angled-1-32");

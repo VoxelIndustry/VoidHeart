@@ -647,10 +647,16 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
         Component quietText = null;
         if (known && isTarget && !connected)
             quietText = Component.translatable(phase == Phase.REACHED ? "voidheart.armillary.screen.abandon_path" : "voidheart.armillary.screen.abandon_search");
-        else if (isTarget && connected && view.isStable() && view.maySever())
+        else if (isTarget && connected && view.isStable() && view.mayCommand())
             quietText = Component.translatable("voidheart.armillary.strata.sever");
         else if (isTarget && connected && view.isStable())
             split(status, Component.translatable("voidheart.armillary.strata.sever_refused"), inner, ResearchScreen.MUTED_COLOR);
+
+        if (!view.mayCommand() && (primaryText != null || quietText != null))
+        {
+            primaryText = quietText = null;
+            split(status, Component.translatable("voidheart.armillary.screen.covenant_only"), inner, ResearchScreen.MUTED_COLOR);
+        }
 
         int cost = known && !connected ? strata.cost() : -1;
         return new Tablet(head, body, cost, canPay(strata.cost()), status, bar, barColor, primaryText, primaryActive, quietText);
@@ -662,8 +668,8 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
         boolean isTarget = bubble.id() == view.target();
         boolean connected = phase == Phase.CONNECTED;
         boolean showCost = !connected;
-        boolean hasPrimary = !connected && (!isTarget || phase == Phase.REACHED);
-        boolean hasQuiet = isTarget && !connected;
+        boolean hasPrimary = !connected && (!isTarget || phase == Phase.REACHED) && view.mayCommand();
+        boolean hasQuiet = isTarget && !connected && view.mayCommand();
 
         int nameColor = ARGB.opaque(ArmillaryMapView.stateRgb(view, bubble));
         var theme = DungeonTheme.byId(bubble.theme());
@@ -706,6 +712,8 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
             split(status, Component.translatable("voidheart.armillary.screen.lose_path"), inner, ResearchScreen.LACK_COLOR);
         if (bubble.fadesIn() != BubbleView.NEVER && bubble.fadesIn() < LEAVING_TICKS)
             split(status, Component.translatable("voidheart.armillary.bubble.fading"), inner, ResearchScreen.LACK_COLOR);
+        if (!view.mayCommand() && !connected)
+            split(status, Component.translatable("voidheart.armillary.screen.covenant_only"), inner, ResearchScreen.MUTED_COLOR);
 
         var quietText = hasQuiet ? Component.translatable(phase == Phase.REACHED ? "voidheart.armillary.screen.abandon_path" : "voidheart.armillary.screen.abandon_search") : null;
         return new Tablet(head, body, showCost ? VoidBubble.openCost(bubble.difficulty()) : -1, canPay(bubble), status, bar, barColor, hasPrimary ? primaryText(bubble) : null,
@@ -813,6 +821,8 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
 
     private void pressPrimary()
     {
+        if (!view.mayCommand())
+            return;
         if (selected == ArmillaryChart.STRATA)
         {
             if (!view.strata().known() || view.phaseValue() == Phase.CONNECTED)
