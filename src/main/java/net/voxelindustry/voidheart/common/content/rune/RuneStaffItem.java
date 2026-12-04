@@ -3,8 +3,6 @@ package net.voxelindustry.voidheart.common.content.rune;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.HumanoidArm;
@@ -15,10 +13,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.voxelindustry.voidheart.common.content.essence.RavenousStorageTile;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import org.jspecify.annotations.Nullable;
 
@@ -28,8 +24,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * A staff with a memoriam core that holds one slate, set into it at the Graving Table. Used, its rune's glyph lights on its head for a moment, then the rune is
- * cast, paid from the staff's charge of the rune's element, which it drinks from a Ravenous Storage as the Klein Star drinks Contravoid. A rune heavier than its
- * holder can bear does not answer them.
+ * cast, paid from the staff's charge of the rune's element, which only a Rune Pedestal refills. A rune heavier than its holder can bear does not answer
+ * them.
  */
 public class RuneStaffItem extends Item
 {
@@ -100,29 +96,6 @@ public class RuneStaffItem extends Item
     public int getBarColor(ItemStack stack)
     {
         return BAR_COLOR;
-    }
-
-    /**
-     * Used on a Ravenous Storage, it drinks the essence of its rune's element.
-     */
-    @Override
-    public InteractionResult useOn(UseOnContext context)
-    {
-        var level = context.getLevel();
-        var stack = context.getItemInHand();
-        var element = element(stack);
-        var essence = element == null ? null : GravingTableTile.essenceOf(element);
-        if (essence == null || !(level.getBlockEntity(context.getClickedPos()) instanceof RavenousStorageTile storage))
-            return InteractionResult.PASS;
-        int wanted = Math.min(RuneBalance.STAFF_CHARGE - charge(stack), storage.amountOf(essence));
-        if (wanted <= 0)
-            return InteractionResult.PASS;
-        if (!level.isClientSide())
-        {
-            setCharge(stack, element, charge(stack) + storage.extract(essence, wanted));
-            level.playSound(null, context.getClickedPos(), SoundEvents.BOTTLE_FILL, SoundSource.PLAYERS, 1, 0.8F);
-        }
-        return InteractionResult.SUCCESS;
     }
 
     @Override
