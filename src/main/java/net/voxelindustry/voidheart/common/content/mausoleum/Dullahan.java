@@ -7,6 +7,9 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerBossEvent;
+import net.voxelindustry.voidheart.common.content.fight.FightParties;
+import net.voxelindustry.voidheart.common.content.fight.FightParty;
+import net.voxelindustry.voidheart.common.content.fight.PartyBoss;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -57,7 +60,7 @@ import static net.voxelindustry.voidheart.common.content.mausoleum.MausoleumBala
  * its head would be: each time it loses a ninth of its health one of them leaves as a Maleficent Wisp, the rider is stunned until that wisp is put out or half
  * a minute has passed, wraiths come out of the walls, and nothing harms the rider while a wisp still burns. It dies only once every flame is out.
  */
-public class Dullahan extends VoidMonster
+public class Dullahan extends VoidMonster implements PartyBoss
 {
     public static final float WIDTH = 1.4F;
     public static final float HEIGHT = 2.95F;
@@ -97,6 +100,21 @@ public class Dullahan extends VoidMonster
     private static final double RIDE_STOP = 3.2;
     private static final float SWEEP_START_ANGLE = 50;
     private static final int GLANCE_SOUND_TICKS = 8;
+
+    /** Who fights it, so its health stands up to a party; its health modifier is saved with it, the party alongside. */
+    private final FightParty fightParty = new FightParty();
+
+    @Override
+    public FightParty fightParty()
+    {
+        return fightParty;
+    }
+
+    @Override
+    public double healthPerMate()
+    {
+        return MausoleumBalance.HEALTH_PER_MATE;
+    }
 
     private final ServerBossEvent bossEvent = new ServerBossEvent(getUUID(), getDisplayName(), BossEvent.BossBarColor.GREEN, BossEvent.BossBarOverlay.PROGRESS);
 
@@ -225,6 +243,7 @@ public class Dullahan extends VoidMonster
             post = blockPosition();
             postYaw = getYRot();
         }
+        FightParties.tick(this);
         bossEvent.setProgress(getHealth() / getMaxHealth());
         if (glanceDelay > 0)
             glanceDelay--;
@@ -603,6 +622,7 @@ public class Dullahan extends VoidMonster
     protected void addAdditionalSaveData(ValueOutput output)
     {
         super.addAdditionalSaveData(output);
+        output.store("fight_party", FightParty.CODEC, fightParty);
         output.putInt("Phase", phase().ordinal());
         output.putInt("Released", released());
         output.putInt("Stun", stunTicks);
@@ -618,6 +638,7 @@ public class Dullahan extends VoidMonster
     protected void readAdditionalSaveData(ValueInput input)
     {
         super.readAdditionalSaveData(input);
+        input.read("fight_party", FightParty.CODEC).ifPresent(fightParty::copyFrom);
         entityData.set(DATA_PHASE, Mth.clamp(input.getIntOr("Phase", 0), 0, Phase.VALUES.length - 1));
         entityData.set(DATA_RELEASED, Mth.clamp(input.getIntOr("Released", 0), 0, DullahanCrown.FLAMES));
         stunTicks = input.getIntOr("Stun", 0);

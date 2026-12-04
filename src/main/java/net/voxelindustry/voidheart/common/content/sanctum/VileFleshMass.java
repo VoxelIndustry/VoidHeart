@@ -10,6 +10,9 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerBossEvent;
+import net.voxelindustry.voidheart.common.content.fight.FightParties;
+import net.voxelindustry.voidheart.common.content.fight.FightParty;
+import net.voxelindustry.voidheart.common.content.fight.PartyBoss;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -47,7 +50,7 @@ import static net.voxelindustry.voidheart.common.content.sanctum.SanctumBalance.
  * <p>
  * Dead, it comes apart where it sat while the pillar rises out of it.
  */
-public class VileFleshMass extends VoidMonster
+public class VileFleshMass extends VoidMonster implements PartyBoss
 {
     public static final ResourceKey<DamageType> ERUPTION = damage("flesh_eruption");
     public static final ResourceKey<DamageType> BITE = damage("flesh_bite");
@@ -68,6 +71,21 @@ public class VileFleshMass extends VoidMonster
         NONE,
         SWEEP,
         SPIT
+    }
+
+    /** Who fights it, so its health stands up to a party; its health modifier is saved with it, the party alongside. */
+    private final FightParty fightParty = new FightParty();
+
+    @Override
+    public FightParty fightParty()
+    {
+        return fightParty;
+    }
+
+    @Override
+    public double healthPerMate()
+    {
+        return SanctumBalance.HEALTH_PER_MATE;
     }
 
     private final ServerBossEvent bossEvent = new ServerBossEvent(getUUID(), getDisplayName(), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
@@ -174,6 +192,7 @@ public class VileFleshMass extends VoidMonster
     protected void customServerAiStep(ServerLevel level)
     {
         super.customServerAiStep(level);
+        FightParties.tick(this);
         bossEvent.setProgress(getHealth() / getMaxHealth());
 
         var target = pickTarget(level);
@@ -502,6 +521,7 @@ public class VileFleshMass extends VoidMonster
     protected void addAdditionalSaveData(ValueOutput output)
     {
         super.addAdditionalSaveData(output);
+        output.store("fight_party", FightParty.CODEC, fightParty);
         output.putBoolean("Awake", isAwake());
         output.putFloat("FedHealth", fedHealth);
     }
@@ -510,6 +530,7 @@ public class VileFleshMass extends VoidMonster
     protected void readAdditionalSaveData(ValueInput input)
     {
         super.readAdditionalSaveData(input);
+        input.read("fight_party", FightParty.CODEC).ifPresent(fightParty::copyFrom);
         setAwake(input.getBooleanOr("Awake", false));
         fedHealth = input.getFloatOr("FedHealth", 0);
         if (hasCustomName())

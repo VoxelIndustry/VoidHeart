@@ -14,6 +14,8 @@ public final class MausoleumBalance
     // The Dullahan
     /** Nine shares of 36: about 75 hits of an unenchanted netherite sword through its armour. */
     public static final double RIDER_HEALTH = 324;
+    /** Share of its health it gains for each player past the first who fights it. */
+    public static final double HEALTH_PER_MATE = 0.5;
     public static final double RIDER_ARMOR = 10;
     public static final double RIDER_TOUGHNESS = 4;
     public static final double RIDER_SPEED = 0.26;

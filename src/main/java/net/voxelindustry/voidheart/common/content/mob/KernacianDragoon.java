@@ -9,6 +9,9 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerBossEvent;
+import net.voxelindustry.voidheart.common.content.fight.FightParties;
+import net.voxelindustry.voidheart.common.content.fight.FightParty;
+import net.voxelindustry.voidheart.common.content.fight.PartyBoss;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
@@ -48,7 +51,7 @@ import java.util.EnumSet;
  * void fire that follows its target. Every hit teaches it: each kind of damage does less the more it has been used on it. Nothing it can't walk to is out of its
  * reach: it climbs pillars and walls after its target, edges out from under overhangs, and strikes from the wall at anything on the ledge above it.
  */
-public class KernacianDragoon extends Automaton
+public class KernacianDragoon extends Automaton implements PartyBoss
 {
     public static final ResourceKey<DamageType> DAMAGE = VoidFireBeam.DAMAGE;
 
@@ -100,6 +103,24 @@ public class KernacianDragoon extends Automaton
     private static final int POST_REPATH_TICKS = 20;
     // A post it can't find its way back to becomes wherever it gave up
     private static final int POST_GIVE_UP_TICKS = 600;
+
+    /** Share of its health it gains for each player past the first who fights it. */
+    public static final double HEALTH_PER_MATE = 0.5;
+
+    /** Who fights it, so its health stands up to a party; its health modifier is saved with it, the party alongside. */
+    private final FightParty fightParty = new FightParty();
+
+    @Override
+    public FightParty fightParty()
+    {
+        return fightParty;
+    }
+
+    @Override
+    public double healthPerMate()
+    {
+        return HEALTH_PER_MATE;
+    }
 
     private final ServerBossEvent bossEvent = new ServerBossEvent(getUUID(), getDisplayName(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_10);
 
@@ -502,6 +523,7 @@ public class KernacianDragoon extends Automaton
             kickCooldown--;
         if (climbCooldown > 0)
             climbCooldown--;
+        FightParties.tick(this);
         bossEvent.setProgress(getHealth() / getMaxHealth());
         bossEvent.setVisible(getTarget() != null && !isDormant());
     }
@@ -586,6 +608,7 @@ public class KernacianDragoon extends Automaton
     protected void addAdditionalSaveData(ValueOutput output)
     {
         super.addAdditionalSaveData(output);
+        output.store("fight_party", FightParty.CODEC, fightParty);
         output.putInt("Adaptation", adaptation());
         if (post != null)
         {
@@ -598,6 +621,7 @@ public class KernacianDragoon extends Automaton
     protected void readAdditionalSaveData(ValueInput input)
     {
         super.readAdditionalSaveData(input);
+        input.read("fight_party", FightParty.CODEC).ifPresent(fightParty::copyFrom);
         setAdaptation(input.getIntOr("Adaptation", 0));
         post = input.read("Post", BlockPos.CODEC).orElse(null);
         postYaw = input.getFloatOr("PostYaw", 0);

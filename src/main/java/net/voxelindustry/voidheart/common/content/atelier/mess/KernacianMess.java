@@ -12,6 +12,9 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerBossEvent;
+import net.voxelindustry.voidheart.common.content.fight.FightParties;
+import net.voxelindustry.voidheart.common.content.fight.FightParty;
+import net.voxelindustry.voidheart.common.content.fight.PartyBoss;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -70,7 +73,7 @@ import static net.voxelindustry.voidheart.common.content.atelier.mess.AtelierBal
  * beam. Its choices come from {@link MessTactics}, the floor's breaking from {@link MessFloor} and its core's place from {@link MessCore}; this
  * plays them out.
  */
-public class KernacianMess extends Automaton
+public class KernacianMess extends Automaton implements PartyBoss
 {
     /** Scalding steam from a broken tile: armour doesn't stop it, Protection does. */
     public static final ResourceKey<DamageType> STEAM = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(MODID, "atelier_steam"));
@@ -109,6 +112,21 @@ public class KernacianMess extends Automaton
     private static final double GANTRY_HALF_SPAN = 2.5, GANTRY_HALF_DEPTH = 5 / 16D;
     /** How far past the beam it steps out before it leaps, so the path's end isn't still under it. */
     private static final double GANTRY_CLEARANCE = 1.5;
+
+    /** Who fights it, so its health stands up to a party; its health modifier is saved with it, the party alongside. */
+    private final FightParty fightParty = new FightParty();
+
+    @Override
+    public FightParty fightParty()
+    {
+        return fightParty;
+    }
+
+    @Override
+    public double healthPerMate()
+    {
+        return AtelierBalance.HEALTH_PER_MATE;
+    }
 
     private final ServerBossEvent bossEvent = new ServerBossEvent(UUID.randomUUID(), getDisplayName(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_10);
     private final LongOpenHashSet broken = new LongOpenHashSet();
@@ -478,6 +496,7 @@ public class KernacianMess extends Automaton
         }
         watchTheChart(level);
         keepOnTheChart();
+        FightParties.tick(this);
         bossEvent.setProgress(getHealth() / getMaxHealth());
         bossEvent.setVisible(action != Action.DORMANT);
     }
@@ -1238,6 +1257,7 @@ public class KernacianMess extends Automaton
     protected void addAdditionalSaveData(ValueOutput output)
     {
         super.addAdditionalSaveData(output);
+        output.store("fight_party", FightParty.CODEC, fightParty);
         output.putInt("mess_action", action().ordinal());
         output.putInt("action_ticks", actionTicks);
         if (centre != null)
@@ -1265,6 +1285,7 @@ public class KernacianMess extends Automaton
     protected void readAdditionalSaveData(ValueInput input)
     {
         super.readAdditionalSaveData(input);
+        input.read("fight_party", FightParty.CODEC).ifPresent(fightParty::copyFrom);
         var action = Action.values()[Mth.clamp(input.getIntOr("mess_action", 0), 0, Action.values().length - 1)];
         // Caught in the air or mid-swing, it picks up from standing; waking or opening its chest, it goes on unharmable
         entityData.set(DATA_ACTION, (action == Action.DORMANT || action == Action.WAKING || action == Action.OPENING || action == Action.RETURNING ? action : Action.STALKING).ordinal());

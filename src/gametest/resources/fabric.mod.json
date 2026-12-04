@@ -43,6 +43,7 @@
       "net.voxelindustry.voidheart.gametest.CovenantClientTest",
       "net.voxelindustry.voidheart.gametest.RepositoryVisitClientTest",
       "net.voxelindustry.voidheart.gametest.BarrierCovenantClientTest",
+      "net.voxelindustry.voidheart.gametest.FightPartyClientTest",
       "net.voxelindustry.voidheart.gametest.BoundlessMemoriamClientTest",
       "net.voxelindustry.voidheart.gametest.CoalescenceClientTest",
       "net.voxelindustry.voidheart.gametest.SkinOfTheVoidClientTest",
