@@ -111,7 +111,6 @@ final class CovenantPlate
     private @Nullable String confirming;
     private long    confirmUntil;
     /** The word lit by the keyboard, as an index into what is on the plate, or -1. Found again by its identity each frame, as words come and go. */
-    private int     focus = -1;
     private @Nullable String focusId;
     private int     nameRowY;
 
@@ -263,7 +262,6 @@ final class CovenantPlate
     /** Forgets the keyboard's place and any prompt waiting, as the plate closes. */
     void reset()
     {
-        focus = -1;
         focusId = null;
         confirming = null;
         renaming = false;
@@ -313,12 +311,6 @@ final class CovenantPlate
             chevron(graphics, chevronX, listTop - 4, true);
         if (last < rows.size() - 1)
             chevron(graphics, chevronX, bounds.y() + bounds.height() - 5, false);
-        focus = -1;
-        for (int index = 0; focusId != null && index < hits.size(); index++)
-        {
-            if (hits.get(index).action().id().equals(focusId))
-                focus = index;
-        }
     }
 
     /** A small arrowhead at the plate's edge, saying more lies that way. */
@@ -408,7 +400,6 @@ final class CovenantPlate
         {
             if (hits.get(index).contains(mouseX, mouseY))
             {
-                focus = -1;
                 focusId = null;
                 press(hits.get(index).action());
                 return true;
@@ -459,9 +450,7 @@ final class CovenantPlate
         var word = words.get(next);
         focusId = word.action().id();
 
-        int fixed = 1;
-        while (fixed < rows.size() && rows.get(fixed).kind() == Kind.NOTE)
-            fixed++;
+        int fixed = fixedRows(rows);
         if (word.row() >= fixed)
         {
             // A list row shows while fixed + scroll <= row < scroll + shown
@@ -473,22 +462,49 @@ final class CovenantPlate
         }
     }
 
-    boolean hasFocus()
+    /** The title, and for someone in no covenant the notes on what one is for: the rows that never scroll. */
+    private static int fixedRows(List<Row> rows)
     {
-        return focus >= 0 && focus < hits.size();
+        int fixed = 1;
+        while (fixed < rows.size() && rows.get(fixed).kind() == Kind.NOTE)
+            fixed++;
+        return fixed;
     }
 
-    void pressFocused()
+    /**
+     * The word the keyboard has lit, found from the plate as it stands rather than as it was last drawn, so a press right after a step takes the word
+     * stepped onto. Null when none is lit, or its row has been scrolled away.
+     */
+    private @Nullable Action focused(View view, int shown)
     {
-        if (!hasFocus())
+        if (focusId == null)
+            return null;
+        var rows = rows(view);
+        int fixed = fixedRows(rows);
+        int top = Math.clamp(scroll, 0, Math.max(0, rows.size() - shown));
+        for (var word : reachable(rows))
+        {
+            if (!word.action().id().equals(focusId))
+                continue;
+            boolean showing = word.row() < fixed || word.row() >= fixed + top && word.row() < top + shown;
+            return showing ? word.action() : null;
+        }
+        return null;
+    }
+
+    boolean hasFocus(View view, int shown)
+    {
+        return focused(view, shown) != null;
+    }
+
+    void pressFocused(View view, int shown)
+    {
+        var action = focused(view, shown);
+        if (action == null)
             return;
-        var action = hits.get(focus).action();
         // What the press changes moves the words around, so the light is put out rather than left on whatever takes this place
         if (action.confirm() == null || action.id().equals(confirming))
-        {
-            focus = -1;
             focusId = null;
-        }
         press(action);
     }
 
