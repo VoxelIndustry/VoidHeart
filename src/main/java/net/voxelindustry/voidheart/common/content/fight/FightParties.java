@@ -18,6 +18,11 @@ public final class FightParties
 {
     /** The one modifier a boss's health carries for its party, replaced as the party changes, and saved with the boss. */
     public static final Identifier HEALTH_ID = Identifier.fromNamespaceAndPath(MODID, "fight_party_health");
+    /**
+     * How high any max health may go, past vanilla's 1024, so a party's share isn't cut off: the Kernacian Mess alone stands at 900. Raised by
+     * {@code MixinRangedAttributeMaxHealth}.
+     */
+    public static final double MAX_HEALTH = 16384;
 
     private FightParties()
     {
@@ -25,7 +30,20 @@ public final class FightParties
 
     public static void register()
     {
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register(FightParties::beforeHurt);
         ServerLivingEntityEvents.AFTER_DAMAGE.register(FightParties::onHurt);
+        // A killing blow lands too, though the damage event skips it
+        ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> onHurt(entity, source, 0, 0, false));
+    }
+
+    /**
+     * Before a blow lands, while the boss's health is still what it was: a boss that rests skips its own ticks, so a fight that went quiet while it
+     * rested is closed here, before the blow starts a new one.
+     */
+    private static boolean beforeHurt(LivingEntity entity, DamageSource source, float amount)
+    {
+        endIfOver(entity);
+        return true;
     }
 
     /** A player hurting a boss, or hurt by one, joins its fight; projectiles count for whoever fired them. */
@@ -40,6 +58,7 @@ public final class FightParties
 
     public static void engage(LivingEntity boss, ServerPlayer player)
     {
+        endIfOver(boss);
         if (boss instanceof PartyBoss partyBoss && partyBoss.fightParty().engage(player.getUUID(), boss.level().getGameTime()))
             rescale(boss);
     }
@@ -50,7 +69,12 @@ public final class FightParties
      */
     public static void tick(LivingEntity boss)
     {
-        if (!(boss instanceof PartyBoss partyBoss))
+        endIfOver(boss);
+    }
+
+    private static void endIfOver(LivingEntity boss)
+    {
+        if (!(boss instanceof PartyBoss partyBoss) || !boss.isAlive())
             return;
         var party = partyBoss.fightParty();
         if (party.quietAt(boss.level().getGameTime()) && boss.getHealth() >= boss.getMaxHealth())

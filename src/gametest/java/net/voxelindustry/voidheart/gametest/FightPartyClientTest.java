@@ -86,6 +86,47 @@ public class FightPartyClientTest implements FabricClientGameTest
                 expect(mass.getMaxHealth() == (float) SanctumBalance.MASS_HEALTH, "It should be back to its own health, has " + mass.getMaxHealth());
                 expect(mass.getHealth() == mass.getMaxHealth(), "It should stay whole");
             });
+
+            // Four players lift it past vanilla's 1024 cap on max health
+            server.runOnServer(minecraft ->
+            {
+                var mass = mass(minecraft);
+                long now = minecraft.overworld().getGameTime();
+                for (int mate = 0; mate < 4; mate++)
+                    mass.fightParty().engage(new UUID(0xA1A1L, mate), now);
+                FightParties.rescale(mass);
+                double expected = SanctumBalance.MASS_HEALTH * FightParty.healthMultiplier(4, SanctumBalance.HEALTH_PER_MATE);
+                expect(expected > 1024 && Math.abs(mass.getMaxHealth() - expected) < 1e-3, "Four players should give it " + expected + " health, has " + mass.getMaxHealth());
+            });
+
+            // A fight that went quiet while the mass skipped its ticks is closed by the next blow, before that blow counts
+            server.runOnServer(minecraft ->
+            {
+                var mass = mass(minecraft);
+                mass.setHealth(mass.getMaxHealth());
+                mass.fightParty().reset();
+                long longAgo = minecraft.overworld().getGameTime() - FightParty.ENGAGE_WINDOW - 1;
+                mass.fightParty().engage(MATE, longAgo);
+                mass.fightParty().engage(new UUID(0xA1A1L, 9), longAgo);
+                FightParties.rescale(mass);
+                var player = player(minecraft);
+                mass.hurtServer(minecraft.overworld(), player.damageSources().playerAttack(player), 1);
+                expect(mass.fightParty().size() == 1 && mass.fightParty().participants().equals(java.util.Set.of(player.getUUID())),
+                        "A blow after a quiet, healed rest should start a new fight of one, has " + mass.fightParty().participants());
+                expect(mass.getMaxHealth() == (float) SanctumBalance.MASS_HEALTH, "The new fight should face its own health, has " + mass.getMaxHealth());
+            });
+
+            // A player whose only blow kills it still took part
+            server.runOnServer(minecraft ->
+            {
+                var mass = mass(minecraft);
+                mass.fightParty().reset();
+                var player = player(minecraft);
+                mass.setHealth(1);
+                mass.hurtServer(minecraft.overworld(), player.damageSources().playerAttack(player), 50);
+                expect(!mass.isAlive(), "The blow should kill it");
+                expect(mass.fightParty().participants().contains(player.getUUID()), "The killing blow's player should be a participant");
+            });
         }
     }
 
