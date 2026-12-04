@@ -456,6 +456,12 @@ public class Gorger extends VoidMonster
                 }
                 // A spreader's cocoon hangs from a wall or column near, if there is one
                 var wall = spreader ? CocoonWalls.find(server, blockPosition(), random) : null;
+                // Strayed past where its nest counts cocoons, down a cave say, it goes back to burst rather than spin one the nest can't see
+                if (!spinForced && !Cocoons.counted(server, node, wall != null ? wall.at() : position()))
+                {
+                    spinner = false;
+                    return;
+                }
                 var cocoon = wall != null
                         ? BreachCocoon.spin(server, wall.at(), getYRot(), node, 0, true, wall.toward())
                         : BreachCocoon.spin(server, position(), getYRot(), node, 0, spreader, null);

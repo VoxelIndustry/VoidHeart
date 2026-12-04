@@ -37,6 +37,15 @@ public final class Cocoons
         return level.getEntitiesOfClass(BreachCocoon.class, area(breach), cocoon -> cocoon.isAlive()).size();
     }
 
+    /**
+     * Whether a cocoon at a spot would count in its breach's nest, so none is spun where the nest can't see it, such as down a cave far under.
+     */
+    public static boolean counted(ServerLevel level, long node, Vec3 at)
+    {
+        var breach = BreachState.get(level).breach(node);
+        return breach != null && area(breach).contains(at);
+    }
+
     private static AABB area(Breach breach)
     {
         double reach = Math.max(BreachGrowth.reach(breach.ribs()) + NEST_MARGIN, SPUN_REACH);
