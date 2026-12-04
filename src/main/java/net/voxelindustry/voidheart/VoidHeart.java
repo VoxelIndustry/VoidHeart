@@ -196,6 +196,7 @@ public class VoidHeart implements ModInitializer
         HoardContent.register();
         AtelierContent.register();
         WorksContent.register();
+        net.voxelindustry.voidheart.common.invasion.InvasionContent.register();
 
         ITEMGROUP = Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, Identifier.fromNamespaceAndPath(MODID, "item_group"), FabricCreativeModeTab.builder()
                 .icon(() -> new ItemStack(VoidHeartItems.VOID_HEART))

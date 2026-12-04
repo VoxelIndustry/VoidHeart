@@ -60,6 +60,8 @@ public class LeyFlowClientTest implements FabricClientGameTest
             aimFrom(context, server, x + 7.5, FLAT_FEET + 6, z + 7.5, x + 0.5, FLAT_FEET, z + 0.5, 40);
             world.getConnection().waitForChunksRender();
 
+            // The node is held Breached for minutes to show it, which may otherwise break it into a breach
+            server.runCommand("voidheart invasion breaking off");
             checkFlow(server, node);
             checkClaimsServeUpstreamFirst(context, server);
             checkSpreadAndSalt(context, server, node);

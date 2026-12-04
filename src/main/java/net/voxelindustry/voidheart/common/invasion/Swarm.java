@@ -1,0 +1,136 @@
+package net.voxelindustry.voidheart.common.invasion;
+
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+
+/**
+ * The swarm of flesh gnats over infested ground. Its clouds are each client's own (SwarmClient); here it falls on any player flying over the flesh:
+ * gliding, flying or hanging off the ground for a while. Those it bites and drags, so crossing infested land by air costs dear, and everyone near is
+ * told so their clouds pour onto the flier.
+ */
+public final class Swarm
+{
+    public static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(MODID, "swarm"));
+
+    private static final int STEP = 5;
+
+    // How long each player has hung in the air off the ground
+    private static final Map<UUID, Integer> AIRBORNE = new HashMap<>();
+
+    private Swarm()
+    {
+    }
+
+    /**
+     * Tells the clients near that the swarm is biting an entity.
+     */
+    public record Bite(int entity) implements CustomPacketPayload
+    {
+        public static final Type<Bite> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "swarm_bite"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, Bite> STREAM_CODEC = ByteBufCodecs.VAR_INT.map(Bite::new, Bite::entity).cast();
+
+        @Override
+        public Type<? extends CustomPacketPayload> type()
+        {
+            return TYPE;
+        }
+    }
+
+    public static void install()
+    {
+        PayloadTypeRegistry.clientboundPlay().register(Bite.TYPE, Bite.STREAM_CODEC);
+        ServerTickEvents.END_LEVEL_TICK.register(level ->
+        {
+            if (level.dimension() == Level.OVERWORLD && level.getGameTime() % STEP == 0)
+                tick(level);
+        });
+    }
+
+    private static void tick(ServerLevel level)
+    {
+        if (BreachState.get(level).isEmpty() && InfestationState.get(level).all().isEmpty())
+        {
+            AIRBORNE.clear();
+            return;
+        }
+        // One who left the overworld starts a fresh hover on coming back
+        AIRBORNE.keySet().removeIf(id -> level.getPlayerByUUID(id) == null);
+        for (var player : level.players())
+        {
+            int ground = infestedGround(level, player.blockPosition());
+            if (ground == Integer.MIN_VALUE || player.isSpectator())
+            {
+                AIRBORNE.remove(player.getUUID());
+                continue;
+            }
+            if (player.isCreative() || !flying(player, ground))
+                continue;
+            attack(level, player);
+        }
+    }
+
+    /**
+     * The height of the infested ground under a spot, or MIN_VALUE if what lies under it isn't the breach's.
+     */
+    public static int infestedGround(Level level, BlockPos from)
+    {
+        var cursor = from.mutable();
+        for (int down = 0; down < InvasionBalance.SWARM_LOOK_DOWN && cursor.getY() > level.getMinY(); down++)
+        {
+            BlockState state = level.getBlockState(cursor);
+            if (!state.isAir() && !state.is(InvasionContent.BREACH_VEIN) && !state.is(InvasionContent.BREACH_PUSTULE))
+                return FleshBlocks.isFlesh(state) || state.is(InvasionContent.BREACH_ACID) ? cursor.getY() : Integer.MIN_VALUE;
+            cursor.move(0, -1, 0);
+        }
+        return Integer.MIN_VALUE;
+    }
+
+    /**
+     * Gliding, flying, or off the ground some height for a while.
+     */
+    private static boolean flying(ServerPlayer player, int ground)
+    {
+        if (player.isFallFlying() || player.getAbilities().flying)
+            return true;
+        boolean high = !player.onGround() && player.getY() - ground > InvasionBalance.SWARM_HOVER_HEIGHT && !player.isInWater();
+        int airborne = high ? AIRBORNE.getOrDefault(player.getUUID(), 0) + STEP : 0;
+        AIRBORNE.put(player.getUUID(), airborne);
+        return airborne >= InvasionBalance.SWARM_HOVER_TICKS;
+    }
+
+    private static void attack(ServerLevel level, ServerPlayer player)
+    {
+        var bite = new Bite(player.getId());
+        ServerPlayNetworking.send(player, bite);
+        for (var watcher : PlayerLookup.tracking(player))
+            if (watcher != player)
+                ServerPlayNetworking.send(watcher, bite);
+        if (level.getGameTime() % InvasionBalance.SWARM_TICKS == 0)
+            player.hurtServer(level, level.damageSources().source(DAMAGE), InvasionBalance.SWARM_DAMAGE);
+        player.setDeltaMovement(player.getDeltaMovement().scale(InvasionBalance.SWARM_DRAG));
+        player.connection.send(new ClientboundSetEntityMotionPacket(player));
+    }
+}

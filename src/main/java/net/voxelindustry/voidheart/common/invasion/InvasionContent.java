@@ -1,0 +1,223 @@
+package net.voxelindustry.voidheart.common.invasion;
+
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.TransparentBlock;
+import net.minecraft.world.level.material.FlowingFluid;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
+
+import java.util.Set;
+
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+
+/**
+ * The first invasion's stage: breaches, their flesh and their creatures, registered once at startup.
+ */
+public final class InvasionContent
+{
+    public static Block BREACH_CORE;
+    public static Block BREACH_FLESH;
+    public static Block BREACH_GRISTLE;
+    public static Block BREACH_BONE;
+    public static Block BREACH_MEMBRANE;
+    public static Block RIB_SINEW;
+    public static Block RIB_BONE;
+    public static Block BREACH_TENTACLE;
+    public static Block BREACH_ACID;
+    public static Block BREACH_VEIN;
+    public static Block BREACH_PUSTULE;
+    public static Block FLESH_NEXUS;
+
+    public static FlowingFluid ACID;
+    public static FlowingFluid ACID_FLOWING;
+
+    public static BlockEntityType<BreachCoreTile> BREACH_CORE_TILE;
+    public static BlockEntityType<FleshNexusTile> FLESH_NEXUS_TILE;
+
+    public static EntityType<Gorger> GORGER;
+    public static EntityType<BreachCocoon> COCOON;
+    public static EntityType<BileTentacle> BILE_TENTACLE;
+    public static EntityType<Spreader> SPREADER;
+    // A gnat of the swarm over infested ground, spawned by each client for its own clouds
+    public static SimpleParticleType SWARM_GNAT;
+
+    public static final ResourceKey<DamageType> PUSTULE_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(MODID, "pustule"));
+
+    private static Set<Block> flesh = Set.of();
+
+    private InvasionContent()
+    {
+    }
+
+    public static void register()
+    {
+        SWARM_GNAT = Registry.register(BuiltInRegistries.PARTICLE_TYPE, Identifier.fromNamespaceAndPath(MODID, "swarm_gnat"), FabricParticleTypes.simple(true));
+        var coreId = Identifier.fromNamespaceAndPath(MODID, "breach_core");
+        BREACH_CORE = Registry.register(BuiltInRegistries.BLOCK, coreId, new BreachCoreBlock(BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_BLACK)
+                .strength(-1, 3600000)
+                .noCollision()
+                .noOcclusion()
+                .noLootTable()
+                .pushReaction(PushReaction.IMMOVEABLE)
+                .sound(SoundType.SCULK)
+                .setId(ResourceKey.create(Registries.BLOCK, coreId))));
+
+        BREACH_FLESH = VoidHeartBlocks.registerBlock("breach_flesh", BreachFleshBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.CRIMSON_NYLIUM)
+                .sound(SoundType.MUD)
+                .strength(0.8F, 2F), true);
+        BREACH_GRISTLE = VoidHeartBlocks.registerBlock("breach_gristle", Block::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.TERRACOTTA_PINK)
+                .sound(SoundType.MUD_BRICKS)
+                .strength(1.4F, 4F), true);
+        BREACH_BONE = VoidHeartBlocks.registerBlock("breach_bone", Block::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.SAND)
+                .sound(SoundType.BONE_BLOCK)
+                .strength(1.6F, 4F), true);
+        BREACH_MEMBRANE = VoidHeartBlocks.registerBlock("breach_membrane", TransparentBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_PINK)
+                .sound(SoundType.HONEY_BLOCK)
+                .strength(0.4F)
+                .noOcclusion()
+                .isValidSpawn((state, level, pos, type) -> false)
+                .isRedstoneConductor((state, level, pos) -> false)
+                .isSuffocating((state, level, pos) -> false), true);
+        RIB_SINEW = VoidHeartBlocks.registerBlock("rib_sinew", Block::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.CRIMSON_STEM)
+                .sound(SoundType.SCULK)
+                .strength(12F, 30F), true);
+        RIB_BONE = VoidHeartBlocks.registerBlock("rib_bone", Block::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.QUARTZ)
+                .sound(SoundType.BONE_BLOCK)
+                .strength(12F, 30F), true);
+
+        BREACH_TENTACLE = VoidHeartBlocks.registerBlock("breach_tentacle", RotatedPillarBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.CRIMSON_STEM)
+                .sound(SoundType.SCULK)
+                .strength(3F, 8F), true);
+
+        BREACH_VEIN = VoidHeartBlocks.registerBlock("breach_vein", BreachVeinBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.CRIMSON_NYLIUM)
+                .replaceable()
+                .noCollision()
+                .strength(0.2F)
+                .sound(SoundType.SCULK_VEIN)
+                .pushReaction(PushReaction.POPPED), true);
+
+        var pustuleId = Identifier.fromNamespaceAndPath(MODID, "breach_pustule");
+        BREACH_PUSTULE = Registry.register(BuiltInRegistries.BLOCK, pustuleId, new BreachPustuleBlock(BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_YELLOW)
+                .noCollision()
+                .strength(0.2F)
+                .randomTicks()
+                .sound(SoundType.HONEY_BLOCK)
+                .lightLevel(state -> state.getValue(BreachPustuleBlock.PRIMED) ? 7 : BreachPustuleBlock.isRipe(state) ? 3 : 0)
+                .pushReaction(PushReaction.POPPED)
+                .noLootTable()
+                .setId(ResourceKey.create(Registries.BLOCK, pustuleId))));
+
+        ACID = Registry.register(BuiltInRegistries.FLUID, Identifier.fromNamespaceAndPath(MODID, "breach_acid"), new BreachAcidFluid.Source());
+        ACID_FLOWING = Registry.register(BuiltInRegistries.FLUID, Identifier.fromNamespaceAndPath(MODID, "flowing_breach_acid"), new BreachAcidFluid.Flowing());
+        var acidId = Identifier.fromNamespaceAndPath(MODID, "breach_acid");
+        BREACH_ACID = Registry.register(BuiltInRegistries.BLOCK, acidId, new BreachAcidBlock(ACID, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_LIGHT_GREEN)
+                .replaceable()
+                .noCollision()
+                .strength(100)
+                .lightLevel(state -> 3)
+                .pushReaction(PushReaction.POPPED)
+                .noLootTable()
+                .liquid()
+                .sound(SoundType.EMPTY)
+                .setId(ResourceKey.create(Registries.BLOCK, acidId))));
+
+        var nexusId = Identifier.fromNamespaceAndPath(MODID, "flesh_nexus");
+        FLESH_NEXUS = Registry.register(BuiltInRegistries.BLOCK, nexusId, new FleshNexusBlock(BlockBehaviour.Properties.of()
+                .mapColor(MapColor.CRIMSON_NYLIUM)
+                .strength(6F, 12F)
+                .sound(SoundType.SCULK_CATALYST)
+                .lightLevel(state -> 6)
+                .pushReaction(PushReaction.IMMOVEABLE)
+                .noLootTable()
+                .setId(ResourceKey.create(Registries.BLOCK, nexusId))));
+
+        flesh = Set.of(BREACH_CORE, BREACH_FLESH, BREACH_GRISTLE, BREACH_BONE, BREACH_MEMBRANE, RIB_SINEW, RIB_BONE, BREACH_TENTACLE, BREACH_VEIN,
+                BREACH_PUSTULE, FLESH_NEXUS);
+
+        VoidHeartTiles.registerTile(BREACH_CORE_TILE = FabricBlockEntityTypeBuilder.create(BreachCoreTile::new, BREACH_CORE).build(), "breach_core");
+        VoidHeartTiles.registerTile(FLESH_NEXUS_TILE = FabricBlockEntityTypeBuilder.create(FleshNexusTile::new, FLESH_NEXUS).build(), "flesh_nexus");
+
+        var gorgerKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "gorger"));
+        GORGER = Registry.register(BuiltInRegistries.ENTITY_TYPE, gorgerKey, EntityType.Builder.of(Gorger::new, MobCategory.MONSTER)
+                .sized(0.8F, 0.55F)
+                .eyeHeight(0.35F)
+                .clientTrackingRange(10)
+                .build(gorgerKey));
+        FabricDefaultAttributeRegistry.register(GORGER, Gorger.createAttributes());
+
+        var cocoonKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "breach_cocoon"));
+        COCOON = Registry.register(BuiltInRegistries.ENTITY_TYPE, cocoonKey, EntityType.Builder.of(BreachCocoon::new, MobCategory.MONSTER)
+                .sized(0.9F, 1.1F)
+                .eyeHeight(0.7F)
+                .clientTrackingRange(10)
+                .build(cocoonKey));
+        FabricDefaultAttributeRegistry.register(COCOON, BreachCocoon.createAttributes());
+
+        var spreaderKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "spreader"));
+        SPREADER = Registry.register(BuiltInRegistries.ENTITY_TYPE, spreaderKey, EntityType.Builder.of(Spreader::new, MobCategory.MONSTER)
+                .sized(0.9F, 1.0F)
+                .eyeHeight(0.5F)
+                .clientTrackingRange(10)
+                .build(spreaderKey));
+        FabricDefaultAttributeRegistry.register(SPREADER, Spreader.createAttributes());
+
+        var tentacleKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "bile_tentacle"));
+        BILE_TENTACLE = Registry.register(BuiltInRegistries.ENTITY_TYPE, tentacleKey, EntityType.Builder.<BileTentacle>of(BileTentacle::new, MobCategory.MISC)
+                .sized(0.9F, 2.4F)
+                .clientTrackingRange(10)
+                .updateInterval(1)
+                .fireImmune()
+                .build(tentacleKey));
+
+        Breaches.install();
+        Swarm.install();
+    }
+
+    /**
+     * Whether a block is the breach's own, which its flesh leaves be.
+     */
+    public static boolean isFlesh(Block block)
+    {
+        return flesh.contains(block);
+    }
+
+    public static BlockState ribState(RibPlan.Part part)
+    {
+        return switch (part)
+        {
+            case MOUND -> BREACH_FLESH.defaultBlockState();
+            case SINEW -> RIB_SINEW.defaultBlockState();
+            case BONE -> RIB_BONE.defaultBlockState();
+        };
+    }
+}

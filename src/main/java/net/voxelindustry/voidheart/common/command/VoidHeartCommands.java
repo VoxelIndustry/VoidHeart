@@ -41,6 +41,7 @@ public class VoidHeartCommands
         HoardContent.registerCommands(builder, commandRegistryAccess);
         WorksContent.registerCommands(builder, commandRegistryAccess);
         ArmorCommands.register(builder);
+        net.voxelindustry.voidheart.common.invasion.InvasionCommands.register(builder);
 
         dispatcher.register(builder);
     }

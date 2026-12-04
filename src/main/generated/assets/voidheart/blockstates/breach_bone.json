@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/breach_bone_0",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bone_1",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bone_2",
+        "weight": 2
+      }
+    ]
+  }
+}
