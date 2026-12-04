@@ -36,6 +36,7 @@ public class VoidHeartCommands
         SinCommands.register(builder);
         BlueprintCommands.register(builder);
         RuneCommands.register(builder);
+        RuneComplexCommands.register(builder);
         SecondHeartCommands.register(builder);
         CrystalContent.registerCommands(builder);
         HoardContent.registerCommands(builder, commandRegistryAccess);
