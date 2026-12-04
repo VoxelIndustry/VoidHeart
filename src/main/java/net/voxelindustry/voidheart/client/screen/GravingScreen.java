@@ -18,6 +18,7 @@ import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
 import net.voxelindustry.voidheart.common.content.rune.GravingMenu;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.RuneGrammar;
+import net.voxelindustry.voidheart.common.content.rune.RuneScript;
 import net.voxelindustry.voidheart.common.content.rune.RuneSlateItem;
 import net.voxelindustry.voidheart.common.content.rune.RuneStaffItem;
 import net.voxelindustry.voidheart.common.content.rune.RuneText;
@@ -70,7 +71,6 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private static final int   CELL_LINE     = 0xFF2A2038;
     private static final int   SLOT_BACK     = 0xF40B0810;
     private static final int   OUTLINE_COLOR = 0xFF040208;
-    private static final float PIECE_TINT    = 0.35F;
     private static final int   GHOST_ALPHA   = 0xC0;
     private static final int   FITS_COLOR    = 0xFF7CE8D6;
     private static final int   PICKED_COLOR  = 0xFFEDE6FF;
@@ -95,6 +95,15 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private static final int FOULED_RGB     = 0x6FA85A;
 
     private static final Identifier PANEL = Identifier.fromNamespaceAndPath(MODID, "dynamic/graving_panel");
+
+    private static final Identifier SCRIPT       = Identifier.fromNamespaceAndPath(MODID, "textures/gui/kernacian_script.png");
+    private static final int        SCRIPT_CELL  = 8;
+    private static final int        SCRIPT_W     = RuneScript.CHARACTERS * SCRIPT_CELL;
+    private static final int        SCRIPT_H     = 4 * SCRIPT_CELL;
+    private static final float      CARVED_TINT  = 0.14F;
+    private static final float      EDGE_TINT    = 0.6F;
+    private static final int        SHADOW_COLOR = 0x040208;
+    private static final int        SHADOW_ALPHA = 0xE0;
 
     private @Nullable Glyph picked;
     private int rotation;
@@ -193,11 +202,6 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         };
     }
 
-    private static String mark(Glyph glyph)
-    {
-        var name = glyph.getSerializedName();
-        return name.substring(0, 1).toUpperCase(Locale.ROOT) + name.charAt(1);
-    }
 
     // The palette: every glyph the player knows, by role, in rows of chips
 
@@ -402,7 +406,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         for (var placement : rune.placements())
         {
             int rgb = 0xFF000000 | rgb(placement.glyph());
-            extractPiece(graphics, placement.shape(), placement.x(), placement.y(), ARGB.srgbLerp(PIECE_TINT, PLATE_COLOR, rgb), rgb, mark(placement.glyph()));
+            extractPiece(graphics, placement.glyph(), placement.rotation(), placement.x(), placement.y(), ARGB.srgbLerp(CARVED_TINT, PLATE_COLOR, rgb),
+                    ARGB.srgbLerp(EDGE_TINT, PLATE_COLOR, rgb), rgb, 0xFF);
         }
         if (!overGrid(mouseX, mouseY))
             return;
@@ -410,8 +415,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         {
             int rgb = 0xFF000000 | rgb(picked);
             boolean fits = menu.refusal(picked, originX(picked, mouseX), originY(picked, mouseY), rotation) == null;
-            extractPiece(graphics, shape(picked), originX(picked, mouseX), originY(picked, mouseY),
-                    ARGB.color(GHOST_ALPHA, ARGB.srgbLerp(PIECE_TINT, PLATE_COLOR, rgb)), fits ? FITS_COLOR : LACK_COLOR, mark(picked));
+            extractPiece(graphics, picked, rotation, originX(picked, mouseX), originY(picked, mouseY),
+                    ARGB.color(GHOST_ALPHA, ARGB.srgbLerp(CARVED_TINT, PLATE_COLOR, rgb)), fits ? FITS_COLOR : LACK_COLOR, rgb, GHOST_ALPHA);
         }
         else
         {
@@ -421,8 +426,13 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         }
     }
 
-    private void extractPiece(GuiGraphicsExtractor graphics, ComponentShape shape, int originX, int originY, int fill, int edge, String mark)
+    /**
+     * A glyph carved into the slate: its cells sunk as one dark piece with a quiet rim, and its characters of the script lit in its colour across them,
+     * joined where its cells meet.
+     */
+    private void extractPiece(GuiGraphicsExtractor graphics, Glyph glyph, int rotation, int originX, int originY, int fill, int edge, int lit, int alpha)
     {
+        var shape = glyph.shape().rotated(rotation);
         int gridX = gridX();
         int gridY = gridY();
         for (var cell : shape.cells())
@@ -439,10 +449,37 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
                 graphics.fill(x + CELL - 1, y + CELL - 1, x + CELL + 1, y + CELL + 1, fill);
         }
         extractOutline(graphics, shape, originX, originY, edge);
-        var middle = ApparatusScreen.middle(shape);
-        int x = gridX + (originX + middle.x()) * CELL + (CELL - font.width(mark)) / 2;
-        int y = gridY + (originY + middle.y()) * CELL + (CELL - font.lineHeight) / 2 + 1;
-        graphics.text(font, mark, x, y, edge, true);
+        extractScript(graphics, glyph, rotation, gridX + originX * CELL, gridY + originY * CELL, CELL, lit, alpha);
+    }
+
+    /**
+     * A glyph's characters of the Kernacian script, each in a cell of the given size from the corner given, with a carved shadow under them and strokes
+     * joining neighbouring cells.
+     */
+    private static void extractScript(GuiGraphicsExtractor graphics, Glyph glyph, int rotation, int originX, int originY, int cell, int rgb, int alpha)
+    {
+        int lit = ARGB.color(alpha, rgb);
+        int shadow = ARGB.color(alpha * SHADOW_ALPHA / 0xFF, SHADOW_COLOR);
+        int pixel = cell / SCRIPT_CELL;
+        int bar = Math.max(1, pixel);
+        for (var join : RuneScript.joins(glyph, rotation))
+        {
+            int x = originX + join.x() * cell;
+            int y = originY + join.y() * cell;
+            if (join.down())
+                graphics.fill(x + cell / 2 - bar, y + cell - 2 * pixel, x + cell / 2 + bar, y + cell + 2 * pixel, lit);
+            else
+                graphics.fill(x + cell - 2 * pixel, y + cell / 2 - bar, x + cell + 2 * pixel, y + cell / 2 + bar, lit);
+        }
+        for (var mark : RuneScript.marks(glyph, rotation))
+        {
+            int x = originX + mark.x() * cell;
+            int y = originY + mark.y() * cell;
+            int u = mark.character() * SCRIPT_CELL;
+            int v = mark.turn() * SCRIPT_CELL;
+            graphics.blit(RenderPipelines.GUI_TEXTURED, SCRIPT, x + pixel, y + pixel, u, v, cell, cell, SCRIPT_CELL, SCRIPT_CELL, SCRIPT_W, SCRIPT_H, shadow);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, SCRIPT, x, y, u, v, cell, cell, SCRIPT_CELL, SCRIPT_CELL, SCRIPT_W, SCRIPT_H, lit);
+        }
     }
 
     private void extractOutline(GuiGraphicsExtractor graphics, ComponentShape shape, int originX, int originY, int color)
@@ -493,10 +530,12 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             var glyph = known.get(i);
             var at = chipAt(i);
             int rgb = 0xFF000000 | rgb(glyph);
-            graphics.fill(at[0], at[1], at[0] + CHIP - 1, at[1] + CHIP - 1, ARGB.srgbLerp(PIECE_TINT, PLATE_COLOR, rgb));
+            graphics.fill(at[0], at[1], at[0] + CHIP - 1, at[1] + CHIP - 1, ARGB.srgbLerp(CARVED_TINT, PLATE_COLOR, rgb));
             graphics.outline(at[0], at[1], CHIP - 1, CHIP - 1, glyph == picked ? PICKED_COLOR : rgb);
-            var mark = mark(glyph);
-            graphics.text(font, mark, at[0] + (CHIP - 1 - font.width(mark)) / 2, at[1] + 3, rgb, false);
+            // A chip shows the glyph's first character of the script
+            var first = RuneScript.marks(glyph, 0).getFirst();
+            graphics.blit(RenderPipelines.GUI_TEXTURED, SCRIPT, at[0] + (CHIP - 1 - SCRIPT_CELL) / 2, at[1] + (CHIP - 1 - SCRIPT_CELL) / 2,
+                    first.character() * SCRIPT_CELL, 0, SCRIPT_CELL, SCRIPT_CELL, SCRIPT_CELL, SCRIPT_CELL, SCRIPT_W, SCRIPT_H, rgb);
         }
     }
 
