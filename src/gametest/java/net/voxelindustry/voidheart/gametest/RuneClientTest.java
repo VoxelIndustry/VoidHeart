@@ -21,7 +21,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 public class RuneClientTest implements FabricClientGameTest
 {
     private static final Rune FIERY_TOUCH = new Rune(SlateSize.LESSER, List.of(
-            new Placement(Glyph.FIERY, 0, 0, 0), new Placement(Glyph.TOUCH, 1, 0, 0), new Placement(Glyph.SEARING, 0, 1, 0)));
+            new Placement(Glyph.FIERY, 0, 0, 0), new Placement(Glyph.TOUCH, 2, 0, 0), new Placement(Glyph.SEARING, 0, 1, 0)));
 
     @Override
     public void runTest(ClientGameTestContext context)

@@ -45,7 +45,7 @@ public class GravingTableClientTest implements FabricClientGameTest
     private static final int      ESSENCE    = 600;
 
     private static final Rune GRAVED = new Rune(SlateSize.LESSER, List.of(
-            new Placement(Glyph.FIERY, 0, 0, 0), new Placement(Glyph.TOUCH, 1, 0, 0), new Placement(Glyph.SEARING, 0, 1, 0)));
+            new Placement(Glyph.FIERY, 0, 0, 0), new Placement(Glyph.TOUCH, 2, 0, 0), new Placement(Glyph.SEARING, 0, 1, 0)));
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -106,7 +106,7 @@ public class GravingTableClientTest implements FabricClientGameTest
 
             // Fiery, Touch and Searing weigh all ten a fresh heart bears, so Still is refused and costs nothing
             pick(context, scale, Glyph.STILL);
-            aim(context, scale, screen -> screen.cellCenter(1, 1));
+            aim(context, scale, screen -> screen.cellCenter(2, 3));
             context.takeScreenshot("graving-strained");
             context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             context.waitTicks(5);
@@ -118,9 +118,9 @@ public class GravingTableClientTest implements FabricClientGameTest
             context.waitTicks(5);
             expect(!workRune(server).has(Glyph.SEARING), "A glyph clicked with nothing picked should lift off");
             expect(server.computeOnServer(minecraft -> player(minecraft).getInventory().getItem(3).isEmpty()), "A lifted glyph should give nothing back");
-            lay(context, scale, Glyph.STILL, 0, 1);
+            lay(context, scale, Glyph.STILL, 0, 2);
             context.waitTicks(5);
-            aim(context, scale, screen -> screen.cellCenter(2, 2));
+            aim(context, scale, screen -> screen.cellCenter(3, 3));
             context.takeScreenshot("graving-slate");
 
             // The slate onto the cursor, swapped for the staff, the staff into the slot, then the slate set into its core
@@ -176,7 +176,9 @@ public class GravingTableClientTest implements FabricClientGameTest
     private static void lay(ClientGameTestContext context, double scale, Glyph glyph, int x, int y)
     {
         pick(context, scale, glyph);
-        click(context, scale, screen -> screen.cellCenter(x, y));
+        // The screen holds a picked glyph by the cell nearest its middle, so aim there to lay its corner on the cell given
+        var shape = glyph.shape();
+        click(context, scale, screen -> screen.cellCenter(x + (shape.width() - 1) / 2, y + (shape.height() - 1) / 2));
         pick(context, scale, glyph);
     }
 

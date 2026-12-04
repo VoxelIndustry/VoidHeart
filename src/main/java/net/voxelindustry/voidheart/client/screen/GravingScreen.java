@@ -52,7 +52,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private static final int WELL_Y    = 20;
     private static final int WELL      = 108;
     private static final int WELL_RIM  = 4;
-    private static final int CELL      = 20;
+    private static final int CELL      = 16;
     private static final int TABLET_X  = WELL_X + WELL + 8;
     private static final int TABLET_W  = PANEL_W - TABLET_X - PAD;
     private static final int WHISPER_Y = WELL_Y + WELL + 4;

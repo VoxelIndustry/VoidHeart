@@ -12,16 +12,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class LitanyTest
 {
-    // The Klein Star on a Greater slate: Contravoid above the Burst, Deep beside it, Still under it
-    //   C C D D
-    //   B B . .
-    //   B B . .
-    //   S . . .
+    // The Klein Star on a Greater slate: Deep reaching off the Contravoid, the Burst under it and Still against the Burst
+    //   C D D D D
+    //   C C C . .
+    //   . . B . S
+    //   . B B B S
+    //   . . B . S
     private static final Rune KLEIN_STAR = new Rune(SlateSize.GREATER, List.of(
             new Placement(CONTRAVOID, 0, 0, 0),
-            new Placement(DEEP, 2, 0, 0),
-            new Placement(BURST, 0, 1, 0),
-            new Placement(STILL, 0, 3, 0)));
+            new Placement(DEEP, 1, 0, 0),
+            new Placement(BURST, 1, 2, 0),
+            new Placement(STILL, 4, 2, 1)));
 
     private static final Litany KLEIN_LITANY = Litany.of(KLEIN_STAR);
 
@@ -48,17 +49,18 @@ class LitanyTest
     @Test
     void aCastGlyphDoesNotSpoilTheMatch()
     {
-        assertThat(KLEIN_LITANY.matches(KLEIN_STAR.with(new Placement(CAST, 3, 3, 0)))).isTrue();
+        assertThat(KLEIN_LITANY.matches(KLEIN_STAR.with(new Placement(CAST, 0, 4, 0)))).isTrue();
     }
 
     @Test
     void movingATemperToAnotherNeighbourBreaksTheMatch()
     {
+        // Still now runs down the left edge, touching the Contravoid as well as the Burst
         var moved = new Rune(SlateSize.GREATER, List.of(
                 new Placement(CONTRAVOID, 0, 0, 0),
-                new Placement(BURST, 0, 1, 0),
-                new Placement(DEEP, 2, 1, 1),
-                new Placement(STILL, 0, 3, 0)));
+                new Placement(DEEP, 1, 0, 0),
+                new Placement(BURST, 1, 2, 0),
+                new Placement(STILL, 0, 2, 1)));
         assertThat(RuneGrammar.reads(moved, RuneCarrier.STAFF)).isTrue();
         assertThat(KLEIN_LITANY.matches(moved)).isFalse();
     }
@@ -66,7 +68,7 @@ class LitanyTest
     @Test
     void anExtraGlyphBreaksTheMatch()
     {
-        assertThat(KLEIN_LITANY.matches(KLEIN_STAR.with(new Placement(CLEAR, 2, 1, 0)))).isFalse();
+        assertThat(KLEIN_LITANY.matches(KLEIN_STAR.with(new Placement(SCOURED, 3, 1, 0)))).isFalse();
     }
 
     @Test

@@ -10,9 +10,9 @@ import java.util.Locale;
  */
 public enum SlateSize implements StringRepresentable
 {
-    LESSER(3),
-    GREATER(4),
-    SUPREME(5);
+    LESSER(4),
+    GREATER(5),
+    SUPREME(6);
 
     public static final Codec<SlateSize> CODEC = StringRepresentable.fromEnum(SlateSize::values);
 
