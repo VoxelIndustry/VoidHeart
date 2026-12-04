@@ -1794,9 +1794,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                 }
                 case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER ->
                 {
-                    if (covenantPlate.hasFocus())
+                    if (covenantPlate.hasFocus(covenant, covenantShown))
                     {
-                        covenantPlate.pressFocused();
+                        covenantPlate.pressFocused(covenant, covenantShown);
                         return true;
                     }
                 }
