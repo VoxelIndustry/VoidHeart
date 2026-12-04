@@ -291,7 +291,7 @@ public class GravingMenu extends AbstractContainerMenu
         int rotation = id >> 3 & 3;
         int x = id >> 5 & 15;
         int y = id >> 9 & 15;
-        int glyph = id >> 13;
+        int glyph = id >>> 13;
         boolean accepted = switch (action)
         {
             case PLACE -> glyph < Glyph.values().length && place(player, Glyph.values()[glyph], x, y, rotation);
@@ -378,7 +378,11 @@ public class GravingMenu extends AbstractContainerMenu
     private void store(Rune rune)
     {
         var stack = workStack();
-        stack.set(VoidHeartDataComponents.RUNE, rune);
+        // A slate cleared again stacks with blank ones; a staff keeps its empty slate
+        if (rune.isEmpty() && stack.getItem() instanceof RuneSlateItem)
+            stack.remove(VoidHeartDataComponents.RUNE);
+        else
+            stack.set(VoidHeartDataComponents.RUNE, rune);
         work.setChanged();
     }
 
@@ -532,9 +536,10 @@ public class GravingMenu extends AbstractContainerMenu
         var original = stack.copy();
 
         boolean moved;
+        boolean toWork = index != WORK_SLOT && slots.get(WORK_SLOT).mayPlace(stack) && !slots.get(WORK_SLOT).hasItem();
         if (index == WORK_SLOT)
             moved = moveItemStackTo(stack, FIRST_INV, ALL_END, true);
-        else if (slots.get(WORK_SLOT).mayPlace(stack) && !slots.get(WORK_SLOT).hasItem())
+        else if (toWork)
             moved = moveItemStackTo(stack, WORK_SLOT, WORK_SLOT + 1, false);
         else if (index < MAIN_END)
             moved = moveItemStackTo(stack, MAIN_END, ALL_END, false);
@@ -549,7 +554,8 @@ public class GravingMenu extends AbstractContainerMenu
         if (stack.getCount() == original.getCount())
             return ItemStack.EMPTY;
         slot.onTake(player, stack);
-        return original;
+        // One slate on the table is all it takes; returning the stack would loop and shuffle the rest of it into the hotbar
+        return toWork ? ItemStack.EMPTY : original;
     }
 
     @Override

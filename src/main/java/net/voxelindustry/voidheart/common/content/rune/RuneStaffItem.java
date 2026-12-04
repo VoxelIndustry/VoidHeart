@@ -141,7 +141,8 @@ public class RuneStaffItem extends Item
         var refusal = refusal(stack, player);
         if (refusal != null)
         {
-            if (level.isClientSide())
+            // Strain is only known on the server, so that refusal is told from there
+            if (level.isClientSide() || "foreign".equals(refusal))
                 player.sendOverlayMessage(Component.translatable(MODID + ".rune_staff." + refusal));
             return InteractionResult.FAIL;
         }

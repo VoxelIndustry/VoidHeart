@@ -101,7 +101,7 @@ public class RuneBolt extends Projectile
     {
         super.onHitEntity(hit);
         if (level() instanceof ServerLevel level && hit.getEntity() instanceof LivingEntity living)
-            RuneCasting.land(level, cast(), living, getOwner(), getDeltaMovement());
+            RuneCasting.land(level, cast(), living, this, getOwner(), getDeltaMovement());
     }
 
     @Override

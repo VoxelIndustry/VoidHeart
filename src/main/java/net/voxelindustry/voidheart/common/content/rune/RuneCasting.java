@@ -53,15 +53,17 @@ public final class RuneCasting
                 entity -> entity instanceof LivingEntity && entity.isPickable() && !entity.isSpectator(), RuneBalance.TOUCH_REACH * RuneBalance.TOUCH_REACH);
         level.playSound(null, caster.getX(), caster.getEyeY(), caster.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.7F, 1.1F);
         if (touched != null && touched.getEntity() instanceof LivingEntity living)
-            land(level, cast, living, caster, look);
+            land(level, cast, living, caster, caster, look);
         else if (block.getType() == HitResult.Type.BLOCK)
             markFace(level, element, block);
     }
 
     /**
      * What the cast does to a creature it lands on.
+     *
+     * @param direct what struck it: the bolt, or the caster for a touch
      */
-    public static void land(ServerLevel level, RuneEffects.Cast cast, LivingEntity target, @Nullable Entity caster, Vec3 heading)
+    public static void land(ServerLevel level, RuneEffects.Cast cast, LivingEntity target, Entity direct, @Nullable Entity caster, Vec3 heading)
     {
         boolean boss = target.getType().builtInRegistryHolder().is(VoidHeartTags.MOBS_BOSSES);
         switch (cast)
@@ -72,7 +74,7 @@ public final class RuneCasting
                 // Pushed before the hurt, which sends the new motion to a player struck
                 var push = new Vec3(heading.x, 0, heading.z).normalize().scale(RuneBalance.FIERY_BOLT_KNOCKBACK);
                 target.push(push.x, 0.2, push.z);
-                target.hurtServer(level, level.damageSources().indirectMagic(caster == null ? target : caster, caster), RuneBalance.FIERY_BOLT_DAMAGE);
+                target.hurtServer(level, level.damageSources().indirectMagic(direct, caster), RuneBalance.FIERY_BOLT_DAMAGE);
                 target.igniteForSeconds(RuneBalance.FIERY_BURN_SECONDS);
             }
             case STILLNESS_TOUCH -> target.addEffect(boss

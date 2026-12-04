@@ -535,6 +535,21 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         extractHovered(graphics, rune, mouseX, mouseY);
     }
 
+    /**
+     * The hoard's slab hangs past the menu's width, so a click on it must not count as outside and throw what the cursor carries.
+     */
+    @Override
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top)
+    {
+        if (menu.linked())
+        {
+            var side = sidePanel();
+            if (mouseX >= side.x() && mouseX < side.x() + side.width() && mouseY >= side.y() && mouseY < side.y() + side.height())
+                return false;
+        }
+        return super.hasClickedOutside(mouseX, mouseY, left, top);
+    }
+
     private Bounds sidePanel()
     {
         return new Bounds(leftPos + PANEL_W + SIDE_GAP, topPos, SIDE_W, SIDE_H);

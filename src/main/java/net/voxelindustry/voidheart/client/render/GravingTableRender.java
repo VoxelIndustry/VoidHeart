@@ -89,6 +89,10 @@ public class GravingTableRender implements BlockEntityRenderer<GravingTableTile,
         if (state.onStaff)
         {
             poseStack.pushPose();
+            // Turned with the slate, so it lies along the edge away from whoever placed the table
+            poseStack.translate(0.5, 0, 0.5);
+            poseStack.rotate(Axis.YP.rotationDegrees(state.turn));
+            poseStack.translate(-0.5, 0, -0.5);
             poseStack.translate(0.5, STAFF_LIFT, STAFF_EDGE);
             poseStack.rotate(Axis.YP.rotationDegrees(45));
             poseStack.rotate(Axis.XP.rotationDegrees(90));

@@ -31,7 +31,7 @@ public record Litany(Set<Glyph> glyphs, Set<Touch> touches)
     public static final Codec<Litany> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Glyph.CODEC.listOf().fieldOf("glyphs").forGetter(litany -> List.copyOf(litany.glyphs)),
             Touch.CODEC.listOf().optionalFieldOf("touches", List.of()).forGetter(litany -> List.copyOf(litany.touches))
-    ).apply(instance, (glyphs, touches) -> new Litany(EnumSet.copyOf(glyphs), Set.copyOf(touches))));
+    ).apply(instance, (glyphs, touches) -> new Litany(Set.copyOf(glyphs), Set.copyOf(touches))));
 
     public Litany
     {

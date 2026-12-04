@@ -40,6 +40,17 @@ public final class RuneScript
      */
     public static int[] characters(Glyph glyph)
     {
+        // Each glyph's writing is worked out from every earlier one of its shape, so it is kept rather than redone every frame
+        var written = WRITTEN[glyph.ordinal()];
+        if (written == null)
+            WRITTEN[glyph.ordinal()] = written = write(glyph);
+        return written.clone();
+    }
+
+    private static final int[][] WRITTEN = new int[Glyph.values().length][];
+
+    private static int[] write(Glyph glyph)
+    {
         var cells = glyph.shape().cells();
         var characters = new int[cells.size()];
         if (cells.size() == 1)
