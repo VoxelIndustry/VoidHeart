@@ -1,6 +1,9 @@
 package net.voxelindustry.voidheart.common.content.rune;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.Containers;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
@@ -12,17 +15,26 @@ import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.essence.IEssenceReceiver;
 import net.voxelindustry.voidheart.common.content.essence.MultiEssenceStorage;
+import net.voxelindustry.voidheart.common.content.hoard.HoardReach;
+import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
+import net.voxelindustry.voidheart.common.world.VoidPocketState;
 import org.jspecify.annotations.Nullable;
+
+import java.util.UUID;
 
 /**
  * Holds the essence element glyphs are paid in, one small tank for each of the four, filled by Ravenous Relays like any machine. Nothing is drawn back out.
  * <p>
  * It also keeps the slate or staff laid on it, saved and synced so it is drawn above the table for anyone to see, and dropped only when the table breaks.
+ * <p>
+ * Like a Fold, it is bound to the hoard of whoever placed it: when they grave at it, what their inventory and its tanks lack is drawn from their hoard and
+ * their pocket's essence reserve.
  */
 public class GravingTableTile extends TileBase implements IEssenceReceiver
 {
     private static final int ASPECTS = 4;
 
+    private @Nullable UUID owner;
     private MultiEssenceStorage tanks = new MultiEssenceStorage(RuneBalance.TABLE_TANK, ASPECTS);
     private final SimpleContainer work = new SimpleContainer(1)
     {
@@ -37,6 +49,31 @@ public class GravingTableTile extends TileBase implements IEssenceReceiver
     public GravingTableTile(BlockPos pos, BlockState state)
     {
         super(RuneContent.GRAVING_TABLE_TILE, pos, state);
+    }
+
+    public void setOwner(UUID owner)
+    {
+        this.owner = owner;
+        setChanged();
+        sync();
+    }
+
+    public @Nullable UUID getOwner()
+    {
+        return owner;
+    }
+
+    /**
+     * The hoard a player graving here may draw on: the owner's own, on the server, where hoards can be reached and the owner has a pocket. Null for anyone
+     * else, so a shared table never spends one player's hoard on another's runes.
+     */
+    public PocketHoard.@Nullable Hoard hoardFor(Player player)
+    {
+        if (owner == null || !owner.equals(player.getUUID()) || !(level instanceof ServerLevel serverLevel) || HoardReach.forbidden(serverLevel))
+            return null;
+        if (!VoidPocketState.getVoidPocketState(serverLevel).hasPocket(owner))
+            return null;
+        return PocketHoard.get(serverLevel.getServer()).of(owner);
     }
 
     private void laidChanged()
@@ -126,6 +163,8 @@ public class GravingTableTile extends TileBase implements IEssenceReceiver
      */
     public boolean spend(EssenceType type, int amount)
     {
+        if (amount <= 0)
+            return true;
         if (tanks.amountOf(type) < amount)
             return false;
         tanks.drain(type, amount);
@@ -145,6 +184,7 @@ public class GravingTableTile extends TileBase implements IEssenceReceiver
                     fresh.fill(type, read.amountOf(type));
         });
         tanks = fresh;
+        owner = tag.read("owner", UUIDUtil.CODEC).orElse(null);
         // Set straight into the list, so reading it doesn't sync it back
         work.getItems().set(0, tag.read("work", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY));
     }
@@ -154,6 +194,8 @@ public class GravingTableTile extends TileBase implements IEssenceReceiver
     {
         super.saveAdditional(tag);
         tag.store("tanks", MultiEssenceStorage.CODEC, tanks);
+        if (owner != null)
+            tag.store("owner", UUIDUtil.CODEC, owner);
         tag.store("work", ItemStack.OPTIONAL_CODEC, laid());
     }
 }

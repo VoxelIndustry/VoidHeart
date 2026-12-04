@@ -21,6 +21,8 @@ import net.voxelindustry.voidheart.common.content.rune.Rune.Placement;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
 
@@ -47,11 +49,18 @@ public class GravingMenu extends AbstractContainerMenu
     private static final int MAIN_END   = FIRST_INV + 27;
     private static final int ALL_END    = FIRST_INV + 36;
 
-    // Known glyphs as three 16-bit masks, the bearable strain, then the table's four tanks
+    // Known glyphs as three 16-bit masks, the bearable strain, the table's four tanks, then what the player's hoard holds toward each price: whether it is
+    // reached at all, its ink, its shard of each temper's habit and its reserve of each element's essence, capped to fit a synced short
     private static final int KNOWN_WORDS = 3;
     private static final int STRAIN      = KNOWN_WORDS;
     private static final int TANKS       = STRAIN + 1;
-    private static final int DATA_SIZE   = TANKS + 4;
+    private static final int LINKED      = TANKS + 4;
+    private static final int HOARD_INK   = LINKED + 1;
+    private static final int HOARD_SHARD = HOARD_INK + 1;
+    private static final int RESERVE     = HOARD_SHARD + 7;
+    private static final int DATA_SIZE   = RESERVE + 4;
+    private static final int SHORT_CAP   = Short.MAX_VALUE;
+    private static final Glyph[] TEMPERS = Glyph.of(GlyphRole.TEMPER).toArray(Glyph[]::new);
     private static final Glyph[] TANK_ELEMENTS = {Glyph.FIERY, Glyph.STILLNESS, Glyph.SUFFERING, Glyph.CONTRAVOID};
 
     @Getter
@@ -98,6 +107,8 @@ public class GravingMenu extends AbstractContainerMenu
     {
         private final ServerPlayer player;
         private final BlockPos     pos;
+        private final int[]        hoardCounts = new int[DATA_SIZE - LINKED];
+        private long               countedAt   = Long.MIN_VALUE;
 
         ServerData(ServerPlayer player, BlockPos pos)
         {
@@ -112,12 +123,49 @@ public class GravingMenu extends AbstractContainerMenu
                 return knownWord(Knowledge.of(player.level().getServer(), player.getUUID()).getGlyphs(), index);
             if (index == STRAIN)
                 return Knowledge.of(player.level().getServer(), player.getUUID()).bearableStrain(Knowledge.rules());
-            if (index < DATA_SIZE && player.level().getBlockEntity(pos) instanceof GravingTableTile table)
+            if (index < LINKED && player.level().getBlockEntity(pos) instanceof GravingTableTile table)
             {
                 var essence = GravingTableTile.essenceOf(TANK_ELEMENTS[index - TANKS]);
                 return essence == null ? 0 : table.held(essence);
             }
+            if (index >= LINKED && index < DATA_SIZE)
+            {
+                countHoard();
+                return hoardCounts[index - LINKED];
+            }
             return 0;
+        }
+
+        /**
+         * Counts the hoard once a tick, however many of its slots are read.
+         */
+        private void countHoard()
+        {
+            long now = player.level().getGameTime();
+            if (now == countedAt)
+                return;
+            countedAt = now;
+            Arrays.fill(hoardCounts, 0);
+            var hoard = player.level().getBlockEntity(pos) instanceof GravingTableTile table ? table.hoardFor(player) : null;
+            if (hoard == null)
+                return;
+            hoardCounts[0] = 1;
+            for (var entry : hoard.view().entrySet())
+            {
+                var stack = entry.getKey().toStack();
+                if (stack.is(RuneContent.GRAVING_INK))
+                    hoardCounts[HOARD_INK - LINKED] = cap(hoardCounts[HOARD_INK - LINKED] + entry.getValue());
+                for (int i = 0; i < TEMPERS.length; i++)
+                    if (isShardOf(stack, TEMPERS[i].habit()))
+                        hoardCounts[HOARD_SHARD - LINKED + i] = cap(hoardCounts[HOARD_SHARD - LINKED + i] + entry.getValue());
+            }
+            for (int i = 0; i < TANK_ELEMENTS.length; i++)
+                hoardCounts[RESERVE - LINKED + i] = cap(hoard.reserve().amountOf(GravingTableTile.essenceOf(TANK_ELEMENTS[i])));
+        }
+
+        private static int cap(long value)
+        {
+            return (int) Math.min(SHORT_CAP, value);
         }
 
         @Override
@@ -156,6 +204,30 @@ public class GravingMenu extends AbstractContainerMenu
         for (int i = 0; i < TANK_ELEMENTS.length; i++)
             if (TANK_ELEMENTS[i] == element)
                 return data.get(TANKS + i);
+        return 0;
+    }
+
+    /**
+     * Whether this player's hoard backs what they grave here: only at a table they placed, where hoards can be reached.
+     */
+    public boolean linked()
+    {
+        return data.get(LINKED) != 0;
+    }
+
+    public int reserve(Glyph element)
+    {
+        for (int i = 0; i < TANK_ELEMENTS.length; i++)
+            if (TANK_ELEMENTS[i] == element)
+                return data.get(RESERVE + i);
+        return 0;
+    }
+
+    private int hoardShards(Glyph temper)
+    {
+        for (int i = 0; i < TEMPERS.length; i++)
+            if (TEMPERS[i] == temper)
+                return data.get(HOARD_SHARD + i);
         return 0;
     }
 
@@ -257,10 +329,10 @@ public class GravingMenu extends AbstractContainerMenu
         var cost = RuneBalance.cost(glyph);
         return switch (cost.payment())
         {
-            case ESSENCE -> tank(glyph) >= cost.amount();
+            case ESSENCE -> tank(glyph) + reserve(glyph) >= cost.amount();
             case EXPERIENCE -> player.experienceLevel >= cost.amount();
-            case INK -> countInInventory(player, stack -> stack.is(RuneContent.GRAVING_INK)) >= cost.amount();
-            case SHARD -> countInInventory(player, stack -> isShardOf(stack, glyph.habit())) >= cost.amount();
+            case INK -> countInInventory(player, stack -> stack.is(RuneContent.GRAVING_INK)) + data.get(HOARD_INK) >= cost.amount();
+            case SHARD -> countInInventory(player, stack -> isShardOf(stack, glyph.habit())) + hoardShards(glyph) >= cost.amount();
         };
     }
 
@@ -355,7 +427,18 @@ public class GravingMenu extends AbstractContainerMenu
             case ESSENCE ->
             {
                 var essence = GravingTableTile.essenceOf(glyph);
-                yield essence != null && player.level().getBlockEntity(pos) instanceof GravingTableTile table && table.spend(essence, cost.amount());
+                if (essence == null || !(player.level().getBlockEntity(pos) instanceof GravingTableTile table))
+                    yield false;
+                // The table's tanks first, then the pocket's reserve for what they lack
+                int fromTank = Math.min(table.held(essence), cost.amount());
+                int fromReserve = cost.amount() - fromTank;
+                var hoard = table.hoardFor(player);
+                if (fromReserve > 0 && (hoard == null || hoard.reserve().amountOf(essence) < fromReserve))
+                    yield false;
+                table.spend(essence, fromTank);
+                if (fromReserve > 0)
+                    hoard.extractEssence(essence, fromReserve);
+                yield true;
             }
             case EXPERIENCE ->
             {
@@ -364,8 +447,8 @@ public class GravingMenu extends AbstractContainerMenu
                 player.giveExperienceLevels(-cost.amount());
                 yield true;
             }
-            case INK -> takeFromInventory(player, stack -> stack.is(RuneContent.GRAVING_INK), cost.amount());
-            case SHARD -> takeFromInventory(player, stack -> isShardOf(stack, glyph.habit()), cost.amount());
+            case INK -> take(player, stack -> stack.is(RuneContent.GRAVING_INK), cost.amount());
+            case SHARD -> take(player, stack -> isShardOf(stack, glyph.habit()), cost.amount());
         };
     }
 
@@ -377,6 +460,35 @@ public class GravingMenu extends AbstractContainerMenu
         for (var kind : CrystalKind.values())
             shard |= stack.is(CrystalBundles.shard(kind));
         return shard && CrystalBundles.habitOf(stack) == habit;
+    }
+
+    /**
+     * Takes from the inventory first, then from the hoard of a table its owner graves at, all or nothing.
+     */
+    private boolean take(Player player, Predicate<ItemStack> matches, int count)
+    {
+        var hoard = player.level().getBlockEntity(pos) instanceof GravingTableTile table ? table.hoardFor(player) : null;
+        int carried = Math.min(count, countInInventory(player, matches));
+        int fromHoard = count - carried;
+        if (fromHoard > 0)
+        {
+            long held = 0;
+            if (hoard != null)
+                for (var entry : hoard.view().entrySet())
+                    if (matches.test(entry.getKey().toStack()))
+                        held += entry.getValue();
+            if (held < fromHoard)
+                return false;
+            long left = fromHoard;
+            for (var entry : List.copyOf(hoard.view().entrySet()))
+            {
+                if (left <= 0)
+                    break;
+                if (matches.test(entry.getKey().toStack()))
+                    left -= hoard.extract(entry.getKey(), Math.min(left, entry.getValue()));
+            }
+        }
+        return carried == 0 || takeFromInventory(player, matches, carried);
     }
 
     private static boolean takeFromInventory(Player player, Predicate<ItemStack> matches, int count)

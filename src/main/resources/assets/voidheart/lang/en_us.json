@@ -3056,5 +3056,7 @@
   "voidheart.rune.price.essence": "Graved with %s essence from the table",
   "voidheart.rune.price.experience": "Graved with your experience",
   "voidheart.rune.price.ink": "Graved with Graving Ink",
-  "voidheart.rune.price.shard": "Graved with a %s crystal shard"
+  "voidheart.rune.price.shard": "Graved with a %s crystal shard",
+  "voidheart.graving_screen.hoard": "Hoard",
+  "voidheart.graving_screen.hoard.hint": "Your table: what your inventory and its tanks lack is drawn from your hoard and your pocket's essence reserve"
 }

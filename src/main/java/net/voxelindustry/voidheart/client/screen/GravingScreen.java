@@ -684,6 +684,11 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         int barW = tablet.width() - BAR_X - 6;
         int barY = tablet.y() + BAR_Y;
         graphics.text(font, Component.translatable(MODID + ".graving_screen.weight"), barX, tablet.y() + 5, MUTED_COLOR, false);
+        if (menu.linked())
+        {
+            var hoard = Component.translatable(MODID + ".graving_screen.hoard");
+            graphics.text(font, hoard, tablet.x() + tablet.width() - 6 - font.width(hoard), tablet.y() + 5, FITS_COLOR, false);
+        }
         graphics.fill(barX, barY, barX + barW, barY + BAR_H, BAR_BACK);
         int bearable = Math.max(1, menu.bearableStrain());
         int weight = rune == null ? 0 : rune.weight();
@@ -709,7 +714,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             int fill = VIAL_H * menu.tank(VIALS[i]) / RuneBalance.TABLE_TANK;
             graphics.fill(x, y, x + VIAL_W, y + VIAL_H, BAR_BACK);
             graphics.fill(x + 1, y + VIAL_H - fill, x + VIAL_W - 1, y + VIAL_H, 0xFF000000 | rgb(VIALS[i]));
-            graphics.outline(x, y, VIAL_W, VIAL_H, CELL_LINE);
+            // A vial the pocket's reserve backs is rimmed in the hoard's teal
+            graphics.outline(x, y, VIAL_W, VIAL_H, menu.reserve(VIALS[i]) > 0 ? FITS_COLOR : CELL_LINE);
         }
         if (staffHoldsSlate())
         {
@@ -799,8 +805,20 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         }
         if (chip != null)
             graphics.setComponentTooltipForNextFrame(font, RuneText.glyphTooltip(chip), mouseX, mouseY);
+        else if (overHoard(mouseX, mouseY))
+            graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable(MODID + ".graving_screen.hoard.hint")), mouseX, mouseY);
         else if (staffHoldsSlate() && overLift(mouseX, mouseY))
             graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable(MODID + ".graving_screen.lift.hint")), mouseX, mouseY);
+    }
+
+    private boolean overHoard(int mouseX, int mouseY)
+    {
+        if (!menu.linked())
+            return false;
+        var tablet = tablet();
+        int width = font.width(Component.translatable(MODID + ".graving_screen.hoard"));
+        int x = tablet.x() + tablet.width() - 6 - width;
+        return mouseX >= x && mouseX < x + width && mouseY >= tablet.y() + 4 && mouseY < tablet.y() + 14;
     }
 
     public int[] cellCenter(int cellX, int cellY)
