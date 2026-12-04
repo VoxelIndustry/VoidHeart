@@ -42,6 +42,8 @@
       "net.voxelindustry.voidheart.gametest.GravingTableClientTest",
       "net.voxelindustry.voidheart.gametest.GravingHoardClientTest",
       "net.voxelindustry.voidheart.gametest.RuneStaffClientTest",
+      "net.voxelindustry.voidheart.gametest.GearRuneClientTest",
+      "net.voxelindustry.voidheart.gametest.RunePedestalClientTest",
       "net.voxelindustry.voidheart.gametest.ResearchScreenClientTest",
       "net.voxelindustry.voidheart.gametest.ResonanceClientTest",
       "net.voxelindustry.voidheart.gametest.DiscoveryClientTest",
