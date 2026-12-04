@@ -99,6 +99,52 @@ public final class SinBalance
     public static final float GREED_DEBT_DEVOTED     = 1.5F;
     public static final float GREED_POINTS           = 6;
 
+    // Runes on a sin weapon: each sin carries its bonus and its malus into the rune, and is strongest with its kindred element
+    /**
+     * Pride: each rune answer in a row without being hurt adds this much to the next, up to the same number of stacks as the blade's own pride.
+     */
+    public static final float PRIDE_RUNE_STACK_NOVICE   = 0.05F;
+    public static final float PRIDE_RUNE_STACK_DEVOTED  = 0.12F;
+    /**
+     * Pride: from this devotion on, a rune falters for a while after its wielder is struck.
+     */
+    public static final float PRIDE_RUNE_FALTER_FROM    = 0.5F;
+    public static final int   PRIDE_RUNE_FALTER_NOVICE  = 40;
+    public static final int   PRIDE_RUNE_FALTER_DEVOTED = 100;
+    /**
+     * Wrath with a Fiery rune: how much longer it burns.
+     */
+    public static final float WRATH_KINDRED_BURN_NOVICE  = 0.25F;
+    public static final float WRATH_KINDRED_BURN_DEVOTED = 1;
+    /**
+     * Gluttony: food an empty rune eats from its wielder instead of going dark, in saturation then hunger points, then health once starved.
+     */
+    public static final float GLUTTONY_RUNE_FOOD_NOVICE  = 1.5F;
+    public static final float GLUTTONY_RUNE_FOOD_DEVOTED = 3;
+    /**
+     * Sloth: charge a rune gains each second its wielder stands still, and how much more an answer costs while sprinting.
+     */
+    public static final int   SLOTH_RUNE_REFILL_NOVICE        = 2;
+    public static final int   SLOTH_RUNE_REFILL_DEVOTED       = 6;
+    public static final float SLOTH_RUNE_SPRINT_COST_NOVICE   = 0.25F;
+    public static final float SLOTH_RUNE_SPRINT_COST_DEVOTED  = 1;
+    /**
+     * Sloth with a Stillness rune: how much longer it holds.
+     */
+    public static final float SLOTH_KINDRED_HOLD_NOVICE  = 0.25F;
+    public static final float SLOTH_KINDRED_HOLD_DEVOTED = 1;
+    /**
+     * Greed: how long an empty rune waits between answers on credit, and the weakness each one adds to the wielder's debt.
+     */
+    public static final int   GREED_RUNE_CREDIT_COOLDOWN_NOVICE  = 100;
+    public static final int   GREED_RUNE_CREDIT_COOLDOWN_DEVOTED = 40;
+    public static final int   GREED_RUNE_DEBT_TICKS_NOVICE       = 60;
+    public static final int   GREED_RUNE_DEBT_TICKS_DEVOTED      = 200;
+    /**
+     * Proficiency points a rune's answer teaches its sin, times the foe's teaching weight.
+     */
+    public static final float RUNE_POINTS = 1;
+
     // Gluttony on tools: a vein along ores, a square anywhere else, paid in hunger
     /**
      * Ore blocks eaten along a vein beside the broken one, at each stage.

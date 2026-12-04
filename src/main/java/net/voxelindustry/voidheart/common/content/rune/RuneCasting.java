@@ -26,6 +26,9 @@ public final class RuneCasting
     private static final float MARK_SIZE     = 0.35F;
     private static final int   MARK_LIFETIME = 10;
 
+    /** Set while a cast's own damage lands, so the sin of the weapon in hand neither raises it again nor learns from it twice. */
+    private static boolean landing;
+
     private RuneCasting()
     {
     }
@@ -65,26 +68,50 @@ public final class RuneCasting
      */
     public static void land(ServerLevel level, RuneEffects.Cast cast, LivingEntity target, Entity direct, @Nullable Entity caster, Vec3 heading)
     {
+        land(level, cast, target, direct, caster, heading, RuneColour.PLAIN);
+    }
+
+    /**
+     * What the cast does to a creature it lands on, coloured by the sin of the weapon it answered from.
+     */
+    public static void land(ServerLevel level, RuneEffects.Cast cast, LivingEntity target, Entity direct, @Nullable Entity caster, Vec3 heading, RuneColour colour)
+    {
         boolean boss = target.getType().builtInRegistryHolder().is(VoidHeartTags.MOBS_BOSSES);
         switch (cast)
         {
-            case FIERY_TOUCH -> target.igniteForSeconds(RuneBalance.FIERY_BURN_SECONDS);
+            case FIERY_TOUCH -> target.igniteForSeconds(colour.burnSeconds(RuneBalance.FIERY_BURN_SECONDS));
             case FIERY_BOLT ->
             {
                 // Pushed before the hurt, which sends the new motion to a player struck
                 var push = new Vec3(heading.x, 0, heading.z).normalize().scale(RuneBalance.FIERY_BOLT_KNOCKBACK);
                 target.push(push.x, 0.2, push.z);
-                target.hurtServer(level, level.damageSources().indirectMagic(direct, caster), RuneBalance.FIERY_BOLT_DAMAGE);
-                target.igniteForSeconds(RuneBalance.FIERY_BURN_SECONDS);
+                landing = true;
+                try
+                {
+                    target.hurtServer(level, level.damageSources().indirectMagic(direct, caster), colour.damage(RuneBalance.FIERY_BOLT_DAMAGE));
+                }
+                finally
+                {
+                    landing = false;
+                }
+                target.igniteForSeconds(colour.burnSeconds(RuneBalance.FIERY_BURN_SECONDS));
             }
             case STILLNESS_TOUCH -> target.addEffect(boss
                                                      ? new MobEffectInstance(MobEffects.SLOWNESS, RuneBalance.BOSS_SLOW_TICKS, 0)
-                                                     : new MobEffectInstance(RuneContent.STILLED, RuneBalance.STILLED_TICKS, 0), caster);
+                                                     : new MobEffectInstance(RuneContent.STILLED, colour.holdTicks(RuneBalance.STILLED_TICKS), 0), caster);
             case STILLNESS_BOLT -> target.addEffect(boss
                                                     ? new MobEffectInstance(MobEffects.SLOWNESS, RuneBalance.BOSS_SLOW_TICKS, 1)
-                                                    : new MobEffectInstance(RuneContent.PINNED, RuneBalance.PINNED_TICKS, 0), caster);
+                                                    : new MobEffectInstance(RuneContent.PINNED, colour.holdTicks(RuneBalance.PINNED_TICKS), 0), caster);
         }
         markCreature(level, cast.element(), target);
+    }
+
+    /**
+     * Whether the hurt being dealt now is a cast's own, which its weapon's sin has already coloured.
+     */
+    public static boolean isLanding()
+    {
+        return landing;
     }
 
     public static int character(Glyph element)

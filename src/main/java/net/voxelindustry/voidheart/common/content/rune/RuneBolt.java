@@ -36,6 +36,15 @@ public class RuneBolt extends Projectile
         setNoGravity(true);
     }
 
+    /** How the sin of the weapon it answered from colours it, known only on the server. */
+    private RuneColour colour = RuneColour.PLAIN;
+
+    public RuneBolt(Level level, LivingEntity owner, Vec3 from, Vec3 direction, RuneEffects.Cast cast, int character, RuneColour colour)
+    {
+        this(level, owner, from, direction, cast, character);
+        this.colour = colour;
+    }
+
     public RuneBolt(Level level, LivingEntity owner, Vec3 from, Vec3 direction, RuneEffects.Cast cast, int character)
     {
         this(RuneContent.RUNE_BOLT, level);
@@ -101,7 +110,7 @@ public class RuneBolt extends Projectile
     {
         super.onHitEntity(hit);
         if (level() instanceof ServerLevel level && hit.getEntity() instanceof LivingEntity living)
-            RuneCasting.land(level, cast(), living, this, getOwner(), getDeltaMovement());
+            RuneCasting.land(level, cast(), living, this, getOwner(), getDeltaMovement(), colour);
     }
 
     @Override

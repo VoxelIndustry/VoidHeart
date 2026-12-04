@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.content.rune;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -67,6 +68,8 @@ public final class GearRunes
         ServerLivingEntityEvents.AFTER_DAMAGE.register(GearRunes::onDamage);
         ServerLivingEntityEvents.AFTER_DEATH.register(GearRunes::onDeath);
         ServerPlayerEvents.LEAVE.register(player -> WEARERS.remove(player.getUUID()));
+        ServerPlayerEvents.LEAVE.register(SinRunes::onLeave);
+        ServerTickEvents.END_SERVER_TICK.register(SinRunes::tickServer);
     }
 
     private static Wearer wearer(ServerPlayer player)
@@ -88,7 +91,10 @@ public final class GearRunes
         if (source.getEntity() instanceof ServerPlayer striker && striker != entity && !source.is(DamageTypes.INDIRECT_MAGIC))
             strike(level, striker, entity, source);
         if (entity instanceof ServerPlayer wearer && !wearer.isSpectator())
+        {
+            SinRunes.onHurt(wearer);
             armor(level, wearer, source, damage);
+        }
     }
 
     private static void onDeath(LivingEntity entity, DamageSource source)
@@ -105,9 +111,11 @@ public final class GearRunes
         var rune = RuneHolders.rune(weapon);
         var cast = RuneEffects.resolve(rune, RuneCarrier.WEAPON);
         var next = nearestFoe(level, killer, entity.getBoundingBox().getCenter(), RuneBalance.LEAP_REACH, entity);
-        if (next == null || !pay(killer, weapon, rune))
+        var answer = next == null ? null : SinRunes.prepare(killer, weapon, rune, cast);
+        if (answer == null || !payWeapon(killer, weapon, rune, answer))
             return;
-        deliver(level, killer, cast, entity.getBoundingBox().getCenter(), entity, next);
+        deliver(level, killer, cast, entity.getBoundingBox().getCenter(), entity, next, answer.colour());
+        SinRunes.answered(killer, answer, next);
     }
 
     private static void strike(ServerLevel level, ServerPlayer striker, LivingEntity target, DamageSource source)
@@ -133,13 +141,15 @@ public final class GearRunes
         // A blow that slew leaves nothing for a Touch to land on, only a next foe for a Bolt
         if (next == null && !target.isAlive())
             return;
-        if (!pay(striker, weapon, rune))
+        var answer = SinRunes.prepare(striker, weapon, rune, cast);
+        if (answer == null || !payWeapon(striker, weapon, rune, answer))
             return;
         wearer.lastStrike = now;
         if (next == null)
-            touch(level, striker, cast, target);
+            touch(level, striker, cast, target, answer.colour());
         else
-            deliver(level, striker, cast, target.getBoundingBox().getCenter(), target, next);
+            deliver(level, striker, cast, target.getBoundingBox().getCenter(), target, next, answer.colour());
+        SinRunes.answered(striker, answer, next == null ? target : next);
     }
 
     private static void armor(ServerLevel level, ServerPlayer wearer, DamageSource source, float damage)
@@ -257,14 +267,35 @@ public final class GearRunes
      */
     private static boolean pay(ServerPlayer holder, ItemStack stack, Rune rune)
     {
-        if (rune.weight() > Knowledge.of(holder.level().getServer(), holder.getUUID()).bearableStrain(Knowledge.rules()))
-        {
-            holder.sendOverlayMessage(Component.translatable(MODID + ".rune_staff.foreign"));
+        if (!bears(holder, rune))
             return false;
-        }
         if (holder.hasInfiniteMaterials())
             return true;
-        int cost = RuneBalance.castCost(rune);
+        return spend(stack, RuneBalance.castCost(rune));
+    }
+
+    /**
+     * Pays a weapon's answer at the cost its sin sets, and when its charge falls short, as its sin allows instead.
+     */
+    private static boolean payWeapon(ServerPlayer holder, ItemStack weapon, Rune rune, SinRunes.Answer answer)
+    {
+        if (!bears(holder, rune))
+            return false;
+        if (holder.hasInfiniteMaterials())
+            return true;
+        return spend(weapon, answer.cost()) || SinRunes.payShort(holder, answer);
+    }
+
+    private static boolean bears(ServerPlayer holder, Rune rune)
+    {
+        if (rune.weight() <= Knowledge.of(holder.level().getServer(), holder.getUUID()).bearableStrain(Knowledge.rules()))
+            return true;
+        holder.sendOverlayMessage(Component.translatable(MODID + ".rune_staff.foreign"));
+        return false;
+    }
+
+    private static boolean spend(ItemStack stack, int cost)
+    {
         int charge = RuneHolders.charge(stack);
         if (charge < cost)
             return false;
@@ -274,10 +305,15 @@ public final class GearRunes
 
     private static void touch(ServerLevel level, ServerPlayer holder, RuneEffects.Cast cast, LivingEntity target)
     {
+        touch(level, holder, cast, target, RuneColour.PLAIN);
+    }
+
+    private static void touch(ServerLevel level, ServerPlayer holder, RuneEffects.Cast cast, LivingEntity target, RuneColour colour)
+    {
         acting = true;
         try
         {
-            RuneCasting.land(level, cast, target, holder, holder, target.position().subtract(holder.position()));
+            RuneCasting.land(level, cast, target, holder, holder, target.position().subtract(holder.position()), colour);
         }
         finally
         {
@@ -290,14 +326,19 @@ public final class GearRunes
      */
     private static void deliver(ServerLevel level, ServerPlayer holder, RuneEffects.Cast cast, Vec3 from, Entity leaving, LivingEntity target)
     {
+        deliver(level, holder, cast, from, leaving, target, RuneColour.PLAIN);
+    }
+
+    private static void deliver(ServerLevel level, ServerPlayer holder, RuneEffects.Cast cast, Vec3 from, Entity leaving, LivingEntity target, RuneColour colour)
+    {
         if (!cast.flies())
         {
-            touch(level, holder, cast, target);
+            touch(level, holder, cast, target, colour);
             return;
         }
         var heading = target.getBoundingBox().getCenter().subtract(from).normalize();
         var start = from.add(heading.scale(leaving.getBbWidth() * 0.75 + 0.3));
-        level.addFreshEntity(new RuneBolt(level, holder, start, heading, cast, RuneCasting.character(cast.element())));
+        level.addFreshEntity(new RuneBolt(level, holder, start, heading, cast, RuneCasting.character(cast.element()), colour));
         level.playSound(null, start.x, start.y, start.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.8F, 1.5F);
     }
 
@@ -326,5 +367,6 @@ public final class GearRunes
     public static void clear()
     {
         WEARERS.clear();
+        SinRunes.clear();
     }
 }
