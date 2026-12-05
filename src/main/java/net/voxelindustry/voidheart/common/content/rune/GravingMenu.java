@@ -508,7 +508,7 @@ public class GravingMenu extends AbstractContainerMenu
         };
     }
 
-    static boolean isShardOf(ItemStack stack, @Nullable CrystalHabit habit)
+    public static boolean isShardOf(ItemStack stack, @Nullable CrystalHabit habit)
     {
         if (habit == null || stack.has(VoidHeartDataComponents.CRYSTAL_SOAK))
             return false;
