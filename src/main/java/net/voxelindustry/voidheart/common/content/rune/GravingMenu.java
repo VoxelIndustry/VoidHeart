@@ -346,10 +346,18 @@ public class GravingMenu extends AbstractContainerMenu
      */
     public @Nullable String refusal(Glyph glyph, int x, int y, int rotation)
     {
+        return refusal(glyph, x, y, rotation, knows(glyph));
+    }
+
+    /**
+     * Why a glyph can't be laid there, with whether the player knows it told rather than read from the synced words.
+     */
+    private @Nullable String refusal(Glyph glyph, int x, int y, int rotation, boolean known)
+    {
         var rune = rune();
         if (rune == null)
             return "nothing";
-        if (!knows(glyph))
+        if (!known)
             return "unknown";
         if (rune.refusal(glyph, x, y, rotation) != null)
             return "space";
@@ -389,10 +397,11 @@ public class GravingMenu extends AbstractContainerMenu
 
     private boolean place(Player player, Glyph glyph, int x, int y, int rotation)
     {
-        if (player.level().isClientSide() || refusal(glyph, x, y, rotation) != null)
+        if (player.level().isClientSide())
             return false;
-        // The synced words are read once a tick, so what the player knows is asked again before anything is paid
-        if (!Knowledge.of(player.level().getServer(), player.getUUID()).knownGlyphs(Knowledge.tree(player.level().registryAccess())).contains(glyph))
+        // The synced words are read once a tick, so what the player knows now is asked for, a glyph learned this very tick included
+        boolean known = Knowledge.of(player.level().getServer(), player.getUUID()).knownGlyphs(Knowledge.tree(player.level().registryAccess())).contains(glyph);
+        if (refusal(glyph, x, y, rotation, known) != null)
             return false;
         if (!pay(player, glyph))
             return false;
