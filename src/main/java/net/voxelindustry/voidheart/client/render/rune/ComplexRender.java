@@ -487,7 +487,8 @@ public final class ComplexRender
                 double s1 = from + (to - from) * (i + 1) / pieces;
                 var p0 = PieceOutline.along(rim.loop(), s0);
                 var p1 = PieceOutline.along(rim.loop(), s1);
-                if (p0.distance(p1) > (s1 - s0) * 1.01 + 1e-6)
+                // Round a corner and the straight line between the ends falls short of the way travelled round the rim
+                if (p0.distance(p1) < (s1 - s0) * 0.99 - 1e-6)
                 {
                     // Cut the piece at the corner it rounds, so the strip keeps to the rim
                     var corner = corner(rim.loop(), s0, s1);

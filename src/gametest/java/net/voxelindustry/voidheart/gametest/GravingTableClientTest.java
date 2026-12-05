@@ -204,8 +204,9 @@ public class GravingTableClientTest implements FabricClientGameTest
                     new AABB(TABLE).inflate(2), item -> item.getItem().is(RuneContent.GRAVING_TABLE.asItem())).isEmpty()),
                     "A broken table should drop itself");
             expect(server.computeOnServer(minecraft -> !minecraft.overworld().getEntitiesOfClass(ItemEntity.class,
-                    new AABB(TABLE).inflate(2), item -> item.getItem().is(RuneContent.LESSER_SLATE)).isEmpty()),
-                    "A broken table should drop what lay on it");
+                    new AABB(TABLE).inflate(2), item -> item.getItem().is(RuneContent.LESSER_SLATE)
+                            && GRAVED.equals(item.getItem().get(VoidHeartDataComponents.RUNE))).isEmpty()),
+                    "A broken table should drop the graved slate that lay on it, glyphs and all");
         }
         finally
         {
