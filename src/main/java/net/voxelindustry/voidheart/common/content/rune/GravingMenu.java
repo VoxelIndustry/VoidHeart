@@ -43,6 +43,9 @@ public class GravingMenu extends AbstractContainerMenu
 
     private static final int PLACE      = 0;
     private static final int TAKE       = 1;
+    /** Where a lift carries the digest of the slate it was aimed at, past the glyph and the grid. */
+    private static final int REVISION_SHIFT = 23;
+    private static final int REVISION_MASK  = 0xFF;
     private static final int SET_SLATE  = 2;
     private static final int TAKE_SLATE = 3;
 
@@ -284,9 +287,22 @@ public class GravingMenu extends AbstractContainerMenu
     /**
      * Lifts the glyph seen at that cell, carried along so a grid that changed under the click lifts nothing.
      */
-    public static int takeButton(Glyph glyph, int x, int y)
+    public static int takeButton(Glyph glyph, int x, int y, @Nullable Rune seen)
     {
-        return button(TAKE, x, y, 0) | glyph.ordinal() << 13;
+        return button(TAKE, x, y, 0) | glyph.ordinal() << 13 | revision(seen) << REVISION_SHIFT;
+    }
+
+    /**
+     * A short digest of a slate's glyphs, the same on both sides, so a lift aimed at one slate lifts nothing from another laid there since.
+     */
+    static int revision(@Nullable Rune rune)
+    {
+        if (rune == null)
+            return 0;
+        int digest = rune.slate().ordinal();
+        for (var placement : rune.placements())
+            digest = digest * 31 + ((placement.glyph().ordinal() * 16 + placement.x()) * 16 + placement.y()) * 4 + placement.rotation();
+        return digest & REVISION_MASK;
     }
 
     public static int setSlateButton()
@@ -311,11 +327,11 @@ public class GravingMenu extends AbstractContainerMenu
         int rotation = id >> 3 & 3;
         int x = id >> 5 & 15;
         int y = id >> 9 & 15;
-        int glyph = id >>> 13;
+        int glyph = id >>> 13 & 63;
         boolean accepted = switch (action)
         {
             case PLACE -> glyph < Glyph.values().length && place(player, Glyph.values()[glyph], x, y, rotation);
-            case TAKE -> glyph < Glyph.values().length && take(player, Glyph.values()[glyph], x, y);
+            case TAKE -> glyph < Glyph.values().length && take(player, Glyph.values()[glyph], x, y, id >>> REVISION_SHIFT & REVISION_MASK);
             case SET_SLATE -> setSlate(player);
             case TAKE_SLATE -> takeSlate(player);
             default -> false;
@@ -373,7 +389,11 @@ public class GravingMenu extends AbstractContainerMenu
 
     private boolean place(Player player, Glyph glyph, int x, int y, int rotation)
     {
-        if (player.level().isClientSide() || refusal(glyph, x, y, rotation) != null)
+        if (player.level().isClientSide())
+            return false;
+        // The stock the refusal reads is synced once a tick; the price itself is judged by pay, against what the table, hoard and inventory hold now
+        var refused = refusal(glyph, x, y, rotation);
+        if (refused != null && !"price".equals(refused))
             return false;
         if (!pay(player, glyph))
             return false;
@@ -382,10 +402,10 @@ public class GravingMenu extends AbstractContainerMenu
         return true;
     }
 
-    private boolean take(Player player, Glyph glyph, int x, int y)
+    private boolean take(Player player, Glyph glyph, int x, int y, int revision)
     {
         var rune = rune();
-        if (rune == null)
+        if (rune == null || revision(rune) != revision)
             return false;
         var placement = rune.at(x, y);
         if (placement == null || placement.glyph() != glyph)

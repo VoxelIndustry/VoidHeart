@@ -19,7 +19,9 @@ import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ProjectileWeaponItem;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.blight.ChargedSwings;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
@@ -104,10 +106,12 @@ public final class GearRunes
     {
         if (acting || blocked || damage <= 0 || !(entity.level() instanceof ServerLevel level))
             return;
+        // The health this hit left, read before a Strike's answer can take more, so Brink judges the hit alone
+        float after = entity.getHealth();
         if (source.getEntity() instanceof ServerPlayer striker && striker != entity && !source.is(DamageTypes.INDIRECT_MAGIC))
             strike(level, striker, entity, source);
         if (entity instanceof ServerPlayer wearer && !wearer.isSpectator())
-            armor(level, wearer, source, damage);
+            armor(level, wearer, source, damage, after);
     }
 
     private static void onDeath(LivingEntity entity, DamageSource source)
@@ -157,8 +161,9 @@ public final class GearRunes
         wearer.lastStrike = now;
         if (next == null)
         {
-            // The blow that set it off just armed the target's hurt cooldown, which would swallow a bolt landing in the same tick
-            if (cast.flies())
+            // The blow that set it off just armed the target's hurt cooldown, which would swallow a bolt's damage landing in the same tick; a bolt that only
+            // pins leaves it armed, so it opens no window for another blow
+            if (cast == RuneEffects.Cast.FIERY_BOLT)
                 target.damageCooldownTime = 0;
             touch(level, striker, cast, target);
         }
@@ -166,14 +171,14 @@ public final class GearRunes
             deliver(level, striker, cast, target.getBoundingBox().getCenter(), target, next);
     }
 
-    private static void armor(ServerLevel level, ServerPlayer wearer, DamageSource source, float damage)
+    private static void armor(ServerLevel level, ServerPlayer wearer, DamageSource source, float damage, float after)
     {
         boolean fall = source.is(DamageTypeTags.IS_FALL);
         var attacker = source.getEntity() instanceof LivingEntity living && living != wearer && living.isAlive() ? living : null;
         var state = wearer(wearer);
         var recorded = state.healthBefore.remove(source);
-        float before = recorded == null ? wearer.getHealth() + damage : recorded;
-        boolean brink = GearTriggers.crossesBrink(before, wearer.getHealth(), wearer.getMaxHealth());
+        float before = recorded == null ? after + damage : recorded;
+        boolean brink = GearTriggers.crossesBrink(before, after, wearer.getMaxHealth());
         long now = level.getGameTime();
         for (int i = 0; i < ARMOR_SLOTS.length; i++)
         {
@@ -341,6 +346,13 @@ public final class GearRunes
         }
         var heading = target.getBoundingBox().getCenter().subtract(from).normalize();
         var start = from.add(heading.scale(leaving.getBbWidth() * 0.75 + 0.3));
+        // A wall between what it leaves and where it would start stops it there, as a staff's bolt is
+        var wall = level.clip(new ClipContext(from, start, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, leaving));
+        if (wall.getType() == HitResult.Type.BLOCK)
+        {
+            RuneCasting.markFace(level, cast.element(), wall);
+            return;
+        }
         level.addFreshEntity(new RuneBolt(level, holder, start, heading, cast, RuneCasting.character(cast.element())).answering());
         level.playSound(null, start.x, start.y, start.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.8F, 1.5F);
     }

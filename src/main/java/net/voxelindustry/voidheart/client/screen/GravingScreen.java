@@ -403,7 +403,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             press(GravingMenu.takeSlateButton());
             return true;
         }
-        if (overWork(event.x(), event.y()) && settingSlate())
+        // Only a left click sets the slate in; any other button goes on to the slot as usual
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && overWork(event.x(), event.y()) && settingSlate())
         {
             press(GravingMenu.setSlateButton());
             return true;
@@ -428,7 +429,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             // Lifting gives nothing back, so it takes a deliberate shift click, picked glyph or not
             var lifted = rune == null ? null : rune.at(cellX, cellY);
             if (lifted != null)
-                press(GravingMenu.takeButton(lifted.glyph(), cellX, cellY));
+                press(GravingMenu.takeButton(lifted.glyph(), cellX, cellY, rune));
         }
         else if (picked != null && menu.refusal(picked, originX(picked, event.x()), originY(picked, event.y()), rotation) == null)
             pressServer(GravingMenu.placeButton(picked, originX(picked, event.x()), originY(picked, event.y()), rotation));

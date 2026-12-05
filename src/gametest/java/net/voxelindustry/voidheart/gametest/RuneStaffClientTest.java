@@ -87,6 +87,22 @@ public class RuneStaffClientTest implements FabricClientGameTest
             cast(context);
             context.waitTicks(4);
             context.takeScreenshot("rune-staff-wall");
+            // Held still while the camera moves in close round the glyph on the wall, to judge its facing and its halo
+            server.runCommand("tick freeze");
+            try
+            {
+                double[] across = { -1.2, 0, 1.2 };
+                for (int i = 0; i < across.length; i++)
+                {
+                    aimCamera(server, 0.5 + across[i], GROUND_Y, 4.4, 0.5, GROUND_Y + 1.55, 6);
+                    context.waitTicks(2);
+                    context.takeScreenshot("rune-staff-wall-sweep-" + (i + 1));
+                }
+            }
+            finally
+            {
+                server.runCommand("tick unfreeze");
+            }
 
             // Stillness's Touch stills the creature looked at within reach
             server.runCommand("fill -2 " + GROUND_Y + " 6 2 " + (GROUND_Y + 3) + " 6 minecraft:air");
