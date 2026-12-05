@@ -358,6 +358,7 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(RuneContent.SUPREME_SLATE, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(RuneContent.GRAVING_INK, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(RuneContent.RUNE_STAFF, ModelTemplates.FLAT_HANDHELD_ITEM);
+        generator.generateFlatItem(RuneContent.GRAVEN_MARK, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.LEY_DIVINING_ROD, ModelTemplates.FLAT_HANDHELD_ITEM);
         generator.generateFlatItem(VoidHeartItems.BLESSED_CONTRAPTION, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.DARK_AMALGAM, ModelTemplates.FLAT_ITEM);

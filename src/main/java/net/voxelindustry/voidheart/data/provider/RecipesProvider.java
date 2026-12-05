@@ -787,6 +787,10 @@ public class RecipesProvider extends FabricRecipeProvider
             offerAltarRecipe("rune_staff", new ItemStack(RuneContent.RUNE_STAFF), Items.BLAZE_ROD,
                     VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.ARROGANT_IRON_INGOT, VoidHeartItems.ARROGANT_IRON_INGOT,
                     VoidHeartItems.OBSIDIAN_SHARD);
+            // An inscribed Lesser slate made ready for the flesh, keeping its rune; the altar refuses a slate whose rune the body can't carry
+            saveAltarRecipe(new AltarRecipe(altarRecipeId("graven_mark"), ItemStackTransformIngredient.transmuting(RuneContent.GRAVEN_MARK),
+                    ingredient(RuneContent.LESSER_SLATE), ALTAR_TIME, ingredients(VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD,
+                    RuneContent.GRAVING_INK, RuneContent.GRAVING_INK, VoidHeartItems.VOID_AMALGAM)), RuneContent.LESSER_SLATE);
             offerAthanorRecipe("graving_ink", new ItemStack(RuneContent.GRAVING_INK, 4), Items.GLASS_BOTTLE, 200,
                     Map.of(EssenceRegistry.STILLNESS, 200, EssenceRegistry.SUFFERING, 100), Items.INK_SAC, VoidHeartItems.OBSIDIAN_SHARD);
         }

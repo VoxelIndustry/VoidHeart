@@ -42,6 +42,7 @@ public class RuneSlateItem extends Item
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag)
     {
+        // Read against what its trigger is meant for, so a Wound or Heartbreak slate reads as the rune it is
         var rune = rune(stack);
         var carrier = RuneHolders.meantFor(rune);
         RuneText.tooltip(rune, carrier, tooltip);
