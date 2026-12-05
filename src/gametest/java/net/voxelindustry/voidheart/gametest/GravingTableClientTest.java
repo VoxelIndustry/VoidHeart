@@ -4,11 +4,13 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.client.screen.GravingScreen;
@@ -52,10 +54,15 @@ public class GravingTableClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        // The window, scale and camera this test changes, handed back to the tests after it however it ends
+        int[] window = context.computeOnClient(minecraft -> new int[] { minecraft.getWindow().getWidth(), minecraft.getWindow().getHeight(),
+                minecraft.options.guiScale().get() });
+        var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
             world.getConnection().waitForChunksRender();
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
             server.runCommand("time set noon");
             server.runCommand("gamerule advance_time false");
             server.runCommand("gamerule spawn_mobs false");
@@ -154,7 +161,7 @@ public class GravingTableClientTest implements FabricClientGameTest
             expect(server.computeOnServer(minecraft -> RuneStaffItem.rune(menu(minecraft).workStack()) != null), "The slate should go back into the staff");
 
             server.runOnServer(minecraft -> player(minecraft).closeContainer());
-            resize(context, 854, 480, 2);
+            resize(context, window[0], window[1], window[2]);
             context.waitTicks(5);
             server.runOnServer(minecraft ->
             {
@@ -183,7 +190,9 @@ public class GravingTableClientTest implements FabricClientGameTest
             {
                 var table = table(minecraft);
                 var saved = table.saveWithFullMetadata(minecraft.registryAccess());
-                expect(saved.toString().contains("lesser_slate"), "The table should save what lies on it, got " + saved);
+                expect(BlockEntity.loadStatic(TABLE, table.getBlockState(), saved, minecraft.registryAccess()) instanceof GravingTableTile loaded
+                        && loaded.laid().is(RuneContent.LESSER_SLATE) && GRAVED.equals(loaded.laid().get(VoidHeartDataComponents.RUNE)),
+                        "A table loaded from what it saved should hold the graved slate, saved " + saved);
             });
 
             // Out of reach, so the player doesn't pick up the drop before it is looked for
@@ -197,6 +206,11 @@ public class GravingTableClientTest implements FabricClientGameTest
             expect(server.computeOnServer(minecraft -> !minecraft.overworld().getEntitiesOfClass(ItemEntity.class,
                     new AABB(TABLE).inflate(2), item -> item.getItem().is(RuneContent.LESSER_SLATE)).isEmpty()),
                     "A broken table should drop what lay on it");
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+            resize(context, window[0], window[1], window[2]);
         }
     }
 

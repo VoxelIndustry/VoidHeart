@@ -117,6 +117,8 @@ public class GravingMenu extends AbstractContainerMenu
         private long               countedAt   = Long.MIN_VALUE;
         private long               knownAt     = Long.MIN_VALUE;
         private Set<Glyph>         known       = Set.of();
+        private PocketHoard.@Nullable Hoard countedHoard;
+        private long               countedVersion = -1;
 
         ServerData(ServerPlayer player, BlockPos pos)
         {
@@ -160,7 +162,7 @@ public class GravingMenu extends AbstractContainerMenu
         }
 
         /**
-         * Counts the hoard once a tick, however many of its slots are read.
+         * Looks the hoard up once a tick, however many of its slots are read, and counts it again only when it is another hoard or has changed.
          */
         private void countHoard()
         {
@@ -168,8 +170,13 @@ public class GravingMenu extends AbstractContainerMenu
             if (now == countedAt)
                 return;
             countedAt = now;
-            Arrays.fill(hoardCounts, 0);
             var hoard = player.level().getBlockEntity(pos) instanceof GravingTableTile table ? table.hoardFor(player) : null;
+            long version = hoard == null ? -1 : hoard.version();
+            if (hoard == countedHoard && version == countedVersion)
+                return;
+            countedHoard = hoard;
+            countedVersion = version;
+            Arrays.fill(hoardCounts, 0);
             if (hoard == null)
                 return;
             hoardCounts[0] = 1;
@@ -294,9 +301,12 @@ public class GravingMenu extends AbstractContainerMenu
         return button(PLACE, x, y, rotation) | glyph.ordinal() << 13;
     }
 
-    public static int takeButton(int x, int y)
+    /**
+     * Lifts the glyph seen at that cell, carried along so a grid that changed under the click lifts nothing.
+     */
+    public static int takeButton(Glyph glyph, int x, int y)
     {
-        return button(TAKE, x, y, 0);
+        return button(TAKE, x, y, 0) | glyph.ordinal() << 13;
     }
 
     public static int setSlateButton()
@@ -325,7 +335,7 @@ public class GravingMenu extends AbstractContainerMenu
         boolean accepted = switch (action)
         {
             case PLACE -> glyph < Glyph.values().length && place(player, Glyph.values()[glyph], x, y, rotation);
-            case TAKE -> take(player, x, y);
+            case TAKE -> glyph < Glyph.values().length && take(player, Glyph.values()[glyph], x, y);
             case SET_SLATE -> setSlate(player);
             case TAKE_SLATE -> takeSlate(player);
             default -> false;
@@ -387,6 +397,9 @@ public class GravingMenu extends AbstractContainerMenu
     {
         if (player.level().isClientSide() || refusal(glyph, x, y, rotation) != null)
             return false;
+        // The synced words are read once a tick, so what the player knows is asked again before anything is paid
+        if (!Knowledge.of(player.level().getServer(), player.getUUID()).knownGlyphs(Knowledge.tree(player.level().registryAccess())).contains(glyph))
+            return false;
         if (!pay(player, glyph))
             return false;
         store(rune().with(new Placement(glyph, x, y, rotation)));
@@ -394,13 +407,13 @@ public class GravingMenu extends AbstractContainerMenu
         return true;
     }
 
-    private boolean take(Player player, int x, int y)
+    private boolean take(Player player, Glyph glyph, int x, int y)
     {
         var rune = rune();
         if (rune == null)
             return false;
         var placement = rune.at(x, y);
-        if (placement == null)
+        if (placement == null || placement.glyph() != glyph)
             return false;
         store(rune.without(placement));
         sound(player, false);
@@ -655,7 +668,8 @@ public class GravingMenu extends AbstractContainerMenu
     @Override
     public boolean stillValid(Player player)
     {
-        return player.isAlive() && player.level().getBlockState(pos).is(RuneContent.GRAVING_TABLE)
+        // A table broken and set down again holds a new slot, which this menu no longer shows
+        return player.isAlive() && player.level().getBlockEntity(pos) instanceof GravingTableTile table && table.work() == work
                 && player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64;
     }
 }

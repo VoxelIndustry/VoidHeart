@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.gametest;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -42,10 +43,13 @@ public class RuneFormsClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        // Shot from the player's eyes, and the camera handed back to the tests after this one however it ends
+        var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
             world.getConnection().waitForChunksRender();
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
             freezeTime(server, "midnight");
             server.runCommand("gamerule spawn_mobs false");
             server.runCommand("gamerule natural_regeneration false");
@@ -63,6 +67,10 @@ public class RuneFormsClientTest implements FabricClientGameTest
             offering(context, server);
             tempers(context, server);
             gearBurst(context, server);
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
         }
     }
 

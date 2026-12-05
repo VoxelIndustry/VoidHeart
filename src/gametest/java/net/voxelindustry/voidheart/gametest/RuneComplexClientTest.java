@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.gametest;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.CameraType;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplexes;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.expect;
@@ -17,10 +18,13 @@ public class RuneComplexClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        // Shot from the player's eyes, and the camera handed back to the tests after this one however it ends
+        var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
             world.getConnection().waitForChunksRender();
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
             server.runCommand("time set noon");
             server.runCommand("gamerule advance_time false");
             server.runCommand("fill -8 -63 -8 8 -60 8 stone");
@@ -83,6 +87,10 @@ public class RuneComplexClientTest implements FabricClientGameTest
             context.waitTicks(20);
             context.takeScreenshot("rune-complex-refused-ghost");
             server.runOnServer(minecraft -> expect(LaidComplexes.get(minecraft.overworld()).complexes().isEmpty(), "A refused complex should not be laid"));
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
         }
     }
 }

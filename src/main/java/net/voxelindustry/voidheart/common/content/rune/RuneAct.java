@@ -112,7 +112,24 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
     {
         if (!entity.isAlive() || entity.isSpectator())
             return false;
+        // Harm never reaches a player the caster may not harm, with PvP off or on a team sparing its own
+        if (tempering.harms() && !cast.gives() && entity instanceof Player struck && !mayHarm(struck))
+            return false;
         return RuneEffects.reaches(cast, tempering.spares(), entity == caster, entity != caster && allied(entity));
+    }
+
+    /**
+     * Whether the rune's user may harm this player: the caster by the game's own rule, and for a rune laid in the world its owner, or with the owner away
+     * whether the world allows players to harm each other at all.
+     */
+    private boolean mayHarm(Player struck)
+    {
+        if (caster instanceof Player by)
+            return by == struck || by.canHarmPlayer(struck);
+        if (caster != null || owner == null || owner.equals(struck.getUUID()))
+            return true;
+        var ownerPlayer = level.getServer().getPlayerList().getPlayer(owner);
+        return ownerPlayer != null ? ownerPlayer.canHarmPlayer(struck) : level.isPvpAllowed();
     }
 
     /**
@@ -136,24 +153,61 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
      */
     public float hurt(LivingEntity target, Entity direct, float base)
     {
+        return Math.max(0, deal(target, direct, base));
+    }
+
+    /**
+     * Harms the creature as {@link #hurt} does, telling only whether the hurt landed at all, so what rides on a blow follows only one that struck.
+     */
+    public boolean lands(LivingEntity target, Entity direct, float base)
+    {
+        return deal(target, direct, base) >= 0;
+    }
+
+    /**
+     * The health the creature lost, or -1 when the hurt didn't land: Scoured, or refused by a creative player, a fresh hurt's grace or a shield.
+     */
+    private float deal(LivingEntity target, Entity direct, float base)
+    {
         if (!tempering.harms())
-            return 0;
+            return -1;
         float before = target.getHealth();
+        boolean[] landed = new boolean[1];
         landing = true;
         try
         {
-            target.hurtServer(level, level.damageSources().indirectMagic(direct, caster), colour.damage(base) * tempering.strength());
+            Runnable hit = () -> landed[0] = target.hurtServer(level, level.damageSources().indirectMagic(direct, caster), colour.damage(base) * tempering.strength());
+            // What a weapon or armor rune or a Graven Mark deals, however late it lands, sets off no gear in turn, so two runed players never trade answers
+            if (answersForGear())
+                GearRunes.quietly(hit);
+            else
+                hit.run();
         }
         finally
         {
             landing = false;
         }
+        if (!landed[0])
+            return -1;
         float lost = Math.max(0, before - target.getHealth());
         drank(lost);
         // Teeth leave every wound open
         if (lost > 0 && tempering.bites() && target.isAlive())
             target.addEffect(new MobEffectInstance(RuneContent.BLEEDING, tempering.ticks(RuneBalance.BLEED_TICKS), 0), caster);
         return lost;
+    }
+
+    /**
+     * Whether gear let this rune go in answer: a weapon's or armor's rune, or a Graven Mark, which answers from the body with no item to carry it.
+     */
+    private boolean answersForGear()
+    {
+        if (caster == null || owner != null)
+            return false;
+        if (carrier == null)
+            return true;
+        var kind = RuneHolders.carrierOf(carrier);
+        return kind == RuneCarrier.WEAPON || kind == RuneCarrier.ARMOR;
     }
 
     /**
@@ -319,8 +373,8 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         if (food <= 0 || !(caster instanceof ServerPlayer player))
             return;
         var data = player.getFoodData();
-        int points = Math.round(food);
-        int eaten = Math.min(points, 20 - data.getFoodLevel());
+        // Whole points fill hunger and what is left over tops up saturation, which a rounded-up point would otherwise take back
+        int eaten = Math.min((int) food, 20 - data.getFoodLevel());
         data.setFoodLevel(data.getFoodLevel() + eaten);
         data.setSaturation(Math.min(data.getFoodLevel(), data.getSaturationLevel() + (food - eaten) * 0.5F));
     }

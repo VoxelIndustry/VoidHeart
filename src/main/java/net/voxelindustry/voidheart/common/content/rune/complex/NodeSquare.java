@@ -27,7 +27,8 @@ public record NodeSquare(Vec3 corner, Vec3 across, Vec3 down, Direction normal, 
         var across = vector(anchor.across());
         var down = vector(anchor.down());
         var corner = Vec3.atCenterOf(anchor.block()).add(vector(facing).scale(0.5)).subtract(across.scale(0.5)).subtract(down.scale(0.5));
-        if (facing == Direction.NORTH || facing == Direction.EAST)
+        // Turned so it reads unmirrored from outside the face, a ceiling's seen from below included
+        if (facing == Direction.NORTH || facing == Direction.EAST || facing == Direction.DOWN)
         {
             corner = corner.add(across.scale(span));
             across = across.reverse();

@@ -19,6 +19,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.blight.ChargedSwings;
@@ -29,6 +30,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -50,6 +52,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 public final class GearRunes
 {
     private static final EquipmentSlot[] ARMOR_SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+    /** Ticks between telling a holder their gear's rune is too heavy for them. */
+    private static final int FOREIGN_NOTICE_TICKS = 60;
 
     /** When each player's armor pieces may answer again, by slot, and the tick their last Strike answered, so a sweep answers once. */
     private static final Map<UUID, Wearer> WEARERS = new HashMap<>();
@@ -70,8 +74,14 @@ public final class GearRunes
         /** The tick of the wielder's last kill and how many came in a row before it, each within a Glut spree's window of the one before. */
         long lastKill = Long.MIN_VALUE;
         int  spree;
-        /** The wearer's health as the hit being dealt began, since the damage the hit reports is counted before armor and absorption. */
-        float healthBefore = Float.NaN;
+        /** When the holder was last told a rune is too heavy for them, so every blow and landing doesn't repeat it. */
+        long toldForeign = -FOREIGN_NOTICE_TICKS;
+        /**
+         * The wearer's health as each hit being dealt began, since the damage the hit reports is counted before armor and absorption. Kept by hit, so a hurt
+         * dealt while another is under way doesn't take its place, and forgotten each tick in case a hit never finished.
+         */
+        final Map<DamageSource, Float> healthBefore = new IdentityHashMap<>();
+        long healthTick = Long.MIN_VALUE;
     }
 
     public static void register()
@@ -94,21 +104,32 @@ public final class GearRunes
     private static boolean beforeDamage(LivingEntity entity, DamageSource source, float amount)
     {
         if (entity instanceof ServerPlayer player)
-            wearer(player).healthBefore = player.getHealth();
+        {
+            var state = wearer(player);
+            long now = player.level().getGameTime();
+            if (state.healthTick != now)
+            {
+                state.healthBefore.clear();
+                state.healthTick = now;
+            }
+            state.healthBefore.put(source, player.getHealth());
+        }
         return true;
     }
 
     private static void onDamage(LivingEntity entity, DamageSource source, float baseDamage, float damage, boolean blocked)
     {
-        if (acting || blocked || damage <= 0 || !(entity.level() instanceof ServerLevel level))
+        if (blocked || damage <= 0 || !(entity.level() instanceof ServerLevel level))
+            return;
+        // Any hurt taken breaks a pride streak, a rune's own answer included, though that answers no gear in turn
+        if (entity instanceof ServerPlayer hurt && !hurt.isSpectator())
+            SinRunes.onHurt(hurt);
+        if (acting)
             return;
         if (source.getEntity() instanceof ServerPlayer striker && striker != entity && !source.is(DamageTypes.INDIRECT_MAGIC))
             strike(level, striker, entity, source);
         if (entity instanceof ServerPlayer wearer && !wearer.isSpectator())
-        {
-            SinRunes.onHurt(wearer);
             armor(level, wearer, source, damage);
-        }
     }
 
     private static void onDeath(LivingEntity entity, DamageSource source)
@@ -130,7 +151,7 @@ public final class GearRunes
         var cast = RuneEffects.resolve(rune, RuneCarrier.WEAPON);
         var center = entity.getBoundingBox().getCenter();
         // It leaps from the slain to the next foe, or for an Offering to the ally most in need; a Burst or Ward spreads where the slain fell
-        var next = cast.gives() ? neediestAlly(level, killer, center, RuneBalance.LEAP_REACH) : nearestFoe(level, killer, center, RuneBalance.LEAP_REACH, entity);
+        var next = cast.gives() ? neediestAlly(level, killer, center, offeringReach(level, cast)) : nearestFoe(level, killer, center, RuneBalance.LEAP_REACH, entity);
         // An Offering never gives to its user, so with no ally around it has no one to answer
         if (next == null && (!cast.spreads() || cast.gives()))
             return;
@@ -182,7 +203,7 @@ public final class GearRunes
         if (cast.gives())
         {
             // An Offering gives what the blow took to the ally most in need, or spreads around the striker
-            var ally = neediestAlly(level, striker, self, RuneBalance.LEAP_REACH);
+            var ally = neediestAlly(level, striker, self, offeringReach(level, cast));
             if (ally == null)
                 return;
             aim = new RuneCasting.Aim(self, striker, ally, cast.form() == Glyph.WARD ? striker.position() : self, striker.getLookAngle());
@@ -233,8 +254,8 @@ public final class GearRunes
         boolean fall = source.is(DamageTypeTags.IS_FALL);
         var attacker = source.getEntity() instanceof LivingEntity living && living != wearer && living.isAlive() ? living : null;
         var state = wearer(wearer);
-        float before = Float.isNaN(state.healthBefore) ? wearer.getHealth() + damage : state.healthBefore;
-        state.healthBefore = Float.NaN;
+        var recorded = state.healthBefore.remove(source);
+        float before = recorded == null ? wearer.getHealth() + damage : recorded;
         boolean brink = GearTriggers.crossesBrink(before, wearer.getHealth(), wearer.getMaxHealth());
         long now = level.getGameTime();
         for (int i = 0; i < ARMOR_SLOTS.length; i++)
@@ -318,7 +339,7 @@ public final class GearRunes
                              BooleanSupplier pay)
     {
         var self = wearer.getBoundingBox().getCenter();
-        var target = cast.gives() ? neediestAlly(level, wearer, self, RuneBalance.LEAP_REACH) : foe;
+        var target = cast.gives() ? neediestAlly(level, wearer, self, offeringReach(level, cast)) : foe;
         if (cast.spreads())
         {
             if (cast.gives() ? target == null : foe == null)
@@ -358,14 +379,14 @@ public final class GearRunes
         }
         if (cast.spreads())
         {
-            boolean anyone = cast.gives() ? neediestAlly(level, wearer, self, RuneBalance.LEAP_REACH) != null
+            boolean anyone = cast.gives() ? neediestAlly(level, wearer, self, offeringReach(level, cast)) != null
                              : nearestFoe(level, wearer, center, RuneBalance.LEAP_REACH, null) != null;
             if (!anyone || !price.getAsBoolean())
                 return false;
             release(level, wearer, piece, cast, RuneColour.PLAIN, new RuneCasting.Aim(self, wearer, null, cast.form() == Glyph.WARD ? center : self, wearer.getLookAngle()));
             return true;
         }
-        var target = cast.gives() ? neediestAlly(level, wearer, self, RuneBalance.LEAP_REACH) : nearestFoe(level, wearer, center, RuneBalance.LEAP_REACH, null);
+        var target = cast.gives() ? neediestAlly(level, wearer, self, offeringReach(level, cast)) : nearestFoe(level, wearer, center, RuneBalance.LEAP_REACH, null);
         if (target == null || !price.getAsBoolean())
             return false;
         release(level, wearer, piece, cast, RuneColour.PLAIN, new RuneCasting.Aim(self, wearer, target, self, target.getBoundingBox().getCenter().subtract(self)));
@@ -388,7 +409,12 @@ public final class GearRunes
                 weapon = inHand(player, source.getWeaponItem());
         }
         else if (source.getDirectEntity() == player)
+        {
             weapon = player.getMainHandItem();
+            // A bow or crossbow swung as a club isn't the full draw or loaded bolt its rune answers
+            if (weapon.getItem() instanceof ProjectileWeaponItem)
+                return null;
+        }
         else
             return null;
         return weapon != null && RuneHolders.carrierOf(weapon) == RuneCarrier.WEAPON ? weapon : null;
@@ -444,7 +470,13 @@ public final class GearRunes
         // What the holder's Graven Marks weigh is held back for good
         if (rune.weight() <= GravenMarks.bearable(holder))
             return true;
-        holder.sendOverlayMessage(Component.translatable(MODID + ".rune_staff.foreign"));
+        var told = wearer(holder);
+        long now = holder.level().getGameTime();
+        if (now - told.toldForeign >= FOREIGN_NOTICE_TICKS)
+        {
+            told.toldForeign = now;
+            holder.sendOverlayMessage(Component.translatable(MODID + ".rune_staff.foreign"));
+        }
         return false;
     }
 
@@ -453,14 +485,23 @@ public final class GearRunes
      */
     private static void release(ServerLevel level, ServerPlayer holder, @Nullable ItemStack item, RuneEffects.Cast cast, RuneColour colour, RuneCasting.Aim aim)
     {
+        quietly(() -> RuneCasting.release(RuneAct.of(level, cast, holder, item, colour), aim));
+    }
+
+    /**
+     * Lands what gear sent while no other gear answers the hurt it deals.
+     */
+    static void quietly(Runnable landing)
+    {
+        boolean was = acting;
         acting = true;
         try
         {
-            RuneCasting.release(RuneAct.of(level, cast, holder, item, colour), aim);
+            landing.run();
         }
         finally
         {
-            acting = false;
+            acting = was;
         }
     }
 
@@ -478,6 +519,18 @@ public final class GearRunes
         {
             acting = false;
         }
+    }
+
+    /**
+     * How far an Offering looks for an ally: a Burst or Ward only as far as it spreads, since an ally beyond that would be paid for and given nothing, the
+     * rest as far as a leap.
+     */
+    private static double offeringReach(ServerLevel level, RuneEffects.Cast cast)
+    {
+        if (!cast.spreads())
+            return RuneBalance.LEAP_REACH;
+        var tempering = RuneAct.of(level, cast, null, null, RuneColour.PLAIN).tempering();
+        return tempering.reach(cast.form() == Glyph.WARD ? RuneBalance.WARD_RADIUS : RuneBalance.BURST_RADIUS);
     }
 
     /**
