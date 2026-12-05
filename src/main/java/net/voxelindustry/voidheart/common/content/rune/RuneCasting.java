@@ -40,7 +40,16 @@ public final class RuneCasting
         var look = caster.getLookAngle();
         if (cast.flies())
         {
-            var bolt = new RuneBolt(level, caster, eye.add(look.scale(0.6)).add(0, -0.15, 0), look, cast, character(element));
+            var start = eye.add(look.scale(0.6)).add(0, -0.15, 0);
+            // A bolt cast against a wall, a pane or a door breaks on it rather than starting on its far side
+            var wall = level.clip(new ClipContext(eye, start, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
+            if (wall.getType() == HitResult.Type.BLOCK)
+            {
+                markFace(level, element, wall);
+                level.playSound(null, caster.getX(), caster.getEyeY(), caster.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.9F, 1.4F);
+                return;
+            }
+            var bolt = new RuneBolt(level, caster, start, look, cast, character(element));
             level.addFreshEntity(bolt);
             level.playSound(null, caster.getX(), caster.getEyeY(), caster.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.9F, 1.4F);
             return;
@@ -65,16 +74,26 @@ public final class RuneCasting
      */
     public static void land(ServerLevel level, RuneEffects.Cast cast, LivingEntity target, Entity direct, @Nullable Entity caster, Vec3 heading)
     {
+        // A player the caster may not harm, with PvP off or on a team sparing its own, is only marked
+        if (target instanceof Player struck && caster instanceof Player by && struck != by && !by.canHarmPlayer(struck))
+        {
+            markCreature(level, cast.element(), target);
+            return;
+        }
         boolean boss = target.getType().builtInRegistryHolder().is(VoidHeartTags.MOBS_BOSSES);
         switch (cast)
         {
             case FIERY_TOUCH -> target.igniteForSeconds(RuneBalance.FIERY_BURN_SECONDS);
             case FIERY_BOLT ->
             {
+                var source = level.damageSources().indirectMagic(direct, caster);
+                // What the bolt can't hurt, it neither throws back nor sets alight
+                if (target.isInvulnerableTo(level, source))
+                    break;
                 // Pushed before the hurt, which sends the new motion to a player struck
                 var push = new Vec3(heading.x, 0, heading.z).normalize().scale(RuneBalance.FIERY_BOLT_KNOCKBACK);
                 target.push(push.x, 0.2, push.z);
-                target.hurtServer(level, level.damageSources().indirectMagic(direct, caster), RuneBalance.FIERY_BOLT_DAMAGE);
+                target.hurtServer(level, source, RuneBalance.FIERY_BOLT_DAMAGE);
                 target.igniteForSeconds(RuneBalance.FIERY_BURN_SECONDS);
             }
             case STILLNESS_TOUCH -> target.addEffect(boss

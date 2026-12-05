@@ -30,6 +30,8 @@ public class RuneBolt extends Projectile
     private static final EntityDataAccessor<Integer> CAST      = SynchedEntityData.defineId(RuneBolt.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> CHARACTER = SynchedEntityData.defineId(RuneBolt.class, EntityDataSerializers.INT);
 
+    private boolean answering;
+
     public RuneBolt(EntityType<? extends RuneBolt> type, Level level)
     {
         super(type, level);
@@ -51,6 +53,15 @@ public class RuneBolt extends Projectile
     {
         builder.define(CAST, 0);
         builder.define(CHARACTER, 0);
+    }
+
+    /**
+     * Marks the bolt as gear answering a hit, so what it lands on doesn't answer in turn and set two runed players trading bolts.
+     */
+    public RuneBolt answering()
+    {
+        answering = true;
+        return this;
     }
 
     public RuneEffects.Cast cast()
@@ -101,7 +112,12 @@ public class RuneBolt extends Projectile
     {
         super.onHitEntity(hit);
         if (level() instanceof ServerLevel level && hit.getEntity() instanceof LivingEntity living)
-            RuneCasting.land(level, cast(), living, this, getOwner(), getDeltaMovement());
+        {
+            if (answering)
+                GearRunes.quietly(() -> RuneCasting.land(level, cast(), living, this, getOwner(), getDeltaMovement()));
+            else
+                RuneCasting.land(level, cast(), living, this, getOwner(), getDeltaMovement());
+        }
     }
 
     @Override

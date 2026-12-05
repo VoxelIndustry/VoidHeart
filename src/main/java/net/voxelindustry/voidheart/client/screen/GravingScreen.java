@@ -171,6 +171,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
 
     private @Nullable Glyph picked;
     private int rotation;
+    /** Whether the screen is wide enough for the hoard's slab beside the table. */
+    private boolean hoardFits = true;
 
     public GravingScreen(GravingMenu menu, Inventory inventory, Component title)
     {
@@ -401,7 +403,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             press(GravingMenu.takeSlateButton());
             return true;
         }
-        if (hoveredSlot != null && hoveredSlot.index == 0 && settingSlate())
+        if (overWork(event.x(), event.y()) && settingSlate())
         {
             press(GravingMenu.setSlateButton());
             return true;
@@ -424,8 +426,9 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         if (event.hasShiftDown())
         {
             // Lifting gives nothing back, so it takes a deliberate shift click, picked glyph or not
-            if (rune != null && rune.at(cellX, cellY) != null)
-                press(GravingMenu.takeButton(cellX, cellY));
+            var lifted = rune == null ? null : rune.at(cellX, cellY);
+            if (lifted != null)
+                press(GravingMenu.takeButton(lifted.glyph(), cellX, cellY));
         }
         else if (picked != null && menu.refusal(picked, originX(picked, event.x()), originY(picked, event.y()), rotation) == null)
             pressServer(GravingMenu.placeButton(picked, originX(picked, event.x()), originY(picked, event.y()), rotation));
@@ -464,7 +467,9 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     protected void containerTick()
     {
         super.containerTick();
-        int span = menu.linked() ? PANEL_W + SIDE_GAP + SIDE_W : PANEL_W;
+        // The hoard's slab is left off a screen too narrow to hold it beside the table, rather than pushing the table off the left edge
+        hoardFits = PANEL_W + SIDE_GAP + SIDE_W <= width;
+        int span = showsHoard() ? PANEL_W + SIDE_GAP + SIDE_W : PANEL_W;
         leftPos = (width - span) / 2;
     }
 
@@ -473,7 +478,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     {
         super.extractBackground(graphics, mouseX, mouseY, partialTick);
         graphics.blit(RenderPipelines.GUI_TEXTURED, PANEL, leftPos, topPos, 0, 0, PANEL_W, PANEL_H, PANEL_W, PANEL_H);
-        if (menu.linked())
+        if (showsHoard())
         {
             var side = sidePanel();
             graphics.blit(RenderPipelines.GUI_TEXTURED, SIDE, side.x(), side.y(), 0, 0, SIDE_W, SIDE_H, SIDE_W, SIDE_H);
@@ -530,7 +535,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             extractGlyphs(graphics, rune, mouseX, mouseY);
         extractTablet(graphics, rune, mouseX, mouseY);
         extractWhisper(graphics, rune, mouseX, mouseY);
-        if (menu.linked())
+        if (showsHoard())
             extractHoardStock(graphics);
         extractHovered(graphics, rune, mouseX, mouseY);
     }
@@ -541,13 +546,27 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     @Override
     protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top)
     {
-        if (menu.linked())
+        if (showsHoard())
         {
             var side = sidePanel();
             if (mouseX >= side.x() && mouseX < side.x() + side.width() && mouseY >= side.y() && mouseY < side.y() + side.height())
                 return false;
         }
         return super.hasClickedOutside(mouseX, mouseY, left, top);
+    }
+
+    private boolean showsHoard()
+    {
+        return menu.linked() && hoardFits;
+    }
+
+    /**
+     * Whether a click lands on the work slot, judged from the click itself rather than the slot the last frame found under the pointer.
+     */
+    private boolean overWork(double mouseX, double mouseY)
+    {
+        var slot = menu.slots.get(0);
+        return isHovering(slot.x, slot.y, 16, 16, mouseX, mouseY);
     }
 
     private Bounds sidePanel()
@@ -987,7 +1006,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
      */
     private @Nullable Component stockUnder(int mouseX, int mouseY)
     {
-        if (!menu.linked())
+        if (!showsHoard())
             return null;
         for (var stock : stocks())
         {

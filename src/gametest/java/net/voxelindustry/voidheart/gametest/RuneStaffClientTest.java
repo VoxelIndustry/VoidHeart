@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.gametest;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.minecraft.client.CameraType;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.monster.zombie.Zombie;
@@ -35,10 +36,13 @@ public class RuneStaffClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        // Shot from the player's eyes, and the camera handed back to the tests after this one however it ends
+        var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
             world.getConnection().waitForChunksRender();
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
             freezeTime(server, "midnight");
             server.runCommand("gamerule spawn_mobs false");
             server.runCommand("gamemode survival @a");
@@ -101,6 +105,10 @@ public class RuneStaffClientTest implements FabricClientGameTest
             context.takeScreenshot("rune-staff-touch");
             expect(server.computeOnServer(minecraft -> minecraft.overworld().getEntity(close) instanceof Zombie mob && mob.hasEffect(RuneContent.STILLED)),
                     "Stillness's Touch should still the zombie looked at");
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
         }
     }
 

@@ -96,7 +96,8 @@ public class RuneGlyphParticle extends GeometryParticle
         else
         {
             var normal = Direction.values()[face];
-            var across = normal.getAxis() == Direction.Axis.Y ? Direction.EAST : normal.getClockWise();
+            // Read from outside the face: a wall's right hand is counter-clockwise of its normal
+            var across = normal.getAxis() == Direction.Axis.Y ? Direction.EAST : normal.getCounterClockWise();
             horizontal = new Vector3f(across.step());
             vertical = new Vector3f(normal.step()).cross(horizontal);
             if (normal.getAxis() != Direction.Axis.Y)

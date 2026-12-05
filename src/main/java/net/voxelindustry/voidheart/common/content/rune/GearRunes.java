@@ -27,6 +27,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -62,8 +63,12 @@ public final class GearRunes
         long lastStrike = Long.MIN_VALUE;
         /** When the holder was last told a rune is too heavy for them, so every blow and landing doesn't repeat it. */
         long toldForeign = -FOREIGN_NOTICE_TICKS;
-        /** The wearer's health as the hit being dealt began, since the damage the hit reports is counted before armor and absorption. */
-        float healthBefore = Float.NaN;
+        /**
+         * The wearer's health as each hit being dealt began, since the damage the hit reports is counted before armor and absorption. Kept by hit, so a hurt
+         * dealt while another is under way doesn't take its place, and forgotten each tick in case a hit never finished.
+         */
+        final Map<DamageSource, Float> healthBefore = new IdentityHashMap<>();
+        long healthTick = Long.MIN_VALUE;
     }
 
     public static void register()
@@ -82,7 +87,16 @@ public final class GearRunes
     private static boolean beforeDamage(LivingEntity entity, DamageSource source, float amount)
     {
         if (entity instanceof ServerPlayer player)
-            wearer(player).healthBefore = player.getHealth();
+        {
+            var state = wearer(player);
+            long now = player.level().getGameTime();
+            if (state.healthTick != now)
+            {
+                state.healthBefore.clear();
+                state.healthTick = now;
+            }
+            state.healthBefore.put(source, player.getHealth());
+        }
         return true;
     }
 
@@ -157,8 +171,8 @@ public final class GearRunes
         boolean fall = source.is(DamageTypeTags.IS_FALL);
         var attacker = source.getEntity() instanceof LivingEntity living && living != wearer && living.isAlive() ? living : null;
         var state = wearer(wearer);
-        float before = Float.isNaN(state.healthBefore) ? wearer.getHealth() + damage : state.healthBefore;
-        state.healthBefore = Float.NaN;
+        var recorded = state.healthBefore.remove(source);
+        float before = recorded == null ? wearer.getHealth() + damage : recorded;
         boolean brink = GearTriggers.crossesBrink(before, wearer.getHealth(), wearer.getMaxHealth());
         long now = level.getGameTime();
         for (int i = 0; i < ARMOR_SLOTS.length; i++)
@@ -295,14 +309,23 @@ public final class GearRunes
 
     private static void touch(ServerLevel level, ServerPlayer holder, RuneEffects.Cast cast, LivingEntity target)
     {
+        quietly(() -> RuneCasting.land(level, cast, target, holder, holder, target.position().subtract(holder.position())));
+    }
+
+    /**
+     * Lands what gear sent while no other gear answers the hurt it deals.
+     */
+    static void quietly(Runnable landing)
+    {
+        boolean was = acting;
         acting = true;
         try
         {
-            RuneCasting.land(level, cast, target, holder, holder, target.position().subtract(holder.position()));
+            landing.run();
         }
         finally
         {
-            acting = false;
+            acting = was;
         }
     }
 
@@ -318,7 +341,7 @@ public final class GearRunes
         }
         var heading = target.getBoundingBox().getCenter().subtract(from).normalize();
         var start = from.add(heading.scale(leaving.getBbWidth() * 0.75 + 0.3));
-        level.addFreshEntity(new RuneBolt(level, holder, start, heading, cast, RuneCasting.character(cast.element())));
+        level.addFreshEntity(new RuneBolt(level, holder, start, heading, cast, RuneCasting.character(cast.element())).answering());
         level.playSound(null, start.x, start.y, start.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.8F, 1.5F);
     }
 
