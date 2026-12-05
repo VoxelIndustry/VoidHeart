@@ -185,6 +185,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
 
     private @Nullable Glyph picked;
     private int rotation;
+    /** Whether the last mouse press was taken by this screen rather than passed on to the container screen. */
+    private boolean ownPress;
 
     public GravingScreen(GravingMenu menu, Inventory inventory, Component title)
     {
@@ -414,6 +416,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick)
     {
+        ownPress = true;
         var chip = chipUnder(event.x(), event.y());
         if (chip != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT)
         {
@@ -434,7 +437,10 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             return true;
         }
         if (!overGrid(event.x(), event.y()))
+        {
+            ownPress = false;
             return super.mouseClicked(event, doubleClick);
+        }
 
         if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT)
         {
@@ -457,6 +463,21 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         else if (picked != null && menu.refusal(picked, originX(picked, event.x()), originY(picked, event.y()), rotation) == null)
             pressServer(GravingMenu.placeButton(picked, originX(picked, event.x()), originY(picked, event.y()), rotation, menu.selected()));
         return true;
+    }
+
+    /**
+     * A press this screen took for itself ends there: the container screen would otherwise drop a slate a refused setting left on the cursor into the slot
+     * under it on release, swapping out the tablet or staff.
+     */
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event)
+    {
+        if (ownPress)
+        {
+            ownPress = false;
+            return true;
+        }
+        return super.mouseReleased(event);
     }
 
     @Override
