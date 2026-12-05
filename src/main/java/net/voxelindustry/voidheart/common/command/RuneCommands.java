@@ -1,5 +1,14 @@
 package net.voxelindustry.voidheart.common.command;
 
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+import net.voxelindustry.voidheart.common.content.rune.SlateSize;
+import net.voxelindustry.voidheart.common.content.rune.RuneText;
+import net.voxelindustry.voidheart.common.content.rune.RuneSlateItem;
+import net.voxelindustry.voidheart.common.content.rune.RunePacking;
+import net.voxelindustry.voidheart.common.content.rune.RuneHolders;
+import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
+import net.voxelindustry.voidheart.common.content.rune.Rune;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -26,16 +35,23 @@ import static net.minecraft.commands.Commands.literal;
 
 /**
  * Teaches or takes back glyphs and litanies, for review: {@code /voidheart rune learn|forget <glyph>|all}, {@code rune litany learn|forget <litany>} and
- * {@code rune list}.
+ * {@code rune list}. {@code rune inscribe <glyphs>} graves a rune of those glyphs, in any order, on the slate or carrier in hand, and {@code rune charge} fills
+ * what is in hand.
  */
 public class RuneCommands
 {
     private static final DynamicCommandExceptionType UNKNOWN_GLYPH = new DynamicCommandExceptionType(name -> Component.literal("Unknown glyph " + name));
+    private static final SimpleCommandExceptionType NOTHING_HELD = new SimpleCommandExceptionType(Component.literal("Hold a slate, a Rune Staff, a weapon, armor or a Rune Mount"));
+    private static final SimpleCommandExceptionType UNREAD = new SimpleCommandExceptionType(Component.literal("Those glyphs don't read as a rune on what is held"));
+    private static final SimpleCommandExceptionType NO_CHARGE = new SimpleCommandExceptionType(Component.literal("What is held has no rune with a charge to fill"));
 
     public static void register(LiteralArgumentBuilder<CommandSourceStack> builder)
     {
         builder.then(literal("rune")
                 .then(literal("list").executes(RuneCommands::list))
+                .then(literal("inscribe").then(argument("glyphs", StringArgumentType.greedyString()).suggests(RuneCommands::suggestGlyphList)
+                        .executes(RuneCommands::inscribe)))
+                .then(literal("charge").executes(RuneCommands::charge))
                 .then(literal("learn")
                         .then(literal("all").executes(context -> change(context, data -> Arrays.stream(Glyph.values()).map(data::learnGlyph).reduce(false, Boolean::logicalOr))))
                         .then(argument("glyph", StringArgumentType.word()).suggests(RuneCommands::suggestGlyphs)
@@ -58,11 +74,70 @@ public class RuneCommands
 
     private static Glyph glyph(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
     {
-        var name = StringArgumentType.getString(context, "glyph");
+        return glyph(StringArgumentType.getString(context, "glyph"));
+    }
+
+    private static Glyph glyph(String name) throws CommandSyntaxException
+    {
         for (var glyph : Glyph.values())
             if (glyph.getSerializedName().equals(name))
                 return glyph;
         throw UNKNOWN_GLYPH.create(name);
+    }
+
+    /** Suggests the next glyph after those already typed. */
+    private static CompletableFuture<Suggestions> suggestGlyphList(CommandContext<CommandSourceStack> context, SuggestionsBuilder suggestions)
+    {
+        var typed = suggestions.getRemaining();
+        int cut = typed.lastIndexOf(' ') + 1;
+        var after = suggestions.createOffset(suggestions.getStart() + cut);
+        return SharedSuggestionProvider.suggest(Arrays.stream(Glyph.values()).map(Glyph::getSerializedName), after);
+    }
+
+    private static int inscribe(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var held = player.getMainHandItem();
+        var glyphs = new java.util.ArrayList<Glyph>();
+        for (var name : StringArgumentType.getString(context, "glyphs").trim().split("[\\s,]+"))
+            glyphs.add(glyph(name));
+        Rune rune;
+        if (held.getItem() instanceof RuneSlateItem slate)
+        {
+            // A slate is graved for whatever its trigger is meant for, or a staff when it names none
+            rune = null;
+            for (var carrier : RuneCarrier.values())
+            {
+                rune = RunePacking.pack(glyphs, carrier, slate.size(), slate.size());
+                if (rune != null)
+                    break;
+            }
+        }
+        else
+        {
+            var carrier = RuneHolders.carrierOf(held);
+            if (carrier == null)
+                throw NOTHING_HELD.create();
+            rune = RunePacking.pack(glyphs, carrier, SlateSize.LESSER, carrier.largest());
+        }
+        if (rune == null)
+            throw UNREAD.create();
+        held.set(VoidHeartDataComponents.RUNE, rune);
+        var graved = rune;
+        context.getSource().sendSuccess(() -> Component.literal("Graved: ").append(RuneText.describe(graved)), true);
+        return 1;
+    }
+
+    private static int charge(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var held = player.getMainHandItem();
+        var element = RuneHolders.element(held);
+        if (element == null || !RuneHolders.holdsCharge(element) || RuneHolders.capacity(held) <= 0)
+            throw NO_CHARGE.create();
+        RuneHolders.setCharge(held, element, RuneHolders.capacity(held));
+        context.getSource().sendSuccess(() -> Component.literal("Filled"), true);
+        return 1;
     }
 
     private static int list(CommandContext<CommandSourceStack> context) throws CommandSyntaxException

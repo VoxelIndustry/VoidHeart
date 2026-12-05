@@ -48,7 +48,7 @@ public class RuneFormsClientTest implements FabricClientGameTest
             world.getConnection().waitForChunksRender();
             freezeTime(server, "midnight");
             server.runCommand("gamerule spawn_mobs false");
-            server.runCommand("gamerule natural_regeneration false");
+            server.runCommand("gamerule natural_health_regeneration false");
             server.runCommand("gamemode survival @a");
             server.runCommand("clear @a");
             server.runOnServer(minecraft -> knowledge(minecraft).attune(4));
@@ -61,7 +61,10 @@ public class RuneFormsClientTest implements FabricClientGameTest
             touches(context, server);
             voidTouch(context, server);
             offering(context, server);
+            tether(context, server);
             tempers(context, server);
+            stillWaits(context, server);
+            commands(context, server);
             gearBurst(context, server);
         }
     }
@@ -237,6 +240,46 @@ public class RuneFormsClientTest implements FabricClientGameTest
         reset(context, server);
     }
 
+    // (g2) An Offering Beam binds a tether to the ally it reaches, mending it pulse by pulse for the caster's experience, until a wall comes between
+
+    private static void tether(ClientGameTestContext context, TestServerContext server)
+    {
+        var wolf = server.computeOnServer(minecraft ->
+        {
+            var pet = spawn(minecraft, EntityTypes.WOLF, 0.5, Y, 4.5);
+            pet.tame(player(minecraft));
+            pet.setNoAi(true);
+            pet.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
+            pet.setHealth(10);
+            pet.setPersistenceRequired();
+            var player = player(minecraft);
+            player.setExperienceLevels(0);
+            player.setExperiencePoints(0);
+            player.totalExperience = 0;
+            player.giveExperiencePoints(500);
+            return pet.getUUID();
+        });
+        giveStaff(server, staffRune(OFFERING, BEAM));
+        castAt(context, server, 0.5, Y + 0.5, 4.5);
+        float first = health(server, wolf);
+        context.waitTicks(RuneBalance.TETHER_PULSE_TICKS * 3);
+        context.takeScreenshot("rune-forms-tether");
+        float later = health(server, wolf);
+        expect(later >= first + 2 * RuneBalance.TETHER_HEAL - 0.01F, "The tether should keep mending the wolf, " + first + " then " + later);
+        int paid = server.computeOnServer(minecraft -> 500 - player(minecraft).totalExperience);
+        expect(paid > RunePayment.experience(RuneBalance.castCost(staffRune(OFFERING, BEAM))),
+                "The tether should keep taking the caster's experience past the cast, took " + paid);
+
+        // A wall between them breaks it
+        server.runCommand("fill -1 " + Y + " 2 1 " + (Y + 2) + " 2 stone");
+        context.waitTicks(RuneBalance.TETHER_PULSE_TICKS);
+        float walled = health(server, wolf);
+        context.waitTicks(RuneBalance.TETHER_PULSE_TICKS * 3);
+        expect(health(server, wolf) == walled, "A wall between should break the tether, health " + walled + " then " + health(server, wolf));
+        server.runCommand("fill -1 " + Y + " 2 1 " + (Y + 2) + " 2 air");
+        reset(context, server);
+    }
+
     // (h) A Scoured Fiery Touch cleanses instead of burning, and a Wrung bolt drinks back charge from the harm it does
 
     private static void tempers(ClientGameTestContext context, TestServerContext server)
@@ -264,6 +307,37 @@ public class RuneFormsClientTest implements FabricClientGameTest
         expect(health(server, struck) < 200, "The Wrung Fiery Bolt should strike the zombie");
         int left = server.computeOnServer(minecraft -> RuneHolders.charge(player(minecraft).getMainHandItem()));
         expect(left > RuneBalance.STAFF_CHARGE - RuneBalance.castCost(rune), "A Wrung bolt should drink back some of its cost, left " + left);
+        reset(context, server);
+    }
+
+    // (h2) A Still rune gathers where it will land before it acts
+
+    private static void stillWaits(ClientGameTestContext context, TestServerContext server)
+    {
+        var zombie = zombie(server, 0.5, 3);
+        giveStaff(server, staffRune(FIERY, TOUCH, STILL));
+        castAt(context, server, 0.5, Y + 1.2, 3);
+        expect(!burning(server, zombie), "A Still Fiery Touch should not have landed yet");
+        context.takeScreenshot("rune-forms-still-gathering");
+        waitFor(context, server, RuneBalance.STILL_WAIT_TICKS + 10, "The Still Fiery Touch should land once it has gathered",
+                minecraft -> living(minecraft, zombie).isOnFire());
+        reset(context, server);
+    }
+
+    // (h3) The review commands grave a rune named by its glyphs on what is in hand, and fill its charge
+
+    private static void commands(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft -> player(minecraft).getInventory().setItem(0, new ItemStack(RuneContent.RUNE_STAFF)));
+        server.runCommand("execute as @a run voidheart rune inscribe stillness bolt searing");
+        server.runCommand("execute as @a run voidheart rune charge");
+        server.runOnServer(minecraft ->
+        {
+            var staff = player(minecraft).getMainHandItem();
+            var rune = RuneHolders.rune(staff);
+            expect(rune != null && rune.has(STILLNESS) && rune.has(BOLT) && rune.has(SEARING), "The staff should hold the rune named, got " + rune);
+            expect(RuneHolders.charge(staff) == RuneHolders.capacity(staff), "The staff should be filled, holds " + RuneHolders.charge(staff));
+        });
         reset(context, server);
     }
 

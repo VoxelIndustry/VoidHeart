@@ -13,9 +13,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
@@ -245,7 +243,7 @@ public final class GearRunes
             var rune = RuneHolders.rune(piece);
             if (rune == null)
                 continue;
-            var rest = answerHurt(level, wearer, piece, rune, RuneCarrier.ARMOR, fall, brink, attacker, () -> pay(wearer, piece, rune));
+            var rest = answerHurt(level, wearer, piece, rune, RuneCarrier.ARMOR, fall, false, brink, attacker, () -> pay(wearer, piece, rune));
             if (rest > 0)
                 state.readyAt[i] = now + rest;
         }
@@ -258,20 +256,22 @@ public final class GearRunes
             if (!GearTriggers.rested(now, state.markReadyAt[i]))
                 continue;
             var mark = marks.get(i);
-            var rest = answerHurt(level, wearer, null, mark, RuneCarrier.BODY, fall, brink, attacker, () -> GravenMarks.pay(wearer, mark));
+            var rest = answerHurt(level, wearer, null, mark, RuneCarrier.BODY, fall, false, brink, attacker, () -> GravenMarks.pay(wearer, mark));
             if (rest > 0)
                 state.markReadyAt[i] = now + rest;
         }
     }
 
     /**
-     * Lets an armor piece's rune or a Graven Mark answer a hurt as its trigger asks: Wound a creature's hit, Brink a drop below the brink, Fall a hurting
-     * landing.
+     * Lets an armor piece's rune or a Graven Mark answer a hurt or a landing as its trigger asks: Wound a creature's hit, Brink a drop below the brink, Fall
+     * a landing from high enough.
      *
+     * @param fall    whether the hurt was a fall's, which no Wound answers
+     * @param landing whether this is a landing from high enough, which Fall answers
      * @return the ticks it rests now that it answered, or 0 when it didn't
      */
     private static int answerHurt(ServerLevel level, ServerPlayer wearer, @Nullable ItemStack piece, Rune rune, RuneCarrier carrier, boolean fall,
-                                  boolean brink, @Nullable LivingEntity attacker, BooleanSupplier price)
+                                  boolean landing, boolean brink, @Nullable LivingEntity attacker, BooleanSupplier price)
     {
         var trigger = rune.single(GlyphRole.TRIGGER).orElse(null);
         var cast = RuneEffects.resolve(rune, carrier);
@@ -282,13 +282,100 @@ public final class GearRunes
             case WOUND -> !fall && attacker != null && answerFoe(level, wearer, piece, cast, attacker, price);
             case BRINK -> brink && answerFoe(level, wearer, piece, cast,
                     attacker != null ? attacker : nearestFoe(level, wearer, wearer.getBoundingBox().getCenter(), RuneBalance.LEAP_REACH, null), price);
-            case FALL -> fall && answerFall(level, wearer, piece, cast, price);
+            case FALL -> landing && answerFall(level, wearer, piece, cast, price);
             default -> false;
         };
         if (!answered)
             return 0;
         // A Searing rune lets go all at once and rests the longer for it
         return rune.has(Glyph.SEARING) ? Math.round(GearTriggers.rest(trigger) * RuneBalance.SEARING_REST) : GearTriggers.rest(trigger);
+    }
+
+    /**
+     * A wearer landed: every Fall rune on their armor and in their body answers a landing from high enough, whether it hurt them or not. Called from a mixin
+     * on the player's fall damage, before any hurt is dealt.
+     */
+    public static void landed(ServerPlayer wearer, double fallDistance)
+    {
+        if (acting || wearer.isSpectator() || !GearTriggers.landsHard(fallDistance) || !(wearer.level() instanceof ServerLevel level))
+            return;
+        var state = wearer(wearer);
+        long now = level.getGameTime();
+        for (int i = 0; i < ARMOR_SLOTS.length; i++)
+        {
+            var piece = wearer.getItemBySlot(ARMOR_SLOTS[i]);
+            if (RuneHolders.carrierOf(piece) != RuneCarrier.ARMOR || !GearTriggers.rested(now, state.readyAt[i]))
+                continue;
+            var rune = RuneHolders.rune(piece);
+            if (rune == null)
+                continue;
+            var rest = answerHurt(level, wearer, piece, rune, RuneCarrier.ARMOR, true, true, false, null, () -> pay(wearer, piece, rune));
+            if (rest > 0)
+                state.readyAt[i] = now + rest;
+        }
+        var marks = GravenMarks.marks(wearer);
+        for (int i = 0; i < marks.size() && i < state.markReadyAt.length; i++)
+        {
+            if (!GearTriggers.rested(now, state.markReadyAt[i]))
+                continue;
+            var mark = marks.get(i);
+            var rest = answerHurt(level, wearer, null, mark, RuneCarrier.BODY, true, true, false, null, () -> GravenMarks.pay(wearer, mark));
+            if (rest > 0)
+                state.markReadyAt[i] = now + rest;
+        }
+    }
+
+    /**
+     * An arrow from a bow or crossbow carrying a Strike rune came down on a block: the rune answers there as it would have on a creature struck. A Burst or
+     * Ward spreads where it landed, the other forms go to the nearest foe around it, and an Offering to the ally most in need near the shooter.
+     */
+    public static void arrowLanded(AbstractArrow arrow, Vec3 at)
+    {
+        if (acting || !(arrow.level() instanceof ServerLevel level) || !(arrow.getOwner() instanceof ServerPlayer shooter))
+            return;
+        var origin = arrow.getPickupItemStackOrigin();
+        var weapon = RuneHolders.carrierOf(origin) == RuneCarrier.WEAPON ? origin : inHand(shooter, arrow.getWeaponItem());
+        if (weapon == null || !answersOn(weapon, Glyph.STRIKE))
+            return;
+        if (!GearTriggers.shotStrikes(weapon.getItem() instanceof BowItem, arrow.isCritArrow()))
+            return;
+        var wearer = wearer(shooter);
+        long now = level.getGameTime();
+        if (wearer.lastStrike == now)
+            return;
+        var rune = RuneHolders.rune(weapon);
+        var cast = RuneEffects.resolve(rune, RuneCarrier.WEAPON);
+        var self = shooter.getBoundingBox().getCenter();
+        RuneCasting.Aim aim;
+        @Nullable LivingEntity answered;
+        if (cast.gives())
+        {
+            var ally = neediestAlly(level, shooter, self, RuneBalance.LEAP_REACH);
+            if (ally == null)
+                return;
+            aim = new RuneCasting.Aim(self, shooter, ally, cast.form() == Glyph.WARD ? shooter.position() : self, shooter.getLookAngle());
+            answered = null;
+        }
+        else if (cast.spreads())
+        {
+            aim = new RuneCasting.Aim(at, null, null, at, arrow.getDeltaMovement());
+            answered = null;
+        }
+        else
+        {
+            double reach = cast.form() == Glyph.TOUCH ? RuneBalance.TOUCH_REACH + 1 : RuneBalance.LEAP_REACH;
+            var foe = nearestFoe(level, shooter, at, reach, null);
+            if (foe == null)
+                return;
+            aim = new RuneCasting.Aim(at, null, foe, at, foe.getBoundingBox().getCenter().subtract(at));
+            answered = foe;
+        }
+        var answer = SinRunes.prepare(shooter, weapon, rune, cast);
+        if (answer == null || !payWeapon(shooter, weapon, rune, answer))
+            return;
+        wearer.lastStrike = now;
+        release(level, shooter, weapon, cast, answer.colour(), aim);
+        SinRunes.answered(shooter, answer, answered);
     }
 
     /**
@@ -495,8 +582,7 @@ public final class GearRunes
 
     private static boolean isAlly(LivingEntity entity, ServerPlayer holder)
     {
-        return entity.isAlliedTo(holder) || entity instanceof OwnableEntity pet && pet.getOwner() == holder
-                || entity instanceof Player && holder.getTeam() == null && entity.getTeam() == null;
+        return RuneAllies.allied(holder.level(), holder.getUUID(), entity);
     }
 
     /**

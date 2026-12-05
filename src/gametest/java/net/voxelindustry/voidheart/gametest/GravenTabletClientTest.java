@@ -1,0 +1,353 @@
+package net.voxelindustry.voidheart.gametest;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.screen.GravingScreen;
+import net.voxelindustry.voidheart.common.content.rune.RuneGates;
+import net.voxelindustry.voidheart.common.content.rune.Glyph;
+import net.voxelindustry.voidheart.common.content.rune.GravenTabletItem;
+import net.voxelindustry.voidheart.common.content.rune.GravingMenu;
+import net.voxelindustry.voidheart.common.content.rune.GravingTableBlock;
+import net.voxelindustry.voidheart.common.content.rune.GravingTableTile;
+import net.voxelindustry.voidheart.common.content.rune.Rune;
+import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
+import net.voxelindustry.voidheart.common.content.rune.RuneContent;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexDesign;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexGraph;
+import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplexes;
+import net.voxelindustry.voidheart.common.content.rune.complex.RuneFace;
+import net.voxelindustry.voidheart.common.content.rune.face.ComplexInscribing;
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Function;
+
+import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
+
+/**
+ * A rune complex made by a player. Two graved slates are set into a Graven Tablet at the Graving Table, each for a memoriam shard and ink, the second refused
+ * until the research that joins runes is done, and a shift click draws the edge between them. The tablet shows a ghost on its first use and lays the complex
+ * on the second, refused in survival with nothing to pay. Signalled, the Suffering rune lifts raw iron off its face and carries it down the edge to the Fiery
+ * rune, which smelts it when the message arrives and, having no edge out, sends a redstone pulse from its face. A lone Tide rune breaks what stands before it
+ * on every beat.
+ */
+public class GravenTabletClientTest implements FabricClientGameTest
+{
+    private static final int      Y          = FLAT_FEET;
+    private static final int      G          = FLAT_GROUND;
+    private static final BlockPos TABLE      = new BlockPos(0, Y, 2);
+    private static final int      WORK_SLOT  = 0;
+    /** The menu slots of the first two hotbar slots. */
+    private static final int      FIRST_SLOT = 28;
+
+    @Override
+    public void runTest(ClientGameTestContext context)
+    {
+        try (var world = context.worldBuilder().create())
+        {
+            var server = world.getServer();
+            world.getConnection().waitForChunksRender();
+            freezeTime(server, "noon");
+            server.runCommand("gamerule spawn_mobs false");
+            server.runCommand("gamemode survival @a");
+            server.runCommand("clear @a");
+            server.runCommand("fill -4 " + G + " -6 130 " + G + " 10 stone");
+            server.runOnServer(minecraft -> knowledge(minecraft).attune(3));
+
+            var tablet = compose(context, server);
+            hideGui(context, true);
+            carry(context, server, tablet);
+            tide(context, server);
+        }
+    }
+
+    private static Rune carrier()
+    {
+        return GearRuneClientTest.rune(RuneCarrier.COMPLEX_NODE, Glyph.SUFFERING, Glyph.TOUCH, Glyph.ITEM, Glyph.SIGNAL);
+    }
+
+    private static Rune smelter()
+    {
+        return GearRuneClientTest.rune(RuneCarrier.COMPLEX_NODE, Glyph.FIERY, Glyph.TOUCH, Glyph.ITEM, Glyph.ANSWER);
+    }
+
+    private static ItemStack compose(ClientGameTestContext context, TestServerContext server)
+    {
+        tp(server, 0.5, Y, 0.5);
+        server.runOnServer(minecraft ->
+        {
+            minecraft.overworld().setBlockAndUpdate(TABLE, RuneContent.GRAVING_TABLE.defaultBlockState());
+            table(minecraft).setFacing(Direction.SOUTH);
+            table(minecraft).work().setItem(0, new ItemStack(RuneContent.GRAVEN_TABLET));
+            var inventory = player(minecraft).getInventory();
+            inventory.setItem(0, slate(carrier()));
+            inventory.setItem(1, slate(smelter()));
+            inventory.setItem(2, new ItemStack(VoidHeartItems.MEMORIAM_SHARD, 2));
+            inventory.setItem(3, new ItemStack(RuneContent.GRAVING_INK, 2));
+        });
+        context.waitTicks(5);
+
+        resize(context, 1600, 1000, 4);
+        server.runOnServer(minecraft -> GravingTableBlock.open(player(minecraft), TABLE));
+        waitForClient(context, 40, "The Graving Table's screen should open", minecraft -> minecraft.gui.screen() instanceof GravingScreen);
+        double scale = context.computeOnClient(minecraft -> minecraft.getWindow().getGuiScale());
+        context.getInput().setCursorPos(5, 5);
+        context.waitTicks(2);
+        context.takeScreenshot("graven-tablet-empty");
+
+        click(context, scale, screen -> screen.slotCenter(FIRST_SLOT));
+        click(context, scale, screen -> screen.slotCenter(WORK_SLOT));
+        context.waitTicks(3);
+        expect(design(server).nodes().equals(List.of(carrier())), "The Suffering slate should be set in as the first rune, got " + design(server));
+        server.runOnServer(minecraft ->
+        {
+            var inventory = player(minecraft).getInventory();
+            expect(inventory.getItem(2).getCount() == 1, "Setting a rune should take a memoriam shard, left " + inventory.getItem(2));
+            expect(inventory.getItem(3).getCount() == 1, "Setting a rune should take ink, left " + inventory.getItem(3));
+            expect(player(minecraft).containerMenu.getCarried().isEmpty(), "The slate should leave the cursor");
+        });
+
+        // One rune is all a player holds before the research that joins them
+        click(context, scale, screen -> screen.slotCenter(FIRST_SLOT + 1));
+        click(context, scale, screen -> screen.slotCenter(WORK_SLOT));
+        context.waitTicks(3);
+        expect(design(server).size() == 1, "A second rune should be refused before Woven Runes, got " + design(server));
+        click(context, scale, screen -> screen.slotCenter(FIRST_SLOT + 1));
+        expect(server.computeOnServer(minecraft -> player(minecraft).getInventory().getItem(1).is(RuneContent.LESSER_SLATE)), "The refused slate should go back");
+
+        server.runOnServer(minecraft -> knowledge(minecraft).grant(id("woven_runes")));
+        context.waitTicks(5);
+        click(context, scale, screen -> screen.slotCenter(FIRST_SLOT + 1));
+        click(context, scale, screen -> screen.slotCenter(WORK_SLOT));
+        context.waitTicks(3);
+        expect(design(server).nodes().equals(List.of(carrier(), smelter())), "The Fiery slate should be set in as the second rune, got " + design(server));
+        expect(server.computeOnServer(minecraft -> player(minecraft).getInventory().getItem(2).isEmpty() && player(minecraft).getInventory().getItem(3).isEmpty()),
+                "The second rune should take the last shard and ink");
+
+        click(context, scale, screen -> screen.nodeCenter(0));
+        shiftClick(context, scale, screen -> screen.nodeCenter(1));
+        expect(design(server).edges().equals(List.of(new ComplexGraph.Edge(0, 1))), "A shift click should draw an edge from rune 1 to rune 2, got " + design(server));
+        aim(context, scale, screen -> screen.nodeCenter(1));
+        context.takeScreenshot("graven-tablet-graph");
+
+        var tablet = server.computeOnServer(minecraft ->
+        {
+            var stack = menu(minecraft).workStack().copy();
+            player(minecraft).closeContainer();
+            return stack;
+        });
+        resize(context, 854, 480, 2);
+        context.waitTicks(5);
+        return tablet;
+    }
+
+    private static void carry(ClientGameTestContext context, TestServerContext server, ItemStack tablet)
+    {
+        var start = new BlockPos(110, G, 0);
+        tp(server, 110.5, Y, 3.5);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.getInventory().setItem(0, tablet.copy());
+            player.getInventory().setSelectedSlot(0);
+            useOn(player, start);
+            expect(laid(minecraft).complexes().isEmpty(), "A complex should be refused before Graven Faces");
+        });
+        context.waitTicks(2);
+        expect(overlay(context).contains("Graven Faces"), "A complex refused for research should name it, got " + overlay(context));
+        server.runOnServer(minecraft ->
+        {
+            knowledge(minecraft).grant(RuneGates.GRAVEN_FACES);
+            useOn(player(minecraft), start);
+            expect(laid(minecraft).complexes().isEmpty(), "The first use should only show where the complex would lie");
+        });
+        context.waitTicks(2);
+        expect(overlay(context).contains("again"), "The first use should ask to use it again, got " + overlay(context));
+        server.runOnServer(minecraft ->
+        {
+            useOn(player(minecraft), start);
+            expect(laid(minecraft).complexes().isEmpty(), "Laying with nothing to pay should be refused");
+        });
+        context.waitTicks(2);
+        expect(overlay(context).contains("lack"), "A refused laying should say what is lacking, got " + overlay(context));
+
+        creative(server, true);
+        server.runOnServer(minecraft ->
+        {
+            useOn(player(minecraft), start);
+            useOn(player(minecraft), start);
+            expect(laid(minecraft).complexes().size() == 1, "The second use should lay the complex");
+            var complex = laid(minecraft).complexes().getFirst();
+            expect(complex.nodes().getFirst().faces().getFirst().equals(new RuneFace(start, Direction.UP)), "The first rune should lie on the face used");
+            expect(complex.nodes().size() == 2, "Both runes should be laid");
+        });
+        creative(server, false);
+
+        var complex = server.computeOnServer(minecraft -> laid(minecraft).complexes().getFirst());
+        var source = complex.nodes().get(0).faces().getFirst();
+        var smelter = complex.nodes().get(1).faces().getFirst();
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var item = new ItemEntity(level, source.block().getX() + 0.5, Y + 0.1, source.block().getZ() + 0.5, new ItemStack(Items.RAW_IRON, 3));
+            item.setDeltaMovement(Vec3.ZERO);
+            level.addFreshEntity(item);
+        });
+        context.waitTicks(10);
+        expect(server.computeOnServer(minecraft -> !items(minecraft, source, Items.RAW_IRON).isEmpty()), "Nothing should move before the signal");
+        expect(signal(server, smelter) == 0, "The last rune should send no signal before it fires");
+
+        var pulsed = new AtomicBoolean();
+        server.runCommand("setblock " + source.block().getX() + " " + (G - 1) + " " + source.block().getZ() + " redstone_block");
+        waitFor(context, server, 60, "The Suffering rune should carry the raw iron to the Fiery rune, which smelts it", minecraft ->
+        {
+            if (signal(minecraft, smelter) > 0)
+                pulsed.set(true);
+            return items(minecraft, source, Items.RAW_IRON).isEmpty() && items(minecraft, smelter, Items.IRON_INGOT).stream().mapToInt(item -> item.getItem().getCount()).sum() == 3;
+        });
+        // The pulse lasts a few ticks from the smelting, so it is caught while waiting or just after
+        for (int tick = 0; tick < 4 && !pulsed.get(); tick++)
+        {
+            context.waitTicks(1);
+            if (signal(server, smelter) > 0)
+                pulsed.set(true);
+        }
+        expect(pulsed.get(), "The last rune, with no edge out, should send a redstone pulse when it fires");
+        aimFrom(context, server, smelter.block().getX() + 0.5, Y + 1, smelter.block().getZ() + 3.5, smelter.block().getX() + 0.5, G + 1, smelter.block().getZ() + 0.5, 5);
+        context.takeScreenshot("graven-tablet-carried");
+        context.waitTicks(20);
+        expect(signal(server, smelter) == 0, "The pulse should end");
+        reset(server);
+    }
+
+    private static void tide(ClientGameTestContext context, TestServerContext server)
+    {
+        var wall = new BlockPos(120, Y, 0);
+        var before = wall.east();
+        server.runCommand("setblock " + wall.getX() + " " + Y + " 0 stone");
+        tp(server, 123.5, Y, 3.5);
+        var tide = GearRuneClientTest.rune(RuneCarrier.COMPLEX_NODE, Glyph.CONTRAVOID, Glyph.TOUCH, Glyph.BLOCK, Glyph.TIDE);
+        var tablet = new ItemStack(RuneContent.GRAVEN_TABLET);
+        tablet.set(VoidHeartDataComponents.RUNE_COMPLEX, new ComplexDesign(List.of(tide), List.of()));
+        creative(server, true);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            expect(ComplexInscribing.use(player, tablet, wall, Direction.EAST) == InteractionResult.SUCCESS, "The ghost should show");
+            expect(ComplexInscribing.use(player, tablet, wall, Direction.EAST) == InteractionResult.SUCCESS, "The Tide rune should be laid");
+        });
+        creative(server, false);
+
+        server.runCommand("setblock " + before.getX() + " " + Y + " 0 cobblestone");
+        waitFor(context, server, 80, "A Tide rune should break the cobblestone on its beat", minecraft -> minecraft.overworld().getBlockState(before).isAir());
+        server.runCommand("setblock " + before.getX() + " " + Y + " 0 cobblestone");
+        context.waitTicks(2);
+        expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(before).is(Blocks.COBBLESTONE)), "The next beat should wait");
+        waitFor(context, server, 80, "The next beat should break it again", minecraft -> minecraft.overworld().getBlockState(before).isAir());
+        reset(server);
+    }
+
+    private static int signal(TestServerContext server, RuneFace face)
+    {
+        return server.computeOnServer(minecraft -> signal(minecraft, face));
+    }
+
+    /**
+     * What the block a rune lies on sends into the block before the rune.
+     */
+    private static int signal(MinecraftServer minecraft, RuneFace face)
+    {
+        return minecraft.overworld().getSignal(face.block(), face.facing().getOpposite());
+    }
+
+    private static List<ItemEntity> items(MinecraftServer minecraft, RuneFace face, net.minecraft.world.item.Item item)
+    {
+        var front = face.block().relative(face.facing());
+        return minecraft.overworld().getEntitiesOfClass(ItemEntity.class, new AABB(front).inflate(0.4), entity -> entity.getItem().is(item));
+    }
+
+    private static void creative(TestServerContext server, boolean creative)
+    {
+        server.runCommand("gamemode " + (creative ? "creative" : "survival") + " @a");
+    }
+
+    private static void reset(TestServerContext server)
+    {
+        clearScene(server);
+        server.runOnServer(minecraft -> laid(minecraft).lift(minecraft.overworld(), new BlockPos(115, G, 0), 64));
+    }
+
+    private static ComplexDesign design(TestServerContext server)
+    {
+        return server.computeOnServer(minecraft -> GravenTabletItem.design(menu(minecraft).workStack()));
+    }
+
+    private static GravingTableTile table(MinecraftServer minecraft)
+    {
+        return (GravingTableTile) minecraft.overworld().getBlockEntity(TABLE);
+    }
+
+    private static GravingMenu menu(MinecraftServer minecraft)
+    {
+        return (GravingMenu) player(minecraft).containerMenu;
+    }
+
+    private static LaidComplexes laid(MinecraftServer minecraft)
+    {
+        return LaidComplexes.get(minecraft.overworld());
+    }
+
+    private static ItemStack slate(Rune rune)
+    {
+        var slate = new ItemStack(RuneContent.slate(rune.slate()));
+        slate.set(VoidHeartDataComponents.RUNE, rune);
+        return slate;
+    }
+
+    /**
+     * The test input sends mouse buttons without modifier keys, so the press goes to the screen itself with shift in its modifiers.
+     */
+    private static void shiftClick(ClientGameTestContext context, double scale, Function<GravingScreen, int[]> point)
+    {
+        aim(context, scale, point);
+        context.runOnClient(minecraft ->
+        {
+            var screen = (GravingScreen) minecraft.gui.screen();
+            int[] at = point.apply(screen);
+            var event = new MouseButtonEvent(at[0], at[1], new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, InputConstants.MOD_SHIFT));
+            screen.mouseClicked(event, false);
+            screen.mouseReleased(event);
+        });
+        context.waitTicks(5);
+    }
+
+    private static void aim(ClientGameTestContext context, double scale, Function<GravingScreen, int[]> point)
+    {
+        int[] at = context.computeOnClient(minecraft -> point.apply((GravingScreen) minecraft.gui.screen()));
+        context.getInput().setCursorPos(at[0] * scale, at[1] * scale);
+        context.waitTicks(2);
+    }
+
+    private static void click(ClientGameTestContext context, double scale, Function<GravingScreen, int[]> point)
+    {
+        aim(context, scale, point);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(3);
+    }
+}

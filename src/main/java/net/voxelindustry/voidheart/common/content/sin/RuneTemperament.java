@@ -70,6 +70,14 @@ public final class RuneTemperament
     }
 
     /**
+     * The share of the healing a wrath blade's runes give, to anyone, that is kept: rage mends nothing.
+     */
+    public static float wrathMending(float devotion)
+    {
+        return 1 - lerp(WRATH_HEAL_CUT_NOVICE, WRATH_HEAL_CUT_DEVOTED, devotion);
+    }
+
+    /**
      * How much longer a Fiery rune burns on a wrath blade.
      */
     public static float wrathKindredBurn(float devotion)

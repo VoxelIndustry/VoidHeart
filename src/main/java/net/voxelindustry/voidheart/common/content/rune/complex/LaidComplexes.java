@@ -2,17 +2,22 @@ package net.voxelindustry.voidheart.common.content.rune.complex;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
-
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.rune.face.FacePower;
 import org.jspecify.annotations.Nullable;
@@ -30,10 +35,30 @@ import java.util.stream.Collectors;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * The complexes laid in one level, kept with it and sent whole to every player in it whenever they change, or when a player arrives.
+ * The complexes laid in one level. Each is kept with its home chunk ({@link LaidComplex#home}) and only known here while that chunk is loaded, so a complex in
+ * an unloaded chunk sleeps; a player is sent the complexes of each chunk as it is sent that chunk, and told again when they change. The level itself keeps only
+ * the next id, so ids stay unique, and complexes laid before they were kept by chunk, until each one's home chunk loads and takes it.
  */
 public class LaidComplexes extends SavedData
 {
+    /** What one chunk keeps: the complexes whose home it is and what those run on. */
+    public record ChunkComplexes(List<LaidComplex> complexes, List<FacePower> powers)
+    {
+        public static final Codec<ChunkComplexes> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                LaidComplex.CODEC.listOf().optionalFieldOf("complexes", List.of()).forGetter(ChunkComplexes::complexes),
+                FacePower.CODEC.listOf().optionalFieldOf("powers", List.of()).forGetter(ChunkComplexes::powers)
+        ).apply(instance, ChunkComplexes::new));
+
+        public ChunkComplexes
+        {
+            complexes = List.copyOf(complexes);
+            powers = List.copyOf(powers);
+        }
+    }
+
+    public static final AttachmentType<ChunkComplexes> CHUNK = AttachmentRegistry.create(Identifier.fromNamespaceAndPath(MODID, "rune_complexes"),
+            builder -> builder.persistent(ChunkComplexes.CODEC));
+
     private record Saved(int next, List<LaidComplex> complexes, List<FacePower> powers)
     {
         static final Codec<Saved> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -44,15 +69,17 @@ public class LaidComplexes extends SavedData
     }
 
     public static final Codec<LaidComplexes> CODEC = Saved.CODEC.xmap(saved -> new LaidComplexes(saved.next(), saved.complexes(), saved.powers()),
-            laid -> new Saved(laid.next, laid.complexes, List.copyOf(laid.powers.values())));
+            laid -> new Saved(laid.next, laid.unhomed, laid.unhomed.stream().map(complex -> laid.unhomedPowers.get(complex.id())).filter(power -> power != null).toList()));
     public static final SavedDataType<LaidComplexes> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(MODID, "rune_complexes"), LaidComplexes::new, CODEC, null);
 
-    /** Blocks from a complex within which players are shown it firing. */
-    private static final int SEEN = 96;
-
     private int next;
+    /** Complexes the level kept itself before chunks did, waiting for their home chunk to load and take them. */
+    private final List<LaidComplex>       unhomed       = new ArrayList<>();
+    private final Map<Integer, FacePower> unhomedPowers = new HashMap<>();
+
+    /** The complexes whose home chunk is loaded. */
     private final List<LaidComplex> complexes = new ArrayList<>();
-    /** What each complex laid by a player runs on; those laid for review run on nothing and never go dark. */
+    /** What each loaded complex laid by a player runs on; those laid for review run on nothing and never go dark. */
     private final Map<Integer, FacePower> powers = new HashMap<>();
     private Set<Integer> dark = Set.of();
     private @Nullable Map<BlockPos, List<LaidComplex>> byBlock;
@@ -62,14 +89,13 @@ public class LaidComplexes extends SavedData
     {
     }
 
-    private LaidComplexes(int next, List<LaidComplex> complexes, List<FacePower> powers)
+    private LaidComplexes(int next, List<LaidComplex> unhomed, List<FacePower> powers)
     {
         this.next = next;
-        this.complexes.addAll(complexes);
+        this.unhomed.addAll(unhomed);
         for (var power : powers)
-            if (complexes.stream().anyMatch(complex -> complex.id() == power.complex()))
-                this.powers.put(power.complex(), power);
-        dark = darkNow();
+            if (unhomed.stream().anyMatch(complex -> complex.id() == power.complex()))
+                this.unhomedPowers.put(power.complex(), power);
     }
 
     public static LaidComplexes get(ServerLevel level)
@@ -79,10 +105,12 @@ public class LaidComplexes extends SavedData
 
     public static void register()
     {
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> send(handler.getPlayer()));
-        ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> send(player));
-        // Respawning, even into another level, makes a new player without changing level, so its complexes are sent again
-        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> send(newPlayer));
+        ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> get(level).loaded(level, chunk));
+        ServerChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> get(level).unloaded(level, chunk));
+        // The complexes themselves go out with each chunk; which are dark is told for the whole level
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sendDark(handler.getPlayer()));
+        ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> sendDark(player));
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> sendDark(newPlayer));
     }
 
     public List<LaidComplex> complexes()
@@ -105,6 +133,75 @@ public class LaidComplexes extends SavedData
         return dark;
     }
 
+    // Chunks coming and going
+
+    private void loaded(ServerLevel level, LevelChunk chunk)
+    {
+        long home = chunk.getPos().pack();
+        var kept = chunk.getAttached(CHUNK);
+        boolean changed = false;
+        if (kept != null)
+        {
+            var known = complexes.stream().map(LaidComplex::id).collect(Collectors.toSet());
+            for (var complex : kept.complexes())
+                if (known.add(complex.id()))
+                {
+                    complexes.add(complex);
+                    changed = true;
+                }
+            for (var power : kept.powers())
+                powers.putIfAbsent(power.complex(), power);
+        }
+        // Complexes the level kept before chunks did move into their home chunk as it loads
+        var moving = unhomed.stream().filter(complex -> complex.home() == home).toList();
+        if (!moving.isEmpty())
+        {
+            for (var complex : moving)
+            {
+                complexes.add(complex);
+                var power = unhomedPowers.remove(complex.id());
+                if (power != null)
+                    powers.put(complex.id(), power);
+            }
+            unhomed.removeAll(moving);
+            setDirty();
+            keep(chunk);
+            changed = true;
+        }
+        if (changed)
+            reindex(level);
+    }
+
+    private void unloaded(ServerLevel level, LevelChunk chunk)
+    {
+        long home = chunk.getPos().pack();
+        var leaving = complexes.stream().filter(complex -> complex.home() == home).map(LaidComplex::id).collect(Collectors.toSet());
+        if (leaving.isEmpty())
+            return;
+        // What it keeps is already on the chunk, and the powers it holds are the ones it saves
+        complexes.removeIf(complex -> leaving.contains(complex.id()));
+        powers.keySet().removeAll(leaving);
+        reindex(level);
+    }
+
+    /** Writes what a loaded chunk keeps from the complexes homed in it now. */
+    private void keep(LevelChunk chunk)
+    {
+        long home = chunk.getPos().pack();
+        var homed = complexes.stream().filter(complex -> complex.home() == home).toList();
+        if (homed.isEmpty())
+        {
+            if (chunk.hasAttached(CHUNK))
+                chunk.removeAttached(CHUNK);
+            return;
+        }
+        var held = homed.stream().map(complex -> powers.get(complex.id())).filter(power -> power != null).toList();
+        chunk.setAttached(CHUNK, new ChunkComplexes(homed, held));
+        chunk.markUnsaved();
+    }
+
+    // Laying and erasing
+
     /**
      * Lays a complex built for the id it is given, running on {@code power} from then on.
      */
@@ -113,6 +210,18 @@ public class LaidComplexes extends SavedData
         int id = next;
         powers.put(id, power.withComplex(id));
         return lay(level, build);
+    }
+
+    /**
+     * Lays a complex built for the id it is given.
+     */
+    public LaidComplex lay(ServerLevel level, Function<Integer, LaidComplex> build)
+    {
+        var complex = build.apply(next++);
+        setDirty();
+        complexes.add(complex);
+        changed(level, Set.of(complex.home()));
+        return complex;
     }
 
     /** The complexes with a node or a line on any face of this block. */
@@ -133,7 +242,7 @@ public class LaidComplexes extends SavedData
     }
 
     /**
-     * The complexes running on power that answer relays for this open block, in front of their first rune's first face. A floor rune and a wall rune
+     * The complexes running on power that answer relays for this open block, in front of the first face of any of their runes. A floor rune and a wall rune
      * beside it may both look onto the same block.
      */
     public List<LaidComplex> inFront(BlockPos pos)
@@ -157,11 +266,14 @@ public class LaidComplexes extends SavedData
         {
             byFront = new HashMap<>();
             for (var complex : complexes)
-                if (powers.containsKey(complex.id()) && !complex.nodes().isEmpty())
-                {
-                    var face = complex.nodes().getFirst().faces().getFirst();
-                    byFront.computeIfAbsent(face.block().relative(face.facing()), key -> new ArrayList<>()).add(complex);
-                }
+                if (powers.containsKey(complex.id()))
+                    for (var node : complex.nodes())
+                    {
+                        var face = node.faces().getFirst();
+                        var fed = byFront.computeIfAbsent(face.block().relative(face.facing()), key -> new ArrayList<>());
+                        if (!fed.contains(complex))
+                            fed.add(complex);
+                    }
         }
         return byFront;
     }
@@ -171,8 +283,7 @@ public class LaidComplexes extends SavedData
      */
     public void erase(ServerLevel level, int id)
     {
-        if (complexes.removeIf(complex -> complex.id() == id))
-            changed(level);
+        erase(level, complex -> complex.id() == id);
     }
 
     /**
@@ -183,19 +294,56 @@ public class LaidComplexes extends SavedData
     public int eraseOn(ServerLevel level, BlockPos block)
     {
         var doomed = on(block).stream().map(LaidComplex::id).collect(Collectors.toSet());
-        if (doomed.isEmpty())
-            return 0;
-        complexes.removeIf(complex -> doomed.contains(complex.id()));
-        changed(level);
-        return doomed.size();
+        return doomed.isEmpty() ? 0 : erase(level, complex -> doomed.contains(complex.id()));
     }
 
     /**
-     * Call after a complex's charge changed: saves it, and tells players when it went dark or lit again.
+     * Lifts every complex with a node within {@code radius} blocks of {@code centre}.
+     *
+     * @return how many were lifted
+     */
+    public int lift(ServerLevel level, BlockPos centre, int radius)
+    {
+        long range = (long) radius * radius;
+        return erase(level, complex -> complex.nodes().stream()
+                .anyMatch(node -> node.faces().stream().anyMatch(face -> face.block().distSqr(centre) <= range)));
+    }
+
+    private int erase(ServerLevel level, Predicate<LaidComplex> doomed)
+    {
+        var homes = new HashSet<Long>();
+        int before = complexes.size();
+        complexes.removeIf(complex ->
+        {
+            if (!doomed.test(complex))
+                return false;
+            homes.add(complex.home());
+            return true;
+        });
+        int erased = before - complexes.size();
+        if (erased > 0)
+            changed(level, homes);
+        return erased;
+    }
+
+    /**
+     * Call after a complex's charge changed: marks its chunk to be saved, and tells players when it went dark or lit again.
      */
     public void powerChanged(ServerLevel level)
     {
-        setDirty();
+        for (var complex : complexes)
+            if (powers.containsKey(complex.id()))
+            {
+                long home = complex.home();
+                var chunk = level.getChunkSource().getChunkNow(ChunkPos.getX(home), ChunkPos.getZ(home));
+                if (chunk != null)
+                    chunk.markUnsaved();
+            }
+        updateDark(level);
+    }
+
+    private void updateDark(ServerLevel level)
+    {
         var now = darkNow();
         if (now.equals(dark))
             return;
@@ -217,41 +365,32 @@ public class LaidComplexes extends SavedData
         return Set.copyOf(found);
     }
 
-    private void changed(ServerLevel level)
+    /** After complexes were laid or erased in these home chunks: keeps them with their chunks and tells the players who see those chunks. */
+    private void changed(ServerLevel level, Set<Long> homes)
     {
         powers.keySet().retainAll(complexes.stream().map(LaidComplex::id).collect(Collectors.toSet()));
+        reindex(level);
+        for (long home : homes)
+        {
+            var chunk = level.getChunkSource().getChunkNow(ChunkPos.getX(home), ChunkPos.getZ(home));
+            if (chunk != null)
+                keep(chunk);
+            var payload = new ComplexPayloads.Laid(home, homedIn(home));
+            for (var player : PlayerLookup.tracking(level, ChunkPos.unpack(home)))
+                ServerPlayNetworking.send(player, payload);
+        }
+    }
+
+    private void reindex(ServerLevel level)
+    {
         byBlock = null;
         byFront = null;
-        setDirty();
-        sync(level);
+        updateDark(level);
     }
 
-    /**
-     * Lays a complex built for the id it is given.
-     */
-    public LaidComplex lay(ServerLevel level, Function<Integer, LaidComplex> build)
+    private List<LaidComplex> homedIn(long home)
     {
-        var complex = build.apply(next++);
-        complexes.add(complex);
-        changed(level);
-        return complex;
-    }
-
-    /**
-     * Lifts every complex with a node within {@code radius} blocks of {@code centre}.
-     *
-     * @return how many were lifted
-     */
-    public int lift(ServerLevel level, BlockPos centre, int radius)
-    {
-        long range = (long) radius * radius;
-        int before = complexes.size();
-        complexes.removeIf(complex -> complex.nodes().stream()
-                .anyMatch(node -> node.faces().stream().anyMatch(face -> face.block().distSqr(centre) <= range)));
-        int lifted = before - complexes.size();
-        if (lifted > 0)
-            changed(level);
-        return lifted;
+        return complexes.stream().filter(complex -> complex.home() == home).toList();
     }
 
     /** The laid complex with a node nearest a point, within {@code radius} blocks, or null. */
@@ -283,27 +422,43 @@ public class LaidComplexes extends SavedData
         return best;
     }
 
-    /** Shows every player in the level, near enough to see it, a complex firing from one of its nodes. */
+    // Players
+
+    /** Shows the players who see its home chunk a complex firing from one of its nodes and on through the rest. */
     public static void fire(ServerLevel level, LaidComplex complex, int node)
     {
-        var payload = new ComplexPayloads.Fire(complex.id(), node);
-        var at = complex.nodes().getFirst().faces().getFirst().block();
-        for (var player : level.players())
-            if (player.blockPosition().distSqr(at) < SEEN * SEEN)
-                ServerPlayNetworking.send(player, payload);
+        fire(level, complex, node, -1, true);
     }
 
-    private void sync(ServerLevel level)
+    /**
+     * Shows the players who see its home chunk one node of a complex acting.
+     *
+     * @param entry  the line whose message woke it, or -1
+     * @param onward whether the light runs on into the nodes downstream
+     */
+    public static void fire(ServerLevel level, LaidComplex complex, int node, int entry, boolean onward)
     {
-        dark = darkNow();
-        var payload = new ComplexPayloads.Laid(complexes(), List.copyOf(dark));
-        for (var player : level.players())
+        var payload = new ComplexPayloads.Fire(complex.id(), node, entry, onward);
+        for (var player : PlayerLookup.tracking(level, ChunkPos.unpack(complex.home())))
             ServerPlayNetworking.send(player, payload);
     }
 
-    private static void send(ServerPlayer player)
+    /**
+     * Sends a player the complexes homed in a chunk as the chunk itself is sent to them.
+     */
+    public static void chunkSent(ServerPlayer player, ServerLevel level, LevelChunk chunk)
     {
-        var laid = get(player.level());
-        ServerPlayNetworking.send(player, new ComplexPayloads.Laid(laid.complexes(), List.copyOf(laid.dark)));
+        var laid = get(level);
+        if (laid.complexes.isEmpty())
+            return;
+        long home = chunk.getPos().pack();
+        var homed = laid.homedIn(home);
+        if (!homed.isEmpty())
+            ServerPlayNetworking.send(player, new ComplexPayloads.Laid(home, homed));
+    }
+
+    private static void sendDark(ServerPlayer player)
+    {
+        ServerPlayNetworking.send(player, new ComplexPayloads.Dark(List.copyOf(get(player.level()).dark)));
     }
 }

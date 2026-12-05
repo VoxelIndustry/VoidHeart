@@ -5,6 +5,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -23,6 +25,7 @@ import net.voxelindustry.voidheart.client.screen.FaceRuneImage;
 import net.voxelindustry.voidheart.client.screen.GravingScreen;
 import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
+import net.voxelindustry.voidheart.common.content.rune.complex.GravingSpread;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexFiring;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexPayloads;
 import net.voxelindustry.voidheart.common.content.rune.complex.EdgeTracks;
@@ -144,11 +147,26 @@ public final class ComplexRender
     // A rune too spent to answer: sunk into its stone, its rims never glinting
     private static final int   DARK_RGB          = 0x241F2E;
     private static final float DARK_ALPHA        = 0.8F;
+    // A rune just graved spreads as ink before it lights (GravingSpread): its painting cut into this many pieces a block while it spreads, the ink's
+    // colour, and the glow of its front
+    private static final int   SPREAD_PIECES     = 8;
+    private static final int   INK_RGB           = 0x1A1420;
+    private static final float SPREAD_FRONT_ALPHA = 0.9F;
+    private static final float SPREAD_FRONT_LIFT = 0.0029F;
+    /** Ticks a chunk must have been here before a complex new in it counts as just graved rather than sent with the chunk. */
+    private static final int   GRAVED_AFTER_LOAD = 10;
 
+    /** The complexes homed in each chunk the client has, by packed chunk, all of them together in {@link #laid}. */
+    private static final Map<Long, List<LaidComplex>> BY_CHUNK = new HashMap<>();
+    private static @Nullable ClientLevel seen;
+    /** When each complex just graved appeared, while it spreads; complexes sent with their chunk show at once. */
+    private static final Map<Integer, Long> SPREADING = new HashMap<>();
+    /** When each chunk the client has came, so a complex new in it can be told from one sent with it. */
+    private static final Map<Long, Long> CHUNK_CAME = new HashMap<>();
     private static List<LaidComplex> laid = List.of();
     private static Set<Integer>      dark = Set.of();
-    /** Complexes firing now, by id, with the tick each started at. */
-    private static final Map<Integer, Firing> FIRINGS = new HashMap<>();
+    /** Complexes firing now, by id, each node's firing with the tick it started at, oldest first. */
+    private static final Map<Integer, List<Firing>> FIRINGS = new HashMap<>();
     /** Each complex's edge tracks, worked out once for the complex as it was sent. */
     private static final Map<LaidComplex, List<@Nullable List<LinePath.Point>>> TRACKS = new IdentityHashMap<>();
     private static @Nullable Shown ghost;
@@ -167,10 +185,69 @@ public final class ComplexRender
 
     public static void receive(ComplexPayloads.Laid payload)
     {
+        var level = Minecraft.getInstance().level;
+        if (level == null)
+            return;
+        follow(level);
+        // Sent again with the chunk itself, so an update for a chunk not here yet can wait for it
+        if (!level.getChunkSource().hasChunk(ChunkPos.getX(payload.chunk()), ChunkPos.getZ(payload.chunk())))
+            return;
+        var before = BY_CHUNK.getOrDefault(payload.chunk(), List.of()).stream().map(LaidComplex::id).collect(java.util.stream.Collectors.toSet());
+        var came = CHUNK_CAME.get(payload.chunk());
+        boolean graved = came != null && level.getGameTime() - came >= GRAVED_AFTER_LOAD;
+        for (var complex : payload.complexes())
+            if (graved && !before.contains(complex.id()))
+                SPREADING.put(complex.id(), level.getGameTime());
+        if (payload.complexes().isEmpty())
+            BY_CHUNK.remove(payload.chunk());
+        else
+            BY_CHUNK.put(payload.chunk(), List.copyOf(payload.complexes()));
+        relist();
+    }
+
+    /** The complexes this client knows of, from the chunks it has. */
+    public static List<LaidComplex> shown()
+    {
+        return laid;
+    }
+
+    /** Forgets the complexes homed in a chunk the client let go. */
+    public static void chunkUnloaded(ClientLevel level, long chunk)
+    {
+        follow(level);
+        CHUNK_CAME.remove(chunk);
+        if (BY_CHUNK.remove(chunk) != null)
+            relist();
+    }
+
+    /** Notes when a chunk came, so complexes sent with it show at once while those graved later spread. */
+    public static void chunkLoaded(ClientLevel level, long chunk)
+    {
+        follow(level);
+        CHUNK_CAME.put(chunk, level.getGameTime());
+    }
+
+    /** Starts afresh in a new level, whose chunks bring their own complexes. */
+    private static void follow(ClientLevel level)
+    {
+        if (seen == level)
+            return;
+        seen = level;
+        BY_CHUNK.clear();
+        SPREADING.clear();
+        CHUNK_CAME.clear();
+        relist();
+    }
+
+    private static void relist()
+    {
+        var all = new ArrayList<LaidComplex>();
+        BY_CHUNK.values().forEach(all::addAll);
+        laid = List.copyOf(all);
         TRACKS.clear();
-        FIRINGS.keySet().removeIf(id -> payload.complexes().stream().noneMatch(complex -> complex.id() == id));
-        laid = payload.complexes();
-        dark = Set.copyOf(payload.dark());
+        var ids = laid.stream().map(LaidComplex::id).collect(java.util.stream.Collectors.toSet());
+        FIRINGS.keySet().removeIf(id -> !ids.contains(id));
+        SPREADING.keySet().removeIf(id -> !ids.contains(id));
     }
 
     public static void receive(ComplexPayloads.Dark payload)
@@ -184,8 +261,11 @@ public final class ComplexRender
         if (level == null)
             return;
         for (var complex : laid)
-            if (complex.id() == payload.complex())
-                FIRINGS.put(complex.id(), new Firing(ComplexFiring.of(complex, TRACKS.computeIfAbsent(complex, EdgeTracks::of), payload.node()), level.getGameTime()));
+            if (complex.id() == payload.complex() && payload.node() < complex.nodes().size())
+            {
+                var firing = ComplexFiring.of(complex, TRACKS.computeIfAbsent(complex, EdgeTracks::of), payload.node(), payload.entry(), payload.onward());
+                FIRINGS.computeIfAbsent(complex.id(), id -> new ArrayList<>()).add(new Firing(firing, level.getGameTime()));
+            }
     }
 
     public static void receive(ComplexPayloads.Ghost payload)
@@ -199,7 +279,10 @@ public final class ComplexRender
     public static void collectSubmits(LevelRenderContext context)
     {
         var minecraft = Minecraft.getInstance();
-        if (minecraft.level == null || laid.isEmpty() && ghost == null)
+        if (minecraft.level == null)
+            return;
+        follow(minecraft.level);
+        if (laid.isEmpty() && ghost == null)
             return;
         var levelState = context.levelState();
         float time = (levelState.gameTime % 100_000L) + levelState.worldPartialTicks;
@@ -208,15 +291,32 @@ public final class ComplexRender
         var poseStack = context.poseStack();
 
         var frame = new Frame(collector, poseStack, camera, time);
-        FIRINGS.values().removeIf(firing -> levelState.gameTime - firing.since() > firing.firing().end() + LIGHT_RISE + LIGHT_HOLD + LIGHT_FADE + 20
-                || levelState.gameTime < firing.since() - 20);
+        for (var firings : FIRINGS.values())
+            firings.removeIf(firing -> levelState.gameTime - firing.since() > firing.firing().end() + LIGHT_RISE + LIGHT_HOLD + LIGHT_FADE + 20
+                    || levelState.gameTime < firing.since() - 20);
+        FIRINGS.values().removeIf(List::isEmpty);
         for (var complex : laid)
             if (near(complex, camera))
             {
-                var firing = FIRINGS.get(complex.id());
+                var firings = FIRINGS.get(complex.id());
                 boolean spent = dark.contains(complex.id());
-                frame.draw(complex, spent ? DARK_ALPHA : 1, spent ? DARK_RGB : -1, firing == null ? null : firing.firing(),
-                        firing == null ? 0 : levelState.gameTime - firing.since() + levelState.worldPartialTicks, spent);
+                ComplexFiring firing = null;
+                float age = 0;
+                if (firings != null)
+                {
+                    long first = firings.getFirst().since();
+                    age = levelState.gameTime - first + levelState.worldPartialTicks;
+                    if (firings.size() == 1)
+                        firing = firings.getFirst().firing();
+                    else
+                    {
+                        var starts = new float[firings.size()];
+                        for (int i = 0; i < starts.length; i++)
+                            starts[i] = firings.get(i).since() - first;
+                        firing = ComplexFiring.merge(firings.stream().map(Firing::firing).toList(), starts, age);
+                    }
+                }
+                frame.draw(complex, spent ? DARK_ALPHA : 1, spent ? DARK_RGB : -1, firing, age, spent, spread(complex, levelState.gameTime, levelState.worldPartialTicks));
             }
 
         var shown = ghost;
@@ -231,7 +331,7 @@ public final class ComplexRender
             else
             {
                 float alpha = GHOST_ALPHA * (1 - GHOST_WAVER + GHOST_WAVER * Mth.sin(time * GHOST_WAVER_SPEED)) * Math.min(1, (GHOST_TICKS - age) / GHOST_FADE);
-                frame.draw(shown.complex(), alpha, shown.refused() ? REFUSED_RGB : -1, null, 0, false);
+                frame.draw(shown.complex(), alpha, shown.refused() ? REFUSED_RGB : -1, null, 0, false, null);
                 if (shown.refused())
                     frame.glow(shown.complex(), alpha * REFUSED_GLOW_ALPHA, REFUSED_RGB);
             }
@@ -243,6 +343,28 @@ public final class ComplexRender
         frame.messages.submit(collector, poseStack, VoidHeartRenderTypes.radiant(KNOT_TEXTURE));
         frame.halos.submit(collector, poseStack, VoidHeartRenderTypes.radiant(TextureAtlas.LOCATION_PARTICLES));
         frame.messageCorners.submit(collector, poseStack, VoidHeartRenderTypes.radiant(CORNER_TEXTURE));
+    }
+
+    /**
+     * How far each rune of a complex just graved has spread, or null once it has. The tick it is done, it lights as a firing does, from its first rune on.
+     */
+    private static float @Nullable [] spread(LaidComplex complex, long gameTime, float partialTicks)
+    {
+        var since = SPREADING.get(complex.id());
+        if (since == null)
+            return null;
+        float age = gameTime - since + partialTicks;
+        if (age >= GravingSpread.done(complex.nodes().size()))
+        {
+            SPREADING.remove(complex.id());
+            var firing = ComplexFiring.of(complex, TRACKS.computeIfAbsent(complex, EdgeTracks::of), 0, -1, true);
+            FIRINGS.computeIfAbsent(complex.id(), id -> new ArrayList<>()).add(new Firing(firing, gameTime));
+            return null;
+        }
+        var progress = new float[complex.nodes().size()];
+        for (int node = 0; node < progress.length; node++)
+            progress[node] = GravingSpread.progress(node, Math.max(0, age));
+        return progress;
     }
 
     private static boolean near(LaidComplex complex, Vec3 camera)
@@ -307,19 +429,98 @@ public final class ComplexRender
          * @param firing how the complex is firing, if it is
          * @param age    ticks since it started firing
          */
-        void draw(LaidComplex complex, float alpha, int tint, @Nullable ComplexFiring firing, float age, boolean spent)
+        /**
+         * @param spread how far each rune has spread since it was graved, or null once all have
+         */
+        void draw(LaidComplex complex, float alpha, int tint, @Nullable ComplexFiring firing, float age, boolean spent, float @Nullable [] spread)
         {
             var squares = complex.nodes().stream().map(NodeSquare::of).toList();
             var tracks = TRACKS.computeIfAbsent(complex, EdgeTracks::of);
             for (int index = 0; index < complex.lines().size(); index++)
             {
                 var line = complex.lines().get(index);
-                if (line.from() >= 0 && line.to() >= 0)
-                    edge(complex, line, tracks.get(index), alpha, tint,
-                            firing == null || Float.isNaN(firing.sent()[index]) ? Float.NaN : (age - firing.sent()[index]) * ComplexFiring.MESSAGE_SPEED);
+                if (line.from() < 0 || line.to() < 0)
+                    continue;
+                // An edge is drawn in as the runes it joins finish spreading
+                float shown = spread == null ? 1 : Math.min(spread[line.from()], spread[line.to()]);
+                if (shown <= 0)
+                    continue;
+                edge(complex, line, tracks.get(index), alpha * shown * shown, spread == null ? tint : INK_RGB,
+                        firing == null || Float.isNaN(firing.sent()[index]) ? Float.NaN : (age - firing.sent()[index]) * ComplexFiring.MESSAGE_SPEED);
             }
             for (int node = 0; node < complex.nodes().size(); node++)
-                rune(complex.nodes().get(node), squares.get(node), complex.id() * 131 + node, alpha, tint, firing == null ? null : firing.glyphs()[node], age, spent);
+            {
+                int seed = complex.id() * 131 + node;
+                if (spread != null)
+                    spreading(complex.nodes().get(node), squares.get(node), seed, alpha, spread[node]);
+                else
+                    rune(complex.nodes().get(node), squares.get(node), seed, alpha, tint, firing == null ? null : firing.glyphs()[node], age, spent);
+            }
+        }
+
+        /**
+         * A rune still spreading: its painting in ink, cut into pieces each as inked as the spread has reached, with the spreading front glowing in its
+         * element's colour. Its rims and glints come once it has spread and lit.
+         */
+        private void spreading(LaidComplex.Node node, NodeSquare square, int seed, float alpha, float progress)
+        {
+            if (progress <= 0)
+                return;
+            var graved = FaceRuneTextures.of(node.rune(), node.span());
+            int span = node.span();
+            double pad = FaceRuneImage.PAD / (double) (FaceRuneImage.PIXELS * FaceRuneImage.FINE);
+            double whole = span + 2 * pad;
+            int pieces = SPREAD_PIECES * span;
+            var origin = square.corner().subtract(square.across().scale(pad)).subtract(square.down().scale(pad));
+            var lift = vector(square.normal(), RUNE_LIFT);
+            var frontLift = vector(square.normal(), SPREAD_FRONT_LIFT);
+            int elementRgb = rgb(node.rune());
+            var inked = new ArrayList<Vector3f[]>();
+            var colors = new IntArrayList();
+            var uvs = new FloatArrayList();
+            for (int i = 0; i < pieces; i++)
+                for (int j = 0; j < pieces; j++)
+                {
+                    float u0 = i / (float) pieces, v0 = j / (float) pieces, u1 = (i + 1) / (float) pieces, v1 = (j + 1) / (float) pieces;
+                    float ink = GravingSpread.inked((u0 + u1) / 2, (v0 + v1) / 2, progress, seed);
+                    if (ink <= 0)
+                        continue;
+                    var a = origin.add(square.across().scale(u0 * whole)).add(square.down().scale(v0 * whole));
+                    var b = origin.add(square.across().scale(u0 * whole)).add(square.down().scale(v1 * whole));
+                    var c = origin.add(square.across().scale(u1 * whole)).add(square.down().scale(v1 * whole));
+                    var d = origin.add(square.across().scale(u1 * whole)).add(square.down().scale(v0 * whole));
+                    inked.add(new Vector3f[] { relative(a.add(lift)), relative(b.add(lift)), relative(c.add(lift)), relative(d.add(lift)) });
+                    colors.add(ARGB.color(Mth.floor(255 * alpha * ink), tinted(0xFFFFFF, INK_RGB)));
+                    uvs.add(u0);
+                    uvs.add(v0);
+                    uvs.add(u1);
+                    uvs.add(v1);
+                    float glow = GravingSpread.front(ink);
+                    if (glow > 0)
+                    {
+                        var side = relative(square.down(), Vec3.ZERO);
+                        var start = relative(a.add(square.down().scale((v1 - v0) * whole / 2)).add(frontLift));
+                        var end = relative(d.add(square.down().scale((v1 - v0) * whole / 2)).add(frontLift));
+                        float half = (float) ((v1 - v0) * whole / 2);
+                        int color = ARGB.color(Mth.floor(255 * SPREAD_FRONT_ALPHA * glow * alpha), elementRgb);
+                        light.strip(start, end, side, side, half, half, color, color);
+                    }
+                }
+            if (inked.isEmpty())
+                return;
+            collector.submitCustomGeometry(poseStack, VoidHeartRenderTypes.tint(graved.texture()), (pose, buffer) ->
+            {
+                for (int q = 0; q < inked.size(); q++)
+                {
+                    var quad = inked.get(q);
+                    int shade = colors.getInt(q);
+                    float u0 = uvs.getFloat(q * 4), v0 = uvs.getFloat(q * 4 + 1), u1 = uvs.getFloat(q * 4 + 2), v1 = uvs.getFloat(q * 4 + 3);
+                    vertex(pose, buffer, quad[0], u0, v0, shade);
+                    vertex(pose, buffer, quad[1], u0, v1, shade);
+                    vertex(pose, buffer, quad[2], u1, v1, shade);
+                    vertex(pose, buffer, quad[3], u1, v0, shade);
+                }
+            });
         }
 
         /** A soft glow of one colour under each rune of a complex, as a halo behind a lit glyph. */

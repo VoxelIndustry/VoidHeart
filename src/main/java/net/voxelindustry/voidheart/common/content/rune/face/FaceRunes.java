@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.content.rune.face;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;
@@ -15,9 +16,11 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -34,12 +37,18 @@ import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
 import net.voxelindustry.voidheart.common.content.rune.RuneCasting;
 import net.voxelindustry.voidheart.common.content.rune.RuneEffects;
 import net.voxelindustry.voidheart.common.content.rune.RunePayment;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexFiring;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexRules;
+import net.voxelindustry.voidheart.common.content.rune.complex.EdgeTracks;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplexes;
+import net.voxelindustry.voidheart.common.content.rune.complex.LinePath;
 import net.voxelindustry.voidheart.common.content.rune.complex.NodeSquare;
 import net.voxelindustry.voidheart.common.curse.Corruption;
 import net.voxelindustry.voidheart.common.energy.LeyPower;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
+import net.voxelindustry.voidheart.common.ley.flow.LatticeLeyFlow;
+import net.voxelindustry.voidheart.common.ley.flow.LeyFlowMath;
 import net.voxelindustry.voidheart.mixin.ExperienceOrbAccessor;
 import org.jspecify.annotations.Nullable;
 
@@ -47,24 +56,39 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * The game side of runes graved on block faces, each a complex of one rune. Every few ticks each rune in a loaded chunk looks at what stands before it:
+ * The game side of runes graved on block faces, alone or joined into complexes. Every few ticks each rune in a loaded chunk looks at what stands before it:
  * Tread answers what steps on a floor rune, Approach the nearest creature near it, Gaze a player who holds their look on it, Signal a rising redstone
- * signal on its block. Harm answers a creature hurt near it, from the damage event. A harming rune answers whoever isn't on its owner's side, an Offering
- * answers those who are, and a rune acting on blocks or items answers its owner's side as well. Each answer is paid from the rune's charge and followed by a rest; a rune whose block no longer holds its face is erased.
+ * signal on its block, Tide a steady beat that follows the moon's tide on a ley line, Rest an item come to rest on it, Change a change to its block or the one
+ * in front. Harm answers a creature hurt near it, from the damage event. A harming rune answers whoever isn't on its owner's side, an Offering answers those
+ * who are, and a rune acting on blocks or items answers its owner's side as well. Each answer is paid from the complex's charge and followed by a rest; a
+ * complex any of whose runes lost its face is erased.
  * <p>
- * Charge comes from relays, slowly from ley under the rune, from void energy for Void, and from experience orbs drunk in front of it for Offering.
+ * When a rune of a complex acts, a message runs along each of its edges, and when it arrives the rune it reaches hears what the first one touched: an Answer
+ * rune acts at once, aimed at it, and a Concord rune once every rune upstream of it has acted within a short window. A rune no edge leaves gives a redstone
+ * pulse from its face as it acts. Looking about and acting draw on a budget every complex in every level shares each tick, taken in turns.
+ * <p>
+ * Charge comes from relays at any rune's open block, slowly from ley under each rune, from void energy for Void, and from experience orbs drunk in front of
+ * an Offering rune.
  */
 public final class FaceRunes
 {
-    private static final Map<ResourceKey<Level>, Map<Integer, Watch>> WATCHES = new HashMap<>();
+    private static final Map<ResourceKey<Level>, Map<Long, Watch>>    WATCHES  = new HashMap<>();
+    private static final Map<ResourceKey<Level>, List<Message>>       MESSAGES = new HashMap<>();
+    private static final Map<ResourceKey<Level>, Integer>             CURSORS  = new HashMap<>();
+    /** Each complex's edge tracks, which time its messages as the clients draw them. */
+    private static final Map<LaidComplex, List<@Nullable List<LinePath.Point>>> TRACKS = new HashMap<>();
 
     /** Set while a rune acts, so its own harm never answers a Harm rune. */
     private static boolean acting;
+    /** What is left of this tick's work for every complex. */
+    private static int     budget = RuneBalance.COMPLEX_TICK_BUDGET;
 
     private FaceRunes()
     {
@@ -81,6 +105,19 @@ public final class FaceRunes
         final Map<UUID, Integer> gazes = new HashMap<>();
         /** Whether the rune could pay when last scanned, unknown until its first scan so a rune found charged on load doesn't wake aloud. */
         @Nullable Boolean awake;
+        /** When a Tide rune beats next. */
+        long nextBeat = Long.MIN_VALUE;
+        /** The items a Rest rune already answered, while they still lie on it. */
+        final Set<UUID> rested = new HashSet<>();
+        /** What a Change rune last saw of its blocks and those in front, or null before it first looked. */
+        @Nullable List<BlockState> seen;
+        /** When each rune upstream of a Concord rune last acted. */
+        final Map<Integer, Long> heard = new HashMap<>();
+    }
+
+    /** A message running along a complex's line, due at the rune it reaches. */
+    private record Message(int complex, int line, int to, long due, Touched touched)
+    {
     }
 
     /** Where a rune lies: its middle on the face, the point half a block out from it, and the room just in front of its faces. */
@@ -107,6 +144,11 @@ public final class FaceRunes
             return unit(facing);
         }
 
+        Carrying.Place carrying()
+        {
+            return new Carrying.Place(block, facing);
+        }
+
         private static Vec3 unit(Direction direction)
         {
             return new Vec3(direction.getStepX(), direction.getStepY(), direction.getStepZ());
@@ -115,6 +157,7 @@ public final class FaceRunes
 
     public static void register()
     {
+        ServerTickEvents.START_SERVER_TICK.register(server -> budget = RuneBalance.COMPLEX_TICK_BUDGET);
         ServerTickEvents.END_LEVEL_TICK.register(FaceRunes::tick);
         ServerLivingEntityEvents.AFTER_DAMAGE.register(FaceRunes::onDamage);
         PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, blockEntity) ->
@@ -149,76 +192,127 @@ public final class FaceRunes
     public static void clear()
     {
         WATCHES.clear();
+        MESSAGES.clear();
+        CURSORS.clear();
+        TRACKS.clear();
+        budget = RuneBalance.COMPLEX_TICK_BUDGET;
+        ComplexInscribing.clear();
+        RuneOutputs.clear();
     }
 
-    private static Watch watch(ServerLevel level, int complex)
+    private static Watch watch(ServerLevel level, int complex, int node)
     {
-        return WATCHES.computeIfAbsent(level.dimension(), key -> new HashMap<>()).computeIfAbsent(complex, key -> new Watch());
+        return WATCHES.computeIfAbsent(level.dimension(), key -> new HashMap<>()).computeIfAbsent(key(complex, node), key -> new Watch());
     }
 
-    /** A rune on a face is a complex of one rune laid by a player; complexes of several answer as a whole, which is not built yet. */
-    private static LaidComplex.@Nullable Node single(LaidComplexes laid, LaidComplex complex)
+    private static long key(int complex, int node)
     {
-        return complex.nodes().size() == 1 && laid.power(complex.id()) != null ? complex.nodes().getFirst() : null;
+        return (long) complex << 8 | node;
+    }
+
+    /** How many of a complex's runes hold this element, which is how much of it the complex holds. */
+    private static int runesOf(LaidComplex complex, Glyph element)
+    {
+        int count = 0;
+        for (var node : complex.nodes())
+            if (node.rune().single(GlyphRole.ELEMENT).orElse(null) == element)
+                count++;
+        return Math.max(1, count);
+    }
+
+    private static boolean spend(int cost)
+    {
+        if (budget < cost)
+            return false;
+        budget -= cost;
+        return true;
     }
 
     private static void tick(ServerLevel level)
     {
+        RuneOutputs.tick(level);
         var laid = LaidComplexes.get(level);
         if (laid.isEmpty())
-            return;
-        long now = level.getGameTime();
-        boolean changed = false;
-        for (var complex : laid.complexes())
         {
-            var node = single(laid, complex);
-            if (node == null || !level.isLoaded(node.faces().getFirst().block()))
+            MESSAGES.remove(level.dimension());
+            return;
+        }
+        long now = level.getGameTime();
+        // Messages first, so a chain already running keeps moving while scans wait their turn
+        boolean changed = deliver(level, laid, now);
+        var complexes = laid.complexes();
+        int start = Math.floorMod(CURSORS.merge(level.dimension(), 1, Integer::sum), complexes.size());
+        for (int i = 0; i < complexes.size(); i++)
+        {
+            var complex = complexes.get((start + i) % complexes.size());
+            var power = laid.power(complex.id());
+            if (power == null || complex.nodes().isEmpty() || !awake(level, complex.nodes().getFirst().faces().getFirst().block()))
                 continue;
             // A signal is watched every tick, so a pulse shorter than a scan still reaches the rune
-            if (node.rune().single(GlyphRole.TRIGGER).orElse(null) == Glyph.SIGNAL)
-                sampleSignal(level, complex, node);
+            for (int n = 0; n < complex.nodes().size(); n++)
+                if (complex.nodes().get(n).rune().single(GlyphRole.TRIGGER).orElse(null) == Glyph.SIGNAL)
+                    sampleSignal(level, complex, n);
             if (Math.floorMod(now + complex.id(), RuneBalance.FACE_SCAN_TICKS) != 0)
                 continue;
-            if (!standing(level, node))
+            if (!complex.nodes().stream().allMatch(node -> standing(level, node)))
             {
                 laid.erase(level, complex.id());
                 continue;
             }
-            var power = laid.power(complex.id());
-            var place = Place.of(node);
-            if (Math.floorMod(now + complex.id(), RuneBalance.FACE_REFILL_TICKS) == 0)
-                changed |= refill(level, node, power, place);
-            changed |= drinkOrbs(level, node, power, place);
-            wake(level, complex, node, power, place);
-            changed |= look(level, complex, node, power, place, now);
+            boolean refill = Math.floorMod(now + complex.id(), RuneBalance.FACE_REFILL_TICKS) == 0;
+            for (int n = 0; n < complex.nodes().size(); n++)
+            {
+                if (!spend(RuneBalance.COMPLEX_LOOK_COST))
+                    break;
+                var node = complex.nodes().get(n);
+                var place = Place.of(node);
+                if (refill)
+                    changed |= refill(level, complex, node, power, place);
+                changed |= drinkOrbs(level, complex, node, power, place);
+                wake(level, complex, n, power, place);
+                changed |= look(level, complex, n, power, place, now);
+            }
         }
         if (changed)
             laid.powerChanged(level);
         var watches = WATCHES.get(level.dimension());
         if (watches != null && Math.floorMod(now, 200) == 0)
-            watches.keySet().removeIf(id -> laid.power(id) == null);
+            watches.keySet().removeIf(key -> laid.power((int) (key >> 8)) == null);
+        if (Math.floorMod(now, 1200) == 0)
+            TRACKS.keySet().removeIf(complex -> laid.power(complex.id()) == null);
+    }
+
+    /**
+     * Whether a rune here may look about and act: only in a chunk that ticks, as block entities do. A chunk that is merely loaded may be held only by the
+     * reads of the tick before, and a rune reading blocks there each tick would keep it, and the chunks beside it, from ever unloading.
+     */
+    private static boolean awake(ServerLevel level, BlockPos pos)
+    {
+        return level.shouldTickBlocksAt(ChunkPos.pack(pos));
     }
 
     private static boolean standing(ServerLevel level, LaidComplex.Node node)
     {
         for (var face : node.faces())
-            if (!level.getBlockState(face.block()).isFaceSturdy(level, face.block(), face.facing()))
+            if (level.isLoaded(face.block()) && !level.getBlockState(face.block()).isFaceSturdy(level, face.block(), face.facing()))
                 return false;
         return true;
     }
 
     /**
-     * Looks at what stands before the rune and answers its trigger when something does. Signal and Gaze keep watching while the rune rests.
+     * Looks at what stands before the rune and answers its trigger when something does. Signal and Gaze keep watching while the rune rests; Answer and
+     * Concord runes wait for messages instead.
      */
-    private static boolean look(ServerLevel level, LaidComplex complex, LaidComplex.Node node, FacePower power, Place place, long now)
+    private static boolean look(ServerLevel level, LaidComplex complex, int n, FacePower power, Place place, long now)
     {
+        var node = complex.nodes().get(n);
         var rune = node.rune();
-        var cast = RuneEffects.resolveLaid(rune, RuneCarrier.FACE);
-        var trigger = rune.single(GlyphRole.TRIGGER).orElse(null);
-        if (cast == null || trigger == null)
+        var cast = RuneEffects.resolveLaid(rune, RuneCarrier.COMPLEX_NODE);
+        var trigger = ComplexRules.trigger(rune);
+        if (cast == null || ComplexRules.answering(rune))
             return false;
-        var watch = watch(level, complex.id());
-        var act = act(level, cast, power);
+        var watch = watch(level, complex.id(), n);
+        var act = act(level, complex, cast, power);
         boolean onWorld = rune.single(GlyphRole.TARGET).isPresent();
         boolean rested = FaceTriggers.rested(now, watch.readyAt);
         LivingEntity target = null;
@@ -229,8 +323,6 @@ public final class FaceRunes
             {
                 answered = watch.rose && rested;
                 watch.rose = false;
-                if (answered)
-                    target = nearest(level, act, cast, onWorld, place, RuneBalance.FACE_SIGNAL_REACH, true);
             }
             case TREAD ->
             {
@@ -251,11 +343,91 @@ public final class FaceRunes
                 if (answered)
                     watch.gazes.remove(target.getUUID());
             }
+            case TIDE ->
+            {
+                if (now >= watch.nextBeat)
+                {
+                    watch.nextBeat = now + beat(level, place);
+                    answered = rested;
+                }
+            }
+            case REST ->
+            {
+                var item = resting(level, place, watch);
+                answered = item != null && rested;
+                if (answered)
+                    watch.rested.add(item.getUUID());
+            }
+            case CHANGE -> answered = changed(level, node, watch) && rested;
             default ->
             {
             }
         }
-        return answered && answer(level, complex, node, power, place, act, target, watch, now);
+        // Triggers that answer no one in particular go at whoever stands in front, if anyone
+        if (answered && target == null && !onWorld && (trigger == Glyph.SIGNAL || trigger == Glyph.TIDE || trigger == Glyph.REST || trigger == Glyph.CHANGE))
+            target = nearest(level, act, cast, false, place, RuneBalance.FACE_SIGNAL_REACH, true);
+        if (!answered)
+            return false;
+        boolean acted = answer(level, complex, n, power, place, act, target, null, -1, watch, now) != null;
+        // What the rune did to its own blocks is not a change for it to answer
+        if (acted && trigger == Glyph.CHANGE && aroundLoaded(level, node))
+            watch.seen = seen(level, node);
+        return acted;
+    }
+
+    /** Ticks between a Tide rune's beats: steady off the ley, quicker or slower with the moon's tide on a line. */
+    private static int beat(ServerLevel level, Place place)
+    {
+        if (LeyPower.supply(level, place.block(), RuneBalance.FACE_LEY_NEED) <= 0)
+            return RuneBalance.TIDE_TICKS;
+        return Math.max(1, (int) Math.round(RuneBalance.TIDE_TICKS / LeyFlowMath.tide(LatticeLeyFlow.moonPhase(level))));
+    }
+
+    /** An item that came to rest before the rune and that it hasn't answered yet. */
+    private static @Nullable ItemEntity resting(ServerLevel level, Place place, Watch watch)
+    {
+        var items = level.getEntitiesOfClass(ItemEntity.class, place.front(), ItemEntity::isAlive);
+        var present = new HashSet<UUID>();
+        ItemEntity found = null;
+        for (var item : items)
+        {
+            present.add(item.getUUID());
+            if (found == null && !watch.rested.contains(item.getUUID()) && FaceTriggers.atRest(item.onGround(), item.getDeltaMovement().lengthSqr()))
+                found = item;
+        }
+        watch.rested.retainAll(present);
+        return found;
+    }
+
+    /** Whether every block next to the rune's faces is in a loaded chunk, so looking at them loads nothing. */
+    private static boolean aroundLoaded(ServerLevel level, LaidComplex.Node node)
+    {
+        for (var face : node.faces())
+            if (!level.hasChunksAt(face.block().offset(-1, 0, -1), face.block().offset(1, 0, 1)))
+                return false;
+        return true;
+    }
+
+    private static List<BlockState> seen(ServerLevel level, LaidComplex.Node node)
+    {
+        var states = new ArrayList<BlockState>();
+        for (var face : node.faces())
+        {
+            states.add(level.getBlockState(face.block()));
+            states.add(level.getBlockState(face.block().relative(face.facing())));
+        }
+        return states;
+    }
+
+    /** Whether a Change rune's blocks, or those in front of it, changed since it last looked. Its first look only learns them. */
+    private static boolean changed(ServerLevel level, LaidComplex.Node node, Watch watch)
+    {
+        if (!aroundLoaded(level, node))
+            return false;
+        var now = seen(level, node);
+        var before = watch.seen;
+        watch.seen = now;
+        return before != null && !before.equals(now);
     }
 
     private static void onDamage(LivingEntity entity, DamageSource source, float baseDamage, float damage, boolean blocked)
@@ -270,61 +442,184 @@ public final class FaceRunes
         boolean changed = false;
         for (var complex : laid.complexes())
         {
-            var node = single(laid, complex);
-            if (node == null || node.rune().single(GlyphRole.TRIGGER).orElse(null) != Glyph.HARM)
-                continue;
-            var place = Place.of(node);
-            var cast = RuneEffects.resolveLaid(node.rune(), RuneCarrier.FACE);
-            var watch = watch(level, complex.id());
-            if (cast == null || place.middle().distanceTo(hurt) > RuneBalance.HARM_RADIUS || !FaceTriggers.rested(now, watch.readyAt))
-                continue;
             var power = laid.power(complex.id());
-            var act = act(level, cast, power);
-            boolean onWorld = node.rune().single(GlyphRole.TARGET).isPresent();
-            var attacker = source.getEntity() instanceof LivingEntity living && living != entity && answers(act, cast, onWorld, living) ? living : null;
-            LivingEntity target;
-            if (onWorld)
-                target = answers(act, cast, true, entity) ? entity : attacker;
-            else if (cast.gives())
-                target = answers(act, cast, false, entity) ? entity : null;
-            else
-                target = attacker;
-            if (target != null)
-                changed |= answer(level, complex, node, power, place, act, target, watch, now);
+            if (power == null)
+                continue;
+            for (int n = 0; n < complex.nodes().size(); n++)
+            {
+                var node = complex.nodes().get(n);
+                if (node.rune().single(GlyphRole.TRIGGER).orElse(null) != Glyph.HARM)
+                    continue;
+                var place = Place.of(node);
+                var cast = RuneEffects.resolveLaid(node.rune(), RuneCarrier.COMPLEX_NODE);
+                var watch = watch(level, complex.id(), n);
+                if (cast == null || place.middle().distanceTo(hurt) > RuneBalance.HARM_RADIUS || !FaceTriggers.rested(now, watch.readyAt))
+                    continue;
+                var act = act(level, complex, cast, power);
+                boolean onWorld = node.rune().single(GlyphRole.TARGET).isPresent();
+                var attacker = source.getEntity() instanceof LivingEntity living && living != entity && answers(act, cast, onWorld, living) ? living : null;
+                LivingEntity target;
+                if (onWorld)
+                    target = answers(act, cast, true, entity) ? entity : attacker;
+                else if (cast.gives())
+                    target = answers(act, cast, false, entity) ? entity : null;
+                else
+                    target = attacker;
+                if (target != null && spend(RuneBalance.COMPLEX_ACT_COST))
+                    changed |= answer(level, complex, n, power, place, act, target, null, -1, watch, now) != null;
+            }
         }
         if (changed)
             laid.powerChanged(level);
     }
 
-    private static RuneAct act(ServerLevel level, RuneEffects.Cast cast, FacePower power)
+    private static RuneAct act(ServerLevel level, LaidComplex complex, RuneEffects.Cast cast, FacePower power)
     {
         var laid = LaidComplexes.get(level);
+        int capacity = FacePower.capacity(runesOf(complex, cast.element()));
         return RuneAct.laid(level, cast, power.owner(), amount ->
         {
-            if (power.fill(cast.element(), amount, FacePower.capacity(1)) > 0)
+            if (power.fill(cast.element(), amount, capacity) > 0)
                 laid.powerChanged(level);
         });
     }
 
+    // Messages
+
+    /**
+     * Hands every message that has arrived to the rune it reaches, while the budget lasts; the rest wait for the next tick.
+     */
+    private static boolean deliver(ServerLevel level, LaidComplexes laid, long now)
+    {
+        var messages = MESSAGES.get(level.dimension());
+        if (messages == null || messages.isEmpty())
+            return false;
+        var byId = new HashMap<Integer, LaidComplex>();
+        for (var complex : laid.complexes())
+            byId.put(complex.id(), complex);
+        boolean changed = false;
+        var due = messages.stream().filter(message -> message.due() <= now).sorted(Comparator.comparingLong(Message::due)).toList();
+        for (var message : due)
+        {
+            var complex = byId.get(message.complex());
+            if (complex == null || message.to() >= complex.nodes().size())
+            {
+                messages.remove(message);
+                continue;
+            }
+            // A rune in a chunk that is not ticking sleeps, and its messages wait for it
+            if (!awake(level, complex.nodes().get(message.to()).faces().getFirst().block()))
+                continue;
+            if (!spend(RuneBalance.COMPLEX_ACT_COST))
+                break;
+            messages.remove(message);
+            changed |= hear(level, laid, complex, message, now);
+        }
+        return changed;
+    }
+
+    /**
+     * A rune hearing that one upstream of it acted: an Answer rune acts on what that one touched, and a Concord rune once all upstream of it have acted
+     * close enough together. A rune with a trigger of its own pays the message no mind.
+     */
+    private static boolean hear(ServerLevel level, LaidComplexes laid, LaidComplex complex, Message message, long now)
+    {
+        var power = laid.power(complex.id());
+        if (power == null)
+            return false;
+        int n = message.to();
+        var rune = complex.nodes().get(n).rune();
+        var watch = watch(level, complex.id(), n);
+        var trigger = ComplexRules.trigger(rune);
+        if (trigger == Glyph.CONCORD)
+        {
+            watch.heard.put(complex.lines().get(message.line()).from(), now);
+            var upstream = new HashSet<Integer>();
+            for (var line : complex.lines())
+                if (line.to() == n && line.from() >= 0)
+                    upstream.add(line.from());
+            if (!FaceTriggers.concord(upstream, watch.heard, now, RuneBalance.CONCORD_WINDOW))
+                return false;
+        }
+        else if (trigger != Glyph.ANSWER)
+            return false;
+        if (!FaceTriggers.rested(now, watch.readyAt))
+            return false;
+        var cast = RuneEffects.resolveLaid(rune, RuneCarrier.COMPLEX_NODE);
+        if (cast == null)
+            return false;
+        var act = act(level, complex, cast, power);
+        var touched = message.touched();
+        LivingEntity target = null;
+        if (rune.single(GlyphRole.TARGET).isEmpty())
+        {
+            var creature = touched.creature();
+            target = creature != null && creature.isAlive() && answers(act, cast, false, creature) ? creature
+                     : nearestAround(level, act, cast, touched.point(), RuneBalance.APPROACH_RADIUS);
+        }
+        boolean acted = answer(level, complex, n, power, Place.of(complex.nodes().get(n)), act, target, touched, message.line(), watch, now) != null;
+        if (acted)
+            watch.heard.clear();
+        return acted;
+    }
+
+    /**
+     * Sends a message down every line leaving the rune, timed to reach the next rune as the clients draw it, and gives a redstone pulse from a rune no line
+     * leaves.
+     */
+    private static void passOn(ServerLevel level, LaidComplex complex, int n, int entry, Touched touched, long now)
+    {
+        var lines = complex.lines();
+        boolean output = complex.nodes().size() > 1;
+        ComplexFiring firing = null;
+        for (int line = 0; line < lines.size(); line++)
+        {
+            var joined = lines.get(line);
+            if (joined.from() != n || joined.to() < 0)
+                continue;
+            output = false;
+            if (firing == null)
+                firing = ComplexFiring.of(complex, TRACKS.computeIfAbsent(complex, EdgeTracks::of), n, entry, false);
+            float arrives = firing.arrives(line);
+            long delay = Float.isNaN(arrives) ? RuneBalance.FACE_SCAN_TICKS : Math.max(1, (long) Math.ceil(arrives));
+            MESSAGES.computeIfAbsent(level.dimension(), key -> new ArrayList<>()).add(new Message(complex.id(), line, joined.to(), now + delay, touched));
+        }
+        if (output)
+            RuneOutputs.pulse(level, complex.nodes().get(n).faces(), now + RuneBalance.OUTPUT_PULSE_TICKS);
+    }
+
+    // Acting
+
     /**
      * Lets the rune go at its target, or where its form spreads, when it can pay: a Touch only reaches so far, a Touch or Chain needs someone to land on,
      * a Void rune answers only where the void reaches, and a profane one, Fouled or holding a Deities glyph, only while its owner is about to be corrupted by it.
+     * A rune answering one upstream of it is aimed at what that one touched, its edge carrying a Touch or a Chain however far.
+     *
+     * @param aimedAt what the rune upstream touched, or null when the rune's own trigger woke it
+     * @param entry   the line that brought the message, or -1
+     * @return what it touched, or null when it did not act
      */
-    private static boolean answer(ServerLevel level, LaidComplex complex, LaidComplex.Node node, FacePower power, Place place, RuneAct act,
-                                  @Nullable LivingEntity target, Watch watch, long now)
+    private static @Nullable Touched answer(ServerLevel level, LaidComplex complex, int n, FacePower power, Place place, RuneAct act,
+                                            @Nullable LivingEntity target, @Nullable Touched aimedAt, int entry, Watch watch, long now)
     {
         var cast = act.cast();
+        var node = complex.nodes().get(n);
         var rune = node.rune();
         var aimsAt = rune.single(GlyphRole.TARGET).orElse(null);
-        var aim = aimsAt == null ? aim(level, cast, place, target) : null;
-        if (aimsAt == null && aim == null)
-            return false;
+        RuneCasting.Aim aim = null;
+        if (aimsAt == null)
+        {
+            aim = aimedAt == null ? aim(level, cast, place, target) : aimAlong(cast, place, target, aimedAt.point());
+            if (aim == null)
+                return null;
+        }
         if (cast.element() == Glyph.VOID && !RunePayment.voidReaches(level, place.block()))
-            return false;
+            return null;
         var owner = level.getServer().getPlayerList().getPlayer(power.owner());
         int corruption = RuneBalance.corruption(rune);
         if (corruption > 0 && owner == null || !power.canPay(rune))
-            return false;
+            return null;
+        Touched touched;
         acting = true;
         try
         {
@@ -333,11 +628,15 @@ public final class FaceRunes
                 // Paid before it goes, as a staff is, so what Wrung or Suffering pour back lands on what is left
                 power.pay(rune);
                 RuneCasting.release(act, aim);
+                touched = Touched.creature(target, aim.point());
             }
-            else if (actOnWorld(level, cast, aimsAt, node, place))
-                power.pay(rune);
             else
-                return false;
+            {
+                touched = actOnWorld(level, complex, n, cast, aimsAt, place, aimedAt);
+                if (touched == null)
+                    return null;
+                power.pay(rune);
+            }
         }
         finally
         {
@@ -350,23 +649,81 @@ public final class FaceRunes
                 Corruption.raise(owner, corruption);
         }
         watch.readyAt = now + FaceTriggers.rest(rune);
-        LaidComplexes.fire(level, complex, 0);
+        LaidComplexes.fire(level, complex, n, entry, false);
         level.playSound(null, place.out().x, place.out().y, place.out().z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.7F, 1.3F);
-        return true;
+        passOn(level, complex, n, entry, touched, now);
+        return touched;
     }
 
     /**
-     * Acts on the blocks or items its form reaches, for a rune naming a target.
+     * Acts on the blocks or items its form reaches, or those the rune upstream touched, for a rune naming a target. Suffering and Void move them along the
+     * rune's edges instead.
      *
-     * @return whether it found anything to act on, which is all it pays for
+     * @return what it acted on, or null when it found nothing, which is all it pays for
      */
-    private static boolean actOnWorld(ServerLevel level, RuneEffects.Cast cast, Glyph aimsAt, LaidComplex.Node node, Place place)
+    private static @Nullable Touched actOnWorld(ServerLevel level, LaidComplex complex, int n, RuneEffects.Cast cast, Glyph aimsAt, Place place,
+                                                @Nullable Touched aimedAt)
     {
-        if (aimsAt == Glyph.ITEM)
-            return WorldVerbs.onItems(level, cast, place.front(), place.out(), place.facing());
+        var node = complex.nodes().get(n);
         var own = new HashSet<BlockPos>();
         node.faces().forEach(face -> own.add(face.block()));
-        return WorldVerbs.onBlocks(level, cast, place.block().relative(place.facing()), place.facing(), own);
+        var front = place.block().relative(place.facing());
+        if (ComplexRules.carries(node.rune()))
+        {
+            var to = destinations(complex, n);
+            if (to.isEmpty())
+                to = List.of(place.carrying());
+            if (aimsAt == Glyph.ITEM)
+            {
+                if (cast.element() == Glyph.SUFFERING && aimedAt == null && Carrying.storage(level, place.carrying()) != null)
+                    return Carrying.takeItems(level, List.of(), place.carrying(), to);
+                var items = aimedAt == null ? WorldVerbs.reachedItems(level, cast, place.front(), place.out(), place.facing()) : itemsNear(level, aimedAt);
+                return cast.element() == Glyph.SUFFERING ? Carrying.takeItems(level, items, null, to) : Carrying.foldItems(level, items, to);
+            }
+            var blocks = aimedAt == null ? WorldVerbs.reachedBlocks(level, cast, front, place.facing(), own) : blocksOf(aimedAt);
+            return cast.element() == Glyph.SUFFERING ? Carrying.harvest(level, blocks, to) : Carrying.foldBlock(level, blocks, to);
+        }
+        if (aimsAt == Glyph.ITEM)
+        {
+            var items = aimedAt == null ? WorldVerbs.onItems(level, cast, place.front(), place.out(), place.facing())
+                                        : WorldVerbs.onItemsIn(level, cast, itemsNear(level, aimedAt));
+            return items.isEmpty() ? null : new Touched(null, List.of(), items, items.getFirst().position());
+        }
+        var blocks = aimedAt == null ? WorldVerbs.onBlocks(level, cast, front, place.facing(), own) : WorldVerbs.onBlocksAt(level, cast, blocksOf(aimedAt), own);
+        return blocks.isEmpty() ? null : new Touched(null, blocks, List.of(), Vec3.atCenterOf(blocks.getFirst()));
+    }
+
+    /** The places of the runes this one's lines lead to, in line order. */
+    private static List<Carrying.Place> destinations(LaidComplex complex, int n)
+    {
+        var places = new ArrayList<Carrying.Place>();
+        for (var line : complex.lines())
+            if (line.from() == n && line.to() >= 0)
+            {
+                var place = Place.of(complex.nodes().get(line.to())).carrying();
+                if (!places.contains(place))
+                    places.add(place);
+            }
+        return places;
+    }
+
+    /** The blocks a rune upstream touched, or the block at the point it acted around. */
+    private static List<BlockPos> blocksOf(Touched touched)
+    {
+        return touched.blocks().isEmpty() ? List.of(BlockPos.containing(touched.point())) : touched.blocks();
+    }
+
+    /** The items a rune upstream touched still lying about, and those lying where its blocks were, or around its point when it touched neither. */
+    private static List<ItemEntity> itemsNear(ServerLevel level, Touched touched)
+    {
+        var found = new LinkedHashSet<ItemEntity>();
+        touched.items().stream().filter(ItemEntity::isAlive).forEach(found::add);
+        for (var pos : touched.blocks())
+            found.addAll(level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(1), ItemEntity::isAlive));
+        if (found.isEmpty())
+            found.addAll(level.getEntitiesOfClass(ItemEntity.class, AABB.ofSize(touched.point(), 2 * RuneBalance.TARGET_ITEM_RADIUS,
+                    2 * RuneBalance.TARGET_ITEM_RADIUS, 2 * RuneBalance.TARGET_ITEM_RADIUS), ItemEntity::isAlive));
+        return List.copyOf(found);
     }
 
     private static RuneCasting.@Nullable Aim aim(ServerLevel level, RuneEffects.Cast cast, Place place, @Nullable LivingEntity target)
@@ -379,6 +736,24 @@ public final class FaceRunes
                           ? new RuneCasting.Aim(place.out(), null, target, place.out(), heading) : null;
             case CHAIN -> target == null ? null : new RuneCasting.Aim(place.out(), null, target, place.out(), heading);
             case WARD -> new RuneCasting.Aim(place.out(), null, target, ground(level, place), heading);
+            default -> new RuneCasting.Aim(place.out(), null, target, place.out(), heading);
+        };
+    }
+
+    /**
+     * Aims a rune answering one upstream at what that one touched: a Touch or a Chain lands on the creature however far, a Bolt or a Beam flies at it or at
+     * the point, and a Burst or a Ward opens around it.
+     */
+    private static RuneCasting.@Nullable Aim aimAlong(RuneEffects.Cast cast, Place place, @Nullable LivingEntity target, Vec3 point)
+    {
+        var at = target == null ? point : target.getBoundingBox().getCenter();
+        var heading = at.subtract(place.out());
+        if (heading.lengthSqr() < 1.0E-6)
+            heading = place.normal();
+        return switch (cast.form())
+        {
+            case TOUCH, CHAIN -> target == null ? null : new RuneCasting.Aim(at, null, target, at, heading);
+            case BURST, WARD -> new RuneCasting.Aim(place.out(), null, target, target == null ? point : target.position(), heading);
             default -> new RuneCasting.Aim(place.out(), null, target, place.out(), heading);
         };
     }
@@ -416,6 +791,16 @@ public final class FaceRunes
                 .orElse(null);
     }
 
+    /** The creature its rune answers nearest a point, for a rune aimed where one upstream touched no creature it answers. */
+    private static @Nullable LivingEntity nearestAround(ServerLevel level, RuneAct act, RuneEffects.Cast cast, Vec3 point, double radius)
+    {
+        return level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(point, radius * 2, radius * 2, radius * 2), living -> answers(act, cast, false, living))
+                .stream()
+                .filter(living -> living.getBoundingBox().getCenter().distanceTo(point) <= radius)
+                .min(Comparator.comparingDouble(living -> living.getBoundingBox().getCenter().distanceToSqr(point)))
+                .orElse(null);
+    }
+
     private static @Nullable LivingEntity treading(ServerLevel level, RuneAct act, RuneEffects.Cast cast, boolean onWorld, Place place)
     {
         var top = place.front().minY;
@@ -450,10 +835,13 @@ public final class FaceRunes
         return held;
     }
 
-    private static void sampleSignal(ServerLevel level, LaidComplex complex, LaidComplex.Node node)
+    private static void sampleSignal(ServerLevel level, LaidComplex complex, int n)
     {
-        var watch = watch(level, complex.id());
-        boolean signalled = signalled(level, node);
+        // Reading a signal across into a chunk that isn't loaded would load it, and keep it and the rune's own chunk from ever unloading
+        if (!aroundLoaded(level, complex.nodes().get(n)))
+            return;
+        var watch = watch(level, complex.id(), n);
+        boolean signalled = signalled(level, complex.nodes().get(n));
         if (watch.primed && FaceTriggers.signalRose(watch.signalled, signalled))
             watch.rose = true;
         watch.signalled = signalled;
@@ -463,17 +851,18 @@ public final class FaceRunes
     private static boolean signalled(ServerLevel level, LaidComplex.Node node)
     {
         for (var face : node.faces())
-            if (level.hasNeighborSignal(face.block()))
+            // The rune's own pulse, if it gives one, is not a signal for it to answer
+            if (level.hasNeighborSignal(face.block()) && !RuneOutputs.emits(level, face.block().relative(face.facing()), face.facing().getOpposite()))
                 return true;
         return false;
     }
 
-    private static boolean refill(ServerLevel level, LaidComplex.Node node, FacePower power, Place place)
+    private static boolean refill(ServerLevel level, LaidComplex complex, LaidComplex.Node node, FacePower power, Place place)
     {
         var element = node.rune().single(GlyphRole.ELEMENT).orElse(null);
         if (element == null)
             return false;
-        int capacity = FacePower.capacity(1);
+        int capacity = FacePower.capacity(runesOf(complex, element));
         if (power.spaceFor(element, capacity) <= 0)
             return false;
         if (GravingTableTile.essenceOf(element) != null)
@@ -492,22 +881,22 @@ public final class FaceRunes
     }
 
     /** A dark rune that can pay again lights with a beacon's hum. */
-    private static void wake(ServerLevel level, LaidComplex complex, LaidComplex.Node node, FacePower power, Place place)
+    private static void wake(ServerLevel level, LaidComplex complex, int n, FacePower power, Place place)
     {
-        var watch = watch(level, complex.id());
-        boolean awake = power.canPay(node.rune());
+        var watch = watch(level, complex.id(), n);
+        boolean awake = power.canPay(complex.nodes().get(n).rune());
         if (Boolean.FALSE.equals(watch.awake) && awake)
             level.playSound(null, place.out().x, place.out().y, place.out().z, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.5F, 1.6F);
         watch.awake = awake;
     }
 
     /** An Offering rune drinks the experience orbs that come to rest before it, whole or not at all. */
-    private static boolean drinkOrbs(ServerLevel level, LaidComplex.Node node, FacePower power, Place place)
+    private static boolean drinkOrbs(ServerLevel level, LaidComplex complex, LaidComplex.Node node, FacePower power, Place place)
     {
         if (node.rune().single(GlyphRole.ELEMENT).orElse(null) != Glyph.OFFERING)
             return false;
         boolean drank = false;
-        int capacity = FacePower.capacity(1);
+        int capacity = FacePower.capacity(runesOf(complex, Glyph.OFFERING));
         for (var orb : level.getEntitiesOfClass(ExperienceOrb.class, place.front()))
         {
             // A merged orb stands for several of its value, all drunk with it
@@ -524,26 +913,30 @@ public final class FaceRunes
         return drank;
     }
 
-    /** One rune fed through the open block in front of it. */
+    /** One complex fed through the open block in front of one of its runes, each essence going to the element it pays. */
     private record Fed(LaidComplex complex, FacePower power)
     {
         private @Nullable Glyph element(EssenceType type)
         {
-            var node = complex.nodes().getFirst();
-            var element = node.rune().single(GlyphRole.ELEMENT).orElse(null);
-            return element != null && GravingTableTile.essenceOf(element) == type ? element : null;
+            for (var node : complex.nodes())
+            {
+                var element = node.rune().single(GlyphRole.ELEMENT).orElse(null);
+                if (element != null && GravingTableTile.essenceOf(element) == type)
+                    return element;
+            }
+            return null;
         }
 
         int spaceFor(EssenceType type)
         {
             var element = element(type);
-            return element == null ? 0 : power.spaceFor(element, FacePower.capacity(complex.nodes().size()));
+            return element == null ? 0 : power.spaceFor(element, FacePower.capacity(runesOf(complex, element)));
         }
 
         int receive(EssenceType type, int amount)
         {
             var element = element(type);
-            return element == null || amount <= 0 ? 0 : power.fill(element, amount, FacePower.capacity(complex.nodes().size()));
+            return element == null || amount <= 0 ? 0 : power.fill(element, amount, FacePower.capacity(runesOf(complex, element)));
         }
     }
 

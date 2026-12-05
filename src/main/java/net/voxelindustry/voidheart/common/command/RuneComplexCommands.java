@@ -29,7 +29,7 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 /**
- * Lays complexes of made-up runes from the face the player looks at, for review until the Graven Tablet exists: {@code /voidheart rune complex lay|ghost
+ * Lays complexes of made-up runes from the face the player looks at, for reviewing layouts and firing without a Graven Tablet: {@code /voidheart rune complex lay|ghost
  * <sizes> [chain|star]}, {@code rune complex fire [node]} to fire the nearest complex, {@code rune complex charge <amount>} to set what the nearest graved one holds, and {@code rune complex clear}. Sizes are a letter per node, L for Lesser and G for Greater, such as {@code LGLL}; a chain joins each
  * node to the next, a star joins node 0 to all the others. A complex that doesn't fit is shown as a ghost of what fit instead of being laid.
  */

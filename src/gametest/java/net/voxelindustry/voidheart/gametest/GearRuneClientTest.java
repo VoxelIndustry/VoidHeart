@@ -16,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.PlayerKnowledge;
+import net.voxelindustry.voidheart.common.content.rune.RuneGates;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.GravingMenu;
 import net.voxelindustry.voidheart.common.content.rune.GravingTableBlock;
@@ -74,10 +75,12 @@ public class GearRuneClientTest implements FabricClientGameTest
                 strikeBoltAlone(context, server);
                 strikeKilling(context, server);
                 strikeByBow(context, server);
+                strikeByBowOnBlock(context, server);
                 kill(context, server);
                 wound(context, server);
                 brinkAlreadyLow(context, server);
                 brink(context, server);
+                fallUnhurt(context, server);
                 fall(context, server);
                 spentAndForeign(context, server);
                 graving(context, server);
@@ -223,6 +226,27 @@ public class GearRuneClientTest implements FabricClientGameTest
         reset(context, server);
     }
 
+    /** A full draw that comes down on a block answers there: a Fiery Burst lights the zombie standing beside where the arrow struck. */
+    private static void strikeByBowOnBlock(ClientGameTestContext context, TestServerContext server)
+    {
+        var rune = rune(RuneCarrier.WEAPON, Glyph.FIERY, Glyph.BURST, Glyph.STRIKE);
+        hold(server, Items.BOW, rune);
+        server.runOnServer(minecraft -> player(minecraft).getInventory().setItem(8, new ItemStack(Items.ARROW, 16)));
+        server.runCommand("fill 0 " + Y + " 7 0 " + (Y + 2) + " 7 stone");
+        var beside = target(server, 2.0, 6.0, 200);
+        aimFrom(context, server, 0.5, Y, 0.5, 0.5, Y + 1.5, 7, 10);
+        draw(context, 25);
+        waitFor(context, server, 40, "An arrow from a full draw coming down on the stone should answer Strike with a Fiery Burst there",
+                minecraft -> living(minecraft, beside).isOnFire());
+        expect(health(server, beside) < 200 || burning(server, beside), "The zombie beside the arrow should be caught in the Burst");
+        int left = heldCharge(server);
+        expect(left == RuneBalance.WEAPON_CHARGE - RuneBalance.castCost(rune), "The Burst on the stone should draw the bow's charge once, left " + left);
+        context.waitTicks(5);
+        context.takeScreenshot("gear-rune-bow-block");
+        server.runCommand("fill 0 " + Y + " 7 0 " + (Y + 2) + " 7 air");
+        reset(context, server);
+    }
+
     private static void kill(ClientGameTestContext context, TestServerContext server)
     {
         var rune = rune(RuneCarrier.WEAPON, Glyph.STILLNESS, Glyph.TOUCH, Glyph.KILL);
@@ -355,6 +379,27 @@ public class GearRuneClientTest implements FabricClientGameTest
         reset(context, server);
     }
 
+    /** A landing from high enough answers Fall even when it doesn't hurt. */
+    private static void fallUnhurt(ClientGameTestContext context, TestServerContext server)
+    {
+        var rune = rune(RuneCarrier.ARMOR, Glyph.FIERY, Glyph.TOUCH, Glyph.FALL);
+        wear(server, EquipmentSlot.FEET, Items.IRON_BOOTS, rune);
+        server.runCommand("gamerule fall_damage false");
+        server.runOnServer(GameTestKit::heal);
+        var near = target(server, 2.0, 0.5, 200);
+        aimCamera(server, 0.5, Y + 9, 0.5, 3.5, Y, 0.5);
+        grounded(server);
+        waitFor(context, server, 80, "The player should land", minecraft -> player(minecraft).onGround() && player(minecraft).getY() < Y + 0.5);
+        context.waitTicks(2);
+        expect(server.computeOnServer(minecraft -> player(minecraft).getHealth() == player(minecraft).getMaxHealth()), "The landing should not have hurt");
+        expect(burning(server, near), "A landing from high enough should answer Fall though it didn't hurt");
+        server.runCommand("gamerule fall_damage true");
+        server.runOnServer(minecraft -> player(minecraft).setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY));
+        reset(context, server);
+        // The boots rest before the next landing
+        context.waitTicks(RuneBalance.ARMOR_REST_TICKS);
+    }
+
     private static void fall(ClientGameTestContext context, TestServerContext server)
     {
         var rune = rune(RuneCarrier.ARMOR, Glyph.FIERY, Glyph.TOUCH, Glyph.FALL);
@@ -434,6 +479,21 @@ public class GearRuneClientTest implements FabricClientGameTest
         {
             player(minecraft).getInventory().setItem(0, new ItemStack(VoidHeartItems.MEMORIAM_SHARD, RuneBalance.GEAR_MEMORIAM));
             player(minecraft).getInventory().setItem(1, new ItemStack(RuneContent.GRAVING_INK, RuneBalance.GEAR_INK));
+        });
+        context.waitTicks(2);
+        // Before Graven Arms, the sword still refuses, and keeps nothing of the price
+        setSlate(server, rune);
+        server.runOnServer(minecraft ->
+        {
+            expect(!menu(minecraft).workStack().has(VoidHeartDataComponents.RUNE), "A sword should refuse a slate before Graven Arms");
+            var slate = new ItemStack(RuneContent.slate(rune.slate()));
+            slate.set(VoidHeartDataComponents.RUNE, rune);
+            menu(minecraft).setCarried(slate);
+            expect("arms".equals(menu(minecraft).setRefusal()), "The refusal should name the missing research, got " + menu(minecraft).setRefusal());
+            menu(minecraft).setCarried(ItemStack.EMPTY);
+            expect(player(minecraft).getInventory().countItem(VoidHeartItems.MEMORIAM_SHARD) == RuneBalance.GEAR_MEMORIAM,
+                    "A refused slate should take no memoriam");
+            knowledge(minecraft).grant(RuneGates.INSCRIBED_ARMS);
         });
         context.waitTicks(2);
         setSlate(server, rune);
@@ -661,7 +721,7 @@ public class GearRuneClientTest implements FabricClientGameTest
     private static @Nullable Rune pack(Rune rune, List<Glyph> glyphs, RuneCarrier carrier)
     {
         if (glyphs.isEmpty())
-            return (carrier == RuneCarrier.FACE ? RuneEffects.resolveLaid(rune, carrier) : RuneEffects.resolve(rune, carrier)) != null ? rune : null;
+            return (carrier == RuneCarrier.FACE || carrier == RuneCarrier.COMPLEX_NODE ? RuneEffects.resolveLaid(rune, carrier) : RuneEffects.resolve(rune, carrier)) != null ? rune : null;
         int grid = rune.slate().grid();
         for (int y = 0; y < grid; y++)
             for (int x = 0; x < grid; x++)
