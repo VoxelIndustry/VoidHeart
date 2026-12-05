@@ -73,6 +73,14 @@ public final class RuneEffects
     }
 
     /**
+     * The cast a rune laid in the world makes, which may name a target, or null when it doesn't read on the carrier.
+     */
+    public static @Nullable Cast resolveLaid(Rune rune, RuneCarrier carrier)
+    {
+        return rune.of(GlyphRole.TARGET).isEmpty() ? resolve(rune, carrier) : resolve(rune.without(rune.of(GlyphRole.TARGET).getFirst()), carrier);
+    }
+
+    /**
      * The element that undoes this one where their runes meet: Fiery and Stillness, Suffering and Offering, Contravoid and Void.
      */
     public static Glyph opposed(Glyph element)
