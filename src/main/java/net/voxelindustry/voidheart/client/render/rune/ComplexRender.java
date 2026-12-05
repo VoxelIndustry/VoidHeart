@@ -144,8 +144,8 @@ public final class ComplexRender
 
     private static List<LaidComplex> laid = List.of();
     private static Set<Integer>      dark = Set.of();
-    /** Complexes firing now, by id, with the tick each started at. */
-    private static final Map<Integer, Firing> FIRINGS = new HashMap<>();
+    /** Complexes firing now, by id, each node's firing with the tick it started at, oldest first. */
+    private static final Map<Integer, List<Firing>> FIRINGS = new HashMap<>();
     /** Each complex's edge tracks, worked out once for the complex as it was sent. */
     private static final Map<LaidComplex, List<@Nullable List<LinePath.Point>>> TRACKS = new IdentityHashMap<>();
     private static @Nullable Shown ghost;
@@ -181,8 +181,11 @@ public final class ComplexRender
         if (level == null)
             return;
         for (var complex : laid)
-            if (complex.id() == payload.complex())
-                FIRINGS.put(complex.id(), new Firing(ComplexFiring.of(complex, TRACKS.computeIfAbsent(complex, EdgeTracks::of), payload.node()), level.getGameTime()));
+            if (complex.id() == payload.complex() && payload.node() < complex.nodes().size())
+            {
+                var firing = ComplexFiring.of(complex, TRACKS.computeIfAbsent(complex, EdgeTracks::of), payload.node(), payload.entry(), payload.onward());
+                FIRINGS.computeIfAbsent(complex.id(), id -> new ArrayList<>()).add(new Firing(firing, level.getGameTime()));
+            }
     }
 
     public static void receive(ComplexPayloads.Ghost payload)
@@ -205,15 +208,32 @@ public final class ComplexRender
         var poseStack = context.poseStack();
 
         var frame = new Frame(collector, poseStack, camera, time);
-        FIRINGS.values().removeIf(firing -> levelState.gameTime - firing.since() > firing.firing().end() + LIGHT_RISE + LIGHT_HOLD + LIGHT_FADE + 20
-                || levelState.gameTime < firing.since() - 20);
+        for (var firings : FIRINGS.values())
+            firings.removeIf(firing -> levelState.gameTime - firing.since() > firing.firing().end() + LIGHT_RISE + LIGHT_HOLD + LIGHT_FADE + 20
+                    || levelState.gameTime < firing.since() - 20);
+        FIRINGS.values().removeIf(List::isEmpty);
         for (var complex : laid)
             if (near(complex, camera))
             {
-                var firing = FIRINGS.get(complex.id());
+                var firings = FIRINGS.get(complex.id());
                 boolean spent = dark.contains(complex.id());
-                frame.draw(complex, spent ? DARK_ALPHA : 1, spent ? DARK_RGB : -1, firing == null ? null : firing.firing(),
-                        firing == null ? 0 : levelState.gameTime - firing.since() + levelState.worldPartialTicks, spent);
+                ComplexFiring firing = null;
+                float age = 0;
+                if (firings != null)
+                {
+                    long first = firings.getFirst().since();
+                    age = levelState.gameTime - first + levelState.worldPartialTicks;
+                    if (firings.size() == 1)
+                        firing = firings.getFirst().firing();
+                    else
+                    {
+                        var starts = new float[firings.size()];
+                        for (int i = 0; i < starts.length; i++)
+                            starts[i] = firings.get(i).since() - first;
+                        firing = ComplexFiring.merge(firings.stream().map(Firing::firing).toList(), starts, age);
+                    }
+                }
+                frame.draw(complex, spent ? DARK_ALPHA : 1, spent ? DARK_RGB : -1, firing, age, spent);
             }
 
         var shown = ghost;

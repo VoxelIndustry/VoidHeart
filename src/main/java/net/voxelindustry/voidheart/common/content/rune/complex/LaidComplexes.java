@@ -130,7 +130,7 @@ public class LaidComplexes extends SavedData
     }
 
     /**
-     * The complexes running on power that answer relays for this open block, in front of their first rune's first face. A floor rune and a wall rune
+     * The complexes running on power that answer relays for this open block, in front of the first face of any of their runes. A floor rune and a wall rune
      * beside it may both look onto the same block.
      */
     public List<LaidComplex> inFront(BlockPos pos)
@@ -154,11 +154,14 @@ public class LaidComplexes extends SavedData
         {
             byFront = new HashMap<>();
             for (var complex : complexes)
-                if (powers.containsKey(complex.id()) && !complex.nodes().isEmpty())
-                {
-                    var face = complex.nodes().getFirst().faces().getFirst();
-                    byFront.computeIfAbsent(face.block().relative(face.facing()), key -> new ArrayList<>()).add(complex);
-                }
+                if (powers.containsKey(complex.id()))
+                    for (var node : complex.nodes())
+                    {
+                        var face = node.faces().getFirst();
+                        var fed = byFront.computeIfAbsent(face.block().relative(face.facing()), key -> new ArrayList<>());
+                        if (!fed.contains(complex))
+                            fed.add(complex);
+                    }
         }
         return byFront;
     }
@@ -280,10 +283,21 @@ public class LaidComplexes extends SavedData
         return best;
     }
 
-    /** Shows every player in the level, near enough to see it, a complex firing from one of its nodes. */
+    /** Shows every player in the level, near enough to see it, a complex firing from one of its nodes and on through the rest. */
     public static void fire(ServerLevel level, LaidComplex complex, int node)
     {
-        var payload = new ComplexPayloads.Fire(complex.id(), node);
+        fire(level, complex, node, -1, true);
+    }
+
+    /**
+     * Shows every player in the level, near enough to see it, one node of a complex acting.
+     *
+     * @param entry  the line whose message woke it, or -1
+     * @param onward whether the light runs on into the nodes downstream
+     */
+    public static void fire(ServerLevel level, LaidComplex complex, int node, int entry, boolean onward)
+    {
+        var payload = new ComplexPayloads.Fire(complex.id(), node, entry, onward);
         var at = complex.nodes().getFirst().faces().getFirst().block();
         for (var player : level.players())
             if (player.blockPosition().distSqr(at) < SEEN * SEEN)

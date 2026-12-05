@@ -24,6 +24,7 @@ import net.voxelindustry.voidheart.common.content.essence.EssenceStorage;
 import net.voxelindustry.voidheart.common.content.essence.MultiEssenceStorage;
 import net.voxelindustry.voidheart.common.content.oil.Brew;
 import net.voxelindustry.voidheart.common.content.oil.WeaponOil;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexDesign;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.RuneCharge;
 import net.voxelindustry.voidheart.common.content.tormenter.TormenterSouls;
@@ -118,6 +119,8 @@ public class VoidHeartDataComponents
     public static DataComponentType<Rune>            RUNE;
     /** The essence a Rune Staff holds for its rune's element. */
     public static DataComponentType<RuneCharge>      RUNE_CHARGE;
+    /** The complex a Graven Tablet holds: the rune of each slate set into it and the edges between them. */
+    public static DataComponentType<ComplexDesign>   RUNE_COMPLEX;
     /** Contravoid the removed Klein Star item held. Still registered so saved stacks that carry it load; nothing reads it. */
     public static DataComponentType<Integer>         CONTRAVOID_CHARGE;
     /** The game time a Rune Staff answers again after its last cast, kept on the staff itself so no other staff waits with it. */
@@ -149,6 +152,7 @@ public class VoidHeartDataComponents
         CRYSTAL_RECORDING = register("crystal_recording", CrystalRecordings.Ref.CODEC);
         RUNE = register("rune", Rune.CODEC);
         RUNE_CHARGE = register("rune_charge", RuneCharge.CODEC);
+        RUNE_COMPLEX = register("rune_complex", ComplexDesign.CODEC);
         RUNE_REST = register("rune_rest", Codec.LONG);
         CONTRAVOID_CHARGE = register("contravoid_charge", Codec.INT);
     }

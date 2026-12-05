@@ -37,6 +37,7 @@ import net.voxelindustry.voidheart.common.world.VoidPocketState;
 import org.jspecify.annotations.Nullable;
 
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
@@ -54,16 +55,24 @@ public final class FaceInscribing
     {
     }
 
-    /** What graving one face costs, all paid or none. */
-    record Price(int ink, Map<CrystalHabit, Integer> shards, @Nullable EssenceType essence, int essenceAmount, int levels)
+    /** What graving one face costs, all paid or none: ink, shards of each temper's habit, essence of each element, and experience levels. */
+    record Price(int ink, Map<CrystalHabit, Integer> shards, Map<EssenceType, Integer> essences, int levels)
     {
         static Price of(Rune rune)
         {
-            int ink = RuneBalance.FACE_INK;
+            return NOTHING.plus(rune).plusInk(RuneBalance.FACE_INK);
+        }
+
+        static final Price NOTHING = new Price(0, Map.of(), Map.of(), 0);
+
+        /** This price and every glyph of the rune's. */
+        Price plus(Rune rune)
+        {
+            int ink = this.ink;
             var shards = new EnumMap<CrystalHabit, Integer>(CrystalHabit.class);
-            EssenceType essence = null;
-            int essenceAmount = 0;
-            int levels = 0;
+            shards.putAll(this.shards);
+            var essences = new LinkedHashMap<>(this.essences);
+            int levels = this.levels;
             for (var placement : rune.placements())
             {
                 var glyph = placement.glyph();
@@ -73,14 +82,15 @@ public final class FaceInscribing
                     case INK -> ink += cost.amount();
                     case SHARD -> shards.merge(glyph.habit(), cost.amount(), Integer::sum);
                     case EXPERIENCE -> levels += cost.amount();
-                    case ESSENCE ->
-                    {
-                        essence = GravingTableTile.essenceOf(glyph);
-                        essenceAmount += cost.amount();
-                    }
+                    case ESSENCE -> essences.merge(GravingTableTile.essenceOf(glyph), cost.amount(), Integer::sum);
                 }
             }
-            return new Price(ink, shards, essence, essenceAmount, levels);
+            return new Price(ink, shards, essences, levels);
+        }
+
+        Price plusInk(int more)
+        {
+            return new Price(ink + more, shards, essences, levels);
         }
     }
 
@@ -124,20 +134,20 @@ public final class FaceInscribing
         return InteractionResult.SUCCESS;
     }
 
-    private static InteractionResult refuse(ServerPlayer player, String why)
+    static InteractionResult refuse(ServerPlayer player, String why)
     {
         player.sendOverlayMessage(Component.translatable(MODID + ".rune_face.refused." + why));
         return InteractionResult.FAIL;
     }
 
-    private static PocketHoard.@Nullable Hoard hoard(ServerLevel level, ServerPlayer player)
+    static PocketHoard.@Nullable Hoard hoard(ServerLevel level, ServerPlayer player)
     {
         if (HoardReach.forbidden(level) || !VoidPocketState.getVoidPocketState(level).hasPocket(player.getUUID()))
             return null;
         return PocketHoard.get(level.getServer()).of(player.getUUID());
     }
 
-    private static boolean affords(Player player, PocketHoard.@Nullable Hoard hoard, Price price)
+    static boolean affords(Player player, PocketHoard.@Nullable Hoard hoard, Price price)
     {
         if (player.experienceLevel < price.levels())
             return false;
@@ -146,23 +156,24 @@ public final class FaceInscribing
         for (var shard : price.shards().entrySet())
             if (held(player, hoard, stack -> GravingMenu.isShardOf(stack, shard.getKey())) < shard.getValue())
                 return false;
-        if (price.essence() == null)
-            return true;
-        long essence = carriedEssence(player, price.essence()) + (hoard == null ? 0 : hoard.reserve().amountOf(price.essence()));
-        return essence >= price.essenceAmount();
+        for (var essence : price.essences().entrySet())
+            if (carriedEssence(player, essence.getKey()) + (hoard == null ? 0 : hoard.reserve().amountOf(essence.getKey())) < essence.getValue())
+                return false;
+        return true;
     }
 
-    private static void pay(Player player, PocketHoard.@Nullable Hoard hoard, Price price)
+    static void pay(Player player, PocketHoard.@Nullable Hoard hoard, Price price)
     {
         player.giveExperienceLevels(-price.levels());
         take(player, hoard, FaceInscribing::isInk, price.ink());
         for (var shard : price.shards().entrySet())
             take(player, hoard, stack -> GravingMenu.isShardOf(stack, shard.getKey()), shard.getValue());
-        if (price.essence() == null)
-            return;
-        int left = price.essenceAmount() - drainCarried(player, price.essence(), price.essenceAmount());
-        if (left > 0 && hoard != null)
-            hoard.extractEssence(price.essence(), left);
+        for (var essence : price.essences().entrySet())
+        {
+            int left = essence.getValue() - drainCarried(player, essence.getKey(), essence.getValue());
+            if (left > 0 && hoard != null)
+                hoard.extractEssence(essence.getKey(), left);
+        }
     }
 
     private static boolean isInk(ItemStack stack)

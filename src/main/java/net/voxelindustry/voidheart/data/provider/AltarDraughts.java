@@ -34,7 +34,7 @@ final class AltarDraughts
                 "wrought_anchor");
         stillness(4_000, "deep_siphon", "rift_key", "boundless_vessel", "armor_inertial_anchor", "armor_walking_pylon");
         // A Greater slate remembers a heavier rune; a Supreme one is cut for what the reactor's research teaches
-        stillness(2_000, "greater_slate");
+        stillness(2_000, "greater_slate", "graven_tablet");
 
         suffering(4_000, "void_marrow", "heart_cradle");
         suffering(8_000, "skin_of_the_void");

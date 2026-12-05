@@ -72,6 +72,7 @@ public final class RuneContent
     public static Item SUPREME_SLATE;
     public static Item GRAVING_INK;
     public static Item RUNE_STAFF;
+    public static Item GRAVEN_TABLET;
 
     private RuneContent()
     {
@@ -101,6 +102,7 @@ public final class RuneContent
         SUPREME_SLATE = VoidHeartItems.registerItem("supreme_slate", properties -> new RuneSlateItem(properties.rarity(Rarity.RARE), SlateSize.SUPREME));
         GRAVING_INK = VoidHeartItems.registerItem("graving_ink", properties -> new LoreItem(properties, MODID + ".graving_ink.lore"));
         RUNE_STAFF = VoidHeartItems.registerItem("rune_staff", RuneStaffItem::new);
+        GRAVEN_TABLET = VoidHeartItems.registerItem("graven_tablet", properties -> new GravenTabletItem(properties.rarity(Rarity.UNCOMMON)));
 
         var boltKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "rune_bolt"));
         RUNE_BOLT = Registry.register(BuiltInRegistries.ENTITY_TYPE, boltKey, EntityType.Builder.<RuneBolt>of(RuneBolt::new, MobCategory.MISC)

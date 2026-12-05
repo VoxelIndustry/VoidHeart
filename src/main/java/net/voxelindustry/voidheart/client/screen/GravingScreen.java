@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.client.screen;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.ChatFormatting;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -23,6 +24,7 @@ import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
 import net.voxelindustry.voidheart.common.content.rune.GravingMenu;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
+import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
 import net.voxelindustry.voidheart.common.content.rune.RuneGrammar;
 import net.voxelindustry.voidheart.common.content.rune.RuneScript;
 import net.voxelindustry.voidheart.common.content.rune.RuneSlateItem;
@@ -105,6 +107,17 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private static final int RESERVE_SHOWN = 2_000;
     private static final int DRAWN_COLOR  = 0xFF7CE8D6;
 
+    // The Graven Tablet's graph, on a slab left of the table's
+    private static final int GRAPH_W      = 120;
+    private static final int GRAPH_H      = 200;
+    private static final int GRAPH_FIELD  = 128;
+    private static final int NODE         = 16;
+    private static final int ARROW        = 4;
+    private static final int GRAPH_LIFT_W = 70;
+    private static final int GRAPH_LIFT_H = 12;
+    private static final int EDGE_COLOR   = 0xFF4FA89A;
+    private static final int LOOSE_COLOR  = 0xFF5A4A66;
+
     static final int PLATE_COLOR   = 0xFF0B0810;
     static final int CELL_BACK     = 0xC0130D16;
     static final int CELL_LINE     = 0xFF2A2038;
@@ -161,6 +174,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
 
     private static final Identifier PANEL       = Identifier.fromNamespaceAndPath(MODID, "dynamic/graving_panel");
     private static final Identifier SIDE        = Identifier.fromNamespaceAndPath(MODID, "dynamic/graving_hoard_panel");
+    private static final Identifier GRAPH       = Identifier.fromNamespaceAndPath(MODID, "dynamic/graving_graph_panel");
     private static final Identifier SCRIPT      = Identifier.fromNamespaceAndPath(MODID, "textures/gui/kernacian_script.png");
     private static final int        SCRIPT_CELL = RuneCarving.SOURCE;
     private static final int        SCRIPT_W    = RuneScript.CHARACTERS * SCRIPT_CELL;
@@ -190,6 +204,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     {
         minecraft.getTextureManager().release(PANEL);
         minecraft.getTextureManager().release(SIDE);
+        minecraft.getTextureManager().release(GRAPH);
         super.removed();
     }
 
@@ -244,9 +259,18 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
                 int rim = Math.min(Math.min(x, y), Math.min(SIDE_W - 1 - x, SIDE_H - 1 - y));
                 side.setPixel(x, y, rim == 0 ? OUTLINE_COLOR : ResearchVoid.stoneAt(stone, PANEL_W + x, y, rim, seed));
             }
+        // The graph's slab, cut from the stone on the other side
+        var graph = new NativeImage(GRAPH_W, GRAPH_H, false);
+        for (int y = 0; y < GRAPH_H; y++)
+            for (int x = 0; x < GRAPH_W; x++)
+            {
+                int rim = Math.min(Math.min(x, y), Math.min(GRAPH_W - 1 - x, GRAPH_H - 1 - y));
+                graph.setPixel(x, y, rim == 0 ? OUTLINE_COLOR : ResearchVoid.stoneAt(stone, x + 7, y + PANEL_H / 3, rim, seed));
+            }
         if (stone != null)
             stone.close();
         ResearchVoid.upload(minecraft, SIDE, side);
+        ResearchVoid.upload(minecraft, GRAPH, graph);
     }
 
     public static int rgb(Glyph glyph)
@@ -382,8 +406,9 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
 
     private boolean settingSlate()
     {
-        return menu.getCarried().getItem() instanceof RuneSlateItem && RuneHolders.carrierOf(menu.workStack()) != null
-                && RuneHolders.rune(menu.workStack()) == null;
+        if (!(menu.getCarried().getItem() instanceof RuneSlateItem))
+            return false;
+        return menu.onTablet() || RuneHolders.carrierOf(menu.workStack()) != null && RuneHolders.rune(menu.workStack()) == null;
     }
 
     @Override
@@ -396,6 +421,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             rotation = 0;
             return true;
         }
+        if (menu.onTablet() && event.button() == InputConstants.MOUSE_BUTTON_LEFT && clickGraph(event.x(), event.y(), event.hasShiftDown()))
+            return true;
         if (overLift(event.x(), event.y()) && event.button() == InputConstants.MOUSE_BUTTON_LEFT && menu.getCarried().isEmpty())
         {
             press(GravingMenu.takeSlateButton());
@@ -425,10 +452,10 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         {
             // Lifting gives nothing back, so it takes a deliberate shift click, picked glyph or not
             if (rune != null && rune.at(cellX, cellY) != null)
-                press(GravingMenu.takeButton(cellX, cellY));
+                press(GravingMenu.takeButton(cellX, cellY, menu.selected()));
         }
         else if (picked != null && menu.refusal(picked, originX(picked, event.x()), originY(picked, event.y()), rotation) == null)
-            pressServer(GravingMenu.placeButton(picked, originX(picked, event.x()), originY(picked, event.y()), rotation));
+            pressServer(GravingMenu.placeButton(picked, originX(picked, event.x()), originY(picked, event.y()), rotation, menu.selected()));
         return true;
     }
 
@@ -465,7 +492,10 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     {
         super.containerTick();
         int span = menu.linked() ? PANEL_W + SIDE_GAP + SIDE_W : PANEL_W;
-        leftPos = (width - span) / 2;
+        int before = menu.onTablet() ? GRAPH_W + SIDE_GAP : 0;
+        leftPos = (width - span - before) / 2 + before;
+        if (menu.selected() >= menu.design().size())
+            menu.select(menu.design().size() - 1);
     }
 
     @Override
@@ -478,6 +508,12 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             var side = sidePanel();
             graphics.blit(RenderPipelines.GUI_TEXTURED, SIDE, side.x(), side.y(), 0, 0, SIDE_W, SIDE_H, SIDE_W, SIDE_H);
             ResearchScreen.tablet(graphics, sideTablet());
+        }
+        if (menu.onTablet())
+        {
+            var graph = graphPanel();
+            graphics.blit(RenderPipelines.GUI_TEXTURED, GRAPH, graph.x(), graph.y(), 0, 0, GRAPH_W, GRAPH_H, GRAPH_W, GRAPH_H);
+            ResearchScreen.tablet(graphics, graphField());
         }
         ResearchScreen.tablet(graphics, tablet());
         for (var slot : menu.slots)
@@ -529,6 +565,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         if (rune != null)
             extractGlyphs(graphics, rune, mouseX, mouseY);
         extractTablet(graphics, rune, mouseX, mouseY);
+        if (menu.onTablet())
+            extractGraph(graphics, mouseX, mouseY);
         extractWhisper(graphics, rune, mouseX, mouseY);
         if (menu.linked())
             extractHoardStock(graphics);
@@ -541,6 +579,12 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     @Override
     protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top)
     {
+        if (menu.onTablet())
+        {
+            var graph = graphPanel();
+            if (mouseX >= graph.x() && mouseX < graph.x() + graph.width() && mouseY >= graph.y() && mouseY < graph.y() + graph.height())
+                return false;
+        }
         if (menu.linked())
         {
             var side = sidePanel();
@@ -850,7 +894,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         }
         graphics.fill(barX, barY, barX + barW, barY + BAR_H, BAR_BACK);
         int bearable = Math.max(1, menu.bearableStrain());
-        int weight = rune == null ? 0 : rune.weight();
+        int weight = menu.weight();
         int added = picked == null ? 0 : picked.weight();
         boolean over = weight + added > bearable;
         int weightEnd = barX + Math.min(barW, barW * weight / bearable);
@@ -926,14 +970,15 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         {
             var refusal = menu.setRefusal();
             boolean remembers = GravingMenu.rememberedBy(menu.carrier());
-            text = Component.translatable(MODID + ".graving_screen.whisper." + (refusal != null ? "refusal." + refusal : remembers ? "set_slate_gear" : "set_slate"));
+            String set = menu.onTablet() ? "set_node" : remembers ? "set_slate_gear" : "set_slate";
+            text = Component.translatable(MODID + ".graving_screen.whisper." + (refusal != null ? "refusal." + refusal : set), menu.largestComplex());
             if (refusal != null)
                 color = LACK_COLOR;
         }
         else if (rune == null)
         {
             var holder = RuneHolders.carrierOf(menu.workStack());
-            String empty = holder == null ? "lay_slate" : GravingMenu.rememberedBy(holder) ? "gear_empty" : "staff_empty";
+            String empty = menu.onTablet() ? "tablet_empty" : holder == null ? "lay_slate" : GravingMenu.rememberedBy(holder) ? "gear_empty" : "staff_empty";
             text = Component.translatable(MODID + ".graving_screen.whisper." + empty);
         }
         else if (minecraft.hasShiftDown() && overGrid(mouseX, mouseY) && rune.at(cellAtX(mouseX), cellAtY(mouseY)) != null)
@@ -978,6 +1023,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             graphics.setComponentTooltipForNextFrame(font, List.of(stockUnder(mouseX, mouseY)), mouseX, mouseY);
         else if (overHoard(mouseX, mouseY))
             graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable(MODID + ".graving_screen.hoard.hint")), mouseX, mouseY);
+        else if (menu.onTablet() && nodeUnder(mouseX, mouseY) >= 0)
+            graphics.setComponentTooltipForNextFrame(font, nodeTooltip(nodeUnder(mouseX, mouseY)), mouseX, mouseY);
         else if (staffHoldsSlate() && overLift(mouseX, mouseY))
             graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable(MODID + ".graving_screen.lift.hint")), mouseX, mouseY);
     }
@@ -1007,6 +1054,233 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         int width = font.width(Component.translatable(MODID + ".graving_screen.hoard"));
         int x = tablet.x() + tablet.width() - 6 - width;
         return mouseX >= x && mouseX < x + width && mouseY >= tablet.y() + 4 && mouseY < tablet.y() + 14;
+    }
+
+    // The Graven Tablet's graph
+
+    private Bounds graphPanel()
+    {
+        return new Bounds(leftPos - SIDE_GAP - GRAPH_W, topPos, GRAPH_W, GRAPH_H);
+    }
+
+    private Bounds graphField()
+    {
+        var panel = graphPanel();
+        return new Bounds(panel.x() + SIDE_TABLET, panel.y() + WELL_Y, GRAPH_W - 2 * SIDE_TABLET, GRAPH_FIELD);
+    }
+
+    private int[] graphLiftBounds()
+    {
+        var panel = graphPanel();
+        var field = graphField();
+        return new int[] { panel.x() + (GRAPH_W - GRAPH_LIFT_W) / 2, field.y() + field.height() + 26, GRAPH_LIFT_W, GRAPH_LIFT_H };
+    }
+
+    private boolean overGraphLift(double mouseX, double mouseY)
+    {
+        if (menu.design().isEmpty())
+            return false;
+        var lift = graphLiftBounds();
+        return mouseX >= lift[0] && mouseX < lift[0] + lift[2] && mouseY >= lift[1] && mouseY < lift[1] + lift[3];
+    }
+
+    /** Each node's top left corner on screen. */
+    private List<int[]> nodeCorners()
+    {
+        var field = graphField();
+        var inner = 6;
+        var points = ComplexGraphView.positions(menu.design(), field.width() - 2 * inner, field.height() - 2 * inner);
+        var corners = new ArrayList<int[]>();
+        for (var point : points)
+            corners.add(new int[] { field.x() + inner + point.x() - NODE / 2, field.y() + inner + point.y() - NODE / 2 });
+        return corners;
+    }
+
+    private int nodeUnder(double mouseX, double mouseY)
+    {
+        var corners = nodeCorners();
+        for (int node = 0; node < corners.size(); node++)
+        {
+            var corner = corners.get(node);
+            if (mouseX >= corner[0] && mouseX < corner[0] + NODE && mouseY >= corner[1] && mouseY < corner[1] + NODE)
+                return node;
+        }
+        return -1;
+    }
+
+    /**
+     * A click on the graph: on a node it picks the node the grid edits, or with shift draws or erases the edge from the picked node to it; on the lift it
+     * takes the picked node out of the tablet as its slate.
+     */
+    private boolean clickGraph(double mouseX, double mouseY, boolean shift)
+    {
+        int node = nodeUnder(mouseX, mouseY);
+        if (node >= 0)
+        {
+            if (!shift)
+                menu.select(node);
+            else if (menu.linkRefusal(menu.selected(), node) == null)
+                press(GravingMenu.linkButton(menu.selected(), node));
+            return true;
+        }
+        if (overGraphLift(mouseX, mouseY) && menu.getCarried().isEmpty())
+        {
+            press(GravingMenu.takeSlateButton(menu.selected()));
+            return true;
+        }
+        return false;
+    }
+
+    private void extractGraph(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
+    {
+        var panel = graphPanel();
+        var field = graphField();
+        var design = menu.design();
+        graphics.text(font, Component.translatable(MODID + ".graving_screen.complex"), panel.x() + PAD, panel.y() + TITLE_Y, KNOWN_COLOR, false);
+
+        var corners = nodeCorners();
+        int hovered = nodeUnder(mouseX, mouseY);
+        boolean shift = minecraft.hasShiftDown();
+        for (var edge : design.edges())
+        {
+            var from = corners.get(edge.from());
+            var to = corners.get(edge.to());
+            boolean erasing = shift && edge.from() == menu.selected() && edge.to() == hovered;
+            extractEdge(graphics, from[0] + NODE / 2, from[1] + NODE / 2, to[0] + NODE / 2, to[1] + NODE / 2, erasing ? LACK_COLOR : EDGE_COLOR);
+        }
+        // The edge a shift click would draw, as a ghost
+        if (shift && hovered >= 0 && hovered != menu.selected() && menu.selected() < corners.size() && !design.linked(menu.selected(), hovered))
+        {
+            var from = corners.get(menu.selected());
+            var to = corners.get(hovered);
+            int color = menu.linkRefusal(menu.selected(), hovered) == null ? ARGB.color(GHOST_ALPHA, EDGE_COLOR) : LACK_COLOR;
+            extractEdge(graphics, from[0] + NODE / 2, from[1] + NODE / 2, to[0] + NODE / 2, to[1] + NODE / 2, color);
+        }
+        for (int node = 0; node < corners.size(); node++)
+            extractNode(graphics, node, corners.get(node), node == hovered);
+
+        if (design.isEmpty())
+        {
+            var lines = font.split(Component.translatable(MODID + ".graving_screen.complex.empty"), field.width() - 12);
+            for (int i = 0; i < lines.size(); i++)
+                graphics.text(font, lines.get(i), field.x() + 6, field.y() + 8 + i * 10, MUTED_COLOR, false);
+        }
+
+        var count = Component.translatable(MODID + ".graving_screen.complex.count", design.size(), menu.largestComplex(), design.edges().size());
+        graphics.text(font, count, panel.x() + (GRAPH_W - font.width(count)) / 2, field.y() + field.height() + 4, MUTED_COLOR, false);
+        var hint = Component.translatable(MODID + ".graving_screen.complex.hint");
+        var hintLines = font.split(hint, GRAPH_W - 2 * PAD);
+        for (int i = 0; i < Math.min(1, hintLines.size()); i++)
+            graphics.text(font, hintLines.get(i), panel.x() + PAD, field.y() + field.height() + 14, MUTED_COLOR, false);
+
+        if (!design.isEmpty())
+        {
+            var lift = graphLiftBounds();
+            boolean hover = overGraphLift(mouseX, mouseY);
+            graphics.fill(lift[0], lift[1], lift[0] + lift[2], lift[1] + lift[3], hover ? CELL_LINE : BAR_BACK);
+            graphics.outline(lift[0], lift[1], lift[2], lift[3], hover ? PICKED_COLOR : RULE_COLOR);
+            var text = Component.translatable(MODID + ".graving_screen.complex.lift", menu.selected() + 1);
+            graphics.text(font, text, lift[0] + (lift[2] - font.width(text)) / 2, lift[1] + 2, hover ? PICKED_COLOR : MUTED_COLOR, false);
+        }
+    }
+
+    /**
+     * A node as a small slate: its element's colour sunk into the stone, its number on it, memoriam at the corners of the one laid on the chosen face, rimmed
+     * bright while the grid edits it.
+     */
+    private void extractNode(GuiGraphicsExtractor graphics, int node, int[] corner, boolean hovered)
+    {
+        var rune = menu.design().nodes().get(node);
+        int x = corner[0];
+        int y = corner[1];
+        var element = rune.single(GlyphRole.ELEMENT).orElse(null);
+        int rgb = element == null ? SLATE_LIGHT : 0xFF000000 | rgb(element);
+        graphics.fill(x - 1, y - 1, x + NODE + 1, y + NODE + 1, SLATE_EDGE);
+        graphics.fill(x, y, x + NODE, y + NODE, SLATE_COLOR);
+        graphics.fill(x + 2, y + 2, x + NODE - 2, y + NODE - 2, ARGB.srgbLerp(0.35F, PLATE_COLOR, rgb));
+        if (node == 0)
+        {
+            int memoriam = 0xFF000000 | MEMORIAM_RGB;
+            for (int[] dot : new int[][] { { x, y }, { x + NODE - 2, y }, { x, y + NODE - 2 }, { x + NODE - 2, y + NODE - 2 } })
+                graphics.fill(dot[0], dot[1], dot[0] + 2, dot[1] + 2, memoriam);
+        }
+        var number = String.valueOf(node + 1);
+        boolean reads = RuneGrammar.reads(rune, RuneCarrier.COMPLEX_NODE);
+        graphics.text(font, number, x + (NODE - font.width(number)) / 2 + 1, y + 4, reads ? PICKED_COLOR : LOOSE_COLOR, false);
+        if (node == menu.selected())
+            graphics.outline(x - 2, y - 2, NODE + 4, NODE + 4, PICKED_COLOR);
+        else if (hovered)
+            graphics.outline(x - 2, y - 2, NODE + 4, NODE + 4, FITS_COLOR);
+    }
+
+    /**
+     * A straight edge from one node's middle to another's, stopping at the second node's rim with an arrowhead, drawn a pixel at a time.
+     */
+    private static void extractEdge(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1, int color)
+    {
+        double dx = x1 - x0;
+        double dy = y1 - y0;
+        double length = Math.sqrt(dx * dx + dy * dy);
+        if (length < 1)
+            return;
+        double ux = dx / length;
+        double uy = dy / length;
+        // Stop where the line leaves the square of the node it points at
+        double reach = NODE / 2.0 + 2;
+        double stop = length - reach / Math.max(Math.abs(ux), Math.abs(uy));
+        double start = reach / Math.max(Math.abs(ux), Math.abs(uy));
+        for (double t = start; t <= stop; t += 0.5)
+        {
+            int px = (int) Math.round(x0 + ux * t);
+            int py = (int) Math.round(y0 + uy * t);
+            graphics.fill(px, py, px + 1, py + 1, color);
+        }
+        double tipX = x0 + ux * stop;
+        double tipY = y0 + uy * stop;
+        for (double t = 0; t <= ARROW; t += 0.5)
+            for (int side : new int[] { -1, 1 })
+            {
+                // Back along the edge and out to either side, at 45 degrees
+                int px = (int) Math.round(tipX - ux * t + side * -uy * t);
+                int py = (int) Math.round(tipY - uy * t + side * ux * t);
+                graphics.fill(px, py, px + 1, py + 1, color);
+            }
+    }
+
+    private List<Component> nodeTooltip(int node)
+    {
+        var design = menu.design();
+        var rune = design.nodes().get(node);
+        var lines = new ArrayList<Component>();
+        lines.add(Component.translatable(MODID + ".graving_screen.complex.node", node + 1));
+        if (rune.isEmpty())
+            lines.add(Component.translatable(MODID + ".rune.blank").withStyle(ChatFormatting.DARK_GRAY));
+        else
+            lines.add(RuneText.describe(rune).copy().withStyle(ChatFormatting.GRAY));
+        if (!rune.isEmpty() && !RuneGrammar.reads(rune, RuneCarrier.COMPLEX_NODE))
+        {
+            var flaw = RuneGrammar.flaws(rune, RuneCarrier.COMPLEX_NODE).iterator().next();
+            lines.add(Component.translatable(MODID + ".graving_screen.flaw." + flaw.name().toLowerCase(Locale.ROOT)).withStyle(ChatFormatting.RED));
+        }
+        if (node == 0)
+            lines.add(Component.translatable(MODID + ".graving_screen.complex.first").withStyle(ChatFormatting.GOLD));
+        if (node != menu.selected())
+            lines.add(Component.translatable(MODID + ".graving_screen.complex." + (design.linked(menu.selected(), node) ? "unlink" : "link"), menu.selected() + 1)
+                    .withStyle(ChatFormatting.DARK_AQUA));
+        return lines;
+    }
+
+    /** The middle of a tablet node in the graph, for tests to aim at. */
+    public int[] nodeCenter(int node)
+    {
+        var corner = nodeCorners().get(node);
+        return new int[] { corner[0] + NODE / 2, corner[1] + NODE / 2 };
+    }
+
+    public int[] graphLiftCenter()
+    {
+        var lift = graphLiftBounds();
+        return new int[] { lift[0] + lift[2] / 2, lift[1] + lift[3] / 2 };
     }
 
     public int[] cellCenter(int cellX, int cellY)

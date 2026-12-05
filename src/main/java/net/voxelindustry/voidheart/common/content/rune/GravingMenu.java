@@ -19,6 +19,8 @@ import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
 import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.rune.Rune.Placement;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexDesign;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexRules;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import org.jspecify.annotations.Nullable;
@@ -45,6 +47,9 @@ public class GravingMenu extends AbstractContainerMenu
     private static final int TAKE       = 1;
     private static final int SET_SLATE  = 2;
     private static final int TAKE_SLATE = 3;
+    private static final int LINK       = 4;
+    /** Bits of a button that name the tablet node it edits, above the glyph's. */
+    private static final int NODE_SHIFT = 19;
 
     private static final int WORK_SLOT  = 0;
     private static final int FIRST_INV  = 1;
@@ -61,7 +66,9 @@ public class GravingMenu extends AbstractContainerMenu
     private static final int HOARD_SHARD = HOARD_INK + 1;
     private static final int RESERVE     = HOARD_SHARD + 7;
     private static final int HOARD_MEMORIAM = RESERVE + 4;
-    private static final int DATA_SIZE   = HOARD_MEMORIAM + 1;
+    /** The most runes a complex may hold for this player, from their research. */
+    private static final int COMPLEX_NODES  = HOARD_MEMORIAM + 1;
+    private static final int DATA_SIZE   = COMPLEX_NODES + 1;
     private static final int SHORT_CAP   = Short.MAX_VALUE;
     private static final Glyph[] TEMPERS = Glyph.of(GlyphRole.TEMPER).toArray(Glyph[]::new);
     private static final Glyph[] TANK_ELEMENTS = {Glyph.FIERY, Glyph.STILLNESS, Glyph.SUFFERING, Glyph.CONTRAVOID};
@@ -72,6 +79,8 @@ public class GravingMenu extends AbstractContainerMenu
     /** The table's own slot, so what lies on it stays there when the grid closes. */
     private final SimpleContainer work;
     private final ContainerData   data;
+    /** The node of a Graven Tablet the grid edits, which every button naming a node sets first. */
+    private int                   selected;
 
     public GravingMenu(int containerId, Inventory inventory, BlockPos pos)
     {
@@ -87,7 +96,7 @@ public class GravingMenu extends AbstractContainerMenu
             @Override
             public boolean mayPlace(ItemStack stack)
             {
-                return stack.getItem() instanceof RuneSlateItem || RuneHolders.carrierOf(stack) != null;
+                return stack.getItem() instanceof RuneSlateItem || stack.getItem() instanceof GravenTabletItem || RuneHolders.carrierOf(stack) != null;
             }
 
             @Override
@@ -110,7 +119,9 @@ public class GravingMenu extends AbstractContainerMenu
     {
         private final ServerPlayer player;
         private final BlockPos     pos;
-        private final int[]        hoardCounts = new int[DATA_SIZE - LINKED];
+        private final int[]        hoardCounts = new int[COMPLEX_NODES - LINKED];
+        private long               largestAt   = Long.MIN_VALUE;
+        private int                largest     = 1;
         private long               countedAt   = Long.MIN_VALUE;
         private long               knownAt     = Long.MIN_VALUE;
         private Set<Glyph>         known       = Set.of();
@@ -133,7 +144,9 @@ public class GravingMenu extends AbstractContainerMenu
                 var essence = GravingTableTile.essenceOf(TANK_ELEMENTS[index - TANKS]);
                 return essence == null ? 0 : table.held(essence);
             }
-            if (index >= LINKED && index < DATA_SIZE)
+            if (index == COMPLEX_NODES)
+                return largestComplex();
+            if (index >= LINKED && index < COMPLEX_NODES)
             {
                 countHoard();
                 return hoardCounts[index - LINKED];
@@ -153,6 +166,18 @@ public class GravingMenu extends AbstractContainerMenu
                 known = Knowledge.of(player.level().getServer(), player.getUUID()).knownGlyphs(Knowledge.tree(player.level().registryAccess()));
             }
             return known;
+        }
+
+        private int largestComplex()
+        {
+            long now = player.level().getGameTime();
+            if (now != largestAt)
+            {
+                largestAt = now;
+                var server = player.level().getServer();
+                largest = ComplexRules.largest(research -> Knowledge.hasCompleted(server, player.getUUID(), research));
+            }
+            return largest;
         }
 
         /**
@@ -262,6 +287,45 @@ public class GravingMenu extends AbstractContainerMenu
         return work.getItem(0);
     }
 
+    /** The most runes this player may lay in one complex. */
+    public int largestComplex()
+    {
+        return Math.max(1, data.get(COMPLEX_NODES));
+    }
+
+    /** Whether a Graven Tablet lies on the table, so the grid edits one of its nodes. */
+    public boolean onTablet()
+    {
+        return workStack().getItem() instanceof GravenTabletItem;
+    }
+
+    public ComplexDesign design()
+    {
+        return onTablet() ? GravenTabletItem.design(workStack()) : ComplexDesign.EMPTY;
+    }
+
+    public int selected()
+    {
+        return selected;
+    }
+
+    /** Chooses the tablet node the grid edits, on the client as the screen picks it; the server follows from the buttons. */
+    public void select(int node)
+    {
+        selected = Math.max(0, node);
+    }
+
+    /**
+     * The weight the grid's bar shows against what the player bears: the whole complex for a tablet, the rune otherwise.
+     */
+    public int weight()
+    {
+        if (onTablet())
+            return design().weight();
+        var rune = rune();
+        return rune == null ? 0 : rune.weight();
+    }
+
     /**
      * The rune being edited, or null when the slot holds nothing to inscribe, such as a staff with no slate set in it.
      */
@@ -270,6 +334,11 @@ public class GravingMenu extends AbstractContainerMenu
         var stack = workStack();
         if (stack.getItem() instanceof RuneSlateItem slate)
             return slate.rune(stack);
+        if (stack.getItem() instanceof GravenTabletItem)
+        {
+            var design = design();
+            return selected < design.size() ? design.nodes().get(selected) : null;
+        }
         return RuneHolders.rune(stack);
     }
 
@@ -278,6 +347,8 @@ public class GravingMenu extends AbstractContainerMenu
      */
     public RuneCarrier carrier()
     {
+        if (onTablet())
+            return RuneCarrier.COMPLEX_NODE;
         var holder = RuneHolders.carrierOf(workStack());
         if (holder != null)
             return holder;
@@ -287,12 +358,22 @@ public class GravingMenu extends AbstractContainerMenu
 
     public static int placeButton(Glyph glyph, int x, int y, int rotation)
     {
-        return button(PLACE, x, y, rotation) | glyph.ordinal() << 13;
+        return placeButton(glyph, x, y, rotation, 0);
+    }
+
+    public static int placeButton(Glyph glyph, int x, int y, int rotation, int node)
+    {
+        return button(PLACE, x, y, rotation) | glyph.ordinal() << 13 | node << NODE_SHIFT;
     }
 
     public static int takeButton(int x, int y)
     {
-        return button(TAKE, x, y, 0);
+        return takeButton(x, y, 0);
+    }
+
+    public static int takeButton(int x, int y, int node)
+    {
+        return button(TAKE, x, y, 0) | node << NODE_SHIFT;
     }
 
     public static int setSlateButton()
@@ -302,7 +383,19 @@ public class GravingMenu extends AbstractContainerMenu
 
     public static int takeSlateButton()
     {
-        return TAKE_SLATE;
+        return takeSlateButton(0);
+    }
+
+    /** Lifts a node's slate out of a tablet, or the slate out of a staff, weapon or armor piece for node 0. */
+    public static int takeSlateButton(int node)
+    {
+        return TAKE_SLATE | node << NODE_SHIFT;
+    }
+
+    /** Draws an edge from one tablet node to another, or erases it where it already runs. */
+    public static int linkButton(int from, int to)
+    {
+        return button(LINK, to, 0, 0) | from << NODE_SHIFT;
     }
 
     private static int button(int action, int x, int y, int rotation)
@@ -317,13 +410,16 @@ public class GravingMenu extends AbstractContainerMenu
         int rotation = id >> 3 & 3;
         int x = id >> 5 & 15;
         int y = id >> 9 & 15;
-        int glyph = id >>> 13;
+        int glyph = id >>> 13 & 63;
+        if (action != SET_SLATE)
+            selected = id >>> NODE_SHIFT & 15;
         boolean accepted = switch (action)
         {
             case PLACE -> glyph < Glyph.values().length && place(player, Glyph.values()[glyph], x, y, rotation);
             case TAKE -> take(player, x, y);
             case SET_SLATE -> setSlate(player);
-            case TAKE_SLATE -> takeSlate(player);
+            case TAKE_SLATE -> onTablet() ? takeNode(player) : takeSlate(player);
+            case LINK -> link(player, x);
             default -> false;
         };
         if (!accepted && player instanceof ServerPlayer)
@@ -343,7 +439,7 @@ public class GravingMenu extends AbstractContainerMenu
             return "unknown";
         if (rune.refusal(glyph, x, y, rotation) != null)
             return "space";
-        if (rune.weight() + glyph.weight() > bearableStrain())
+        if (weight() + glyph.weight() > bearableStrain())
             return "strain";
         if (!canAfford(glyph))
             return "price";
@@ -404,6 +500,12 @@ public class GravingMenu extends AbstractContainerMenu
     private void store(Rune rune)
     {
         var stack = workStack();
+        if (stack.getItem() instanceof GravenTabletItem)
+        {
+            stack.set(VoidHeartDataComponents.RUNE_COMPLEX, design().withRune(selected, rune));
+            work.setChanged();
+            return;
+        }
         // A slate cleared again stacks with blank ones; a staff keeps its empty slate
         if (rune.isEmpty() && stack.getItem() instanceof RuneSlateItem)
             stack.remove(VoidHeartDataComponents.RUNE);
@@ -418,6 +520,8 @@ public class GravingMenu extends AbstractContainerMenu
      */
     public @Nullable String setRefusal()
     {
+        if (onTablet())
+            return nodeRefusal();
         var holder = workStack();
         var carrier = RuneHolders.carrierOf(holder);
         if (carrier == null || RuneHolders.rune(holder) != null || !(getCarried().getItem() instanceof RuneSlateItem slate))
@@ -427,6 +531,28 @@ public class GravingMenu extends AbstractContainerMenu
         if (rememberedBy(carrier) && !player.isCreative()
                 && (countInInventory(player, stack -> stack.is(VoidHeartItems.MEMORIAM_SHARD)) + data.get(HOARD_MEMORIAM) < RuneBalance.GEAR_MEMORIAM
                     || countInInventory(player, stack -> stack.is(RuneContent.GRAVING_INK)) + data.get(HOARD_INK) < RuneBalance.GEAR_INK))
+            return "memory";
+        return null;
+    }
+
+    /**
+     * Why the slate on the cursor can't be set into the tablet as a new node, or null when it can: a complex takes nothing larger than a Greater slate, no more
+     * runes than the player's research allows, no more weight than they bear, and memoriam and ink to remember each.
+     */
+    private @Nullable String nodeRefusal()
+    {
+        if (!(getCarried().getItem() instanceof RuneSlateItem slate))
+            return "nothing";
+        if (!slate.size().fitsWithin(RuneCarrier.COMPLEX_NODE.largest()))
+            return "slate_size";
+        var design = design();
+        if (design.size() >= Math.min(largestComplex(), ComplexRules.MOST_NODES))
+            return "full";
+        if (design.weight() + slate.rune(getCarried()).weight() > bearableStrain())
+            return "strain";
+        if (!player.isCreative()
+                && (countInInventory(player, stack -> stack.is(VoidHeartItems.MEMORIAM_SHARD)) + data.get(HOARD_MEMORIAM) < RuneBalance.TABLET_NODE_MEMORIAM
+                    || countInInventory(player, stack -> stack.is(RuneContent.GRAVING_INK)) + data.get(HOARD_INK) < RuneBalance.TABLET_NODE_INK))
             return "memory";
         return null;
     }
@@ -446,6 +572,8 @@ public class GravingMenu extends AbstractContainerMenu
     {
         if (setRefusal() != null)
             return false;
+        if (onTablet())
+            return setNode(player);
         var holder = workStack();
         var carried = getCarried();
         var slate = (RuneSlateItem) carried.getItem();
@@ -461,6 +589,80 @@ public class GravingMenu extends AbstractContainerMenu
         }
         holder.set(VoidHeartDataComponents.RUNE, slate.rune(carried));
         carried.shrink(1);
+        work.setChanged();
+        sound(player, true);
+        return true;
+    }
+
+    /**
+     * Sets the slate on the cursor into the tablet as its last node, paying the memoriam and ink that remember it.
+     */
+    private boolean setNode(Player player)
+    {
+        var carried = getCarried();
+        var slate = (RuneSlateItem) carried.getItem();
+        if (!player.isCreative() && !player.level().isClientSide())
+        {
+            Predicate<ItemStack> memoriam = stack -> stack.is(VoidHeartItems.MEMORIAM_SHARD);
+            Predicate<ItemStack> ink = stack -> stack.is(RuneContent.GRAVING_INK);
+            if (!holds(player, memoriam, RuneBalance.TABLET_NODE_MEMORIAM) || !holds(player, ink, RuneBalance.TABLET_NODE_INK)
+                    || !take(player, memoriam, RuneBalance.TABLET_NODE_MEMORIAM) || !take(player, ink, RuneBalance.TABLET_NODE_INK))
+                return false;
+        }
+        var design = design().withNode(slate.rune(carried));
+        workStack().set(VoidHeartDataComponents.RUNE_COMPLEX, design);
+        selected = design.size() - 1;
+        carried.shrink(1);
+        work.setChanged();
+        sound(player, true);
+        return true;
+    }
+
+    /**
+     * Lifts the selected node out of the tablet as its slate, glyphs and all, with its edges. What remembered it is lost.
+     */
+    private boolean takeNode(Player player)
+    {
+        var design = design();
+        if (selected >= design.size())
+            return false;
+        var rune = design.nodes().get(selected);
+        var slate = new ItemStack(RuneContent.slate(rune.slate()));
+        if (!rune.isEmpty())
+            slate.set(VoidHeartDataComponents.RUNE, rune);
+        if (getCarried().isEmpty())
+            setCarried(slate);
+        else if (!moveItemStackTo(slate, FIRST_INV, ALL_END, false))
+            return false;
+        var left = design.withoutNode(selected);
+        if (left.isEmpty())
+            workStack().remove(VoidHeartDataComponents.RUNE_COMPLEX);
+        else
+            workStack().set(VoidHeartDataComponents.RUNE_COMPLEX, left);
+        selected = Math.max(0, Math.min(selected, left.size() - 1));
+        work.setChanged();
+        sound(player, false);
+        return true;
+    }
+
+    /**
+     * Why an edge from the selected node to another can't be drawn, or null when it can. Erasing one always can.
+     */
+    public @Nullable String linkRefusal(int from, int to)
+    {
+        var design = design();
+        if (!onTablet() || from == to || from >= design.size() || to >= design.size())
+            return "nothing";
+        if (!design.linked(from, to) && design.weight() + RuneBalance.EDGE_WEIGHT > bearableStrain())
+            return "strain";
+        return null;
+    }
+
+    private boolean link(Player player, int to)
+    {
+        if (linkRefusal(selected, to) != null)
+            return false;
+        workStack().set(VoidHeartDataComponents.RUNE_COMPLEX, design().toggled(selected, to));
         work.setChanged();
         sound(player, true);
         return true;
