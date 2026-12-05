@@ -54,6 +54,8 @@ public final class RuneBalance
     public static final double LEAP_REACH            = 8;
     /** How wide Fall's Touch lands around the wearer. */
     public static final double FALL_RADIUS           = 3;
+    /** Blocks a wearer must fall for Fall to answer the landing, hurt or not. */
+    public static final double FALL_MIN_DISTANCE     = 4;
     /** Brink answers when the wearer drops below this share of their health. */
     public static final float  BRINK_SHARE           = 1F / 3;
     /** Ticks before an armor piece's rune answers again: Wound and Fall, then Brink. */
@@ -103,6 +105,8 @@ public final class RuneBalance
     public static final int    COMPLEX_TICK_BUDGET   = 384;
     public static final int    COMPLEX_LOOK_COST     = 1;
     public static final int    COMPLEX_ACT_COST      = 8;
+    /** Ticks a Stillness rune on blocks holds a falling block where it lies. */
+    public static final int    HOLD_FALLING_TICKS    = 600;
     /** Items a Suffering rune takes from a container each time it acts. */
     public static final int    SUFFERING_TAKE        = 16;
 
@@ -179,10 +183,29 @@ public final class RuneBalance
     public static final int    OFFERING_SHIELD_TICKS = 200;
     public static final int    QUICKEN_TICKS         = 200;
     public static final int    SHRINE_TICKS          = 60;
+    /** An Offering Beam binds a tether: how long it holds, how often it gives, what each pulse mends and the charge a pulse would draw, paid in experience. */
+    public static final int    TETHER_TICKS          = 100;
+    public static final int    TETHER_PULSE_TICKS    = 10;
+    public static final float  TETHER_HEAL           = 1.5F;
+    public static final int    TETHER_PULSE_COST     = 4;
+    /** How long a Scoured rune slows the corruption rising in a player it reaches, and by how much. */
+    public static final int    SCOUR_TAINT_TICKS     = 1200;
+    public static final float  SCOUR_TAINT_SLOW      = 0.5F;
     /** Experience points an Offering answer costs for each point of charge another element would draw. */
     public static final float  OFFERING_POINTS_PER_CHARGE = 0.5F;
     /** How far from its user, across, an Offering finds Experience Skulls to give from: as far as the altar reaches for them. */
     public static final int    OFFERING_SKULL_RADIUS = 4;
+
+    // How a rune's weight reads in its tooltip, in words: alone, light up to HEFT_LIGHT and heavy up to HEFT_HEAVY; against its holder, it weighs on them
+    // from HEFT_ON_YOU_SHARE / HEFT_ON_YOU_DIVISOR of what they bear
+    public static final int    HEFT_LIGHT            = 10;
+    public static final int    HEFT_HEAVY            = 25;
+    public static final int    HEFT_ON_YOU_SHARE     = 3;
+    public static final int    HEFT_ON_YOU_DIVISOR   = 4;
+
+    /** Ticks a Still rune, other than a Bolt, gathers before it acts, and how wide its ring of script starts. */
+    public static final int    STILL_WAIT_TICKS      = 16;
+    public static final double STILL_GATHER_RADIUS   = 1.4;
 
     // Tempers
     public static final float  SEARING_STRENGTH      = 1.5F;

@@ -153,6 +153,11 @@ public final class RuneContent
         GlyphReading.register();
         GravenMarks.register();
         BossLitanies.register();
+        RuneTethers.register();
+        ScouredTaint.register();
+        RuneStrainSync.register();
+        RuneWaits.register();
+        net.voxelindustry.voidheart.common.content.rune.face.HeldFalls.register();
     }
 
     public static Item slate(SlateSize size)

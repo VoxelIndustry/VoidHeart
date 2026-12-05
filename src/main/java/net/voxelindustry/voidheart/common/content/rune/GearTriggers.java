@@ -28,6 +28,15 @@ public final class GearTriggers
     }
 
     /**
+     * Whether a landing answers Fall: one from at least {@link RuneBalance#FALL_MIN_DISTANCE} blocks, whether or not it hurt, so feather falling or a slime
+     * block still lets it answer. A landing in water never reaches here.
+     */
+    public static boolean landsHard(double fallDistance)
+    {
+        return fallDistance >= RuneBalance.FALL_MIN_DISTANCE;
+    }
+
+    /**
      * Whether a piece that may answer again at {@code readyAt} answers now.
      */
     public static boolean rested(long now, long readyAt)

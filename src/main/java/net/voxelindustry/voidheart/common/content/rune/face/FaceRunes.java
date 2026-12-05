@@ -686,10 +686,10 @@ public final class FaceRunes
         if (aimsAt == Glyph.ITEM)
         {
             var items = aimedAt == null ? WorldVerbs.onItems(level, cast, place.front(), place.out(), place.facing())
-                                        : WorldVerbs.onItemsIn(level, cast.element(), itemsNear(level, aimedAt));
+                                        : WorldVerbs.onItemsIn(level, cast, itemsNear(level, aimedAt));
             return items.isEmpty() ? null : new Touched(null, List.of(), items, items.getFirst().position());
         }
-        var blocks = aimedAt == null ? WorldVerbs.onBlocks(level, cast, front, place.facing(), own) : WorldVerbs.onBlocksAt(level, cast.element(), blocksOf(aimedAt), own);
+        var blocks = aimedAt == null ? WorldVerbs.onBlocks(level, cast, front, place.facing(), own) : WorldVerbs.onBlocksAt(level, cast, blocksOf(aimedAt), own);
         return blocks.isEmpty() ? null : new Touched(null, blocks, List.of(), Vec3.atCenterOf(blocks.getFirst()));
     }
 

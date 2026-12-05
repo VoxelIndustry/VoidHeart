@@ -310,6 +310,25 @@ public class FaceRuneClientTest implements FabricClientGameTest
         aimFrom(context, server, 83.5, Y + 1, 2.5, 80.9, Y + 0.5, 2.5, 5);
         context.takeScreenshot("face-rune-blocks");
 
+        // Fiery lights a campfire, and Stillness holds sand up once what bore it is gone
+        server.runCommand("fill 80 " + Y + " 6 80 " + Y + " 8 stone");
+        grave(server, smelter, new BlockPos(80, Y, 6), Direction.EAST);
+        var holder = GearRuneClientTest.rune(RuneCarrier.FACE, Glyph.STILLNESS, Glyph.TOUCH, Glyph.BLOCK, Glyph.SIGNAL);
+        grave(server, holder, new BlockPos(80, Y, 8), Direction.EAST);
+        server.runCommand("setblock 81 " + Y + " 6 campfire[lit=false]");
+        server.runCommand("setblock 81 " + Y + " 8 sand");
+        context.waitTicks(5);
+        server.runCommand("fill 79 " + Y + " 6 79 " + Y + " 8 redstone_block");
+        waitFor(context, server, 20, "Fiery on blocks should light the campfire",
+                minecraft -> minecraft.overworld().getBlockState(new BlockPos(81, Y, 6)).getValue(net.minecraft.world.level.block.CampfireBlock.LIT));
+        context.waitTicks(RuneBalance.FACE_SCAN_TICKS + 2);
+        server.runCommand("setblock 81 " + G + " 8 air");
+        context.waitTicks(20);
+        expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(new BlockPos(81, Y, 8)).is(Blocks.SAND)),
+                "Stillness on blocks should hold the sand up with nothing under it");
+        server.runCommand("fill 79 " + Y + " 6 81 " + Y + " 8 air");
+        server.runCommand("setblock 81 " + G + " 8 grass_block");
+
         // Suffering moves what it takes along a complex's edges, so alone it is refused
         server.runCommand("setblock 86 " + Y + " 0 stone");
         var mover = GearRuneClientTest.rune(RuneCarrier.FACE, Glyph.SUFFERING, Glyph.TOUCH, Glyph.BLOCK, Glyph.SIGNAL);

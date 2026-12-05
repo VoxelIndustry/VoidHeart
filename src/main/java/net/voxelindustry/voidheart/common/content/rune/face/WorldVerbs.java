@@ -1,5 +1,13 @@
 package net.voxelindustry.voidheart.common.content.rune.face;
 
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.FallingBlock;
+import net.minecraft.world.level.block.CandleCakeBlock;
+import net.minecraft.world.level.block.CandleBlock;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.level.block.AbstractCandleBlock;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -33,9 +41,10 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * What a face rune's element does to the blocks and items its form reaches, through the Block and Item target glyphs. Fiery smelts in place and melts ice,
- * Stillness freezes fluids and stops items, Contravoid breaks blocks and destroys items, Offering grows crops and mends items. Suffering moves and Void
- * carries along a complex's edges, so a lone rune has nothing to do with either; {@link Carrying} does that for them.
+ * What a face rune's element does to the blocks and items its form reaches, through the Block and Item target glyphs. Fiery smelts in place, melts ice
+ * and lights what will burn, Stillness freezes fluids, holds falling blocks and stops items, Contravoid breaks blocks and destroys items, Offering grows
+ * crops and mends items. Suffering moves and Void carries along a complex's edges, so a lone rune has nothing to do with either; {@link Carrying} does that
+ * for them. A Scoured rune does no harm to what it reaches: Fiery puts fire out instead, and Contravoid leaves blocks and items whole.
  */
 public final class WorldVerbs
 {
@@ -62,7 +71,7 @@ public final class WorldVerbs
     {
         var reached = reachedBlocks(level, cast, front, out, own);
         for (var pos : reached)
-            onBlock(level, cast.element(), pos);
+            onBlock(level, cast, pos);
         return reached;
     }
 
@@ -71,7 +80,7 @@ public final class WorldVerbs
      */
     public static List<BlockPos> reachedBlocks(ServerLevel level, RuneEffects.Cast cast, BlockPos front, Direction out, Set<BlockPos> own)
     {
-        return TargetReach.blocks(cast.form(), front, out, pos -> level.isLoaded(pos) && acts(level, cast.element(), pos), pos -> wall(level, pos),
+        return TargetReach.blocks(cast.form(), front, out, pos -> level.isLoaded(pos) && acts(level, cast, pos), pos -> wall(level, pos),
                 (from, to) -> level.getBlockState(from).getBlock() == level.getBlockState(to).getBlock(), own);
     }
 
@@ -80,11 +89,11 @@ public final class WorldVerbs
      *
      * @return the blocks it acted on
      */
-    public static List<BlockPos> onBlocksAt(ServerLevel level, Glyph element, List<BlockPos> aimed, Set<BlockPos> own)
+    public static List<BlockPos> onBlocksAt(ServerLevel level, RuneEffects.Cast cast, List<BlockPos> aimed, Set<BlockPos> own)
     {
-        var acted = aimed.stream().filter(pos -> !own.contains(pos) && level.isLoaded(pos) && acts(level, element, pos)).toList();
+        var acted = aimed.stream().filter(pos -> !own.contains(pos) && level.isLoaded(pos) && acts(level, cast, pos)).toList();
         for (var pos : acted)
-            onBlock(level, element, pos);
+            onBlock(level, cast, pos);
         return acted;
     }
 
@@ -93,27 +102,54 @@ public final class WorldVerbs
         return !level.isLoaded(pos) || !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
     }
 
-    static boolean acts(ServerLevel level, Glyph element, BlockPos pos)
+    private static boolean scoured(RuneEffects.Cast cast)
+    {
+        return cast.tempers().contains(Glyph.SCOURED);
+    }
+
+    static boolean acts(ServerLevel level, RuneEffects.Cast cast, BlockPos pos)
     {
         var state = level.getBlockState(pos);
+        if (scoured(cast))
+            return switch (cast.element())
+            {
+                case FIERY -> quenches(state);
+                case CONTRAVOID -> false;
+                default -> acts(level, cast.element(), pos, state);
+            };
+        return acts(level, cast.element(), pos, state);
+    }
+
+    private static boolean acts(ServerLevel level, Glyph element, BlockPos pos, BlockState state)
+    {
         return switch (element)
         {
             case SUFFERING, VOID -> Carrying.movable(level, pos, state);
-            case FIERY -> melts(state) || !state.isAir() && !state.hasBlockEntity() && smelted(level, state) != null;
-            case STILLNESS -> freezes(level, pos) != null;
+            case FIERY -> melts(state) || !state.isAir() && !state.hasBlockEntity() && smelted(level, state) != null || lights(level, pos, state);
+            case STILLNESS -> freezes(level, pos) != null || state.getBlock() instanceof FallingBlock && !HeldFalls.held(level, pos);
             case CONTRAVOID -> !state.isAir() && state.getFluidState().isEmpty() && state.getDestroySpeed(level, pos) >= 0 && !state.hasBlockEntity();
             case OFFERING -> state.getBlock() instanceof BonemealableBlock grows && grows.isValidBonemealTarget(level, pos, state, BonemealSource.INTERACTION);
             default -> false;
         };
     }
 
-    private static void onBlock(ServerLevel level, Glyph element, BlockPos pos)
+    private static void onBlock(ServerLevel level, RuneEffects.Cast cast, BlockPos pos)
     {
         var state = level.getBlockState(pos);
-        switch (element)
+        if (scoured(cast) && cast.element() == Glyph.FIERY)
+        {
+            quench(level, pos, state);
+            return;
+        }
+        switch (cast.element())
         {
             case FIERY ->
             {
+                if (lights(level, pos, state))
+                {
+                    light(level, pos, state);
+                    break;
+                }
                 if (melts(state))
                 {
                     // Ice melts to water as it does in sunlight, frosted ice too, unless the place boils water away
@@ -139,6 +175,11 @@ public final class WorldVerbs
                 var frozen = freezes(level, pos);
                 if (frozen != null)
                     level.setBlockAndUpdate(pos, frozen);
+                else if (state.getBlock() instanceof FallingBlock)
+                {
+                    HeldFalls.hold(level, pos, RuneBalance.HOLD_FALLING_TICKS);
+                    level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.5F, 0.6F);
+                }
             }
             case CONTRAVOID -> level.destroyBlock(pos, true);
             case OFFERING ->
@@ -151,6 +192,43 @@ public final class WorldVerbs
             {
             }
         }
+    }
+
+    /**
+     * Whether Fiery lights this: an unlit campfire or candle, or the air over a block that burns, as flint and steel would.
+     */
+    private static boolean lights(ServerLevel level, BlockPos pos, BlockState state)
+    {
+        if (CampfireBlock.canLight(state) || CandleBlock.canLight(state) || CandleCakeBlock.canLight(state))
+            return true;
+        return state.isAir() && level.getBlockState(pos.below()).ignitedByLava() && BaseFireBlock.canBePlacedAt(level, pos, Direction.UP);
+    }
+
+    private static void light(ServerLevel level, BlockPos pos, BlockState state)
+    {
+        if (state.hasProperty(BlockStateProperties.LIT))
+            level.setBlockAndUpdate(pos, state.setValue(BlockStateProperties.LIT, true));
+        else
+            level.setBlockAndUpdate(pos, BaseFireBlock.getState(level, pos));
+        level.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.6F, 1.2F);
+    }
+
+    /** Whether a Scoured Fiery rune has a flame here to put out. */
+    private static boolean quenches(BlockState state)
+    {
+        return state.is(BlockTags.FIRE) || state.hasProperty(BlockStateProperties.LIT) && state.getValue(BlockStateProperties.LIT)
+                                           && (state.getBlock() instanceof CampfireBlock || state.getBlock() instanceof AbstractCandleBlock);
+    }
+
+    private static void quench(ServerLevel level, BlockPos pos, BlockState state)
+    {
+        if (!quenches(state))
+            return;
+        if (state.is(BlockTags.FIRE))
+            level.removeBlock(pos, false);
+        else
+            level.setBlockAndUpdate(pos, state.setValue(BlockStateProperties.LIT, false));
+        level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 1.4F);
     }
 
     private static boolean melts(BlockState state)
@@ -207,11 +285,11 @@ public final class WorldVerbs
      *
      * @return the items it acted on
      */
-    public static List<ItemEntity> onItemsIn(ServerLevel level, Glyph element, List<ItemEntity> aimed)
+    public static List<ItemEntity> onItemsIn(ServerLevel level, RuneEffects.Cast cast, List<ItemEntity> aimed)
     {
-        var acted = aimed.stream().filter(item -> item.isAlive() && acts(level, element, item.getItem())).toList();
+        var acted = aimed.stream().filter(item -> item.isAlive() && acts(level, cast, item.getItem())).toList();
         for (var item : acted)
-            onItem(level, element, item);
+            onItem(level, cast.element(), item);
         return acted;
     }
 
@@ -227,7 +305,7 @@ public final class WorldVerbs
             case BOLT, BEAM -> front.expandTowards(normal.scale(openAhead(level, BlockPos.containing(front.getCenter()), facing)));
             default -> AABB.ofSize(out, 2 * RuneBalance.TARGET_ITEM_RADIUS, 2 * RuneBalance.TARGET_ITEM_RADIUS, 2 * RuneBalance.TARGET_ITEM_RADIUS);
         };
-        List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, reach, item -> item.isAlive() && acts(level, cast.element(), item.getItem()));
+        List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, reach, item -> item.isAlive() && acts(level, cast, item.getItem()));
         if (cast.form() == Glyph.BOLT && items.size() > 1)
             items = List.of(items.stream().min((a, b) -> Double.compare(a.distanceToSqr(out), b.distanceToSqr(out))).orElseThrow());
         return items;
@@ -242,9 +320,12 @@ public final class WorldVerbs
         return open;
     }
 
-    private static boolean acts(ServerLevel level, Glyph element, ItemStack stack)
+    private static boolean acts(ServerLevel level, RuneEffects.Cast cast, ItemStack stack)
     {
-        return switch (element)
+        // A Scoured rune burns and destroys nothing
+        if (scoured(cast) && (cast.element() == Glyph.FIERY || cast.element() == Glyph.CONTRAVOID))
+            return false;
+        return switch (cast.element())
         {
             case FIERY -> smelt(level, stack) != null;
             case STILLNESS, CONTRAVOID, SUFFERING, VOID -> true;

@@ -159,7 +159,7 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         if (lost <= 0)
             return;
         if (caster != null && caster.isAlive())
-            caster.heal(lost * RuneBalance.HUNGER_MEND);
+            caster.heal(colour.heal(lost * RuneBalance.HUNGER_MEND));
         else
             pourBack(Math.round(lost * RuneBalance.HUNGER_DRINK));
     }
@@ -227,11 +227,13 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
     }
 
     /**
-     * What a Scoured rune does instead of harm: puts out fire and takes away every harmful effect.
+     * What a Scoured rune does instead of harm: puts out fire, takes away every harmful effect and, on a player, slows the taint rising in them for a while.
      */
     public void cleanse(LivingEntity target)
     {
         target.clearFire();
+        if (target instanceof ServerPlayer player)
+            ScouredTaint.slow(player, tempering.ticks(RuneBalance.SCOUR_TAINT_TICKS));
         for (var effect : new ArrayList<>(target.getActiveEffects()))
             if (effect.getEffect().value().getCategory() == MobEffectCategory.HARMFUL)
                 target.removeEffect(effect.getEffect());
@@ -239,7 +241,7 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
 
     public void heal(LivingEntity target, float base)
     {
-        target.heal(base * colour.strength() * tempering.strength());
+        target.heal(colour.heal(base) * tempering.strength());
     }
 
     public void bless(LivingEntity target, MobEffectInstance effect)

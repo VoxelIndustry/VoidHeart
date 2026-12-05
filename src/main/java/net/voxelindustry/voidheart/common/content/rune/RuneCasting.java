@@ -148,6 +148,18 @@ public final class RuneCasting
      */
     public static void release(RuneAct act, Aim aim)
     {
+        // A Still rune gathers where it will land before it acts
+        if (RuneWaits.waits(act.cast()))
+        {
+            RuneWaits.hold(act, aim);
+            return;
+        }
+        releaseNow(act, aim);
+    }
+
+    /** Lets the rune's form go at once. */
+    static void releaseNow(RuneAct act, Aim aim)
+    {
         var level = act.level();
         var cast = act.cast();
         switch (cast.form())
@@ -223,6 +235,11 @@ public final class RuneCasting
             quench.ward().quench();
         for (var living : struck)
             land(act, living, act.caster() != null ? act.caster() : aim.leaving(), direction, 0);
+        // An Offering Beam stays as a tether, giving for as long as it holds
+        if (act.element() == Glyph.OFFERING)
+            for (var living : struck)
+                if (living.isAlive())
+                    RuneTethers.bind(act, living, from, act.tempering().reach(RuneBalance.BEAM_RANGE));
     }
 
     private static void chain(RuneAct act, Vec3 from, LivingEntity first)
@@ -457,6 +474,10 @@ public final class RuneCasting
                 act.bless(target, new MobEffectInstance(MobEffects.HASTE, act.tempering().ticks(RuneBalance.QUICKEN_TICKS), 0));
             }
             case WARD -> act.bless(target, new MobEffectInstance(MobEffects.REGENERATION, act.tempering().ticks(RuneBalance.SHRINE_TICKS), 0));
+            // A Beam binds a tether instead, fed pulse by pulse (see beam)
+            case BEAM ->
+            {
+            }
             default -> act.heal(target, RuneBalance.OFFERING_LINE_HEAL);
         }
     }

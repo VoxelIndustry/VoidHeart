@@ -98,4 +98,15 @@ class RuneTemperamentTest
         assertThat(folding.foldTicks(40)).isEqualTo(60);
         assertThat(folding.strength()).isEqualTo(1.2F);
     }
+    @Test
+    void wrathCutsTheHealingItsRunesGiveAndNeverRaisesIt()
+    {
+        // However hard rage makes a rune strike, what it mends is cut, more so once devoted
+        assertThat(RuneTemperament.wrathMending(0)).isLessThan(1).isPositive();
+        assertThat(RuneTemperament.wrathMending(1)).isLessThan(RuneTemperament.wrathMending(0));
+        var raging = new RuneColour(2, 1, 1).mending(RuneTemperament.wrathMending(1));
+        assertThat(raging.heal(4)).isLessThan(4);
+        assertThat(raging.damage(4)).isEqualTo(8);
+        assertThat(RuneColour.PLAIN.heal(4)).isEqualTo(4);
+    }
 }

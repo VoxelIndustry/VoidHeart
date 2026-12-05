@@ -75,10 +75,12 @@ public class GearRuneClientTest implements FabricClientGameTest
                 strikeBoltAlone(context, server);
                 strikeKilling(context, server);
                 strikeByBow(context, server);
+                strikeByBowOnBlock(context, server);
                 kill(context, server);
                 wound(context, server);
                 brinkAlreadyLow(context, server);
                 brink(context, server);
+                fallUnhurt(context, server);
                 fall(context, server);
                 spentAndForeign(context, server);
                 graving(context, server);
@@ -224,6 +226,27 @@ public class GearRuneClientTest implements FabricClientGameTest
         reset(context, server);
     }
 
+    /** A full draw that comes down on a block answers there: a Fiery Burst lights the zombie standing beside where the arrow struck. */
+    private static void strikeByBowOnBlock(ClientGameTestContext context, TestServerContext server)
+    {
+        var rune = rune(RuneCarrier.WEAPON, Glyph.FIERY, Glyph.BURST, Glyph.STRIKE);
+        hold(server, Items.BOW, rune);
+        server.runOnServer(minecraft -> player(minecraft).getInventory().setItem(8, new ItemStack(Items.ARROW, 16)));
+        server.runCommand("fill 0 " + Y + " 7 0 " + (Y + 2) + " 7 stone");
+        var beside = target(server, 2.0, 6.0, 200);
+        aimFrom(context, server, 0.5, Y, 0.5, 0.5, Y + 1.5, 7, 10);
+        draw(context, 25);
+        waitFor(context, server, 40, "An arrow from a full draw coming down on the stone should answer Strike with a Fiery Burst there",
+                minecraft -> living(minecraft, beside).isOnFire());
+        expect(health(server, beside) < 200 || burning(server, beside), "The zombie beside the arrow should be caught in the Burst");
+        int left = heldCharge(server);
+        expect(left == RuneBalance.WEAPON_CHARGE - RuneBalance.castCost(rune), "The Burst on the stone should draw the bow's charge once, left " + left);
+        context.waitTicks(5);
+        context.takeScreenshot("gear-rune-bow-block");
+        server.runCommand("fill 0 " + Y + " 7 0 " + (Y + 2) + " 7 air");
+        reset(context, server);
+    }
+
     private static void kill(ClientGameTestContext context, TestServerContext server)
     {
         var rune = rune(RuneCarrier.WEAPON, Glyph.STILLNESS, Glyph.TOUCH, Glyph.KILL);
@@ -354,6 +377,27 @@ public class GearRuneClientTest implements FabricClientGameTest
             heal(minecraft);
         });
         reset(context, server);
+    }
+
+    /** A landing from high enough answers Fall even when it doesn't hurt. */
+    private static void fallUnhurt(ClientGameTestContext context, TestServerContext server)
+    {
+        var rune = rune(RuneCarrier.ARMOR, Glyph.FIERY, Glyph.TOUCH, Glyph.FALL);
+        wear(server, EquipmentSlot.FEET, Items.IRON_BOOTS, rune);
+        server.runCommand("gamerule fall_damage false");
+        server.runOnServer(GameTestKit::heal);
+        var near = target(server, 2.0, 0.5, 200);
+        aimCamera(server, 0.5, Y + 9, 0.5, 3.5, Y, 0.5);
+        grounded(server);
+        waitFor(context, server, 80, "The player should land", minecraft -> player(minecraft).onGround() && player(minecraft).getY() < Y + 0.5);
+        context.waitTicks(2);
+        expect(server.computeOnServer(minecraft -> player(minecraft).getHealth() == player(minecraft).getMaxHealth()), "The landing should not have hurt");
+        expect(burning(server, near), "A landing from high enough should answer Fall though it didn't hurt");
+        server.runCommand("gamerule fall_damage true");
+        server.runOnServer(minecraft -> player(minecraft).setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY));
+        reset(context, server);
+        // The boots rest before the next landing
+        context.waitTicks(RuneBalance.ARMOR_REST_TICKS);
     }
 
     private static void fall(ClientGameTestContext context, TestServerContext server)
