@@ -38,4 +38,12 @@ public interface LitanyCast
     {
         return null;
     }
+
+    /**
+     * A slate graved with it, for its page to show one way it is laid out, or null for none.
+     */
+    default @Nullable Rune example()
+    {
+        return null;
+    }
 }

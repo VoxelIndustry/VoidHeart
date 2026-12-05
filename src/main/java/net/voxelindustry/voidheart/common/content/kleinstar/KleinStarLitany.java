@@ -75,6 +75,12 @@ public final class KleinStarLitany implements LitanyCast
     }
 
     @Override
+    public Rune example()
+    {
+        return ARRANGEMENT;
+    }
+
+    @Override
     public int cooldown()
     {
         return Math.round(VoidHeartConfig.get().kleinStarCooldownSeconds * 20);

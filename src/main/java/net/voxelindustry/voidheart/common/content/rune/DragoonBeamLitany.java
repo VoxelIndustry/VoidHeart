@@ -88,6 +88,12 @@ public final class DragoonBeamLitany implements LitanyCast
     }
 
     @Override
+    public Rune example()
+    {
+        return ARRANGEMENT;
+    }
+
+    @Override
     public int cooldown()
     {
         return COOLDOWN;

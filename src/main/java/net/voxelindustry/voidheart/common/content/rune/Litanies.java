@@ -163,6 +163,14 @@ public final class Litanies
         return known(player.level().getServer(), player.getUUID()).contains(litany);
     }
 
+    /**
+     * The code a litany runs, or null when none was given for it.
+     */
+    public static @Nullable LitanyCast castOf(Identifier litany)
+    {
+        return CASTS.get(litany);
+    }
+
     public static Component name(Identifier litany)
     {
         return Component.translatable("litany." + litany.getNamespace() + "." + litany.getPath());

@@ -1,20 +1,29 @@
 package net.voxelindustry.voidheart.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
-import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.screen.ResearchScreen;
 import net.voxelindustry.voidheart.common.block.StateProperties;
 import net.voxelindustry.voidheart.common.content.blight.Blueprints;
+import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarLitany;
 import net.voxelindustry.voidheart.common.content.mausoleum.FuneraryFire;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.voxelindustry.voidheart.common.content.research.KnowledgeRepositoryTile;
 import net.voxelindustry.voidheart.common.content.rune.BileLitany;
 import net.voxelindustry.voidheart.common.content.rune.BossLitanies;
 import net.voxelindustry.voidheart.common.content.rune.DragoonBeamLitany;
@@ -30,6 +39,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 
 import java.util.EnumSet;
+import java.util.List;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
@@ -37,7 +47,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 /**
  * Rune research in a real world: the ley script teaches its glyphs without writing them into what the player learned; carvings mean nothing before it, then
  * teach theirs once each, and a glyph wall cut outside a mausoleum teaches nothing; the boss litanies are in the Blessed Contraption's pool, and once their
- * research is done a staff graven with each casts it: the bile pools and wounds, the funerary flame burns green, the beam burns what it is held on.
+ * research is done a staff graven with each casts it: the bile pools and wounds, the funerary flame burns green, the beam burns what it is held on. Each
+ * research teaching a litany opens its page.
  */
 public class RuneResearchClientTest implements FabricClientGameTest
 {
@@ -45,6 +56,7 @@ public class RuneResearchClientTest implements FabricClientGameTest
     private static final BlockPos CARVING    = new BlockPos(3, Y, 0);
     private static final int      TOLD_TICKS = 30;
     private static final float    HUSK_HEALTH = 500;
+    private static final BlockPos REPOSITORY = new BlockPos(-3, Y, 3);
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -61,6 +73,7 @@ public class RuneResearchClientTest implements FabricClientGameTest
 
             readingTheWalls(context, server);
             bossLitanies(context, server);
+            litanyPages(context, server);
         }
     }
 
@@ -145,6 +158,55 @@ public class RuneResearchClientTest implements FabricClientGameTest
                 minecraft -> husk(minecraft).getHealth() < HUSK_HEALTH);
         context.takeScreenshot("rune-research-dragoon-beam");
         context.waitTicks(DragoonBeamLitany.FIRE_TICKS);
+    }
+
+    /**
+     * Each research teaching a litany offers its page: what a litany is, what this one does, a slate graved with it and the glyphs that must touch.
+     */
+    private static void litanyPages(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var level = player.level();
+            level.setBlockAndUpdate(REPOSITORY, VoidHeartBlocks.KNOWLEDGE_REPOSITORY.defaultBlockState());
+            if (level.getBlockEntity(REPOSITORY) instanceof KnowledgeRepositoryTile repository)
+                repository.setOwner(player.getUUID());
+            Knowledge.bind(minecraft, player.getUUID(), GlobalPos.of(level.dimension(), REPOSITORY));
+            var data = Knowledge.of(minecraft, player.getUUID());
+            data.grant(id("ley_glyphs"));
+            data.grant(KleinStarLitany.ID);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            player.gameMode.useItemOn(player, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(REPOSITORY), Direction.UP, REPOSITORY, false));
+        });
+        context.waitFor(client -> client.gui.screen() instanceof ResearchScreen);
+        context.waitTicks(30);
+
+        for (var litany : List.of(KleinStarLitany.ID, BossLitanies.BILE))
+        {
+            context.runOnClient(client -> ((ResearchScreen) client.gui.screen()).show(litany));
+            context.waitTicks(10);
+            clickScreen(context, context.computeOnClient(client -> ((ResearchScreen) client.gui.screen()).unlockPosition(0)));
+            if (!litany.equals(context.computeOnClient(client -> ((ResearchScreen) client.gui.screen()).pageItem())))
+                throw new AssertionError("The research teaching " + litany + " should open its litany's page");
+            context.getInput().setCursorPos(2, 2);
+            context.waitTicks(5);
+            context.takeScreenshot("rune-research-litany-" + litany.getPath());
+            clickScreen(context, context.computeOnClient(client -> ((ResearchScreen) client.gui.screen()).pageClosePosition()));
+        }
+
+        context.runOnClient(client -> client.player.closeContainer());
+        context.waitFor(client -> client.gui.screen() == null);
+    }
+
+    private static void clickScreen(ClientGameTestContext context, int[] guiPosition)
+    {
+        double scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
+        context.getInput().setCursorPos(guiPosition[0] * scale, guiPosition[1] * scale);
+        context.waitTicks(2);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(2);
     }
 
     private static void place(TestServerContext server, net.minecraft.world.level.block.state.BlockState state)
