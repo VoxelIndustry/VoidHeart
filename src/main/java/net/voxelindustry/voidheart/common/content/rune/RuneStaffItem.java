@@ -16,6 +16,7 @@ import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import org.jspecify.annotations.Nullable;
 
 import java.util.function.Consumer;
@@ -25,7 +26,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 /**
  * A staff with a memoriam core that holds one slate, set into it at the Graving Table. Used, its rune's glyph lights on its head for a moment, then the rune is
  * cast, paid from the staff's charge of the rune's element, which only a Rune Pedestal refills, or for an Offering from its holder's experience. A Void
- * rune answers only where the void reaches. A rune heavier than its holder can bear does not answer them.
+ * rune answers only where the void reaches. A rune heavier than its holder can bear does not answer them. A rune whose arrangement is a litany its holder knows
+ * casts that litany instead, at the litany's own cost and pace. After a cast the staff rests a while, on its own: other staves answer meanwhile.
  */
 public class RuneStaffItem extends Item
 {
@@ -67,6 +69,19 @@ public class RuneStaffItem extends Item
         RuneHolders.setCharge(stack, element, amount);
     }
 
+    /**
+     * Whether this staff is still resting from its last cast. Each staff rests on its own, so another one in hand answers at once.
+     */
+    public static boolean resting(ItemStack stack, Level level)
+    {
+        return level.getGameTime() < stack.getOrDefault(VoidHeartDataComponents.RUNE_REST, 0L);
+    }
+
+    private static void rest(ItemStack stack, Level level, int ticks)
+    {
+        stack.set(VoidHeartDataComponents.RUNE_REST, level.getGameTime() + ticks);
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag)
     {
@@ -76,6 +91,9 @@ public class RuneStaffItem extends Item
             tooltip.accept(Component.translatable(MODID + ".rune_staff.empty").withStyle(ChatFormatting.DARK_GRAY));
             return;
         }
+        var litany = Litanies.shown(context.registries(), rune, RuneCarrier.STAFF);
+        if (litany != null)
+            tooltip.accept(Component.translatable(MODID + ".rune.litany", Litanies.name(litany.id())).withStyle(ChatFormatting.GOLD));
         RuneText.tooltip(rune, RuneCarrier.STAFF, tooltip);
         tooltip.accept(Component.translatable(MODID + ".rune_staff.charge." + RuneHolders.fillWord(stack)).withStyle(ChatFormatting.DARK_AQUA));
     }
@@ -89,7 +107,7 @@ public class RuneStaffItem extends Item
     @Override
     public int getBarWidth(ItemStack stack)
     {
-        return Math.round(13F * charge(stack) / RuneBalance.STAFF_CHARGE);
+        return Math.round(13F * charge(stack) / Math.max(1, RuneHolders.capacity(stack)));
     }
 
     @Override
@@ -102,7 +120,7 @@ public class RuneStaffItem extends Item
     public InteractionResult use(Level level, Player player, InteractionHand hand)
     {
         var stack = player.getItemInHand(hand);
-        if (player.getCooldowns().isOnCooldown(stack))
+        if (resting(stack, level))
             return InteractionResult.PASS;
         var refusal = refusal(stack, player);
         if (refusal != null)
@@ -124,9 +142,10 @@ public class RuneStaffItem extends Item
         var rune = rune(stack);
         if (rune == null)
             return "empty";
-        if (RuneEffects.resolve(rune, RuneCarrier.STAFF) == null)
+        var litany = Litanies.answering(player, rune, RuneCarrier.STAFF);
+        if (litany == null && RuneEffects.resolve(rune, RuneCarrier.STAFF) == null)
             return "silent";
-        var shortfall = RunePayment.shortfall(player, stack, element(stack), RuneBalance.castCost(rune));
+        var shortfall = RunePayment.shortfall(player, stack, element(stack), litany != null ? litany.cast().cost(player.level()) : RuneBalance.castCost(rune));
         if (shortfall != null)
             return shortfall.key();
         if (!player.level().isClientSide()
@@ -184,10 +203,19 @@ public class RuneStaffItem extends Item
                 player.sendOverlayMessage(Component.translatable(MODID + ".rune_staff." + refusal));
             return stack;
         }
+        var litany = Litanies.answering(player, rune, RuneCarrier.STAFF);
+        if (litany != null)
+        {
+            if (!RunePayment.pay(player, stack, rune, element(stack), litany.cast().cost(level)))
+                return stack;
+            rest(stack, level, litany.cast().cooldown());
+            litany.cast().cast(serverLevel, player, player.getUsedItemHand());
+            return stack;
+        }
         var cast = RuneEffects.resolve(rune, RuneCarrier.STAFF);
         if (!RunePayment.pay(player, stack, rune, cast.element(), RuneBalance.castCost(rune)))
             return stack;
-        player.getCooldowns().addCooldown(stack, RuneBalance.cooldown(rune));
+        rest(stack, level, RuneBalance.cooldown(rune));
         RuneCasting.cast(serverLevel, player, stack, cast);
         return stack;
     }

@@ -38,7 +38,6 @@ final class AltarDraughts
         suffering(8_000, "skin_of_the_void");
         suffering(3_000, "meat_proxy", "fissure_seed");
 
-        contravoid(4_000, "klein_star");
         contravoid(3_000, "void_blight_crossbow", "void_blight_rapier", "void_blight_scythe", "void_blight_spear");
         contravoid(2_000, "contravoid_reactor_core", "tesseract");
         contravoid(3_000, "large_rubrum_cell");

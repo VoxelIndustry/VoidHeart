@@ -116,7 +116,7 @@ public class VoidHeartConfig
 
     @AutoGen(category = KLEIN_STAR)
     @IntSlider(min = 0, max = 4000, step = 50)
-    @SerialEntry(value = "klein_star_contravoid_cost", comment = "Contravoid each Klein Star burns, out of the 4,000 the item holds")
+    @SerialEntry(value = "klein_star_contravoid_cost", comment = "Contravoid each Klein Star burns. A Rune Staff holding the litany keeps eight stars' worth")
     public int kleinStarContravoidCost = 500;
 
     @AutoGen(category = RESEARCH)

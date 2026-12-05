@@ -377,6 +377,20 @@ public class PlayerKnowledge
         return litanies.contains(litany);
     }
 
+    /** Whether it was taught, or a finished research teaches it. */
+    public boolean knowsLitany(Identifier litany, Map<Identifier, Research> tree)
+    {
+        if (litanies.contains(litany))
+            return true;
+        for (var done : completed)
+        {
+            var research = tree.get(done);
+            if (research != null && research.litanies().contains(litany))
+                return true;
+        }
+        return false;
+    }
+
     /** @return whether it was not known yet */
     public boolean learnLitany(Identifier litany)
     {

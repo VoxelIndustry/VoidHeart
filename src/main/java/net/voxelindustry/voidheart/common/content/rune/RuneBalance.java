@@ -14,8 +14,9 @@ public final class RuneBalance
     /** Essence each aspect's tank in the Graving Table holds. */
     public static final int TABLE_TANK         = 1_000;
 
-    /** Essence of its rune's element a Rune Staff holds. */
+    /** Essence of its rune's element a Rune Staff holds at least, and how many casts it holds once its rune asks more than that allows. */
     public static final int    STAFF_CHARGE          = 1_000;
+    public static final int    STAFF_CASTS           = 8;
     /** Essence a cast draws: a base, and more the heavier the rune. */
     public static final int    CAST_BASE             = 10;
     public static final int    CAST_PER_WEIGHT       = 3;
@@ -145,6 +146,14 @@ public final class RuneBalance
     /**
      * Ticks a staff rests after a cast, longer for a Searing rune.
      */
+    /**
+     * Essence a Rune Staff holds for a rune whose cast draws this much: enough for {@link #STAFF_CASTS} casts, and never less than {@link #STAFF_CHARGE}.
+     */
+    public static int staffCapacity(int demand)
+    {
+        return Math.max(STAFF_CHARGE, STAFF_CASTS * demand);
+    }
+
     public static int cooldown(Rune rune)
     {
         int ticks = COOLDOWN_BASE + COOLDOWN_PER_WEIGHT * rune.weight();

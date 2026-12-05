@@ -15,6 +15,7 @@ import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeState;
 import net.voxelindustry.voidheart.common.content.research.PlayerKnowledge;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
+import net.voxelindustry.voidheart.common.content.rune.Litanies;
 
 import java.util.Arrays;
 import java.util.concurrent.CompletableFuture;
@@ -89,6 +90,7 @@ public class RuneCommands
         {
             KnowledgeState.get(server).setDirty();
             Knowledge.sendSnapshot(player);
+            Litanies.tell(player);
         }
         context.getSource().sendSuccess(() -> Component.translatable("voidheart.research.command_done", player.getDisplayName()), true);
         return 1;

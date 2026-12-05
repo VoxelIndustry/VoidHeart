@@ -405,12 +405,6 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED,
                     VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT);
 
-            // A star to fold, rubrum to hold what it drinks and azurium to let it out
-            offerAltarRecipe("klein_star", new ItemStack(VoidHeartItems.KLEIN_STAR), Items.NETHER_STAR,
-                    VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.RUBRUM_SHARD,
-                    VoidHeartItems.AZURIUM_SHARD, VoidHeartItems.AZURIUM_SHARD,
-                    VoidHeartItems.VOID_PEARL, Blocks.GLOWSTONE);
-
             // The void blights, drawn from a contraption's design onto a blade the wielder already trusts, around a collapsing pearl's pull
             offerAltarRecipe("void_blight_rapier", VoidHeartItems.VOID_BLIGHT_RAPIER, Items.NETHERITE_SWORD,
                     VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK,

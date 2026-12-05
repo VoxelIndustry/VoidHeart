@@ -60,6 +60,7 @@ import net.voxelindustry.voidheart.client.render.rune.RuneBoltRender;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.voxelindustry.voidheart.client.particle.RuneGlyphParticle;
+import net.voxelindustry.voidheart.common.content.rune.Litanies;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
 import net.voxelindustry.voidheart.common.content.rune.RunePedestalBlock;
 import net.voxelindustry.voidheart.common.content.rune.RunePedestalTile;
@@ -390,6 +391,8 @@ public class VoidHeartClient implements ClientModInitializer
             if (context.client().gui.screen() instanceof TravelMapScreen screen && screen.sourceId() == payload.source())
                 screen.setTerrain(payload);
         });
+        ClientPlayNetworking.registerGlobalReceiver(Litanies.Known.TYPE, (payload, context) -> Litanies.accept(payload));
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> Litanies.remember(handler.registryAccess()));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
         {
             LeyDebugRender.clear();
@@ -406,6 +409,7 @@ public class VoidHeartClient implements ClientModInitializer
             WallPassages.clearClient();
             AvengingReachRender.clear();
             KleinStarRender.leave();
+            Litanies.forget();
             ArmorModulesRender.clear();
         });
         LevelRenderEvents.COLLECT_SUBMITS.register(OculusLeyLayer::collectSubmits);
