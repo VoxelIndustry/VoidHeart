@@ -66,7 +66,7 @@ public final class RunePayment
             if (element == Glyph.OFFERING)
                 holder.giveExperiencePoints(-experience(cost));
             else
-                RuneHolders.setCharge(carrier, element, RuneHolders.charge(carrier) - cost);
+                RuneHolders.spendCharge(carrier, element, cost);
         }
         foul(holder, rune);
         return true;

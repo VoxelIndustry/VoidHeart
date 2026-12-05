@@ -391,6 +391,9 @@ public class GravingMenu extends AbstractContainerMenu
     {
         if (player.level().isClientSide() || refusal(glyph, x, y, rotation) != null)
             return false;
+        // The synced words are read once a tick, so what the player knows is asked again before anything is paid
+        if (!Knowledge.of(player.level().getServer(), player.getUUID()).knownGlyphs(Knowledge.tree(player.level().registryAccess())).contains(glyph))
+            return false;
         if (!pay(player, glyph))
             return false;
         store(rune().with(new Placement(glyph, x, y, rotation)));

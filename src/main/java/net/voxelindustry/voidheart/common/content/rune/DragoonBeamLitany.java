@@ -8,8 +8,10 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.mob.VoidFireBeam;
@@ -127,7 +129,12 @@ public final class DragoonBeamLitany implements LitanyCast
             if (!caster.isAlive() || caster.isRemoved() || caster.level() != level || ticks >= CHARGE_TICKS + FIRE_TICKS)
                 return false;
             ticks++;
-            var head = caster.getEyePosition().add(caster.getLookAngle().scale(0.6)).add(0, -0.15, 0);
+            var eye = caster.getEyePosition();
+            var head = eye.add(caster.getLookAngle().scale(0.6)).add(0, -0.15, 0);
+            // Pressed against a wall, the beam leaves from the wall's face rather than from the head reaching past it
+            var wall = level.clip(new ClipContext(eye, head, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
+            if (wall.getType() == HitResult.Type.BLOCK)
+                head = wall.getLocation().add(eye.subtract(head).normalize().scale(0.05));
             // The Dragoon's own turn, counted from where this beam's charge ends
             heading = VoidFireBeam.aim(heading, caster.getLookAngle(), ticks - CHARGE_TICKS + VoidFireBeam.CHARGE_TICKS);
             if (ticks <= CHARGE_TICKS)

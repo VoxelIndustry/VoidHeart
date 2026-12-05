@@ -28,6 +28,9 @@ public class FoldedEffect extends MobEffect
     {
         if (entity.isSprinting())
             entity.setSprinting(false);
+        // No bow drawn, crossbow wound or shield raised while folded, by a player or a mob, as a sin's stagger lets go of them
+        if (entity.isUsingItem())
+            entity.stopUsingItem();
         if (entity instanceof Mob mob)
         {
             mob.getNavigation().stop();

@@ -156,7 +156,8 @@ public class BilePool extends Entity
             double dx = living.getX() - getX(), dz = living.getZ() - getZ();
             if (dx * dx + dz * dz > radius * radius || living instanceof Player player && player.isCreative() || !living.hurtServer(level, source, CASTER_DAMAGE))
                 continue;
-            if (owner != null && owner.isAlive() && owner.distanceToSqr(this) <= CASTER_FEED_REACH * CASTER_FEED_REACH)
+            // Gone to another level, the caster's coordinates there say nothing of how near the pool they stand
+            if (owner != null && owner.isAlive() && owner.level() == level && owner.distanceToSqr(this) <= CASTER_FEED_REACH * CASTER_FEED_REACH)
                 owner.heal(CASTER_FEED);
         }
     }

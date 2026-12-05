@@ -107,15 +107,17 @@ public final class GearRunes
 
     private static void onDamage(LivingEntity entity, DamageSource source, float baseDamage, float damage, boolean blocked)
     {
-        if (acting || blocked || damage <= 0 || !(entity.level() instanceof ServerLevel level))
+        if (blocked || damage <= 0 || !(entity.level() instanceof ServerLevel level))
+            return;
+        // Any hurt taken breaks a pride streak, a rune's own answer included, though that answers no gear in turn
+        if (entity instanceof ServerPlayer hurt && !hurt.isSpectator())
+            SinRunes.onHurt(hurt);
+        if (acting)
             return;
         if (source.getEntity() instanceof ServerPlayer striker && striker != entity && !source.is(DamageTypes.INDIRECT_MAGIC))
             strike(level, striker, entity, source);
         if (entity instanceof ServerPlayer wearer && !wearer.isSpectator())
-        {
-            SinRunes.onHurt(wearer);
             armor(level, wearer, source, damage);
-        }
     }
 
     private static void onDeath(LivingEntity entity, DamageSource source)
@@ -133,7 +135,7 @@ public final class GearRunes
         var cast = RuneEffects.resolve(rune, RuneCarrier.WEAPON);
         var center = entity.getBoundingBox().getCenter();
         // It leaps from the slain to the next foe, or for an Offering to the ally most in need; a Burst or Ward spreads where the slain fell
-        var next = cast.gives() ? neediestAlly(level, killer, center, RuneBalance.LEAP_REACH) : nearestFoe(level, killer, center, RuneBalance.LEAP_REACH, entity);
+        var next = cast.gives() ? neediestAlly(level, killer, center, offeringReach(level, cast)) : nearestFoe(level, killer, center, RuneBalance.LEAP_REACH, entity);
         // An Offering never gives to its user, so with no ally around it has no one to answer
         if (next == null && (!cast.spreads() || cast.gives()))
             return;
@@ -171,7 +173,7 @@ public final class GearRunes
         if (cast.gives())
         {
             // An Offering gives what the blow took to the ally most in need, or spreads around the striker
-            var ally = neediestAlly(level, striker, self, RuneBalance.LEAP_REACH);
+            var ally = neediestAlly(level, striker, self, offeringReach(level, cast));
             if (ally == null)
                 return;
             aim = new RuneCasting.Aim(self, striker, ally, cast.form() == Glyph.WARD ? striker.position() : self, striker.getLookAngle());
@@ -257,7 +259,7 @@ public final class GearRunes
     private static boolean answerFoe(ServerLevel level, ServerPlayer wearer, ItemStack piece, Rune rune, RuneEffects.Cast cast, @Nullable LivingEntity foe)
     {
         var self = wearer.getBoundingBox().getCenter();
-        var target = cast.gives() ? neediestAlly(level, wearer, self, RuneBalance.LEAP_REACH) : foe;
+        var target = cast.gives() ? neediestAlly(level, wearer, self, offeringReach(level, cast)) : foe;
         if (cast.spreads())
         {
             if (cast.gives() ? target == null : foe == null)
@@ -297,14 +299,14 @@ public final class GearRunes
         }
         if (cast.spreads())
         {
-            boolean anyone = cast.gives() ? neediestAlly(level, wearer, self, RuneBalance.LEAP_REACH) != null
+            boolean anyone = cast.gives() ? neediestAlly(level, wearer, self, offeringReach(level, cast)) != null
                              : nearestFoe(level, wearer, center, RuneBalance.LEAP_REACH, null) != null;
             if (!anyone || !pay(wearer, piece, rune))
                 return false;
             release(level, wearer, piece, cast, RuneColour.PLAIN, new RuneCasting.Aim(self, wearer, null, cast.form() == Glyph.WARD ? center : self, wearer.getLookAngle()));
             return true;
         }
-        var target = cast.gives() ? neediestAlly(level, wearer, self, RuneBalance.LEAP_REACH) : nearestFoe(level, wearer, center, RuneBalance.LEAP_REACH, null);
+        var target = cast.gives() ? neediestAlly(level, wearer, self, offeringReach(level, cast)) : nearestFoe(level, wearer, center, RuneBalance.LEAP_REACH, null);
         if (target == null || !pay(wearer, piece, rune))
             return false;
         release(level, wearer, piece, cast, RuneColour.PLAIN, new RuneCasting.Aim(self, wearer, target, self, target.getBoundingBox().getCenter().subtract(self)));
@@ -436,6 +438,18 @@ public final class GearRunes
         {
             acting = false;
         }
+    }
+
+    /**
+     * How far an Offering looks for an ally: a Burst or Ward only as far as it spreads, since an ally beyond that would be paid for and given nothing, the
+     * rest as far as a leap.
+     */
+    private static double offeringReach(ServerLevel level, RuneEffects.Cast cast)
+    {
+        if (!cast.spreads())
+            return RuneBalance.LEAP_REACH;
+        var tempering = RuneAct.of(level, cast, null, null, RuneColour.PLAIN).tempering();
+        return tempering.reach(cast.form() == Glyph.WARD ? RuneBalance.WARD_RADIUS : RuneBalance.BURST_RADIUS);
     }
 
     /**
