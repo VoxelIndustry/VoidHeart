@@ -30,6 +30,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -40,7 +41,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * heavier than its holder bears doesn't answer them. Every form answers: a Touch lands on the foe, a Bolt, Beam or Chain goes to it, and a Burst or Ward
  * spreads where the blow fell or around the wearer. An Offering answers the ally most in need instead of a foe.
  * <p>
- * The rune acts after the hit has landed, so it stacks with the weapon's sin and oil, each through its own hook.
+ * The rune acts after the hit has landed, so it stacks with the weapon's sin and oil, each through its own hook. A Void Armor's Wound mounts answer the same
+ * blows, through {@link FrameRunes}.
  */
 public final class GearRunes
 {
@@ -71,6 +73,7 @@ public final class GearRunes
         ServerLivingEntityEvents.AFTER_DEATH.register(GearRunes::onDeath);
         ServerPlayerEvents.LEAVE.register(player -> WEARERS.remove(player.getUUID()));
         ServerPlayerEvents.LEAVE.register(SinRunes::onLeave);
+        ServerPlayerEvents.LEAVE.register(FrameRunes::onLeave);
         ServerTickEvents.END_SERVER_TICK.register(SinRunes::tickServer);
     }
 
@@ -229,6 +232,8 @@ public final class GearRunes
             if (answered)
                 state.readyAt[i] = now + (rune.has(Glyph.SEARING) ? Math.round(GearTriggers.rest(trigger) * RuneBalance.SEARING_REST) : GearTriggers.rest(trigger));
         }
+        if (!fall && attacker != null)
+            FrameRunes.wound(level, wearer, attacker);
     }
 
     /**
@@ -236,6 +241,14 @@ public final class GearRunes
      * spreads around the wearer. An Offering answers the ally most in need instead, never the wearer.
      */
     private static boolean answerFoe(ServerLevel level, ServerPlayer wearer, ItemStack piece, Rune rune, RuneEffects.Cast cast, @Nullable LivingEntity foe)
+    {
+        return answerFoe(level, wearer, piece, cast, foe, () -> pay(wearer, piece, rune));
+    }
+
+    /**
+     * Answers a foe as above, taking the answer's price from whatever carries the rune only once it is sure to answer.
+     */
+    static boolean answerFoe(ServerLevel level, ServerPlayer wearer, ItemStack piece, RuneEffects.Cast cast, @Nullable LivingEntity foe, BooleanSupplier pay)
     {
         var self = wearer.getBoundingBox().getCenter();
         var target = cast.gives() ? neediestAlly(level, wearer, self, RuneBalance.LEAP_REACH) : foe;
@@ -252,7 +265,7 @@ public final class GearRunes
             if (target.distanceTo(wearer) > reach)
                 return false;
         }
-        if (!pay(wearer, piece, rune))
+        if (!pay.getAsBoolean())
             return false;
         var heading = target == null ? wearer.getLookAngle() : target.getBoundingBox().getCenter().subtract(self);
         release(level, wearer, piece, cast, RuneColour.PLAIN, new RuneCasting.Aim(self, wearer, target, cast.form() == Glyph.WARD ? wearer.position() : self, heading));
@@ -359,7 +372,7 @@ public final class GearRunes
         return true;
     }
 
-    private static boolean bears(ServerPlayer holder, Rune rune)
+    static boolean bears(ServerPlayer holder, Rune rune)
     {
         if (rune.weight() <= Knowledge.of(holder.level().getServer(), holder.getUUID()).bearableStrain(Knowledge.rules()))
             return true;
@@ -444,5 +457,6 @@ public final class GearRunes
     {
         WEARERS.clear();
         SinRunes.clear();
+        FrameRunes.clear();
     }
 }
