@@ -265,10 +265,17 @@ public class RuneWard extends Entity
      */
     private void pull(ServerLevel level)
     {
-        if (!act.tempering().harms())
-            return;
         var center = position().add(0, 0.8, 0);
         double reach = radius();
+        // Scoured, the hole pulls no one and only cleanses those around it each pulse
+        if (!act.tempering().harms())
+        {
+            if (tickCount % RuneBalance.WARD_PULSE == 1)
+                for (var living : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(center, reach * 2, reach * 2, reach * 2), act::reaches))
+                    if (center.distanceTo(living.getBoundingBox().getCenter()) <= reach)
+                        RuneCasting.pulse(act, living, this);
+            return;
+        }
         for (var living : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(center, reach * 2, reach * 2, reach * 2),
                 act::reaches))
         {

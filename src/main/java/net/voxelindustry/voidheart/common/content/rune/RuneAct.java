@@ -269,8 +269,8 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         if (food <= 0 || !(caster instanceof ServerPlayer player))
             return;
         var data = player.getFoodData();
-        int points = Math.round(food);
-        int eaten = Math.min(points, 20 - data.getFoodLevel());
+        // Whole points fill hunger and what is left over tops up saturation, which a rounded-up point would otherwise take back
+        int eaten = Math.min((int) food, 20 - data.getFoodLevel());
         data.setFoodLevel(data.getFoodLevel() + eaten);
         data.setSaturation(Math.min(data.getFoodLevel(), data.getSaturationLevel() + (food - eaten) * 0.5F));
     }

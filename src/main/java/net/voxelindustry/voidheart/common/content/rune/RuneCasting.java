@@ -273,6 +273,13 @@ public final class RuneCasting
             }
             case VOID ->
             {
+                // Scoured, it only cleanses each link, as every other form does
+                if (!act.tempering().harms())
+                {
+                    for (var living : struck)
+                        land(act, living, direct(act, living), living.position().subtract(from), 0);
+                    return;
+                }
                 // Folded toward each other, meeting where they stood in the middle
                 var middle = Vec3.ZERO;
                 for (var living : struck)
@@ -280,7 +287,7 @@ public final class RuneCasting
                 middle = middle.scale(1D / struck.size());
                 for (var living : struck)
                 {
-                    if (quenched(act, living))
+                    if (!act.reaches(living) || quenched(act, living))
                         continue;
                     act.pull(living, middle, RuneBalance.VOID_PULL);
                     markCreature(level, act.element(), living);

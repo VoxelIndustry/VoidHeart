@@ -158,7 +158,8 @@ public final class DragoonBeamLitany implements LitanyCast
             level.sendParticles(VoidHeart.VOID_EMBER_PARTICLE, end.x, end.y, end.z, 3, 0.3, 0.1, 0.3, 0.05);
             if ((ticks - CHARGE_TICKS) % HIT_INTERVAL != 1)
                 return;
-            var source = level.damageSources().source(VoidFireBeam.DAMAGE, caster);
+            // Caused by the caster but not dealt by their hand, so the weapon they hold neither colours nor learns from it
+            var source = level.damageSources().source(VoidFireBeam.DAMAGE, null, caster);
             for (var living : level.getEntitiesOfClass(LivingEntity.class, new AABB(head, end).inflate(1), living -> living != caster && living.isAlive() && !living.isSpectator()))
             {
                 if (living.getBoundingBox().inflate(HIT_RADIUS).clip(head, end).isEmpty())

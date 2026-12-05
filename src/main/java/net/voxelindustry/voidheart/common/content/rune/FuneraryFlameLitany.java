@@ -4,6 +4,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -108,7 +109,8 @@ public final class FuneraryFlameLitany implements LitanyCast
             last = at;
             if (RuneCasting.quenched(act, living))
                 continue;
-            if (living.hurtServer(level, level.damageSources().indirectMagic(caster, caster), DAMAGE))
+            // Caused by the caster but not dealt by their hand, so the weapon they hold neither colours nor learns from it
+            if (living.hurtServer(level, level.damageSources().source(DamageTypes.INDIRECT_MAGIC, null, caster), DAMAGE))
                 FuneraryFire.ignite(living, BURN_TICKS);
         }
         level.playSound(null, first.getX(), first.getY(), first.getZ(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 1, 0.8F);

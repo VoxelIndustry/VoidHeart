@@ -1396,7 +1396,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
      */
     private Optional<Component> missingGlyphs(Research research)
     {
-        if (research.litanies().isEmpty() || minecraft.level == null)
+        // A mate's repository holds their research, not the reader's, so what the reader lacks can't be told from it
+        if (research.litanies().isEmpty() || minecraft.level == null || visiting())
             return Optional.empty();
         var litanies = minecraft.level.registryAccess().lookup(Litanies.REGISTRY);
         if (litanies.isEmpty())
