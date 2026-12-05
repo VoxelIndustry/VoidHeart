@@ -18,6 +18,7 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.blight.ChargedSwings;
@@ -42,6 +43,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 public final class GearRunes
 {
     private static final EquipmentSlot[] ARMOR_SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+    /** Ticks between telling a holder their gear's rune is too heavy for them. */
+    private static final int FOREIGN_NOTICE_TICKS = 60;
 
     /** When each player's armor pieces may answer again, by slot, and the tick their last Strike answered, so a sweep answers once. */
     private static final Map<UUID, Wearer> WEARERS = new HashMap<>();
@@ -57,6 +60,8 @@ public final class GearRunes
     {
         final long[] readyAt = new long[ARMOR_SLOTS.length];
         long lastStrike = Long.MIN_VALUE;
+        /** When the holder was last told a rune is too heavy for them, so every blow and landing doesn't repeat it. */
+        long toldForeign = -FOREIGN_NOTICE_TICKS;
         /** The wearer's health as the hit being dealt began, since the damage the hit reports is counted before armor and absorption. */
         float healthBefore = Float.NaN;
     }
@@ -137,7 +142,12 @@ public final class GearRunes
             return;
         wearer.lastStrike = now;
         if (next == null)
+        {
+            // The blow that set it off just armed the target's hurt cooldown, which would swallow a bolt landing in the same tick
+            if (cast.flies())
+                target.damageCooldownTime = 0;
             touch(level, striker, cast, target);
+        }
         else
             deliver(level, striker, cast, target.getBoundingBox().getCenter(), target, next);
     }
@@ -229,7 +239,12 @@ public final class GearRunes
                 weapon = inHand(player, source.getWeaponItem());
         }
         else if (source.getDirectEntity() == player)
+        {
             weapon = player.getMainHandItem();
+            // A bow or crossbow swung as a club isn't the full draw or loaded bolt its rune answers
+            if (weapon.getItem() instanceof ProjectileWeaponItem)
+                return null;
+        }
         else
             return null;
         return weapon != null && RuneHolders.carrierOf(weapon) == RuneCarrier.WEAPON ? weapon : null;
@@ -259,7 +274,13 @@ public final class GearRunes
     {
         if (rune.weight() > Knowledge.of(holder.level().getServer(), holder.getUUID()).bearableStrain(Knowledge.rules()))
         {
-            holder.sendOverlayMessage(Component.translatable(MODID + ".rune_staff.foreign"));
+            var told = wearer(holder);
+            long now = holder.level().getGameTime();
+            if (now - told.toldForeign >= FOREIGN_NOTICE_TICKS)
+            {
+                told.toldForeign = now;
+                holder.sendOverlayMessage(Component.translatable(MODID + ".rune_staff.foreign"));
+            }
             return false;
         }
         if (holder.hasInfiniteMaterials())
