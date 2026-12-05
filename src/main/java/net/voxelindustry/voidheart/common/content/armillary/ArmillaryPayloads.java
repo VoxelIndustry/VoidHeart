@@ -106,7 +106,7 @@ public final class ArmillaryPayloads
      * What an armillary's screen draws, sent every second while it is open and after every change.
      */
     public record View(List<BubbleView> bubbles, int target, int phase, int searchTicks, int searchDuration, int stage, int pearls, int connectionTicks, int connectionDuration,
-                       StrataView strata, int charge, int power, boolean maySever) implements CustomPacketPayload
+                       StrataView strata, int charge, int power, boolean mayCommand) implements CustomPacketPayload
     {
         public static final Type<View> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "armillary_view"));
 
@@ -132,17 +132,17 @@ public final class ArmillaryPayloads
                 StrataView.STREAM_CODEC, View::strata,
                 ByteBufCodecs.VAR_INT, View::charge,
                 ByteBufCodecs.VAR_INT, View::power,
-                ByteBufCodecs.BOOL, View::maySever,
+                ByteBufCodecs.BOOL, View::mayCommand,
                 View::new);
 
         static View of(ArmillaryChart chart, ArmillaryChart.Rules rules, ConnectionTimeline.Stage stage, int pearls, int connectionTicks, int connectionDuration, StrataView strata,
-                       int charge, MachinePower power, boolean maySever)
+                       int charge, MachinePower power, boolean mayCommand)
         {
             var bubbles = new ArrayList<BubbleView>();
             for (var bubble : chart.bubbles())
                 bubbles.add(BubbleView.of(bubble, chart, rules));
             return new View(bubbles, chart.getTargetId(), chart.getPhase().ordinal(), chart.getSearchTicks(), chart.getSearchDuration(), stage.ordinal(), pearls, connectionTicks, connectionDuration,
-                    strata, charge, power.ordinal(), maySever);
+                    strata, charge, power.ordinal(), mayCommand);
         }
 
         public boolean targetsStrata()

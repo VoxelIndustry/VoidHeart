@@ -917,7 +917,8 @@ public class KernacianMessClientTest implements FabricClientGameTest
         {
             listening = true;
             ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
-                    !(sparedTheMess && entity instanceof Player && source.getEntity() instanceof KernacianMess));
+                    // Its steam, credited to it, still scalds: that is what is checked here
+                    !(sparedTheMess && entity instanceof Player && source.getEntity() instanceof KernacianMess && !source.is(KernacianMess.STEAM)));
             ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, damage, blocked) ->
             {
                 if (sparedTheMess && entity instanceof Player && source.is(KernacianMess.STEAM))

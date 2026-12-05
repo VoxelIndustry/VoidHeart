@@ -112,7 +112,7 @@ public final class LevitationBelts
         else if (player.tickCount % FIELD_CHECK_TICKS != 0)
             powered = state.granted();
         else
-            powered = VoidEnergy.available(level, player.blockPosition()) >= FLIGHT_COST;
+            powered = VoidEnergy.available(level, player.blockPosition(), player) >= FLIGHT_COST;
 
         boolean granted = state.granted();
         // Flight given by anything else stays theirs to take back
@@ -154,11 +154,11 @@ public final class LevitationBelts
         long got = 0;
         if (anchor != null && anchor.closerThan(here, ANCHOR_SLACK))
         {
-            got = VoidEnergy.draw(level, anchor, FLIGHT_COST);
+            got = VoidEnergy.draw(level, anchor, FLIGHT_COST, player);
             if (got >= FLIGHT_COST)
                 return got;
         }
-        got += VoidEnergy.draw(level, here, FLIGHT_COST - got);
+        got += VoidEnergy.draw(level, here, FLIGHT_COST - got, player);
         player.setAttached(ANCHOR, here.immutable());
         return got;
     }
