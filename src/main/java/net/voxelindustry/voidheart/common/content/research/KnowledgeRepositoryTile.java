@@ -181,6 +181,8 @@ public class KnowledgeRepositoryTile extends TileBase
     {
         var server = level.getServer();
         var data = KnowledgeState.get(server).of(owner.orElseThrow());
+        // What mates know isn't saved, and an absent owner's research must not be settled here, so only that is read again
+        Knowledge.refreshMates(server, owner.get(), data);
         var tree = Knowledge.tree(server.registryAccess());
         var rules = Knowledge.rules();
 
@@ -190,7 +192,7 @@ public class KnowledgeRepositoryTile extends TileBase
 
         var nowStatus = KnowledgeRepositoryStatus.of(bound, running.isPresent(), bound && data.isStrained(rules, tree), data.getKnowledge(), cap);
         var nowIcon = running.map(id -> tree.get(id).icon());
-        float nowProgress = running.map(id -> (float) (data.getProgress().getOrDefault(id, 0D) / tree.get(id).knowledgeCost())).orElse(0F);
+        float nowProgress = running.map(id -> (float) (data.getProgress().getOrDefault(id, 0D) / data.knowledgeCostOf(id, tree.get(id)))).orElse(0F);
         float nowFill = cap > 0 ? Mth.clamp((float) (data.getKnowledge() / cap), 0, 1) : 0;
         boolean nowColumns = data.getColumns() > 0 || data.countedBoundless(rules) > 0;
 

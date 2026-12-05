@@ -519,7 +519,7 @@ public class ArmillaryTile extends TileBase
             setChanged();
         var strata = ArmillaryPayloads.StrataView.of(chart, rules(), known, reveal, daedalusCost(), server.overworld().getSeed());
         int charged = chart.getPhase() == ArmillaryChart.Phase.REACHED ? MachineEnergy.percent(charge, openingCost()) : ArmillaryPayloads.View.NO_CHARGE;
-        ServerPlayNetworking.send(player, ArmillaryPayloads.View.of(chart, rules(), stage, pearls, left, total, strata, charged, power));
+        ServerPlayNetworking.send(player, ArmillaryPayloads.View.of(chart, rules(), stage, pearls, left, total, strata, charged, power, mayCommand(player)));
     }
 
     private static int pearlsHeld(ServerPlayer player, int upTo)
@@ -535,8 +535,33 @@ public class ArmillaryTile extends TileBase
     /**
      * A right click on the core or the empty middle of the rings. The middle takes players through once a portal stands in it.
      */
+    /**
+     * Who set the core down, whose covenant alone may sever a way it holds. Anyone may still search and go through. An armillary built before it had an
+     * owner is claimed by the first player to use it.
+     */
+    private @Nullable UUID owner;
+
+    public void setOwner(UUID owner)
+    {
+        this.owner = owner;
+        setChanged();
+    }
+
+    public @Nullable UUID getOwner()
+    {
+        return owner;
+    }
+
+    /** Whether a player may work the armillary, searching, abandoning, opening or severing: its owner and their covenant. Anyone may travel. */
+    boolean mayCommand(ServerPlayer player)
+    {
+        return owner == null || net.voxelindustry.voidheart.common.content.covenant.Covenants.allied(player.level().getServer(), owner, player.getUUID());
+    }
+
     public void use(ServerPlayer player, boolean onHub)
     {
+        if (owner == null)
+            setOwner(player.getUUID());
         // Built inside a dungeon it would be one more way of teleporting out of there
         if (DungeonTeleportLock.isLocked(player))
         {
@@ -605,6 +630,12 @@ public class ArmillaryTile extends TileBase
 
     void act(ServerPlayer player, ArmillaryPayloads.Action action)
     {
+        if (!mayCommand(player))
+        {
+            player.sendOverlayMessage(Component.translatable(action.kind() == ArmillaryPayloads.ActionKind.SEVER ? "voidheart.armillary.strata.sever_refused"
+                                                                                                                  : "voidheart.armillary.screen.covenant_only"));
+            return;
+        }
         boolean changed = switch (action.kind())
         {
             case TARGET -> (action.bubble() != ArmillaryChart.STRATA || knowsDaedalus(player)) && chart.target(action.bubble(), rules(), level.getRandom());
@@ -693,7 +724,7 @@ public class ArmillaryTile extends TileBase
     }
 
     /**
-     * Anyone at the chart may let go of the Daedalus. It is not let go of at once, for the sake of those still inside.
+     * Its owner's covenant may let go of the Daedalus at the chart. It is not let go of at once, for the sake of those still inside.
      */
     private boolean sever()
     {
@@ -905,6 +936,7 @@ public class ArmillaryTile extends TileBase
     protected void loadAdditional(ValueInput tag)
     {
         super.loadAdditional(tag);
+        owner = tag.read("owner", UUIDUtil.CODEC).orElse(null);
 
         boolean wasConnected = isConnected();
         chart = tag.read("chart", ArmillaryChart.CODEC).orElseGet(ArmillaryChart::new);
@@ -930,6 +962,8 @@ public class ArmillaryTile extends TileBase
     @Override
     protected void saveAdditional(ValueOutput tag)
     {
+        if (owner != null)
+            tag.store("owner", UUIDUtil.CODEC, owner);
         tag.store("chart", ArmillaryChart.CODEC, chart);
         tag.store("saw_strata", UUIDUtil.CODEC.listOf(), List.copyOf(sawStrata));
         tag.putBoolean("formed", formed);

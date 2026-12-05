@@ -215,7 +215,7 @@ public abstract class SecurityMob extends Monster
             if (post != null && getTarget() != null && !getTarget().blockPosition().closerThan(post, SecurityBalance.AUTOMATON_LEASH))
                 setTarget(null);
             if (hunts() && getTarget() == null && tickCount % SPOTTED_EVERY == 0)
-                setTarget(link.spotted(level));
+                setTarget(link.spotted(level, position()));
             if (getTarget() instanceof Player && tickCount % REPORT_EVERY == 0)
                 link.raiseAlarm(level);
         }

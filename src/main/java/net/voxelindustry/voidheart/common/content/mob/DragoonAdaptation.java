@@ -23,6 +23,16 @@ public final class DragoonAdaptation
     public static final int MAX_HITS = 10;
     public static final float PER_HIT = 0.08F;
     /**
+     * Health a kind must take off it for each step of adaptation, about one blow of a netherite sword through its armour. Counted by health lost, not
+     * by hits, so a blow that only lands its excess during the damage cooldown, or a party piling on, counts for what it took and no more.
+     */
+    public static final float DAMAGE_PER_STEP = 4;
+
+    /** The counts after some damage of a kind, and the damage left towards its next step. */
+    public record Absorbed(int packed, float left)
+    {
+    }
+    /**
      * Hits at which each next set of parts grows onto the model.
      */
     public static final int[] TIERS = { 1, 4, 8 };
@@ -49,6 +59,24 @@ public final class DragoonAdaptation
             return packed;
         int shift = kind.ordinal() * BITS;
         return packed & ~(MASK << shift) | (count + 1) << shift;
+    }
+
+    /**
+     * Adds damage of a kind to what it took since its last step, adapting once for each full step.
+     *
+     * @param pooled what the kind took since its last step
+     * @param dealt  the health the blow took off
+     * @param step   the health each step needs
+     */
+    public static Absorbed absorb(int packed, Kind kind, float pooled, float dealt, float step)
+    {
+        float total = pooled + Math.max(0, dealt);
+        while (total >= step && count(packed, kind) < MAX_HITS)
+        {
+            packed = adapt(packed, kind);
+            total -= step;
+        }
+        return new Absorbed(packed, count(packed, kind) >= MAX_HITS ? 0 : total);
     }
 
     /**

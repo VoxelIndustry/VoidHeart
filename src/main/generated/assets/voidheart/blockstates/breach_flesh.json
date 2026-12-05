@@ -1,0 +1,1540 @@
+{
+  "variants": {
+    "piece=0": [
+      {
+        "model": "voidheart:block/breach_flesh_0_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_0",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_0",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_0",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_0"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_0"
+      }
+    ],
+    "piece=1": [
+      {
+        "model": "voidheart:block/breach_flesh_0_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_1",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_1",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_1",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_1"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_1"
+      }
+    ],
+    "piece=10": [
+      {
+        "model": "voidheart:block/breach_flesh_0_10",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_10",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_10",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_10",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_10"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_10"
+      }
+    ],
+    "piece=11": [
+      {
+        "model": "voidheart:block/breach_flesh_0_11",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_11",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_11",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_11",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_11"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_11"
+      }
+    ],
+    "piece=12": [
+      {
+        "model": "voidheart:block/breach_flesh_0_12",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_12",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_12",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_12",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_12"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_12"
+      }
+    ],
+    "piece=13": [
+      {
+        "model": "voidheart:block/breach_flesh_0_13",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_13",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_13",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_13",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_13"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_13"
+      }
+    ],
+    "piece=14": [
+      {
+        "model": "voidheart:block/breach_flesh_0_14",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_14",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_14",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_14",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_14"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_14"
+      }
+    ],
+    "piece=15": [
+      {
+        "model": "voidheart:block/breach_flesh_0_15",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_15",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_15",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_15",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_15"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_15"
+      }
+    ],
+    "piece=16": [
+      {
+        "model": "voidheart:block/breach_flesh_0_16",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_16",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_16",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_16",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_16"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_16"
+      }
+    ],
+    "piece=17": [
+      {
+        "model": "voidheart:block/breach_flesh_0_17",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_17",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_17",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_17",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_17"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_17"
+      }
+    ],
+    "piece=18": [
+      {
+        "model": "voidheart:block/breach_flesh_0_18",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_18",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_18",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_18",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_18"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_18"
+      }
+    ],
+    "piece=19": [
+      {
+        "model": "voidheart:block/breach_flesh_0_19",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_19",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_19",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_19",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_19"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_19"
+      }
+    ],
+    "piece=2": [
+      {
+        "model": "voidheart:block/breach_flesh_0_2",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_2",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_2",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_2",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_2"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_2"
+      }
+    ],
+    "piece=20": [
+      {
+        "model": "voidheart:block/breach_flesh_0_20",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_20",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_20",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_20",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_20"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_20"
+      }
+    ],
+    "piece=21": [
+      {
+        "model": "voidheart:block/breach_flesh_0_21",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_21",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_21",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_21",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_21"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_21"
+      }
+    ],
+    "piece=22": [
+      {
+        "model": "voidheart:block/breach_flesh_0_22",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_22",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_22",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_22",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_22"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_22"
+      }
+    ],
+    "piece=23": [
+      {
+        "model": "voidheart:block/breach_flesh_0_23",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_23",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_23",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_23",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_23"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_23"
+      }
+    ],
+    "piece=24": [
+      {
+        "model": "voidheart:block/breach_flesh_0_24",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_24",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_24",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_24",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_24"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_24"
+      }
+    ],
+    "piece=25": [
+      {
+        "model": "voidheart:block/breach_flesh_0_25",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_25",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_25",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_25",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_25"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_25"
+      }
+    ],
+    "piece=26": [
+      {
+        "model": "voidheart:block/breach_flesh_0_26",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_26",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_26",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_26",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_26"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_26"
+      }
+    ],
+    "piece=27": [
+      {
+        "model": "voidheart:block/breach_flesh_0_27",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_27",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_27",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_27",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_27"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_27"
+      }
+    ],
+    "piece=28": [
+      {
+        "model": "voidheart:block/breach_flesh_0_28",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_28",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_28",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_28",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_28"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_28"
+      }
+    ],
+    "piece=29": [
+      {
+        "model": "voidheart:block/breach_flesh_0_29",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_29",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_29",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_29",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_29"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_29"
+      }
+    ],
+    "piece=3": [
+      {
+        "model": "voidheart:block/breach_flesh_0_3",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_3",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_3",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_3",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_3"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_3"
+      }
+    ],
+    "piece=30": [
+      {
+        "model": "voidheart:block/breach_flesh_0_30",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_30",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_30",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_30",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_30"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_30"
+      }
+    ],
+    "piece=31": [
+      {
+        "model": "voidheart:block/breach_flesh_0_31",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_31",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_31",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_31",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_31"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_31"
+      }
+    ],
+    "piece=32": [
+      {
+        "model": "voidheart:block/breach_flesh_0_32",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_32",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_32",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_32",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_32"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_32"
+      }
+    ],
+    "piece=33": [
+      {
+        "model": "voidheart:block/breach_flesh_0_33",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_33",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_33",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_33",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_33"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_33"
+      }
+    ],
+    "piece=34": [
+      {
+        "model": "voidheart:block/breach_flesh_0_34",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_34",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_34",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_34",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_34"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_34"
+      }
+    ],
+    "piece=35": [
+      {
+        "model": "voidheart:block/breach_flesh_0_35",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_35",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_35",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_35",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_35"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_35"
+      }
+    ],
+    "piece=36": [
+      {
+        "model": "voidheart:block/breach_flesh_0_36",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_36",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_36",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_36",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_36"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_36"
+      }
+    ],
+    "piece=37": [
+      {
+        "model": "voidheart:block/breach_flesh_0_37",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_37",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_37",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_37",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_37"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_37"
+      }
+    ],
+    "piece=38": [
+      {
+        "model": "voidheart:block/breach_flesh_0_38",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_38",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_38",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_38",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_38"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_38"
+      }
+    ],
+    "piece=39": [
+      {
+        "model": "voidheart:block/breach_flesh_0_39",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_39",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_39",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_39",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_39"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_39"
+      }
+    ],
+    "piece=4": [
+      {
+        "model": "voidheart:block/breach_flesh_0_4",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_4",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_4",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_4",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_4"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_4"
+      }
+    ],
+    "piece=40": [
+      {
+        "model": "voidheart:block/breach_flesh_0_40",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_40",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_40",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_40",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_40"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_40"
+      }
+    ],
+    "piece=41": [
+      {
+        "model": "voidheart:block/breach_flesh_0_41",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_41",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_41",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_41",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_41"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_41"
+      }
+    ],
+    "piece=42": [
+      {
+        "model": "voidheart:block/breach_flesh_0_42",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_42",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_42",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_42",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_42"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_42"
+      }
+    ],
+    "piece=43": [
+      {
+        "model": "voidheart:block/breach_flesh_0_43",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_43",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_43",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_43",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_43"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_43"
+      }
+    ],
+    "piece=44": [
+      {
+        "model": "voidheart:block/breach_flesh_0_44",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_44",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_44",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_44",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_44"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_44"
+      }
+    ],
+    "piece=45": [
+      {
+        "model": "voidheart:block/breach_flesh_0_45",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_45",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_45",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_45",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_45"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_45"
+      }
+    ],
+    "piece=46": [
+      {
+        "model": "voidheart:block/breach_flesh_0_46",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_46",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_46",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_46",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_46"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_46"
+      }
+    ],
+    "piece=47": [
+      {
+        "model": "voidheart:block/breach_flesh_0_47",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_47",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_47",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_47",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_47"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_47"
+      }
+    ],
+    "piece=48": [
+      {
+        "model": "voidheart:block/breach_flesh_0_48",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_48",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_48",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_48",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_48"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_48"
+      }
+    ],
+    "piece=49": [
+      {
+        "model": "voidheart:block/breach_flesh_0_49",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_49",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_49",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_49",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_49"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_49"
+      }
+    ],
+    "piece=5": [
+      {
+        "model": "voidheart:block/breach_flesh_0_5",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_5",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_5",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_5",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_5"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_5"
+      }
+    ],
+    "piece=50": [
+      {
+        "model": "voidheart:block/breach_flesh_0_50",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_50",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_50",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_50",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_50"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_50"
+      }
+    ],
+    "piece=51": [
+      {
+        "model": "voidheart:block/breach_flesh_0_51",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_51",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_51",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_51",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_51"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_51"
+      }
+    ],
+    "piece=52": [
+      {
+        "model": "voidheart:block/breach_flesh_0_52",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_52",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_52",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_52",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_52"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_52"
+      }
+    ],
+    "piece=53": [
+      {
+        "model": "voidheart:block/breach_flesh_0_53",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_53",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_53",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_53",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_53"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_53"
+      }
+    ],
+    "piece=54": [
+      {
+        "model": "voidheart:block/breach_flesh_0_54",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_54",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_54",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_54",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_54"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_54"
+      }
+    ],
+    "piece=55": [
+      {
+        "model": "voidheart:block/breach_flesh_0_55",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_55",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_55",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_55",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_55"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_55"
+      }
+    ],
+    "piece=56": [
+      {
+        "model": "voidheart:block/breach_flesh_0_56",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_56",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_56",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_56",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_56"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_56"
+      }
+    ],
+    "piece=57": [
+      {
+        "model": "voidheart:block/breach_flesh_0_57",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_57",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_57",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_57",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_57"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_57"
+      }
+    ],
+    "piece=58": [
+      {
+        "model": "voidheart:block/breach_flesh_0_58",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_58",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_58",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_58",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_58"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_58"
+      }
+    ],
+    "piece=59": [
+      {
+        "model": "voidheart:block/breach_flesh_0_59",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_59",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_59",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_59",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_59"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_59"
+      }
+    ],
+    "piece=6": [
+      {
+        "model": "voidheart:block/breach_flesh_0_6",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_6",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_6",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_6",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_6"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_6"
+      }
+    ],
+    "piece=60": [
+      {
+        "model": "voidheart:block/breach_flesh_0_60",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_60",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_60",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_60",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_60"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_60"
+      }
+    ],
+    "piece=61": [
+      {
+        "model": "voidheart:block/breach_flesh_0_61",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_61",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_61",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_61",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_61"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_61"
+      }
+    ],
+    "piece=62": [
+      {
+        "model": "voidheart:block/breach_flesh_0_62",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_62",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_62",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_62",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_62"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_62"
+      }
+    ],
+    "piece=63": [
+      {
+        "model": "voidheart:block/breach_flesh_0_63",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_63",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_63",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_63",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_63"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_63"
+      }
+    ],
+    "piece=7": [
+      {
+        "model": "voidheart:block/breach_flesh_0_7",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_7",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_7",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_7",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_7"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_7"
+      }
+    ],
+    "piece=8": [
+      {
+        "model": "voidheart:block/breach_flesh_0_8",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_8",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_8",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_8",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_8"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_8"
+      }
+    ],
+    "piece=9": [
+      {
+        "model": "voidheart:block/breach_flesh_0_9",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_flesh_1_9",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_flesh_2_9",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_3_9",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_flesh_4_9"
+      },
+      {
+        "model": "voidheart:block/breach_flesh_5_9"
+      }
+    ]
+  }
+}

@@ -8,7 +8,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
-import net.voxelindustry.voidheart.common.content.permeablebarrier.BarrierConfig.CoOwner;
+import net.voxelindustry.voidheart.common.content.covenant.Allies;
 import net.voxelindustry.voidheart.common.content.permeablebarrier.BarrierConfig.Flag;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -74,12 +74,22 @@ class BarrierConfigTest
     }
 
     @Test
-    void isSolidFor_givenCoOwner_thenShouldCountAsAlly()
+    void isSolidFor_givenTheOwnersCovenantMate_thenShouldCountAsAllyUntilTheyLeave()
     {
-        var config = configured(Flag.ALLIES).toggleCoOwner(new CoOwner(stranger.getUUID(), "Stranger"));
+        var config = configured(Flag.ALLIES);
+        // A player's own client knows their mates; here the stranger's client is told the owner is one
+        Allies.setClientMates(List.of(owner));
+        try
+        {
+            assertThat(config.isSolidFor(stranger, false)).isTrue();
 
-        assertThat(config.isSolidFor(stranger, false)).isTrue();
-        assertThat(config.toggleCoOwner(new CoOwner(stranger.getUUID(), "Stranger")).isSolidFor(stranger, false)).isFalse();
+            Allies.setClientMates(List.of());
+            assertThat(config.isSolidFor(stranger, false)).isFalse();
+        }
+        finally
+        {
+            Allies.setClientMates(List.of());
+        }
     }
 
     @Test
@@ -134,7 +144,7 @@ class BarrierConfigTest
     @Test
     void merge_givenOnlyBlankBlocks_thenShouldBeEmpty()
     {
-        assertThat(BarrierConfig.merge(Map.of(), id -> "?")).isEmpty();
+        assertThat(BarrierConfig.merge(Map.of())).isEmpty();
     }
 
     @Test
@@ -143,24 +153,41 @@ class BarrierConfigTest
         var configured = configured(Flag.HOSTILE_MOBS, Flag.REDSTONE);
         var sigil = BarrierConfig.ownedBy(owner);
 
-        var merged = BarrierConfig.merge(Map.of(configured, 2, sigil, 40), id -> "?");
+        var merged = BarrierConfig.merge(Map.of(configured, 2, sigil, 40));
 
         assertThat(merged).contains(configured);
     }
 
     @Test
-    void merge_givenTwoConfigured_thenLargestShouldWinAndOwnersBecomeCoOwners()
+    void merge_givenTwoConfigured_thenLargestShouldWinWithItsOwner()
     {
         var otherOwner = UUID.randomUUID();
-        var friend = new CoOwner(UUID.randomUUID(), "Friend");
         var large = configured(Flag.ALLIES);
-        var small = new BarrierConfig(Optional.of(otherOwner), Optional.empty(), List.of(friend), large.appearance(), Flag.INVERTED.mask());
+        var small = new BarrierConfig(Optional.of(otherOwner), large.appearance(), Flag.INVERTED.mask());
 
-        var merged = BarrierConfig.merge(Map.of(large, 10, small, 3), id -> "Other").orElseThrow();
+        var merged = BarrierConfig.merge(Map.of(large, 10, small, 3)).orElseThrow();
 
         assertThat(merged.owner()).contains(owner);
         assertThat(merged.flags()).isEqualTo(large.flags());
-        assertThat(merged.coOwners()).containsExactlyInAnyOrder(friend, new CoOwner(otherOwner, "Other"));
+    }
+
+    @Test
+    void codec_givenASaveWithOldAllyLists_thenShouldLoadWithoutThem()
+    {
+        var saved = new net.minecraft.nbt.CompoundTag();
+        saved.store("owner", net.minecraft.core.UUIDUtil.CODEC, owner);
+        saved.putString("ownerTeam", "red");
+        var others = new net.minecraft.nbt.ListTag();
+        var other = new net.minecraft.nbt.CompoundTag();
+        other.store("id", net.minecraft.core.UUIDUtil.CODEC, UUID.randomUUID());
+        other.putString("name", "Friend");
+        others.add(other);
+        saved.put("coOwners", others);
+        saved.putInt("flags", Flag.ALLIES.mask());
+
+        var loaded = BarrierConfig.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
+
+        assertThat(loaded).isEqualTo(BarrierConfig.ownedBy(owner));
     }
 
     @Test
@@ -168,7 +195,6 @@ class BarrierConfigTest
     {
         var config = BarrierConfig.ownedBy(owner)
                 .withAppearance(Optional.of(Blocks.STONE.defaultBlockState()))
-                .toggleCoOwner(new CoOwner(UUID.randomUUID(), "Friend"))
                 .toggle(Flag.REDSTONE);
 
         var encoded = BarrierConfig.CODEC.encodeStart(NbtOps.INSTANCE, config).getOrThrow();

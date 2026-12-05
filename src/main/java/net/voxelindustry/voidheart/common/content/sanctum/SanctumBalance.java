@@ -14,6 +14,8 @@ public final class SanctumBalance
     // The Vile Flesh Mass
     /** About 90 hits of an unenchanted netherite sword through its armour, before any feeding. */
     public static final double MASS_HEALTH = 440;
+    /** Share of its health it gains for each player past the first who fights it. */
+    public static final double HEALTH_PER_MATE = 0.5;
     public static final double MASS_ARMOR = 12;
     public static final double MASS_TOUGHNESS = 6;
     /** How near a player must come for it to wake, and how far it keeps fighting. */

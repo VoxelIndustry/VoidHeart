@@ -379,7 +379,8 @@ public final class ArmorWear
         if (player.getAttached(WORN) != null)
             return Component.translatable(MODID + ".void_armor.already_worn");
         var owner = frame.get(VoidArmorContent.ARMOR_OWNER);
-        if (owner != null && !owner.equals(player.getUUID()))
+        // Fitted to a body, it is lent only within that wearer's covenant
+        if (owner != null && !net.voxelindustry.voidheart.common.content.covenant.Allies.allied(player, owner))
             return Component.translatable(MODID + ".void_armor.fitted_to_another");
         if (!player.level().noCollision(player, wearerBox(feet)))
             return Component.translatable(MODID + ".void_armor.no_room");

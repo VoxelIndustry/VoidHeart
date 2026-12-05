@@ -9,6 +9,7 @@
     "MixinBlockStateRuneSignal",
     "MixinCrafterBlockResearch",
     "MixinCrossbowItemCharge",
+    "MixinRangedAttributeMaxHealth",
     "MixinLivingEntityEclipseShare",
     "MixinLivingEntityLevitationBelt",
     "MixinCraftingMenuResearch",

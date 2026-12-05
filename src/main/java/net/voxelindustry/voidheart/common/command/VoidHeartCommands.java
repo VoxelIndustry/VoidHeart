@@ -28,6 +28,7 @@ public class VoidHeartCommands
         SanctumCommands.register(builder);
         AtelierCommands.register(builder);
         MausoleumCommands.register(builder);
+        CovenantCommands.register(builder);
         ArmillaryCommands.register(builder);
         LeyCommands.register(builder);
         CurseCommands.register(builder);
@@ -42,6 +43,7 @@ public class VoidHeartCommands
         HoardContent.registerCommands(builder, commandRegistryAccess);
         WorksContent.registerCommands(builder, commandRegistryAccess);
         ArmorCommands.register(builder);
+        net.voxelindustry.voidheart.common.invasion.InvasionCommands.register(builder);
 
         dispatcher.register(builder);
     }

@@ -1,0 +1,17 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/breach_membrane_0",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_membrane_1",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_membrane_2"
+      }
+    ]
+  }
+}

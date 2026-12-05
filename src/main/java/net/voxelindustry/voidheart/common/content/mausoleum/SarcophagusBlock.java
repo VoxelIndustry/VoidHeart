@@ -2,6 +2,13 @@ package net.voxelindustry.voidheart.common.content.mausoleum;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.common.content.fight.RewardClaims;
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.StringRepresentable;
@@ -24,6 +31,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
+
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * A sarcophagus three blocks long, lying with its head toward {@link #FACING}. Each block is a part of its chest; the middle one keeps its state and
@@ -95,11 +104,55 @@ public class SarcophagusBlock extends Block implements EntityBlock
         if (level.isClientSide())
             return InteractionResult.SUCCESS;
 
-        var taken = sarcophagus.take();
-        if (!player.getInventory().add(taken))
-            Block.popResource(level, body(pos, state).above(), taken);
-        level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1, 0.6F);
+        int index = Mausoleums.indexAt(pos);
+        if (index < 0 || !(level instanceof ServerLevel server))
+        {
+            var taken = sarcophagus.take();
+            if (!player.getInventory().add(taken))
+                Block.popResource(level, body(pos, state).above(), taken);
+            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1, 0.6F);
+            return InteractionResult.SUCCESS;
+        }
+        var mausoleums = Mausoleums.state(server.getServer());
+        var outcome = mausoleums.claim(index, player.getUUID());
+        var mausoleum = mausoleums.get(index);
+        share(server, body(pos, state), player, sarcophagus.getContents(), outcome, mausoleum != null && mausoleum.claims().left(), sarcophagus::lay);
         return InteractionResult.SUCCESS;
+    }
+
+    /**
+     * Gives the player their own share if it is theirs to take: everyone who fought here takes one contraption. Each takes what they see lying
+     * there, and the next share is rolled into its place until the last is taken.
+     *
+     * @param lay lays what shows there next, or empties it
+     */
+    public static void share(ServerLevel level, BlockPos pos, Player player, ItemStack shown, RewardClaims.Outcome outcome, boolean anyLeft,
+                             java.util.function.Consumer<ItemStack> lay)
+    {
+        switch (outcome)
+        {
+            case GIVEN ->
+            {
+                var share = shown.copy();
+                lay.accept(anyLeft ? nextShare(level, shown) : ItemStack.EMPTY);
+                if (!player.getInventory().add(share))
+                    Block.popResource(level, pos.above(), share);
+                level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1, 0.6F);
+            }
+            case CLAIMED -> player.sendOverlayMessage(Component.translatable(MODID + ".reward.claimed"));
+            case STRANGER -> player.sendOverlayMessage(Component.translatable(MODID + ".reward.stranger"));
+            case SPENT -> lay.accept(ItemStack.EMPTY);
+        }
+    }
+
+    /** Rolls the next contraption, keeping the litany the boss's own reward favours so every participant's share leans to it. */
+    private static ItemStack nextShare(ServerLevel level, ItemStack shown)
+    {
+        var next = BuiltInRegistries.ITEM.getRandomElementOf(VoidHeartTags.BLESSED_CONTRAPTIONS, level.getRandom()).map(ItemStack::new).orElse(shown.copy());
+        var favour = shown.get(VoidHeartDataComponents.BLUEPRINT_FAVOUR);
+        if (favour != null)
+            next.set(VoidHeartDataComponents.BLUEPRINT_FAVOUR, favour);
+        return next;
     }
 
     @Override

@@ -8,6 +8,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -48,6 +49,8 @@ import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.Litanies;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
+import net.voxelindustry.voidheart.common.content.covenant.CovenantBook;
+import net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import org.joml.Vector2i;
 
@@ -76,6 +79,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private static final String LITANY_ABOUT = "voidheart.page.litany.about";
     public static List<RecipeSheet> recipeSheets = List.of();
+    public static CovenantPayloads.View covenant = CovenantPayloads.View.NONE;
+    /** Whether the screen shows a covenant mate's repository, read but never worked, and how far the reader may see into it. */
+    public static KnowledgePayloads.Visit visit = KnowledgePayloads.Visit.NONE;
+    /** What came of the last press on the covenant plate, and when it came back, told on the whisper line for a few seconds. */
+    public static CovenantPayloads.@org.jspecify.annotations.Nullable Result covenantResult;
+    public static long covenantResultAt;
 
     static final int KNOWN_RGB    = 0xD6C9F5;
     static final int FRONTIER_RGB = 0x36C5B0;
@@ -135,6 +144,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private static final double EMPTY_WARNING_SECONDS = 60;
 
     private static final long LEARNED_MILLIS = 7000;
+    private static final long COVENANT_RESULT_MILLIS = 4500;
     private static final long FADE_MILLIS    = 1200;
     private static final long CARD_GROW      = 230;
     private static final long CARD_SHRINK    = 110;
@@ -197,6 +207,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private Identifier                 voidCurrent = VOID_A;
     private Identifier                 voidPrevious = VOID_B;
     private KnowledgePayloads.Snapshot seen;
+    /** Whether the snapshot last seen was a mate's, so the swap between someone's tree and one's own plays none of its changes as news. */
+    private boolean                    seenVisiting;
     private Identifier                 selected;
     private Identifier                 lastClicked;
     private Identifier                 learned;
@@ -210,6 +222,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private boolean                    discoveriesOpen;
     private Bounds                     discoveryBounds;
     private int                        discoveryScroll;
+    private boolean                    covenantOpen;
+    private Bounds                     covenantBounds;
+    private int                        covenantShown;
+    private final CovenantPlate        covenantPlate = new CovenantPlate();
+    private EditBox                    covenantName;
     private long                       learnedAt;
     private long                       snapshotAt;
     private long                       bakedAt;
@@ -260,6 +277,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         }));
         actionButton.visible = false;
 
+        covenantName = addRenderableWidget(new EditBox(font, 0, 0, 100, 12, Component.translatable("voidheart.covenant.name")));
+        covenantName.setMaxLength(CovenantBook.MAX_NAME_LENGTH);
+        covenantName.setBordered(true);
+        covenantName.visible = false;
+
         insightButton = addRenderableWidget(new ResearchInsightButton((left + right - ResearchInsightButton.WIDTH) / 2, height - PAD - LINE - 3 - ResearchInsightButton.HEIGHT,
                 Component.translatable("voidheart.research.craft"),
                 () -> snapshot.insights(),
@@ -292,11 +314,26 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private static void send(Action.Kind kind, Identifier research)
     {
-        ClientPlayNetworking.send(new Action(kind, Optional.ofNullable(research)));
+        // Someone else's repository is only read: the server would refuse anyway
+        if (!visiting())
+            ClientPlayNetworking.send(new Action(kind, Optional.ofNullable(research)));
+    }
+
+    static boolean visiting()
+    {
+        return visit.visiting();
+    }
+
+    /** Whether a mate's research lies past what the reader knows, so it shows only as a dark shape. */
+    static boolean veiled(Identifier id)
+    {
+        return visit.visiting() && visit.veiled().contains(id);
     }
 
     static NodeState stateOf(Identifier id, Research research)
     {
+        if (visit.visiting() && !visit.reach().contains(id))
+            return NodeState.HIDDEN;
         if (snapshot.completed().contains(id))
             return NodeState.DONE;
         if (snapshot.active().filter(id::equals).isPresent())
@@ -324,6 +361,14 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         var before = seen;
         seen = snapshot;
         snapshotAt = Util.getMillis();
+        boolean quiet = visiting() || seenVisiting;
+        seenVisiting = visiting();
+        if (quiet)
+        {
+            rebuildFrontier();
+            swapVoids();
+            return;
+        }
 
         if (before.nextInsightCost() > 0 && snapshot.nextInsightCost() > before.nextInsightCost())
             onInsightCrafted();
@@ -395,7 +440,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         frontier = tree.entrySet().stream()
                 .filter(entry -> stateOf(entry.getKey(), entry.getValue()) == NodeState.REVEALED || stateOf(entry.getKey(), entry.getValue()) == NodeState.UNKNOWN)
                 .sorted(Comparator.<Map.Entry<Identifier, Research>>comparingInt(entry -> stateOf(entry.getKey(), entry.getValue()) == NodeState.REVEALED ? 0 : 1)
-                        .thenComparingDouble(entry -> -snapshot.progress().getOrDefault(entry.getKey(), 0D) / entry.getValue().knowledgeCost())
+                        .thenComparingDouble(entry -> -snapshot.progress().getOrDefault(entry.getKey(), 0D) / snapshot.knowledgeCost(entry.getKey(), entry.getValue()))
                         .thenComparingInt(entry -> snapshot.insightPrice(entry.getValue(), tree))
                         .thenComparing(entry -> entry.getKey().toString()))
                 .map(Map.Entry::getKey)
@@ -447,14 +492,14 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         double progress = snapshot.progress().getOrDefault(id, 0D);
         if (snapshot.active().filter(id::equals).isEmpty() || tooStrained(research))
             return progress;
-        return Math.min(research.knowledgeCost(), progress + (starving() ? snapshot.rate() : research.speed(snapshot.rate())) * secondsSinceSnapshot());
+        return Math.min(snapshot.knowledgeCost(id, research), progress + (starving() ? snapshot.rate() : research.speed(snapshot.rate())) * secondsSinceSnapshot());
     }
 
     private double secondsToFinish(Identifier id, Research research)
     {
         if (tooStrained(research))
             return Double.POSITIVE_INFINITY;
-        return KnowledgeMath.secondsToFinish(shownKnowledge(), snapshot.rate(), research.knowledgeCost() - shownProgress(id, research), research.speed(snapshot.rate()));
+        return KnowledgeMath.secondsToFinish(shownKnowledge(), snapshot.rate(), snapshot.knowledgeCost(id, research) - shownProgress(id, research), research.speed(snapshot.rate()));
     }
 
     private boolean canRefine()
@@ -520,7 +565,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         graphics.blit(RenderPipelines.GUI_TEXTURED, SLAB, 0, 0, 0, 0, width, height, width, height);
 
         insightButton.active = canRefine();
-        insightButton.visible = !modal();
+        insightButton.visible = !modal() && !visiting();
 
         extractFlight(graphics);
         extractReadout(graphics, mouseX, mouseY);
@@ -528,9 +573,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             extractWhisper(graphics);
         extractFedGlyph(graphics, mouseX, mouseY);
         extractDiscoveryGlyph(graphics, mouseX, mouseY);
+        extractCovenantGlyph(graphics, mouseX, mouseY);
         extractDetail(graphics, mouseX, mouseY);
         extractFed(graphics);
         extractDiscoveries(graphics);
+        extractCovenant(graphics, mouseX, mouseY);
         extractCard(graphics, mouseX, mouseY);
 
         int windowBottom = insightButton.getY() + ResearchInsightButton.HEIGHT;
@@ -667,6 +714,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return ownerOf(item).filter(owner -> stateOf(owner, tree.get(owner)) == NodeState.HIDDEN).map(owner -> tree.get(owner).constellation());
     }
 
+    /** Whether a constellation is named on the map: while reading a mate's repository, only once one of its researches is within reach. */
+    private boolean constellationShown(Constellation constellation)
+    {
+        return !visiting() || tree.entrySet().stream().anyMatch(entry -> entry.getValue().constellation() == constellation && stateOf(entry.getKey(), entry.getValue()) != NodeState.HIDDEN);
+    }
+
     private void follow(ResearchText.Link link)
     {
         if (link.item())
@@ -695,7 +748,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         ownerOf(item).ifPresent(owner ->
         {
             pages.push(new ResearchItemPage(font, item, owner, tree.get(owner).constellation(), recipeSheets, snapshot.completed(), this::hasPage,
-                    () -> described(ResearchItemPage.pageKey(item)), this::concealedIn));
+                    () -> described(ResearchItemPage.pageKey(item)), this::concealedIn, this::constellationShown));
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.1F));
         });
     }
@@ -758,7 +811,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private boolean overTablet(double mouseX, double mouseY)
     {
         return detailBounds != null && detailBounds.contains(mouseX, mouseY) || fedOpen && fedBounds != null && fedBounds.contains(mouseX, mouseY)
-               || discoveriesOpen && discoveryBounds != null && discoveryBounds.contains(mouseX, mouseY);
+               || discoveriesOpen && discoveryBounds != null && discoveryBounds.contains(mouseX, mouseY)
+               || covenantOpen && covenantBounds != null && covenantBounds.contains(mouseX, mouseY);
     }
 
     private Identifier hoveredNode(int mouseX, int mouseY)
@@ -922,7 +976,18 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         Component text = null;
         int color = MUTED_COLOR;
 
-        if (learned != null && Util.getMillis() - learnedAt < LEARNED_MILLIS)
+        if (covenantResult != null && Util.getMillis() - covenantResultAt < COVENANT_RESULT_MILLIS)
+        {
+            text = covenantResultText(covenantResult);
+            color = covenantResult.done() ? FRONTIER_COLOR : LACK_COLOR;
+        }
+        else if (visiting())
+        {
+            var owner = visit.owner().isEmpty() ? Component.translatable("voidheart.covenant.unknown") : Component.literal(visit.owner());
+            text = Component.translatable("voidheart.research.visiting", owner);
+            color = KNOWN_COLOR;
+        }
+        else if (learned != null && Util.getMillis() - learnedAt < LEARNED_MILLIS)
         {
             text = Component.translatable("voidheart.research.learned", Component.translatable(Research.nameKey(learned)));
             color = KNOWN_COLOR;
@@ -997,6 +1062,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private void extractDiscoveryGlyph(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
     {
+        // What the owner remembers is theirs; a reader is shown none of it
+        if (visiting())
+            return;
         var glyph = discoveryGlyph();
         graphics.item(new ItemStack(VoidHeartItems.MEMORIAM_SHARD), glyph.x(), glyph.y());
         if (!discoveriesOpen && !glyph.contains(mouseX, mouseY))
@@ -1022,6 +1090,77 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         discoveryBounds = new Bounds(x, bottom - boxHeight, DiscoveryPlate.WIDTH, boxHeight);
         tablet(graphics, discoveryBounds);
         DiscoveryPlate.extract(graphics, font, discoveryBounds, shown, discoveryScroll, all, snapshot.discovered());
+    }
+
+    private static Component covenantResultText(CovenantPayloads.Result result)
+    {
+        var args = result.args().stream()
+                .map(arg -> arg.isEmpty() ? Component.translatable("voidheart.covenant.unknown") : Component.literal(arg))
+                .toArray();
+        return Component.translatable("voidheart.covenant.result." + result.key(), args);
+    }
+
+    /** Left of the discovery glyph: the heart given to the void, which mates share a covenant through. */
+    private Bounds covenantGlyph()
+    {
+        return new Bounds(right - PAD - 6 - GLYPH_SIZE * 3 - 8, height - PAD - GLYPH_SIZE, GLYPH_SIZE, GLYPH_SIZE);
+    }
+
+    private void extractCovenantGlyph(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
+    {
+        var glyph = covenantGlyph();
+        graphics.item(new ItemStack(VoidHeartItems.VOID_HEART), glyph.x(), glyph.y());
+        if (!covenantOpen && !glyph.contains(mouseX, mouseY))
+            graphics.fill(glyph.x(), glyph.y(), glyph.x() + GLYPH_SIZE, glyph.y() + GLYPH_SIZE, GLYPH_DIM);
+        // An invitation waiting lights a mark on the glyph, so it is seen without opening the plate
+        if (!covenant.received().isEmpty())
+            graphics.fill(glyph.x() + GLYPH_SIZE - 4, glyph.y(), glyph.x() + GLYPH_SIZE, glyph.y() + 4, FRONTIER_COLOR);
+    }
+
+    private void extractCovenant(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
+    {
+        covenantBounds = null;
+        if (!covenantOpen)
+        {
+            covenantName.visible = false;
+            covenantPlate.reset();
+            return;
+        }
+
+        int x = right - PAD - CovenantPlate.WIDTH;
+        boolean overLantern = x < insightButton.getX() + insightButton.getWidth() + 4;
+        int bottom = (overLantern ? Math.min(covenantGlyph().y(), insightButton.getY()) : covenantGlyph().y()) - 4;
+        covenantShown = Math.min(Math.min(CovenantPlate.ROWS, covenantPlate.rowCount(covenant)), CovenantPlate.rowsFitting(bottom - 6));
+        int boxHeight = covenantPlate.height(covenant, covenantShown);
+        covenantBounds = new Bounds(x, bottom - boxHeight, CovenantPlate.WIDTH, boxHeight);
+        tablet(graphics, covenantBounds);
+        covenantPlate.extract(graphics, font, covenantBounds, covenantShown, covenant, mouseX, mouseY);
+
+        boolean renaming = covenantPlate.renaming() && covenant.owner();
+        if (renaming && !covenantName.visible)
+        {
+            covenantName.setValue(covenant.name().orElse(""));
+            setFocused(covenantName);
+            covenantName.setFocused(true);
+        }
+        covenantName.visible = renaming;
+        if (renaming)
+        {
+            var field = covenantPlate.nameField(covenantBounds);
+            covenantName.setX(field.x());
+            covenantName.setY(field.y());
+            covenantName.setWidth(field.width());
+        }
+    }
+
+    private void finishRenaming(boolean keep)
+    {
+        if (keep)
+            CovenantPlate.rename(covenantName.getValue());
+        covenantPlate.stopRenaming();
+        covenantName.visible = false;
+        covenantName.setFocused(false);
+        setFocused(null);
     }
 
     private List<Map.Entry<Identifier, Integer>> fedItems()
@@ -1119,14 +1258,16 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             effects(research).forEach(effect -> font.split(effect, inner).forEach(line -> lines.add(new Line(line, FRONTIER_COLOR))));
         if (!unknown)
             missingGlyphs(research).ifPresent(missing -> font.split(missing, inner).forEach(line -> lines.add(new Line(line, LACK_COLOR))));
-        if (unknown && snapshot.insightPrice(research, tree) < research.insightCost())
+        if (unknown && snapshot.resonantPrice(research, tree) < research.insightCost())
             font.split(Component.translatable("voidheart.research.resonance"), inner).forEach(line -> lines.add(new Line(line, FRONTIER_COLOR)));
+        if (state != NodeState.DONE && snapshot.mateKnows(selected))
+            font.split(Component.translatable("voidheart.research.mate_known"), inner).forEach(line -> lines.add(new Line(line, FRONTIER_COLOR)));
         if (!unknown && state != NodeState.DONE && research.strain() > 0)
             font.split(strainOf(research), inner).forEach(line -> lines.add(new Line(line, tooStrained(research) ? LACK_COLOR : FRONTIER_COLOR)));
         boolean lacking = state == NodeState.ACTIVE && (starving() || tooStrained(research));
         statusOf(selected, research, state).ifPresent(status -> font.split(status, inner).forEach(line -> lines.add(new Line(line, lacking ? LACK_COLOR : MUTED_COLOR))));
 
-        double progress = state == NodeState.DONE || unknown ? 0 : shownProgress(selected, research) / research.knowledgeCost();
+        double progress = state == NodeState.DONE || unknown ? 0 : shownProgress(selected, research) / snapshot.knowledgeCost(selected, research);
         boolean hasButton = state != NodeState.DONE || ResearchScenes.has(selected);
         int bodyHeight = PAD * 2 + lines.size() * LINE + 3 + (progress > 0 ? 5 : 0) + (hasButton ? BUTTON_H + 4 : 0);
 
@@ -1289,10 +1430,10 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             {
                 double done = snapshot.progress().getOrDefault(id, 0D);
                 if (done > 0)
-                    yield Optional.of(Component.translatable("voidheart.research.row_paused", String.format(Locale.ROOT, "%.0f%%", 100 * done / research.knowledgeCost())));
+                    yield Optional.of(Component.translatable("voidheart.research.row_paused", String.format(Locale.ROOT, "%.0f%%", 100 * done / snapshot.knowledgeCost(id, research))));
                 yield Optional.of(Double.isInfinite(seconds)
-                        ? Component.translatable("voidheart.research.row_cost", wholeNumber(research.knowledgeCost()))
-                        : Component.translatable("voidheart.research.row_ready", wholeNumber(research.knowledgeCost()), duration(seconds)));
+                        ? Component.translatable("voidheart.research.row_cost", wholeNumber(snapshot.knowledgeCost(id, research)))
+                        : Component.translatable("voidheart.research.row_ready", wholeNumber(snapshot.knowledgeCost(id, research)), duration(seconds)));
             }
             default -> Optional.empty();
         };
@@ -1300,6 +1441,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private void placeAction(Research research, NodeState state, int x, int y, int buttonWidth)
     {
+        // A reader may open what a finished research shows, but neither reveal nor study anything
+        if (visiting() && state != NodeState.DONE)
+            return;
         actionButton.setX(x);
         actionButton.setY(y);
         actionButton.setWidth(buttonWidth);
@@ -1396,8 +1540,17 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             graphics.setComponentTooltipForNextFrame(font, fedTooltip(fed.getKey()), mouseX, mouseY);
         else if (!snapshot.fed().isEmpty() && fedGlyph().contains(mouseX, mouseY))
             graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable("voidheart.research.extracted")), mouseX, mouseY);
-        else if (!discoveriesOpen && discoveryGlyph().contains(mouseX, mouseY))
+        else if (!visiting() && !discoveriesOpen && discoveryGlyph().contains(mouseX, mouseY))
             graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable("voidheart.research.discoveries")), mouseX, mouseY);
+        else if (!covenantOpen && covenantGlyph().contains(mouseX, mouseY))
+        {
+            var lines = new ArrayList<Component>();
+            lines.add(Component.translatable("voidheart.covenant"));
+            int waiting = covenant.received().size();
+            if (waiting > 0)
+                lines.add(Component.translatable(waiting == 1 ? "voidheart.covenant.waiting_one" : "voidheart.covenant.waiting", waiting).withColor(FRONTIER_COLOR));
+            graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
+        }
         else if (mouseX >= insightButton.getX() && mouseX < insightButton.getX() + insightButton.getWidth() && mouseY >= insightButton.getY() && mouseY < insightButton.getY() + insightButton.getHeight())
             extractInsightTooltip(graphics, mouseX, mouseY);
     }
@@ -1459,11 +1612,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             sceneView = null;
         else if (!pages.isEmpty())
             pages.pop();
-        else if (selected != null || fedOpen || discoveriesOpen)
+        else if (selected != null || fedOpen || discoveriesOpen || covenantOpen)
         {
             selected = null;
             fedOpen = false;
             discoveriesOpen = false;
+            covenantOpen = false;
         }
         else
             return false;
@@ -1528,12 +1682,32 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             lastClicked = null;
             return super.mouseClicked(event, doubleClick);
         }
+        if (covenantName.visible && covenantName.isMouseOver(event.x(), event.y()))
+            return super.mouseClicked(event, doubleClick);
+        if (covenantName.visible)
+            finishRenaming(true);
+        if (covenantOpen && covenantBounds != null && covenantBounds.contains(event.x(), event.y()))
+        {
+            covenantPlate.click(event.x(), event.y());
+            return true;
+        }
         if (overTablet(event.x(), event.y()))
             return true;
 
-        if (discoveryGlyph().contains(event.x(), event.y()))
+        if (covenantGlyph().contains(event.x(), event.y()))
+        {
+            covenantOpen = !covenantOpen;
+            discoveriesOpen = false;
+            fedOpen = false;
+            selected = null;
+            lastClicked = null;
+            return true;
+        }
+
+        if (!visiting() && discoveryGlyph().contains(event.x(), event.y()))
         {
             discoveriesOpen = !discoveriesOpen;
+            covenantOpen = false;
             fedOpen = false;
             selected = null;
             lastClicked = null;
@@ -1544,6 +1718,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         {
             fedOpen = !fedOpen;
             discoveriesOpen = false;
+            covenantOpen = false;
             selected = null;
             lastClicked = null;
             return true;
@@ -1558,6 +1733,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             selected = node.get();
             fedOpen = false;
             discoveriesOpen = false;
+            covenantOpen = false;
             if (doubleClick && again)
                 act();
             return true;
@@ -1578,6 +1754,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         selected = null;
         fedOpen = false;
         discoveriesOpen = false;
+        covenantOpen = false;
         return super.mouseClicked(event, doubleClick);
     }
 
@@ -1654,6 +1831,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             discoveryScroll -= (int) Math.signum(scrollY);
             return true;
         }
+        if (covenantOpen && covenantBounds != null && covenantBounds.contains(mouseX, mouseY))
+        {
+            covenantPlate.scroll(-(int) Math.signum(scrollY), covenant, covenantShown);
+            return true;
+        }
         if (map.canPan() && !modal() && mouseX >= left && mouseX < right && !overTablet(mouseX, mouseY))
         {
             // The wheel pans down and up, and across with shift held, as a trackpad's sideways scroll does
@@ -1671,6 +1853,43 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     @Override
     public boolean keyPressed(KeyEvent event)
     {
+        if (covenantName != null && covenantName.visible)
+        {
+            if (event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER)
+                finishRenaming(true);
+            else if (event.key() == InputConstants.KEY_ESCAPE)
+                finishRenaming(false);
+            else
+                covenantName.keyPressed(event);
+            return true;
+        }
+        if (covenantOpen && sceneView == null && pages.isEmpty())
+        {
+            switch (event.key())
+            {
+                case InputConstants.KEY_UP ->
+                {
+                    covenantPlate.moveFocus(-1, covenant, covenantShown);
+                    return true;
+                }
+                case InputConstants.KEY_DOWN ->
+                {
+                    covenantPlate.moveFocus(1, covenant, covenantShown);
+                    return true;
+                }
+                case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER ->
+                {
+                    if (covenantPlate.hasFocus(covenant, covenantShown))
+                    {
+                        covenantPlate.pressFocused(covenant, covenantShown);
+                        return true;
+                    }
+                }
+                default ->
+                {
+                }
+            }
+        }
         if (sceneView != null)
         {
             if (event.key() == InputConstants.KEY_ESCAPE)
@@ -1780,6 +1999,27 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     {
         var glyph = discoveryGlyph();
         return new int[] { glyph.x() + GLYPH_SIZE / 2, glyph.y() + GLYPH_SIZE / 2 };
+    }
+
+    public int[] covenantGlyphPosition()
+    {
+        var glyph = covenantGlyph();
+        return new int[] { glyph.x() + GLYPH_SIZE / 2, glyph.y() + GLYPH_SIZE / 2 };
+    }
+
+    public int @org.jspecify.annotations.Nullable [] covenantActionPosition(String key)
+    {
+        return covenantPlate.actionPosition(key);
+    }
+
+    public @org.jspecify.annotations.Nullable String covenantFocusedId()
+    {
+        return covenantPlate.focusedId();
+    }
+
+    public boolean covenantOpen()
+    {
+        return covenantOpen && covenantBounds != null;
     }
 
     public boolean discoveriesOpen()

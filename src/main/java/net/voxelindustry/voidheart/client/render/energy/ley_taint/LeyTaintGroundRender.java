@@ -147,19 +147,23 @@ public final class LeyTaintGroundRender
 
         // World size of one pixel at a distance of one block
         float pixel = 2 / (levelState.cameraRenderState.projectionMatrix.m11() * Math.max(1, Minecraft.getInstance().getWindow().getHeight()));
+        // Geometry is built later in the frame, after the next lay or clear may have changed LAID, so each node's veins are taken now
+        var laid = new java.util.ArrayList<Laid>(drawn.size());
+        for (var node : drawn)
+            laid.add(LAID.get(node.id()));
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), LeyTaintRenderTypes.GROUND, (pose, buffer) ->
         {
-            for (var node : drawn)
-                drawDark(pose, buffer, LAID.get(node.id()), node.shape(time), camera);
-            for (var node : drawn)
-                drawVeins(pose, buffer, LAID.get(node.id()), node.shape(time), camera, pixel);
-            for (var node : drawn)
-                drawAsh(pose, buffer, LAID.get(node.id()), node, node.shape(time), camera, time, levelState.cameraRenderState.orientation);
+            for (int i = 0; i < drawn.size(); i++)
+                drawDark(pose, buffer, laid.get(i), drawn.get(i).shape(time), camera);
+            for (int i = 0; i < drawn.size(); i++)
+                drawVeins(pose, buffer, laid.get(i), drawn.get(i).shape(time), camera, pixel);
+            for (int i = 0; i < drawn.size(); i++)
+                drawAsh(pose, buffer, laid.get(i), drawn.get(i), drawn.get(i).shape(time), camera, time, levelState.cameraRenderState.orientation);
         });
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), VoidHeartRenderTypes.GLOW, (pose, buffer) ->
         {
-            for (var node : drawn)
-                drawGlints(pose, buffer, LAID.get(node.id()), node, node.shape(time), camera, time);
+            for (int i = 0; i < drawn.size(); i++)
+                drawGlints(pose, buffer, laid.get(i), drawn.get(i), drawn.get(i).shape(time), camera, time);
         });
     }
 

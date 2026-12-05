@@ -2,6 +2,8 @@ package net.voxelindustry.voidheart.common.content.sanctum;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.voxelindustry.voidheart.common.content.mausoleum.SarcophagusBlock;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -39,10 +41,19 @@ public class BlessedCradleBlock extends Block implements EntityBlock
         if (level.isClientSide())
             return InteractionResult.SUCCESS;
 
-        var taken = cradle.take();
-        if (!player.getInventory().add(taken))
-            Block.popResource(level, pos.above(), taken);
-        level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1, 0.6F);
+        int index = Sanctums.indexAt(pos);
+        if (index < 0 || !(level instanceof ServerLevel server))
+        {
+            var taken = cradle.take();
+            if (!player.getInventory().add(taken))
+                Block.popResource(level, pos.above(), taken);
+            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1, 0.6F);
+            return InteractionResult.SUCCESS;
+        }
+        var sanctums = Sanctums.state(server.getServer());
+        var outcome = sanctums.claim(index, player.getUUID());
+        var sanctum = sanctums.get(index);
+        SarcophagusBlock.share(server, pos, player, cradle.getContents(), outcome, sanctum != null && sanctum.claims().left(), cradle::hold);
         return InteractionResult.SUCCESS;
     }
 

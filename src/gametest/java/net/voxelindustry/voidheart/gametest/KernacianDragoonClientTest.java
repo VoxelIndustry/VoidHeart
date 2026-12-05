@@ -325,32 +325,59 @@ public class KernacianDragoonClientTest implements FabricClientGameTest
             var dragoon = spawn(minecraft, ADAPT_X + 3.5, 0.5);
             dragoon.setNoAi(true);
 
-            // Magic ignores its armor, so what it loses shows the adaptation alone
-            var lost = new ArrayList<Float>();
+            // Magic ignores its armor, so what it loses shows the adaptation alone. It adapts by the health each blow takes, a step for every
+            // DAMAGE_PER_STEP of it, the rest carried to the next blow
+            int simulated = 0;
+            float carried = 0;
             for (int i = 0; i < DragoonAdaptation.MAX_HITS + 2; i++)
-                lost.add(hit(dragoon, player.damageSources().indirectMagic(player, player), MAGIC_HIT));
-            for (int i = 0; i < lost.size(); i++)
             {
-                float expected = MAGIC_HIT * (1 - DragoonAdaptation.PER_HIT * Math.min(i, DragoonAdaptation.MAX_HITS));
-                expect(Math.abs(lost.get(i) - expected) < 0.01, "Magic hit " + (i + 1) + " should take " + expected + ", took " + lost.get(i));
+                float expected = MAGIC_HIT * DragoonAdaptation.multiplier(simulated, Kind.MAGIC);
+                float lost = hit(dragoon, player.damageSources().indirectMagic(player, player), MAGIC_HIT);
+                expect(Math.abs(lost - expected) < 0.01, "Magic hit " + (i + 1) + " should take " + expected + ", took " + lost);
+                var absorbed = DragoonAdaptation.absorb(simulated, Kind.MAGIC, carried, lost, DragoonAdaptation.DAMAGE_PER_STEP);
+                simulated = absorbed.packed();
+                carried = absorbed.left();
+                expect(dragoon.adaptation() == simulated, "After magic hit " + (i + 1) + " it should have adapted " + DragoonAdaptation.count(simulated, Kind.MAGIC)
+                        + " times, has " + DragoonAdaptation.count(dragoon.adaptation(), Kind.MAGIC));
             }
             expect(DragoonAdaptation.count(dragoon.adaptation(), Kind.MAGIC) == DragoonAdaptation.MAX_HITS, "Magic should stop adapting at the cap");
 
+            // A blow that takes less than a step doesn't adapt it at once, as a blow landing only its excess in the damage cooldown
+            float sliver = hit(dragoon, player.damageSources().source(DamageTypes.ARROW, player, player), 4);
+            expect(sliver > 0 && sliver < DragoonAdaptation.DAMAGE_PER_STEP && DragoonAdaptation.count(dragoon.adaptation(), Kind.PROJECTILE) == 0,
+                    "A blow taking " + sliver + " should not adapt it yet");
+
             // Each source counts toward its own kind
             player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.NETHERITE_SWORD));
-            hit(dragoon, player.damageSources().playerAttack(player), 6);
+            hit(dragoon, player.damageSources().playerAttack(player), 20);
             player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.NETHERITE_AXE));
-            hit(dragoon, player.damageSources().playerAttack(player), 6);
+            hit(dragoon, player.damageSources().playerAttack(player), 20);
             player.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
-            hit(dragoon, player.damageSources().source(DamageTypes.ARROW, player, player), 6);
-            hit(dragoon, player.damageSources().onFire(), 2);
-            hit(dragoon, player.damageSources().explosion(null, null), 6);
-            hit(dragoon, player.damageSources().fellOutOfWorld(), 1);
+            hit(dragoon, player.damageSources().source(DamageTypes.ARROW, player, player), 20);
+            hit(dragoon, player.damageSources().onFire(), 20);
+            hit(dragoon, player.damageSources().explosion(null, null), 20);
+            hit(dragoon, player.damageSources().fellOutOfWorld(), 20);
 
             int packed = dragoon.adaptation();
             for (var kind : List.of(Kind.BLADE, Kind.BLUNT, Kind.PROJECTILE, Kind.FIRE, Kind.EXPLOSION))
-                expect(DragoonAdaptation.count(packed, kind) == 1, kind + " should have adapted once, got " + DragoonAdaptation.count(packed, kind));
+                expect(DragoonAdaptation.count(packed, kind) >= 1, kind + " should have adapted, got " + DragoonAdaptation.count(packed, kind));
             expect(DragoonAdaptation.count(packed, Kind.MAGIC) == DragoonAdaptation.MAX_HITS, "The void must not count as any kind");
+
+            // Against a party of two each step needs half as much again, so a blow of 10 is one step, not the two it is alone
+            var paired = spawn(minecraft, ADAPT_X + 3.5, 6.5);
+            paired.setNoAi(true);
+            long now = level.getGameTime();
+            paired.fightParty().engage(player.getUUID(), now);
+            paired.fightParty().engage(java.util.UUID.fromString("a1a1a1a1-0000-4000-8000-0000000000d2"), now);
+            net.voxelindustry.voidheart.common.content.fight.FightParties.rescale(paired);
+            paired.setHealth(paired.getMaxHealth());
+            float step = DragoonAdaptation.DAMAGE_PER_STEP * (float) net.voxelindustry.voidheart.common.content.fight.FightParty.healthMultiplier(2, KernacianDragoon.HEALTH_PER_MATE);
+            float lost = hit(paired, player.damageSources().indirectMagic(player, player), MAGIC_HIT);
+            expect(lost >= step && lost < 2 * step && lost >= 2 * DragoonAdaptation.DAMAGE_PER_STEP, "The test blow should take one party step and two solo ones, took " + lost);
+            expect(DragoonAdaptation.count(paired.adaptation(), Kind.MAGIC) == 1, "Against a party of two a blow of " + lost + " should adapt it once, adapted "
+                    + DragoonAdaptation.count(paired.adaptation(), Kind.MAGIC));
+            paired.discard();
+
             dragoon.setYRot(-90);
             dragoon.setYBodyRot(-90);
             dragoon.setYHeadRot(-90);

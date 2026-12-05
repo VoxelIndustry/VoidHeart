@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -312,6 +313,75 @@ class PlayerKnowledgeTest
         assertThat(data.reveal(third, rules, tree)).isTrue();
         assertThat(data.getInsights()).isEqualTo(10);
         assertThat(data.reveal(elsewhere, rules, tree)).isTrue();
+        assertThat(data.getInsights()).isZero();
+    }
+
+    @Test
+    void settle_givenAMateKnowsIt_thenFinishesOnFourFifthsOfTheKnowledge()
+    {
+        data.addInsights(1);
+        data.reveal(ROOT, RULES, TREE);
+        data.toggleActive(ROOT);
+        data.setMateKnown(Set.of(ROOT));
+
+        assertThat(data.knowledgeCostOf(ROOT, TREE.get(ROOT))).isCloseTo(8, within(1E-9));
+        assertThat(data.settle(seconds(81), RULES, TREE)).contains(ROOT);
+    }
+
+    @Test
+    void settle_givenNoMateKnowsIt_thenTakesTheWholeCost()
+    {
+        data.addInsights(1);
+        data.reveal(ROOT, RULES, TREE);
+        data.toggleActive(ROOT);
+
+        assertThat(data.settle(seconds(81), RULES, TREE)).isEmpty();
+    }
+
+    @Test
+    void settle_givenTheMateLeavesMidway_thenProgressStaysAndTheWholeCostIsDueAgain()
+    {
+        data.addInsights(1);
+        data.reveal(ROOT, RULES, TREE);
+        data.toggleActive(ROOT);
+        data.setMateKnown(Set.of(ROOT));
+        data.settle(seconds(50), RULES, TREE);
+
+        data.setMateKnown(Set.of());
+
+        assertThat(data.settle(seconds(90), RULES, TREE)).isEmpty();
+        assertThat(data.getProgress().get(ROOT)).isCloseTo(9, within(1E-9));
+    }
+
+    @Test
+    void settle_givenProgressPastACostAMateJustLowered_thenFinishesAndGathersOnlyTheTimeThatPassed()
+    {
+        data.addInsights(1);
+        data.reveal(ROOT, RULES, TREE);
+        data.toggleActive(ROOT);
+        data.settle(seconds(90), RULES, TREE);
+        assertThat(data.getProgress().get(ROOT)).isCloseTo(9, within(1E-9));
+
+        data.setMateKnown(Set.of(ROOT));
+
+        assertThat(data.settle(seconds(100), RULES, TREE)).contains(ROOT);
+        assertThat(data.getCompleted()).contains(ROOT);
+        // Ten seconds passed, and they gather at the base rate with nothing running
+        assertThat(data.getKnowledge()).isBetween(0.0, 1.0 + 1E-9);
+    }
+
+    @Test
+    void reveal_givenAMateKnowsIt_thenCostsTenPercentLess()
+    {
+        var pricey = Identifier.fromNamespaceAndPath("voidheart", "pricey");
+        var tree = Map.of(pricey, research(20, 10, List.of(), 0, 0));
+        data.addInsights(18);
+        assertThat(data.reveal(pricey, RULES, tree)).as("twenty insights without a mate").isFalse();
+
+        data.setMateKnown(Set.of(pricey));
+
+        assertThat(data.insightPriceOf(tree.get(pricey), RULES, tree)).isEqualTo(18);
+        assertThat(data.reveal(pricey, RULES, tree)).isTrue();
         assertThat(data.getInsights()).isZero();
     }
 

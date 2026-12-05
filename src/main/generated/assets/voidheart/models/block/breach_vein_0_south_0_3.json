@@ -1,0 +1,41 @@
+{
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "faces": {
+        "north": {
+          "texture": "#veins",
+          "uv": [
+            0.0,
+            12.0,
+            4.0,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#veins",
+          "uv": [
+            0.0,
+            12.0,
+            4.0,
+            16.0
+          ]
+        }
+      },
+      "from": [
+        0.0,
+        0.0,
+        15.9
+      ],
+      "to": [
+        16.0,
+        16.0,
+        15.9
+      ]
+    }
+  ],
+  "textures": {
+    "particle": "voidheart:block/breach_vein_0",
+    "veins": "voidheart:block/breach_vein_0"
+  }
+}

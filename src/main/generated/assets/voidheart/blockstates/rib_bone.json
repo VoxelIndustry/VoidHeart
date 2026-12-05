@@ -1,0 +1,14 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/rib_bone_0",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/rib_bone_1",
+        "weight": 2
+      }
+    ]
+  }
+}

@@ -55,7 +55,7 @@ public class VeilGate extends Entity
         setNoGravity(true);
     }
 
-    /** Opens a temple's door, for as long as a veil's tunnel would stay open. */
+    /** Opens a temple's door for a minute, so a party can follow one another through. */
     public static VeilGate open(ServerLevel level, MosaicDoor door)
     {
         var gate = new VeilGate(VoidHeartEntities.VEIL_GATE, level);
@@ -114,12 +114,24 @@ public class VeilGate extends Entity
     /** @return how far the hole has opened at an age, 0 to 1 */
     public static float holeOpen(boolean stays, float age)
     {
-        return stays ? 1 : WallPassagePlan.Plan.holeOpen(age);
+        return stays ? 1 : WallPassagePlan.Plan.holeOpen(tunnelAge(age));
     }
 
+    /** When a temple's door begins to close: it opens and closes as a veil's tunnel does, but stays open long enough for a party to follow. */
     public static int closesAt()
     {
-        return WallPassagePlan.Plan.totalTicks();
+        return WallPassagePlan.Plan.totalTicks() + HELD_LONGER;
+    }
+
+    /** How long a temple's door stays fully open, once its mark has spread. */
+    public static final int OPEN_TICKS  = 60 * 20;
+    private static final int HELD_LONGER = OPEN_TICKS - WallPassagePlan.OPEN_TICKS;
+
+    /** The age a veil's tunnel would be at to look as the door does: its open stretch drawn out by {@link #HELD_LONGER}. */
+    private static float tunnelAge(float age)
+    {
+        float openUntil = WallPassagePlan.MARK_TICKS + WallPassagePlan.OPEN_TICKS;
+        return age <= openUntil ? age : Math.max(openUntil, age - HELD_LONGER);
     }
 
     @Override

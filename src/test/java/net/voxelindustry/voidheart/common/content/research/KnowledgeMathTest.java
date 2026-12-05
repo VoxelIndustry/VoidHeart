@@ -186,4 +186,18 @@ class KnowledgeMathTest
         assertThat(KnowledgeMath.secondsToReach(5, 10, 0.5)).isCloseTo(10, within(1E-9));
         assertThat(KnowledgeMath.secondsToReach(5, 10, -0.5)).isInfinite();
     }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({ "10, true, 9", "20, true, 18", "5, true, 5", "2, true, 2", "1, true, 1", "0, true, 0", "10, false, 10" })
+    void mateInsightPrice_takesATenthOffRoundedAndNeverToNothing(int price, boolean mateKnows, int expected)
+    {
+        org.assertj.core.api.Assertions.assertThat(KnowledgeMath.mateInsightPrice(price, mateKnows)).isEqualTo(expected);
+    }
+
+    @Test
+    void mateKnowledgeCost_takesAFifthOff()
+    {
+        org.assertj.core.api.Assertions.assertThat(KnowledgeMath.mateKnowledgeCost(1000, true)).isEqualTo(800);
+        org.assertj.core.api.Assertions.assertThat(KnowledgeMath.mateKnowledgeCost(1000, false)).isEqualTo(1000);
+    }
 }

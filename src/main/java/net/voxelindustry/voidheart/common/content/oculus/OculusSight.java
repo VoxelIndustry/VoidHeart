@@ -44,14 +44,16 @@ public record OculusSight(List<Source> sources)
      * A point seeing the land around it, measured horizontally from its block center.
      *
      * @param beholder whether it is a beholder rather than the table itself
+     * @param mate     whether it is a beholder of a covenant mate of the table's owners, rather than their own
      */
-    public record Source(BlockPos pos, int lowRange, int highRange, boolean beholder)
+    public record Source(BlockPos pos, int lowRange, int highRange, boolean beholder, boolean mate)
     {
         public static final StreamCodec<ByteBuf, Source> STREAM_CODEC = StreamCodec.composite(
                 BlockPos.STREAM_CODEC, Source::pos,
                 ByteBufCodecs.VAR_INT, Source::lowRange,
                 ByteBufCodecs.VAR_INT, Source::highRange,
                 ByteBufCodecs.BOOL, Source::beholder,
+                ByteBufCodecs.BOOL, Source::mate,
                 Source::new);
 
         double distanceSq(double x, double z)
@@ -114,17 +116,31 @@ public record OculusSight(List<Source> sources)
         var sources = new ArrayList<Source>();
         var center = BlockPos.containing(footprint.get().centerX(), footprint.get().y(), footprint.get().centerZ());
         if (config.oculusTableSightRange > 0)
-            sources.add(new Source(center, config.oculusTableSightRange, 0, false));
+            sources.add(new Source(center, config.oculusTableSightRange, 0, false, false));
 
         var owners = OculusTableStructure.owners(level, table);
-        for (var beholder : BeholderRegistry.get(level).ownedBy(owners))
+        addBeholders(level, BeholderRegistry.get(level).ownedBy(owners), false, sources);
+
+        // Then the beholders of their covenant's mates
+        var mates = new java.util.HashSet<java.util.Optional<java.util.UUID>>();
+        for (var owner : owners)
+            owner.ifPresent(id -> net.voxelindustry.voidheart.common.content.covenant.Covenants.matesOf(level.getServer(), id).forEach(mate -> mates.add(java.util.Optional.of(mate))));
+        mates.removeAll(owners);
+        if (!mates.isEmpty())
+            addBeholders(level, BeholderRegistry.get(level).ownedBy(mates), true, sources);
+        return new OculusSight(sources);
+    }
+
+    private static void addBeholders(ServerLevel level, Iterable<BlockPos> beholders, boolean mate, List<Source> sources)
+    {
+        var config = VoidHeartConfig.get();
+        for (var beholder : beholders)
         {
             if (sources.size() >= MAX_SOURCES)
                 break;
             float sight = BeholderTile.sightAt(level, beholder);
             if (sight > 0)
-                sources.add(new Source(beholder, Math.round(config.beholderLowRange * sight), Math.round(config.beholderHighRange * sight), true));
+                sources.add(new Source(beholder, Math.round(config.beholderLowRange * sight), Math.round(config.beholderHighRange * sight), true, mate));
         }
-        return new OculusSight(sources);
     }
 }

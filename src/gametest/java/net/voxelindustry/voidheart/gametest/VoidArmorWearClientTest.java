@@ -196,6 +196,21 @@ public class VoidArmorWearClientTest implements FabricClientGameTest
             level.getBlockState(BASE).useWithoutItem(level, player, hit);
             expect(!(player.containerMenu instanceof VoidArmorMenu), "Expected a frame fitted to someone else to stay shut");
 
+            // Fitted to a covenant mate, it is lent to the player
+            var covenants = net.voxelindustry.voidheart.common.content.covenant.Covenants.get(minecraft);
+            covenants.change(book -> book.invite(stranger, player.getUUID()));
+            covenants.change(book -> book.accept(player.getUUID(), stranger));
+            level.getBlockState(BASE).useWithoutItem(level, player, hit);
+            expect(player.containerMenu instanceof VoidArmorMenu, "Expected a frame fitted to a covenant mate to open for the player");
+            player.closeContainer();
+            var frame = base.frame();
+            expect(net.voxelindustry.voidheart.common.content.armor.ArmorWear.refusal(player, frame, Vec3.atBottomCenterOf(BASE.above())) == null
+                   || !net.voxelindustry.voidheart.common.content.armor.ArmorWear.refusal(player, frame, Vec3.atBottomCenterOf(BASE.above())).getString().contains("fitted"),
+                    "A covenant mate's frame should not be refused as fitted to another");
+            covenants.change(book -> book.leave(player.getUUID()));
+            level.getBlockState(BASE).useWithoutItem(level, player, hit);
+            expect(!(player.containerMenu instanceof VoidArmorMenu), "Expected the frame to shut again once the player left the covenant");
+
             base.frame().set(VoidArmorContent.ARMOR_OWNER, player.getUUID());
             level.getBlockState(BASE).useWithoutItem(level, player, hit);
             expect(player.containerMenu instanceof VoidArmorMenu, "Expected the frame's wearer to open it at its base");

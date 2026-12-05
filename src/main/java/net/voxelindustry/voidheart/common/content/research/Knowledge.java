@@ -88,6 +88,7 @@ public class Knowledge
         var state = KnowledgeState.get(server);
         var data = state.of(player);
         attuneToHeart(server, player, data);
+        refreshMates(server, player, data);
         var tree = tree(server.registryAccess());
         var online = server.getPlayerList().getPlayer(player);
         // Granted once the player is in and can be told, which also covers someone away since before the research existed
@@ -130,23 +131,51 @@ public class Knowledge
             of(server, player.getUUID());
             DiscoveryPlaces.at(player).forEach(place -> Discoveries.visit(player, place));
             if (player.containerMenu instanceof KnowledgeRepositoryMenu)
+            {
                 sendSnapshot(player);
+                // Who is online to invite changes as players come and go
+                net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads.send(player);
+            }
         }
+    }
+
+    /**
+     * What a player's mates already know, which costs them less, read again from the covenant and the mates' own research. Settles nothing, so it may be
+     * called for an absent player.
+     */
+    public static void refreshMates(MinecraftServer server, UUID player, PlayerKnowledge data)
+    {
+        var state = KnowledgeState.get(server);
+        var mateKnown = new java.util.HashSet<Identifier>();
+        for (var mate : net.voxelindustry.voidheart.common.content.covenant.Covenants.matesOf(server, player))
+            mateKnown.addAll(state.of(mate).getCompleted());
+        data.setMateKnown(mateKnown);
     }
 
     public static void sendSnapshot(ServerPlayer player)
     {
+        if (player.containerMenu instanceof KnowledgeRepositoryMenu menu && menu.getVisiting() != null)
+        {
+            if (net.voxelindustry.voidheart.common.content.covenant.Covenants.allied(player.level().getServer(), menu.getVisiting(), player.getUUID()))
+                sendVisit(player, menu.getVisiting());
+            else
+                player.closeContainer();
+            return;
+        }
+
         var server = player.level().getServer();
         var data = of(server, player.getUUID());
         var tree = tree(server.registryAccess());
         var rules = rules();
 
+        ServerPlayNetworking.send(player, KnowledgePayloads.Visit.NONE);
         ServerPlayNetworking.send(player, new KnowledgePayloads.Snapshot(
                 data.getKnowledge(),
                 data.cap(rules, tree),
                 data.rate(rules, tree),
                 data.getInsights(),
-                new KnowledgePayloads.InsightInfo(data.insightCost(rules), rules.insightGrowth(data.insightCuts()), rules.resonancePerResearch(), rules.resonanceFloor()),
+                new KnowledgePayloads.InsightInfo(data.insightCost(rules), rules.insightGrowth(data.insightCuts()), rules.resonancePerResearch(), rules.resonanceFloor(),
+                        List.copyOf(data.getMateKnown())),
                 data.getActive(),
                 new HashMap<>(data.getProgress()),
                 List.copyOf(data.getRevealed()),
@@ -159,6 +188,67 @@ public class Knowledge
                 List.copyOf(data.getBlueprints()),
                 List.copyOf(data.getDiscovered())));
         ServerPlayNetworking.send(player, new KnowledgePayloads.LearnedGlyphs(List.copyOf(data.getGlyphs())));
+    }
+
+    /**
+     * A covenant mate reading the owner's repository sees it only as far as their own research reaches: what they finished themselves and what lies one
+     * step beyond. What the owner revealed or finished further out is told only as veiled, a dark shape on the map. They hold nothing of the owner's
+     * insights, and nothing they feed or discover shows.
+     */
+    private static void sendVisit(ServerPlayer player, UUID owner)
+    {
+        var server = player.level().getServer();
+        var data = of(server, owner);
+        var reader = of(server, player.getUUID());
+        var tree = tree(server.registryAccess());
+        var rules = rules();
+
+        var reach = new java.util.LinkedHashSet<Identifier>();
+        tree.forEach((id, research) ->
+        {
+            if (reader.getCompleted().contains(id) || research.isDiscoverable(reader.getCompleted(), reader.getBlueprints()))
+                reach.add(id);
+        });
+        var veiled = new java.util.ArrayList<Identifier>();
+        for (var id : tree.keySet())
+        {
+            if (!reach.contains(id) && (data.getCompleted().contains(id) || data.getRevealed().contains(id)))
+                veiled.add(id);
+        }
+        var progress = new HashMap<Identifier, Double>();
+        data.getProgress().forEach((id, done) ->
+        {
+            if (reach.contains(id))
+                progress.put(id, done);
+        });
+
+        ServerPlayNetworking.send(player, new KnowledgePayloads.Visit(true, nameOf(server, owner), List.copyOf(reach), veiled));
+        ServerPlayNetworking.send(player, new KnowledgePayloads.Snapshot(
+                data.getKnowledge(),
+                data.cap(rules, tree),
+                data.rate(rules, tree),
+                0,
+                new KnowledgePayloads.InsightInfo(data.insightCost(rules), rules.insightGrowth(data.insightCuts()), rules.resonancePerResearch(), rules.resonanceFloor(),
+                        List.copyOf(data.getMateKnown())),
+                data.getActive().filter(reach::contains),
+                progress,
+                data.getRevealed().stream().filter(reach::contains).toList(),
+                data.getCompleted().stream().filter(reach::contains).toList(),
+                Map.of(),
+                new KnowledgePayloads.ColumnInfo(data.getColumns(), data.columnCapacity(tree), columnRadius(), data.countedBoundless(rules), data.boundlessCapacity(tree),
+                        rules.boundlessColumns()),
+                new KnowledgePayloads.UpgradeInfo(data.getAttunement(), data.tolerance(), Strain.alive(data.getProxies()), rules.proxyStrain(),
+                        data.getCogitants(), rules.cogitants(), data.cogitantRate(tree), data.hasLoom(), rules.proxies(), rules.proxyInsightsPerHour()),
+                List.copyOf(reader.getBlueprints()),
+                List.of()));
+    }
+
+    private static String nameOf(MinecraftServer server, UUID player)
+    {
+        var online = server.getPlayerList().getPlayer(player);
+        if (online != null)
+            return online.getScoreboardName();
+        return server.services().nameToIdCache().get(player).map(net.minecraft.server.players.NameAndId::name).orElse("");
     }
 
     public static void bind(MinecraftServer server, UUID player, GlobalPos repository)
