@@ -8,7 +8,7 @@ import static net.voxelindustry.voidheart.common.content.rune.RuneBalance.*;
  * What a rune's tempers make of it, apart from the game. Each temper is a crystal habit and means in a rune what it means in a cell: Searing lets go at once,
  * stronger and shorter, and rests longer; Still holds, lingering and slower to land; Wrung drinks back part of the harm it does as charge; Deep reaches
  * further, stronger in the void and weaker out of it; Scoured cleanses and does no harm; Clear spares its user and their allies; Fouled is stronger and
- * corrupts its user.
+ * corrupts its user. Teeth, a profane temper, bites harder than Searing without resting longer, opens a wound with every harm, and corrupts its user too.
  *
  * @param strength   how hard it acts: harm, healing, pushes
  * @param duration   how long what it leaves lasts: burns, holds, wards
@@ -18,11 +18,13 @@ import static net.voxelindustry.voidheart.common.content.rune.RuneBalance.*;
  * @param harms      whether it may harm at all
  * @param spares     whether its user and their allies are left out of what it spreads over
  * @param wrung      charge drunk back for each point of harm done
+ * @param bites      whether every harm it does opens a bleeding wound
  * @param corruption corruption each use costs its user
  */
-public record RuneTempering(float strength, float duration, float range, float rest, float speed, boolean harms, boolean spares, float wrung, int corruption)
+public record RuneTempering(float strength, float duration, float range, float rest, float speed, boolean harms, boolean spares, float wrung, boolean bites,
+                            int corruption)
 {
-    public static final RuneTempering PLAIN = new RuneTempering(1, 1, 1, 1, 1, true, false, 0, 0);
+    public static final RuneTempering PLAIN = new RuneTempering(1, 1, 1, 1, 1, true, false, 0, false, 0);
 
     /**
      * @param inVoid whether the rune acts in the void: the pockets, the dungeons or the Daedalus
@@ -30,7 +32,7 @@ public record RuneTempering(float strength, float duration, float range, float r
     public static RuneTempering of(Set<Glyph> tempers, boolean inVoid)
     {
         float strength = 1, duration = 1, range = 1, rest = 1, speed = 1, wrung = 0;
-        boolean harms = true, spares = false;
+        boolean harms = true, spares = false, bites = false;
         int corruption = 0;
         if (tempers.contains(Glyph.SEARING))
         {
@@ -55,11 +57,15 @@ public record RuneTempering(float strength, float duration, float range, float r
         if (tempers.contains(Glyph.CLEAR))
             spares = true;
         if (tempers.contains(Glyph.FOULED))
-        {
             strength *= FOULED_STRENGTH;
-            corruption = FOULED_CORRUPTION;
+        if (tempers.contains(Glyph.TEETH))
+        {
+            strength *= TEETH_STRENGTH;
+            bites = true;
         }
-        return new RuneTempering(strength, duration, range, rest, speed, harms, spares, wrung, corruption);
+        for (var temper : tempers)
+            corruption += RuneBalance.corruption(temper);
+        return new RuneTempering(strength, duration, range, rest, speed, harms, spares, wrung, bites, corruption);
     }
 
     public static RuneTempering of(RuneEffects.Cast cast, boolean inVoid)

@@ -120,7 +120,8 @@ public class GravingTableTile extends TileBase implements IEssenceReceiver
     }
 
     /**
-     * The essence an element glyph is paid in, or null for Void and Offering, which are not essences.
+     * The essence an element's charge is paid in, or null for Void and Offering, which are not essences. Hunger is charged with Suffering, the ley element it
+     * doubles.
      */
     public static @Nullable EssenceType essenceOf(Glyph element)
     {
@@ -128,7 +129,7 @@ public class GravingTableTile extends TileBase implements IEssenceReceiver
         {
             case FIERY -> EssenceRegistry.FIERY;
             case STILLNESS -> EssenceRegistry.STILLNESS;
-            case SUFFERING -> EssenceRegistry.SUFFERING;
+            case SUFFERING, HUNGER -> EssenceRegistry.SUFFERING;
             case CONTRAVOID -> EssenceRegistry.CONTRAVOID;
             default -> null;
         };

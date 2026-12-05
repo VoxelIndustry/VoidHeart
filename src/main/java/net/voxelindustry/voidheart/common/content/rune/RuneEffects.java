@@ -37,11 +37,11 @@ public final class RuneEffects
         }
 
         /**
-         * Whether it acts around a point on everyone there, rather than on what it reaches.
+         * Whether it acts around a point on everyone there, rather than on what it reaches: a Burst, a Ward or a Gullet.
          */
         public boolean spreads()
         {
-            return form == Glyph.BURST || form == Glyph.WARD;
+            return form == Glyph.BURST || form == Glyph.WARD || form == Glyph.GULLET;
         }
 
         /**
@@ -73,20 +73,27 @@ public final class RuneEffects
     }
 
     /**
-     * The cast a rune laid in the world makes, which may name a target, or null when it doesn't read on the carrier.
+     * The cast a rune laid in the world makes, which may name a target, or null when it doesn't read on the carrier. Hunger hungers only for the living, so it
+     * never reads with a block or item target.
      */
     public static @Nullable Cast resolveLaid(Rune rune, RuneCarrier carrier)
     {
-        return rune.of(GlyphRole.TARGET).isEmpty() ? resolve(rune, carrier) : resolve(rune.without(rune.of(GlyphRole.TARGET).getFirst()), carrier);
+        if (rune.of(GlyphRole.TARGET).isEmpty())
+            return resolve(rune, carrier);
+        if (rune.has(Glyph.HUNGER))
+            return null;
+        return resolve(rune.without(rune.of(GlyphRole.TARGET).getFirst()), carrier);
     }
 
     /**
-     * The element that undoes this one where their runes meet: Fiery and Stillness, Suffering and Offering, Contravoid and Void.
+     * The element that undoes this one where their runes meet: Fiery and Stillness, Suffering and Offering, Contravoid and Void. Hunger stands outside the ley's
+     * balance: nothing quenches it, and it quenches nothing.
      */
-    public static Glyph opposed(Glyph element)
+    public static @Nullable Glyph opposed(Glyph element)
     {
         return switch (element)
         {
+            case HUNGER -> null;
             case FIERY -> Glyph.STILLNESS;
             case STILLNESS -> Glyph.FIERY;
             case SUFFERING -> Glyph.OFFERING;

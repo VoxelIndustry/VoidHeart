@@ -38,8 +38,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * The game side of weapon and armor runes. A weapon's rune answers on Strike, a charged hit or a full draw landing, or on Kill, leaping from the slain to the
- * next foe. An armor piece's answers on Wound when its wearer is hurt by a creature, on Brink when they drop below a third of their health, or on Fall when a
- * landing hurts them. Each answer is paid from the item's own charge, or for an Offering from the holder's experience; a spent rune is dark and waits, and one
+ * next foe; Glut, Kill's profane double, answers the same way and grows stronger with each kill of a spree. An armor piece's answers on Wound when its
+ * wearer is hurt by a creature, on Brink when they drop below a third of their health, or on Fall when a landing hurts them. Each answer is paid from the item's own charge, or for an Offering from the holder's experience; a spent rune is dark and waits, and one
  * heavier than its holder bears doesn't answer them. Every form answers: a Touch lands on the foe, a Bolt, Beam or Chain goes to it, and a Burst or Ward
  * spreads where the blow fell or around the wearer. An Offering answers the ally most in need instead of a foe. A player's Graven Marks answer Wound, Brink
  * and Fall beside their armor, paid in hunger, and Heartbreak as a broken second heart bursts back.
@@ -67,6 +67,9 @@ public final class GearRunes
         /** When each Graven Mark may answer again, oldest mark first. */
         final long[] markReadyAt = new long[MarkRules.MOST];
         long lastStrike = Long.MIN_VALUE;
+        /** The tick of the wielder's last kill and how many came in a row before it, each within a Glut spree's window of the one before. */
+        long lastKill = Long.MIN_VALUE;
+        int  spree;
         /** The wearer's health as the hit being dealt began, since the damage the hit reports is counted before armor and absorption. */
         float healthBefore = Float.NaN;
     }
@@ -117,7 +120,11 @@ public final class GearRunes
         // A killing blow never reaches AFTER_DAMAGE, so a Strike landing it is answered here
         strike(level, killer, entity, source);
         var weapon = weaponOf(killer, source);
-        if (weapon == null || !answersOn(weapon, Glyph.KILL))
+        float glut = spree(level, killer);
+        if (weapon == null)
+            return;
+        boolean glutton = answersOn(weapon, Glyph.GLUT);
+        if (!glutton && !answersOn(weapon, Glyph.KILL))
             return;
         var rune = RuneHolders.rune(weapon);
         var cast = RuneEffects.resolve(rune, RuneCarrier.WEAPON);
@@ -131,8 +138,22 @@ public final class GearRunes
         if (answer == null || !payWeapon(killer, weapon, rune, answer))
             return;
         var heading = next == null ? killer.getLookAngle() : next.getBoundingBox().getCenter().subtract(center);
-        release(level, killer, weapon, cast, answer.colour(), new RuneCasting.Aim(center, entity, next, cast.form() == Glyph.WARD ? entity.position() : center, heading));
+        var colour = glutton ? answer.colour().strengthened(glut) : answer.colour();
+        release(level, killer, weapon, cast, colour, new RuneCasting.Aim(center, entity, next, cast.form() == Glyph.WARD ? entity.position() : center, heading));
         SinRunes.answered(killer, answer, cast.gives() ? null : next);
+    }
+
+    /**
+     * Counts a kill toward the killer's spree and returns how much stronger a Glut rune answers it: a kill within the spree's window of the last adds to it, a
+     * later one starts a new spree.
+     */
+    private static float spree(ServerLevel level, ServerPlayer killer)
+    {
+        var wearer = wearer(killer);
+        long now = level.getGameTime();
+        wearer.spree = now - wearer.lastKill <= RuneBalance.GLUT_SPREE_TICKS ? wearer.spree + 1 : 1;
+        wearer.lastKill = now;
+        return RuneBalance.glutStrength(wearer.spree);
     }
 
     private static void strike(ServerLevel level, ServerPlayer striker, LivingEntity target, DamageSource source)

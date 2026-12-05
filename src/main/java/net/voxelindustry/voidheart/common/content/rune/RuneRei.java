@@ -36,7 +36,7 @@ public final class RuneRei
                 line("rune.staff_cast", RuneBalance.CAST_BASE, RuneBalance.CAST_PER_WEIGHT, RuneBalance.CAST_WINDUP),
                 line("rune.staff_rest", RuneBalance.COOLDOWN_BASE, RuneBalance.COOLDOWN_PER_WEIGHT, number(RuneBalance.SEARING_REST)),
                 line("rune.offering", number(RuneBalance.OFFERING_POINTS_PER_CHARGE), RuneBalance.OFFERING_SKULL_RADIUS),
-                line("rune.fouled", RuneBalance.FOULED_CORRUPTION));
+                line("rune.fouled", RuneBalance.FOULED_CORRUPTION, RuneBalance.PROFANE_CORRUPTION, RuneBalance.PROFANE_LAYING));
 
         page(RuneContent.RUNE_PEDESTAL, "ley_glyphs",
                 line("rune.pedestal", amount(RuneBalance.PEDESTAL_TANK), RuneBalance.PEDESTAL_POUR, RuneBalance.PEDESTAL_POUR_TICKS),

@@ -308,7 +308,7 @@ public final class FaceRunes
 
     /**
      * Lets the rune go at its target, or where its form spreads, when it can pay: a Touch only reaches so far, a Touch or Chain needs someone to land on,
-     * a Void rune answers only where the void reaches, and a Fouled one only while its owner is about to be corrupted by it.
+     * a Void rune answers only where the void reaches, and a profane one, Fouled or holding a Deities glyph, only while its owner is about to be corrupted by it.
      */
     private static boolean answer(ServerLevel level, LaidComplex complex, LaidComplex.Node node, FacePower power, Place place, RuneAct act,
                                   @Nullable LivingEntity target, Watch watch, long now)
@@ -322,7 +322,8 @@ public final class FaceRunes
         if (cast.element() == Glyph.VOID && !RunePayment.voidReaches(level, place.block()))
             return false;
         var owner = level.getServer().getPlayerList().getPlayer(power.owner());
-        if (rune.has(Glyph.FOULED) && owner == null || !power.canPay(rune))
+        int corruption = RuneBalance.corruption(rune);
+        if (corruption > 0 && owner == null || !power.canPay(rune))
             return false;
         acting = true;
         try
@@ -342,11 +343,11 @@ public final class FaceRunes
         {
             acting = false;
         }
-        if (rune.has(Glyph.FOULED))
+        if (corruption > 0)
         {
             RunePayment.fouledSound(level, place.out().x, place.out().y, place.out().z);
             if (!owner.isCreative())
-                Corruption.raise(owner, RuneBalance.FOULED_CORRUPTION);
+                Corruption.raise(owner, corruption);
         }
         watch.readyAt = now + FaceTriggers.rest(rune);
         LaidComplexes.fire(level, complex, 0);

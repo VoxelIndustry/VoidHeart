@@ -22,7 +22,8 @@ import java.util.Locale;
 /**
  * What a rune costs each time it answers. The four essence elements draw their charge from what carries them. Void draws its charge too, which only void
  * energy refills, and answers only where the void reaches: inside a pylon's field, by a Walking Pylon, or in the void itself. Offering holds no charge and is
- * paid in experience as it gives: first from Experience Skulls near its user, then from their own levels. A Fouled rune also corrupts its user each time.
+ * paid in experience as it gives: first from Experience Skulls near its user, then from their own levels. Hunger draws Suffering's charge, as the ley glyph
+ * it doubles does. A rune holding profane glyphs, Fouled or the Deities', also corrupts its user each time, and a Hunger rune gnaws at its user's own food.
  */
 public final class RunePayment
 {
@@ -60,8 +61,8 @@ public final class RunePayment
     }
 
     /**
-     * Takes the cost from the carrier's charge, or for an Offering from the skulls near the holder and then their own experience, and the corruption a Fouled
-     * rune asks.
+     * Takes the cost from the carrier's charge, or for an Offering from the skulls near the holder and then their own experience, and what a profane rune
+     * asks of its user.
      *
      * @return whether it was paid; nothing is taken when it can't be
      */
@@ -81,18 +82,25 @@ public final class RunePayment
     }
 
     /**
-     * A Fouled rune corrupts whoever uses it, each time, however its answer was paid, and a soul is heard leaving with it.
+     * A rune holding profane glyphs corrupts whoever uses it, each time, however its answer was paid, and a soul is heard leaving with it; Hunger gnaws at its
+     * user's food.
      */
     public static void foul(Player holder, Rune rune)
     {
-        if (!rune.has(Glyph.FOULED) || !(holder instanceof ServerPlayer player))
+        if (!(holder instanceof ServerPlayer player))
             return;
-        fouledSound(player.level(), player.getX(), player.getY() + player.getEyeHeight() * 0.7, player.getZ());
-        if (!player.isCreative())
-            Corruption.raise(player, RuneBalance.FOULED_CORRUPTION);
+        int corruption = RuneBalance.corruption(rune);
+        if (corruption > 0)
+            fouledSound(player.level(), player.getX(), player.getY() + player.getEyeHeight() * 0.7, player.getZ());
+        if (player.isCreative())
+            return;
+        if (corruption > 0)
+            Corruption.raise(player, corruption);
+        if (rune.has(Glyph.HUNGER))
+            player.causeFoodExhaustion(RuneBalance.HUNGER_GNAW);
     }
 
-    /** The soul escape heard each time a Fouled rune answers. */
+    /** The soul escape heard each time a profane rune answers. */
     public static void fouledSound(Level level, double x, double y, double z)
     {
         level.playSound(null, x, y, z, SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 1.2F, 0.8F + level.getRandom().nextFloat() * 0.3F);
