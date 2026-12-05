@@ -289,7 +289,6 @@ public class RuneFormsClientTest implements FabricClientGameTest
             var player = player(minecraft);
             player.getInventory().setItem(0, staff);
             player.getInventory().setSelectedSlot(0);
-            player.getCooldowns().removeCooldown(player.getCooldowns().getCooldownGroup(staff));
         });
     }
 
@@ -301,7 +300,7 @@ public class RuneFormsClientTest implements FabricClientGameTest
         server.runOnServer(minecraft ->
         {
             var player = player(minecraft);
-            player.getCooldowns().removeCooldown(player.getCooldowns().getCooldownGroup(player.getMainHandItem()));
+            player.getMainHandItem().remove(VoidHeartDataComponents.RUNE_REST);
         });
         aimCamera(server, 0.5, Y, 0.5, x, y, z);
         context.waitTicks(3);
