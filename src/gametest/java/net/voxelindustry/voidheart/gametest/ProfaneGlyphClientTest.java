@@ -46,7 +46,7 @@ public class ProfaneGlyphClientTest implements FabricClientGameTest
             world.getConnection().waitForChunksRender();
             freezeTime(server, "midnight");
             server.runCommand("gamerule spawn_mobs false");
-            server.runCommand("gamerule natural_regeneration false");
+            server.runCommand("gamerule natural_health_regeneration false");
             server.runCommand("gamemode survival @a");
             server.runCommand("clear @a");
             server.runOnServer(minecraft -> knowledge(minecraft).attune(4));
