@@ -5,17 +5,21 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.common.content.repair.ExperienceSkullTile;
 import net.voxelindustry.voidheart.common.content.research.VoidGrafts;
 import net.voxelindustry.voidheart.common.curse.Corruption;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
 
 /**
  * What a rune costs each time it answers. The four essence elements draw their charge from what carries them. Void draws its charge too, which only void
  * energy refills, and answers only where the void reaches: inside a pylon's field, by a Walking Pylon, or in the void itself. Offering holds no charge and is
- * paid in its user's own experience as it gives. A Fouled rune also corrupts its user each time.
+ * paid in experience as it gives: first from Experience Skulls near its user, then from their own levels. A Fouled rune also corrupts its user each time.
  */
 public final class RunePayment
 {
@@ -48,12 +52,13 @@ public final class RunePayment
         if (holder.hasInfiniteMaterials())
             return null;
         if (element == Glyph.OFFERING)
-            return experienceHeld(holder) < experience(cost) ? Shortfall.UNGIVEN : null;
+            return experienceGivable(holder) < experience(cost) ? Shortfall.UNGIVEN : null;
         return RuneHolders.charge(carrier) < cost ? Shortfall.SPENT : null;
     }
 
     /**
-     * Takes the cost from the carrier's charge, or from the holder's experience for an Offering, and the corruption a Fouled rune asks.
+     * Takes the cost from the carrier's charge, or for an Offering from the skulls near the holder and then their own experience, and the corruption a Fouled
+     * rune asks.
      *
      * @return whether it was paid; nothing is taken when it can't be
      */
@@ -64,7 +69,7 @@ public final class RunePayment
         if (!holder.hasInfiniteMaterials())
         {
             if (element == Glyph.OFFERING)
-                holder.giveExperiencePoints(-experience(cost));
+                giveUp(holder, experience(cost));
             else
                 RuneHolders.setCharge(carrier, element, RuneHolders.charge(carrier) - cost);
         }
@@ -87,6 +92,50 @@ public final class RunePayment
     public static int experience(int cost)
     {
         return (int) Math.ceil(cost * RuneBalance.OFFERING_POINTS_PER_CHARGE);
+    }
+
+    /**
+     * The experience an Offering can take from the holder: what the skulls near them hold and their own.
+     */
+    public static int experienceGivable(Player holder)
+    {
+        long points = experienceHeld(holder);
+        for (var skull : skullsNear(holder))
+            points += skull.getExperience();
+        return (int) Math.min(Integer.MAX_VALUE, points);
+    }
+
+    /**
+     * Takes experience for an Offering from the skulls near the holder, the emptiest first so full ones stay whole for the altar, then the rest from the holder.
+     */
+    private static void giveUp(Player holder, int points)
+    {
+        for (var skull : skullsNear(holder))
+        {
+            if (points <= 0)
+                return;
+            int taken = Math.min(points, skull.getExperience());
+            skull.setExperience(skull.getExperience() - taken);
+            skull.setChanged();
+            points -= taken;
+        }
+        if (points > 0)
+            holder.giveExperiencePoints(-points);
+    }
+
+    /**
+     * The Experience Skulls that hold something within reach of the holder, as the altar finds them around itself, emptiest first.
+     */
+    public static List<ExperienceSkullTile> skullsNear(Player holder)
+    {
+        int radius = RuneBalance.OFFERING_SKULL_RADIUS;
+        var origin = holder.blockPosition();
+        var skulls = new ArrayList<ExperienceSkullTile>();
+        for (var pos : BlockPos.betweenClosed(origin.offset(-radius, -2, -radius), origin.offset(radius, 3, radius)))
+            if (holder.level().getBlockEntity(pos) instanceof ExperienceSkullTile skull && skull.getExperience() > 0)
+                skulls.add(skull);
+        skulls.sort(Comparator.comparingInt(ExperienceSkullTile::getExperience));
+        return skulls;
     }
 
     /**

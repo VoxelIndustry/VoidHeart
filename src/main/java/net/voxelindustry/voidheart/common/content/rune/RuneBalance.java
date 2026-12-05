@@ -159,6 +159,8 @@ public final class RuneBalance
     public static final int    SHRINE_TICKS          = 60;
     /** Experience points an Offering answer costs for each point of charge another element would draw. */
     public static final float  OFFERING_POINTS_PER_CHARGE = 0.5F;
+    /** How far from its user, across, an Offering finds Experience Skulls to give from: as far as the altar reaches for them. */
+    public static final int    OFFERING_SKULL_RADIUS = 4;
 
     // Tempers
     public static final float  SEARING_STRENGTH      = 1.5F;

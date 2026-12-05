@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.gametest;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -10,6 +11,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.common.content.repair.ExperienceSkullTile;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
@@ -190,7 +192,7 @@ public class RuneFormsClientTest implements FabricClientGameTest
         reset(context, server);
     }
 
-    // (g) Offering's Touch mends for the caster's experience, and gives nothing from an empty one
+    // (g) Offering's Touch mends for the caster's experience, gives nothing from an empty one, and draws on a skull nearby first
 
     private static void offering(ClientGameTestContext context, TestServerContext server)
     {
@@ -214,6 +216,24 @@ public class RuneFormsClientTest implements FabricClientGameTest
         expect(health(server, hurt) > 100, "Offering's Touch should mend the zombie, health " + health(server, hurt));
         int left = server.computeOnServer(minecraft -> player(minecraft).totalExperience);
         expect(left == 10, "Offering's Touch should take " + price + " experience, left " + left);
+
+        // An Experience Skull nearby gives first, and the caster keeps their own
+        server.runCommand("setblock -2 " + Y + " -1 voidheart:experience_skull");
+        context.waitTicks(2);
+        server.runOnServer(minecraft ->
+        {
+            if (minecraft.overworld().getBlockEntity(new BlockPos(-2, Y, -1)) instanceof ExperienceSkullTile skull)
+                skull.setExperience(price + 5);
+        });
+        server.runOnServer(minecraft -> living(minecraft, hurt).setHealth(100));
+        castAt(context, server, 0.5, Y + 1.2, 3);
+        expect(health(server, hurt) > 100, "Offering's Touch should mend from the skull, health " + health(server, hurt));
+        int kept = server.computeOnServer(minecraft -> player(minecraft).totalExperience);
+        expect(kept == 10, "With a skull nearby, Offering should leave the caster's experience whole, left " + kept);
+        int inSkull = server.computeOnServer(minecraft -> minecraft.overworld().getBlockEntity(new BlockPos(-2, Y, -1)) instanceof ExperienceSkullTile skull
+                ? skull.getExperience() : -1);
+        expect(inSkull == 5, "Offering should take " + price + " experience from the skull, left in it " + inSkull);
+        server.runCommand("setblock -2 " + Y + " -1 minecraft:air");
         reset(context, server);
     }
 
