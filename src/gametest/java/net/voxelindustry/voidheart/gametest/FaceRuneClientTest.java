@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.render.rune.ComplexRender;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceStorage;
 import net.voxelindustry.voidheart.common.content.essence.RavenousStorageTile;
@@ -47,6 +48,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  */
 public class FaceRuneClientTest implements FabricClientGameTest
 {
+    private static final int CHUNK_TICKS = 1200;
+    private static final int KEPT_CHARGE = 37;
     private static final int Y = FLAT_FEET;
     private static final int G = FLAT_GROUND;
 
@@ -76,6 +79,7 @@ public class FaceRuneClientTest implements FabricClientGameTest
             blocks(context, server);
             owners(context, server);
             items(context, server);
+            keptByChunk(context, server);
         }
     }
 
@@ -352,6 +356,55 @@ public class FaceRuneClientTest implements FabricClientGameTest
                 minecraft.overworld().getEntitiesOfClass(ItemEntity.class, new AABB(new BlockPos(90, Y, 0)).inflate(1)).stream()
                         .anyMatch(item -> item.getItem().is(Items.IRON_INGOT) && item.getItem().getCount() == 3));
         reset(server);
+    }
+
+    /**
+     * A rune is kept with the chunk under it: when that chunk unloads the rune sleeps, out of the level's list and the client's, and when it loads again the
+     * rune comes back from the chunk's save with the charge it held.
+     */
+    private static void keptByChunk(ClientGameTestContext context, TestServerContext server)
+    {
+        var far = new BlockPos(2000, G, 0);
+        tp(server, 2000.5, Y, 2.5);
+        waitFor(context, server, CHUNK_TICKS, "The far chunk never loaded", minecraft -> minecraft.overworld().isLoaded(far));
+        server.runCommand("setblock 2000 " + G + " 0 stone");
+        var rune = GearRuneClientTest.rune(RuneCarrier.FACE, Glyph.FIERY, Glyph.TOUCH, Glyph.SIGNAL);
+        int id = grave(server, rune, far, Direction.UP);
+        server.runOnServer(minecraft ->
+        {
+            laid(minecraft).power(id).set(Glyph.FIERY, KEPT_CHARGE);
+            laid(minecraft).powerChanged(minecraft.overworld());
+            var kept = minecraft.overworld().getChunkAt(far).getAttached(LaidComplexes.CHUNK);
+            expect(kept != null && kept.complexes().stream().anyMatch(complex -> complex.id() == id), "The chunk under the rune should keep it, holds " + kept);
+        });
+        context.waitTicks(5);
+        expect(context.computeOnClient(minecraft -> shown(id)), "The client should be sent the rune with its chunk");
+
+        tp(server, 0.5, Y, 2.5);
+        // Once its chunk unloads the rune sleeps, out of the level's list
+        waitFor(context, server, CHUNK_TICKS, "The far chunk never unloaded, so its rune stayed in the level's list",
+                minecraft -> laid(minecraft).power(id) == null && laid(minecraft).complexes().stream().noneMatch(complex -> complex.id() == id));
+        server.runOnServer(minecraft -> expect(!minecraft.overworld().isLoaded(far), "The rune should only leave the list with its chunk"));
+        context.waitTicks(5);
+        expect(!context.computeOnClient(minecraft -> shown(id)), "The client should forget a rune whose chunk it let go");
+
+        tp(server, 2000.5, Y, 2.5);
+        waitFor(context, server, CHUNK_TICKS, "The rune never came back with its chunk",
+                minecraft -> minecraft.overworld().isLoaded(far) && laid(minecraft).power(id) != null);
+        expect(charge(server, id, Glyph.FIERY) == KEPT_CHARGE, "The rune should come back with the charge it held, holds " + charge(server, id, Glyph.FIERY));
+        context.waitTicks(20);
+        expect(context.computeOnClient(minecraft -> shown(id)), "The client should be sent the rune again with its chunk");
+
+        server.runOnServer(minecraft -> laid(minecraft).lift(minecraft.overworld(), far, 8));
+        server.runOnServer(minecraft -> expect(minecraft.overworld().getChunkAt(far).getAttached(LaidComplexes.CHUNK) == null,
+                "A chunk whose last rune was lifted should keep nothing"));
+        tp(server, 0.5, Y, 2.5);
+        context.waitTicks(10);
+    }
+
+    private static boolean shown(int id)
+    {
+        return ComplexRender.shown().stream().anyMatch(complex -> complex.id() == id);
     }
 
     private static int grave(TestServerContext server, Rune rune, BlockPos block, Direction side)

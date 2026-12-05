@@ -5,6 +5,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -145,6 +147,9 @@ public final class ComplexRender
     private static final int   DARK_RGB          = 0x241F2E;
     private static final float DARK_ALPHA        = 0.8F;
 
+    /** The complexes homed in each chunk the client has, by packed chunk, all of them together in {@link #laid}. */
+    private static final Map<Long, List<LaidComplex>> BY_CHUNK = new HashMap<>();
+    private static @Nullable ClientLevel seen;
     private static List<LaidComplex> laid = List.of();
     private static Set<Integer>      dark = Set.of();
     /** Complexes firing now, by id, each node's firing with the tick it started at, oldest first. */
@@ -167,10 +172,52 @@ public final class ComplexRender
 
     public static void receive(ComplexPayloads.Laid payload)
     {
+        var level = Minecraft.getInstance().level;
+        if (level == null)
+            return;
+        follow(level);
+        // Sent again with the chunk itself, so an update for a chunk not here yet can wait for it
+        if (!level.getChunkSource().hasChunk(ChunkPos.getX(payload.chunk()), ChunkPos.getZ(payload.chunk())))
+            return;
+        if (payload.complexes().isEmpty())
+            BY_CHUNK.remove(payload.chunk());
+        else
+            BY_CHUNK.put(payload.chunk(), List.copyOf(payload.complexes()));
+        relist();
+    }
+
+    /** The complexes this client knows of, from the chunks it has. */
+    public static List<LaidComplex> shown()
+    {
+        return laid;
+    }
+
+    /** Forgets the complexes homed in a chunk the client let go. */
+    public static void chunkUnloaded(ClientLevel level, long chunk)
+    {
+        follow(level);
+        if (BY_CHUNK.remove(chunk) != null)
+            relist();
+    }
+
+    /** Starts afresh in a new level, whose chunks bring their own complexes. */
+    private static void follow(ClientLevel level)
+    {
+        if (seen == level)
+            return;
+        seen = level;
+        BY_CHUNK.clear();
+        relist();
+    }
+
+    private static void relist()
+    {
+        var all = new ArrayList<LaidComplex>();
+        BY_CHUNK.values().forEach(all::addAll);
+        laid = List.copyOf(all);
         TRACKS.clear();
-        FIRINGS.keySet().removeIf(id -> payload.complexes().stream().noneMatch(complex -> complex.id() == id));
-        laid = payload.complexes();
-        dark = Set.copyOf(payload.dark());
+        var ids = laid.stream().map(LaidComplex::id).collect(java.util.stream.Collectors.toSet());
+        FIRINGS.keySet().removeIf(id -> !ids.contains(id));
     }
 
     public static void receive(ComplexPayloads.Dark payload)
@@ -202,7 +249,10 @@ public final class ComplexRender
     public static void collectSubmits(LevelRenderContext context)
     {
         var minecraft = Minecraft.getInstance();
-        if (minecraft.level == null || laid.isEmpty() && ghost == null)
+        if (minecraft.level == null)
+            return;
+        follow(minecraft.level);
+        if (laid.isEmpty() && ghost == null)
             return;
         var levelState = context.levelState();
         float time = (levelState.gameTime % 100_000L) + levelState.worldPartialTicks;

@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.content.rune.face;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;
@@ -245,7 +246,7 @@ public final class FaceRunes
         {
             var complex = complexes.get((start + i) % complexes.size());
             var power = laid.power(complex.id());
-            if (power == null || complex.nodes().isEmpty() || !level.isLoaded(complex.nodes().getFirst().faces().getFirst().block()))
+            if (power == null || complex.nodes().isEmpty() || !awake(level, complex.nodes().getFirst().faces().getFirst().block()))
                 continue;
             // A signal is watched every tick, so a pulse shorter than a scan still reaches the rune
             for (int n = 0; n < complex.nodes().size(); n++)
@@ -279,6 +280,15 @@ public final class FaceRunes
             watches.keySet().removeIf(key -> laid.power((int) (key >> 8)) == null);
         if (Math.floorMod(now, 1200) == 0)
             TRACKS.keySet().removeIf(complex -> laid.power(complex.id()) == null);
+    }
+
+    /**
+     * Whether a rune here may look about and act: only in a chunk that ticks, as block entities do. A chunk that is merely loaded may be held only by the
+     * reads of the tick before, and a rune reading blocks there each tick would keep it, and the chunks beside it, from ever unloading.
+     */
+    private static boolean awake(ServerLevel level, BlockPos pos)
+    {
+        return level.shouldTickBlocksAt(ChunkPos.pack(pos));
     }
 
     private static boolean standing(ServerLevel level, LaidComplex.Node node)
@@ -360,7 +370,7 @@ public final class FaceRunes
             return false;
         boolean acted = answer(level, complex, n, power, place, act, target, null, -1, watch, now) != null;
         // What the rune did to its own blocks is not a change for it to answer
-        if (acted && trigger == Glyph.CHANGE)
+        if (acted && trigger == Glyph.CHANGE && aroundLoaded(level, node))
             watch.seen = seen(level, node);
         return acted;
     }
@@ -389,6 +399,15 @@ public final class FaceRunes
         return found;
     }
 
+    /** Whether every block next to the rune's faces is in a loaded chunk, so looking at them loads nothing. */
+    private static boolean aroundLoaded(ServerLevel level, LaidComplex.Node node)
+    {
+        for (var face : node.faces())
+            if (!level.hasChunksAt(face.block().offset(-1, 0, -1), face.block().offset(1, 0, 1)))
+                return false;
+        return true;
+    }
+
     private static List<BlockState> seen(ServerLevel level, LaidComplex.Node node)
     {
         var states = new ArrayList<BlockState>();
@@ -403,6 +422,8 @@ public final class FaceRunes
     /** Whether a Change rune's blocks, or those in front of it, changed since it last looked. Its first look only learns them. */
     private static boolean changed(ServerLevel level, LaidComplex.Node node, Watch watch)
     {
+        if (!aroundLoaded(level, node))
+            return false;
         var now = seen(level, node);
         var before = watch.seen;
         watch.seen = now;
@@ -486,8 +507,8 @@ public final class FaceRunes
                 messages.remove(message);
                 continue;
             }
-            // A rune in a chunk that is not loaded sleeps, and its messages wait for it
-            if (!level.isLoaded(complex.nodes().get(message.to()).faces().getFirst().block()))
+            // A rune in a chunk that is not ticking sleeps, and its messages wait for it
+            if (!awake(level, complex.nodes().get(message.to()).faces().getFirst().block()))
                 continue;
             if (!spend(RuneBalance.COMPLEX_ACT_COST))
                 break;
@@ -816,6 +837,9 @@ public final class FaceRunes
 
     private static void sampleSignal(ServerLevel level, LaidComplex complex, int n)
     {
+        // Reading a signal across into a chunk that isn't loaded would load it, and keep it and the rune's own chunk from ever unloading
+        if (!aroundLoaded(level, complex.nodes().get(n)))
+            return;
         var watch = watch(level, complex.id(), n);
         boolean signalled = signalled(level, complex.nodes().get(n));
         if (watch.primed && FaceTriggers.signalRose(watch.signalled, signalled))

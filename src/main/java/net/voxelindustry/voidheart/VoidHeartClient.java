@@ -267,6 +267,7 @@ public class VoidHeartClient implements ClientModInitializer
         ClientPlayNetworking.registerGlobalReceiver(ArmillaryPayloads.View.TYPE, (payload, context) -> ArmillaryScreen.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(ArmillaryPayloads.Tremor.TYPE, (payload, context) -> ArmillaryTremor.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(ComplexPayloads.Laid.TYPE, (payload, context) -> ComplexRender.receive(payload));
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> ComplexRender.chunkUnloaded(level, chunk.getPos().pack()));
         ClientPlayNetworking.registerGlobalReceiver(ComplexPayloads.Ghost.TYPE, (payload, context) -> ComplexRender.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(ComplexPayloads.Fire.TYPE, (payload, context) -> ComplexRender.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(ComplexPayloads.Dark.TYPE, (payload, context) -> ComplexRender.receive(payload));

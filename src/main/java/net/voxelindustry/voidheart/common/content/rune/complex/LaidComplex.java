@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.content.rune.complex;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -73,6 +74,14 @@ public record LaidComplex(int id, List<Node> nodes, List<Line> lines)
     {
         nodes = List.copyOf(nodes);
         lines = List.copyOf(lines);
+    }
+
+    /**
+     * The chunk it is kept with and sent from, packed: the one under its first rune's first face. Its other runes may lie in the chunks around.
+     */
+    public long home()
+    {
+        return ChunkPos.pack(nodes.getFirst().faces().getFirst().block());
     }
 
     /**
