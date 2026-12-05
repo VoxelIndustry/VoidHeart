@@ -20,7 +20,6 @@ import net.voxelindustry.voidheart.common.content.armor.ArmorGrids;
 import net.voxelindustry.voidheart.common.content.armor.ArmorModule;
 import net.voxelindustry.voidheart.common.content.armor.ArmorModuleItem;
 import net.voxelindustry.voidheart.common.content.armor.ArmorStats;
-import net.voxelindustry.voidheart.common.content.armor.VoidArmorContent;
 import net.voxelindustry.voidheart.common.content.armor.VoidArmorMenu;
 import org.jspecify.annotations.Nullable;
 
@@ -394,7 +393,7 @@ public class VoidArmorScreen extends AbstractContainerScreen<VoidArmorMenu>
             {
                 int rgb = 0xFF000000 | placement.module().rgb();
                 extractPiece(graphics, kind, placement.shape(), placement.x(), placement.y(), ARGB.srgbLerp(PIECE_TINT, PLATE_COLOR, rgb),
-                        valid.get(kind).contains(placement) ? rgb : LACK_COLOR, stackOf(placement.module()));
+                        valid.get(kind).contains(placement) ? rgb : LACK_COLOR, ArmorModuleItem.stackOf(placement));
             }
 
         var cell = cellAt(mouseX, mouseY);
@@ -407,7 +406,7 @@ public class VoidArmorScreen extends AbstractContainerScreen<VoidArmorMenu>
             int y = originY(held, cell);
             boolean fits = grids.canPlace(cell.kind(), held, x, y, rotation);
             int fill = ARGB.color(GHOST_ALPHA, ARGB.srgbLerp(GHOST_TINT, PLATE_COLOR, 0xFF000000 | held.rgb()));
-            extractPiece(graphics, cell.kind(), shape(held), x, y, fill, fits ? FITS_COLOR : LACK_COLOR, stackOf(held));
+            extractPiece(graphics, cell.kind(), shape(held), x, y, fill, fits ? FITS_COLOR : LACK_COLOR, menu.getCarried().copyWithCount(1));
         }
         else if (menu.getCarried().isEmpty())
         {
@@ -470,11 +469,6 @@ public class VoidArmorScreen extends AbstractContainerScreen<VoidArmorMenu>
             if (!ApparatusScreen.has(shape, cell.x() + 1, cell.y()))
                 graphics.fill(x + CELL - 2, y + 1, x + CELL - 1, y + CELL - 1, color);
         }
-    }
-
-    private static ItemStack stackOf(ArmorModule module)
-    {
-        return new ItemStack(VoidArmorContent.MODULES.get(module));
     }
 
     /**
@@ -593,7 +587,7 @@ public class VoidArmorScreen extends AbstractContainerScreen<VoidArmorMenu>
             return;
         var placement = grids.at(cell.kind(), cell.x(), cell.y());
         if (placement != null)
-            graphics.setTooltipForNextFrame(font, stackOf(placement.module()), mouseX, mouseY);
+            graphics.setTooltipForNextFrame(font, ArmorModuleItem.stackOf(placement), mouseX, mouseY);
     }
 
     /**

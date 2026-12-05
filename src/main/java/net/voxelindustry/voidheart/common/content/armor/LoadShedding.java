@@ -13,7 +13,7 @@ public final class LoadShedding
         LOW,
         /** The wings go first, since flying drinks the most; a wearer in the air sinks as their lift fades. */
         NO_LEVITATION,
-        /** Then the walking pylon, whose field others draw on, then the arc conductor. */
+        /** Then the walking pylon, whose field others draw on, then the arc conductor and the runes on the frame's mounts. */
         NO_PYLON,
         NO_ARC,
         NO_SPECTRAL,
@@ -33,7 +33,7 @@ public final class LoadShedding
                 case EXOSKELETON_POWER -> compareTo(NO_EXOSKELETON) < 0;
                 case LEVITATION -> compareTo(NO_LEVITATION) < 0;
                 case WALKING_PYLON -> compareTo(NO_PYLON) < 0;
-                case ARC_CONDUCTOR -> compareTo(NO_ARC) < 0;
+                case ARC_CONDUCTOR, RUNE_MOUNT -> compareTo(NO_ARC) < 0;
                 // The anchor sits in the legs' own power, and goes with it
                 case INERTIAL_ANCHOR -> compareTo(NO_EXOSKELETON) < 0;
                 case BATTERY_CELL -> true;
