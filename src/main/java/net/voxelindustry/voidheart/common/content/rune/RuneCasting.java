@@ -86,14 +86,16 @@ public final class RuneCasting
             case FIERY_TOUCH -> target.igniteForSeconds(RuneBalance.FIERY_BURN_SECONDS);
             case FIERY_BOLT ->
             {
-                var source = level.damageSources().indirectMagic(direct, caster);
-                // What the bolt can't hurt, it neither throws back nor sets alight
-                if (target.isInvulnerableTo(level, source))
-                    break;
-                // Pushed before the hurt, which sends the new motion to a player struck
+                // Pushed before the hurt, which sends the new motion to a player struck; what the bolt fails to hurt, a creative player or one still in a
+                // fresh hurt's grace, it neither throws back nor sets alight
+                var motion = target.getDeltaMovement();
                 var push = new Vec3(heading.x, 0, heading.z).normalize().scale(RuneBalance.FIERY_BOLT_KNOCKBACK);
                 target.push(push.x, 0.2, push.z);
-                target.hurtServer(level, source, RuneBalance.FIERY_BOLT_DAMAGE);
+                if (!target.hurtServer(level, level.damageSources().indirectMagic(direct, caster), RuneBalance.FIERY_BOLT_DAMAGE))
+                {
+                    target.setDeltaMovement(motion);
+                    break;
+                }
                 target.igniteForSeconds(RuneBalance.FIERY_BURN_SECONDS);
             }
             case STILLNESS_TOUCH -> target.addEffect(boss
