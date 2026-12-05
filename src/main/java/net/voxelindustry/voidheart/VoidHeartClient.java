@@ -267,6 +267,7 @@ public class VoidHeartClient implements ClientModInitializer
         ClientPlayNetworking.registerGlobalReceiver(ComplexPayloads.Laid.TYPE, (payload, context) -> ComplexRender.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(ComplexPayloads.Ghost.TYPE, (payload, context) -> ComplexRender.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(ComplexPayloads.Fire.TYPE, (payload, context) -> ComplexRender.receive(payload));
+        ClientPlayNetworking.registerGlobalReceiver(ComplexPayloads.Dark.TYPE, (payload, context) -> ComplexRender.receive(payload));
         LevelRenderEvents.COLLECT_SUBMITS.register(ComplexRender::collectSubmits);
         ClientTickEvents.END_CLIENT_TICK.register(ArmillaryTremor::tickClient);
         BlockEntityRenderers.register(VoidHeartTiles.ARMILLARY, ArmillaryRender::new);

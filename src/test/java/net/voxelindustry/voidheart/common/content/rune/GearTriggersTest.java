@@ -46,8 +46,9 @@ class GearTriggersTest
         assertThat(RuneHolders.meantFor(rune(new Placement(WOUND, 3, 3, 0)))).isEqualTo(RuneCarrier.ARMOR);
         assertThat(RuneHolders.meantFor(rune(new Placement(FALL, 2, 2, 0)))).isEqualTo(RuneCarrier.ARMOR);
         assertThat(RuneHolders.meantFor(rune(new Placement(FIERY, 0, 0, 0)))).isEqualTo(RuneCarrier.STAFF);
-        // A trigger none of them offer, such as a face's, is judged as a staff would, which names it foreign
-        assertThat(RuneHolders.meantFor(rune(new Placement(TREAD, 3, 3, 0)))).isEqualTo(RuneCarrier.STAFF);
+        assertThat(RuneHolders.meantFor(rune(new Placement(TREAD, 3, 3, 0)))).isEqualTo(RuneCarrier.FACE);
+        // A trigger none of them offer, such as a complex's, is judged as a staff would, which names it foreign
+        assertThat(RuneHolders.meantFor(rune(new Placement(ANSWER, 3, 3, 0)))).isEqualTo(RuneCarrier.STAFF);
     }
 
     @Test

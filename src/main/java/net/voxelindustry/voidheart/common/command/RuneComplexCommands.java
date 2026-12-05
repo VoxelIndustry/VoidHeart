@@ -11,6 +11,8 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
+import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
 import net.voxelindustry.voidheart.common.content.rune.SlateSize;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexGraph;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexLayout;
@@ -28,7 +30,7 @@ import static net.minecraft.commands.Commands.literal;
 
 /**
  * Lays complexes of made-up runes from the face the player looks at, for review until the Graven Tablet exists: {@code /voidheart rune complex lay|ghost
- * <sizes> [chain|star]}, {@code rune complex fire [node]} to fire the nearest complex, and {@code rune complex clear}. Sizes are a letter per node, L for Lesser and G for Greater, such as {@code LGLL}; a chain joins each
+ * <sizes> [chain|star]}, {@code rune complex fire [node]} to fire the nearest complex, {@code rune complex charge <amount>} to set what the nearest graved one holds, and {@code rune complex clear}. Sizes are a letter per node, L for Lesser and G for Greater, such as {@code LGLL}; a chain joins each
  * node to the next, a star joins node 0 to all the others. A complex that doesn't fit is shown as a ghost of what fit instead of being laid.
  */
 public class RuneComplexCommands
@@ -45,6 +47,8 @@ public class RuneComplexCommands
                 .then(shape("lay", false))
                 .then(shape("ghost", true))
                 .then(literal("clear").executes(RuneComplexCommands::clear))
+                .then(literal("charge").then(argument("amount", IntegerArgumentType.integer(0, RuneBalance.FACE_CHARGE))
+                        .executes(context -> charge(context, IntegerArgumentType.getInteger(context, "amount")))))
                 .then(literal("fire").executes(context -> fire(context, 0))
                         .then(argument("node", IntegerArgumentType.integer(0)).executes(context -> fire(context, IntegerArgumentType.getInteger(context, "node")))))));
     }
@@ -115,6 +119,23 @@ public class RuneComplexCommands
             throw NO_COMPLEX.create();
         LaidComplexes.fire(level, complex, node);
         context.getSource().sendSuccess(() -> Component.literal("Complex " + complex.id() + " fires from node " + node), false);
+        return 1;
+    }
+
+    private static int charge(CommandContext<CommandSourceStack> context, int amount) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = player.level();
+        var laid = LaidComplexes.get(level);
+        // Only graved ones hold a charge, so one laid for review nearer by is passed over
+        var complex = laid.nearest(player.blockPosition(), CLEAR_RADIUS, candidate -> laid.power(candidate.id()) != null);
+        var power = complex == null ? null : laid.power(complex.id());
+        if (power == null)
+            throw NO_COMPLEX.create();
+        for (var node : complex.nodes())
+            node.rune().single(GlyphRole.ELEMENT).ifPresent(element -> power.set(element, amount));
+        laid.powerChanged(level);
+        context.getSource().sendSuccess(() -> Component.literal("Complex " + complex.id() + " holds " + amount), false);
         return 1;
     }
 

@@ -60,6 +60,42 @@ public final class RuneBalance
     public static final int    ARMOR_REST_TICKS      = 30;
     public static final int    BRINK_REST_TICKS      = 600;
 
+    // Runes on block faces
+    /** Charge a face rune holds of its element, and what it holds as it is graved. */
+    public static final int    FACE_CHARGE           = 400;
+    public static final int    FACE_START_CHARGE     = 100;
+    /** Graving Ink a face takes on top of its glyphs' own price. */
+    public static final int    FACE_INK              = 1;
+    public static final int    FACE_REST_TICKS       = 40;
+    /** Ticks between looks at what stands around a face rune, and between refills. */
+    public static final int    FACE_SCAN_TICKS       = 4;
+    public static final int    FACE_REFILL_TICKS     = 20;
+    public static final double APPROACH_RADIUS       = 4;
+    public static final double HARM_RADIUS           = 6;
+    public static final double GAZE_RANGE            = 16;
+    /** Ticks a player must look at a Gaze rune before it answers. */
+    public static final int    GAZE_TICKS            = 20;
+    /** How far a face rune's Touch reaches, and how far Signal looks for a creature in front of it. */
+    public static final double FACE_TOUCH_REACH      = 4.5;
+    public static final double FACE_SIGNAL_REACH     = 8;
+    /** Charge ley under a face rune gives each refill when fully met, and the ley it asks for that. */
+    public static final int    FACE_LEY_CHARGE       = 4;
+    public static final double FACE_LEY_NEED         = 2;
+    /** Charge void energy pours into a Void face rune each refill, at most. */
+    public static final int    FACE_VOID_POUR        = 10;
+
+    // Runes acting on blocks and items
+    /** How far a Bolt or Beam on blocks looks out from its face, how many blocks a Beam takes, and how many a Chain joins. */
+    public static final int    TARGET_LINE_BLOCKS    = 8;
+    public static final int    TARGET_BEAM_BLOCKS    = 6;
+    public static final int    TARGET_CHAIN_BLOCKS   = 16;
+    /** A Burst or Ward on blocks takes the 3x3x3 around the block in front, corners left out. */
+    public static final int    TARGET_BURST_RADIUS   = 1;
+    /** How far from its face a Burst or Ward on items reaches, and a Bolt or Beam along its line. */
+    public static final double TARGET_ITEM_RADIUS    = 2.5;
+    /** Durability an Offering on an item mends each answer. */
+    public static final int    OFFERING_REPAIR       = 25;
+
     // Forms: how far each reaches and how wide it spreads, before Deep
     /** How far a staff's Beam runs, and how far a staff looks for the first creature of a Chain, the point of a Burst or the ground of a Ward. */
     public static final double BEAM_RANGE            = 16;
