@@ -1,0 +1,106 @@
+# On-demand playtest server (git.ferenyr.fr/Ourten/MinecraftOnDemand, templates/github).
+# When the playtest PR is merged (push to `playtest`): build, upload the jars to
+# the server's S3 bucket, and ask its Forgejo to build and deploy a release.
+# This repo never talks to the game server itself.
+#
+# Repo settings:
+#   vars.ONDEMAND_PUBLISH_ROLE_ARN  AWS role that trusts refs/heads/playtest of this repo only
+#   vars.ONDEMAND_BUCKET            mc-ondemand-055076906646
+#   secrets.ONDEMAND_FORGEJO_TOKEN  Forgejo token, write:repository on Ourten/MinecraftOnDemand only
+#   secrets.GITEA_TOKEN             already used by build.yml
+name: ondemand deploy
+
+on:
+  push:
+    branches: [playtest]
+
+permissions:
+  id-token: write
+  contents: read
+  packages: read
+
+concurrency:
+  group: ondemand-deploy
+  cancel-in-progress: false
+
+env:
+  MOD: voidheart                       # name in the server's tracked-mods.yaml
+  FORGEJO_URL: https://git.ferenyr.fr
+  FORGEJO_REPO: Ourten/MinecraftOnDemand
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Build
+        env:
+          ORG_GRADLE_PROJECT_gitea_token: ${{ secrets.GITEA_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # SteamLayer is not on Modrinth: ship the exact jar this build resolved.
+          cat >"$RUNNER_TEMP/ondemand-deps.gradle" <<'EOF'
+          rootProject {
+              tasks.register("ondemandShipDeps", Copy) {
+                  def wanted = { id -> id instanceof ModuleComponentIdentifier && id.group == "net.voxelindustry" && id.module == "steamlayer" }
+                  from(project.configurations.runtimeClasspath.incoming.artifactView { componentFilter(wanted) }.files)
+                  into(project.layout.buildDirectory.dir("ondemand-deps"))
+              }
+          }
+          EOF
+          ./gradlew build ondemandShipDeps -I "$RUNNER_TEMP/ondemand-deps.gradle" --stacktrace
+
+      - name: Collect the jars to ship
+        id: jars
+        run: |
+          set -euo pipefail
+          prop() { grep -E "^$1=" gradle.properties | cut -d= -f2 | tr -d '\r'; }
+          version=$(prop mod_version)
+          mod_jar="build/libs/$(prop archives_base_name)-$version.jar"
+          ls -l build/libs build/ondemand-deps
+          [ -f "$mod_jar" ] || { echo "::error::$mod_jar was not built"; exit 1; }
+          deps=(build/ondemand-deps/*.jar)
+          [ "${#deps[@]}" = 1 ] && [ -f "${deps[0]}" ] || { echo "::error::expected exactly one SteamLayer jar in build/ondemand-deps"; exit 1; }
+          echo "list=$mod_jar ${deps[0]}" >>"$GITHUB_OUTPUT"
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.ONDEMAND_PUBLISH_ROLE_ARN }}
+          aws-region: eu-central-1
+
+      - name: Upload the jars
+        id: up
+        env:
+          BUCKET: ${{ vars.ONDEMAND_BUCKET }}
+          JARS: ${{ steps.jars.outputs.list }}
+        run: |
+          set -euo pipefail
+          out='[]'
+          for jar in $JARS; do
+            sha=$(sha512sum "$jar" | cut -d' ' -f1)
+            aws s3 cp --only-show-errors "$jar" "s3://$BUCKET/incoming/$MOD/$sha.jar"
+            out=$(jq -c --arg n "$(basename "$jar")" --arg s "$sha" --arg z "$(stat -c%s "$jar")" '. + [{name:$n, sha512:$s, size:$z}]' <<<"$out")
+            echo "uploaded $(basename "$jar") ($sha)"
+          done
+          echo "jars=$out" >>"$GITHUB_OUTPUT"
+
+      - name: Ask the server's Forgejo to deploy
+        env:
+          TOKEN: ${{ secrets.ONDEMAND_FORGEJO_TOKEN }}
+          JARS: ${{ steps.up.outputs.jars }}
+          VERSION: ${{ steps.jars.outputs.version }}
+        run: |
+          set -euo pipefail
+          jq -n --arg mod "$MOD" --arg v "$VERSION" --arg jars "$JARS" --arg repo "$GITHUB_REPOSITORY" --arg c "$GITHUB_SHA" \
+            '{ref:"main", return_run_info:true, inputs:{mod:$mod, version:$v, jars:$jars, repo:$repo, commit:$c}}' |
+          curl --fail-with-body -sS -X POST -H "Authorization: token $TOKEN" -H "Content-Type: application/json" \
+            --data @- "$FORGEJO_URL/api/v1/repos/$FORGEJO_REPO/actions/workflows/pack-release.yml/dispatches"
