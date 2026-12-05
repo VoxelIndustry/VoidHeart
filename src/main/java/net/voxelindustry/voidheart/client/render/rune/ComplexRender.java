@@ -138,6 +138,9 @@ public final class ComplexRender
     private static final float GHOST_WAVER       = 0.2F;
     private static final float GHOST_WAVER_SPEED = 0.25F;
     private static final int   REFUSED_RGB       = 0xFF5A4A;
+    /** A refused ghost glows red under each rune, wider than the rune, so it still reads on stone in daylight. */
+    private static final float REFUSED_GLOW_SCALE = 1.6F;
+    private static final float REFUSED_GLOW_ALPHA = 0.7F;
     // A rune too spent to answer: sunk into its stone, its rims never glinting
     private static final int   DARK_RGB          = 0x241F2E;
     private static final float DARK_ALPHA        = 0.8F;
@@ -229,6 +232,8 @@ public final class ComplexRender
             {
                 float alpha = GHOST_ALPHA * (1 - GHOST_WAVER + GHOST_WAVER * Mth.sin(time * GHOST_WAVER_SPEED)) * Math.min(1, (GHOST_TICKS - age) / GHOST_FADE);
                 frame.draw(shown.complex(), alpha, shown.refused() ? REFUSED_RGB : -1, null, 0, false);
+                if (shown.refused())
+                    frame.glow(shown.complex(), alpha * REFUSED_GLOW_ALPHA, REFUSED_RGB);
             }
         }
         frame.knots.submit(collector, poseStack, VoidHeartRenderTypes.tint(KNOT_TEXTURE));
@@ -315,6 +320,19 @@ public final class ComplexRender
             }
             for (int node = 0; node < complex.nodes().size(); node++)
                 rune(complex.nodes().get(node), squares.get(node), complex.id() * 131 + node, alpha, tint, firing == null ? null : firing.glyphs()[node], age, spent);
+        }
+
+        /** A soft glow of one colour under each rune of a complex, as a halo behind a lit glyph. */
+        void glow(LaidComplex complex, float alpha, int rgb)
+        {
+            for (var node : complex.nodes())
+            {
+                var square = NodeSquare.of(node);
+                double middle = node.rune().slate().grid() / 2.0;
+                float extent = (float) (node.span() * REFUSED_GLOW_SCALE / 2);
+                halos.sprite(relative(square.at(middle, middle).add(vector(square.normal(), HALO_LIFT))), relative(square.across(), Vec3.ZERO),
+                        relative(square.down(), Vec3.ZERO), extent, haloSprite(), ARGB.color(Mth.floor(255 * alpha), rgb));
+            }
         }
 
         /** How brightly a glyph that lit at {@code at} shows {@code age} ticks into the firing. */

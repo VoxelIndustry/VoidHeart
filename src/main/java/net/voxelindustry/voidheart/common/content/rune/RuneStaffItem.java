@@ -34,7 +34,7 @@ public class RuneStaffItem extends Item
     private static final int BAR_COLOR = 0xC9B2F2;
 
     // Where the staff's head shows in first person, near the lower right of the view
-    private static final float HEAD_SIZE     = 0.05F;
+    private static final float HEAD_SIZE     = 0.07F;
     private static final double HEAD_FORWARD = 0.6;
     private static final double HEAD_SIDE    = 0.32;
     private static final double HEAD_DROP    = 0.2;
@@ -167,12 +167,12 @@ public class RuneStaffItem extends Item
     }
 
     /**
-     * On its first tick the glyph lights on the staff's head, held there through the windup.
+     * The glyph lights on the staff's head and is lit again each tick of the windup, so it holds bright until the cast leaves instead of already fading.
      */
     @Override
     public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remaining)
     {
-        if (!level.isClientSide() || remaining != getUseDuration(stack, entity))
+        if (!level.isClientSide() || remaining <= 0)
             return;
         var element = element(stack);
         if (element == null)
