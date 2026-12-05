@@ -5,32 +5,51 @@ import net.voxelindustry.voidheart.common.content.rune.RuneEffects.Cast;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static net.voxelindustry.voidheart.common.content.rune.Glyph.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class RuneEffectsTest
 {
+    private static Rune rune(SlateSize slate, Placement... placements)
+    {
+        return new Rune(slate, List.of(placements));
+    }
+
     private static Rune rune(Placement... placements)
     {
-        return new Rune(SlateSize.LESSER, List.of(placements));
+        return rune(SlateSize.LESSER, placements);
     }
 
     @Test
     void elementAndFormNameTheCast()
     {
-        assertThat(RuneEffects.resolve(rune(new Placement(FIERY, 0, 0, 0), new Placement(TOUCH, 0, 2, 0)), RuneCarrier.STAFF)).isEqualTo(Cast.FIERY_TOUCH);
-        assertThat(RuneEffects.resolve(rune(new Placement(FIERY, 0, 0, 0), new Placement(BOLT, 0, 2, 0)), RuneCarrier.STAFF)).isEqualTo(Cast.FIERY_BOLT);
-        assertThat(RuneEffects.resolve(rune(new Placement(STILLNESS, 0, 0, 0), new Placement(TOUCH, 2, 0, 0)), RuneCarrier.STAFF)).isEqualTo(Cast.STILLNESS_TOUCH);
-        assertThat(RuneEffects.resolve(rune(new Placement(STILLNESS, 0, 0, 0), new Placement(BOLT, 0, 2, 0)), RuneCarrier.STAFF))
-                .isEqualTo(Cast.STILLNESS_BOLT);
+        assertThat(RuneEffects.resolve(rune(new Placement(FIERY, 0, 0, 0), new Placement(TOUCH, 0, 2, 0)), RuneCarrier.STAFF)).isEqualTo(Cast.of(FIERY, TOUCH));
+        assertThat(RuneEffects.resolve(rune(new Placement(FIERY, 0, 0, 0), new Placement(BOLT, 0, 2, 0)), RuneCarrier.STAFF)).isEqualTo(Cast.of(FIERY, BOLT));
+        assertThat(RuneEffects.resolve(rune(new Placement(STILLNESS, 0, 0, 0), new Placement(TOUCH, 2, 0, 0)), RuneCarrier.STAFF)).isEqualTo(Cast.of(STILLNESS, TOUCH));
     }
 
     @Test
-    void aTemperDoesNotChangeTheCast()
+    void everyElementAnswersInEveryForm()
+    {
+        for (var element : Glyph.of(GlyphRole.ELEMENT))
+            for (var form : Glyph.of(GlyphRole.FORM))
+            {
+                // A Supreme slate fits any element over any form, the element on top
+                var rune = rune(SlateSize.SUPREME, new Placement(element, 0, 0, 0), new Placement(form, 0, 3, 0));
+                assertThat(RuneEffects.resolve(rune, RuneCarrier.STAFF)).as("%s %s", element, form).isEqualTo(Cast.of(element, form));
+            }
+    }
+
+    @Test
+    void theCastCarriesItsTempers()
     {
         var tempered = rune(new Placement(FIERY, 0, 0, 0), new Placement(TOUCH, 2, 0, 0), new Placement(SEARING, 0, 1, 0));
-        assertThat(RuneEffects.resolve(tempered, RuneCarrier.STAFF)).isEqualTo(Cast.FIERY_TOUCH);
+        var cast = RuneEffects.resolve(tempered, RuneCarrier.STAFF);
+        assertThat(cast).isEqualTo(Cast.of(FIERY, TOUCH, SEARING));
+        assertThat(cast.tempered(SEARING)).isTrue();
+        assertThat(cast.tempered(STILL)).isFalse();
     }
 
     @Test
@@ -42,15 +61,72 @@ class RuneEffectsTest
     }
 
     @Test
-    void castsNotYetBuiltAnswerNothing()
+    void aRuneNamingATargetWaitsToBeLaidInTheWorld()
     {
-        assertThat(RuneEffects.resolve(rune(new Placement(SUFFERING, 0, 0, 0), new Placement(TOUCH, 0, 2, 0)), RuneCarrier.STAFF)).isNull();
+        var targeted = rune(SlateSize.GREATER, new Placement(FIERY, 0, 0, 0), new Placement(TOUCH, 2, 0, 0), new Placement(BLOCK, 0, 2, 0));
+        assertThat(RuneGrammar.reads(targeted, RuneCarrier.STAFF)).isTrue();
+        assertThat(RuneEffects.resolve(targeted, RuneCarrier.STAFF)).isNull();
     }
 
     @Test
-    void onlyBoltsFly()
+    void onlyBoltsFlyAndOnlyBurstsAndWardsSpread()
     {
-        for (var cast : Cast.values())
-            assertThat(cast.flies()).isEqualTo(cast.form() == BOLT);
+        for (var form : Glyph.of(GlyphRole.FORM))
+        {
+            var cast = Cast.of(FIERY, form);
+            assertThat(cast.flies()).isEqualTo(form == BOLT);
+            assertThat(cast.spreads()).isEqualTo(form == BURST || form == WARD);
+        }
+    }
+
+    @Test
+    void theElementsFallInThreeOpposedPairs()
+    {
+        assertThat(RuneEffects.opposed(FIERY)).isEqualTo(STILLNESS);
+        assertThat(RuneEffects.opposed(SUFFERING)).isEqualTo(OFFERING);
+        assertThat(RuneEffects.opposed(CONTRAVOID)).isEqualTo(VOID);
+        for (var element : Glyph.of(GlyphRole.ELEMENT))
+        {
+            assertThat(RuneEffects.opposed(RuneEffects.opposed(element))).isEqualTo(element);
+            assertThat(RuneEffects.quenches(element, RuneEffects.opposed(element))).isTrue();
+            assertThat(RuneEffects.quenches(element, element)).isFalse();
+        }
+        assertThat(RuneEffects.quenches(FIERY, SUFFERING)).isFalse();
+        assertThat(RuneEffects.quenches(FIERY, TOUCH)).isFalse();
+    }
+
+    @Test
+    void aSpreadingRuneHarmsItsUserUnlessClear()
+    {
+        var burst = Cast.of(FIERY, BURST);
+        assertThat(RuneEffects.reaches(burst, false, true, true)).isTrue();
+        assertThat(RuneEffects.reaches(burst, false, false, true)).isTrue();
+        assertThat(RuneEffects.reaches(burst, false, false, false)).isTrue();
+        // Clear spares the user and their allies, and still reaches foes
+        assertThat(RuneEffects.reaches(burst, true, true, true)).isFalse();
+        assertThat(RuneEffects.reaches(burst, true, false, true)).isFalse();
+        assertThat(RuneEffects.reaches(burst, true, false, false)).isTrue();
+        // A rune that reaches never turns back on its user
+        assertThat(RuneEffects.reaches(Cast.of(FIERY, BEAM), false, true, true)).isFalse();
+    }
+
+    @Test
+    void anOfferingNeverGivesToItsUser()
+    {
+        for (var form : Glyph.of(GlyphRole.FORM))
+        {
+            assertThat(RuneEffects.reaches(Cast.of(OFFERING, form), false, true, true)).isFalse();
+            assertThat(RuneEffects.reaches(Cast.of(OFFERING, form), true, true, true)).isFalse();
+        }
+        // Clear, it gives only to allies
+        assertThat(RuneEffects.reaches(Cast.of(OFFERING, WARD), true, false, true)).isTrue();
+        assertThat(RuneEffects.reaches(Cast.of(OFFERING, WARD), true, false, false)).isFalse();
+        assertThat(RuneEffects.reaches(Cast.of(OFFERING, WARD), false, false, false)).isTrue();
+    }
+
+    @Test
+    void tempersAreASetNotAnOrder()
+    {
+        assertThat(new Cast(FIERY, TOUCH, Set.of(SEARING, DEEP))).isEqualTo(Cast.of(FIERY, TOUCH, DEEP, SEARING));
     }
 }

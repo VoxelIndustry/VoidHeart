@@ -24,8 +24,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * A staff with a memoriam core that holds one slate, set into it at the Graving Table. Used, its rune's glyph lights on its head for a moment, then the rune is
- * cast, paid from the staff's charge of the rune's element, which only a Rune Pedestal refills. A rune heavier than its holder can bear does not answer
- * them.
+ * cast, paid from the staff's charge of the rune's element, which only a Rune Pedestal refills, or for an Offering from its holder's experience. A Void
+ * rune answers only where the void reaches. A rune heavier than its holder can bear does not answer them.
  */
 public class RuneStaffItem extends Item
 {
@@ -83,7 +83,7 @@ public class RuneStaffItem extends Item
     @Override
     public boolean isBarVisible(ItemStack stack)
     {
-        return rune(stack) != null;
+        return rune(stack) != null && RuneHolders.holdsCharge(element(stack));
     }
 
     @Override
@@ -107,8 +107,8 @@ public class RuneStaffItem extends Item
         var refusal = refusal(stack, player);
         if (refusal != null)
         {
-            // Strain is only known on the server, so that refusal is told from there
-            if (level.isClientSide() || "foreign".equals(refusal))
+            // Strain and the void's reach are only known on the server, so those refusals are told from there
+            if (level.isClientSide() || "foreign".equals(refusal) || "unfolded".equals(refusal))
                 player.sendOverlayMessage(Component.translatable(MODID + ".rune_staff." + refusal));
             return InteractionResult.FAIL;
         }
@@ -126,8 +126,9 @@ public class RuneStaffItem extends Item
             return "empty";
         if (RuneEffects.resolve(rune, RuneCarrier.STAFF) == null)
             return "silent";
-        if (!player.hasInfiniteMaterials() && charge(stack) < RuneBalance.castCost(rune))
-            return "spent";
+        var shortfall = RunePayment.shortfall(player, stack, element(stack), RuneBalance.castCost(rune));
+        if (shortfall != null)
+            return shortfall.key();
         if (!player.level().isClientSide()
                 && rune.weight() > Knowledge.of(player.level().getServer(), player.getUUID()).bearableStrain(Knowledge.rules()))
             return "foreign";
@@ -184,10 +185,10 @@ public class RuneStaffItem extends Item
             return stack;
         }
         var cast = RuneEffects.resolve(rune, RuneCarrier.STAFF);
-        if (!player.hasInfiniteMaterials())
-            setCharge(stack, cast.element(), charge(stack) - RuneBalance.castCost(rune));
+        if (!RunePayment.pay(player, stack, rune, cast.element(), RuneBalance.castCost(rune)))
+            return stack;
         player.getCooldowns().addCooldown(stack, RuneBalance.cooldown(rune));
-        RuneCasting.cast(serverLevel, player, rune, cast);
+        RuneCasting.cast(serverLevel, player, stack, cast);
         return stack;
     }
 }

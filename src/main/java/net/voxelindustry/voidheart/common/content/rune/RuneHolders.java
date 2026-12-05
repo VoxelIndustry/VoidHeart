@@ -96,10 +96,20 @@ public final class RuneHolders
     }
 
     /**
-     * How full an item's charge is, in words for its tooltip.
+     * Whether runes of this element keep a charge. Offering keeps none: it is paid in its user's experience as it gives.
+     */
+    public static boolean holdsCharge(@Nullable Glyph element)
+    {
+        return element != null && element != Glyph.OFFERING;
+    }
+
+    /**
+     * How full an item's charge is, in words for its tooltip, or that it is paid in what its user gives up.
      */
     public static String fillWord(ItemStack stack)
     {
+        if (element(stack) == Glyph.OFFERING)
+            return "given";
         int capacity = capacity(stack);
         float fill = capacity == 0 ? 0 : charge(stack) / (float) capacity;
         return fill <= 0 ? "spent" : fill < 0.25F ? "low" : fill < 0.75F ? "holds" : "brims";

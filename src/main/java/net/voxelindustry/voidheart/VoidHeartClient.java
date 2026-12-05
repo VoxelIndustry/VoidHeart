@@ -58,6 +58,7 @@ import net.voxelindustry.voidheart.client.render.rune.ComplexRender;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexPayloads;
 import net.voxelindustry.voidheart.client.render.rune.RuneBoltRender;
 import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.voxelindustry.voidheart.client.particle.RuneGlyphParticle;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
 import net.voxelindustry.voidheart.common.content.rune.RunePedestalBlock;
@@ -370,6 +371,7 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(CrystalContent.CRYSTAL_CRADLE_TILE, CrystalCradleRender::new);
         BlockEntityRenderers.register(RuneContent.GRAVING_TABLE_TILE, GravingTableRender::new);
         EntityRenderers.register(RuneContent.RUNE_BOLT, RuneBoltRender::new);
+        EntityRenderers.register(RuneContent.RUNE_WARD, NoopRenderer::new);
         BlockEntityRenderers.register(VoidHeartTiles.KNOWLEDGE_COLUMN, KnowledgeColumnRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.COGITANT, CogitantRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.MEAT_PROXY, MeatProxyRender::new);

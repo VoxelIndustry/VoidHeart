@@ -21,9 +21,10 @@ import java.util.UUID;
 
 /**
  * The game side of a sin colouring the rune on its weapon, at the proficiency of whoever wields it, as the blade itself fights. Pride strengthens each answer
- * in a row while its wielder is unhurt and, once devoted, falters after a blow; Wrath answers harder the lower their health, and burns longer with Fiery;
- * Gluttony feeds an empty rune from their hunger; Sloth refills a rune while they stand still and costs more while they sprint, and holds longer with
- * Stillness; Greed lets an empty rune answer on credit, repaid in weakness. Each answer teaches the sin as a hit would.
+ * in a row while its wielder is unhurt and, once devoted, falters after a blow, and folds longer with Void; Wrath answers harder the lower their health, and
+ * burns longer with Fiery; Gluttony feeds an empty rune from their hunger, and with Suffering feeds them from the harm it does; Sloth refills a rune while
+ * they stand still and costs more while they sprint, and holds longer with Stillness; Greed lets an empty rune answer on credit, repaid in weakness, and
+ * with Contravoid hands them what it strips. Each answer teaches the sin as a hit would.
  */
 public final class SinRunes
 {
@@ -74,12 +75,14 @@ public final class SinRunes
         return switch (sin)
         {
             case PRIDE -> now(player) < wielder.falterUntil ? null
-                          : new Answer(sin, devotion, new RuneColour(RuneTemperament.prideStrength(wielder.prideStreak, devotion), 1, 1), cost);
+                          : new Answer(sin, devotion, new RuneColour(RuneTemperament.prideStrength(wielder.prideStreak, devotion), 1, 1)
+                                  .folding(kindred ? RuneTemperament.prideKindredFold(devotion) : 1), cost);
             case WRATH -> new Answer(sin, devotion, new RuneColour(RuneTemperament.wrathStrength(player.getHealth(), player.getMaxHealth(), devotion),
                     kindred ? RuneTemperament.wrathKindredBurn(devotion) : 1, 1), cost);
             case SLOTH -> new Answer(sin, devotion, new RuneColour(1, 1, kindred ? RuneTemperament.slothKindredHold(devotion) : 1),
                     RuneTemperament.slothCost(cost, player.isSprinting(), devotion));
-            case GLUTTONY, GREED -> new Answer(sin, devotion, RuneColour.PLAIN, cost);
+            case GLUTTONY -> new Answer(sin, devotion, kindred ? RuneColour.feeding(RuneTemperament.gluttonyKindredFeed(devotion)) : RuneColour.PLAIN, cost);
+            case GREED -> new Answer(sin, devotion, kindred ? RuneColour.seizing(RuneTemperament.greedKindredSeize(devotion)) : RuneColour.PLAIN, cost);
         };
     }
 
@@ -115,15 +118,17 @@ public final class SinRunes
     }
 
     /**
-     * The rune answered: a pride streak grows, and the sin learns from it as from a hit on that foe.
+     * The rune answered: a pride streak grows, and the sin learns from it as from a hit on the foe it answered, if it answered one.
      */
-    public static void answered(ServerPlayer player, Answer answer, LivingEntity foe)
+    public static void answered(ServerPlayer player, Answer answer, @Nullable LivingEntity foe)
     {
         if (answer.sin() == null)
             return;
         if (answer.sin() == Sin.PRIDE)
             wielder(player).prideStreak++;
-        SinCombat.teachFromRune(player, answer.sin(), foe, SinBalance.RUNE_POINTS);
+        // A rune that spread over a place or gave to an ally answered no one foe to learn from
+        if (foe != null)
+            SinCombat.teachFromRune(player, answer.sin(), foe, SinBalance.RUNE_POINTS);
     }
 
     /**

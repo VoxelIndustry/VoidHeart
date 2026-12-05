@@ -73,4 +73,29 @@ class RuneTemperamentTest
         assertThat(colour.damage(2)).isEqualTo(3);
         assertThat(RuneColour.PLAIN.holdTicks(30)).isEqualTo(30);
     }
+
+    @Test
+    void theLastThreeSinsGainFromTheirKindredElements()
+    {
+        // Gluttony is fed by what Suffering takes, Greed seizes what Contravoid strips, Pride folds longer with Void, all more so once devoted
+        assertThat(RuneTemperament.gluttonyKindredFeed(0)).isPositive();
+        assertThat(RuneTemperament.gluttonyKindredFeed(1)).isGreaterThan(RuneTemperament.gluttonyKindredFeed(0));
+        assertThat(RuneTemperament.greedKindredSeize(0)).isPositive();
+        assertThat(RuneTemperament.greedKindredSeize(1)).isGreaterThan(RuneTemperament.greedKindredSeize(0)).isLessThanOrEqualTo(1);
+        assertThat(RuneTemperament.prideKindredFold(0)).isGreaterThan(1);
+        assertThat(RuneTemperament.prideKindredFold(1)).isGreaterThan(RuneTemperament.prideKindredFold(0));
+    }
+
+    @Test
+    void aColourCarriesItsKindredGains()
+    {
+        assertThat(RuneColour.PLAIN.feed()).isZero();
+        assertThat(RuneColour.PLAIN.seize()).isZero();
+        assertThat(RuneColour.PLAIN.foldTicks(40)).isEqualTo(40);
+        assertThat(RuneColour.feeding(0.5F).feed()).isEqualTo(0.5F);
+        assertThat(RuneColour.seizing(0.5F).seize()).isEqualTo(0.5F);
+        var folding = new RuneColour(1.2F, 1, 1).folding(1.5F);
+        assertThat(folding.foldTicks(40)).isEqualTo(60);
+        assertThat(folding.strength()).isEqualTo(1.2F);
+    }
 }

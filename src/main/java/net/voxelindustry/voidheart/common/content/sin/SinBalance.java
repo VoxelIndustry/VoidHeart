@@ -141,6 +141,21 @@ public final class SinBalance
     public static final int   GREED_RUNE_DEBT_TICKS_NOVICE       = 60;
     public static final int   GREED_RUNE_DEBT_TICKS_DEVOTED      = 200;
     /**
+     * Gluttony with a Suffering rune: food its wielder gains for each point of harm the rune does.
+     */
+    public static final float GLUTTONY_KINDRED_FEED_NOVICE  = 0.25F;
+    public static final float GLUTTONY_KINDRED_FEED_DEVOTED = 1;
+    /**
+     * Greed with a Contravoid rune: the share of each effect it strips that goes to its wielder, for that share of the time left.
+     */
+    public static final float GREED_KINDRED_SEIZE_NOVICE  = 0.25F;
+    public static final float GREED_KINDRED_SEIZE_DEVOTED = 1;
+    /**
+     * Pride with a Void rune: how much longer its folds hold and how much harder it pulls.
+     */
+    public static final float PRIDE_KINDRED_FOLD_NOVICE  = 0.25F;
+    public static final float PRIDE_KINDRED_FOLD_DEVOTED = 1;
+    /**
      * Proficiency points a rune's answer teaches its sin, times the foe's teaching weight.
      */
     public static final float RUNE_POINTS = 1;

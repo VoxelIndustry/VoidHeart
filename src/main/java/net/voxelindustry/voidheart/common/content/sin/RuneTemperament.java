@@ -15,8 +15,8 @@ public final class RuneTemperament
     }
 
     /**
-     * The element a sin is kindred to: Wrath's Fiery burns longer, Sloth's Stillness holds longer. Gluttony's Suffering, Greed's Contravoid and Pride's Void
-     * are named for when those elements answer.
+     * The element a sin is kindred to: Wrath's Fiery burns longer, Sloth's Stillness holds longer, Gluttony's Suffering feeds its wielder, Greed's Contravoid
+     * hands its wielder what it strips, and Pride's Void folds longer and pulls harder.
      */
     public static Glyph kindred(Sin sin)
     {
@@ -51,6 +51,14 @@ public final class RuneTemperament
         return lerp(PRIDE_RUNE_FALTER_NOVICE, PRIDE_RUNE_FALTER_DEVOTED, (devotion - PRIDE_RUNE_FALTER_FROM) / (1 - PRIDE_RUNE_FALTER_FROM));
     }
 
+    /**
+     * How much longer a Void rune's folds hold, and how much harder it pulls, on a pride blade.
+     */
+    public static float prideKindredFold(float devotion)
+    {
+        return 1 + lerp(PRIDE_KINDRED_FOLD_NOVICE, PRIDE_KINDRED_FOLD_DEVOTED, devotion);
+    }
+
     // Wrath
 
     /**
@@ -77,6 +85,14 @@ public final class RuneTemperament
     public static float gluttonyFood(float devotion)
     {
         return lerp(GLUTTONY_RUNE_FOOD_NOVICE, GLUTTONY_RUNE_FOOD_DEVOTED, devotion);
+    }
+
+    /**
+     * Food a gluttony wielder gains for each point of harm their Suffering rune does.
+     */
+    public static float gluttonyKindredFeed(float devotion)
+    {
+        return lerp(GLUTTONY_KINDRED_FEED_NOVICE, GLUTTONY_KINDRED_FEED_DEVOTED, devotion);
     }
 
     // Sloth
@@ -123,5 +139,13 @@ public final class RuneTemperament
     public static int greedDebtTicks(float devotion)
     {
         return lerp(GREED_RUNE_DEBT_TICKS_NOVICE, GREED_RUNE_DEBT_TICKS_DEVOTED, devotion);
+    }
+
+    /**
+     * The share of each effect a Contravoid rune strips that goes to a greed wielder, for that share of the time it had left.
+     */
+    public static float greedKindredSeize(float devotion)
+    {
+        return lerp(GREED_KINDRED_SEIZE_NOVICE, GREED_KINDRED_SEIZE_DEVOTED, devotion);
     }
 }
