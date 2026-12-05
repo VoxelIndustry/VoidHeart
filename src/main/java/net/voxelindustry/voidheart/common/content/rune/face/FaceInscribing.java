@@ -1,0 +1,246 @@
+package net.voxelindustry.voidheart.common.content.rune.face;
+
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
+import net.voxelindustry.voidheart.common.content.essence.EssenceType;
+import net.voxelindustry.voidheart.common.content.hoard.HoardReach;
+import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
+import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.voxelindustry.voidheart.common.content.rune.Glyph;
+import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
+import net.voxelindustry.voidheart.common.content.rune.GravingMenu;
+import net.voxelindustry.voidheart.common.content.rune.GravingTableTile;
+import net.voxelindustry.voidheart.common.content.rune.Rune;
+import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
+import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
+import net.voxelindustry.voidheart.common.content.rune.RuneContent;
+import net.voxelindustry.voidheart.common.content.rune.RuneEffects;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexGraph;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexLayout;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexPayloads;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexSurfaces;
+import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
+import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplexes;
+import net.voxelindustry.voidheart.common.content.rune.complex.RuneFace;
+import net.voxelindustry.voidheart.common.curse.Corruption;
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+import net.voxelindustry.voidheart.common.world.VoidPocketState;
+import org.jspecify.annotations.Nullable;
+
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Predicate;
+
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+
+/**
+ * Graving the rune of a slate onto a block face, sneaking with the slate in hand. The slate stays a template: each face pays every glyph's price again, and
+ * Graving Ink of its own. A Lesser rune takes one face and a Greater one 2x2 faces of one plane, laid as a complex of one rune; where they don't fit, a red
+ * ghost shows what did. Ink and shards come from the inventory, then the pocket's hoard; essence from Ravenous Storages carried, then the pocket's reserve.
+ */
+public final class FaceInscribing
+{
+    private FaceInscribing()
+    {
+    }
+
+    /** What graving one face costs, all paid or none. Profane glyphs are paid in the graver's own corruption, which can always be paid. */
+    record Price(int ink, Map<CrystalHabit, Integer> shards, @Nullable EssenceType essence, int essenceAmount, int levels, int corruption)
+    {
+        static Price of(Rune rune)
+        {
+            int ink = RuneBalance.FACE_INK;
+            var shards = new EnumMap<CrystalHabit, Integer>(CrystalHabit.class);
+            EssenceType essence = null;
+            int essenceAmount = 0;
+            int levels = 0;
+            int corruption = 0;
+            for (var placement : rune.placements())
+            {
+                var glyph = placement.glyph();
+                var cost = RuneBalance.cost(glyph);
+                switch (cost.payment())
+                {
+                    case INK -> ink += cost.amount();
+                    case SHARD -> shards.merge(glyph.habit(), cost.amount(), Integer::sum);
+                    case EXPERIENCE -> levels += cost.amount();
+                    case CORRUPTION -> corruption += cost.amount();
+                    case ESSENCE ->
+                    {
+                        essence = GravingTableTile.essenceOf(glyph);
+                        essenceAmount += cost.amount();
+                    }
+                }
+            }
+            return new Price(ink, shards, essence, essenceAmount, levels, corruption);
+        }
+    }
+
+    public static InteractionResult inscribe(Player player, ItemStack slate, Rune rune, BlockPos pos, Direction side)
+    {
+        var cast = RuneEffects.resolveLaid(rune, RuneCarrier.FACE);
+        if (!(player.level() instanceof ServerLevel level) || !(player instanceof ServerPlayer graver))
+            return cast == null ? InteractionResult.PASS : InteractionResult.SUCCESS;
+        if (cast == null)
+            return refuse(graver, "unread");
+        if (!rune.of(GlyphRole.TARGET).isEmpty() && !WorldVerbs.alone(cast.element()))
+            return refuse(graver, "complex");
+        if (rune.weight() > Knowledge.of(level.getServer(), graver.getUUID()).bearableStrain(Knowledge.rules()))
+            return refuse(graver, "heavy");
+
+        var graph = new ComplexGraph(List.of(rune.slate()), List.of());
+        int span = graph.span(0);
+        var surface = ComplexSurfaces.around(level, pos, span);
+        var layout = ComplexLayout.solve(graph, surface, new RuneFace(pos.immutable(), side), new ComplexLayout.Reach(0, span + 1));
+        var laid = LaidComplexes.get(level);
+        if (!layout.complete())
+        {
+            ServerPlayNetworking.send(graver, new ComplexPayloads.Ghost(LaidComplex.of(-1, List.of(rune), graph, layout), true));
+            return refuse(graver, "room");
+        }
+
+        var price = Price.of(rune);
+        if (!graver.hasInfiniteMaterials())
+        {
+            var hoard = hoard(level, graver);
+            if (!affords(graver, hoard, price))
+                return refuse(graver, "price");
+            pay(graver, hoard, price);
+        }
+
+        var element = rune.single(GlyphRole.ELEMENT).orElseThrow();
+        laid.lay(level, id -> LaidComplex.of(id, List.of(rune), graph, layout),
+                new FacePower(-1, graver.getUUID(), Map.of(element, RuneBalance.FACE_START_CHARGE)));
+        level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.9F, 1.1F);
+        level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.6F, 1.4F);
+        return InteractionResult.SUCCESS;
+    }
+
+    private static InteractionResult refuse(ServerPlayer player, String why)
+    {
+        player.sendOverlayMessage(Component.translatable(MODID + ".rune_face.refused." + why));
+        return InteractionResult.FAIL;
+    }
+
+    private static PocketHoard.@Nullable Hoard hoard(ServerLevel level, ServerPlayer player)
+    {
+        if (HoardReach.forbidden(level) || !VoidPocketState.getVoidPocketState(level).hasPocket(player.getUUID()))
+            return null;
+        return PocketHoard.get(level.getServer()).of(player.getUUID());
+    }
+
+    private static boolean affords(Player player, PocketHoard.@Nullable Hoard hoard, Price price)
+    {
+        if (player.experienceLevel < price.levels())
+            return false;
+        if (held(player, hoard, FaceInscribing::isInk) < price.ink())
+            return false;
+        for (var shard : price.shards().entrySet())
+            if (held(player, hoard, stack -> GravingMenu.isShardOf(stack, shard.getKey())) < shard.getValue())
+                return false;
+        if (price.essence() == null)
+            return true;
+        long essence = carriedEssence(player, price.essence()) + (hoard == null ? 0 : hoard.reserve().amountOf(price.essence()));
+        return essence >= price.essenceAmount();
+    }
+
+    private static void pay(ServerPlayer player, PocketHoard.@Nullable Hoard hoard, Price price)
+    {
+        player.giveExperienceLevels(-price.levels());
+        Corruption.raise(player, price.corruption());
+        take(player, hoard, FaceInscribing::isInk, price.ink());
+        for (var shard : price.shards().entrySet())
+            take(player, hoard, stack -> GravingMenu.isShardOf(stack, shard.getKey()), shard.getValue());
+        if (price.essence() == null)
+            return;
+        int left = price.essenceAmount() - drainCarried(player, price.essence(), price.essenceAmount());
+        if (left > 0 && hoard != null)
+            hoard.extractEssence(price.essence(), left);
+    }
+
+    private static boolean isInk(ItemStack stack)
+    {
+        return stack.is(RuneContent.GRAVING_INK);
+    }
+
+    private static long held(Player player, PocketHoard.@Nullable Hoard hoard, Predicate<ItemStack> matches)
+    {
+        long found = 0;
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++)
+            if (matches.test(inventory.getItem(i)))
+                found += inventory.getItem(i).getCount();
+        if (hoard != null)
+            for (var entry : hoard.view().entrySet())
+                if (matches.test(entry.getKey().toStack()))
+                    found += entry.getValue();
+        return found;
+    }
+
+    private static void take(Player player, PocketHoard.@Nullable Hoard hoard, Predicate<ItemStack> matches, int count)
+    {
+        int left = count;
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize() && left > 0; i++)
+        {
+            var stack = inventory.getItem(i);
+            if (!matches.test(stack))
+                continue;
+            int taken = Math.min(left, stack.getCount());
+            stack.shrink(taken);
+            left -= taken;
+        }
+        inventory.setChanged();
+        if (left > 0 && hoard != null)
+            for (var entry : List.copyOf(hoard.view().entrySet()))
+            {
+                if (left <= 0)
+                    break;
+                if (matches.test(entry.getKey().toStack()))
+                    left -= (int) hoard.extract(entry.getKey(), Math.min(left, entry.getValue()));
+            }
+    }
+
+    /** Essence held by Ravenous Storages carried one to a stack, which keep it on the item. */
+    private static long carriedEssence(Player player, EssenceType essence)
+    {
+        long found = 0;
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++)
+        {
+            var stack = inventory.getItem(i);
+            var storage = stack.getCount() == 1 ? stack.get(VoidHeartDataComponents.ESSENCE_STORAGE) : null;
+            if (storage != null && storage.type() == essence)
+                found += storage.amount();
+        }
+        return found;
+    }
+
+    private static int drainCarried(Player player, EssenceType essence, int amount)
+    {
+        int drained = 0;
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize() && drained < amount; i++)
+        {
+            var stack = inventory.getItem(i);
+            var storage = stack.getCount() == 1 ? stack.get(VoidHeartDataComponents.ESSENCE_STORAGE) : null;
+            if (storage == null || storage.type() != essence || storage.amount() <= 0)
+                continue;
+            var copy = storage.copy();
+            drained += copy.drain(essence, amount - drained);
+            stack.set(VoidHeartDataComponents.ESSENCE_STORAGE, copy);
+        }
+        return drained;
+    }
+}

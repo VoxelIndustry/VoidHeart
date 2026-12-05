@@ -8,5 +8,8 @@
   "strain": 25,
   "hidden_until": [
     "voidheart:daedalus"
+  ],
+  "glyphs": [
+    "hunger"
   ]
 }

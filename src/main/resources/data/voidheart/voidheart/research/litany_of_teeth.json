@@ -8,5 +8,8 @@
   "strain": 35,
   "requires": [
     "voidheart:hunger_beneath"
+  ],
+  "glyphs": [
+    "teeth"
   ]
 }

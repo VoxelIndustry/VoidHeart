@@ -10,6 +10,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.voxelindustry.steamlayer.tile.TileBase;
+import net.voxelindustry.voidheart.common.content.blight.BlessedContraptionItem;
+import net.voxelindustry.voidheart.common.content.blight.Blueprints;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 
@@ -41,14 +43,15 @@ public class SarcophagusTile extends TileBase
         return open ? gameTime - openedAt : -1;
     }
 
-    /** Cracks the lid open on one of the blessed contraptions, if any are known. Does nothing to one already open. */
+    /** Cracks the lid open on one of the blessed contraptions, if any are known, favouring the rider's litany. Does nothing to one already open. */
     public void open(RandomSource random)
     {
         if (open || level == null)
             return;
         open = true;
         openedAt = level.getGameTime();
-        contents = BuiltInRegistries.ITEM.getRandomElementOf(VoidHeartTags.BLESSED_CONTRAPTIONS, random).map(ItemStack::new).orElse(ItemStack.EMPTY);
+        contents = BuiltInRegistries.ITEM.getRandomElementOf(VoidHeartTags.BLESSED_CONTRAPTIONS, random).map(ItemStack::new)
+                .map(stack -> BlessedContraptionItem.favouring(stack, Blueprints.FUNERARY_FLAME)).orElse(ItemStack.EMPTY);
         setChanged();
         sync();
     }

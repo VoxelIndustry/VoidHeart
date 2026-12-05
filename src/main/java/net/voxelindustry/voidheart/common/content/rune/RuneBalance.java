@@ -60,6 +60,42 @@ public final class RuneBalance
     public static final int    ARMOR_REST_TICKS      = 30;
     public static final int    BRINK_REST_TICKS      = 600;
 
+    // Runes on block faces
+    /** Charge a face rune holds of its element, and what it holds as it is graved. */
+    public static final int    FACE_CHARGE           = 400;
+    public static final int    FACE_START_CHARGE     = 100;
+    /** Graving Ink a face takes on top of its glyphs' own price. */
+    public static final int    FACE_INK              = 1;
+    public static final int    FACE_REST_TICKS       = 40;
+    /** Ticks between looks at what stands around a face rune, and between refills. */
+    public static final int    FACE_SCAN_TICKS       = 4;
+    public static final int    FACE_REFILL_TICKS     = 20;
+    public static final double APPROACH_RADIUS       = 4;
+    public static final double HARM_RADIUS           = 6;
+    public static final double GAZE_RANGE            = 16;
+    /** Ticks a player must look at a Gaze rune before it answers. */
+    public static final int    GAZE_TICKS            = 20;
+    /** How far a face rune's Touch reaches, and how far Signal looks for a creature in front of it. */
+    public static final double FACE_TOUCH_REACH      = 4.5;
+    public static final double FACE_SIGNAL_REACH     = 8;
+    /** Charge ley under a face rune gives each refill when fully met, and the ley it asks for that. */
+    public static final int    FACE_LEY_CHARGE       = 4;
+    public static final double FACE_LEY_NEED         = 2;
+    /** Charge void energy pours into a Void face rune each refill, at most. */
+    public static final int    FACE_VOID_POUR        = 10;
+
+    // Runes acting on blocks and items
+    /** How far a Bolt or Beam on blocks looks out from its face, how many blocks a Beam takes, and how many a Chain joins. */
+    public static final int    TARGET_LINE_BLOCKS    = 8;
+    public static final int    TARGET_BEAM_BLOCKS    = 6;
+    public static final int    TARGET_CHAIN_BLOCKS   = 16;
+    /** A Burst or Ward on blocks takes the 3x3x3 around the block in front, corners left out. */
+    public static final int    TARGET_BURST_RADIUS   = 1;
+    /** How far from its face a Burst or Ward on items reaches, and a Bolt or Beam along its line. */
+    public static final double TARGET_ITEM_RADIUS    = 2.5;
+    /** Durability an Offering on an item mends each answer. */
+    public static final int    OFFERING_REPAIR       = 25;
+
     // Forms: how far each reaches and how wide it spreads, before Deep
     /** How far a staff's Beam runs, and how far a staff looks for the first creature of a Chain, the point of a Burst or the ground of a Ward. */
     public static final double BEAM_RANGE            = 16;
@@ -123,6 +159,8 @@ public final class RuneBalance
     public static final int    SHRINE_TICKS          = 60;
     /** Experience points an Offering answer costs for each point of charge another element would draw. */
     public static final float  OFFERING_POINTS_PER_CHARGE = 0.5F;
+    /** How far from its user, across, an Offering finds Experience Skulls to give from: as far as the altar reaches for them. */
+    public static final int    OFFERING_SKULL_RADIUS = 4;
 
     // Tempers
     public static final float  SEARING_STRENGTH      = 1.5F;
@@ -137,6 +175,58 @@ public final class RuneBalance
     public static final float  DEEP_OUT_OF_VOID      = 0.75F;
     public static final float  FOULED_STRENGTH       = 1.4F;
     public static final int    FOULED_CORRUPTION     = 2;
+
+    // Profane glyphs, each a ley glyph's stronger double
+    /** Corruption each Deities glyph in a rune costs its user every time the rune answers, and what laying one costs its inscriber, once. */
+    public static final int    PROFANE_CORRUPTION    = 3;
+    public static final int    PROFANE_LAYING        = 5;
+    /** Harm Hunger does as a touch, a bolt, along a line or chain, around a burst or gullet, and each pulse of a ward. */
+    public static final float  HUNGER_DAMAGE         = 4;
+    public static final float  HUNGER_BOLT_DAMAGE    = 5;
+    public static final float  HUNGER_LINE_DAMAGE    = 3;
+    public static final float  HUNGER_SPREAD_DAMAGE  = 3.5F;
+    public static final float  HUNGER_PIT_DAMAGE     = 1.5F;
+    /** Health its user mends for each point of harm Hunger does, and the charge a rune laid in the world drinks back instead. */
+    public static final float  HUNGER_MEND           = 0.4F;
+    public static final int    HUNGER_DRINK          = 4;
+    /** Ticks of hunger a player struck by Hunger is left with, and the exhaustion each answer gnaws from its own user. */
+    public static final int    HUNGER_STARVE_TICKS   = 100;
+    public static final float  HUNGER_GNAW           = 2;
+    /** How wide a Gullet opens, how hard it drags what stands inside toward its throat, and how far a staff looks for its point. */
+    public static final double GULLET_RADIUS         = 5;
+    public static final double GULLET_PULL           = 1.2;
+    /** Teeth bites harder than Searing, without resting longer, and every harm it does opens a wound. */
+    public static final float  TEETH_STRENGTH        = 1.6F;
+    /** A Glut rune's strength grows by this for each kill in a row, each within the spree's window of the last, up to its cap. */
+    public static final float  GLUT_STEP             = 0.25F;
+    public static final int    GLUT_MAX_STEPS        = 4;
+    public static final int    GLUT_SPREE_TICKS      = 100;
+
+    /**
+     * Corruption a rune costs its user each time it answers: Fouled's, and each Deities glyph's.
+     */
+    public static int corruption(Rune rune)
+    {
+        int corruption = 0;
+        for (var placement : rune.placements())
+            corruption += corruption(placement.glyph());
+        return corruption;
+    }
+
+    public static int corruption(Glyph glyph)
+    {
+        if (glyph == Glyph.FOULED)
+            return FOULED_CORRUPTION;
+        return glyph.profane() ? PROFANE_CORRUPTION : 0;
+    }
+
+    /**
+     * How much stronger a Glut rune answers after this many kills in a row, counting the one it answers.
+     */
+    public static float glutStrength(int spree)
+    {
+        return 1 + GLUT_STEP * Math.clamp(spree - 1, 0, GLUT_MAX_STEPS);
+    }
 
     public static int castCost(Rune rune)
     {
@@ -172,7 +262,9 @@ public final class RuneBalance
         /** Graving Ink from the inscriber's inventory, one per cell the glyph covers */
         INK,
         /** A crystal shard of the temper's habit, of any crystal */
-        SHARD
+        SHARD,
+        /** The inscriber's own corruption, for a profane glyph */
+        CORRUPTION
     }
 
     public record Cost(Payment payment, int amount)
@@ -181,6 +273,8 @@ public final class RuneBalance
 
     public static Cost cost(Glyph glyph)
     {
+        if (glyph.counterpart() != null)
+            return new Cost(Payment.CORRUPTION, PROFANE_LAYING);
         return switch (glyph.role())
         {
             case ELEMENT -> glyph == Glyph.VOID || glyph == Glyph.OFFERING
@@ -199,22 +293,22 @@ public final class RuneBalance
     {
         return switch (glyph)
         {
-            case FIERY, STILLNESS, SUFFERING, CONTRAVOID, VOID, OFFERING -> ELEMENT_WEIGHT;
+            case FIERY, STILLNESS, SUFFERING, CONTRAVOID, VOID, OFFERING, HUNGER -> ELEMENT_WEIGHT;
 
             case TOUCH -> 0;
             case BOLT -> 5;
             case CHAIN, BEAM -> 10;
-            case BURST, WARD -> 15;
+            case BURST, WARD, GULLET -> 15;
 
             case CAST, STRIKE, WOUND, TREAD, SIGNAL, ANSWER -> 0;
-            case KILL, FALL, APPROACH, HARM, TIDE, REST, CHANGE -> 2;
+            case KILL, GLUT, FALL, APPROACH, HARM, TIDE, REST, CHANGE -> 2;
             case BRINK, HEARTBREAK, GAZE, CONCORD -> 5;
 
             case SEARING, STILL, SCOURED -> 5;
             case WRUNG, DEEP -> 10;
             case CLEAR -> 15;
             // Paid in corruption on each use instead
-            case FOULED -> 0;
+            case FOULED, TEETH -> 0;
 
             case BLOCK, ITEM -> 5;
         };

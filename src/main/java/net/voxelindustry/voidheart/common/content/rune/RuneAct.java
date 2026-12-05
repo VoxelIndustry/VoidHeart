@@ -17,6 +17,8 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.UUID;
+import java.util.function.IntConsumer;
 
 /**
  * One rune acting: what it is, who let it go and from what, how its weapon's sin colours it and how its tempers change it. Everything a rune does to a creature
@@ -24,16 +26,26 @@ import java.util.ArrayList;
  *
  * @param caster  who let it go, or null once they are gone
  * @param carrier the staff, weapon or armor piece it answered from, which Wrung and Suffering pour charge back into
+ * @param owner   who a rune laid in the world belongs to, standing in for the caster when judging allies
+ * @param refill  where charge poured back goes when it answered from no item
  */
 public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable LivingEntity caster, @Nullable ItemStack carrier, RuneColour colour,
-                      RuneTempering tempering)
+                      RuneTempering tempering, @Nullable UUID owner, @Nullable IntConsumer refill)
 {
     /** Set while a rune's own damage lands, so the sin of the weapon in hand neither raises it again nor learns from it twice. */
     private static boolean landing;
 
     public static RuneAct of(ServerLevel level, RuneEffects.Cast cast, @Nullable LivingEntity caster, @Nullable ItemStack carrier, RuneColour colour)
     {
-        return new RuneAct(level, cast, caster, carrier, colour, RuneTempering.of(cast, VoidGrafts.isVoid(level.dimension())));
+        return new RuneAct(level, cast, caster, carrier, colour, RuneTempering.of(cast, VoidGrafts.isVoid(level.dimension())), null, null);
+    }
+
+    /**
+     * A rune laid in the world, acting with no caster at hand for the one who laid it.
+     */
+    public static RuneAct laid(ServerLevel level, RuneEffects.Cast cast, UUID owner, IntConsumer refill)
+    {
+        return new RuneAct(level, cast, null, null, RuneColour.PLAIN, RuneTempering.of(cast, VoidGrafts.isVoid(level.dimension())), owner, refill);
     }
 
     public Glyph element()
@@ -57,12 +69,26 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
     public boolean allied(LivingEntity entity)
     {
         if (caster == null)
-            return false;
+            return owner != null && alliedToOwner(entity);
         if (entity == caster || entity.isAlliedTo(caster))
             return true;
         if (entity instanceof OwnableEntity pet && pet.getOwner() == caster)
             return true;
         return entity instanceof Player && caster instanceof Player && caster.getTeam() == null && entity.getTeam() == null;
+    }
+
+    private boolean alliedToOwner(LivingEntity entity)
+    {
+        if (owner.equals(entity.getUUID()))
+            return true;
+        if (entity instanceof OwnableEntity pet && pet.getOwner() != null && owner.equals(pet.getOwner().getUUID()))
+            return true;
+        if (!(entity instanceof Player))
+            return false;
+        var ownerPlayer = level.getServer().getPlayerList().getPlayer(owner);
+        if (ownerPlayer == null)
+            return true;
+        return entity.isAlliedTo(ownerPlayer) || ownerPlayer.getTeam() == null && entity.getTeam() == null;
     }
 
     /**
@@ -71,7 +97,12 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
     public boolean foe(LivingEntity entity)
     {
         return entity != caster && entity.isAlive() && !entity.isSpectator() && !allied(entity)
-                && (entity instanceof Enemy || caster != null && entity instanceof Mob mob && mob.getTarget() == caster);
+                && (entity instanceof Enemy || entity instanceof Mob mob && mob.getTarget() != null && huntsUser(mob.getTarget()));
+    }
+
+    private boolean huntsUser(LivingEntity hunted)
+    {
+        return caster != null ? hunted == caster : owner != null && owner.equals(hunted.getUUID());
     }
 
     /**
@@ -119,6 +150,9 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         }
         float lost = Math.max(0, before - target.getHealth());
         drank(lost);
+        // Teeth leave every wound open
+        if (lost > 0 && tempering.bites() && target.isAlive())
+            target.addEffect(new MobEffectInstance(RuneContent.BLEEDING, tempering.ticks(RuneBalance.BLEED_TICKS), 0), caster);
         return lost;
     }
 
@@ -131,14 +165,31 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
             return;
         if (tempering.wrung() > 0)
             pourBack(Math.round(lost * tempering.wrung()));
-        if (colour.feed() > 0 && element() == Glyph.SUFFERING)
+        if (colour.feed() > 0 && element().ley() == Glyph.SUFFERING)
             feed(lost * colour.feed());
+    }
+
+    /**
+     * What Hunger keeps of the harm it did: its user's flesh knits from it, or a rune laid in the world, with no user at hand, drinks it back as charge.
+     */
+    public void devoured(float lost)
+    {
+        if (lost <= 0)
+            return;
+        if (caster != null && caster.isAlive())
+            caster.heal(lost * RuneBalance.HUNGER_MEND);
+        else
+            pourBack(Math.round(lost * RuneBalance.HUNGER_DRINK));
     }
 
     public void ignite(LivingEntity target, float seconds)
     {
-        if (tempering.harms())
-            target.igniteForSeconds(colour.burnSeconds(tempering.seconds(seconds)) * tempering.strength());
+        if (!tempering.harms())
+            return;
+        target.igniteForSeconds(colour.burnSeconds(tempering.seconds(seconds)) * tempering.strength());
+        // A toothed burn is a wound too
+        if (tempering.bites() && target.isAlive())
+            target.addEffect(new MobEffectInstance(RuneContent.BLEEDING, tempering.ticks(RuneBalance.BLEED_TICKS), 0), caster);
     }
 
     /**
@@ -248,7 +299,14 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
      */
     public void pourBack(int amount)
     {
-        if (amount <= 0 || carrier == null || carrier.isEmpty() || !RuneHolders.holdsCharge(element()) || RuneHolders.element(carrier) != element())
+        if (amount <= 0 || !RuneHolders.holdsCharge(element()))
+            return;
+        if (carrier == null && refill != null)
+        {
+            refill.accept(amount);
+            return;
+        }
+        if (carrier == null || carrier.isEmpty() || RuneHolders.element(carrier) != element())
             return;
         RuneHolders.setCharge(carrier, element(), RuneHolders.charge(carrier) + amount);
     }

@@ -20,6 +20,7 @@ import net.voxelindustry.voidheart.common.content.rune.GearRunes;
 import net.voxelindustry.voidheart.common.content.blight.EclipseLinks;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexPayloads;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplexes;
+import net.voxelindustry.voidheart.common.content.rune.face.FaceRunes;
 import net.voxelindustry.voidheart.common.content.blight.BlightScytheItem;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.voxelindustry.voidheart.common.content.apparatus.ShieldingApparatus;
@@ -192,6 +193,7 @@ public class VoidHeart implements ModInitializer
         EclipseLinks.register();
         LaidComplexes.register();
         ComplexPayloads.register();
+        FaceRunes.register();
         SinProficiencies.register();
         SecondHeart.register();
 
@@ -337,6 +339,7 @@ public class VoidHeart implements ModInitializer
             AvengingReach.clear();
             SinCombat.clear();
             GearRunes.clear();
+            FaceRunes.clear();
             SecondHeart.clear();
             RadiantCover.clear();
             KleinStarSettings.clear();

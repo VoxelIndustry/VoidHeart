@@ -18,7 +18,9 @@ import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
 import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
 import net.voxelindustry.voidheart.common.content.rune.Rune.Placement;
+import net.voxelindustry.voidheart.common.curse.Corruption;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import org.jspecify.annotations.Nullable;
@@ -51,19 +53,20 @@ public class GravingMenu extends AbstractContainerMenu
     private static final int MAIN_END   = FIRST_INV + 27;
     private static final int ALL_END    = FIRST_INV + 36;
 
-    // Known glyphs as three 16-bit masks, the bearable strain, the table's four tanks, then what the player's hoard holds toward each price: whether it is
+    // Known glyphs as 16-bit masks, the bearable strain, the table's four tanks, then what the player's hoard holds toward each price: whether it is
     // reached at all, its ink, its shard of each temper's habit, its reserve of each element's essence and its memoriam shards, capped to fit a synced short
-    private static final int KNOWN_WORDS = 3;
+    private static final int KNOWN_WORDS = (Glyph.values().length + 15) / 16;
+    // The tempers paid in a shard of their habit: every one but the profane Teeth, paid in corruption
+    private static final Glyph[] TEMPERS = Glyph.of(GlyphRole.TEMPER).stream().filter(temper -> temper.habit() != null).toArray(Glyph[]::new);
     private static final int STRAIN      = KNOWN_WORDS;
     private static final int TANKS       = STRAIN + 1;
     private static final int LINKED      = TANKS + 4;
     private static final int HOARD_INK   = LINKED + 1;
     private static final int HOARD_SHARD = HOARD_INK + 1;
-    private static final int RESERVE     = HOARD_SHARD + 7;
+    private static final int RESERVE     = HOARD_SHARD + TEMPERS.length;
     private static final int HOARD_MEMORIAM = RESERVE + 4;
     private static final int DATA_SIZE   = HOARD_MEMORIAM + 1;
     private static final int SHORT_CAP   = Short.MAX_VALUE;
-    private static final Glyph[] TEMPERS = Glyph.of(GlyphRole.TEMPER).toArray(Glyph[]::new);
     private static final Glyph[] TANK_ELEMENTS = {Glyph.FIERY, Glyph.STILLNESS, Glyph.SUFFERING, Glyph.CONTRAVOID};
 
     @Getter
@@ -126,8 +129,9 @@ public class GravingMenu extends AbstractContainerMenu
         {
             if (index < KNOWN_WORDS)
                 return knownWord(known(), index);
+            // What the player's Graven Marks weigh is held back from every rune they grave
             if (index == STRAIN)
-                return Knowledge.of(player.level().getServer(), player.getUUID()).bearableStrain(Knowledge.rules());
+                return GravenMarks.bearable(player);
             if (index < LINKED && player.level().getBlockEntity(pos) instanceof GravingTableTile table)
             {
                 var essence = GravingTableTile.essenceOf(TANK_ELEMENTS[index - TANKS]);
@@ -142,7 +146,7 @@ public class GravingMenu extends AbstractContainerMenu
         }
 
         /**
-         * The glyphs the player knows, learned or taught by research, gathered once a tick for all three words.
+         * The glyphs the player knows, learned or taught by research, gathered once a tick for every word.
          */
         private Set<Glyph> known()
         {
@@ -364,6 +368,8 @@ public class GravingMenu extends AbstractContainerMenu
             case EXPERIENCE -> player.experienceLevel >= cost.amount();
             case INK -> countInInventory(player, stack -> stack.is(RuneContent.GRAVING_INK)) + data.get(HOARD_INK) >= cost.amount();
             case SHARD -> countInInventory(player, stack -> isShardOf(stack, glyph.habit())) + hoardShards(glyph) >= cost.amount();
+            // Corruption can always be paid
+            case CORRUPTION -> true;
         };
     }
 
@@ -521,10 +527,16 @@ public class GravingMenu extends AbstractContainerMenu
             }
             case INK -> take(player, stack -> stack.is(RuneContent.GRAVING_INK), cost.amount());
             case SHARD -> take(player, stack -> isShardOf(stack, glyph.habit()), cost.amount());
+            case CORRUPTION ->
+            {
+                if (player instanceof ServerPlayer graver)
+                    Corruption.raise(graver, cost.amount());
+                yield true;
+            }
         };
     }
 
-    static boolean isShardOf(ItemStack stack, @Nullable CrystalHabit habit)
+    public static boolean isShardOf(ItemStack stack, @Nullable CrystalHabit habit)
     {
         if (habit == null || stack.has(VoidHeartDataComponents.CRYSTAL_SOAK))
             return false;

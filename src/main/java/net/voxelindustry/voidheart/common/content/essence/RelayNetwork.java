@@ -230,7 +230,7 @@ public final class RelayNetwork
             for (var receiverPos : relay.linkedReceivers())
             {
                 if (receiverPos.equals(sourcePos) || found.contains(receiverPos) || !level.isLoaded(receiverPos)
-                        || !(level.getBlockEntity(receiverPos) instanceof IEssenceReceiver receiver) || receiver.isStore() || receiver.spaceFor(aspect) <= 0)
+                        || !(EssenceReceivers.at(level, receiverPos) instanceof IEssenceReceiver receiver) || receiver.isStore() || receiver.spaceFor(aspect) <= 0)
                     continue;
                 found.add(receiverPos);
                 paths.add(new Path(unwind(relays, parents, relay.getBlockPos()), receiverPos, receiver));

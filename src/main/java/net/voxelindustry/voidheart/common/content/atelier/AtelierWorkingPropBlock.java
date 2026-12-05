@@ -15,6 +15,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.voxelindustry.voidheart.common.content.blight.BlessedContraptionItem;
+import net.voxelindustry.voidheart.common.content.blight.Blueprints;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierProp;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierSite;
@@ -80,7 +82,7 @@ public class AtelierWorkingPropBlock extends AtelierPropBlock
             return;
         }
         give(player, new ItemStack(VoidHeartItems.PORTOLAN));
-        give(player, new ItemStack(VoidHeartItems.BLESSED_CONTRAPTION));
+        give(player, BlessedContraptionItem.favouring(new ItemStack(VoidHeartItems.BLESSED_CONTRAPTION), Blueprints.DRAGOON_BEAM));
         level.playSound(null, pos, SoundEvents.VAULT_OPEN_SHUTTER, SoundSource.BLOCKS, 1, 0.8F);
         level.sendParticles(ParticleTypes.WAX_OFF, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 12, 0.3, 0.2, 0.3, 0.02);
         player.sendOverlayMessage(Component.translatable(MODID + ".atelier.vault.given"));

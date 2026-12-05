@@ -67,8 +67,11 @@ public final class RuneText
             case EXPERIENCE -> Component.translatable(MODID + ".rune.price.experience");
             case INK -> Component.translatable(MODID + ".rune.price.ink");
             case SHARD -> Component.translatable(MODID + ".rune.price.shard", Component.translatable(glyph.habit().translationKey()));
+            case CORRUPTION -> Component.translatable(MODID + ".rune.price.corruption");
         };
-        lines.add(price.copy().withStyle(ChatFormatting.DARK_AQUA));
+        lines.add(price.copy().withStyle(cost.payment() == RuneBalance.Payment.CORRUPTION ? ChatFormatting.DARK_RED : ChatFormatting.DARK_AQUA));
+        if (glyph.counterpart() != null)
+            lines.add(Component.translatable(MODID + ".rune.profane", name(glyph.counterpart())).withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC));
         return lines;
     }
 
@@ -83,6 +86,8 @@ public final class RuneText
             return;
         }
         tooltip.accept(describe(rune).copy().withStyle(ChatFormatting.GRAY));
+        if (RuneBalance.corruption(rune) > 0)
+            tooltip.accept(Component.translatable(MODID + ".rune.corrupts").withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC));
         if (!RuneGrammar.reads(rune, carrier))
             tooltip.accept(Component.translatable(MODID + ".rune.unread").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
     }

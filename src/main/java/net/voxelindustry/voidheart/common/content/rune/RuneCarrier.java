@@ -13,7 +13,7 @@ import static net.voxelindustry.voidheart.common.content.rune.Glyph.*;
 public enum RuneCarrier
 {
     STAFF(SlateSize.SUPREME, EnumSet.of(CAST), CAST),
-    WEAPON(SlateSize.GREATER, EnumSet.of(STRIKE, KILL), null),
+    WEAPON(SlateSize.GREATER, EnumSet.of(STRIKE, KILL, GLUT), null),
     ARMOR(SlateSize.LESSER, EnumSet.of(WOUND, BRINK, FALL), null),
     VOID_ARMOR(SlateSize.GREATER, EnumSet.of(CAST, WOUND), null),
     BODY(SlateSize.LESSER, EnumSet.of(WOUND, BRINK, FALL, HEARTBREAK), null),
