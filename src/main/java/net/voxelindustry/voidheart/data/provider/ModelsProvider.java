@@ -119,6 +119,7 @@ public class ModelsProvider extends FabricModelProvider
         generator.createTrivialCube(VoidHeartBlocks.VOIDSTONE_CHISELED);
         fleshVariants(generator, VoidHeartBlocks.VILE_FLESH);
         fleshVariants(generator, VoidHeartBlocks.VILE_FLESH_BRUISED);
+        InvasionDatagen.blockModels(generator);
         registerOculusTable(VoidHeartBlocks.OCULUS_TABLE);
         registerBeholder(VoidHeartBlocks.BEHOLDER);
 

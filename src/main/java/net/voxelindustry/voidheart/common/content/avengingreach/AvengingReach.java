@@ -82,7 +82,9 @@ public final class AvengingReach
             return;
         if (!(source.getEntity() instanceof LivingEntity aggressor) || aggressor == owner || !aggressor.isAlive() || aggressor.level() != owner.level())
             return;
-        if (aggressor.isAlliedTo(owner) || aggressor instanceof OwnableEntity pet && pet.getOwner() == owner)
+        // Its bearer's covenant is spared, as are their own pets
+        if (aggressor instanceof net.minecraft.world.entity.player.Player mate && net.voxelindustry.voidheart.common.content.covenant.Allies.allied(mate, owner.getUUID())
+            || aggressor instanceof OwnableEntity pet && pet.getOwner() == owner)
             return;
         if (!ReachArms.inReach(chestOf(owner), aggressor.getBoundingBox()))
             return;
@@ -128,6 +130,9 @@ public final class AvengingReach
             return;
         var level = owner.level();
         if (!(level.getEntity(strike.target()) instanceof LivingEntity target) || !target.isAlive())
+            return;
+        // Joined the bearer's covenant while the claw was drawn: it is held back
+        if (target instanceof net.minecraft.world.entity.player.Player mate && net.voxelindustry.voidheart.common.content.covenant.Allies.allied(mate, owner.getUUID()))
             return;
         // Out of reach by the time the claw arrives: the lash falls short
         if (!ReachArms.inReach(chestOf(owner), target.getBoundingBox()))

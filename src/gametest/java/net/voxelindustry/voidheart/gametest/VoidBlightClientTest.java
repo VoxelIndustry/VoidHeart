@@ -322,6 +322,34 @@ public class VoidBlightClientTest implements FabricClientGameTest
         context.waitTicks(BlightBalance.WRAITH_RISE_TICKS);
         expectPhase(server, Harvest.Phase.FIGHTING);
         context.takeScreenshot("void-blight-scythe-risen");
+        // Raised by a covenant mate, it can't be cut down by the player either
+        server.runOnServer(minecraft ->
+        {
+            var wraith = wraiths(minecraft).getFirst();
+            var player = player(minecraft);
+            var mate = java.util.UUID.fromString("a1a1a1a1-0000-4000-8000-0000000000f5");
+            var covenants = net.voxelindustry.voidheart.common.content.covenant.Covenants.get(minecraft);
+            try
+            {
+                var owner = HarvestWraith.class.getDeclaredField("owner");
+                owner.setAccessible(true);
+                owner.set(wraith, mate);
+                covenants.change(book -> book.invite(mate, player.getUUID()));
+                covenants.change(book -> book.accept(player.getUUID(), mate));
+                float before = wraith.getHealth();
+                boolean hurt = wraith.hurtServer(minecraft.overworld(), player.damageSources().playerAttack(player), 4);
+                expect(!hurt && wraith.getHealth() == before, "Expected a covenant mate's wraith to shrug off the player's blow");
+                owner.set(wraith, player.getUUID());
+            }
+            catch (ReflectiveOperationException exception)
+            {
+                throw new AssertionError(exception);
+            }
+            finally
+            {
+                covenants.change(book -> book.leave(player.getUUID()));
+            }
+        });
         // The client counts the wraith's age by the same clock as the server, so its rise and sink line up with the server's
         int serverAge = server.computeOnServer(minecraft -> wraiths(minecraft).getFirst().age());
         int clientAge = context.computeOnClient(minecraft -> minecraft.level.getEntitiesOfClass(HarvestWraith.class, minecraft.player.getBoundingBox().inflate(16)).getFirst().age());

@@ -1,0 +1,439 @@
+package net.voxelindustry.voidheart.common.invasion;
+
+import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Util;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.voxelindustry.voidheart.common.ley.LeyLattice;
+import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+import static net.minecraft.commands.Commands.argument;
+import static net.minecraft.commands.Commands.literal;
+
+/**
+ * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|gorger [full|spin]|cocoon [percent [spreader]]|spreader|nexus [grow]|tentacles|pustules [ripe]|
+ * breaking on|off|reset|delete [all], for review:
+ * they break a node at once, skip the gorgers' grazing and the slow growth, send out a gorger that spins a cocoon or lay one grown so far where the
+ * caller stands, bud pus clusters on the veins round the caller and ripen them, hold off or let Breached nodes break, take a breach away again, and
+ * delete the nearest invasion or every one, with all it grew and every creature of it.
+ */
+public final class InvasionCommands
+{
+    private static final int PUSTULE_REACH = 12;
+    private static final int PUSTULE_BUDS  = 16;
+
+    private InvasionCommands()
+    {
+    }
+
+    public static void register(LiteralArgumentBuilder<CommandSourceStack> builder)
+    {
+        builder.then(literal("invasion")
+                .then(literal("break").executes(InvasionCommands::breakNearest))
+                .then(literal("where").executes(InvasionCommands::where))
+                .then(literal("tp").executes(InvasionCommands::teleport))
+                .then(literal("mass").then(argument("amount", DoubleArgumentType.doubleArg()).executes(InvasionCommands::mass)))
+                .then(literal("grow").executes(InvasionCommands::grow))
+                .then(literal("gorger").executes(context -> gorger(context, false, false))
+                        .then(literal("full").executes(context -> gorger(context, true, false)))
+                        .then(literal("spin").executes(context -> gorger(context, true, true))))
+                .then(literal("tentacles").executes(InvasionCommands::tentacles))
+                .then(literal("cocoon").executes(context -> cocoon(context, 0, false))
+                        .then(argument("percent", IntegerArgumentType.integer(0, 100))
+                                .executes(context -> cocoon(context, IntegerArgumentType.getInteger(context, "percent"), false))
+                                .then(literal("spreader").executes(context -> cocoon(context, IntegerArgumentType.getInteger(context, "percent"), true)))))
+                .then(literal("spreader").executes(InvasionCommands::spreader))
+                .then(literal("nexus").executes(context -> nexus(context, false))
+                        .then(literal("grow").executes(context -> nexus(context, true))))
+                .then(literal("pustules").executes(context -> pustules(context, false))
+                        .then(literal("ripe").executes(context -> pustules(context, true))))
+                .then(literal("breaking")
+                        .then(literal("on").executes(context -> breaking(context, true)))
+                        .then(literal("off").executes(context -> breaking(context, false))))
+                .then(literal("reset").executes(InvasionCommands::reset))
+                .then(literal("delete").executes(context -> delete(context, false))
+                        .then(literal("all").executes(context -> delete(context, true)))));
+    }
+
+    private static @Nullable ServerLevel overworld(CommandContext<CommandSourceStack> context)
+    {
+        var level = context.getSource().getLevel();
+        if (level.dimension() != Level.OVERWORLD)
+        {
+            context.getSource().sendFailure(Component.literal("Breaches only open in the overworld"));
+            return null;
+        }
+        return level;
+    }
+
+    private static @Nullable Breach nearest(CommandContext<CommandSourceStack> context, ServerLevel level)
+    {
+        var position = context.getSource().getPosition();
+        var breach = Breaches.nearest(level, position.x, position.z);
+        if (breach == null)
+            context.getSource().sendFailure(Component.literal("No breach is open"));
+        return breach;
+    }
+
+    private static int breakNearest(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var position = context.getSource().getPosition();
+        var node = LeyLattice.get(level).flatMap(lattice -> lattice.nearestNode((int) Math.floor(position.x), (int) Math.floor(position.z)));
+        if (node.isEmpty())
+        {
+            context.getSource().sendFailure(Component.literal("No ley node near"));
+            return 0;
+        }
+        var breach = Breaches.breakNode(level, node.get().id());
+        if (breach == null)
+        {
+            context.getSource().sendFailure(Component.literal("The nearest node is already broken"));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal("Broke the node at " + breach.x() + ", " + breach.z()
+                + (breach.isFormed() ? ", its tear open at " + breach.core().toShortString() : ", its tear opens when its ground loads")), true);
+        return 1;
+    }
+
+    private static int where(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var state = BreachState.get(level);
+        if (state.isEmpty())
+        {
+            context.getSource().sendSuccess(() -> Component.literal("No breach is open"), false);
+            return 0;
+        }
+        var position = context.getSource().getPosition();
+        for (var breach : state.all())
+        {
+            double distance = Math.sqrt((breach.x() - position.x) * (breach.x() - position.x) + (breach.z() - position.z) * (breach.z() - position.z));
+            context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
+                    "%s at %d, %s, %d (%.0f blocks): mass %.1f, ribs %d/%d, reach %d, %d columns taken",
+                    breach.isFormed() ? "Breach" : "Unformed breach", breach.x(), breach.isFormed() ? String.valueOf(breach.y()) : "?", breach.z(),
+                    distance, breach.mass(), breach.ribs(), BreachGrowth.ribsDue(breach.mass()), BreachGrowth.reach(breach.ribs()), breach.front())), false);
+        }
+        return state.all().size();
+    }
+
+    /**
+     * Stands the caller in front of the nearest tear, facing it.
+     */
+    private static int teleport(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        if (!breach.isFormed())
+        {
+            Breaches.form(level, breach);
+        }
+        var player = context.getSource().getPlayer();
+        if (player == null)
+            return 0;
+        float yaw = breach.yaw();
+        double facingX = -Math.sin(Math.toRadians(yaw)), facingZ = Math.cos(Math.toRadians(yaw));
+        double x = breach.x() + 0.5 + facingX * 12, z = breach.z() + 0.5 + facingZ * 12;
+        int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
+        float lookYaw = (float) Math.toDegrees(Math.atan2(facingX, -facingZ));
+        player.teleportTo(level, x, y, z, java.util.Set.of(), lookYaw, 5, true);
+        return 1;
+    }
+
+    private static int mass(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        breach.addMass(DoubleArgumentType.getDouble(context, "amount"));
+        BreachState.get(level).changed();
+        context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "The breach holds %.1f mass, %d ribs paid for",
+                breach.mass(), BreachGrowth.ribsDue(breach.mass()))), true);
+        return 1;
+    }
+
+    private static int grow(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        if (!breach.isFormed() || !(level.getBlockEntity(breach.core()) instanceof BreachCoreTile core))
+        {
+            context.getSource().sendFailure(Component.literal("The breach's tear isn't loaded"));
+            return 0;
+        }
+        core.hurry();
+        context.getSource().sendSuccess(() -> Component.literal("The breach grows all it is due at once"), true);
+        return 1;
+    }
+
+    private static int gorger(CommandContext<CommandSourceStack> context, boolean full, boolean spin)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null || !breach.isFormed())
+            return 0;
+        var gorger = Gorgers.sendOut(level, breach);
+        if (gorger == null)
+            return 0;
+        if (spin)
+            gorger.spinWhenFull();
+        if (full)
+            gorger.eat(InvasionBalance.GORGER_CAPACITY);
+        context.getSource().sendSuccess(() -> Component.literal(spin ? "A gorger came out of the tear to spin a cocoon" : "A gorger came out of the tear"), true);
+        return 1;
+    }
+
+    /**
+     * Raises every bile tentacle the nearest breach's pools hold, now.
+     */
+    private static int tentacles(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null || !breach.isFormed() || !(level.getBlockEntity(breach.core()) instanceof BreachCoreTile core))
+            return 0;
+        int risen = core.raiseBileTentacles(level);
+        context.getSource().sendSuccess(() -> Component.literal(risen + " bile tentacles rose"), true);
+        return risen;
+    }
+
+    /**
+     * A spreader where the caller stands, sent toward the untainted land nearest out from its breach the way the caller faces.
+     */
+    private static int spreader(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        var spreader = Spreader.release(level, context.getSource().getPosition(), breach.node());
+        if (spreader == null)
+            return 0;
+        context.getSource().sendSuccess(() -> Component.literal("A spreader rose"), true);
+        return 1;
+    }
+
+    /**
+     * A nexus planted in the ground under the caller for the nearest breach, or with grow, the nearest nexus spreads all it will at once.
+     */
+    private static int nexus(CommandContext<CommandSourceStack> context, boolean grow)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var at = BlockPos.containing(context.getSource().getPosition());
+        if (grow)
+        {
+            InfestationState.Infestation closest = null;
+            for (var infestation : InfestationState.get(level).all())
+                if (closest == null || infestation.nexus().distSqr(at) < closest.nexus().distSqr(at))
+                    closest = infestation;
+            if (closest == null || !(level.getBlockEntity(closest.nexus()) instanceof FleshNexusTile nexus))
+            {
+                context.getSource().sendFailure(Component.literal("No nexus stands"));
+                return 0;
+            }
+            nexus.hurry();
+            context.getSource().sendSuccess(() -> Component.literal("The nexus spreads all it will at once"), true);
+            return 1;
+        }
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        if (!Infestations.plant(level, at.below(), breach.node()))
+        {
+            context.getSource().sendFailure(Component.literal("No nexus could take root there"));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal("A nexus took root"), true);
+        return 1;
+    }
+
+    /**
+     * A cocoon this grown where the caller stands, spun for the nearest breach.
+     */
+    private static int cocoon(CommandContext<CommandSourceStack> context, int percent, boolean spreader)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        var at = context.getSource().getPosition();
+        var cocoon = BreachCocoon.spin(level, at, context.getSource().getRotation().y, breach.node(), percent / 100F, spreader, null);
+        if (cocoon == null)
+            return 0;
+        context.getSource().sendSuccess(() -> Component.literal("A cocoon " + percent + "% grown"), true);
+        return 1;
+    }
+
+    /**
+     * Buds pus clusters on veins round the caller, as many as would stand there, and with ripe swells every cluster round them ripe.
+     */
+    private static int pustules(CommandContext<CommandSourceStack> context, boolean ripe)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var center = BlockPos.containing(context.getSource().getPosition());
+        var random = level.getRandom();
+        var veins = new ArrayList<BlockPos>();
+        for (var pos : BlockPos.betweenClosed(center.offset(-PUSTULE_REACH, -4, -PUSTULE_REACH), center.offset(PUSTULE_REACH, 8, PUSTULE_REACH)))
+            if (level.getBlockState(pos).is(InvasionContent.BREACH_VEIN))
+                veins.add(pos.immutable());
+        Util.shuffle(veins, random);
+        int budded = 0;
+        for (var pos : veins)
+            if (budded < PUSTULE_BUDS && BreachPustuleBlock.bud(level, pos, level.getBlockState(pos), random))
+                budded++;
+        int ripened = 0;
+        if (ripe)
+            for (var pos : BlockPos.betweenClosed(center.offset(-PUSTULE_REACH, -4, -PUSTULE_REACH), center.offset(PUSTULE_REACH, 8, PUSTULE_REACH)))
+            {
+                var state = level.getBlockState(pos);
+                if (state.is(InvasionContent.BREACH_PUSTULE) && !BreachPustuleBlock.isRipe(state))
+                {
+                    level.setBlock(pos, state.setValue(BreachPustuleBlock.STAGE, InvasionBalance.PUSTULE_RIPE), Block.UPDATE_ALL);
+                    ripened++;
+                }
+            }
+        int buddedCount = budded, ripenedCount = ripened;
+        context.getSource().sendSuccess(() -> Component.literal("Budded " + buddedCount + " pus clusters" + (ripe ? ", ripened " + ripenedCount : "")), true);
+        return budded + ripened;
+    }
+
+    private static int breaking(CommandContext<CommandSourceStack> context, boolean breaking)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        BreachState.get(level).setBreaking(breaking);
+        context.getSource().sendSuccess(() -> Component.literal(breaking ? "Breached nodes may break again" : "Breached nodes no longer break"), true);
+        return 1;
+    }
+
+    /**
+     * Deletes the nearest invasion, or every one, those whose breach was reset included: its breach and infestations, the blocks they grew and their
+     * creatures, healing the node.
+     */
+    private static int delete(CommandContext<CommandSourceStack> context, boolean all)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        List<Long> nodes = new ArrayList<>();
+        if (all)
+        {
+            BreachState.get(level).all().forEach(breach -> nodes.add(breach.node()));
+            for (var breach : BreachState.get(level).remains())
+                if (!nodes.contains(breach.node()))
+                    nodes.add(breach.node());
+            for (var infestation : InfestationState.get(level).all())
+                if (!nodes.contains(infestation.node()))
+                    nodes.add(infestation.node());
+        }
+        else
+        {
+            var node = nearestInvasion(context, level);
+            if (node == null)
+                return 0;
+            nodes.add(node);
+        }
+        if (nodes.isEmpty())
+        {
+            context.getSource().sendFailure(Component.literal("No invasion is left"));
+            return 0;
+        }
+        int blocks = 0, creatures = 0, infestations = 0;
+        for (long node : nodes)
+        {
+            var purged = InvasionPurge.purge(level, node);
+            blocks += purged.blocks();
+            creatures += purged.creatures();
+            infestations += purged.infestations();
+        }
+        int count = nodes.size(), blockCount = blocks, creatureCount = creatures, infestationCount = infestations;
+        context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Deleted %d invasion%s: %d infestations, %d blocks, %d creatures",
+                count, count == 1 ? "" : "s", infestationCount, blockCount, creatureCount)), true);
+        return count;
+    }
+
+    /**
+     * The node of the invasion nearest the caller, by its breach, what remains of a breach reset, or any of its nexuses.
+     */
+    private static @Nullable Long nearestInvasion(CommandContext<CommandSourceStack> context, ServerLevel level)
+    {
+        var position = context.getSource().getPosition();
+        Long best = null;
+        double bestDistance = Double.MAX_VALUE;
+        var breaches = new ArrayList<>(BreachState.get(level).all());
+        breaches.addAll(BreachState.get(level).remains());
+        for (var breach : breaches)
+        {
+            double distance = position.distanceToSqr(breach.x() + 0.5, position.y, breach.z() + 0.5);
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                best = breach.node();
+            }
+        }
+        for (var infestation : InfestationState.get(level).all())
+        {
+            double distance = position.distanceToSqr(infestation.nexus().getX() + 0.5, position.y, infestation.nexus().getZ() + 0.5);
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                best = infestation.node();
+            }
+        }
+        if (best == null)
+            context.getSource().sendFailure(Component.literal("No invasion is left"));
+        return best;
+    }
+
+    private static int reset(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        Breaches.reset(level, breach.node());
+        context.getSource().sendSuccess(() -> Component.literal("Closed the breach at " + breach.x() + ", " + breach.z() + " and healed its node"), true);
+        return 1;
+    }
+}

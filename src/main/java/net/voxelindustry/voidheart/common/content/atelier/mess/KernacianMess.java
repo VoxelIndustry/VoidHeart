@@ -12,6 +12,9 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerBossEvent;
+import net.voxelindustry.voidheart.common.content.fight.FightParties;
+import net.voxelindustry.voidheart.common.content.fight.FightParty;
+import net.voxelindustry.voidheart.common.content.fight.PartyBoss;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -70,7 +73,7 @@ import static net.voxelindustry.voidheart.common.content.atelier.mess.AtelierBal
  * beam. Its choices come from {@link MessTactics}, the floor's breaking from {@link MessFloor} and its core's place from {@link MessCore}; this
  * plays them out.
  */
-public class KernacianMess extends Automaton
+public class KernacianMess extends Automaton implements PartyBoss
 {
     /** Scalding steam from a broken tile: armour doesn't stop it, Protection does. */
     public static final ResourceKey<DamageType> STEAM = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(MODID, "atelier_steam"));
@@ -109,6 +112,21 @@ public class KernacianMess extends Automaton
     private static final double GANTRY_HALF_SPAN = 2.5, GANTRY_HALF_DEPTH = 5 / 16D;
     /** How far past the beam it steps out before it leaps, so the path's end isn't still under it. */
     private static final double GANTRY_CLEARANCE = 1.5;
+
+    /** Who fights it, so its health stands up to a party; its health modifier is saved with it, the party alongside. */
+    private final FightParty fightParty = new FightParty();
+
+    @Override
+    public FightParty fightParty()
+    {
+        return fightParty;
+    }
+
+    @Override
+    public double healthPerMate()
+    {
+        return AtelierBalance.HEALTH_PER_MATE;
+    }
 
     private final ServerBossEvent bossEvent = new ServerBossEvent(UUID.randomUUID(), getDisplayName(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_10);
     private final LongOpenHashSet broken = new LongOpenHashSet();
@@ -478,6 +496,7 @@ public class KernacianMess extends Automaton
         }
         watchTheChart(level);
         keepOnTheChart();
+        FightParties.tick(this);
         bossEvent.setProgress(getHealth() / getMaxHealth());
         bossEvent.setVisible(action != Action.DORMANT);
     }
@@ -769,8 +788,15 @@ public class KernacianMess extends Automaton
             emptyTicks = 0;
             return;
         }
+        // Someone on the chart keeps the fight going, and so does anyone fighting it still alive in the hall, wherever they took cover
+        var engaged = fightParty().engagedAt(level.getGameTime());
         boolean anyone = !level.getEntitiesOfClass(Player.class, new AABB(centre, centre).inflate(AtelierPlan.ARENA_RADIUS, 4, AtelierPlan.ARENA_RADIUS),
-                player -> valid(player) && onTheChart(player.position()) && player.getY() < floorY + 4).isEmpty();
+                player -> valid(player) && onTheChart(player.position()) && player.getY() < floorY + 4).isEmpty()
+                         // The hall is all it may go after, the balcony included
+                         || !level.getEntitiesOfClass(Player.class, new AABB(centre, centre).inflate(AtelierPlan.BALCONY_RADIUS + 2, TARGET_REACH, AtelierPlan.BALCONY_RADIUS + 2),
+                player -> valid(player) && engaged.contains(player.getUUID())).isEmpty();
+        if (tickCount % LET_IN_EVERY == 0 && site(level) != null)
+            letFightersIn(level, fightParty().participants());
         emptyTicks = anyone ? 0 : emptyTicks + 1;
         if (emptyTicks < RESET_TICKS || action == Action.CROUCH || action == Action.LEAP || action == Action.OPENING)
             return;
@@ -788,6 +814,20 @@ public class KernacianMess extends Automaton
         setTarget(null);
         act(Action.RETURNING);
     }
+
+    /** Those fighting it who fell and came back are let in through the shut gates, so the lockdown keeps others out but not them. */
+    private void letFightersIn(ServerLevel level, java.util.Set<UUID> engaged)
+    {
+        for (var id : engaged)
+        {
+            if (level.getPlayerByUUID(id) instanceof ServerPlayer player && player.isAlive() && !player.isSpectator()
+                && player.distanceToSqr(centre) < LET_IN_RANGE * LET_IN_RANGE)
+                AtelierArena.letIn(level, site, player);
+        }
+    }
+
+    private static final int    LET_IN_EVERY = 10;
+    private static final double LET_IN_RANGE = 48;
 
     private void returning()
     {
@@ -809,10 +849,15 @@ public class KernacianMess extends Automaton
         super.die(source);
         if (!(level() instanceof ServerLevel level) || centre == null || site(level) == null)
             return;
-        var witnesses = new HashSet<UUID>();
-        for (var player : level.getEntitiesOfClass(Player.class, new AABB(centre, centre).inflate(AtelierPlan.BALCONY_RADIUS + 2, TARGET_REACH, AtelierPlan.BALCONY_RADIUS + 2),
-                player -> !player.isSpectator() && player.getY() >= floorY))
-            witnesses.add(player.getUUID());
+        // Its witnesses are those who fought it: a mate who fell and came back keeps their share, and one who only watched from the balcony has none
+        var witnesses = new HashSet<>(fightParty().participants());
+        // Felled with no fighter on record, as by a review, those standing in the hall saw it fall
+        if (witnesses.isEmpty())
+        {
+            for (var player : level.getEntitiesOfClass(Player.class, new AABB(centre, centre).inflate(AtelierPlan.BALCONY_RADIUS + 2, TARGET_REACH, AtelierPlan.BALCONY_RADIUS + 2),
+                    player -> !player.isSpectator() && player.getY() >= floorY))
+                witnesses.add(player.getUUID());
+        }
         AtelierArena.fallen(level, site, witnesses);
     }
 
@@ -1072,7 +1117,7 @@ public class KernacianMess extends Automaton
                 continue;
             var column = new AABB(x, floorY, z, x + 1, floorY + 1 + VENT_HEIGHT, z + 1);
             for (var body : level.getEntitiesOfClass(LivingEntity.class, column, body -> body != this && body.isAlive()))
-                body.hurtServer(level, damageSources().source(STEAM), VENT_DAMAGE);
+                body.hurtServer(level, damageSources().source(STEAM, this), VENT_DAMAGE);
         }
     }
 
@@ -1086,21 +1131,13 @@ public class KernacianMess extends Automaton
         if (centre == null)
             return null;
         var current = getTarget();
-        if (current instanceof Player player && valid(player))
+        // An attack winding up stays on whom it was aimed at; between attacks it turns to whoever hurts it most
+        if (action() != Action.STALKING && current instanceof Player player && valid(player))
             return current;
-        Player nearest = null;
-        double best = Double.MAX_VALUE;
-        for (var player : level.getEntitiesOfClass(Player.class, new AABB(centre, centre).inflate(AtelierPlan.BALCONY_RADIUS + 2, TARGET_REACH, AtelierPlan.BALCONY_RADIUS + 2),
-                this::valid))
-        {
-            double distance = player.distanceToSqr(this);
-            if (distance < best)
-            {
-                best = distance;
-                nearest = player;
-            }
-        }
-        return nearest;
+        var players = new java.util.ArrayList<>(level.getEntitiesOfClass(Player.class,
+                new AABB(centre, centre).inflate(AtelierPlan.BALCONY_RADIUS + 2, TARGET_REACH, AtelierPlan.BALCONY_RADIUS + 2), this::valid));
+        players.sort(java.util.Comparator.comparingDouble(this::distanceToSqr));
+        return FightParties.target(this, players);
     }
 
     private boolean valid(Player player)
@@ -1238,6 +1275,7 @@ public class KernacianMess extends Automaton
     protected void addAdditionalSaveData(ValueOutput output)
     {
         super.addAdditionalSaveData(output);
+        output.store("fight_party", FightParty.CODEC, fightParty);
         output.putInt("mess_action", action().ordinal());
         output.putInt("action_ticks", actionTicks);
         if (centre != null)
@@ -1265,6 +1303,7 @@ public class KernacianMess extends Automaton
     protected void readAdditionalSaveData(ValueInput input)
     {
         super.readAdditionalSaveData(input);
+        input.read("fight_party", FightParty.CODEC).ifPresent(fightParty::copyFrom);
         var action = Action.values()[Mth.clamp(input.getIntOr("mess_action", 0), 0, Action.values().length - 1)];
         // Caught in the air or mid-swing, it picks up from standing; waking or opening its chest, it goes on unharmable
         entityData.set(DATA_ACTION, (action == Action.DORMANT || action == Action.WAKING || action == Action.OPENING || action == Action.RETURNING ? action : Action.STALKING).ordinal());

@@ -221,6 +221,8 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(VoidHeartTiles.FUNERARY_ORB, FuneraryOrbRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.SARCOPHAGUS, SarcophagusRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.VOID_ALTAR, VoidAltarRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.BREACH_CORE_TILE, net.voxelindustry.voidheart.client.render.invasion.BreachTearRender::new);
+        net.voxelindustry.voidheart.client.render.invasion.InvasionClient.register();
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.atelier.AtelierContent.TUBE_LATTICE_TILE,
                 net.voxelindustry.voidheart.client.render.atelier.TubeLatticeRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.atelier.AtelierContent.ATELIER_LOCK_TILE,
@@ -269,6 +271,16 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(VoidHeartTiles.ARMILLARY, ArmillaryRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.ARMILLARY_RIFT, ArmillaryRiftRender::new);
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.Snapshot.TYPE, (payload, context) -> ResearchScreen.snapshot = payload);
+        ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.Visit.TYPE, (payload, context) -> ResearchScreen.visit = payload);
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads.View.TYPE,
+                (payload, context) -> ResearchScreen.covenant = payload);
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads.Mates.TYPE,
+                (payload, context) -> net.voxelindustry.voidheart.common.content.covenant.Allies.setClientMates(payload.mates()));
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads.Result.TYPE, (payload, context) ->
+        {
+            ResearchScreen.covenantResult = payload;
+            ResearchScreen.covenantResultAt = net.minecraft.util.Util.getMillis();
+        });
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.Recipes.TYPE, (payload, context) -> ResearchScreen.recipeSheets = payload.sheets());
         ItemTooltipCallback.EVENT.register(ResearchScreen::appendKnowledgeTooltip);
         ItemTooltipCallback.EVENT.register(OilTooltip::append);

@@ -298,6 +298,24 @@ public class DaedalusAccessClientTest implements FabricClientGameTest
      */
     private static void checkSevering(ClientGameTestContext context, TestServerContext server)
     {
+        // Someone else's armillary: the way it holds is not the player's to sever, and the server refuses it however it is asked
+        var stranger = java.util.UUID.fromString("a1a1a1a1-0000-4000-8000-0000000000a1");
+        var self = onServer(server, minecraft -> player(minecraft).getUUID());
+        act(server, armillary -> armillary.setOwner(stranger));
+        openChart(context, server);
+        context.waitTicks(VIEW_TICKS);
+        click(context, strataDoor(context)[0], strataDoor(context)[1], 5);
+        expect(context.computeOnClient(minecraft -> screen(minecraft).quietLabel()).isEmpty(), "Someone outside the owner's covenant should not be offered to sever the way");
+        expect(String.join(" ", tablet(context)).contains("Only its owner's covenant may sever"), "The tablet should say who may sever the way, it says " + tablet(context));
+        context.runOnClient(minecraft -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+                new ArmillaryPayloads.Action(ArmillaryPayloads.ActionKind.SEVER, -1)));
+        context.waitTicks(5);
+        int held = onServer(server, minecraft -> armillary(minecraft).getDaedalusConnection());
+        expect(!onServer(server, minecraft -> DaedalusConnections.get(minecraft).get(held).isSevered()), "The server should refuse to sever someone else's way");
+        context.runOnClient(minecraft -> minecraft.player.closeContainer());
+        context.waitTicks(5);
+        act(server, armillary -> armillary.setOwner(self));
+
         openChart(context, server);
         context.waitTicks(VIEW_TICKS);
         click(context, strataDoor(context)[0], strataDoor(context)[1], 5);

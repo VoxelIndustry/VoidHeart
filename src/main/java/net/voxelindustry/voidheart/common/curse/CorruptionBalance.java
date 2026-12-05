@@ -24,6 +24,8 @@ public final class CorruptionBalance
     public static final VoidDepth UNDERWAY  = VoidDepth.filling("underway", 110);
     public static final VoidDepth ATELIER   = VoidDepth.filling("kernacian_atelier", Corruption.MAX);
     public static final VoidDepth SEEP      = VoidDepth.holding("seep", 100);
+    // A breach's flesh, standing in the overworld, as deep as the shallowest dungeons
+    public static final VoidDepth BREACH    = VoidDepth.filling("breach", 64);
 
     /** How fast corruption falls away out of the void's reach, so a full gauge empties in a little over two hours of play. */
     public static final float FADE_PER_MINUTE = 1;

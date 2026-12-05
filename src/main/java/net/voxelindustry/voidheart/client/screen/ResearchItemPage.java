@@ -139,6 +139,7 @@ final class ResearchItemPage
     private final Predicate<Identifier> hasPage;
     private final Supplier<Component> description;
     private final Function<Identifier, Optional<Constellation>> concealedIn;
+    private final Predicate<Constellation> constellationShown;
     private final List<ResearchText.Placed> placed = new ArrayList<>();
     private final List<Section>     sections = new ArrayList<>();
     private final List<Slot>        slots    = new ArrayList<>();
@@ -155,10 +156,11 @@ final class ResearchItemPage
      * @param concealedIn the constellation hiding an item the player is not to see yet
      */
     ResearchItemPage(Font font, Identifier item, Identifier owner, Constellation constellation, List<RecipeSheet> sheets, List<Identifier> completed, Predicate<Identifier> hasPage, Supplier<Component> description,
-                     Function<Identifier, Optional<Constellation>> concealedIn)
+                     Function<Identifier, Optional<Constellation>> concealedIn, Predicate<Constellation> constellationShown)
     {
         this.description = description;
         this.concealedIn = concealedIn;
+        this.constellationShown = constellationShown;
         this.font = font;
         this.item = item;
         this.constellation = constellation;
@@ -332,9 +334,10 @@ final class ResearchItemPage
                 if (hovered && hasPage.test(part.item()))
                     graphics.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), (LINK_TINT << 24) | (look & 0xFFFFFF));
                 var concealed = concealedIn.apply(part.item());
-                if (concealed.isPresent())
+                // A constellation not yet named on the map leaves its slot blank, giving nothing away
+                if (concealed.isPresent() && constellationShown.test(concealed.get()))
                     ResearchMapView.sigil(graphics, concealed.get(), bounds.x() + (bounds.width() - ResearchMapView.SIGIL_SIZE) / 2, bounds.y() + (bounds.height() - ResearchMapView.SIGIL_SIZE) / 2, 255);
-                else
+                else if (concealed.isEmpty())
                 {
                     graphics.item(shown, bounds.x(), bounds.y());
                     if (part.count() > 1)

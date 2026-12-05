@@ -5,6 +5,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Block;
@@ -48,6 +49,48 @@ public final class AtelierArena
     {
         return new BlockPos(site.worldX(x, z), UnderwayLevels.MIN_Y + y, site.worldZ(x, z));
     }
+
+    /**
+     * Lets a player who fights the Mess back into the hall through a shut gate they stand before from outside, as when they fell and came back. The
+     * lattice parts round them and they step through onto the hall's side.
+     *
+     * @return whether they were let through
+     */
+    public static boolean letIn(ServerLevel level, AtelierSite site, ServerPlayer player)
+    {
+        for (var gate : AtelierPlan.get().gates())
+        {
+            if (!gate.lockdown())
+                continue;
+            var low = world(site, gate.x0(), gate.y0(), gate.z0());
+            var high = world(site, gate.x1(), gate.y1(), gate.z1());
+            if (!level.isLoaded(low) || !level.getBlockState(world(site, gate.masterX(), gate.y0(), gate.masterZ())).is(AtelierContent.ATELIER_TUBE_GATE))
+                continue;
+            double centreX = (low.getX() + high.getX()) / 2.0 + 0.5, centreZ = (low.getZ() + high.getZ()) / 2.0 + 0.5;
+            var hall = FACING[site.toWorld(gate.front())];
+            double inX = hall.getStepX(), inZ = hall.getStepZ();
+            double dx = player.getX() - centreX, dz = player.getZ() - centreZ;
+            // How far into the hall they stand, negative outside, and how far along the gate's width
+            double inward = dx * inX + dz * inZ;
+            double along = dx * -inZ + dz * inX;
+            double halfWidth = (Math.abs(high.getX() - low.getX()) + Math.abs(high.getZ() - low.getZ()) + 1) / 2.0;
+            if (inward > -0.5 || inward < -LET_IN_REACH || Math.abs(along) > halfWidth || player.getY() < Math.min(low.getY(), high.getY()) - 0.5
+                || player.getY() > Math.max(low.getY(), high.getY()))
+                continue;
+            double toX = centreX + inX * LET_IN_STEP - inZ * along, toZ = centreZ + inZ * LET_IN_STEP + inX * along;
+            int floor = Math.min(low.getY(), high.getY());
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, player.getX(), player.getY() + 1, player.getZ(), 16, 0.3, 0.6, 0.3, 0.1);
+            player.teleportTo(level, toX, floor, toZ, Set.of(), player.getYRot(), player.getXRot(), true);
+            level.playSound(null, toX, floor, toZ, SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 0.8F, 1.4F);
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, toX, floor + 1, toZ, 16, 0.3, 0.6, 0.3, 0.1);
+            return true;
+        }
+        return false;
+    }
+
+    /** How far out from a shut hall gate a fighter may stand to be let in, and how far past it they are set down. */
+    private static final double LET_IN_REACH = 2.5;
+    private static final double LET_IN_STEP  = 1.6;
 
     public static void lockdown(ServerLevel level, AtelierSite site, boolean shut)
     {

@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.content.mausoleum;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.GlobalPos;
+import net.voxelindustry.voidheart.common.content.fight.RewardClaims;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
@@ -27,14 +28,20 @@ public final class MausoleumState extends SavedData
      * @param slain  whether its rider is dead
      * @param opened whether the sarcophagus has cracked open
      */
-    public record Mausoleum(long gate, Optional<GlobalPos> home, float homeYaw, boolean slain, boolean opened)
+    public record Mausoleum(long gate, Optional<GlobalPos> home, float homeYaw, boolean slain, boolean opened, RewardClaims claims)
     {
+        public Mausoleum(long gate, Optional<GlobalPos> home, float homeYaw, boolean slain, boolean opened)
+        {
+            this(gate, home, homeYaw, slain, opened, RewardClaims.NONE);
+        }
+
         static final Codec<Mausoleum> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.LONG.fieldOf("gate").forGetter(Mausoleum::gate),
                 GlobalPos.CODEC.optionalFieldOf("home").forGetter(Mausoleum::home),
                 Codec.FLOAT.optionalFieldOf("home_yaw", 0F).forGetter(Mausoleum::homeYaw),
                 Codec.BOOL.optionalFieldOf("slain", false).forGetter(Mausoleum::slain),
-                Codec.BOOL.optionalFieldOf("opened", false).forGetter(Mausoleum::opened)
+                Codec.BOOL.optionalFieldOf("opened", false).forGetter(Mausoleum::opened),
+                RewardClaims.CODEC.optionalFieldOf("claims", RewardClaims.NONE).forGetter(Mausoleum::claims)
         ).apply(instance, Mausoleum::new));
     }
 
@@ -101,14 +108,14 @@ public final class MausoleumState extends SavedData
     {
         var mausoleum = get(index);
         if (mausoleum != null && !mausoleum.slain())
-            set(index, new Mausoleum(mausoleum.gate(), mausoleum.home(), mausoleum.homeYaw(), true, mausoleum.opened()));
+            set(index, new Mausoleum(mausoleum.gate(), mausoleum.home(), mausoleum.homeYaw(), true, mausoleum.opened(), mausoleum.claims()));
     }
 
     public void markOpened(int index)
     {
         var mausoleum = get(index);
         if (mausoleum != null && !mausoleum.opened())
-            set(index, new Mausoleum(mausoleum.gate(), mausoleum.home(), mausoleum.homeYaw(), true, true));
+            set(index, new Mausoleum(mausoleum.gate(), mausoleum.home(), mausoleum.homeYaw(), true, true, mausoleum.claims()));
     }
 
     /** Lets a review run the fight again. Does nothing to the world, which a command has to put back. */
@@ -117,6 +124,26 @@ public final class MausoleumState extends SavedData
         var mausoleum = get(index);
         if (mausoleum != null)
             set(index, new Mausoleum(mausoleum.gate(), mausoleum.home(), mausoleum.homeYaw(), false, false));
+    }
+
+    /** Records who took part in the fight, each to take their own share of what it guarded. */
+    public void participate(int index, java.util.Set<java.util.UUID> players)
+    {
+        var mausoleum = get(index);
+        if (mausoleum != null && !players.isEmpty())
+            set(index, new Mausoleum(mausoleum.gate(), mausoleum.home(), mausoleum.homeYaw(), mausoleum.slain(), mausoleum.opened(), mausoleum.claims().with(players)));
+    }
+
+    /** A player asks for their share: it is marked taken if it is theirs to take. */
+    public RewardClaims.Outcome claim(int index, java.util.UUID player)
+    {
+        var mausoleum = get(index);
+        if (mausoleum == null)
+            return RewardClaims.Outcome.SPENT;
+        var outcome = mausoleum.claims().check(player);
+        if (outcome == RewardClaims.Outcome.GIVEN)
+            set(index, new Mausoleum(mausoleum.gate(), mausoleum.home(), mausoleum.homeYaw(), mausoleum.slain(), mausoleum.opened(), mausoleum.claims().claim(player)));
+        return outcome;
     }
 
     private void set(int index, Mausoleum mausoleum)

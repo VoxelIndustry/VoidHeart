@@ -192,9 +192,14 @@ public class KnowledgeRepositoryBlock extends Block implements EntityBlock
 
         if (repository.getOwner().isEmpty())
             repository.setOwner(player.getUUID());
-        if (!repository.getOwner().get().equals(player.getUUID()))
+        var owner = repository.getOwner().get();
+        if (!owner.equals(player.getUUID()))
         {
-            player.sendOverlayMessage(Component.translatable(MODID + ".knowledge.not_owner"));
+            // A covenant mate may read it, never work it
+            if (net.voxelindustry.voidheart.common.content.covenant.Covenants.allied(level.getServer(), owner, player.getUUID()) && Knowledge.valueOf(heldStack) <= 0)
+                openScreen(serverPlayer, pos, owner);
+            else
+                player.sendOverlayMessage(Component.translatable(MODID + ".knowledge.not_owner"));
             return InteractionResult.SUCCESS;
         }
 
@@ -207,11 +212,12 @@ public class KnowledgeRepositoryBlock extends Block implements EntityBlock
                 repository.onFed(level);
         }
         else
-            openScreen(serverPlayer, pos);
+            openScreen(serverPlayer, pos, null);
         return InteractionResult.SUCCESS;
     }
 
-    private static void openScreen(ServerPlayer player, BlockPos pos)
+    /** @param visiting the owner whose repository a covenant mate reads, or null for the owner's own */
+    private static void openScreen(ServerPlayer player, BlockPos pos, java.util.@org.jspecify.annotations.Nullable UUID visiting)
     {
         player.openMenu(new ExtendedMenuProvider<BlockPos>()
         {
@@ -230,10 +236,13 @@ public class KnowledgeRepositoryBlock extends Block implements EntityBlock
             @Override
             public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player)
             {
-                return new KnowledgeRepositoryMenu(containerId, inventory, pos);
+                var menu = new KnowledgeRepositoryMenu(containerId, inventory, pos);
+                menu.setVisiting(visiting);
+                return menu;
             }
         });
         Knowledge.sendSnapshot(player);
+        net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads.send(player);
         net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player, new KnowledgePayloads.Recipes(RecipeSheet.collect(player.level().getServer())));
     }
 

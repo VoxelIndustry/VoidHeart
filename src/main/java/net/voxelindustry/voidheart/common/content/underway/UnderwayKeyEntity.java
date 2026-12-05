@@ -137,7 +137,11 @@ public class UnderwayKeyEntity extends Mob
         if (level.getDifficulty() == Difficulty.PEACEFUL)
             return;
         var district = DistrictPos.at(getBlockX(), getBlockZ());
-        var arrivals = new ArrayList<>(HatchWaveSpawner.spawn(level, this, HatchWaves.compose(district, wave, new SplittableRandom(level.getRandom().nextLong()))));
+        // A mob more for each player past the first standing by the key
+        int defenders = (int) level.players().stream()
+                .filter(player -> player.isAlive() && !player.isCreative() && !player.isSpectator() && player.distanceToSqr(this) < HatchBalance.PLAYER_RANGE * HatchBalance.PLAYER_RANGE)
+                .count();
+        var arrivals = new ArrayList<>(HatchWaveSpawner.spawn(level, this, HatchWaves.compose(district, wave, Math.max(1, defenders), new SplittableRandom(level.getRandom().nextLong()))));
         // A mob that found no free spot is left out: if that left nothing to go for the key, a ghoul is sent for it
         if (arrivals.stream().noneMatch(arrival -> HatchWaves.goesForKey(arrival.kind())))
             arrivals.addAll(HatchWaveSpawner.spawn(level, this, List.of(DaedalusMob.VOID_GHOUL)));

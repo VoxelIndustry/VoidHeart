@@ -81,16 +81,21 @@ public class KnowledgePayloads
         }
     }
 
-    /** What the next insight costs and how prices climb, with how finished research lowers what revealing costs. Told by the server since config decides it. */
-    public record InsightInfo(double nextCost, double growth, double resonancePerResearch, double resonanceFloor)
+    /**
+     * What the next insight costs and how prices climb, with how finished research lowers what revealing costs. Told by the server since config decides it.
+     *
+     * @param mateKnown what covenant mates have finished, which costs less to reveal and to finish
+     */
+    public record InsightInfo(double nextCost, double growth, double resonancePerResearch, double resonanceFloor, List<Identifier> mateKnown)
     {
-        public static final InsightInfo NONE = new InsightInfo(0, 1, 0, 1);
+        public static final InsightInfo NONE = new InsightInfo(0, 1, 0, 1, List.of());
 
         public static final StreamCodec<RegistryFriendlyByteBuf, InsightInfo> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.DOUBLE, InsightInfo::nextCost,
                 ByteBufCodecs.DOUBLE, InsightInfo::growth,
                 ByteBufCodecs.DOUBLE, InsightInfo::resonancePerResearch,
                 ByteBufCodecs.DOUBLE, InsightInfo::resonanceFloor,
+                Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()), InsightInfo::mateKnown,
                 InsightInfo::new);
     }
 
@@ -133,8 +138,28 @@ public class KnowledgePayloads
         /** What revealing a research costs this player, lowered by what they already finished in its constellation, as the server works it out. */
         public int insightPrice(Research research, Map<Identifier, Research> tree)
         {
+            int price = resonantPrice(research, tree);
+            var id = tree.entrySet().stream().filter(entry -> entry.getValue() == research).map(Map.Entry::getKey).findFirst();
+            return KnowledgeMath.mateInsightPrice(price, id.filter(insight.mateKnown()::contains).isPresent());
+        }
+
+        /** What revealing costs from resonance alone, before any mate's knowledge lowers it. */
+        public int resonantPrice(Research research, Map<Identifier, Research> tree)
+        {
             return KnowledgeMath.resonantPrice(research.insightCost(), KnowledgeMath.finishedIn(research.constellation(), completed, tree),
                     insight.resonancePerResearch(), insight.resonanceFloor());
+        }
+
+        /** Whether a covenant mate has finished this research, making it cheaper. */
+        public boolean mateKnows(Identifier id)
+        {
+            return insight.mateKnown().contains(id);
+        }
+
+        /** What finishing this research takes this player, as the server works it out. */
+        public double knowledgeCost(Identifier id, Research research)
+        {
+            return KnowledgeMath.mateKnowledgeCost(research.knowledgeCost(), mateKnows(id));
         }
 
         @Override
@@ -154,6 +179,32 @@ public class KnowledgePayloads
         public static final StreamCodec<RegistryFriendlyByteBuf, Recipes> STREAM_CODEC = StreamCodec.composite(
                 RecipeSheet.STREAM_CODEC.apply(ByteBufCodecs.list()), Recipes::sheets,
                 Recipes::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type()
+        {
+            return TYPE;
+        }
+    }
+
+    /**
+     * Whether the screen shows a covenant mate's repository rather than the player's own, sent with every snapshot.
+     *
+     * @param reach  what the reader may see of it: what they finished themselves, and what lies one step beyond
+     * @param veiled what the owner revealed or finished past that reach, shown only as a dark shape
+     */
+    public record Visit(boolean visiting, String owner, List<Identifier> reach, List<Identifier> veiled) implements CustomPacketPayload
+    {
+        public static final Visit NONE = new Visit(false, "", List.of(), List.of());
+
+        public static final Type<Visit> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "knowledge_visit"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, Visit> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.BOOL, Visit::visiting,
+                ByteBufCodecs.stringUtf8(32), Visit::owner,
+                Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()), Visit::reach,
+                Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()), Visit::veiled,
+                Visit::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type()
@@ -199,6 +250,7 @@ public class KnowledgePayloads
     {
         PayloadTypeRegistry.clientboundPlay().register(Snapshot.TYPE, Snapshot.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Recipes.TYPE, Recipes.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Visit.TYPE, Visit.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Action.TYPE, Action.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Action.TYPE, KnowledgePayloads::handle);
     }
@@ -206,7 +258,8 @@ public class KnowledgePayloads
     private static void handle(Action action, ServerPlayNetworking.Context context)
     {
         var player = context.player();
-        if (!(player.containerMenu instanceof KnowledgeRepositoryMenu))
+        // A mate reading someone else's repository can do nothing in it
+        if (!(player.containerMenu instanceof KnowledgeRepositoryMenu menu) || menu.getVisiting() != null)
             return;
 
         var server = player.level().getServer();

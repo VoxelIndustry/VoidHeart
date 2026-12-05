@@ -91,10 +91,6 @@ public class UnderwaySecurity extends SavedData
         ).apply(instance, Entry::new));
     }
 
-    /** Whoever a searchlight caught, known to the whole section until the game time given. Not saved: a restart loses sight of them. */
-    private record Spotted(UUID player, long until)
-    {
-    }
 
     public static final Codec<UnderwaySecurity> CODEC = Entry.CODEC.listOf().fieldOf("sections").codec().xmap(UnderwaySecurity::new, UnderwaySecurity::entries);
 
@@ -109,7 +105,11 @@ public class UnderwaySecurity extends SavedData
     private static final UnderwayProp[] CABINETS = { UnderwayProp.BREAKER_CABINET, UnderwayProp.BREAKER_CABINET_LIVE };
 
     private final Map<Key, SectionState> sections = new HashMap<>();
-    private final Map<Key, Spotted> spotted = new HashMap<>();
+    /**
+     * Whoever a searchlight caught in each section, each known to the whole section until the game time given, so a party is hunted together rather
+     * than only its last caught. Not saved: a restart loses sight of them.
+     */
+    private final Map<Key, Map<UUID, Long>> spotted = new HashMap<>();
     private final Queue<ChunkPos> loaded = new ArrayDeque<>();
 
     public UnderwaySecurity()
@@ -304,24 +304,39 @@ public class UnderwaySecurity extends SavedData
     /** Tells the whole section where someone is, for a while. */
     public void spot(ServerLevel level, Key key, Player player)
     {
-        spotted.put(key, new Spotted(player.getUUID(), level.getGameTime() + SecurityBalance.SPOTTED_TICKS));
+        spotted.computeIfAbsent(key, any -> new HashMap<>()).put(player.getUUID(), level.getGameTime() + SecurityBalance.SPOTTED_TICKS);
         raiseAlarm(level, key);
     }
 
-    /** @return whoever a searchlight of the section caught lately, if they can still be hunted */
-    public @Nullable Player spotted(ServerLevel level, Key key)
+    /** @return the nearest to that place of those a searchlight of the section caught lately and who can still be hunted */
+    public @Nullable Player spotted(ServerLevel level, Key key, net.minecraft.world.phys.Vec3 near)
+    {
+        return spotted(level, key, near, player -> true);
+    }
+
+    /** @return the nearest to that place of those a searchlight of the section caught lately, can still be hunted, and pass the filter */
+    public @Nullable Player spotted(ServerLevel level, Key key, net.minecraft.world.phys.Vec3 near, java.util.function.Predicate<Player> filter)
     {
         var seen = spotted.get(key);
         // Nothing hunts in peaceful, whoever was caught
         if (seen == null || level.getDifficulty() == Difficulty.PEACEFUL)
             return null;
-        if (level.getGameTime() > seen.until())
+        long now = level.getGameTime();
+        seen.values().removeIf(until -> now > until);
+        if (seen.isEmpty())
         {
             spotted.remove(key);
             return null;
         }
-        var player = level.getPlayerByUUID(seen.player());
-        return player != null && player.isAlive() && !player.isCreative() && !player.isSpectator() ? player : null;
+        Player nearest = null;
+        for (var id : seen.keySet())
+        {
+            var player = level.getPlayerByUUID(id);
+            if (player != null && player.isAlive() && !player.isCreative() && !player.isSpectator() && filter.test(player)
+                && (nearest == null || player.distanceToSqr(near) < nearest.distanceToSqr(near)))
+                nearest = player;
+        }
+        return nearest;
     }
 
     /** Records a unit as a wreck, for good unless a fitter rebuilds it. */

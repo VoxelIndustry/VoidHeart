@@ -1,0 +1,17 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/rib_sinew_0",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/rib_sinew_1",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/rib_sinew_2"
+      }
+    ]
+  }
+}

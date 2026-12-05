@@ -154,6 +154,25 @@ public final class KnowledgeMath
      * A price in insights, lowered by a share of it for each research already finished in its constellation, down to the floor's share. A price never falls to
      * nothing, and a free research stays free.
      */
+    /** Share of the insights a research costs to reveal once a covenant mate has finished it. */
+    public static final double MATE_INSIGHT_SHARE   = 0.9;
+    /** Share of the knowledge a research takes to finish once a covenant mate has finished it. */
+    public static final double MATE_KNOWLEDGE_SHARE = 0.8;
+
+    /** A price in insights, lowered when a mate already knows the research. Rounded like any price, and never down to nothing. */
+    public static int mateInsightPrice(int price, boolean mateKnows)
+    {
+        if (!mateKnows || price <= 0)
+            return price;
+        return Math.max(1, (int) Math.round(price * MATE_INSIGHT_SHARE));
+    }
+
+    /** The knowledge a research takes, lowered when a mate already knows it. */
+    public static double mateKnowledgeCost(double cost, boolean mateKnows)
+    {
+        return mateKnows ? cost * MATE_KNOWLEDGE_SHARE : cost;
+    }
+
     public static int resonantPrice(int base, int finished, double perResearch, double floor)
     {
         if (base <= 0)

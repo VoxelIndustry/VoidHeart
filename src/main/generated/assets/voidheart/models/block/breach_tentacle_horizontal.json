@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column_horizontal",
+  "textures": {
+    "end": "voidheart:block/breach_tentacle_top",
+    "side": "voidheart:block/breach_tentacle_side"
+  }
+}

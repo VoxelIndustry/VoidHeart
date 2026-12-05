@@ -40,30 +40,30 @@ public final class WalkingPylons
         return center(player).distanceToSqr(Vec3.atCenterOf(pos)) <= radius * radius;
     }
 
-    /** The wearers whose field covers pos, nearest first. */
-    private static List<ServerPlayer> covering(ServerLevel level, BlockPos pos)
+    /** The wearers whose field covers pos and who feed that drawer, nearest first. A player draws only from their own covenant's frames. */
+    private static List<ServerPlayer> covering(ServerLevel level, BlockPos pos, @org.jspecify.annotations.Nullable Player drawer)
     {
         var covering = new ArrayList<ServerPlayer>();
         for (var player : level.players())
-            if (on(player) && covers(player, pos))
+            if (on(player) && covers(player, pos) && (drawer == null || net.voxelindustry.voidheart.common.content.covenant.Allies.allied(player, drawer.getUUID())))
                 covering.add(player);
         covering.sort(Comparator.comparingDouble(player -> center(player).distanceToSqr(Vec3.atCenterOf(pos))));
         return covering;
     }
 
-    public static long available(ServerLevel level, BlockPos pos)
+    public static long available(ServerLevel level, BlockPos pos, @org.jspecify.annotations.Nullable Player drawer)
     {
         long available = 0;
-        for (var player : covering(level, pos))
+        for (var player : covering(level, pos, drawer))
             available += ArmorWear.charge(player);
         return available;
     }
 
-    /** Takes up to amount from the frames whose field covers pos, the nearest first, and returns what was taken. */
-    public static long draw(ServerLevel level, BlockPos pos, long amount)
+    /** Takes up to amount from the frames whose field covers pos and feed the drawer, the nearest first, and returns what was taken. */
+    public static long draw(ServerLevel level, BlockPos pos, long amount, @org.jspecify.annotations.Nullable Player drawer)
     {
         long taken = 0;
-        for (var player : covering(level, pos))
+        for (var player : covering(level, pos, drawer))
         {
             if (taken >= amount)
                 break;

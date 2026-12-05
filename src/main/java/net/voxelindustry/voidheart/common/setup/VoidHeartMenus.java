@@ -34,6 +34,7 @@ public class VoidHeartMenus
         KNOWLEDGE_REPOSITORY = Registry.register(BuiltInRegistries.MENU, Identifier.fromNamespaceAndPath(MODID, "knowledge_repository"),
                 new ExtendedMenuType<>(KnowledgeRepositoryMenu::new, BlockPos.STREAM_CODEC));
         KnowledgePayloads.register();
+        net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads.register();
 
         ARMILLARY = Registry.register(BuiltInRegistries.MENU, Identifier.fromNamespaceAndPath(MODID, "armillary"),
                 new ExtendedMenuType<>(ArmillaryMenu::new, BlockPos.STREAM_CODEC));

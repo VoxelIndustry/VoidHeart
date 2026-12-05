@@ -1,0 +1,289 @@
+package net.voxelindustry.voidheart.common.invasion;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
+import net.minecraft.core.BlockPos;
+import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * One broken node and all it has grown, kept in {@link BreachState}. The tear's core block only stands for it in the world, so everything the breach
+ * does reads and writes here, and nothing is lost if the core's chunk saves out of step.
+ */
+public final class Breach
+{
+    public static final int  UNFORMED  = Integer.MIN_VALUE;
+    // A breach's instance tells it from another of the same node broken again after a reset, even in the same tick; this, from none
+    public static final long ANY_BREAK = Long.MIN_VALUE;
+
+    public static final Codec<Breach> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            Codec.LONG.fieldOf("node").forGetter(Breach::node),
+            Codec.INT.fieldOf("x").forGetter(Breach::x),
+            Codec.INT.optionalFieldOf("y", UNFORMED).forGetter(Breach::y),
+            Codec.INT.fieldOf("z").forGetter(Breach::z),
+            Codec.LONG.fieldOf("broke_at").forGetter(Breach::brokeAt),
+            Codec.DOUBLE.optionalFieldOf("mass", 0D).forGetter(Breach::mass),
+            Codec.INT.optionalFieldOf("ribs", 0).forGetter(Breach::ribs),
+            Codec.INT.optionalFieldOf("rib_blocks", 0).forGetter(Breach::ribBlocks),
+            Codec.INT.optionalFieldOf("front", 0).forGetter(Breach::front),
+            Tentacle.CODEC.listOf().optionalFieldOf("tentacles", List.of()).forGetter(Breach::tentacles),
+            Regrow.CODEC.listOf().optionalFieldOf("regrow", List.of()).forGetter(Breach::regrowList),
+            Codec.LONG.optionalFieldOf("instance", ANY_BREAK).forGetter(Breach::instance)
+    ).apply(instance, Breach::new));
+
+    /**
+     * When a pool, by its tentacle's index, may grow a bile tentacle again after one was cut down.
+     */
+    private record Regrow(int pool, long at)
+    {
+        static final Codec<Regrow> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.INT.fieldOf("pool").forGetter(Regrow::pool),
+                Codec.LONG.fieldOf("at").forGetter(Regrow::at)
+        ).apply(instance, Regrow::new));
+    }
+
+    private final long node;
+    private final int  x;
+    private       int  y;
+    private final int  z;
+    private final long brokeAt;
+    private final long instance;
+    private double mass;
+    private int    ribs;
+    private int    ribBlocks;
+    private int    front;
+    private final List<Tentacle> tentacles = new ArrayList<>();
+    private final Int2LongOpenHashMap regrowAt = new Int2LongOpenHashMap();
+
+    private Breach(long node, int x, int y, int z, long brokeAt, double mass, int ribs, int ribBlocks, int front, List<Tentacle> tentacles,
+            List<Regrow> regrow, long instance)
+    {
+        this.node = node;
+        this.x = x;
+        this.y = y;
+        this.z = z;
+        this.brokeAt = brokeAt;
+        // Saved before breaches had instances, one goes by when it broke, as the creatures bound to it then did
+        this.instance = instance == ANY_BREAK ? brokeAt : instance;
+        // Saved values may be stale or hand-edited
+        this.mass = Double.isFinite(mass) ? Math.max(0, mass) : 0;
+        this.ribs = Math.clamp(ribs, 0, InvasionBalance.RIBS);
+        this.ribBlocks = Math.max(0, ribBlocks);
+        this.front = Math.max(0, front);
+        // At most one a rib, for a rib that stands
+        for (var tentacle : tentacles)
+            if (tentacle.rib() >= 0 && tentacle.rib() < this.ribs && tentacle(tentacle.rib()) == null)
+                this.tentacles.add(tentacle);
+        regrow.forEach(wait -> regrowAt.put(wait.pool(), wait.at()));
+    }
+
+    public static Breach broken(long node, int x, int z, long now, long instance)
+    {
+        return new Breach(node, x, UNFORMED, z, now, 0, 0, 0, 0, List.of(), List.of(), instance == ANY_BREAK ? instance + 1 : instance);
+    }
+
+    public long node()
+    {
+        return node;
+    }
+
+    public int x()
+    {
+        return x;
+    }
+
+    public int y()
+    {
+        return y;
+    }
+
+    public int z()
+    {
+        return z;
+    }
+
+    public boolean isFormed()
+    {
+        return y != UNFORMED;
+    }
+
+    /**
+     * Where its core block stands, once formed. Before that, the column at the node at height 0.
+     */
+    public BlockPos core()
+    {
+        return new BlockPos(x, isFormed() ? y : 0, z);
+    }
+
+    public long brokeAt()
+    {
+        return brokeAt;
+    }
+
+    /**
+     * What tells this breach from any other its node had or will have: random when it broke.
+     */
+    public long instance()
+    {
+        return instance;
+    }
+
+    /**
+     * Whether what was bound to a node's breach of an instance still has it: none left, or one broken again since a reset, leaves it orphaned.
+     * {@link #ANY_BREAK} stands for one bound before breaches were told apart, which any breach of its node keeps: such creatures only exist in saves
+     * from before this was released.
+     */
+    public static boolean holds(@Nullable Breach breach, long instance)
+    {
+        return breach != null && (instance == ANY_BREAK || breach.instance() == instance);
+    }
+
+    public double mass()
+    {
+        return mass;
+    }
+
+    public int ribs()
+    {
+        return ribs;
+    }
+
+    /**
+     * Blocks laid of the rib now rising, the one after {@link #ribs()}.
+     */
+    public int ribBlocks()
+    {
+        return ribBlocks;
+    }
+
+    /**
+     * How many columns the flesh has taken, in the order {@link FleshFront} gives them.
+     */
+    public int front()
+    {
+        return front;
+    }
+
+    /**
+     * Turned to face a way of its own, from its node, so it never changes and differs between breaches.
+     */
+    public float yaw()
+    {
+        return yawOf(node);
+    }
+
+    public long seed()
+    {
+        return seedOf(node);
+    }
+
+    public static float yawOf(long node)
+    {
+        long mixed = node * 0x9E3779B97F4A7C15L;
+        mixed ^= mixed >>> 29;
+        return (float) ((mixed & 0xFFFF) / 65536D * 180);
+    }
+
+    public static long seedOf(long node)
+    {
+        return node * 0xC2B2AE3D27D4EB4FL + 0x165667B19E3779F9L;
+    }
+
+    public List<Tentacle> tentacles()
+    {
+        return Collections.unmodifiableList(tentacles);
+    }
+
+    public @Nullable Tentacle tentacle(int rib)
+    {
+        for (var tentacle : tentacles)
+            if (tentacle.rib() == rib)
+                return tentacle;
+        return null;
+    }
+
+    void addTentacle(Tentacle tentacle)
+    {
+        if (tentacle(tentacle.rib()) == null)
+            tentacles.add(tentacle);
+    }
+
+    /**
+     * Whether every rib stands and every tentacle has filled its pool: the end of this stage.
+     */
+    public boolean isStageDone()
+    {
+        return ribs >= InvasionBalance.RIBS && tentacles.size() >= InvasionBalance.RIBS
+                && tentacles.stream().allMatch(tentacle -> tentacle.stage() == Tentacle.Stage.DONE);
+    }
+
+    /**
+     * When each pool, by its tentacle's index, may grow a bile tentacle again after one was cut down, kept here so the wait outlasts its core unloading.
+     */
+    Int2LongOpenHashMap regrowAt()
+    {
+        return regrowAt;
+    }
+
+    /**
+     * A pool's bile tentacle was cut down: it waits before growing another.
+     */
+    void tentacleCut(int pool, long now)
+    {
+        regrowAt.put(pool, now + InvasionBalance.BILE_TENTACLE_REGROW);
+    }
+
+    private List<Regrow> regrowList()
+    {
+        var list = new ArrayList<Regrow>();
+        regrowAt.int2LongEntrySet().forEach(entry -> list.add(new Regrow(entry.getIntKey(), entry.getLongValue())));
+        return list;
+    }
+
+    void form(int y)
+    {
+        this.y = y;
+    }
+
+    void addMass(double amount)
+    {
+        if (Double.isFinite(amount))
+            mass = Math.max(0, mass + amount);
+    }
+
+    void setMass(double mass)
+    {
+        if (Double.isFinite(mass))
+            this.mass = Math.max(0, mass);
+    }
+
+    void setRibBlocks(int ribBlocks)
+    {
+        this.ribBlocks = Math.max(0, ribBlocks);
+    }
+
+    void finishRib()
+    {
+        ribs = Math.min(InvasionBalance.RIBS, ribs + 1);
+        ribBlocks = 0;
+    }
+
+    void setFront(int front)
+    {
+        this.front = Math.max(0, front);
+    }
+
+    /**
+     * Ribs standing, the one rising counted by how much of it stands.
+     */
+    public float ribsStanding(int blocksInRisingRib)
+    {
+        if (ribs >= InvasionBalance.RIBS || blocksInRisingRib <= 0)
+            return ribs;
+        return ribs + Math.min(1, ribBlocks / (float) blocksInRisingRib);
+    }
+}

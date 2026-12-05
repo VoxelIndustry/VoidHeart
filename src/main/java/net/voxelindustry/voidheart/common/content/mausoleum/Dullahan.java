@@ -7,6 +7,9 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerBossEvent;
+import net.voxelindustry.voidheart.common.content.fight.FightParties;
+import net.voxelindustry.voidheart.common.content.fight.FightParty;
+import net.voxelindustry.voidheart.common.content.fight.PartyBoss;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -57,7 +60,7 @@ import static net.voxelindustry.voidheart.common.content.mausoleum.MausoleumBala
  * its head would be: each time it loses a ninth of its health one of them leaves as a Maleficent Wisp, the rider is stunned until that wisp is put out or half
  * a minute has passed, wraiths come out of the walls, and nothing harms the rider while a wisp still burns. It dies only once every flame is out.
  */
-public class Dullahan extends VoidMonster
+public class Dullahan extends VoidMonster implements PartyBoss
 {
     public static final float WIDTH = 1.4F;
     public static final float HEIGHT = 2.95F;
@@ -97,6 +100,21 @@ public class Dullahan extends VoidMonster
     private static final double RIDE_STOP = 3.2;
     private static final float SWEEP_START_ANGLE = 50;
     private static final int GLANCE_SOUND_TICKS = 8;
+
+    /** Who fights it, so its health stands up to a party; its health modifier is saved with it, the party alongside. */
+    private final FightParty fightParty = new FightParty();
+
+    @Override
+    public FightParty fightParty()
+    {
+        return fightParty;
+    }
+
+    @Override
+    public double healthPerMate()
+    {
+        return MausoleumBalance.HEALTH_PER_MATE;
+    }
 
     private final ServerBossEvent bossEvent = new ServerBossEvent(getUUID(), getDisplayName(), BossEvent.BossBarColor.GREEN, BossEvent.BossBarOverlay.PROGRESS);
 
@@ -225,6 +243,7 @@ public class Dullahan extends VoidMonster
             post = blockPosition();
             postYaw = getYRot();
         }
+        FightParties.tick(this);
         bossEvent.setProgress(getHealth() / getMaxHealth());
         if (glanceDelay > 0)
             glanceDelay--;
@@ -266,10 +285,12 @@ public class Dullahan extends VoidMonster
     private @Nullable Player pickTarget(ServerLevel level)
     {
         double range = isAwake() ? RIDER_RANGE : RIDER_WAKE_RANGE;
-        return level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(range), EntitySelector.NO_CREATIVE_OR_SPECTATOR.and(Entity::isAlive)).stream()
+        var players = level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(range), EntitySelector.NO_CREATIVE_OR_SPECTATOR.and(Entity::isAlive)).stream()
                 .filter(player -> distanceTo(player) <= range && canAttack(player))
-                .min(Comparator.comparingDouble(this::distanceToSqr))
-                .orElse(null);
+                .sorted(Comparator.comparingDouble(this::distanceToSqr))
+                .toList();
+        // The nearest wakes it; once blows land it goes after whoever hurts it most
+        return FightParties.target(this, players);
     }
 
     /** Asleep, it rides back to its post before the sarcophagus and faces the way in again. */
@@ -443,13 +464,24 @@ public class Dullahan extends VoidMonster
             return;
         entityData.set(DATA_RELEASED, released + 1);
 
-        var wisp = VoidHeartEntities.MALEFICENT_WISP.create(level, EntitySpawnReason.MOB_SUMMONED);
-        if (wisp != null)
+        // A bigger party splits the flame into more wisps, each sent at a different player who fights here, and each harder to put out
+        int party = fightParty().size();
+        var prey = preyFor(level, DullahanCrown.wispsPerFlame(party));
+        double wispHealth = WISP_HEALTH * FightParty.healthMultiplier(party, WISP_HEALTH_PER_MATE);
+        for (int index = 0; index < prey.size(); index++)
         {
+            var wisp = VoidHeartEntities.MALEFICENT_WISP.create(level, EntitySpawnReason.MOB_SUMMONED);
+            if (wisp == null)
+                continue;
             var at = crownFlame(released);
-            wisp.snapTo(at.x, at.y - MaleficentWisp.SIZE / 2, at.z, getYRot(), 0);
+            double spread = index * Mth.TWO_PI / prey.size();
+            wisp.snapTo(at.x + Math.cos(spread) * 0.3 * index, at.y - MaleficentWisp.SIZE / 2, at.z + Math.sin(spread) * 0.3 * index, getYRot(), 0);
             wisp.setPersistenceRequired();
-            wisp.born(this, getTarget());
+            var maxHealth = wisp.getAttribute(Attributes.MAX_HEALTH);
+            if (maxHealth != null)
+                maxHealth.setBaseValue(wispHealth);
+            wisp.setHealth(wisp.getMaxHealth());
+            wisp.born(this, prey.get(index));
             level.addFreshEntity(wisp);
             wisps.add(wisp.getUUID());
         }
@@ -459,7 +491,27 @@ public class Dullahan extends VoidMonster
         level.playSound(null, getX(), getY() + CROWN_HEIGHT, getZ(), VoidHeartSounds.DULLAHAN_RELEASE, SoundSource.HOSTILE, 2, 0.6F);
         var crown = crownCenter();
         level.sendParticles(VoidHeart.FUNERARY_FLAME_PARTICLE, crown.x, crown.y, crown.z, 30, 0.3, 0.3, 0.3, 0.08);
-        wave(level, DullahanCrown.wave(released + 1));
+        wave(level, DullahanCrown.wave(released + 1, party));
+    }
+
+    /**
+     * Whom each wisp of a flame goes after: its target first, then each other player engaged in the fight and near, and round again when there are
+     * fewer of them than wisps. Never empty, so a flame always leaves as at least one wisp.
+     */
+    private List<@Nullable LivingEntity> preyFor(ServerLevel level, int count)
+    {
+        var engaged = fightParty().engagedAt(level.getGameTime());
+        var players = new ArrayList<LivingEntity>();
+        if (getTarget() != null)
+            players.add(getTarget());
+        level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(RIDER_RANGE), EntitySelector.NO_CREATIVE_OR_SPECTATOR.and(Entity::isAlive)).stream()
+                .filter(player -> player != getTarget() && engaged.contains(player.getUUID()))
+                .sorted(Comparator.comparingDouble(this::distanceToSqr))
+                .forEach(players::add);
+        var prey = new ArrayList<@Nullable LivingEntity>(count);
+        for (int index = 0; index < count; index++)
+            prey.add(players.isEmpty() ? null : players.get(index % players.size()));
+        return prey;
     }
 
     /** Wraiths come into the burial chambers off the hall, as far apart as there are chambers, and cross the walls to whoever fights here. */
@@ -556,7 +608,11 @@ public class Dullahan extends VoidMonster
         {
             int index = Mausoleums.indexAt(blockPosition());
             if (index >= 0)
+            {
                 Mausoleums.state(level.getServer()).markSlain(index);
+                // Everyone who fought it takes their own share of the sarcophagus
+                Mausoleums.state(level.getServer()).participate(index, fightParty().participants());
+            }
             bossEvent.setVisible(false);
         }
     }
@@ -603,6 +659,7 @@ public class Dullahan extends VoidMonster
     protected void addAdditionalSaveData(ValueOutput output)
     {
         super.addAdditionalSaveData(output);
+        output.store("fight_party", FightParty.CODEC, fightParty);
         output.putInt("Phase", phase().ordinal());
         output.putInt("Released", released());
         output.putInt("Stun", stunTicks);
@@ -618,6 +675,7 @@ public class Dullahan extends VoidMonster
     protected void readAdditionalSaveData(ValueInput input)
     {
         super.readAdditionalSaveData(input);
+        input.read("fight_party", FightParty.CODEC).ifPresent(fightParty::copyFrom);
         entityData.set(DATA_PHASE, Mth.clamp(input.getIntOr("Phase", 0), 0, Phase.VALUES.length - 1));
         entityData.set(DATA_RELEASED, Mth.clamp(input.getIntOr("Released", 0), 0, DullahanCrown.FLAMES));
         stunTicks = input.getIntOr("Stun", 0);
