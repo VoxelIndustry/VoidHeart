@@ -107,9 +107,9 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private static final int RESERVE_SHOWN = 2_000;
     private static final int DRAWN_COLOR  = 0xFF7CE8D6;
 
-    // The Graven Tablet's graph, on a slab left of the table's
-    private static final int GRAPH_W      = 120;
-    private static final int GRAPH_H      = 200;
+    // The Graven Tablet's graph, on a slab left of the table's, or in the hoard's place where the screen is too narrow for both
+    private static final int GRAPH_W      = SIDE_W;
+    private static final int GRAPH_H      = 228;
     private static final int GRAPH_FIELD  = 128;
     private static final int NODE         = 16;
     private static final int ARROW        = 4;
@@ -187,6 +187,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private int rotation;
     /** Whether the last mouse press was taken by this screen rather than passed on to the container screen. */
     private boolean ownPress;
+    /** Whether the tablet's graph takes the hoard's place right of the table, the screen being too narrow to show it beside the table as well. */
+    private boolean graphInstead;
 
     public GravingScreen(GravingMenu menu, Inventory inventory, Component title)
     {
@@ -514,6 +516,12 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         super.containerTick();
         int span = menu.linked() ? PANEL_W + SIDE_GAP + SIDE_W : PANEL_W;
         int before = menu.onTablet() ? GRAPH_W + SIDE_GAP : 0;
+        graphInstead = menu.onTablet() && span + before > width;
+        if (graphInstead)
+        {
+            span = PANEL_W + SIDE_GAP + GRAPH_W;
+            before = 0;
+        }
         leftPos = (width - span - before) / 2 + before;
         if (menu.selected() >= menu.design().size())
             menu.select(menu.design().size() - 1);
@@ -524,7 +532,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     {
         super.extractBackground(graphics, mouseX, mouseY, partialTick);
         graphics.blit(RenderPipelines.GUI_TEXTURED, PANEL, leftPos, topPos, 0, 0, PANEL_W, PANEL_H, PANEL_W, PANEL_H);
-        if (menu.linked())
+        if (showsHoard())
         {
             var side = sidePanel();
             graphics.blit(RenderPipelines.GUI_TEXTURED, SIDE, side.x(), side.y(), 0, 0, SIDE_W, SIDE_H, SIDE_W, SIDE_H);
@@ -589,7 +597,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         if (menu.onTablet())
             extractGraph(graphics, mouseX, mouseY);
         extractWhisper(graphics, rune, mouseX, mouseY);
-        if (menu.linked())
+        if (showsHoard())
             extractHoardStock(graphics);
         extractHovered(graphics, rune, mouseX, mouseY);
     }
@@ -606,13 +614,19 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             if (mouseX >= graph.x() && mouseX < graph.x() + graph.width() && mouseY >= graph.y() && mouseY < graph.y() + graph.height())
                 return false;
         }
-        if (menu.linked())
+        if (showsHoard())
         {
             var side = sidePanel();
             if (mouseX >= side.x() && mouseX < side.x() + side.width() && mouseY >= side.y() && mouseY < side.y() + side.height())
                 return false;
         }
         return super.hasClickedOutside(mouseX, mouseY, left, top);
+    }
+
+    /** Whether the hoard's slab shows beside the table: while it is linked, unless the tablet's graph has taken its place. */
+    private boolean showsHoard()
+    {
+        return menu.linked() && !graphInstead;
     }
 
     private Bounds sidePanel()
@@ -1055,7 +1069,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
      */
     private @Nullable Component stockUnder(int mouseX, int mouseY)
     {
-        if (!menu.linked())
+        if (!showsHoard())
             return null;
         for (var stock : stocks())
         {
@@ -1081,7 +1095,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
 
     private Bounds graphPanel()
     {
-        return new Bounds(leftPos - SIDE_GAP - GRAPH_W, topPos, GRAPH_W, GRAPH_H);
+        int x = graphInstead ? leftPos + PANEL_W + SIDE_GAP : leftPos - SIDE_GAP - GRAPH_W;
+        return new Bounds(x, topPos, GRAPH_W, GRAPH_H);
     }
 
     private Bounds graphField()
@@ -1094,7 +1109,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     {
         var panel = graphPanel();
         var field = graphField();
-        return new int[] { panel.x() + (GRAPH_W - GRAPH_LIFT_W) / 2, field.y() + field.height() + 26, GRAPH_LIFT_W, GRAPH_LIFT_H };
+        return new int[] { panel.x() + (GRAPH_W - GRAPH_LIFT_W) / 2, field.y() + field.height() + 50, GRAPH_LIFT_W, GRAPH_LIFT_H };
     }
 
     private boolean overGraphLift(double mouseX, double mouseY)
@@ -1110,7 +1125,9 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     {
         var field = graphField();
         var inner = 6;
-        var points = ComplexGraphView.positions(menu.design(), field.width() - 2 * inner, field.height() - 2 * inner);
+        int width = field.width() - 2 * inner;
+        int height = field.height() - 2 * inner;
+        var points = ComplexGraphView.positions(menu.design(), width, height, width / (NODE + 3), height / (NODE + 3));
         var corners = new ArrayList<int[]>();
         for (var point : points)
             corners.add(new int[] { field.x() + inner + point.x() - NODE / 2, field.y() + inner + point.y() - NODE / 2 });
@@ -1187,12 +1204,14 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
                 graphics.text(font, lines.get(i), field.x() + 6, field.y() + 8 + i * 10, MUTED_COLOR, false);
         }
 
-        var count = Component.translatable(MODID + ".graving_screen.complex.count", design.size(), menu.largestComplex(), design.edges().size());
+        var count = Component.translatable(MODID + ".graving_screen.complex.count", design.size(), menu.largestComplex());
         graphics.text(font, count, panel.x() + (GRAPH_W - font.width(count)) / 2, field.y() + field.height() + 4, MUTED_COLOR, false);
+        var edges = Component.translatable(MODID + ".graving_screen.complex.edges", design.edges().size());
+        graphics.text(font, edges, panel.x() + (GRAPH_W - font.width(edges)) / 2, field.y() + field.height() + 14, MUTED_COLOR, false);
         var hint = Component.translatable(MODID + ".graving_screen.complex.hint");
         var hintLines = font.split(hint, GRAPH_W - 2 * PAD);
-        for (int i = 0; i < Math.min(1, hintLines.size()); i++)
-            graphics.text(font, hintLines.get(i), panel.x() + PAD, field.y() + field.height() + 14, MUTED_COLOR, false);
+        for (int i = 0; i < Math.min(2, hintLines.size()); i++)
+            graphics.text(font, hintLines.get(i), panel.x() + (GRAPH_W - font.width(hintLines.get(i))) / 2, field.y() + field.height() + 26 + i * 10, MUTED_COLOR, false);
 
         if (!design.isEmpty())
         {

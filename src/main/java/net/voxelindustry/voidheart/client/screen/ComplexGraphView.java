@@ -5,6 +5,7 @@ import net.voxelindustry.voidheart.common.content.rune.complex.ComplexDesign;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -65,25 +66,49 @@ public final class ComplexGraphView
      */
     public static List<Point> positions(ComplexDesign design, int width, int height)
     {
+        return positions(design, width, height, Integer.MAX_VALUE, Integer.MAX_VALUE);
+    }
+
+    /**
+     * The middle of each node in a box holding at most {@code perLine} nodes across and {@code maxLines} lines down. Each row starts a new line, wrapping
+     * when it holds more than a line does; when that takes more lines than the box has, the rows instead follow on from each other, line after line, in
+     * row order.
+     */
+    public static List<Point> positions(ComplexDesign design, int width, int height, int perLine, int maxLines)
+    {
         var rows = rows(design);
-        int rowCount = Arrays.stream(rows).max().orElse(-1) + 1;
-        var points = new ArrayList<Point>();
+        int across = Math.max(1, perLine);
+        var order = new ArrayList<Integer>();
         for (int node = 0; node < rows.length; node++)
+            order.add(node);
+        order.sort(Comparator.comparingInt(node -> rows[node]));
+
+        var lines = new ArrayList<List<Integer>>();
+        for (int node : order)
         {
-            int row = rows[node];
-            int inRow = 0;
-            int before = 0;
-            for (int other = 0; other < rows.length; other++)
-                if (rows[other] == row)
-                {
-                    if (other < node)
-                        before++;
-                    inRow++;
-                }
-            int x = (int) Math.round(width * (before + 0.5) / inRow);
-            int y = (int) Math.round(height * (row + 0.5) / rowCount);
-            points.add(new Point(x, y));
+            var last = lines.isEmpty() ? null : lines.getLast();
+            if (last == null || last.size() >= across || rows[last.getFirst()] != rows[node])
+                lines.add(new ArrayList<>());
+            lines.getLast().add(node);
         }
-        return points;
+        if (lines.size() > Math.max(1, maxLines))
+        {
+            lines.clear();
+            for (int node : order)
+            {
+                if (lines.isEmpty() || lines.getLast().size() >= across)
+                    lines.add(new ArrayList<>());
+                lines.getLast().add(node);
+            }
+        }
+
+        var points = new Point[rows.length];
+        for (int line = 0; line < lines.size(); line++)
+        {
+            var nodes = lines.get(line);
+            for (int at = 0; at < nodes.size(); at++)
+                points[nodes.get(at)] = new Point((int) Math.round(width * (at + 0.5) / nodes.size()), (int) Math.round(height * (line + 0.5) / lines.size()));
+        }
+        return List.of(points);
     }
 }
