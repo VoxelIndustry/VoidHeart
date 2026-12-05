@@ -156,6 +156,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private static final int SCOURED_RGB    = 0xEDE6FF;
     private static final int CLEAR_RGB      = 0x9EE8F2;
     private static final int FOULED_RGB     = 0x6FA85A;
+    /** Every profane glyph the Deities teach, whatever its part, is the colour of raw flesh. */
+    private static final int PROFANE_RGB    = 0xB23A48;
 
     private static final Glyph[]     VIALS = {Glyph.FIERY, Glyph.STILLNESS, Glyph.SUFFERING, Glyph.CONTRAVOID};
     private static final GlyphRole[] ROWS  = {GlyphRole.ELEMENT, GlyphRole.FORM, GlyphRole.TEMPER, GlyphRole.TARGET, GlyphRole.TRIGGER};
@@ -252,6 +254,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
 
     public static int rgb(Glyph glyph)
     {
+        if (glyph.counterpart() != null)
+            return PROFANE_RGB;
         return switch (glyph.role())
         {
             case ELEMENT -> switch (glyph)
@@ -581,7 +585,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         int y = tablet.y() + 4 + LABEL_H;
         stocks.add(new Stock(new ItemStack(RuneContent.GRAVING_INK).getHoverName(), new ItemStack(RuneContent.GRAVING_INK), 0, menu.hoardInk(),
                 picked != null && RuneBalance.cost(picked).payment() == RuneBalance.Payment.INK, x0, y));
-        var tempers = Glyph.of(GlyphRole.TEMPER);
+        var tempers = Glyph.of(GlyphRole.TEMPER).stream().filter(temper -> temper.habit() != null).toList();
         for (int i = 0; i < tempers.size(); i++)
         {
             var temper = tempers.get(i);

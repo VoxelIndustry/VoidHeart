@@ -70,7 +70,8 @@ public final class SinRunes
         if (sin == null)
             return new Answer(null, 0, RuneColour.PLAIN, cost);
         var devotion = SinProficiencies.devotion(player, sin);
-        boolean kindred = RuneTemperament.kindred(sin) == cast.element();
+        // Hunger is kindred where Suffering, the ley element it doubles, would be
+        boolean kindred = RuneTemperament.kindred(sin) == cast.element().ley();
         var wielder = wielder(player);
         return switch (sin)
         {

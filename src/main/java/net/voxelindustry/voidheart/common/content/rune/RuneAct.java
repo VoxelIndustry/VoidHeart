@@ -150,6 +150,9 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         }
         float lost = Math.max(0, before - target.getHealth());
         drank(lost);
+        // Teeth leave every wound open
+        if (lost > 0 && tempering.bites() && target.isAlive())
+            target.addEffect(new MobEffectInstance(RuneContent.BLEEDING, tempering.ticks(RuneBalance.BLEED_TICKS), 0), caster);
         return lost;
     }
 
@@ -162,14 +165,31 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
             return;
         if (tempering.wrung() > 0)
             pourBack(Math.round(lost * tempering.wrung()));
-        if (colour.feed() > 0 && element() == Glyph.SUFFERING)
+        if (colour.feed() > 0 && element().ley() == Glyph.SUFFERING)
             feed(lost * colour.feed());
+    }
+
+    /**
+     * What Hunger keeps of the harm it did: its user's flesh knits from it, or a rune laid in the world, with no user at hand, drinks it back as charge.
+     */
+    public void devoured(float lost)
+    {
+        if (lost <= 0)
+            return;
+        if (caster != null && caster.isAlive())
+            caster.heal(lost * RuneBalance.HUNGER_MEND);
+        else
+            pourBack(Math.round(lost * RuneBalance.HUNGER_DRINK));
     }
 
     public void ignite(LivingEntity target, float seconds)
     {
-        if (tempering.harms())
-            target.igniteForSeconds(colour.burnSeconds(tempering.seconds(seconds)) * tempering.strength());
+        if (!tempering.harms())
+            return;
+        target.igniteForSeconds(colour.burnSeconds(tempering.seconds(seconds)) * tempering.strength());
+        // A toothed burn is a wound too
+        if (tempering.bites() && target.isAlive())
+            target.addEffect(new MobEffectInstance(RuneContent.BLEEDING, tempering.ticks(RuneBalance.BLEED_TICKS), 0), caster);
     }
 
     /**

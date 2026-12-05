@@ -31,8 +31,9 @@ import java.util.List;
 
 /**
  * Where a rune's form carries it and what its element does there, on the server. A Touch lands on one creature, a Bolt flies to one, a Beam runs along a line
- * through all it crosses, a Chain leaps from one creature to the next, a Burst spreads over all around a point and a Ward lingers there. Every landing leaves
- * the rune's element glyph lit where it struck, burning out, and a rune meeting its opposite where it lands is quenched with it.
+ * through all it crosses, a Chain leaps from one creature to the next, a Burst spreads over all around a point and a Ward lingers there; a profane Gullet
+ * drags all around a point into its throat before its element lands on them. Every landing leaves the rune's element glyph lit where it struck, burning out,
+ * and a rune meeting its opposite where it lands is quenched with it.
  */
 public final class RuneCasting
 {
@@ -99,11 +100,11 @@ public final class RuneCasting
                 double reach = switch (cast.form())
                 {
                     case CHAIN -> RuneBalance.CHAIN_REACH;
-                    case BURST -> RuneBalance.BURST_REACH;
+                    case BURST, GULLET -> RuneBalance.BURST_REACH;
                     default -> RuneBalance.TOUCH_REACH;
                 };
                 var sight = sight(level, caster, eye, look, act.tempering().reach(reach));
-                if (sight.creature() == null && cast.form() != Glyph.BURST)
+                if (sight.creature() == null && cast.form() != Glyph.BURST && cast.form() != Glyph.GULLET)
                 {
                     if (sight.block() != null)
                         markFace(level, cast.element(), sight.block());
@@ -171,6 +172,7 @@ public final class RuneCasting
                     chain(act, aim.from(), aim.target());
             }
             case BURST -> burst(act, aim.point());
+            case GULLET -> gullet(act, aim.point());
             case WARD -> RuneWard.lay(act, aim.point(), false);
             default ->
             {
@@ -312,6 +314,35 @@ public final class RuneCasting
         }
     }
 
+    /**
+     * A throat opens at the point: everything around it is dragged inward, then its element lands on all of it as a Burst's would. Void opens its hole there
+     * as from a Burst.
+     */
+    private static void gullet(RuneAct act, Vec3 center)
+    {
+        var level = act.level();
+        if (RuneWard.quenchAt(level, center, act.element()))
+            return;
+        if (act.element() == Glyph.VOID)
+        {
+            RuneWard.lay(act, center, true);
+            return;
+        }
+        double radius = act.tempering().reach(RuneBalance.GULLET_RADIUS);
+        drawRing(level, act.element(), center, radius);
+        drawRing(level, act.element(), center, radius * 0.5);
+        level.playSound(null, center.x, center.y, center.z, SoundEvents.EVOKER_FANGS_ATTACK, SoundSource.PLAYERS, 1.2F, 0.6F);
+        for (var living : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(center, radius * 2, radius * 2, radius * 2), act::reaches))
+        {
+            if (Math.sqrt(living.getBoundingBox().distanceToSqr(center)) > radius)
+                continue;
+            // What it gives to is not dragged
+            if (act.tempering().harms() && !act.cast().gives())
+                act.pull(living, center, RuneBalance.GULLET_PULL);
+            landSpread(act, living, center);
+        }
+    }
+
     // What each element does
 
     /**
@@ -387,11 +418,27 @@ public final class RuneCasting
                     act.fold(target, form == Glyph.BEAM ? RuneBalance.FOLD_LINE_TICKS : RuneBalance.FOLD_TICKS);
             }
             case OFFERING -> give(act, target, form);
+            case HUNGER -> devour(act, target, direct, switch (form)
+            {
+                case TOUCH -> RuneBalance.HUNGER_DAMAGE;
+                case BOLT -> RuneBalance.HUNGER_BOLT_DAMAGE;
+                default -> RuneBalance.HUNGER_LINE_DAMAGE;
+            });
             default ->
             {
             }
         }
         markCreature(level, act.element(), target);
+    }
+
+    /**
+     * Hunger eats at the creature and keeps what it takes: its user's flesh knits from the harm done, and a player it reaches is left starving.
+     */
+    private static void devour(RuneAct act, LivingEntity target, Entity direct, float base)
+    {
+        act.devoured(act.hurt(target, direct, base));
+        if (target instanceof Player)
+            act.afflict(target, new MobEffectInstance(MobEffects.HUNGER, act.tempering().ticks(RuneBalance.HUNGER_STARVE_TICKS), 1));
     }
 
     private static void give(RuneAct act, LivingEntity target, Glyph form)
@@ -452,6 +499,7 @@ public final class RuneCasting
                 act.afflict(target, new MobEffectInstance(VoidHeartEffects.RADIANT, act.tempering().ticks(RuneBalance.RADIANT_TICKS), 0));
             }
             case OFFERING -> give(act, target, Glyph.BURST);
+            case HUNGER -> devour(act, target, direct, RuneBalance.HUNGER_SPREAD_DAMAGE);
             default ->
             {
             }
@@ -486,6 +534,8 @@ public final class RuneCasting
             }
             // A shrine: those inside slowly mend
             case OFFERING -> give(act, target, Glyph.WARD);
+            // A pit of teeth
+            case HUNGER -> devour(act, target, ward, RuneBalance.HUNGER_PIT_DAMAGE);
             default ->
             {
             }
@@ -525,7 +575,10 @@ public final class RuneCasting
         var level = act.level();
         if (RuneWard.quenchAt(level, target.position(), act.element()))
             return true;
-        boolean met = switch (RuneEffects.opposed(act.element()))
+        var opposed = RuneEffects.opposed(act.element());
+        if (opposed == null)
+            return false;
+        boolean met = switch (opposed)
         {
             case FIERY ->
             {
@@ -585,6 +638,7 @@ public final class RuneCasting
             case SUFFERING -> 0xE0303F;
             case CONTRAVOID -> 0x9B5CF0;
             case VOID -> 0x7A4FE0;
+            case HUNGER -> 0xB23A48;
             default -> 0xE8C46A;
         };
     }

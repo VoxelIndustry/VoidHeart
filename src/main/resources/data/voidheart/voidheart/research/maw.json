@@ -8,5 +8,8 @@
   "strain": 60,
   "requires": [
     "voidheart:gullet"
+  ],
+  "glyphs": [
+    "glut"
   ]
 }
