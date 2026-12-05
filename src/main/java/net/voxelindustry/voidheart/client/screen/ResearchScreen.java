@@ -616,6 +616,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             case "arc_targets" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.ARC_TARGETS);
             case "pylon_radius" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.WALKING_PYLON_RADIUS);
             case "pylon_cost" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.WALKING_PYLON_DRAIN);
+            case "rune_mount_drain" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.RUNE_DRAIN_PER_CHARGE);
             case "anchor_line_reach" -> wholeNumber(WroughtAnchorBalance.LINE_REACH);
             case "rift_key_cooldown" -> wholeNumber(RiftKeys.COOLDOWN_TICKS / 20D);
             case "hatch_minutes" -> wholeNumber(net.voxelindustry.voidheart.common.content.underway.HatchBalance.CHARGE_TICKS / 1200D);

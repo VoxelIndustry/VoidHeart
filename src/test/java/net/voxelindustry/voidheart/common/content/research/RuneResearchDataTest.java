@@ -70,7 +70,7 @@ class RuneResearchDataTest
     @Test
     void largerSlatesComeWithTheirResearch()
     {
-        assertThat(TREE.get(id("greater_glyphs")).recipes()).containsExactly(id("altar/greater_slate"));
+        assertThat(TREE.get(id("greater_glyphs")).recipes()).containsExactly(id("altar/greater_slate"), id("altar/armor_rune_mount"));
         assertThat(TREE.get(id("supreme_glyphs")).recipes()).containsExactly(id("altar/supreme_slate"));
         assertThat(TREE.get(id("supreme_glyphs")).requires()).contains(id("greater_glyphs"), id("contravoid_reactor"));
         assertThat(TREE.get(id("greater_glyphs")).strain()).isLessThan(TREE.get(id("supreme_glyphs")).strain());
