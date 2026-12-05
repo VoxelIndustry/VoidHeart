@@ -1,12 +1,15 @@
 package net.voxelindustry.voidheart.common.content.rune;
 
 import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.common.content.armor.ArmorModule;
+import net.voxelindustry.voidheart.common.content.armor.ArmorModuleItem;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The items a slate is set into at the Graving Table: the Rune Staff, weapons and armor pieces. Each keeps the slate's rune and a charge of its element.
+ * The items a slate is set into at the Graving Table: the Rune Staff, weapons, armor pieces and the Void Armor's Rune Mount. Each keeps the slate's rune, and
+ * all but the mount a charge of its element: a mount's rune is paid from the frame it is set in.
  */
 public final class RuneHolders
 {
@@ -30,6 +33,8 @@ public final class RuneHolders
             return RuneCarrier.WEAPON;
         if (stack.is(VoidHeartTags.RUNE_ARMOR))
             return RuneCarrier.ARMOR;
+        if (stack.getItem() instanceof ArmorModuleItem module && module.module() == ArmorModule.RUNE_MOUNT)
+            return RuneCarrier.VOID_ARMOR;
         return null;
     }
 
@@ -60,8 +65,17 @@ public final class RuneHolders
         {
             case WEAPON -> RuneBalance.WEAPON_CHARGE;
             case ARMOR -> RuneBalance.ARMOR_CHARGE;
+            case VOID_ARMOR -> 0;
             default -> RuneBalance.STAFF_CHARGE;
         };
+    }
+
+    /**
+     * Whether the item keeps a charge of its own that a Rune Pedestal refills: everything a slate is set into but a Rune Mount.
+     */
+    public static boolean keepsCharge(ItemStack stack)
+    {
+        return capacity(stack) > 0;
     }
 
     public static int capacity(ItemStack stack)

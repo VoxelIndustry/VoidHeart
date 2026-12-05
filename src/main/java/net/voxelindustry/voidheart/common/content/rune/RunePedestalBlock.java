@@ -44,7 +44,8 @@ public class RunePedestalBlock extends Block implements EntityBlock
     {
         if (stack.isEmpty())
             return InteractionResult.TRY_WITH_EMPTY_HAND;
-        if (RuneHolders.rune(stack) == null || !(level.getBlockEntity(pos) instanceof RunePedestalTile pedestal) || !pedestal.getHeld().isEmpty())
+        if (RuneHolders.rune(stack) == null || !RuneHolders.keepsCharge(stack) || !(level.getBlockEntity(pos) instanceof RunePedestalTile pedestal)
+                || !pedestal.getHeld().isEmpty())
             return InteractionResult.PASS;
         if (!level.isClientSide())
         {

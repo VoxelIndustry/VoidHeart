@@ -638,6 +638,10 @@ public class RecipesProvider extends FabricRecipeProvider
             armorModuleAround(ArmorModule.WALKING_PYLON, TesseractItem.full(),
                     VoidHeartBlocks.LARGE_AZURIUM_BUNDLE, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT,
                     VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT);
+            // Memoriam to remember the slate it will hold, as every rune store is made, clamped in steel and wired to the frame's charge
+            armorModule(ArmorModule.RUNE_MOUNT, VoidHeartBlocks.SMALL_MEMORIAM_BUNDLE,
+                    VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD,
+                    VoidHeartItems.RUBRUM_SHARD, RuneContent.GRAVING_INK);
         }
 
         private void armorModule(ArmorModule module, ItemLike catalyst, ItemLike... ingredients)

@@ -14,6 +14,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.voxelindustry.voidheart.common.content.rune.FrameRunes;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,7 +24,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 /**
  * The worn frame's own hotbar. Stepping in sets the frame's racks in the first four hotbar slots, as real items, so every weapon works from them as it
  * would from the hand, and puts the wearer's own hotbar and off hand aside until they step out. The five slots after the racks stay empty: their keys switch
- * the frame's sights instead, and the selection never rests there.
+ * the frame's sights, arc, pylon and Cast runes instead, and the selection never rests there.
  * <p>
  * While worn, nothing goes into or out of the hotbar or off hand but through the racks' own use: pickups go to the inventory, and drop, swap, pick block
  * and menu clicks on those slots do nothing. A thrown weapon comes back to the rack it left.
@@ -70,27 +71,12 @@ public final class ArmorHotbar
     }
 
     /**
-     * The frame's sights, its arc and its pylon in the order of their keys, after the racks'.
+     * The frame's sights, its arc, its pylon and then its Cast runes in the order of their keys, after the racks'.
      */
-    public static List<ArmorModule> capabilities(ItemStack frame)
+    public static List<ArmorKeys.Capability> capabilities(ItemStack frame)
     {
-        var stats = VoidArmorItem.stats(frame);
-        var capabilities = new ArrayList<ArmorModule>();
-        if (stats.nightVision())
-            capabilities.add(ArmorModule.NIGHT_VISION);
-        if (stats.spectralLens())
-            capabilities.add(ArmorModule.SPECTRAL_LENS);
-        if (stats.arcConductor())
-            capabilities.add(ArmorModule.ARC_CONDUCTOR);
-        if (stats.walkingPylon())
-            capabilities.add(ArmorModule.WALKING_PYLON);
-        return capabilities;
-    }
-
-    /** Whether a capability is used once at a press rather than switched on and off. */
-    public static boolean usedOnce(ArmorModule module)
-    {
-        return module == ArmorModule.ARC_CONDUCTOR;
+        var grids = frame.getOrDefault(VoidArmorContent.ARMOR_GRIDS, ArmorGrids.EMPTY);
+        return ArmorKeys.capabilities(grids.stats(), grids.mounts());
     }
 
     /**
@@ -179,7 +165,7 @@ public final class ArmorHotbar
     }
 
     /**
-     * Switches the sight or pylon under one of the keys after the racks', or throws the arc.
+     * Switches the sight or pylon under one of the keys after the racks', throws the arc or lets a mount's rune go.
      */
     public static void useCapability(ServerPlayer player, int index)
     {
@@ -189,11 +175,13 @@ public final class ArmorHotbar
         var capabilities = capabilities(worn.frame());
         if (index < 0 || index >= capabilities.size())
             return;
-        var module = capabilities.get(index);
-        if (usedOnce(module))
+        var capability = capabilities.get(index);
+        if (capability.mount() != null)
+            FrameRunes.cast(player, capability.mount());
+        else if (capability.module() == ArmorModule.ARC_CONDUCTOR)
             ArcConductor.fire(player);
         else
-            ArmorWear.toggle(player, module);
+            ArmorWear.toggle(player, capability.module());
     }
 
     // Thrown weapons
