@@ -172,7 +172,8 @@ public final class FaceRunes
         for (var complex : laid.complexes())
         {
             var node = single(laid, complex);
-            if (node == null || !level.isLoaded(node.faces().getFirst().block()))
+            // A Greater rune may straddle a chunk edge; reading a face in an unloaded chunk would load it
+            if (node == null || node.faces().stream().anyMatch(face -> !level.isLoaded(face.block())))
                 continue;
             // A signal is watched every tick, so a pulse shorter than a scan still reaches the rune
             if (node.rune().single(GlyphRole.TRIGGER).orElse(null) == Glyph.SIGNAL)

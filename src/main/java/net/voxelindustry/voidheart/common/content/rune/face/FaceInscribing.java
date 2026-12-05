@@ -15,7 +15,6 @@ import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.hoard.HoardReach;
 import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
-import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
 import net.voxelindustry.voidheart.common.content.rune.GravingMenu;
@@ -32,6 +31,7 @@ import net.voxelindustry.voidheart.common.content.rune.complex.ComplexSurfaces;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplexes;
 import net.voxelindustry.voidheart.common.content.rune.complex.RuneFace;
+import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
 import net.voxelindustry.voidheart.common.curse.Corruption;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.world.VoidPocketState;
@@ -96,7 +96,8 @@ public final class FaceInscribing
             return refuse(graver, "unread");
         if (!rune.of(GlyphRole.TARGET).isEmpty() && !WorldVerbs.alone(cast.element()))
             return refuse(graver, "complex");
-        if (rune.weight() > Knowledge.of(level.getServer(), graver.getUUID()).bearableStrain(Knowledge.rules()))
+        // What the graver's Graven Marks weigh is held back, as at the table
+        if (rune.weight() > GravenMarks.bearable(graver))
             return refuse(graver, "heavy");
 
         var graph = new ComplexGraph(List.of(rune.slate()), List.of());
