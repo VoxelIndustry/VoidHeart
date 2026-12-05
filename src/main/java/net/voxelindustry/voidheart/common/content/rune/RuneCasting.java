@@ -114,14 +114,14 @@ public final class RuneCasting
         }
     }
 
-    private record Sight(@Nullable LivingEntity creature, @Nullable BlockHitResult block, Vec3 point)
+    record Sight(@Nullable LivingEntity creature, @Nullable BlockHitResult block, Vec3 point)
     {
     }
 
     /**
      * What the caster looks at within reach: the first creature, else the block, else the end of reach.
      */
-    private static Sight sight(ServerLevel level, Player caster, Vec3 eye, Vec3 look, double reach)
+    static Sight sight(ServerLevel level, Player caster, Vec3 eye, Vec3 look, double reach)
     {
         var end = eye.add(look.scale(reach));
         var block = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
@@ -558,13 +558,13 @@ public final class RuneCasting
         return act.caster() != null ? act.caster() : fallback;
     }
 
-    private static ArcChain.Point point(LivingEntity living)
+    static ArcChain.Point point(LivingEntity living)
     {
         var middle = living.getBoundingBox().getCenter();
         return new ArcChain.Point(living.getId(), middle.x, middle.y, middle.z);
     }
 
-    private static boolean clear(ServerLevel level, LivingEntity from, LivingEntity to)
+    static boolean clear(ServerLevel level, LivingEntity from, LivingEntity to)
     {
         var hit = level.clip(new ClipContext(from.getBoundingBox().getCenter(), to.getBoundingBox().getCenter(), ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, from));

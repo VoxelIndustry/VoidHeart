@@ -112,6 +112,8 @@ public class GravingMenu extends AbstractContainerMenu
         private final BlockPos     pos;
         private final int[]        hoardCounts = new int[DATA_SIZE - LINKED];
         private long               countedAt   = Long.MIN_VALUE;
+        private long               knownAt     = Long.MIN_VALUE;
+        private Set<Glyph>         known       = Set.of();
 
         ServerData(ServerPlayer player, BlockPos pos)
         {
@@ -123,7 +125,7 @@ public class GravingMenu extends AbstractContainerMenu
         public int get(int index)
         {
             if (index < KNOWN_WORDS)
-                return knownWord(Knowledge.of(player.level().getServer(), player.getUUID()).getGlyphs(), index);
+                return knownWord(known(), index);
             if (index == STRAIN)
                 return Knowledge.of(player.level().getServer(), player.getUUID()).bearableStrain(Knowledge.rules());
             if (index < LINKED && player.level().getBlockEntity(pos) instanceof GravingTableTile table)
@@ -137,6 +139,20 @@ public class GravingMenu extends AbstractContainerMenu
                 return hoardCounts[index - LINKED];
             }
             return 0;
+        }
+
+        /**
+         * The glyphs the player knows, learned or taught by research, gathered once a tick for all three words.
+         */
+        private Set<Glyph> known()
+        {
+            long now = player.level().getGameTime();
+            if (now != knownAt)
+            {
+                knownAt = now;
+                known = Knowledge.of(player.level().getServer(), player.getUUID()).knownGlyphs(Knowledge.tree(player.level().registryAccess()));
+            }
+            return known;
         }
 
         /**

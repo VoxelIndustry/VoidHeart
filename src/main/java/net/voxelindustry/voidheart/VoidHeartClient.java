@@ -109,6 +109,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.setup.VoidHeartMenus;
 
 import java.util.List;
+import java.util.Set;
 import net.voxelindustry.voidheart.client.curse.CurseDirector;
 import net.voxelindustry.voidheart.client.curse.TitheBearers;
 import net.voxelindustry.voidheart.client.render.AvengingReachRender;
@@ -271,6 +272,7 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(VoidHeartTiles.ARMILLARY, ArmillaryRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.ARMILLARY_RIFT, ArmillaryRiftRender::new);
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.Snapshot.TYPE, (payload, context) -> ResearchScreen.snapshot = payload);
+        ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.LearnedGlyphs.TYPE, (payload, context) -> ResearchScreen.learnedGlyphs = Set.copyOf(payload.glyphs()));
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.Recipes.TYPE, (payload, context) -> ResearchScreen.recipeSheets = payload.sheets());
         ItemTooltipCallback.EVENT.register(ResearchScreen::appendKnowledgeTooltip);
         ItemTooltipCallback.EVENT.register(OilTooltip::append);

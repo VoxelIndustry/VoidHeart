@@ -69,8 +69,10 @@ public class RuneCommands
     {
         var player = context.getSource().getPlayerOrException();
         var data = Knowledge.of(context.getSource().getServer(), player.getUUID());
+        var tree = Knowledge.tree(context.getSource().getServer().registryAccess());
+        // Learned glyphs are marked +, those only a finished research teaches *
         var glyphs = Arrays.stream(Glyph.values())
-                .map(glyph -> (data.knowsGlyph(glyph) ? "+ " : "- ") + glyph.getSerializedName())
+                .map(glyph -> (data.knowsGlyph(glyph) ? "+ " : data.knowsGlyph(glyph, tree) ? "* " : "- ") + glyph.getSerializedName())
                 .collect(Collectors.joining(", "));
         var litanies = data.getLitanies().stream().map(Object::toString).sorted().collect(Collectors.joining(", "));
         context.getSource().sendSuccess(() -> Component.literal(glyphs + (litanies.isEmpty() ? "" : "\nlitanies: " + litanies)), false);

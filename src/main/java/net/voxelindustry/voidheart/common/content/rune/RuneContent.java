@@ -33,8 +33,8 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * Runes: the Graving Table, the slates and ink it works with, the Rune Staff, the Rune Pedestal that charges what carries a rune, and what runes leave in the
- * world, registered once at startup.
+ * Runes: the Graving Table, the slates and ink it works with, the Rune Staff, the Rune Pedestal that charges what carries a rune, what runes leave in the
+ * world, and the carvings in ruins glyphs are read from, registered once at startup.
  */
 public final class RuneContent
 {
@@ -143,6 +143,9 @@ public final class RuneContent
 
         GRAVING_MENU = Registry.register(BuiltInRegistries.MENU, Identifier.fromNamespaceAndPath(MODID, "graving_table"),
                 new ExtendedMenuType<>(GravingMenu::new, BlockPos.STREAM_CODEC));
+
+        GlyphReading.register();
+        BossLitanies.register();
     }
 
     public static Item slate(SlateSize size)

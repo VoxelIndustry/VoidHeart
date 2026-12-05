@@ -360,6 +360,21 @@ public class PlayerKnowledge
         return Collections.unmodifiableSet(glyphs);
     }
 
+    /** Whether it was learned, or a finished research teaches it. */
+    public boolean knowsGlyph(Glyph glyph, Map<Identifier, Research> tree)
+    {
+        return glyphs.contains(glyph) || completedOf(tree).stream().anyMatch(research -> research.glyphs().contains(glyph));
+    }
+
+    /** Every glyph the player can lay: those learned, and those their finished research teaches. */
+    public Set<Glyph> knownGlyphs(Map<Identifier, Research> tree)
+    {
+        var known = EnumSet.noneOf(Glyph.class);
+        known.addAll(glyphs);
+        completedOf(tree).forEach(research -> known.addAll(research.glyphs()));
+        return known;
+    }
+
     /** @return whether it was not known yet */
     public boolean learnGlyph(Glyph glyph)
     {

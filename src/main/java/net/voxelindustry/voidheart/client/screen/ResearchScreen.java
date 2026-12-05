@@ -14,7 +14,9 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.FormattedCharSequence;
@@ -42,6 +44,8 @@ import net.voxelindustry.voidheart.common.content.research.KnowledgePayloads.Act
 import net.voxelindustry.voidheart.common.content.research.KnowledgeRepositoryMenu;
 import net.voxelindustry.voidheart.common.content.research.RecipeSheet;
 import net.voxelindustry.voidheart.common.content.research.Research;
+import net.voxelindustry.voidheart.common.content.rune.Glyph;
+import net.voxelindustry.voidheart.common.content.rune.Litanies;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import org.joml.Vector2i;
@@ -49,10 +53,13 @@ import org.joml.Vector2i;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -64,6 +71,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryMenu>
 {
     public static KnowledgePayloads.Snapshot snapshot = KnowledgePayloads.Snapshot.EMPTY;
+    public static Set<Glyph> learnedGlyphs = Set.of();
     public static List<RecipeSheet> recipeSheets = List.of();
 
     static final int KNOWN_RGB    = 0xD6C9F5;
@@ -1073,6 +1081,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         int unlocksAt = lines.size();
         if (!unknown)
             effects(research).forEach(effect -> font.split(effect, inner).forEach(line -> lines.add(new Line(line, FRONTIER_COLOR))));
+        if (!unknown)
+            missingGlyphs(research).ifPresent(missing -> font.split(missing, inner).forEach(line -> lines.add(new Line(line, LACK_COLOR))));
         if (unknown && snapshot.insightPrice(research, tree) < research.insightCost())
             font.split(Component.translatable("voidheart.research.resonance"), inner).forEach(line -> lines.add(new Line(line, FRONTIER_COLOR)));
         if (!unknown && state != NodeState.DONE && research.strain() > 0)
@@ -1194,6 +1204,27 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         if (research.columnCapacity() > 0)
             effects.add(Component.translatable("voidheart.research.column_capacity", wholeNumber(research.columnCapacity())));
         return effects;
+    }
+
+    /**
+     * The glyphs its litanies' arrangements ask that the player has not learned from a carving and no finished research, nor this one, teaches.
+     */
+    private Optional<Component> missingGlyphs(Research research)
+    {
+        if (research.litanies().isEmpty() || minecraft.level == null)
+            return Optional.empty();
+        var litanies = minecraft.level.registryAccess().lookup(Litanies.REGISTRY);
+        if (litanies.isEmpty())
+            return Optional.empty();
+        var missing = EnumSet.noneOf(Glyph.class);
+        research.litanies().forEach(id -> litanies.get().get(ResourceKey.create(Litanies.REGISTRY, id)).ifPresent(litany -> missing.addAll(litany.value().glyphs())));
+        missing.removeAll(research.glyphs());
+        missing.removeAll(learnedGlyphs);
+        snapshot.completed().stream().map(tree::get).filter(Objects::nonNull).forEach(done -> missing.removeAll(done.glyphs()));
+        if (missing.isEmpty())
+            return Optional.empty();
+        var names = ComponentUtils.formatList(missing, glyph -> Component.translatable(MODID + ".glyph." + glyph.getSerializedName()));
+        return Optional.of(Component.translatable("voidheart.research.glyphs_missing", names));
     }
 
     private Optional<Component> statusOf(Identifier id, Research research, NodeState state)

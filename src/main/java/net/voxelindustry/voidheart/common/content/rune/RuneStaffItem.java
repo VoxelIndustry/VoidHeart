@@ -206,6 +206,12 @@ public class RuneStaffItem extends Item
         var litany = Litanies.answering(player, rune, RuneCarrier.STAFF);
         if (litany != null)
         {
+            var held = litany.cast().refusal(serverLevel, player);
+            if (held != null)
+            {
+                player.sendOverlayMessage(Component.translatable(MODID + ".rune_staff." + held));
+                return stack;
+            }
             if (!RunePayment.pay(player, stack, rune, element(stack), litany.cast().cost(level)))
                 return stack;
             rest(stack, level, litany.cast().cooldown());

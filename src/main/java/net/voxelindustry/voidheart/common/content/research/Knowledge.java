@@ -158,6 +158,7 @@ public class Knowledge
                         data.getCogitants(), rules.cogitants(), data.cogitantRate(tree), data.hasLoom(), rules.proxies(), rules.proxyInsightsPerHour()),
                 List.copyOf(data.getBlueprints()),
                 List.copyOf(data.getDiscovered())));
+        ServerPlayNetworking.send(player, new KnowledgePayloads.LearnedGlyphs(List.copyOf(data.getGlyphs())));
     }
 
     public static void bind(MinecraftServer server, UUID player, GlobalPos repository)

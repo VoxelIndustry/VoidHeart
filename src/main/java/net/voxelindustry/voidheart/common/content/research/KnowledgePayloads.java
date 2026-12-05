@@ -7,6 +7,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
+import net.voxelindustry.voidheart.common.content.rune.Glyph;
 
 import java.util.HashMap;
 import java.util.List;
@@ -145,6 +146,23 @@ public class KnowledgePayloads
     }
 
     /**
+     * The glyphs a player learned from carvings, which the research screen weighs against what a litany's arrangement asks. Sent with each snapshot.
+     */
+    public record LearnedGlyphs(List<Glyph> glyphs) implements CustomPacketPayload
+    {
+        public static final Type<LearnedGlyphs> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "learned_glyphs"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, LearnedGlyphs> STREAM_CODEC = ByteBufCodecs.idMapper(index -> Glyph.values()[index], Glyph::ordinal)
+                .apply(ByteBufCodecs.list()).map(LearnedGlyphs::new, LearnedGlyphs::glyphs).cast();
+
+        @Override
+        public Type<? extends CustomPacketPayload> type()
+        {
+            return TYPE;
+        }
+    }
+
+    /**
      * What the repository's pages need to know of recipes, which otherwise never leave the server. Sent when the screen opens.
      */
     public record Recipes(List<RecipeSheet> sheets) implements CustomPacketPayload
@@ -199,6 +217,7 @@ public class KnowledgePayloads
     {
         PayloadTypeRegistry.clientboundPlay().register(Snapshot.TYPE, Snapshot.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Recipes.TYPE, Recipes.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(LearnedGlyphs.TYPE, LearnedGlyphs.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Action.TYPE, Action.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Action.TYPE, KnowledgePayloads::handle);
     }
