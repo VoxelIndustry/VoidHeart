@@ -79,6 +79,8 @@ public final class FaceRunes
         /** Whether the signal rose since the rune last looked. */
         boolean rose;
         final Map<UUID, Integer> gazes = new HashMap<>();
+        /** Whether the rune could pay when last scanned, unknown until its first scan so a rune found charged on load doesn't wake aloud. */
+        @Nullable Boolean awake;
     }
 
     /** Where a rune lies: its middle on the face, the point half a block out from it, and the room just in front of its faces. */
@@ -187,6 +189,7 @@ public final class FaceRunes
             if (Math.floorMod(now + complex.id(), RuneBalance.FACE_REFILL_TICKS) == 0)
                 changed |= refill(level, node, power, place);
             changed |= drinkOrbs(level, node, power, place);
+            wake(level, complex, node, power, place);
             changed |= look(level, complex, node, power, place, now);
         }
         if (changed)
@@ -339,8 +342,12 @@ public final class FaceRunes
         {
             acting = false;
         }
-        if (rune.has(Glyph.FOULED) && !owner.isCreative())
-            Corruption.raise(owner, RuneBalance.FOULED_CORRUPTION);
+        if (rune.has(Glyph.FOULED))
+        {
+            RunePayment.fouledSound(level, place.out().x, place.out().y, place.out().z);
+            if (!owner.isCreative())
+                Corruption.raise(owner, RuneBalance.FOULED_CORRUPTION);
+        }
         watch.readyAt = now + FaceTriggers.rest(rune);
         LaidComplexes.fire(level, complex, 0);
         level.playSound(null, place.out().x, place.out().y, place.out().z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.7F, 1.3F);
@@ -481,6 +488,16 @@ public final class FaceRunes
             return false;
         long drawn = VoidEnergy.draw(level, place.block(), pour * RuneBalance.PEDESTAL_VOID_PER_CHARGE);
         return power.fill(element, (int) (drawn / RuneBalance.PEDESTAL_VOID_PER_CHARGE), capacity) > 0;
+    }
+
+    /** A dark rune that can pay again lights with a beacon's hum. */
+    private static void wake(ServerLevel level, LaidComplex complex, LaidComplex.Node node, FacePower power, Place place)
+    {
+        var watch = watch(level, complex.id());
+        boolean awake = power.canPay(node.rune());
+        if (Boolean.FALSE.equals(watch.awake) && awake)
+            level.playSound(null, place.out().x, place.out().y, place.out().z, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.5F, 1.6F);
+        watch.awake = awake;
     }
 
     /** An Offering rune drinks the experience orbs that come to rest before it, whole or not at all. */

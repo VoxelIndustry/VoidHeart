@@ -3,8 +3,11 @@ package net.voxelindustry.voidheart.common.content.rune;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.voxelindustry.voidheart.common.content.repair.ExperienceSkullTile;
 import net.voxelindustry.voidheart.common.content.research.VoidGrafts;
 import net.voxelindustry.voidheart.common.curse.Corruption;
@@ -78,12 +81,21 @@ public final class RunePayment
     }
 
     /**
-     * A Fouled rune corrupts whoever uses it, each time, however its answer was paid.
+     * A Fouled rune corrupts whoever uses it, each time, however its answer was paid, and a soul is heard leaving with it.
      */
     public static void foul(Player holder, Rune rune)
     {
-        if (rune.has(Glyph.FOULED) && holder instanceof ServerPlayer player && !player.isCreative())
+        if (!rune.has(Glyph.FOULED) || !(holder instanceof ServerPlayer player))
+            return;
+        fouledSound(player.level(), player.getX(), player.getY() + player.getEyeHeight() * 0.7, player.getZ());
+        if (!player.isCreative())
             Corruption.raise(player, RuneBalance.FOULED_CORRUPTION);
+    }
+
+    /** The soul escape heard each time a Fouled rune answers. */
+    public static void fouledSound(Level level, double x, double y, double z)
+    {
+        level.playSound(null, x, y, z, SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 1.2F, 0.8F + level.getRandom().nextFloat() * 0.3F);
     }
 
     /**
