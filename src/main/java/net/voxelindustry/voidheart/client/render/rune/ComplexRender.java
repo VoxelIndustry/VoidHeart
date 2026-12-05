@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -149,7 +151,7 @@ public final class ComplexRender
     {
     }
 
-    private record Firing(ComplexFiring firing, long since)
+    private record Firing(LaidComplex complex, ComplexFiring firing, long since)
     {
     }
 
@@ -157,10 +159,29 @@ public final class ComplexRender
     {
     }
 
+    /**
+     * Complex ids start over in each level, so whatever was shown or firing is let go when the client changes level or leaves.
+     */
+    public static void register()
+    {
+        ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> clear());
+        // Disconnecting may be heard off the client thread, so the clearing waits for it
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(ComplexRender::clear));
+    }
+
+    private static void clear()
+    {
+        laid = List.of();
+        FIRINGS.clear();
+        TRACKS.clear();
+        ghost = null;
+    }
+
     public static void receive(ComplexPayloads.Laid payload)
     {
         TRACKS.clear();
-        FIRINGS.keySet().removeIf(id -> payload.complexes().stream().noneMatch(complex -> complex.id() == id));
+        // A firing outlives a resend only while its complex is sent unchanged, since it was worked out on that complex's nodes and edges
+        FIRINGS.values().removeIf(firing -> !payload.complexes().contains(firing.complex()));
         laid = payload.complexes();
     }
 
@@ -171,7 +192,7 @@ public final class ComplexRender
             return;
         for (var complex : laid)
             if (complex.id() == payload.complex())
-                FIRINGS.put(complex.id(), new Firing(ComplexFiring.of(complex, TRACKS.computeIfAbsent(complex, EdgeTracks::of), payload.node()), level.getGameTime()));
+                FIRINGS.put(complex.id(), new Firing(complex, ComplexFiring.of(complex, TRACKS.computeIfAbsent(complex, EdgeTracks::of), payload.node()), level.getGameTime()));
     }
 
     public static void receive(ComplexPayloads.Ghost payload)

@@ -19,6 +19,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.blight.ChargedSwings;
@@ -27,6 +28,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -45,6 +47,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 public final class GearRunes
 {
     private static final EquipmentSlot[] ARMOR_SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+    /** Ticks between telling a holder their gear's rune is too heavy for them. */
+    private static final int FOREIGN_NOTICE_TICKS = 60;
 
     /** When each player's armor pieces may answer again, by slot, and the tick their last Strike answered, so a sweep answers once. */
     private static final Map<UUID, Wearer> WEARERS = new HashMap<>();
@@ -60,8 +64,14 @@ public final class GearRunes
     {
         final long[] readyAt = new long[ARMOR_SLOTS.length];
         long lastStrike = Long.MIN_VALUE;
-        /** The wearer's health as the hit being dealt began, since the damage the hit reports is counted before armor and absorption. */
-        float healthBefore = Float.NaN;
+        /** When the holder was last told a rune is too heavy for them, so every blow and landing doesn't repeat it. */
+        long toldForeign = -FOREIGN_NOTICE_TICKS;
+        /**
+         * The wearer's health as each hit being dealt began, since the damage the hit reports is counted before armor and absorption. Kept by hit, so a hurt
+         * dealt while another is under way doesn't take its place, and forgotten each tick in case a hit never finished.
+         */
+        final Map<DamageSource, Float> healthBefore = new IdentityHashMap<>();
+        long healthTick = Long.MIN_VALUE;
     }
 
     public static void register()
@@ -82,7 +92,16 @@ public final class GearRunes
     private static boolean beforeDamage(LivingEntity entity, DamageSource source, float amount)
     {
         if (entity instanceof ServerPlayer player)
-            wearer(player).healthBefore = player.getHealth();
+        {
+            var state = wearer(player);
+            long now = player.level().getGameTime();
+            if (state.healthTick != now)
+            {
+                state.healthBefore.clear();
+                state.healthTick = now;
+            }
+            state.healthBefore.put(source, player.getHealth());
+        }
         return true;
     }
 
@@ -203,8 +222,8 @@ public final class GearRunes
         boolean fall = source.is(DamageTypeTags.IS_FALL);
         var attacker = source.getEntity() instanceof LivingEntity living && living != wearer && living.isAlive() ? living : null;
         var state = wearer(wearer);
-        float before = Float.isNaN(state.healthBefore) ? wearer.getHealth() + damage : state.healthBefore;
-        state.healthBefore = Float.NaN;
+        var recorded = state.healthBefore.remove(source);
+        float before = recorded == null ? wearer.getHealth() + damage : recorded;
         boolean brink = GearTriggers.crossesBrink(before, wearer.getHealth(), wearer.getMaxHealth());
         long now = level.getGameTime();
         for (int i = 0; i < ARMOR_SLOTS.length; i++)
@@ -308,7 +327,12 @@ public final class GearRunes
                 weapon = inHand(player, source.getWeaponItem());
         }
         else if (source.getDirectEntity() == player)
+        {
             weapon = player.getMainHandItem();
+            // A bow or crossbow swung as a club isn't the full draw or loaded bolt its rune answers
+            if (weapon.getItem() instanceof ProjectileWeaponItem)
+                return null;
+        }
         else
             return null;
         return weapon != null && RuneHolders.carrierOf(weapon) == RuneCarrier.WEAPON ? weapon : null;
@@ -363,7 +387,13 @@ public final class GearRunes
     {
         if (rune.weight() <= Knowledge.of(holder.level().getServer(), holder.getUUID()).bearableStrain(Knowledge.rules()))
             return true;
-        holder.sendOverlayMessage(Component.translatable(MODID + ".rune_staff.foreign"));
+        var told = wearer(holder);
+        long now = holder.level().getGameTime();
+        if (now - told.toldForeign >= FOREIGN_NOTICE_TICKS)
+        {
+            told.toldForeign = now;
+            holder.sendOverlayMessage(Component.translatable(MODID + ".rune_staff.foreign"));
+        }
         return false;
     }
 
@@ -372,14 +402,23 @@ public final class GearRunes
      */
     private static void release(ServerLevel level, ServerPlayer holder, ItemStack item, RuneEffects.Cast cast, RuneColour colour, RuneCasting.Aim aim)
     {
+        quietly(() -> RuneCasting.release(RuneAct.of(level, cast, holder, item, colour), aim));
+    }
+
+    /**
+     * Lands what gear sent while no other gear answers the hurt it deals.
+     */
+    static void quietly(Runnable landing)
+    {
+        boolean was = acting;
         acting = true;
         try
         {
-            RuneCasting.release(RuneAct.of(level, cast, holder, item, colour), aim);
+            landing.run();
         }
         finally
         {
-            acting = false;
+            acting = was;
         }
     }
 

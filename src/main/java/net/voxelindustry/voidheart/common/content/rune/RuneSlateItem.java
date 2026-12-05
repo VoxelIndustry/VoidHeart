@@ -36,6 +36,8 @@ public class RuneSlateItem extends Item
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag)
     {
-        RuneText.tooltip(rune(stack), RuneCarrier.STAFF, tooltip);
+        // Read against the carrier its trigger belongs to, as the Graving Table reads a bare slate
+        var rune = rune(stack);
+        RuneText.tooltip(rune, RuneHolders.meantFor(rune), tooltip);
     }
 }

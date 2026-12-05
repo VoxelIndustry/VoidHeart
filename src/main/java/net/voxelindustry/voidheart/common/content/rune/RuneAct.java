@@ -81,6 +81,9 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
     {
         if (!entity.isAlive() || entity.isSpectator())
             return false;
+        // Harm never reaches a player the caster may not harm, with PvP off or on a team sparing its own
+        if (tempering.harms() && !cast.gives() && entity != caster && entity instanceof Player struck && caster instanceof Player by && !by.canHarmPlayer(struck))
+            return false;
         return RuneEffects.reaches(cast, tempering.spares(), entity == caster, entity != caster && allied(entity));
     }
 
@@ -111,7 +114,12 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         landing = true;
         try
         {
-            target.hurtServer(level, level.damageSources().indirectMagic(direct, caster), colour.damage(base) * tempering.strength());
+            Runnable hit = () -> target.hurtServer(level, level.damageSources().indirectMagic(direct, caster), colour.damage(base) * tempering.strength());
+            // What a weapon or armor rune deals, however late it lands, sets off no gear in turn, so two runed players never trade answers
+            if (carrier != null && RuneHolders.carrierOf(carrier) != null && RuneHolders.carrierOf(carrier) != RuneCarrier.STAFF)
+                GearRunes.quietly(hit);
+            else
+                hit.run();
         }
         finally
         {

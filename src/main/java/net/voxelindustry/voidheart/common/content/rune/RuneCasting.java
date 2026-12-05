@@ -20,6 +20,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.voxelindustry.voidheart.common.content.armor.ArcChain;
 import net.voxelindustry.voidheart.common.content.blight.EclipseLinks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
@@ -161,6 +162,14 @@ public final class RuneCasting
                 var heading = aim.toward();
                 // Sent from the edge of what it leaves, so it doesn't strike that first
                 var start = aim.leaving() == null ? aim.from() : aim.from().add(heading.scale(aim.leaving().getBbWidth() * 0.75 + 0.3));
+                // A bolt let go against a wall, a pane or a door breaks on it rather than starting on its far side
+                var origin = aim.leaving() == null && act.caster() != null ? act.caster().getEyePosition() : aim.from();
+                var wall = level.clip(new ClipContext(origin, start, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+                if (wall.getType() == HitResult.Type.BLOCK)
+                {
+                    markFace(level, act.element(), wall);
+                    return;
+                }
                 level.addFreshEntity(new RuneBolt(level, act, start, heading));
                 level.playSound(null, start.x, start.y, start.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.8F, 1.5F);
             }
@@ -342,6 +351,9 @@ public final class RuneCasting
         {
             case FIERY ->
             {
+                // What the bolt can't hurt, it neither throws back nor sets alight
+                if (form == Glyph.BOLT && target.isInvulnerableTo(level, level.damageSources().indirectMagic(direct, act.caster())))
+                    break;
                 if (form == Glyph.BOLT)
                 {
                     // Pushed before the hurt, which sends the new motion to a player struck

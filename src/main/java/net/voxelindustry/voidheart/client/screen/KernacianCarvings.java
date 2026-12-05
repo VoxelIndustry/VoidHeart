@@ -37,6 +37,9 @@ public final class KernacianCarvings
         int cell = RuneCarving.SOURCE;
         try (var stream = minecraft.getResourceManager().getResourceOrThrow(SCRIPT).open(); var atlas = NativeImage.read(stream))
         {
+            // A resource pack's smaller script leaves the glyphs blank rather than reading past its edge
+            if (atlas.getWidth() < RuneScript.CHARACTERS * cell || atlas.getHeight() < cell)
+                throw new IOException("Kernacian script atlas is " + atlas.getWidth() + "x" + atlas.getHeight() + ", too small for its characters");
             for (int character = 0; character < RuneScript.CHARACTERS; character++)
             {
                 var source = new byte[cell * cell];
