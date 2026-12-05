@@ -129,4 +129,10 @@ class RuneResearchDataTest
             assertThat(pool).contains(id(name));
         }
     }
+
+    @Test
+    void eachBossFavoursALitanyInThePool()
+    {
+        assertThat(Blueprints.pool(TREE)).contains(Blueprints.FUNERARY_FLAME, Blueprints.BILE, Blueprints.DRAGOON_BEAM);
+    }
 }

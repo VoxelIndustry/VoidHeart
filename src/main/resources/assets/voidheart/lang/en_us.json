@@ -1094,6 +1094,7 @@
   "voidheart.blessed_contraption.use": "Use it to unfold the designs it holds and keep one of them.",
   "voidheart.blessed_contraption.exhausted": "It holds no design you don't already know",
   "voidheart.blessed_contraption.learned": "The design of %s is yours",
+  "voidheart.blessed_contraption.favours": "It keeps the shape of %s close",
   "voidheart.blueprint.screen.title": "Blessed Contraption",
   "voidheart.blueprint.screen.whisper": "Keep one design. The contraption is spent on it.",
   "voidheart.blueprint.screen.choose": "Keep this design",

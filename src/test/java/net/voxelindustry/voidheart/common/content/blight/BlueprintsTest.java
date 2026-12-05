@@ -98,6 +98,32 @@ class BlueprintsTest
     }
 
     @Test
+    void draw_givenAFavouredDesign_thenAlwaysShowsItFirst()
+    {
+        for (int seed = 0; seed < 50; seed++)
+        {
+            var drawn = Blueprints.draw(POOL, Set.of(id("a")), id("d"), new Random(seed));
+            assertThat(drawn).hasSize(3).doesNotHaveDuplicates().doesNotContain(id("a"));
+            assertThat(drawn.getFirst()).isEqualTo(id("d"));
+        }
+    }
+
+    @Test
+    void draw_givenTheFavouredDesignKnownOrGone_thenDrawsAsUsual()
+    {
+        assertThat(Blueprints.draw(POOL, Set.of(id("d")), id("d"), new Random(5))).hasSize(3).doesNotContain(id("d"));
+        assertThat(Blueprints.draw(POOL, Set.of(), id("gone"), new Random(5))).hasSize(3).doesNotContain(id("gone"));
+    }
+
+    @Test
+    void offer_givenAFavouredDesign_thenKeepsWhatWasDrawnButDrawsAfreshWithIt()
+    {
+        var drawn = List.of(id("b"), id("c"));
+        assertThat(Blueprints.offer(drawn, POOL, Set.of(), id("e"), new Random(7))).isEqualTo(drawn);
+        assertThat(Blueprints.offer(drawn, POOL, Set.of(id("b"), id("c")), id("e"), new Random(7))).startsWith(id("e")).hasSize(3);
+    }
+
+    @Test
     void researchOf_findsTheResearchABlueprintBringsIntoSight()
     {
         assertThat(Blueprints.researchOf(id("c"), TREE)).map(Map.Entry::getKey).contains(id("c_research"));
