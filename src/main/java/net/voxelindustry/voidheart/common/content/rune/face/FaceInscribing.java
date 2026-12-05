@@ -15,7 +15,7 @@ import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.hoard.HoardReach;
 import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
-import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
 import net.voxelindustry.voidheart.common.content.rune.GravingMenu;
@@ -109,7 +109,7 @@ public final class FaceInscribing
             return refuse(graver, "unread");
         if (!rune.of(GlyphRole.TARGET).isEmpty() && !WorldVerbs.alone(cast.element()))
             return refuse(graver, "complex");
-        if (rune.weight() > Knowledge.of(level.getServer(), graver.getUUID()).bearableStrain(Knowledge.rules()))
+        if (rune.weight() > GravenMarks.bearable(graver))
             return refuse(graver, "heavy");
 
         var graph = new ComplexGraph(List.of(rune.slate()), List.of());

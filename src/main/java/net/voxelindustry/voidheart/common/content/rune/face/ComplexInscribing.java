@@ -14,6 +14,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
 import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
@@ -70,7 +71,7 @@ public final class ComplexInscribing
         var server = level.getServer();
         var uuid = graver.getUUID();
         int largest = ComplexRules.largest(research -> Knowledge.hasCompleted(server, uuid, research));
-        int bearable = Knowledge.of(server, uuid).bearableStrain(Knowledge.rules());
+        int bearable = GravenMarks.bearable(graver);
         var flaw = ComplexRules.flaw(design, largest, bearable);
         if (flaw != null)
         {
