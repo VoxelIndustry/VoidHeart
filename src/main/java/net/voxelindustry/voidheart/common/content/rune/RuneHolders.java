@@ -64,10 +64,18 @@ public final class RuneHolders
         };
     }
 
+    /**
+     * The essence of its rune's element an item can hold. A staff holds more the more each cast of its rune draws, a litany's included.
+     */
     public static int capacity(ItemStack stack)
     {
         var carrier = carrierOf(stack);
-        return carrier == null ? 0 : capacity(carrier);
+        if (carrier == null)
+            return 0;
+        var rune = carrier == RuneCarrier.STAFF ? rune(stack) : null;
+        if (rune == null)
+            return capacity(carrier);
+        return RuneBalance.staffCapacity(Math.max(RuneBalance.castCost(rune), Litanies.demand(rune)));
     }
 
     public static int charge(ItemStack stack)
@@ -96,10 +104,20 @@ public final class RuneHolders
     }
 
     /**
-     * How full an item's charge is, in words for its tooltip.
+     * Whether runes of this element keep a charge. Offering keeps none: it is paid in its user's experience as it gives.
+     */
+    public static boolean holdsCharge(@Nullable Glyph element)
+    {
+        return element != null && element != Glyph.OFFERING;
+    }
+
+    /**
+     * How full an item's charge is, in words for its tooltip, or that it is paid in what its user gives up.
      */
     public static String fillWord(ItemStack stack)
     {
+        if (element(stack) == Glyph.OFFERING)
+            return "given";
         int capacity = capacity(stack);
         float fill = capacity == 0 ? 0 : charge(stack) / (float) capacity;
         return fill <= 0 ? "spent" : fill < 0.25F ? "low" : fill < 0.75F ? "holds" : "brims";

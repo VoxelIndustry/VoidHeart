@@ -94,7 +94,7 @@ public class RuneStaffClientTest implements FabricClientGameTest
                 return mob.getUUID();
             });
             aimCamera(server, 0.5, GROUND_Y, 0.5, 0.5, GROUND_Y + 1.2, 3.0);
-            // The cooldown follows the staff's item, so the new rune waits out the last cast's
+            // A new staff rests on its own and answers at once; the wait only keeps the two casts apart
             context.waitTicks(RuneBalance.cooldown(FIERY_BOLT) + 2);
             cast(context);
             context.waitTicks(2);

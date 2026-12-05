@@ -29,7 +29,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 import static net.voxelindustry.voidheart.common.content.sanctum.SanctumBalance.*;
 
 /**
- * A spreading pool of bile on the floor. It burns through armour to whoever stands in it, and wears the armour down as it does, until it dries.
+ * A spreading pool of bile on the floor. It burns through armour to whoever stands in it, and wears the armour down as it does, until it dries. Poured from a
+ * staff as the Bile litany, it wounds every creature in it but its caster instead, and feeds them.
  */
 public class BilePool extends Entity
 {
@@ -38,7 +39,13 @@ public class BilePool extends Entity
     public static final int SPREAD_TICKS = 6, DRY_TICKS = 20;
     private static final EquipmentSlot[] ARMOR = { EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET };
 
+    /** Bile a player poured from a staff wounds whatever stands in it but its caster, harder than the Sanctum's, and each wound feeds the caster. */
+    public static final float CASTER_DAMAGE = 3.0F;
+    public static final float CASTER_FEED   = 0.5F;
+    public static final double CASTER_FEED_REACH = 24;
+
     private @Nullable LivingEntity owner;
+    private boolean cast;
 
     public BilePool(EntityType<? extends BilePool> type, Level level)
     {
@@ -55,8 +62,25 @@ public class BilePool extends Entity
         level.addFreshEntity(pool);
     }
 
+    /** Poured by a player from a staff, turned on everything else that stands in it. */
+    public static void pour(ServerLevel level, Player caster, Vec3 at)
+    {
+        var pool = new BilePool(VoidHeartEntities.BILE_POOL, level);
+        pool.owner = caster;
+        pool.cast = true;
+        pool.setPos(floor(level, at));
+        level.addFreshEntity(pool);
+    }
+
     /** Settles on the floor under where it struck, a hair over it. */
     private static Vec3 floor(ServerLevel level, Vec3 at)
+    {
+        var floor = floorUnder(level, at);
+        return floor != null ? floor : at;
+    }
+
+    /** The floor a few blocks under a point, a hair over it, or null over a drop or open sky. */
+    public static @Nullable Vec3 floorUnder(ServerLevel level, Vec3 at)
     {
         var pos = BlockPos.containing(at.x, at.y + 0.1, at.z);
         for (int down = 0; down < 8; down++)
@@ -67,7 +91,7 @@ public class BilePool extends Entity
             if (!shape.isEmpty() && below.getY() + shape.max(Direction.Axis.Y) <= at.y + 0.2)
                 return new Vec3(at.x, below.getY() + shape.max(Direction.Axis.Y) + 0.01, at.z);
         }
-        return at;
+        return null;
     }
 
     /** @return how wide it has spread at an age, 0 to 1 */
@@ -106,6 +130,11 @@ public class BilePool extends Entity
         double radius = POOL_RADIUS * spread(tickCount);
         var box = new AABB(getX() - radius, getY() - 0.2, getZ() - radius, getX() + radius, getY() + 0.6, getZ() + radius);
         DamageSource source = owner == null ? damageSources().source(DAMAGE) : damageSources().source(DAMAGE, this, owner);
+        if (cast)
+        {
+            woundForCaster(level, box, radius, source);
+            return;
+        }
         for (var player : level.getEntitiesOfClass(Player.class, box, EntitySelector.NO_CREATIVE_OR_SPECTATOR))
         {
             double dx = player.getX() - getX(), dz = player.getZ() - getZ();
@@ -117,6 +146,18 @@ public class BilePool extends Entity
                 if (stack.isDamageableItem())
                     stack.hurtAndBreak(POOL_ARMOR_WEAR, player, slot);
             }
+        }
+    }
+
+    private void woundForCaster(ServerLevel level, AABB box, double radius, DamageSource source)
+    {
+        for (var living : level.getEntitiesOfClass(LivingEntity.class, box, living -> living != owner && living.isAlive() && !living.isSpectator()))
+        {
+            double dx = living.getX() - getX(), dz = living.getZ() - getZ();
+            if (dx * dx + dz * dz > radius * radius || living instanceof Player player && player.isCreative() || !living.hurtServer(level, source, CASTER_DAMAGE))
+                continue;
+            if (owner != null && owner.isAlive() && owner.distanceToSqr(this) <= CASTER_FEED_REACH * CASTER_FEED_REACH)
+                owner.heal(CASTER_FEED);
         }
     }
 

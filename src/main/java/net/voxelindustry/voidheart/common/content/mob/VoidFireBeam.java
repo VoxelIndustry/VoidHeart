@@ -102,7 +102,7 @@ public final class VoidFireBeam
         }
     }
 
-    private static float againstFireProtection(LivingEntity target, float damage)
+    public static float againstFireProtection(LivingEntity target, float damage)
     {
         var fireProtection = target.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.FIRE_PROTECTION);
         int levels = 0;

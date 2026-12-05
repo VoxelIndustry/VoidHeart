@@ -6,7 +6,8 @@ import net.minecraft.util.StringRepresentable;
 import java.util.Locale;
 
 /**
- * What a research is about: making and gathering, useful devices, the repository itself, going elsewhere, or what waits in the void.
+ * What a research is about: making and gathering, useful devices, the repository itself, going elsewhere, what waits in the void, or the ley script runes are
+ * graved in.
  */
 public enum Constellation implements StringRepresentable
 {
@@ -14,7 +15,8 @@ public enum Constellation implements StringRepresentable
     ARTIFICES,
     ARCHIVE,
     TRAVEL,
-    DEITIES;
+    DEITIES,
+    RUNES;
 
     public static final Codec<Constellation> CODEC = StringRepresentable.fromEnum(Constellation::values);
 

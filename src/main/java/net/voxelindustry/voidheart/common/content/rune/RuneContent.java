@@ -33,7 +33,8 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * Runes: the Graving Table, the slates and ink it works with, the Rune Staff and the Rune Pedestal that charges what carries a rune, registered once at startup.
+ * Runes: the Graving Table, the slates and ink it works with, the Rune Staff, the Rune Pedestal that charges what carries a rune, what runes leave in the
+ * world, and the carvings in ruins glyphs are read from, registered once at startup.
  */
 public final class RuneContent
 {
@@ -49,14 +50,22 @@ public final class RuneContent
 
     public static EntityType<RuneBolt> RUNE_BOLT;
 
+    public static EntityType<RuneWard> RUNE_WARD;
+
     public static ParticleType<RuneGlyphParticleOptions> GLYPH_PARTICLE;
 
     private static final int STILLNESS_COLOR = 0x7FB8FF;
+    private static final int SUFFERING_COLOR = 0xC0182F;
+    private static final int VOID_COLOR      = 0x7A4FE0;
 
     /** Stillness's Touch: no jump, no sprint, a slower step. */
     public static Holder<MobEffect> STILLED;
     /** A Stillness Bolt: held in place. */
     public static Holder<MobEffect> PINNED;
+    /** Suffering's Touch: an open wound that bleeds while it moves. */
+    public static Holder<MobEffect> BLEEDING;
+    /** Void's Touch: folded out of step, it can't move or strike. */
+    public static Holder<MobEffect> FOLDED;
 
     public static Item LESSER_SLATE;
     public static Item GREATER_SLATE;
@@ -104,6 +113,17 @@ public final class RuneContent
                 .noLootTable()
                 .build(boltKey));
 
+        var wardKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "rune_ward"));
+        RUNE_WARD = Registry.register(BuiltInRegistries.ENTITY_TYPE, wardKey, EntityType.Builder.<RuneWard>of(RuneWard::new, MobCategory.MISC)
+                .sized(0.5F, 0.25F)
+                .clientTrackingRange(8)
+                .updateInterval(10)
+                .fireImmune()
+                .noSave()
+                .noSummon()
+                .noLootTable()
+                .build(wardKey));
+
         GLYPH_PARTICLE = Registry.register(BuiltInRegistries.PARTICLE_TYPE, Identifier.fromNamespaceAndPath(MODID, "rune_glyph"),
                 FabricParticleTypes.complex(true, RuneGlyphParticleOptions.CODEC, RuneGlyphParticleOptions.STREAM_CODEC));
 
@@ -115,8 +135,17 @@ public final class RuneContent
                 .addAttributeModifier(Attributes.JUMP_STRENGTH, Identifier.fromNamespaceAndPath(MODID, "pinned_jump"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
                 .addAttributeModifier(Attributes.MOVEMENT_SPEED, Identifier.fromNamespaceAndPath(MODID, "pinned_step"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
+        BLEEDING = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT, Identifier.fromNamespaceAndPath(MODID, "bleeding"), new BleedingEffect(SUFFERING_COLOR));
+        FOLDED = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT, Identifier.fromNamespaceAndPath(MODID, "folded"), new FoldedEffect(VOID_COLOR)
+                .addAttributeModifier(Attributes.JUMP_STRENGTH, Identifier.fromNamespaceAndPath(MODID, "folded_jump"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+                .addAttributeModifier(Attributes.MOVEMENT_SPEED, Identifier.fromNamespaceAndPath(MODID, "folded_step"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+                .addAttributeModifier(Attributes.ATTACK_DAMAGE, Identifier.fromNamespaceAndPath(MODID, "folded_blow"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
         GRAVING_MENU = Registry.register(BuiltInRegistries.MENU, Identifier.fromNamespaceAndPath(MODID, "graving_table"),
                 new ExtendedMenuType<>(GravingMenu::new, BlockPos.STREAM_CODEC));
+
+        GlyphReading.register();
+        BossLitanies.register();
     }
 
     public static Item slate(SlateSize size)

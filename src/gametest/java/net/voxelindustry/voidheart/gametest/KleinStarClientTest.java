@@ -5,7 +5,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
@@ -19,23 +18,26 @@ import net.voxelindustry.voidheart.client.KleinDim;
 import net.voxelindustry.voidheart.client.render.KleinStarRender;
 import net.voxelindustry.voidheart.common.config.VoidHeartConfig;
 import net.voxelindustry.voidheart.common.content.apparatus.ShieldingApparatus;
-import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
-import net.voxelindustry.voidheart.common.content.essence.RavenousStorageTile;
 import net.voxelindustry.voidheart.common.content.kleinstar.KleinStar;
 import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarBalance;
-import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarItem;
+import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarLitany;
 import net.voxelindustry.voidheart.common.content.kleinstar.RadiantEffect;
-import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.content.rune.Glyph;
+import net.voxelindustry.voidheart.common.content.rune.Litanies;
+import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
+import net.voxelindustry.voidheart.common.content.rune.RuneContent;
+import net.voxelindustry.voidheart.common.content.rune.RuneHolders;
+import net.voxelindustry.voidheart.common.content.rune.RuneStaffItem;
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
-import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 
 import java.util.UUID;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
- * The Klein Star: called with the item for Contravoid, it grows for two seconds, flies to the middle of the enemies around the healthiest it sees and
+ * The Klein Star: called from a Rune Staff graven with its litany, for Contravoid, by a player who knows it and bears its weight, it grows for two seconds, flies to the middle of the enemies around the healthiest it sees and
  * bursts there, hurting and leaving Radiant all within its blast and none beyond, then keeps the ground lit, which burns what steps on it.
  */
 public class KleinStarClientTest implements FabricClientGameTest
@@ -94,26 +96,25 @@ public class KleinStarClientTest implements FabricClientGameTest
                 expect(burn.is(ShieldingApparatus.BYPASSES) && burn.is(DamageTypeTags.BYPASSES_ARMOR), "Expected Radiant to pass armor and a Shielding Apparatus");
             });
 
-            // Empty, it does not open
-            server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartItems.KLEIN_STAR)));
-            context.waitTicks(5);
-            rightClick(context);
-            expect(server.computeOnServer(minecraft -> stars(minecraft) == 0), "Expected an empty Klein Star to call nothing");
-            expect(!overlay(context).isEmpty(), "Expected an empty Klein Star to say what it lacks");
+            // Its caster knows the litany and is attuned enough to bear it
+            server.runCommand("execute as @p run voidheart rune litany learn voidheart:klein_star");
+            server.runOnServer(minecraft -> knowledge(minecraft).attune(4));
+            waitForClient(context, 30, "Expected the client told it knows the litany", minecraft -> Litanies.knows(minecraft.player, KleinStarLitany.ID));
 
-            // Filled from a Ravenous Storage holding Contravoid
-            var storage = new BlockPos(-3, FLAT_FEET, 1);
+            // Empty, it does not open
             server.runOnServer(minecraft ->
             {
-                var level = minecraft.overworld();
-                level.setBlockAndUpdate(storage, VoidHeartBlocks.RAVENOUS_STORAGE.defaultBlockState());
-                var tile = (RavenousStorageTile) level.getBlockEntity(storage);
-                expect(tile.receive(EssenceRegistry.CONTRAVOID, 1200) == 1200, "Expected the storage to take Contravoid");
-                useOn(player(minecraft), storage);
-                expect(KleinStarItem.charge(held(minecraft)) == 1200, "Expected the Klein Star to drink the storage's Contravoid, holds " + KleinStarItem.charge(held(minecraft)));
-                expect(tile.amountOf(EssenceRegistry.CONTRAVOID) == 0, "Expected the storage drained");
-                level.removeBlock(storage, false);
+                var staff = new ItemStack(RuneContent.RUNE_STAFF);
+                staff.set(VoidHeartDataComponents.RUNE, KleinStarLitany.ARRANGEMENT);
+                player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, staff);
             });
+            context.waitTicks(5);
+            rightClick(context);
+            expect(server.computeOnServer(minecraft -> stars(minecraft) == 0), "Expected an empty staff to call nothing");
+            expect(!overlay(context).isEmpty(), "Expected an empty staff to say what it lacks");
+
+            // Charged with Contravoid, as a Rune Pedestal would
+            server.runOnServer(minecraft -> fill(held(minecraft)));
 
             var crowd = new UUID[CROWD_X.length];
             for (int i = 0; i < CROWD_X.length; i++)
@@ -147,12 +148,12 @@ public class KleinStarClientTest implements FabricClientGameTest
             context.takeScreenshot("klein-star-preview-idle");
 
             int cost = COST;
-            rightClick(context);
+            cast(context);
             waitFor(context, server, 10, "Expected a Klein Star to appear", minecraft -> stars(minecraft) == 1);
             server.runOnServer(minecraft ->
             {
-                expect(KleinStarItem.charge(held(minecraft)) == 1200 - cost, "Expected one star's Contravoid burned, holds " + KleinStarItem.charge(held(minecraft)));
-                expect(player(minecraft).getCooldowns().isOnCooldown(held(minecraft)), "Expected the Klein Star to be on cooldown");
+                expect(RuneHolders.charge(held(minecraft)) == RuneBalance.STAFF_CHARGE - cost, "Expected one star's Contravoid burned, holds " + RuneHolders.charge(held(minecraft)));
+                expect(RuneStaffItem.resting(held(minecraft), minecraft.overworld()), "Expected the staff to be on the star's cooldown");
             });
             expectClient(context, "Expected the client to draw the star", minecraft -> KleinStarRender.activeStars() == 1);
             context.takeScreenshot("klein-star-appear");
@@ -325,7 +326,7 @@ public class KleinStarClientTest implements FabricClientGameTest
             server.runCommand("tp @a " + PLAYER_X + " " + FLAT_FEET + " " + PLAYER_Z + " 0 -5");
             context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
             context.waitTicks(10);
-            rightClick(context);
+            cast(context);
             waitFor(context, server, 10, "Expected a second Klein Star once the cooldown is over", minecraft -> stars(minecraft) == 1);
             context.waitTicks(30);
             context.takeScreenshot("klein-star-night-grown");
@@ -336,12 +337,12 @@ public class KleinStarClientTest implements FabricClientGameTest
             // What it saw while it grew it still goes for behind a wall raised since, around the wall, and follows it when it moves
             server.runCommand("time set noon");
             clearScene(server);
-            waitFor(context, server, 260, "Expected the cooldown to end", minecraft -> !player(minecraft).getCooldowns().isOnCooldown(held(minecraft)));
-            server.runOnServer(minecraft -> KleinStarItem.setCharge(held(minecraft), KleinStarBalance.CAPACITY));
+            waitFor(context, server, 260, "Expected the cooldown to end", minecraft -> !RuneStaffItem.resting(held(minecraft), minecraft.overworld()));
+            server.runOnServer(minecraft -> fill(held(minecraft)));
             var hidden = server.computeOnServer(minecraft -> sturdyHusk(minecraft, 0.5, HIDDEN_Z, STURDY));
             server.runCommand("tp @a " + PLAYER_X + " " + FLAT_FEET + " " + PLAYER_Z + " 0 -5");
             context.waitTicks(10);
-            rightClick(context);
+            cast(context);
             waitFor(context, server, 10, "Expected a third Klein Star", minecraft -> stars(minecraft) == 1);
             context.waitTicks(8);
             server.runCommand("fill -6 " + FLAT_FEET + " " + WALL_Z + " 7 " + (FLAT_FEET + 4) + " " + WALL_Z + " stone");
@@ -383,7 +384,7 @@ public class KleinStarClientTest implements FabricClientGameTest
             // It spares no one: its caster, standing in the blast of a weaker star, is hurt and left Radiant like anything else
             config.kleinStarDamage = SURVIVABLE_DAMAGE;
             clearScene(server);
-            waitFor(context, server, 260, "Expected the cooldown to end again", minecraft -> !player(minecraft).getCooldowns().isOnCooldown(held(minecraft)));
+            waitFor(context, server, 260, "Expected the cooldown to end again", minecraft -> !RuneStaffItem.resting(held(minecraft), minecraft.overworld()));
             server.runOnServer(minecraft ->
             {
                 heal(minecraft);
@@ -391,7 +392,7 @@ public class KleinStarClientTest implements FabricClientGameTest
                 sturdyHusk(minecraft, PLAYER_X, PLAYER_Z + 3, STURDY);
             });
             context.waitTicks(10);
-            rightClick(context);
+            cast(context);
             waitFor(context, server, 10, "Expected a fourth Klein Star", minecraft -> stars(minecraft) == 1);
             waitFor(context, server, KleinStarBalance.GROW_TICKS + KleinStarBalance.MAX_FLIGHT_TICKS + 10, "Expected the fourth star to burst", minecraft -> stars(minecraft) == 0);
             server.runOnServer(minecraft ->
@@ -410,7 +411,7 @@ public class KleinStarClientTest implements FabricClientGameTest
             context.getInput().pressKey(InputConstants.KEY_F1);
             context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
 
-            // The item in hand and on the hotbar, with what Contravoid it has left
+            // The staff in hand and on the hotbar, with what Contravoid it has left
             server.runCommand("time set noon");
             context.waitTicks(10);
             context.takeScreenshot("klein-star-item-held");
@@ -422,6 +423,22 @@ public class KleinStarClientTest implements FabricClientGameTest
             config.kleinStarCooldownSeconds = savedCooldown;
             config.kleinStarContravoidCost = savedCost;
         }
+    }
+
+    /**
+     * Holds use on the staff through its windup, when the star is called.
+     */
+    private static void cast(ClientGameTestContext context)
+    {
+        context.getInput().holdKey(options -> options.keyUse);
+        context.waitTicks(RuneBalance.CAST_WINDUP + 2);
+        context.getInput().releaseKey(options -> options.keyUse);
+        context.waitTicks(3);
+    }
+
+    private static void fill(ItemStack staff)
+    {
+        RuneHolders.setCharge(staff, Glyph.CONTRAVOID, RuneBalance.STAFF_CHARGE);
     }
 
     private static ItemStack held(MinecraftServer minecraft)
