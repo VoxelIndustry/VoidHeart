@@ -13,9 +13,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
@@ -495,8 +493,7 @@ public final class GearRunes
 
     private static boolean isAlly(LivingEntity entity, ServerPlayer holder)
     {
-        return entity.isAlliedTo(holder) || entity instanceof OwnableEntity pet && pet.getOwner() == holder
-                || entity instanceof Player && holder.getTeam() == null && entity.getTeam() == null;
+        return RuneAllies.allied(holder.level(), holder.getUUID(), entity);
     }
 
     /**

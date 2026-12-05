@@ -7,7 +7,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -64,31 +63,14 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
     // Who it reaches
 
     /**
-     * Whether the creature stands with the caster: the caster's team, their pets, or another player when they have no team.
+     * Whether the creature stands with the caster, or with whoever laid the rune: themselves, their covenant and the pets of either.
      */
     public boolean allied(LivingEntity entity)
     {
-        if (caster == null)
-            return owner != null && alliedToOwner(entity);
-        if (entity == caster || entity.isAlliedTo(caster))
+        if (entity == caster)
             return true;
-        if (entity instanceof OwnableEntity pet && pet.getOwner() == caster)
-            return true;
-        return entity instanceof Player && caster instanceof Player && caster.getTeam() == null && entity.getTeam() == null;
-    }
-
-    private boolean alliedToOwner(LivingEntity entity)
-    {
-        if (owner.equals(entity.getUUID()))
-            return true;
-        if (entity instanceof OwnableEntity pet && pet.getOwner() != null && owner.equals(pet.getOwner().getUUID()))
-            return true;
-        if (!(entity instanceof Player))
-            return false;
-        var ownerPlayer = level.getServer().getPlayerList().getPlayer(owner);
-        if (ownerPlayer == null)
-            return true;
-        return entity.isAlliedTo(ownerPlayer) || ownerPlayer.getTeam() == null && entity.getTeam() == null;
+        var user = caster != null ? caster.getUUID() : owner;
+        return user != null && RuneAllies.allied(level, user, entity);
     }
 
     /**
