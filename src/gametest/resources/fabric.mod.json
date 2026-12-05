@@ -45,6 +45,7 @@
       "net.voxelindustry.voidheart.gametest.GearRuneClientTest",
       "net.voxelindustry.voidheart.gametest.RunePedestalClientTest",
       "net.voxelindustry.voidheart.gametest.SinRuneClientTest",
+      "net.voxelindustry.voidheart.gametest.RuneFormsClientTest",
       "net.voxelindustry.voidheart.gametest.ResearchScreenClientTest",
       "net.voxelindustry.voidheart.gametest.ResonanceClientTest",
       "net.voxelindustry.voidheart.gametest.DiscoveryClientTest",

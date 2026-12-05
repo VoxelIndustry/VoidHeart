@@ -37,6 +37,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * still at low health; a sloth blade's rune refills while its wielder stands still and costs more swung on the sprint; an empty gluttony rune eats from its
  * wielder's hunger; an empty greed rune answers on credit once per wait and is repaid in weakness; a pride rune answers harder in a row and, once devoted,
  * falters after its wielder is struck; a wrath Fiery Bolt's own damage is raised once, not twice, and an answer on a foe hunting the player teaches the sin.
+ * With their kindred elements, a gluttony blade's Suffering feeds its wielder, a greed blade's Contravoid hands them what it strips, and a pride blade's Void
+ * folds longer.
  */
 public class SinRuneClientTest implements FabricClientGameTest
 {
@@ -70,6 +72,9 @@ public class SinRuneClientTest implements FabricClientGameTest
                 pride(context, server);
                 wrathBolt(context, server);
                 teaching(context, server);
+                gluttonyKindred(context, server);
+                greedKindred(context, server);
+                prideKindred(context, server);
             }
             finally
             {
@@ -381,6 +386,106 @@ public class SinRuneClientTest implements FabricClientGameTest
         float after = points(server, Sin.WRATH);
         expect(after > before, "A wrath rune answering on a zombie hunting the player should teach Wrath, " + before + " to " + after);
         reset(context, server);
+    }
+
+    // (h) Gluttony with Suffering: what the rune takes feeds its wielder
+
+    private static void gluttonyKindred(ClientGameTestContext context, TestServerContext server)
+    {
+        devote(server, Sin.GLUTTONY, 0.5F);
+        float fiery = eatenByBolt(context, server, GearRuneClientTest.rune(RuneCarrier.WEAPON, Glyph.FIERY, Glyph.BOLT, Glyph.STRIKE));
+        float suffering = eatenByBolt(context, server, GearRuneClientTest.rune(RuneCarrier.WEAPON, Glyph.SUFFERING, Glyph.BOLT, Glyph.STRIKE));
+        expect(suffering < fiery - 0.5F, "A gluttony blade's Suffering Bolt should feed its wielder from the harm it does, ate " + suffering + " against " + fiery);
+    }
+
+    /**
+     * What a gluttony blade's charged Strike left its wielder's belly short by, with a bolt that lands on the struck zombie for want of another.
+     */
+    private static float eatenByBolt(ClientGameTestContext context, TestServerContext server, Rune rune)
+    {
+        hold(server, rune, Sin.GLUTTONY);
+        feed(server);
+        server.runOnServer(minecraft -> player(minecraft).getFoodData().setSaturation(0));
+        server.runOnServer(minecraft -> player(minecraft).getFoodData().setFoodLevel(14));
+        var zombie = target(server, 0.5, 2.5);
+        aimFrom(context, server, 0.5, Y, 0.5, 0.5, Y + 1.2, 2.5, CHARGED);
+        float before = belly(server);
+        swing(context);
+        expect(health(server, zombie) < 200, "The gluttony blade's rune should strike");
+        float eaten = before - belly(server);
+        reset(context, server);
+        return eaten;
+    }
+
+    // (i) Greed with Contravoid: what the rune strips goes to its wielder
+
+    private static void greedKindred(ClientGameTestContext context, TestServerContext server)
+    {
+        var rune = GearRuneClientTest.rune(RuneCarrier.WEAPON, Glyph.CONTRAVOID, Glyph.TOUCH, Glyph.STRIKE);
+        devote(server, Sin.GREED, 0.5F);
+        for (var sin : new Sin[]{null, Sin.GREED})
+        {
+            server.runCommand("effect clear @a");
+            hold(server, rune, sin);
+            var zombie = target(server, 0.5, 2.5);
+            aimFrom(context, server, 0.5, Y, 0.5, 0.5, Y + 1.2, 2.5, CHARGED);
+            server.runOnServer(minecraft ->
+            {
+                // A greed blade's own blow steals the strongest gift, so the stronger Strength is left to it and the Speed to the rune
+                living(minecraft, zombie).addEffect(new MobEffectInstance(MobEffects.STRENGTH, 600, 3));
+                living(minecraft, zombie).addEffect(new MobEffectInstance(MobEffects.SPEED, 600, 1));
+            });
+            swing(context);
+            expect(server.computeOnServer(minecraft -> !living(minecraft, zombie).hasEffect(MobEffects.SPEED)), "Contravoid's Touch should strip the zombie's speed");
+            var seized = server.computeOnServer(minecraft -> player(minecraft).getEffect(MobEffects.SPEED));
+            if (sin == null)
+                expect(seized == null, "A plain sword's Contravoid should hand its wielder nothing");
+            else
+            {
+                int expected = Math.round(600 * RuneTemperament.greedKindredSeize(0.5F));
+                expect(seized != null && seized.getDuration() <= expected && seized.getDuration() > expected - 20,
+                        "A greed blade's Contravoid should hand its wielder the stripped speed for about " + expected + " ticks, got " + seized);
+            }
+            reset(context, server);
+        }
+        // The Strength the blow stole would be repaid in a weakness that leaves the next sword's blows harmless
+        server.runOnServer(minecraft -> player(minecraft).removeAttached(GreedDebts.DEBTS));
+        server.runCommand("effect clear @a");
+    }
+
+    // (j) Pride with Void: a fold holds longer, where the void reaches
+
+    private static void prideKindred(ClientGameTestContext context, TestServerContext server)
+    {
+        var rune = GearRuneClientTest.rune(RuneCarrier.WEAPON, Glyph.VOID, Glyph.TOUCH, Glyph.STRIKE);
+        float devotion = 0.25F;
+        devote(server, Sin.PRIDE, devotion);
+        server.runCommand("setblock -3 " + Y + " 0 voidheart:creative_void_well");
+        try
+        {
+            int plain = foldOfStrike(context, server, rune, null);
+            int pride = foldOfStrike(context, server, rune, Sin.PRIDE);
+            expect(Math.abs(plain - RuneBalance.FOLD_TICKS) <= 3, "A plain sword's Void Touch should fold for about " + RuneBalance.FOLD_TICKS + " ticks, got " + plain);
+            int expected = Math.round(RuneBalance.FOLD_TICKS * RuneTemperament.prideKindredFold(devotion));
+            expect(Math.abs(pride - expected) <= 3, "A pride blade's Void Touch should fold for about " + expected + " ticks, got " + pride);
+        }
+        finally
+        {
+            server.runCommand("setblock -3 " + Y + " 0 minecraft:air");
+        }
+    }
+
+    private static int foldOfStrike(ClientGameTestContext context, TestServerContext server, Rune rune, @Nullable Sin sin)
+    {
+        hold(server, rune, sin);
+        var zombie = target(server, 0.5, 2.5);
+        aimFrom(context, server, 0.5, Y, 0.5, 0.5, Y + 1.2, 2.5, CHARGED);
+        swing(context);
+        var fold = server.computeOnServer(minecraft -> living(minecraft, zombie).getEffect(net.voxelindustry.voidheart.common.content.rune.RuneContent.FOLDED));
+        expect(fold != null, "The " + sin + " sword's Void Touch should fold the zombie where the void reaches");
+        int ticks = fold.getDuration();
+        reset(context, server);
+        return ticks;
     }
 
     // Scene
