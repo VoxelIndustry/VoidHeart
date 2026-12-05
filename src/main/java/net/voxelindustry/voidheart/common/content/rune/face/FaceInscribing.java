@@ -15,6 +15,7 @@ import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.hoard.HoardReach;
 import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
+import net.voxelindustry.voidheart.common.content.rune.RuneGates;
 import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
@@ -105,6 +106,8 @@ public final class FaceInscribing
         var cast = RuneEffects.resolveLaid(rune, RuneCarrier.FACE);
         if (!(player.level() instanceof ServerLevel level) || !(player instanceof ServerPlayer graver))
             return cast == null ? InteractionResult.PASS : InteractionResult.SUCCESS;
+        if (!RuneGates.passes(graver, RuneGates.GRAVEN_FACES))
+            return refuse(graver, "research");
         if (cast == null)
             return refuse(graver, "unread");
         if (!rune.of(GlyphRole.TARGET).isEmpty() && !WorldVerbs.alone(cast.element()))

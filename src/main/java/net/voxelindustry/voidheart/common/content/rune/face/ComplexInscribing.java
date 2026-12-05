@@ -14,6 +14,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.voxelindustry.voidheart.common.content.rune.RuneGates;
 import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
@@ -70,6 +71,11 @@ public final class ComplexInscribing
 
         var server = level.getServer();
         var uuid = graver.getUUID();
+        if (!RuneGates.passes(graver, RuneGates.GRAVEN_FACES))
+        {
+            PENDING.remove(uuid);
+            return FaceInscribing.refuse(graver, "research");
+        }
         int largest = ComplexRules.largest(research -> Knowledge.hasCompleted(server, uuid, research));
         int bearable = GravenMarks.bearable(graver);
         var flaw = ComplexRules.flaw(design, largest, bearable);

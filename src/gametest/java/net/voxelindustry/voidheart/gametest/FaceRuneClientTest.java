@@ -20,6 +20,7 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceStorage;
 import net.voxelindustry.voidheart.common.content.essence.RavenousStorageTile;
+import net.voxelindustry.voidheart.common.content.rune.RuneGates;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
@@ -92,6 +93,14 @@ public class FaceRuneClientTest implements FabricClientGameTest
             player.giveExperienceLevels(RuneBalance.ELEMENT_EXPERIENCE + 2);
             player.setShiftKeyDown(true);
             useOn(player, block);
+            expect(laid(minecraft).complexes().isEmpty(), "Graving before Graven Faces should be refused");
+        });
+        context.waitTicks(2);
+        expect(overlay(context).contains("Graven Faces"), "A graving refused for research should name it, got " + overlay(context));
+        server.runOnServer(minecraft ->
+        {
+            knowledge(minecraft).grant(RuneGates.GRAVEN_FACES);
+            useOn(player(minecraft), block);
             expect(laid(minecraft).complexes().isEmpty(), "Graving with no ink should be refused");
         });
         context.waitTicks(2);

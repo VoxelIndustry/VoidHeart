@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.screen.GravingScreen;
+import net.voxelindustry.voidheart.common.content.rune.RuneGates;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.GravenTabletItem;
 import net.voxelindustry.voidheart.common.content.rune.GravingMenu;
@@ -166,6 +167,14 @@ public class GravenTabletClientTest implements FabricClientGameTest
             player.getInventory().setItem(0, tablet.copy());
             player.getInventory().setSelectedSlot(0);
             useOn(player, start);
+            expect(laid(minecraft).complexes().isEmpty(), "A complex should be refused before Graven Faces");
+        });
+        context.waitTicks(2);
+        expect(overlay(context).contains("Graven Faces"), "A complex refused for research should name it, got " + overlay(context));
+        server.runOnServer(minecraft ->
+        {
+            knowledge(minecraft).grant(RuneGates.GRAVEN_FACES);
+            useOn(player(minecraft), start);
             expect(laid(minecraft).complexes().isEmpty(), "The first use should only show where the complex would lie");
         });
         context.waitTicks(2);

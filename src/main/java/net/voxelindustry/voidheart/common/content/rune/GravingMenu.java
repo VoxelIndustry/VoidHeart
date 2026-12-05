@@ -72,7 +72,9 @@ public class GravingMenu extends AbstractContainerMenu
     private static final int HOARD_MEMORIAM = RESERVE + 4;
     /** The most runes a complex may hold for this player, from their research. */
     private static final int COMPLEX_NODES  = HOARD_MEMORIAM + 1;
-    private static final int DATA_SIZE   = COMPLEX_NODES + 1;
+    /** Whether the player has learned to set runes into weapons and armor. */
+    private static final int ARMS        = COMPLEX_NODES + 1;
+    private static final int DATA_SIZE   = ARMS + 1;
     private static final int SHORT_CAP   = Short.MAX_VALUE;
     private static final Glyph[] TANK_ELEMENTS = {Glyph.FIERY, Glyph.STILLNESS, Glyph.SUFFERING, Glyph.CONTRAVOID};
 
@@ -150,6 +152,8 @@ public class GravingMenu extends AbstractContainerMenu
             }
             if (index == COMPLEX_NODES)
                 return largestComplex();
+            if (index == ARMS)
+                return RuneGates.passes(player, RuneGates.INSCRIBED_ARMS) ? 1 : 0;
             if (index >= LINKED && index < COMPLEX_NODES)
             {
                 countHoard();
@@ -534,6 +538,8 @@ public class GravingMenu extends AbstractContainerMenu
             return "nothing";
         if (!slate.size().fitsWithin(carrier.largest()))
             return "slate_size";
+        if (rememberedBy(carrier) && data.get(ARMS) == 0)
+            return "arms";
         if (rememberedBy(carrier) && !player.isCreative()
                 && (countInInventory(player, stack -> stack.is(VoidHeartItems.MEMORIAM_SHARD)) + data.get(HOARD_MEMORIAM) < RuneBalance.GEAR_MEMORIAM
                     || countInInventory(player, stack -> stack.is(RuneContent.GRAVING_INK)) + data.get(HOARD_INK) < RuneBalance.GEAR_INK))

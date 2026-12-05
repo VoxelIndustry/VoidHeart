@@ -16,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.PlayerKnowledge;
+import net.voxelindustry.voidheart.common.content.rune.RuneGates;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.GravingMenu;
 import net.voxelindustry.voidheart.common.content.rune.GravingTableBlock;
@@ -434,6 +435,21 @@ public class GearRuneClientTest implements FabricClientGameTest
         {
             player(minecraft).getInventory().setItem(0, new ItemStack(VoidHeartItems.MEMORIAM_SHARD, RuneBalance.GEAR_MEMORIAM));
             player(minecraft).getInventory().setItem(1, new ItemStack(RuneContent.GRAVING_INK, RuneBalance.GEAR_INK));
+        });
+        context.waitTicks(2);
+        // Before Graven Arms, the sword still refuses, and keeps nothing of the price
+        setSlate(server, rune);
+        server.runOnServer(minecraft ->
+        {
+            expect(!menu(minecraft).workStack().has(VoidHeartDataComponents.RUNE), "A sword should refuse a slate before Graven Arms");
+            var slate = new ItemStack(RuneContent.slate(rune.slate()));
+            slate.set(VoidHeartDataComponents.RUNE, rune);
+            menu(minecraft).setCarried(slate);
+            expect("arms".equals(menu(minecraft).setRefusal()), "The refusal should name the missing research, got " + menu(minecraft).setRefusal());
+            menu(minecraft).setCarried(ItemStack.EMPTY);
+            expect(player(minecraft).getInventory().countItem(VoidHeartItems.MEMORIAM_SHARD) == RuneBalance.GEAR_MEMORIAM,
+                    "A refused slate should take no memoriam");
+            knowledge(minecraft).grant(RuneGates.INSCRIBED_ARMS);
         });
         context.waitTicks(2);
         setSlate(server, rune);
