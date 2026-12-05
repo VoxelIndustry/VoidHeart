@@ -147,6 +147,12 @@ public class GearRuneClientTest implements FabricClientGameTest
         float both = struckFor(context, server);
         expect(both >= blow + RuneBalance.FIERY_BOLT_DAMAGE - 0.01F,
                 "A Fiery Strike Bolt with no other foe should harm the struck zombie on top of the blow: blow alone " + blow + ", with the bolt " + both);
+
+        // Every other form landing on the one struck ignores that cooldown too
+        hold(server, Items.IRON_SWORD, rune(RuneCarrier.WEAPON, Glyph.FIERY, Glyph.BEAM, Glyph.STRIKE));
+        float beam = struckFor(context, server);
+        expect(beam >= blow + RuneBalance.FIERY_LINE_DAMAGE - 0.01F,
+                "A Fiery Strike Beam should harm the struck zombie on top of the blow: blow alone " + blow + ", with the beam " + beam);
     }
 
     /**

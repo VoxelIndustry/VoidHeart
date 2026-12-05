@@ -191,6 +191,9 @@ public final class GearRunes
         if (answer == null || !payWeapon(striker, weapon, rune, answer))
             return;
         wearer.lastStrike = now;
+        // What lands on the struck follows the blow in, so it ignores the damage cooldown that blow left
+        if (answered == target && target.isAlive())
+            target.damageCooldownTime = 0;
         release(level, striker, weapon, cast, answer.colour(), aim);
         SinRunes.answered(striker, answer, answered);
     }
