@@ -1,0 +1,39 @@
+# On-demand playtest server (git.ferenyr.fr/Ourten/MinecraftOnDemand, templates/github).
+# On every push to master, keep one PR open from master into `playtest`.
+# Merging that PR deploys to the server (ondemand-deploy.yml).
+#
+# Needs the `playtest` branch and Settings → Actions → General →
+# "Allow GitHub Actions to create and approve pull requests".
+name: ondemand playtest PR
+
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: ondemand-playtest-pr
+  cancel-in-progress: true
+
+jobs:
+  pr:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open the PR into playtest if none is open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          open=$(gh pr list -R "$REPO" --base playtest --head "$HEAD" --state open --json number --jq 'length')
+          if [ "$open" = "0" ]; then
+            gh pr create -R "$REPO" --base playtest --head "$HEAD" \
+              --title "Playtest: deploy $HEAD to the server" \
+              --body "Merging this PR builds \`playtest\` and deploys it to the on-demand server (players will be asked to relaunch from Prism). New commits on \`$HEAD\` are added here automatically."
+          else
+            echo "PR into playtest already open"
+          fi
