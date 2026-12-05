@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.content.rune.complex;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
@@ -62,6 +63,8 @@ public class LaidComplexes extends SavedData
     {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> send(handler.getPlayer()));
         ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> send(player));
+        // Respawning, even into another level, makes a new player without changing level, so its complexes are sent again
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> send(newPlayer));
     }
 
     public List<LaidComplex> complexes()
