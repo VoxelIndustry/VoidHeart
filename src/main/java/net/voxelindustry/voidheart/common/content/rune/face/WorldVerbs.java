@@ -35,7 +35,7 @@ import java.util.Set;
 /**
  * What a face rune's element does to the blocks and items its form reaches, through the Block and Item target glyphs. Fiery smelts in place and melts ice,
  * Stillness freezes fluids and stops items, Contravoid breaks blocks and destroys items, Offering grows crops and mends items. Suffering moves and Void
- * carries along a complex's edges, so a lone rune has nothing to do with either.
+ * carries along a complex's edges, so a lone rune has nothing to do with either; {@link Carrying} does that for them.
  */
 public final class WorldVerbs
 {
@@ -58,13 +58,34 @@ public final class WorldVerbs
      *
      * @return whether anything was done, which is all the rune pays for
      */
-    public static boolean onBlocks(ServerLevel level, RuneEffects.Cast cast, BlockPos front, Direction out, Set<BlockPos> own)
+    public static List<BlockPos> onBlocks(ServerLevel level, RuneEffects.Cast cast, BlockPos front, Direction out, Set<BlockPos> own)
     {
-        var reached = TargetReach.blocks(cast.form(), front, out, pos -> level.isLoaded(pos) && acts(level, cast.element(), pos), pos -> wall(level, pos),
-                (from, to) -> level.getBlockState(from).getBlock() == level.getBlockState(to).getBlock(), own);
+        var reached = reachedBlocks(level, cast, front, out, own);
         for (var pos : reached)
             onBlock(level, cast.element(), pos);
-        return !reached.isEmpty();
+        return reached;
+    }
+
+    /**
+     * The blocks a rune's form reaches from the block in front of its face that its element can act on.
+     */
+    public static List<BlockPos> reachedBlocks(ServerLevel level, RuneEffects.Cast cast, BlockPos front, Direction out, Set<BlockPos> own)
+    {
+        return TargetReach.blocks(cast.form(), front, out, pos -> level.isLoaded(pos) && acts(level, cast.element(), pos), pos -> wall(level, pos),
+                (from, to) -> level.getBlockState(from).getBlock() == level.getBlockState(to).getBlock(), own);
+    }
+
+    /**
+     * Acts on the blocks a rune upstream touched, those of them its element can act on.
+     *
+     * @return the blocks it acted on
+     */
+    public static List<BlockPos> onBlocksAt(ServerLevel level, Glyph element, List<BlockPos> aimed, Set<BlockPos> own)
+    {
+        var acted = aimed.stream().filter(pos -> !own.contains(pos) && level.isLoaded(pos) && acts(level, element, pos)).toList();
+        for (var pos : acted)
+            onBlock(level, element, pos);
+        return acted;
     }
 
     private static boolean wall(ServerLevel level, BlockPos pos)
@@ -72,11 +93,12 @@ public final class WorldVerbs
         return !level.isLoaded(pos) || !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
     }
 
-    private static boolean acts(ServerLevel level, Glyph element, BlockPos pos)
+    static boolean acts(ServerLevel level, Glyph element, BlockPos pos)
     {
         var state = level.getBlockState(pos);
         return switch (element)
         {
+            case SUFFERING, VOID -> Carrying.movable(level, pos, state);
             case FIERY -> melts(state) || !state.isAir() && !state.hasBlockEntity() && smelted(level, state) != null;
             case STILLNESS -> freezes(level, pos) != null;
             case CONTRAVOID -> !state.isAir() && state.getFluidState().isEmpty() && state.getDestroySpeed(level, pos) >= 0 && !state.hasBlockEntity();
@@ -172,7 +194,31 @@ public final class WorldVerbs
      *
      * @return whether anything was done
      */
-    public static boolean onItems(ServerLevel level, RuneEffects.Cast cast, AABB front, Vec3 out, Direction facing)
+    public static List<ItemEntity> onItems(ServerLevel level, RuneEffects.Cast cast, AABB front, Vec3 out, Direction facing)
+    {
+        var items = reachedItems(level, cast, front, out, facing);
+        for (var item : items)
+            onItem(level, cast.element(), item);
+        return items;
+    }
+
+    /**
+     * Acts on the items a rune upstream touched, those still lying in the world that its element can act on.
+     *
+     * @return the items it acted on
+     */
+    public static List<ItemEntity> onItemsIn(ServerLevel level, Glyph element, List<ItemEntity> aimed)
+    {
+        var acted = aimed.stream().filter(item -> item.isAlive() && acts(level, element, item.getItem())).toList();
+        for (var item : acted)
+            onItem(level, element, item);
+        return acted;
+    }
+
+    /**
+     * The items lying where a rune's form reaches that its element can act on.
+     */
+    public static List<ItemEntity> reachedItems(ServerLevel level, RuneEffects.Cast cast, AABB front, Vec3 out, Direction facing)
     {
         var normal = new Vec3(facing.getStepX(), facing.getStepY(), facing.getStepZ());
         var reach = switch (cast.form())
@@ -184,9 +230,7 @@ public final class WorldVerbs
         List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, reach, item -> item.isAlive() && acts(level, cast.element(), item.getItem()));
         if (cast.form() == Glyph.BOLT && items.size() > 1)
             items = List.of(items.stream().min((a, b) -> Double.compare(a.distanceToSqr(out), b.distanceToSqr(out))).orElseThrow());
-        for (var item : items)
-            onItem(level, cast.element(), item);
-        return !items.isEmpty();
+        return items;
     }
 
     /** How many blocks past the first in front a line runs before a wall. */
@@ -203,7 +247,7 @@ public final class WorldVerbs
         return switch (element)
         {
             case FIERY -> smelt(level, stack) != null;
-            case STILLNESS, CONTRAVOID -> true;
+            case STILLNESS, CONTRAVOID, SUFFERING, VOID -> true;
             case OFFERING -> stack.isDamaged();
             default -> false;
         };

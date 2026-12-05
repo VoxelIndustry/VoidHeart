@@ -84,6 +84,28 @@ public final class RuneBalance
     /** Charge void energy pours into a Void face rune each refill, at most. */
     public static final int    FACE_VOID_POUR        = 10;
 
+    // Complexes of several runes
+    /** Strain each edge of a complex weighs on top of its runes. */
+    public static final int    EDGE_WEIGHT           = 1;
+    /** Memoriam shards and Graving Ink setting a slate into a Graven Tablet takes, and the ink each edge costs when the complex is laid. */
+    public static final int    TABLET_NODE_MEMORIAM  = 1;
+    public static final int    TABLET_NODE_INK       = 1;
+    public static final int    EDGE_INK              = 1;
+    /** Ticks a Graven Tablet's ghost waits for the same face to be used again before it is forgotten. */
+    public static final int    CONFIRM_TICKS         = 200;
+    /** Ticks between a Tide rune's beats off a ley line, divided by the moon's tide on one. */
+    public static final int    TIDE_TICKS            = 40;
+    /** Ticks every rune upstream of a Concord rune must act within for it to answer. */
+    public static final int    CONCORD_WINDOW        = 40;
+    /** Ticks an output rune holds its redstone signal after it acts. */
+    public static final int    OUTPUT_PULSE_TICKS    = 4;
+    /** Work every complex in every level shares each server tick: a rune looking about costs one, a rune acting several. */
+    public static final int    COMPLEX_TICK_BUDGET   = 384;
+    public static final int    COMPLEX_LOOK_COST     = 1;
+    public static final int    COMPLEX_ACT_COST      = 8;
+    /** Items a Suffering rune takes from a container each time it acts. */
+    public static final int    SUFFERING_TAKE        = 16;
+
     // Runes acting on blocks and items
     /** How far a Bolt or Beam on blocks looks out from its face, how many blocks a Beam takes, and how many a Chain joins. */
     public static final int    TARGET_LINE_BLOCKS    = 8;

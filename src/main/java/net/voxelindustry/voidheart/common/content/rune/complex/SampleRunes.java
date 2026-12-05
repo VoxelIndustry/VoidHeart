@@ -12,7 +12,7 @@ import java.util.List;
 import static net.voxelindustry.voidheart.common.content.rune.Glyph.*;
 
 /**
- * Runes made up for complexes laid by the review command until the Graven Tablet composes real ones: each node a different element, form and temper where they fit,
+ * Runes made up for complexes laid by the review command, which shows layouts and firing without composing a Graven Tablet: each node a different element, form and temper where they fit,
  * a Greater one adding a gate, packed from the slate's top left.
  */
 public final class SampleRunes

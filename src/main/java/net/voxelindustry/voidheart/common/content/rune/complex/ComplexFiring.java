@@ -54,6 +54,17 @@ public record ComplexFiring(float[][] glyphs, float[] sent, float[] length)
      */
     public static ComplexFiring of(LaidComplex complex, List<@Nullable List<LinePath.Point>> tracks, int start)
     {
+        return of(complex, tracks, start, -1, true);
+    }
+
+    /**
+     * @param tracks   each line's track, as {@link EdgeTracks} lays them
+     * @param start    the node that fires
+     * @param entry    the line whose message woke it, so its light starts at the glyph that message reaches, or -1 to start at its trigger
+     * @param onward   whether the light runs on into the runes its messages reach; a laid complex fires one rune at a time, each waking the next as it acts
+     */
+    public static ComplexFiring of(LaidComplex complex, List<@Nullable List<LinePath.Point>> tracks, int start, int entry, boolean onward)
+    {
         var nodes = complex.nodes();
         var glyphs = new float[nodes.size()][];
         for (int node = 0; node < nodes.size(); node++)
@@ -89,7 +100,8 @@ public record ComplexFiring(float[][] glyphs, float[] sent, float[] length)
         {
         }
         var queue = new PriorityQueue<Light>((a, b) -> Float.compare(a.at(), b.at()));
-        queue.add(new Light(0, start, first(nodes.get(start).rune())));
+        boolean entered = entry >= 0 && entry < lines.size() && lines.get(entry).to() == start && leaves[entry] >= 0;
+        queue.add(new Light(0, start, entered ? reaches[entry] : first(nodes.get(start).rune())));
         while (!queue.isEmpty())
         {
             var light = queue.poll();
@@ -106,11 +118,58 @@ public record ComplexFiring(float[][] glyphs, float[] sent, float[] length)
                 {
                     sent[line] = light.at() + SEND_DELAY;
                     // A blank rune has no glyph for the message to light
-                    if (glyphs[lines.get(line).to()].length > 0)
+                    if (onward && glyphs[lines.get(line).to()].length > 0)
                         queue.add(new Light(sent[line] + length[line] / MESSAGE_SPEED, lines.get(line).to(), reaches[line]));
                 }
         }
         return new ComplexFiring(glyphs, sent, length);
+    }
+
+    /**
+     * Several firings of one complex playing at once, as one: each glyph and each message keeps the latest light that has reached it by {@code now}, or
+     * else the soonest still to come.
+     *
+     * @param starts the tick each firing started at, counted from the first
+     * @param now    the tick to show, counted from the first
+     */
+    public static ComplexFiring merge(List<ComplexFiring> firings, float[] starts, float now)
+    {
+        var first = firings.getFirst();
+        var glyphs = new float[first.glyphs.length][];
+        for (int node = 0; node < glyphs.length; node++)
+        {
+            glyphs[node] = new float[first.glyphs[node].length];
+            for (int g = 0; g < glyphs[node].length; g++)
+            {
+                int glyph = g;
+                int at = node;
+                glyphs[node][g] = pick(firings.size(), i -> firings.get(i).glyphs[at][glyph] + starts[i], now);
+            }
+        }
+        var sent = new float[first.sent.length];
+        for (int line = 0; line < sent.length; line++)
+        {
+            int at = line;
+            sent[line] = pick(firings.size(), i -> firings.get(i).sent[at] + starts[i], now);
+        }
+        return new ComplexFiring(glyphs, sent, first.length);
+    }
+
+    private static float pick(int count, java.util.function.IntToDoubleFunction time, float now)
+    {
+        float past = Float.NaN;
+        float coming = Float.NaN;
+        for (int i = 0; i < count; i++)
+        {
+            float at = (float) time.applyAsDouble(i);
+            if (Float.isNaN(at))
+                continue;
+            if (at <= now)
+                past = Float.isNaN(past) ? at : Math.max(past, at);
+            else
+                coming = Float.isNaN(coming) ? at : Math.min(coming, at);
+        }
+        return Float.isNaN(past) ? coming : past;
     }
 
     /** The glyph a rune fires from: its trigger, or else its element, or else its first. */

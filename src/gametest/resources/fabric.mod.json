@@ -40,6 +40,7 @@
       "net.voxelindustry.voidheart.gametest.RuneClientTest",
       "net.voxelindustry.voidheart.gametest.RuneComplexClientTest",
       "net.voxelindustry.voidheart.gametest.FaceRuneClientTest",
+      "net.voxelindustry.voidheart.gametest.GravenTabletClientTest",
       "net.voxelindustry.voidheart.gametest.GravingTableClientTest",
       "net.voxelindustry.voidheart.gametest.GravingHoardClientTest",
       "net.voxelindustry.voidheart.gametest.RuneStaffClientTest",
