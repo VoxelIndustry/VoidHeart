@@ -10,6 +10,12 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.hurtingprojectile.SmallFireball;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ChargedProjectiles;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.repair.ExperienceSkullTile;
@@ -24,6 +30,7 @@ import net.voxelindustry.voidheart.common.content.rune.RuneWard;
 import net.voxelindustry.voidheart.common.content.rune.SlateSize;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 
+import java.util.List;
 import java.util.UUID;
 
 import static net.voxelindustry.voidheart.common.content.rune.Glyph.*;
@@ -64,6 +71,7 @@ public class RuneFormsClientTest implements FabricClientGameTest
             ward(context, server);
             touches(context, server);
             voidTouch(context, server);
+            folded(context, server);
             offering(context, server);
             tempers(context, server);
             gearBurst(context, server);
@@ -198,6 +206,58 @@ public class RuneFormsClientTest implements FabricClientGameTest
         expect(has(server, zombie, RuneContent.FOLDED), "Where the void reaches, Void's Touch should fold the zombie out of step");
         server.runCommand("setblock -3 " + Y + " 0 minecraft:air");
         reset(context, server);
+    }
+
+    // (f2) Folded, a player can't loose a loaded crossbow, and a blaze that had them as its quarry lets them go and shoots nothing
+
+    private static void folded(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("difficulty normal");
+        server.runOnServer(minecraft ->
+        {
+            var crossbow = new ItemStack(Items.CROSSBOW);
+            crossbow.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.ofNonEmpty(List.of(new ItemStack(Items.ARROW))));
+            var player = player(minecraft);
+            player.getInventory().setItem(0, crossbow);
+            player.getInventory().setSelectedSlot(0);
+            player.addEffect(new MobEffectInstance(RuneContent.FOLDED, 200, 0));
+        });
+        aimCamera(server, 0.5, Y, 0.5, 0.5, Y + 1.6, 8);
+        context.waitTicks(3);
+        context.getInput().pressKey(options -> options.keyUse);
+        context.waitTicks(5);
+        expect(arrows(server) == 0, "A folded player should not loose a loaded crossbow");
+        expect(server.computeOnServer(minecraft -> !player(minecraft).getMainHandItem().getOrDefault(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.EMPTY).isEmpty()),
+                "A folded player's crossbow should stay loaded");
+        // Unfolded, the same crossbow shoots, so the refusal above was the fold's
+        server.runCommand("effect clear @a");
+        context.waitTicks(2);
+        context.getInput().pressKey(options -> options.keyUse);
+        context.waitTicks(5);
+        expect(arrows(server) == 1, "Unfolded, the crossbow should shoot, arrows " + arrows(server));
+
+        var blaze = server.computeOnServer(minecraft ->
+        {
+            var mob = spawn(minecraft, EntityTypes.BLAZE, 0.5, Y, 6.5);
+            mob.setPersistenceRequired();
+            mob.setTarget(player(minecraft));
+            return mob.getUUID();
+        });
+        context.waitTicks(2);
+        server.runOnServer(minecraft -> living(minecraft, blaze).addEffect(new MobEffectInstance(RuneContent.FOLDED, 200, 0)));
+        for (int tick = 0; tick < 60; tick += 5)
+        {
+            context.waitTicks(5);
+            expect(server.computeOnServer(minecraft -> ((Mob) living(minecraft, blaze)).getTarget() == null), "A folded blaze should hold no quarry");
+        }
+        int fireballs = server.computeOnServer(minecraft -> minecraft.overworld().getEntitiesOfClass(SmallFireball.class, player(minecraft).getBoundingBox().inflate(30)).size());
+        expect(fireballs == 0, "A folded blaze should shoot nothing, fireballs " + fireballs);
+        reset(context, server);
+    }
+
+    private static int arrows(TestServerContext server)
+    {
+        return server.computeOnServer(minecraft -> minecraft.overworld().getEntitiesOfClass(AbstractArrow.class, player(minecraft).getBoundingBox().inflate(30)).size());
     }
 
     // (g) Offering's Touch mends for the caster's experience, gives nothing from an empty one, and draws on a skull nearby first

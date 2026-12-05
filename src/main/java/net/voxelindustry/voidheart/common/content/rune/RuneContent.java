@@ -144,6 +144,7 @@ public final class RuneContent
                 .addAttributeModifier(Attributes.JUMP_STRENGTH, Identifier.fromNamespaceAndPath(MODID, "folded_jump"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
                 .addAttributeModifier(Attributes.MOVEMENT_SPEED, Identifier.fromNamespaceAndPath(MODID, "folded_step"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
                 .addAttributeModifier(Attributes.ATTACK_DAMAGE, Identifier.fromNamespaceAndPath(MODID, "folded_blow"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        FoldedEffect.register();
 
         GRAVING_MENU = Registry.register(BuiltInRegistries.MENU, Identifier.fromNamespaceAndPath(MODID, "graving_table"),
                 new ExtendedMenuType<>(GravingMenu::new, BlockPos.STREAM_CODEC));

@@ -151,7 +151,7 @@ public final class GearRunes
         var cast = RuneEffects.resolve(rune, RuneCarrier.WEAPON);
         var center = entity.getBoundingBox().getCenter();
         // It leaps from the slain to the next foe, or for an Offering to the ally most in need; a Burst or Ward spreads where the slain fell
-        var next = cast.gives() ? neediestAlly(level, killer, center, offeringReach(level, cast)) : nearestFoe(level, killer, center, RuneBalance.LEAP_REACH, entity);
+        var next = cast.gives() ? offeringAlly(level, killer, cast, center, entity.position()) : nearestFoe(level, killer, center, RuneBalance.LEAP_REACH, entity);
         // An Offering never gives to its user, so with no ally around it has no one to answer
         if (next == null && (!cast.spreads() || cast.gives()))
             return;
@@ -203,7 +203,7 @@ public final class GearRunes
         if (cast.gives())
         {
             // An Offering gives what the blow took to the ally most in need, or spreads around the striker
-            var ally = neediestAlly(level, striker, self, offeringReach(level, cast));
+            var ally = offeringAlly(level, striker, cast, self, striker.position());
             if (ally == null)
                 return;
             aim = new RuneCasting.Aim(self, striker, ally, cast.form() == Glyph.WARD ? striker.position() : self, striker.getLookAngle());
@@ -339,7 +339,7 @@ public final class GearRunes
                              BooleanSupplier pay)
     {
         var self = wearer.getBoundingBox().getCenter();
-        var target = cast.gives() ? neediestAlly(level, wearer, self, offeringReach(level, cast)) : foe;
+        var target = cast.gives() ? offeringAlly(level, wearer, cast, self, wearer.position()) : foe;
         if (cast.spreads())
         {
             if (cast.gives() ? target == null : foe == null)
@@ -379,14 +379,14 @@ public final class GearRunes
         }
         if (cast.spreads())
         {
-            boolean anyone = cast.gives() ? neediestAlly(level, wearer, self, offeringReach(level, cast)) != null
+            boolean anyone = cast.gives() ? offeringAlly(level, wearer, cast, self, center) != null
                              : nearestFoe(level, wearer, center, RuneBalance.LEAP_REACH, null) != null;
             if (!anyone || !price.getAsBoolean())
                 return false;
             release(level, wearer, piece, cast, RuneColour.PLAIN, new RuneCasting.Aim(self, wearer, null, cast.form() == Glyph.WARD ? center : self, wearer.getLookAngle()));
             return true;
         }
-        var target = cast.gives() ? neediestAlly(level, wearer, self, offeringReach(level, cast)) : nearestFoe(level, wearer, center, RuneBalance.LEAP_REACH, null);
+        var target = cast.gives() ? offeringAlly(level, wearer, cast, self, center) : nearestFoe(level, wearer, center, RuneBalance.LEAP_REACH, null);
         if (target == null || !price.getAsBoolean())
             return false;
         release(level, wearer, piece, cast, RuneColour.PLAIN, new RuneCasting.Aim(self, wearer, target, self, target.getBoundingBox().getCenter().subtract(self)));
@@ -536,6 +536,21 @@ public final class GearRunes
     /**
      * The ally most in need of what an Offering gives: another player or the holder's pet, the lowest in health for their size, never the holder.
      */
+    /**
+     * The ally an Offering answers. A Ward gives only to those standing in the field it lays at {@code wardAt}, so its ally is sought in that same footprint;
+     * any other form seeks within reach of {@code center}.
+     */
+    private static @Nullable LivingEntity offeringAlly(ServerLevel level, ServerPlayer holder, RuneEffects.Cast cast, Vec3 center, Vec3 wardAt)
+    {
+        double reach = offeringReach(level, cast);
+        if (cast.form() != Glyph.WARD)
+            return neediestAlly(level, holder, center, reach);
+        return RuneCasting.inside(level, wardAt, reach, RuneWard.HEIGHT).stream()
+                .filter(entity -> entity != holder && !entity.isSpectator() && isAlly(entity, holder))
+                .min(Comparator.comparingDouble(entity -> entity.getHealth() / entity.getMaxHealth()))
+                .orElse(null);
+    }
+
     private static @Nullable LivingEntity neediestAlly(ServerLevel level, ServerPlayer holder, Vec3 center, double radius)
     {
         return level.getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(radius),
