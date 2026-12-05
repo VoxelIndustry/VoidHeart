@@ -20,7 +20,9 @@ import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ProjectileWeaponItem;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.blight.ChargedSwings;
 import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
@@ -126,10 +128,12 @@ public final class GearRunes
             SinRunes.onHurt(hurt);
         if (acting)
             return;
+        // The health this hit left, read before a Strike's answer can take more, so Brink judges the hit alone
+        float after = entity.getHealth();
         if (source.getEntity() instanceof ServerPlayer striker && striker != entity && !source.is(DamageTypes.INDIRECT_MAGIC))
             strike(level, striker, entity, source);
         if (entity instanceof ServerPlayer wearer && !wearer.isSpectator())
-            armor(level, wearer, source, damage);
+            armor(level, wearer, source, damage, after);
     }
 
     private static void onDeath(LivingEntity entity, DamageSource source)
@@ -223,8 +227,9 @@ public final class GearRunes
                 if (answer == null || !payWeapon(striker, weapon, rune, answer))
                     return;
                 wearer.lastStrike = now;
-                // The bolt follows the blow in, so it ignores the damage cooldown that blow left
-                target.damageCooldownTime = 0;
+                // The bolt follows the blow in, so a bolt that harms ignores the damage cooldown that blow left
+                if (landingHurts(cast))
+                    target.damageCooldownTime = 0;
                 landNow(level, striker, weapon, cast, answer.colour(), target, struck.subtract(self));
                 SinRunes.answered(striker, answer, target);
                 return;
@@ -243,20 +248,20 @@ public final class GearRunes
             return;
         wearer.lastStrike = now;
         // What lands on the struck follows the blow in, so it ignores the damage cooldown that blow left
-        if (answered == target && target.isAlive())
+        if (answered == target && target.isAlive() && landingHurts(cast))
             target.damageCooldownTime = 0;
         release(level, striker, weapon, cast, answer.colour(), aim);
         SinRunes.answered(striker, answer, answered);
     }
 
-    private static void armor(ServerLevel level, ServerPlayer wearer, DamageSource source, float damage)
+    private static void armor(ServerLevel level, ServerPlayer wearer, DamageSource source, float damage, float after)
     {
         boolean fall = source.is(DamageTypeTags.IS_FALL);
         var attacker = source.getEntity() instanceof LivingEntity living && living != wearer && living.isAlive() ? living : null;
         var state = wearer(wearer);
         var recorded = state.healthBefore.remove(source);
-        float before = recorded == null ? wearer.getHealth() + damage : recorded;
-        boolean brink = GearTriggers.crossesBrink(before, wearer.getHealth(), wearer.getMaxHealth());
+        float before = recorded == null ? after + damage : recorded;
+        boolean brink = GearTriggers.crossesBrink(before, after, wearer.getMaxHealth());
         long now = level.getGameTime();
         for (int i = 0; i < ARMOR_SLOTS.length; i++)
         {
@@ -519,6 +524,15 @@ public final class GearRunes
         {
             acting = false;
         }
+    }
+
+    /**
+     * Whether what a rune lands on the creature just struck deals damage itself, which that blow's hurt cooldown would swallow. One that only pins, slows,
+     * folds or gives leaves the cooldown armed, so it opens no window for another blow.
+     */
+    private static boolean landingHurts(RuneEffects.Cast cast)
+    {
+        return cast.form() != Glyph.TOUCH && (cast.element() == Glyph.FIERY || cast.element() == Glyph.SUFFERING);
     }
 
     /**

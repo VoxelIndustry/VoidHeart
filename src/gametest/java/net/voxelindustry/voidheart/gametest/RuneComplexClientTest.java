@@ -6,6 +6,7 @@ import net.minecraft.client.CameraType;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplexes;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.expect;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.aimCamera;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.hideGui;
 
 /**
@@ -20,6 +21,7 @@ public class RuneComplexClientTest implements FabricClientGameTest
     {
         // Shot from the player's eyes, and the camera handed back to the tests after this one however it ends
         var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+        boolean hudWasHidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
@@ -55,6 +57,22 @@ public class RuneComplexClientTest implements FabricClientGameTest
             server.runCommand("tp @a 5.5 -58.4 -2.5 180 70");
             context.waitTicks(10);
             context.takeScreenshot("rune-complex-ground-close");
+            // Held still while the camera moves in close round the star's middle rune and its tracks
+            server.runCommand("tick freeze");
+            try
+            {
+                double[][] spots = { { 4.0, -1.6 }, { 5.5, -1.2 }, { 7.0, -1.6 } };
+                for (int i = 0; i < spots.length; i++)
+                {
+                    aimCamera(server, spots[i][0], -58.8, spots[i][1], 5.5, -60, -3.5);
+                    context.waitTicks(2);
+                    context.takeScreenshot("rune-complex-ground-sweep-" + (i + 1));
+                }
+            }
+            finally
+            {
+                server.runCommand("tick unfreeze");
+            }
 
             // The star fires from its middle rune: glyph by glyph, then a message down each edge to the next rune
             server.runCommand("tp @a 5.5 -57.6 -1.5 180 62");
@@ -91,6 +109,7 @@ public class RuneComplexClientTest implements FabricClientGameTest
         finally
         {
             context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+            hideGui(context, hudWasHidden);
         }
     }
 }
