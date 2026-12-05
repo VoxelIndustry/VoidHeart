@@ -661,7 +661,7 @@ public class GearRuneClientTest implements FabricClientGameTest
     private static @Nullable Rune pack(Rune rune, List<Glyph> glyphs, RuneCarrier carrier)
     {
         if (glyphs.isEmpty())
-            return RuneEffects.resolve(rune, carrier) != null ? rune : null;
+            return (carrier == RuneCarrier.FACE ? RuneEffects.resolveLaid(rune, carrier) : RuneEffects.resolve(rune, carrier)) != null ? rune : null;
         int grid = rune.slate().grid();
         for (int y = 0; y < grid; y++)
             for (int x = 0; x < grid; x++)
