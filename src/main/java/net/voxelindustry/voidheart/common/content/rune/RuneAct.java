@@ -108,13 +108,30 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
      */
     public float hurt(LivingEntity target, Entity direct, float base)
     {
+        return Math.max(0, deal(target, direct, base));
+    }
+
+    /**
+     * Harms the creature as {@link #hurt} does, telling only whether the hurt landed at all, so what rides on a blow follows only one that struck.
+     */
+    public boolean lands(LivingEntity target, Entity direct, float base)
+    {
+        return deal(target, direct, base) >= 0;
+    }
+
+    /**
+     * The health the creature lost, or -1 when the hurt didn't land: Scoured, or refused by a creative player, a fresh hurt's grace or a shield.
+     */
+    private float deal(LivingEntity target, Entity direct, float base)
+    {
         if (!tempering.harms())
-            return 0;
+            return -1;
         float before = target.getHealth();
+        boolean[] landed = new boolean[1];
         landing = true;
         try
         {
-            Runnable hit = () -> target.hurtServer(level, level.damageSources().indirectMagic(direct, caster), colour.damage(base) * tempering.strength());
+            Runnable hit = () -> landed[0] = target.hurtServer(level, level.damageSources().indirectMagic(direct, caster), colour.damage(base) * tempering.strength());
             // What a weapon or armor rune deals, however late it lands, sets off no gear in turn, so two runed players never trade answers
             if (carrier != null && RuneHolders.carrierOf(carrier) != null && RuneHolders.carrierOf(carrier) != RuneCarrier.STAFF)
                 GearRunes.quietly(hit);
@@ -125,6 +142,8 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         {
             landing = false;
         }
+        if (!landed[0])
+            return -1;
         float lost = Math.max(0, before - target.getHealth());
         drank(lost);
         return lost;

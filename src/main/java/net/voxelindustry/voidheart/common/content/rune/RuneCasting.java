@@ -358,14 +358,17 @@ public final class RuneCasting
         {
             case FIERY ->
             {
-                // What the bolt can't hurt, it neither throws back nor sets alight
-                if (form == Glyph.BOLT && target.isInvulnerableTo(level, level.damageSources().indirectMagic(direct, act.caster())))
-                    break;
                 if (form == Glyph.BOLT)
                 {
-                    // Pushed before the hurt, which sends the new motion to a player struck
+                    // Pushed before the hurt, which sends the new motion to a player struck; what the bolt fails to hurt, it neither throws back nor sets
+                    // alight
+                    var motion = target.getDeltaMovement();
                     act.push(target, heading, RuneBalance.FIERY_BOLT_KNOCKBACK);
-                    act.hurt(target, direct, RuneBalance.FIERY_BOLT_DAMAGE);
+                    if (!act.lands(target, direct, RuneBalance.FIERY_BOLT_DAMAGE))
+                    {
+                        target.setDeltaMovement(motion);
+                        break;
+                    }
                 }
                 else if (form != Glyph.TOUCH)
                     act.hurt(target, direct, RuneBalance.FIERY_LINE_DAMAGE);
