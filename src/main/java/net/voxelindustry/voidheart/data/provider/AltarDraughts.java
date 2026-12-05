@@ -37,6 +37,8 @@ final class AltarDraughts
         stillness(2_000, "greater_slate");
 
         suffering(4_000, "void_marrow", "heart_cradle");
+        // A rune made ready for the flesh drinks what flesh is paid in
+        suffering(2_000, "graven_mark");
         suffering(8_000, "skin_of_the_void");
         suffering(3_000, "meat_proxy", "fissure_seed");
 

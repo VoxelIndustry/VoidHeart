@@ -14,6 +14,8 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartRecipes;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 
 public class AltarRecipe extends RecipeBase
 {
@@ -29,6 +31,17 @@ public class AltarRecipe extends RecipeBase
      */
     @Getter
     private Map<EssenceType, Integer> aspects = Map.of();
+
+    /** What a catalyst must be for a recipe, by its id, beyond matching the recipe's first input, such as a slate whose rune the body can carry. */
+    private static final Map<Identifier, Predicate<ItemStack>> CATALYST_RULES = new ConcurrentHashMap<>();
+
+    /**
+     * Sets what a catalyst must be for the recipe of this id to run on it, beyond matching its first input.
+     */
+    public static void catalystRule(Identifier recipe, Predicate<ItemStack> rule)
+    {
+        CATALYST_RULES.put(recipe, rule);
+    }
 
     public AltarRecipe(Identifier identifier)
     {
@@ -71,10 +84,14 @@ public class AltarRecipe extends RecipeBase
     }
 
     /**
-     * A recipe that transforms its catalyst has nothing to do when the catalyst already is its result, such as a sin infused into a weapon of that sin.
+     * A recipe that transforms its catalyst has nothing to do when the catalyst already is its result, such as a sin infused into a weapon of that sin, nor
+     * on a catalyst its rule refuses.
      */
     public boolean changes(ItemStack catalyst)
     {
+        var rule = CATALYST_RULES.get(getId());
+        if (rule != null && !rule.test(catalyst))
+            return false;
         if (!hasTransformingOutput())
             return true;
         return !ItemStack.matches(resultFor(catalyst), catalyst);

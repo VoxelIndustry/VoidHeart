@@ -15,7 +15,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import org.jspecify.annotations.Nullable;
 
@@ -149,7 +149,7 @@ public class RuneStaffItem extends Item
         if (shortfall != null)
             return shortfall.key();
         if (!player.level().isClientSide()
-                && rune.weight() > Knowledge.of(player.level().getServer(), player.getUUID()).bearableStrain(Knowledge.rules()))
+                && rune.weight() > GravenMarks.bearable(player))
             return "foreign";
         return null;
     }

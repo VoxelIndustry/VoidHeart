@@ -18,6 +18,7 @@ import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
 import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
 import net.voxelindustry.voidheart.common.content.rune.Rune.Placement;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
@@ -126,8 +127,9 @@ public class GravingMenu extends AbstractContainerMenu
         {
             if (index < KNOWN_WORDS)
                 return knownWord(known(), index);
+            // What the player's Graven Marks weigh is held back from every rune they grave
             if (index == STRAIN)
-                return Knowledge.of(player.level().getServer(), player.getUUID()).bearableStrain(Knowledge.rules());
+                return GravenMarks.bearable(player);
             if (index < LINKED && player.level().getBlockEntity(pos) instanceof GravingTableTile table)
             {
                 var essence = GravingTableTile.essenceOf(TANK_ELEMENTS[index - TANKS]);

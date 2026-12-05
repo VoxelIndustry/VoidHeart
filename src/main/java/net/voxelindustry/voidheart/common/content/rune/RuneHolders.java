@@ -11,7 +11,7 @@ import org.jspecify.annotations.Nullable;
 public final class RuneHolders
 {
     /** The carriers a bare slate may be meant for, in the order its trigger is matched against them. */
-    private static final RuneCarrier[] SLATE_CARRIERS = {RuneCarrier.STAFF, RuneCarrier.WEAPON, RuneCarrier.ARMOR};
+    private static final RuneCarrier[] SLATE_CARRIERS = {RuneCarrier.STAFF, RuneCarrier.WEAPON, RuneCarrier.ARMOR, RuneCarrier.BODY};
 
     private RuneHolders()
     {
