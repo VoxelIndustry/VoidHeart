@@ -31,6 +31,9 @@ import net.voxelindustry.voidheart.common.content.rune.RuneSlateItem;
 import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
 import net.voxelindustry.voidheart.common.content.rune.RuneHolders;
 import net.voxelindustry.voidheart.common.content.rune.RuneText;
+import net.voxelindustry.voidheart.common.content.rune.Litanies;
+import net.voxelindustry.voidheart.common.content.rune.RuneForetelling;
+import net.voxelindustry.voidheart.common.content.research.VoidGrafts;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
@@ -137,6 +140,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     static final int MEMORIAM_RGB  = 0xFFB433;
     static final int GROOVE_COLOR  = 0xF0050308;
     private static final int DIM_ALPHA     = 0x60;
+    /** The reading line, when hovering it foretells what the rune does. */
+    private static final int FORETOLD_COLOR = 0xFFB9A6D9;
 
     static final float CARVED_TINT  = 0.12F;
     static final float LIGHT_TINT   = 0.42F;
@@ -192,6 +197,10 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private boolean ownPress;
     /** Whether the tablet's graph takes the hoard's place right of the table, the screen being too narrow to show it beside the table as well. */
     private boolean graphInstead;
+    /** Where the reading line was last drawn: x, y, width, height. */
+    private int @Nullable [] whisperBounds;
+    private @Nullable Foretold foretoldFor;
+    private List<Component> foretold = List.of();
 
     public GravingScreen(GravingMenu menu, Inventory inventory, Component title)
     {
@@ -1042,11 +1051,53 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             text = Component.translatable(MODID + ".graving_screen.flaw." + flaw.name().toLowerCase(Locale.ROOT));
         }
         else if (!rune.isEmpty())
+        {
             text = Component.translatable(MODID + ".graving_screen.whisper.reads", RuneText.describe(rune));
+            if (!foretelling().isEmpty())
+                color = overWhisper(mouseX, mouseY) ? PICKED_COLOR : FORETOLD_COLOR;
+        }
         else
             text = Component.translatable(MODID + ".graving_screen.whisper.pick");
         var line = font.plainSubstrByWidth(text.getString(), PANEL_W - 2 * PAD);
-        graphics.text(font, line, leftPos + (PANEL_W - font.width(line)) / 2, topPos + WHISPER_Y, color, false);
+        int x = leftPos + (PANEL_W - font.width(line)) / 2;
+        whisperBounds = new int[] { x, topPos + WHISPER_Y, font.width(line), font.lineHeight };
+        graphics.text(font, line, x, topPos + WHISPER_Y, color, false);
+        if (color == PICKED_COLOR)
+            graphics.fill(x, topPos + WHISPER_Y + font.lineHeight - 1, x + font.width(line), topPos + WHISPER_Y + font.lineHeight, PICKED_COLOR);
+    }
+
+    private boolean overWhisper(double mouseX, double mouseY)
+    {
+        return whisperBounds != null && mouseX >= whisperBounds[0] && mouseX < whisperBounds[0] + whisperBounds[2]
+                && mouseY >= whisperBounds[1] && mouseY < whisperBounds[1] + whisperBounds[3];
+    }
+
+    /**
+     * What the rune on the table will do, from the same outcome the server lays down, for the item it is set in or the carrier a bare slate is read for.
+     * Worked out again only when the rune, its carrier or the item change.
+     */
+    private List<Component> foretelling()
+    {
+        var rune = menu.rune();
+        if (rune == null || rune.isEmpty())
+            return List.of();
+        var carrier = menu.carrier();
+        var stack = menu.workStack();
+        var key = new Foretold(rune, carrier, stack.copy());
+        if (foretoldFor == null || !foretoldFor.rune().equals(rune) || foretoldFor.carrier() != carrier
+                || !ItemStack.isSameItemSameComponents(foretoldFor.stack(), stack))
+        {
+            var level = minecraft.level;
+            boolean inVoid = level != null && VoidGrafts.isVoid(level.dimension());
+            var litany = level == null || carrier != RuneCarrier.STAFF ? null : Litanies.shown(level.registryAccess(), rune, carrier);
+            foretold = RuneForetelling.lines(rune, carrier, stack, inVoid, litany == null ? null : Litanies.name(litany.id()));
+            foretoldFor = key;
+        }
+        return foretold;
+    }
+
+    private record Foretold(Rune rune, RuneCarrier carrier, ItemStack stack)
+    {
     }
 
     private void extractHovered(GuiGraphicsExtractor graphics, @Nullable Rune rune, int mouseX, int mouseY)
@@ -1060,6 +1111,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         }
         if (chip != null)
             graphics.setComponentTooltipForNextFrame(font, RuneText.glyphTooltip(chip), mouseX, mouseY);
+        else if (picked == null && overWhisper(mouseX, mouseY) && !foretelling().isEmpty())
+            graphics.setComponentTooltipForNextFrame(font, foretelling(), mouseX, mouseY);
         else if (stockUnder(mouseX, mouseY) != null)
             graphics.setComponentTooltipForNextFrame(font, List.of(stockUnder(mouseX, mouseY)), mouseX, mouseY);
         else if (overHoard(mouseX, mouseY))
@@ -1355,5 +1408,18 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     {
         var lift = liftBounds();
         return new int[] { lift[0] + lift[2] / 2, lift[1] + lift[3] / 2 };
+    }
+
+    /** The middle of the reading line, which foretells the rune when hovered. */
+    public int[] whisperCenter()
+    {
+        return whisperBounds == null ? new int[] { leftPos + PANEL_W / 2, topPos + WHISPER_Y + 4 }
+                                     : new int[] { whisperBounds[0] + whisperBounds[2] / 2, whisperBounds[1] + whisperBounds[3] / 2 };
+    }
+
+    /** The Foretelling card's lines for what lies on the table, empty while it doesn't read. */
+    public List<Component> foretold()
+    {
+        return foretelling();
     }
 }

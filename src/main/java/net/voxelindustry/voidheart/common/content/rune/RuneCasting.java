@@ -371,115 +371,11 @@ public final class RuneCasting
      */
     public static void land(RuneAct act, LivingEntity target, @Nullable Entity direct, Vec3 heading, int link)
     {
-        var level = act.level();
         // A Clear rune spares its user and their allies, and a Clear Offering gives only to them, whatever form brought it
         if (!act.reaches(target) || quenched(act, target))
             return;
-        if (direct == null)
-            direct = target;
-        var form = act.cast().form();
-        if (!act.tempering().harms())
-        {
-            act.cleanse(target);
-            if (act.element() == Glyph.OFFERING)
-                give(act, target, form);
-            markCreature(level, act.element(), target);
-            return;
-        }
-        switch (act.element())
-        {
-            case FIERY ->
-            {
-                if (form == Glyph.BOLT)
-                {
-                    // Pushed before the hurt, which sends the new motion to a player struck
-                    act.push(target, heading, RuneBalance.FIERY_BOLT_KNOCKBACK);
-                    act.hurt(target, direct, RuneBalance.FIERY_BOLT_DAMAGE);
-                }
-                else if (form != Glyph.TOUCH)
-                    act.hurt(target, direct, RuneBalance.FIERY_LINE_DAMAGE);
-                act.ignite(target, RuneBalance.FIERY_BURN_SECONDS);
-            }
-            case STILLNESS ->
-            {
-                switch (form)
-                {
-                    case BOLT -> act.hold(target, RuneContent.PINNED, RuneBalance.PINNED_TICKS);
-                    case BEAM -> act.afflict(target, new MobEffectInstance(MobEffects.SLOWNESS, act.colour().holdTicks(act.tempering().ticks(RuneBalance.STILLNESS_SLOW_TICKS)), 2));
-                    case CHAIN -> act.hold(target, RuneContent.STILLED, Math.round(RuneBalance.STILLED_TICKS * (float) Math.pow(RuneBalance.STILLNESS_CHAIN_FADE, link)));
-                    default -> act.hold(target, RuneContent.STILLED, RuneBalance.STILLED_TICKS);
-                }
-            }
-            case SUFFERING ->
-            {
-                switch (form)
-                {
-                    case TOUCH -> act.afflict(target, new MobEffectInstance(RuneContent.BLEEDING, act.tempering().ticks(RuneBalance.BLEED_TICKS), 0));
-                    case BOLT -> act.feed(act.hurt(target, direct, RuneBalance.SUFFERING_DAMAGE) * RuneBalance.SUFFERING_FEED);
-                    case BEAM -> act.pourBack(Math.round(act.hurt(target, direct, RuneBalance.SUFFERING_LINE_DAMAGE) * RuneBalance.SUFFERING_DRAIN));
-                    default -> act.hurt(target, direct, RuneBalance.SUFFERING_LINE_DAMAGE);
-                }
-            }
-            case CONTRAVOID ->
-            {
-                if (form == Glyph.TOUCH)
-                    act.strip(target);
-                else
-                    act.afflict(target, new MobEffectInstance(VoidHeartEffects.RADIANT, act.tempering().ticks(RuneBalance.RADIANT_TICKS), 0));
-            }
-            case VOID ->
-            {
-                if (form == Glyph.BOLT)
-                    foldAround(act, target.getBoundingBox().getCenter(), target);
-                else
-                    act.fold(target, form == Glyph.BEAM ? RuneBalance.FOLD_LINE_TICKS : RuneBalance.FOLD_TICKS);
-            }
-            case OFFERING -> give(act, target, form);
-            case HUNGER -> devour(act, target, direct, switch (form)
-            {
-                case TOUCH -> RuneBalance.HUNGER_DAMAGE;
-                case BOLT -> RuneBalance.HUNGER_BOLT_DAMAGE;
-                default -> RuneBalance.HUNGER_LINE_DAMAGE;
-            });
-            default ->
-            {
-            }
-        }
-        markCreature(level, act.element(), target);
-    }
-
-    /**
-     * Hunger eats at the creature and keeps what it takes: its user's flesh knits from the harm done, and a player it reaches is left starving.
-     */
-    private static void devour(RuneAct act, LivingEntity target, Entity direct, float base)
-    {
-        act.devoured(act.hurt(target, direct, base));
-        if (target instanceof Player)
-            act.afflict(target, new MobEffectInstance(MobEffects.HUNGER, act.tempering().ticks(RuneBalance.HUNGER_STARVE_TICKS), 1));
-    }
-
-    private static void give(RuneAct act, LivingEntity target, Glyph form)
-    {
-        switch (form)
-        {
-            case TOUCH -> act.heal(target, RuneBalance.OFFERING_HEAL);
-            case BOLT ->
-            {
-                act.heal(target, RuneBalance.OFFERING_HEAL);
-                act.bless(target, new MobEffectInstance(MobEffects.ABSORPTION, act.tempering().ticks(RuneBalance.OFFERING_SHIELD_TICKS), 0));
-            }
-            case BURST ->
-            {
-                act.bless(target, new MobEffectInstance(MobEffects.SPEED, act.tempering().ticks(RuneBalance.QUICKEN_TICKS), 0));
-                act.bless(target, new MobEffectInstance(MobEffects.HASTE, act.tempering().ticks(RuneBalance.QUICKEN_TICKS), 0));
-            }
-            case WARD -> act.bless(target, new MobEffectInstance(MobEffects.REGENERATION, act.tempering().ticks(RuneBalance.SHRINE_TICKS), 0));
-            // A Beam binds a tether instead, fed pulse by pulse (see beam)
-            case BEAM ->
-            {
-            }
-            default -> act.heal(target, RuneBalance.OFFERING_LINE_HEAL);
-        }
+        apply(act, target, direct == null ? target : direct, heading, RuneOutcome.landing(act.element(), act.cast().form(), act.tempering(), act.colour(), link));
+        markCreature(act.level(), act.element(), target);
     }
 
     /**
@@ -487,45 +383,10 @@ public final class RuneCasting
      */
     private static void landSpread(RuneAct act, LivingEntity target, Vec3 center)
     {
-        var level = act.level();
         if (quenched(act, target))
             return;
-        if (!act.tempering().harms())
-        {
-            act.cleanse(target);
-            if (act.element() == Glyph.OFFERING)
-                give(act, target, Glyph.BURST);
-            markCreature(level, act.element(), target);
-            return;
-        }
-        var direct = direct(act, target);
-        switch (act.element())
-        {
-            case FIERY ->
-            {
-                act.push(target, target.position().subtract(center), RuneBalance.FIERY_BURST_PUSH);
-                act.hurt(target, direct, RuneBalance.FIERY_BURST_DAMAGE);
-                act.ignite(target, RuneBalance.FIERY_BURN_SECONDS);
-            }
-            // Stasis on all around, as the apparatus's core holds
-            case STILLNESS -> act.hold(target, RuneContent.PINNED, RuneBalance.PINNED_TICKS);
-            case SUFFERING ->
-            {
-                act.afflict(target, new MobEffectInstance(RuneContent.BLEEDING, act.tempering().ticks(RuneBalance.BLEED_TICKS), 0));
-                act.pourBack(RuneBalance.SUFFERING_BURST_FEED);
-            }
-            case CONTRAVOID ->
-            {
-                act.strip(target);
-                act.afflict(target, new MobEffectInstance(VoidHeartEffects.RADIANT, act.tempering().ticks(RuneBalance.RADIANT_TICKS), 0));
-            }
-            case OFFERING -> give(act, target, Glyph.BURST);
-            case HUNGER -> devour(act, target, direct, RuneBalance.HUNGER_SPREAD_DAMAGE);
-            default ->
-            {
-            }
-        }
-        markCreature(level, act.element(), target);
+        apply(act, target, direct(act, target), target.position().subtract(center), RuneOutcome.spread(act.element(), act.tempering()));
+        markCreature(act.level(), act.element(), target);
     }
 
     /**
@@ -533,32 +394,55 @@ public final class RuneCasting
      */
     static void pulse(RuneAct act, LivingEntity target, Entity ward)
     {
-        if (!act.tempering().harms())
+        apply(act, target, ward, Vec3.ZERO, RuneOutcome.pulse(act.element(), act.tempering()));
+    }
+
+    /**
+     * Lays what a rune does on one creature, in order.
+     *
+     * @param direct  what struck it: a bolt, a ward, or the caster
+     * @param heading which way a push sends it
+     */
+    private static void apply(RuneAct act, LivingEntity target, Entity direct, Vec3 heading, List<RuneOutcome.Effect> effects)
+    {
+        for (var effect : effects)
         {
-            act.cleanse(target);
-            if (act.element() == Glyph.OFFERING)
-                give(act, target, Glyph.WARD);
-            return;
-        }
-        switch (act.element())
-        {
-            // Ground of embers
-            case FIERY -> act.ignite(target, RuneBalance.EMBER_SECONDS);
-            // Still air
-            case STILLNESS -> act.afflict(target, new MobEffectInstance(MobEffects.SLOWNESS, act.tempering().ticks(RuneBalance.STILL_AIR_TICKS), 1));
-            // No effect holds inside, and void creatures burn
-            case CONTRAVOID ->
+            switch (effect)
             {
-                act.strip(target);
-                if (RuneAct.voidCreature(target))
-                    act.afflict(target, new MobEffectInstance(VoidHeartEffects.RADIANT, RuneBalance.WARD_PULSE + 10, 0));
-            }
-            // A shrine: those inside slowly mend
-            case OFFERING -> give(act, target, Glyph.WARD);
-            // A pit of teeth
-            case HUNGER -> devour(act, target, ward, RuneBalance.HUNGER_PIT_DAMAGE);
-            default ->
-            {
+                case RuneOutcome.Hurt hurt ->
+                {
+                    float lost = act.hurt(target, direct, hurt.base());
+                    switch (hurt.then())
+                    {
+                        case FEED -> act.feed(lost * hurt.share());
+                        case DRAIN -> act.pourBack(Math.round(lost * hurt.share()));
+                        case DEVOUR -> act.devoured(lost);
+                        case NOTHING ->
+                        {
+                        }
+                    }
+                }
+                case RuneOutcome.Ignite ignite -> act.ignite(target, ignite.seconds());
+                case RuneOutcome.Afflict afflict ->
+                {
+                    boolean falls = switch (afflict.who())
+                    {
+                        case ANY -> true;
+                        case VOID_CREATURE -> RuneAct.voidCreature(target);
+                        case PLAYER -> target instanceof Player;
+                    };
+                    if (falls)
+                        act.afflict(target, new MobEffectInstance(RuneAct.effect(afflict.status()), afflict.ticks(), afflict.amplifier()));
+                }
+                case RuneOutcome.Hold hold -> act.hold(target, RuneAct.effect(hold.status()), hold.ticks());
+                case RuneOutcome.Fold fold -> act.fold(target, fold.ticks());
+                case RuneOutcome.Strip strip -> act.strip(target);
+                case RuneOutcome.Cleanse cleanse -> act.cleanse(target);
+                case RuneOutcome.Heal heal -> act.heal(target, heal.base());
+                case RuneOutcome.Bless bless -> act.bless(target, new MobEffectInstance(RuneAct.effect(bless.status()), bless.ticks(), bless.amplifier()));
+                case RuneOutcome.Push push -> act.push(target, heading, push.strength());
+                case RuneOutcome.PourBack pour -> act.pourBack(pour.amount());
+                case RuneOutcome.FoldAround fold -> foldAround(act, target.getBoundingBox().getCenter(), target);
             }
         }
     }

@@ -135,6 +135,8 @@ public final class RuneBalance
     public static final int    CHAIN_LINKS           = 4;
     public static final double BURST_RADIUS          = 3.5;
     public static final double WARD_RADIUS           = 3;
+    /** The widest a Ward or a Void hole may spread, whatever stretches it. */
+    public static final double WARD_WIDEST           = 8;
     /** How long a Ward lingers, and how often it acts on those inside. */
     public static final int    WARD_TICKS            = 200;
     public static final int    WARD_PULSE            = 20;

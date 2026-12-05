@@ -9,6 +9,7 @@ import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.client.screen.GravingScreen;
@@ -132,6 +133,13 @@ public class GravingTableClientTest implements FabricClientGameTest
             context.waitTicks(5);
             aim(context, scale, screen -> screen.cellCenter(3, 3));
             shot(context, "graving-slate");
+
+            // Hovering the reading line foretells what the rune will do, here a Fiery Touch cast from a staff
+            aim(context, scale, GravingScreen::whisperCenter);
+            var foretold = context.computeOnClient(minecraft -> ((GravingScreen) minecraft.gui.screen()).foretold().stream().map(Component::getString).toList());
+            expect(foretold.size() >= 4, "A reading rune should be foretold, got " + foretold);
+            expect(foretold.stream().anyMatch(line -> line.contains("burning")), "A Fiery Touch should be foretold to burn, got " + foretold);
+            shot(context, "graving-foretold");
 
             // The slate onto the cursor, swapped for the staff, the staff into the slot, then the slate set into its core
             click(context, scale, screen -> screen.slotCenter(WORK_SLOT));
