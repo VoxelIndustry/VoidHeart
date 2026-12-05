@@ -309,7 +309,7 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
 
     public static boolean boss(LivingEntity entity)
     {
-        return entity.getType().builtInRegistryHolder().is(VoidHeartTags.MOBS_BOSSES);
+        return entity.getType().builtInRegistryHolder().is(VoidHeartTags.RUNE_BOSSES);
     }
 
     public static boolean voidCreature(LivingEntity entity)

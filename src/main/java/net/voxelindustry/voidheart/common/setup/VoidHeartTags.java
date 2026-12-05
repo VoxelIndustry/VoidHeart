@@ -92,6 +92,8 @@ public class VoidHeartTags
     public static final TagKey<EntityType<?>> MOBS_CONSTRUCTS = mobTag("mobs/constructs");
     public static final TagKey<EntityType<?>> MOBS_UNDEAD = mobTag("mobs/undead");
     public static final TagKey<EntityType<?>> MOBS_BOSSES = mobTag("mobs/bosses");
+    /** Creatures that stand fast against a rune that would pin, still, fold or pull them, and take only a brief slow instead. */
+    public static final TagKey<EntityType<?>> RUNE_BOSSES = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "rune_bosses"));
 
     public static final TagKey<Structure> LEY_MINOR_ANCHOR = TagKey.create(Registries.STRUCTURE, Identifier.fromNamespaceAndPath(MODID, "ley_minor_anchor"));
     public static final TagKey<Structure> LEY_ANCHOR = TagKey.create(Registries.STRUCTURE, Identifier.fromNamespaceAndPath(MODID, "ley_anchor"));

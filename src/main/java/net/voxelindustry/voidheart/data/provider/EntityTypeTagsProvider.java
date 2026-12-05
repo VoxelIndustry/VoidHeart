@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.data.provider;
 
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalEntityTypeTags;
 import net.voxelindustry.voidheart.common.content.blight.HarvestWraith;
 import net.voxelindustry.voidheart.common.content.blight.ThrownBlightSpear;
 import net.minecraft.core.HolderLookup.Provider;
@@ -54,6 +55,14 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
                 .addTag(VoidHeartTags.MOBS_WRAITHS)
                 .addTag(VoidHeartTags.MOBS_FALLEN);
         tag(VoidHeartTags.MOBS_BOSSES, KERNACIAN_DRAGOON, VILE_FLESH_MASS);
+        // Every boss, the mod's own, vanilla's and other mods', takes a rune's pin as a brief slow
+        tag(VoidHeartTags.RUNE_BOSSES, DULLAHAN, KERNACIAN_MESS)
+                .addTag(VoidHeartTags.MOBS_BOSSES)
+                .add(vanilla("ender_dragon"))
+                .add(vanilla("wither"))
+                .add(vanilla("warden"))
+                .add(vanilla("elder_guardian"))
+                .addOptionalTag(ConventionalEntityTypeTags.BOSSES);
 
         builder(EntityTypeTags.UNDEAD)
                 .setReplace(false)
