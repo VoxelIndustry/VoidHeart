@@ -38,8 +38,10 @@ import net.voxelindustry.voidheart.common.content.rune.RuneEffects;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * What a face rune's element does to the blocks and items its form reaches, through the Block and Item target glyphs. Fiery smelts in place, melts ice
@@ -302,13 +304,23 @@ public final class WorldVerbs
     public static List<ItemEntity> reachedItems(ServerLevel level, RuneEffects.Cast cast, AABB front, Vec3 out, Direction facing)
     {
         var normal = new Vec3(facing.getStepX(), facing.getStepY(), facing.getStepZ());
-        var reach = switch (cast.form())
+        Predicate<ItemEntity> takes = item -> item.isAlive() && acts(level, cast, item.getItem());
+        List<ItemEntity> items;
+        if (cast.form() == Glyph.BOLT || cast.form() == Glyph.BEAM)
         {
-            case TOUCH -> front;
-            case BOLT, BEAM -> front.expandTowards(normal.scale(openAhead(level, BlockPos.containing(front.getCenter()), facing)));
-            default -> AABB.ofSize(out, 2 * RuneBalance.TARGET_ITEM_RADIUS, 2 * RuneBalance.TARGET_ITEM_RADIUS, 2 * RuneBalance.TARGET_ITEM_RADIUS);
-        };
-        List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, reach, item -> item.isAlive() && acts(level, cast, item.getItem()));
+            // A wide rune's line runs in a lane before each block of its front, and each lane stops at its own first wall
+            var found = new LinkedHashSet<ItemEntity>();
+            for (var lane : BlockPos.betweenClosed(BlockPos.containing(front.minX + 0.5, front.minY + 0.5, front.minZ + 0.5),
+                    BlockPos.containing(front.maxX - 0.5, front.maxY - 0.5, front.maxZ - 0.5)))
+                found.addAll(level.getEntitiesOfClass(ItemEntity.class, new AABB(lane).expandTowards(normal.scale(openAhead(level, lane, facing))), takes));
+            items = new ArrayList<>(found);
+        }
+        else
+        {
+            var reach = cast.form() == Glyph.TOUCH ? front
+                    : AABB.ofSize(out, 2 * RuneBalance.TARGET_ITEM_RADIUS, 2 * RuneBalance.TARGET_ITEM_RADIUS, 2 * RuneBalance.TARGET_ITEM_RADIUS);
+            items = level.getEntitiesOfClass(ItemEntity.class, reach, takes);
+        }
         if (cast.form() == Glyph.BOLT && items.size() > 1)
             items = List.of(items.stream().min((a, b) -> Double.compare(a.distanceToSqr(out), b.distanceToSqr(out))).orElseThrow());
         return items;

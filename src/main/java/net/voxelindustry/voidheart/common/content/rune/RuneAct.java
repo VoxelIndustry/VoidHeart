@@ -345,6 +345,16 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
      */
     public void pull(LivingEntity target, Vec3 toward, double strength)
     {
+        pull(target, toward, strength, false);
+    }
+
+    /**
+     * Pulls the creature as {@link #pull(LivingEntity, Vec3, double)} does.
+     *
+     * @param holdIn whether what the creature keeps of its motion loses any part carrying it away from the point, as a Gullet's throat swallows
+     */
+    public void pull(LivingEntity target, Vec3 toward, double strength, boolean holdIn)
+    {
         if (boss(target))
             return;
         var offset = toward.subtract(target.getBoundingBox().getCenter());
@@ -353,7 +363,11 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
             return;
         double pull = Math.min(distance, strength * colour.fold() * tempering.strength());
         var motion = offset.scale(pull / distance * 0.5);
-        target.setDeltaMovement(target.getDeltaMovement().scale(0.3).add(motion.x, Math.max(motion.y, 0.1), motion.z));
+        var kept = target.getDeltaMovement().scale(0.3);
+        double inward = kept.dot(offset) / distance;
+        if (holdIn && inward < 0)
+            kept = kept.subtract(offset.scale(inward / distance));
+        target.setDeltaMovement(kept.add(motion.x, Math.max(motion.y, 0.1), motion.z));
         target.needsSync = true;
     }
 

@@ -253,11 +253,22 @@ public class FaceRuneClientTest implements FabricClientGameTest
         server.runCommand("fill 50 " + Y + " 0 50 " + (Y + 1) + " 0 stone");
         var rune = GearRuneClientTest.rune(RuneCarrier.FACE, Glyph.OFFERING, Glyph.TOUCH, Glyph.GAZE);
         grave(server, rune, new BlockPos(50, Y, 0), Direction.EAST);
-        server.runOnServer(minecraft -> player(minecraft).setHealth(8));
+        // Too hungry to regenerate, so only the Gaze can heal the owner
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.setHealth(8);
+            player.getFoodData().setFoodLevel(6);
+            player.getFoodData().setSaturation(0);
+        });
         aimFrom(context, server, 52.5, Y, 0.5, 50.9, Y + 0.5, 0.5, 2);
         waitFor(context, server, 60, "Holding a look on an Offering Gaze should heal its owner", minecraft -> player(minecraft).getHealth() > 8);
         context.takeScreenshot("face-rune-gaze");
-        server.runOnServer(GameTestKit::heal);
+        server.runOnServer(minecraft ->
+        {
+            heal(minecraft);
+            player(minecraft).getFoodData().setFoodLevel(20);
+        });
         reset(server);
     }
 
@@ -352,14 +363,20 @@ public class FaceRuneClientTest implements FabricClientGameTest
         server.runCommand("fill 79 " + Y + " 6 81 " + Y + " 8 air");
         server.runCommand("setblock 81 " + G + " 8 grass_block");
 
-        // Suffering moves what it takes along a complex's edges, so alone it is refused
+        // Suffering moves what it takes along a complex's edges, so alone it is refused, even to a creative player who pays nothing
         server.runCommand("setblock 86 " + Y + " 0 stone");
         var mover = GearRuneClientTest.rune(RuneCarrier.FACE, Glyph.SUFFERING, Glyph.TOUCH, Glyph.BLOCK, Glyph.SIGNAL);
+        server.runCommand("gamemode creative @a");
         server.runOnServer(minecraft ->
         {
+            int before = laid(minecraft).complexes().size();
             var result = FaceInscribing.inscribe(player(minecraft), slate(mover), mover, new BlockPos(86, Y, 0), Direction.EAST);
             expect(result == InteractionResult.FAIL, "A lone Suffering rune on blocks should be refused, got " + result);
+            expect(laid(minecraft).complexes().size() == before, "A refused lone Suffering rune should lay nothing");
         });
+        server.runCommand("gamemode survival @a");
+        context.waitTicks(2);
+        expect(overlay(context).contains("nowhere to move"), "A lone Suffering rune should be refused for having nowhere to move, got " + overlay(context));
         reset(server);
     }
 

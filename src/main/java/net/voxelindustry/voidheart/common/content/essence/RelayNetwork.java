@@ -230,7 +230,8 @@ public final class RelayNetwork
             for (var receiverPos : relay.linkedReceivers())
             {
                 if (receiverPos.equals(sourcePos) || found.contains(receiverPos) || !level.isLoaded(receiverPos)
-                        || !(EssenceReceivers.at(level, receiverPos) instanceof IEssenceReceiver receiver) || receiver.isStore() || receiver.spaceFor(aspect) <= 0)
+                        || !(EssenceReceivers.at(level, receiverPos) instanceof IEssenceReceiver receiver) || receiver.isStore() || !receiver.linkable()
+                        || receiver.spaceFor(aspect) <= 0)
                     continue;
                 found.add(receiverPos);
                 paths.add(new Path(unwind(relays, parents, relay.getBlockPos()), receiverPos, receiver));
@@ -369,8 +370,9 @@ public final class RelayNetwork
             var relay = queue.poll();
             for (var receiverPos : relay.linkedReceivers())
             {
+                // A link is only as fresh as the relay's last scan, so a part set there since that refuses links is passed over
                 if (level.isLoaded(receiverPos) && level.getBlockEntity(receiverPos) instanceof IEssenceReceiver receiver
-                        && matches.test(receiver))
+                        && receiver.linkable() && matches.test(receiver))
                     return new Path(unwind(relays, parents, relay.getBlockPos()), receiverPos, receiver);
             }
 

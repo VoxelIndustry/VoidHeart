@@ -370,7 +370,7 @@ public final class RuneCasting
     }
 
     /**
-     * A throat opens at the point: everything around it is dragged inward, then its element lands on all of it as a Burst's would. Void opens its hole there
+     * A throat opens at the point: its element lands on everything around it as a Burst's would, and all of it is dragged inward. Void opens its hole there
      * as from a Burst.
      */
     private static void gullet(RuneAct act, Vec3 center)
@@ -392,10 +392,10 @@ public final class RuneCasting
             // A creature whose opposite quenches the rune is neither dragged nor touched
             if (Math.sqrt(living.getBoundingBox().distanceToSqr(center)) > radius || quenched(act, living))
                 continue;
-            // What it gives to is not dragged
-            if (act.tempering().harms() && !act.cast().gives())
-                act.pull(living, center, RuneBalance.GULLET_PULL);
             landSpread(act, living, center, true);
+            // What it gives to is not dragged. Dragged after the blow, so the blow's knockback can't carry it back out, nor can what it was already moving
+            if (act.tempering().harms() && !act.cast().gives())
+                act.pull(living, center, RuneBalance.GULLET_PULL, true);
         }
     }
 

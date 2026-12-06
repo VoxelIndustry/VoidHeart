@@ -191,15 +191,23 @@ public class GravenMarkClientTest implements FabricClientGameTest
         });
         expect(marks(server) == 1, "Too little salt should scour nothing");
 
-        float before = server.computeOnServer(minecraft -> player(minecraft).getHealth());
+        // Scoured as a player does, sneaking and using the salt on the altar, so a refusal on the client would show here too
         server.runOnServer(minecraft ->
         {
             var player = player(minecraft);
+            player.setShiftKeyDown(false);
             player.getInventory().setItem(0, new ItemStack(VoidHeartItems.SALT, MarkRules.SCOUR_SALT + 1));
-            player.setShiftKeyDown(true);
             player.damageCooldownTime = 0;
-            useOn(player, ALTAR);
         });
+        aimCamera(server, 1.5, Y, 0.5, ALTAR.getX() + 0.5, Y + 0.6, ALTAR.getZ() + 0.5);
+        context.waitTicks(3);
+        float before = server.computeOnServer(minecraft -> player(minecraft).getHealth());
+        context.getInput().holdKey(options -> options.keyShift);
+        context.waitTicks(3);
+        context.getInput().pressKey(options -> options.keyUse);
+        context.waitTicks(3);
+        context.getInput().releaseKey(options -> options.keyShift);
+        context.waitTicks(2);
         expect(marks(server) == 0, "Salt rubbed in at the altar should scour the mark away");
         expect(server.computeOnServer(minecraft -> player(minecraft).getMainHandItem().getCount()) == 1, "Scouring should take " + MarkRules.SCOUR_SALT + " salt");
         expect(server.computeOnServer(minecraft -> player(minecraft).getHealth()) < before, "The salt should burn");

@@ -58,11 +58,23 @@ public final class EssenceReceivers
     {
         if (level.getBlockEntity(pos) instanceof IEssenceReceiver receiver)
             return receiver;
-        return level instanceof ServerLevel server ? unblocked.at(server, pos) : null;
+        // A rune takes essence only through an open front, so a block set in it seals the rune off
+        return level instanceof ServerLevel server && openFront(level, pos) ? unblocked.at(server, pos) : null;
+    }
+
+    /**
+     * Whether a rune front lies open, so the rune behind it takes essence there. A sealed front offers no receiver, on the server and in the client's preview.
+     */
+    public static boolean openFront(Level level, BlockPos pos)
+    {
+        return level.getBlockState(pos).canBeReplaced();
     }
 
     public static List<BlockPos> unblockedWithin(Level level, BlockPos origin, int range)
     {
-        return level instanceof ServerLevel server ? unblocked.within(server, origin, range) : clientWithin.apply(origin, range);
+        if (level instanceof ServerLevel server)
+            return unblocked.within(server, origin, range);
+        // The client's preview shows only the open fronts, as the server feeds them
+        return clientWithin.apply(origin, range).stream().filter(pos -> level.isLoaded(pos) && openFront(level, pos)).toList();
     }
 }
