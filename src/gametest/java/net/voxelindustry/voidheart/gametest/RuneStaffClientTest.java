@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.gametest;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.minecraft.client.CameraType;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.EntityTypes;
@@ -87,21 +88,23 @@ public class RuneStaffClientTest implements FabricClientGameTest
             cast(context);
             context.waitTicks(4);
             context.takeScreenshot("rune-staff-wall");
-            // Held still while the camera moves in close round the glyph on the wall, to judge its facing and its halo
+            // Frozen, the glyph and its halo hold still: only the camera creeps between frames, so anything popping between them flickers
             server.runCommand("tick freeze");
+            boolean hudWasHidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
+            hideGui(context, true);
             try
             {
-                double[] across = { -1.2, 0, 1.2 };
-                for (int i = 0; i < across.length; i++)
+                for (int step = 0; step < 8; step++)
                 {
-                    aimCamera(server, 0.5 + across[i], GROUND_Y, 4.4, 0.5, GROUND_Y + 1.55, 6);
+                    aimCamera(server, 0.0 + step * 0.05, GROUND_Y, 3.0 + step * 0.08, 0.5, GROUND_Y + 1.55, 6);
                     context.waitTicks(2);
-                    context.takeScreenshot("rune-staff-wall-sweep-" + (i + 1));
+                    context.takeScreenshot(TestScreenshotOptions.of("rune-staff-wall-sweep-" + step).withSize(1280, 720));
                 }
             }
             finally
             {
                 server.runCommand("tick unfreeze");
+                hideGui(context, hudWasHidden);
             }
 
             // Stillness's Touch stills the creature looked at within reach

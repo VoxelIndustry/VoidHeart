@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.gametest;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.minecraft.client.CameraType;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplexes;
 
@@ -57,16 +58,15 @@ public class RuneComplexClientTest implements FabricClientGameTest
             server.runCommand("tp @a 5.5 -58.4 -2.5 180 70");
             context.waitTicks(10);
             context.takeScreenshot("rune-complex-ground-close");
-            // Held still while the camera moves in close round the star's middle rune and its tracks
+            // Frozen, the star's middle rune and its tracks hold still: only the camera creeps between frames, so anything popping between them flickers
             server.runCommand("tick freeze");
             try
             {
-                double[][] spots = { { 4.0, -1.6 }, { 5.5, -1.2 }, { 7.0, -1.6 } };
-                for (int i = 0; i < spots.length; i++)
+                for (int step = 0; step < 8; step++)
                 {
-                    aimCamera(server, spots[i][0], -58.8, spots[i][1], 5.5, -60, -3.5);
+                    aimCamera(server, 5.0 + step * 0.05, -58.0, -0.5 + step * 0.08, 5.5, -60, -3.5);
                     context.waitTicks(2);
-                    context.takeScreenshot("rune-complex-ground-sweep-" + (i + 1));
+                    context.takeScreenshot(TestScreenshotOptions.of("rune-complex-ground-sweep-" + step).withSize(1280, 720));
                 }
             }
             finally
