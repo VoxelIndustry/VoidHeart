@@ -87,13 +87,14 @@ public class RuneStaffClientTest implements FabricClientGameTest
             context.waitTicks(RuneBalance.cooldown(FIERY_BOLT) + 2);
             cast(context);
             context.waitTicks(4);
-            context.takeScreenshot("rune-staff-wall");
-            // Frozen, the glyph and its halo hold still: only the camera creeps between frames, so anything popping between them flickers
+            // Frozen before the first shot, so the mark burning out doesn't race it; then the glyph and its halo hold still while only the camera creeps
+            // between frames, so anything popping between them flickers
             server.runCommand("tick freeze");
             boolean hudWasHidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
-            hideGui(context, true);
             try
             {
+                context.takeScreenshot("rune-staff-wall");
+                hideGui(context, true);
                 for (int step = 0; step < 8; step++)
                 {
                     aimCamera(server, 0.0 + step * 0.05, GROUND_Y, 3.0 + step * 0.08, 0.5, GROUND_Y + 1.55, 6);
