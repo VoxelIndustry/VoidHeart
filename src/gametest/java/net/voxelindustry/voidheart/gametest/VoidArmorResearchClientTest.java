@@ -32,7 +32,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.rightClick;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
 
 /**
- * How the Void Armor is reached. Its research stays out of sight until the player studies a Kernacian Core, which teaches its blueprint and is kept, and a
+ * How the Void Armor is reached. Its research stays out of sight until the player studies a Kernacian Core, which teaches its blueprint and is kept, and
+ * has researched Void Energy, and a
  * blessed contraption never offers it. Its frame is built on the altar around the Core only once the research is done. The spectral lens's research waits
  * for the Beholder's as well.
  */
@@ -95,6 +96,10 @@ public class VoidArmorResearchClientTest implements FabricClientGameTest
         boolean known = server.computeOnServer(minecraft -> knowledge(minecraft).knowsBlueprint(Blueprints.VOID_ARMOR));
         int cores = server.computeOnServer(minecraft -> player(minecraft).getMainHandItem().is(VoidHeartItems.KERNACIAN_CORE) ? player(minecraft).getMainHandItem().getCount() : 0);
         expect(known && cores == 1, "Expected studying the Core to teach the frame and keep the Core, known " + known + ", cores " + cores);
+        // A Core handed over by a mate skips the Daedalus, so the research also waits for Void Energy, which teaches the rubrum cell its battery cell needs
+        expect(server.computeOnServer(minecraft -> !discoverable(minecraft, VOID_ARMOR)), "Expected the Void Armor's research hidden until Void Energy is done");
+        server.runCommand("execute as @a run voidheart research grant voidheart:void_energy");
+        context.waitTicks(3);
         expect(server.computeOnServer(minecraft -> discoverable(minecraft, VOID_ARMOR)), "Expected the Void Armor's research in sight once the Core is studied");
         context.takeScreenshot("void-armor-core-studied");
 
