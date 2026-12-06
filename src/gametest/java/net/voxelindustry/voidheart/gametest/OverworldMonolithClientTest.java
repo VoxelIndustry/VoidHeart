@@ -249,7 +249,7 @@ public class OverworldMonolithClientTest implements FabricClientGameTest
                                 || !below.isFaceSturdy(level, pos.below(), Direction.UP))
                                 misplaced.add(pos.toShortString() + " on " + below.getBlock().getDescriptionId());
                             // A toppled monolith's fallen pieces stand on the ground as feet of their own, count each ruin once
-                            else if (standing.stream().noneMatch(other -> sameRuin(other, pos)))
+                            else if (standing.stream().noneMatch(other -> sameRuin(level, other, pos)))
                             {
                                 standing.add(pos);
                                 kinds.merge(kindOf(level, pos), 1, Integer::sum);
@@ -263,27 +263,35 @@ public class OverworldMonolithClientTest implements FabricClientGameTest
 
     private static final int RUIN_REACH = MonolithRuin.MAX_FALLEN + 2;
 
-    private static boolean sameRuin(BlockPos a, BlockPos b)
+    private static boolean isLone(net.minecraft.world.level.block.state.BlockState state)
     {
-        return Math.abs(a.getX() - b.getX()) <= RUIN_REACH && Math.abs(a.getZ() - b.getZ()) <= RUIN_REACH && Math.abs(a.getY() - b.getY()) <= 2;
+        return state.is(VoidHeartBlocks.VOID_MONOLITH) && !state.getValue(StateProperties.UP) && !state.getValue(StateProperties.DOWN);
     }
 
     /**
-     * Toppled when its fallen piece lies beside it: at least two lone monolith blocks, touching nothing above or below. Only a toppled
-     * ruin leaves any, every other column is taller than a block or runs on underground. Buried when the ground round it stands above
-     * its foot.
+     * Two feet near each other where one is a lone block, as a fallen piece always is. Two whole columns side by side stay two ruins.
+     */
+    private static boolean sameRuin(net.minecraft.server.level.ServerLevel level, BlockPos a, BlockPos b)
+    {
+        return (isLone(level.getBlockState(a)) || isLone(level.getBlockState(b)))
+               && Math.abs(a.getX() - b.getX()) <= RUIN_REACH && Math.abs(a.getZ() - b.getZ()) <= RUIN_REACH && Math.abs(a.getY() - b.getY()) <= 2;
+    }
+
+    /**
+     * Toppled when the foot itself is a lone monolith block, touching nothing above or below, or another lone block lies beside it. Only a
+     * toppled ruin leaves any: its stump may be a single block, its fallen piece always is, and every other column is taller than a block
+     * or runs on underground. A fall cut short to one piece beside a two-block stump still counts. Buried when the ground round it stands
+     * above its foot. Only logged, the survey asserts nothing on it.
      */
     private static String kindOf(net.minecraft.server.level.ServerLevel level, BlockPos foot)
     {
-        int lone = 0;
+        if (isLone(level.getBlockState(foot)))
+            return "toppled";
         for (var pos : BlockPos.betweenClosed(foot.offset(-RUIN_REACH, -1, -RUIN_REACH), foot.offset(RUIN_REACH, 1, RUIN_REACH)))
         {
-            var state = level.getBlockState(pos);
-            if (state.is(VoidHeartBlocks.VOID_MONOLITH) && !state.getValue(StateProperties.UP) && !state.getValue(StateProperties.DOWN))
-                lone++;
+            if ((pos.getX() != foot.getX() || pos.getZ() != foot.getZ()) && isLone(level.getBlockState(pos)))
+                return "toppled";
         }
-        if (lone >= 2)
-            return "toppled";
         int above = 0;
         for (var side : Direction.Plane.HORIZONTAL)
         {
