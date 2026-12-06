@@ -30,7 +30,6 @@ class RuneGrammarTest
     {
         var graved = rune(SlateSize.LESSER, new Placement(FIERY, 0, 0, 0), new Placement(TOUCH, 2, 0, 0), new Placement(SEARING, 0, 1, 0));
         int digest = graved.digest();
-        assertThat(digest).isBetween(0, 255);
         assertThat(rune(SlateSize.LESSER, new Placement(FIERY, 0, 0, 0), new Placement(TOUCH, 2, 0, 0), new Placement(SEARING, 0, 1, 0)).digest())
                 .as("the same slate digests the same").isEqualTo(digest);
         for (var placement : graved.placements())

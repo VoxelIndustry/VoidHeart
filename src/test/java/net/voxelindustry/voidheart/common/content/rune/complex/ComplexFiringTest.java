@@ -64,4 +64,48 @@ class ComplexFiringTest
         assertTrue(Float.isNaN(firing.sent()[0]) && Float.isNaN(firing.sent()[1]));
         assertFalse(Float.isNaN(firing.sent()[2]));
     }
+
+    @Test
+    void aLaidRuneFiringAloneStopsAtTheMessagesItSends()
+    {
+        var complex = chain();
+        var firing = ComplexFiring.of(complex, EdgeTracks.of(complex), 0, -1, false);
+
+        assertFalse(Float.isNaN(firing.sent()[0]), "its own message leaves");
+        assertTrue(Float.isNaN(firing.sent()[1]), "the next rune acts on its own, later");
+        for (float at : firing.glyphs()[1])
+            assertTrue(Float.isNaN(at));
+        var whole = ComplexFiring.of(complex, EdgeTracks.of(complex), 0);
+        assertEquals(whole.arrives(0), firing.arrives(0), 1e-4, "its message runs as long either way");
+    }
+
+    @Test
+    void aRuneWokenByAMessageLightsFromTheGlyphItReaches()
+    {
+        var complex = chain();
+        var whole = ComplexFiring.of(complex, EdgeTracks.of(complex), 0);
+        var woken = ComplexFiring.of(complex, EdgeTracks.of(complex), 1, 0, false);
+
+        int reached = -1;
+        for (int g = 0; g < whole.glyphs()[1].length; g++)
+            if (Math.abs(whole.glyphs()[1][g] - whole.arrives(0)) < 1e-4)
+                reached = g;
+        assertTrue(reached >= 0);
+        assertEquals(0, woken.glyphs()[1][reached], 1e-4);
+    }
+
+    @Test
+    void firingsPlayingTogetherShowTheLatestLightToHaveCome()
+    {
+        var complex = chain();
+        var first = ComplexFiring.of(complex, EdgeTracks.of(complex), 0, -1, false);
+        var second = ComplexFiring.of(complex, EdgeTracks.of(complex), 0, -1, false);
+        int glyph = ComplexFiring.first(complex.nodes().get(0).rune());
+
+        var before = ComplexFiring.merge(java.util.List.of(first, second), new float[] { 0, 30 }, 10);
+        assertEquals(0, before.glyphs()[0][glyph], 1e-4, "the second has not lit it yet");
+        var after = ComplexFiring.merge(java.util.List.of(first, second), new float[] { 0, 30 }, 40);
+        assertEquals(30, after.glyphs()[0][glyph], 1e-4, "the second lit it again");
+        assertEquals(first.sent()[0] + 30, after.sent()[0], 1e-4);
+    }
 }

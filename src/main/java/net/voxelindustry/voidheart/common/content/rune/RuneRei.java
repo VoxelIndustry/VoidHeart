@@ -4,6 +4,10 @@ import net.minecraft.network.chat.Component;
 import net.voxelindustry.voidheart.common.content.armor.ArmorBalance;
 import net.voxelindustry.voidheart.common.content.armor.ArmorModule;
 import net.voxelindustry.voidheart.common.content.armor.VoidArmorContent;
+import net.voxelindustry.voidheart.common.content.research.VoidGrafts;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexFiring;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexRules;
+import net.voxelindustry.voidheart.common.content.rune.mark.MarkRules;
 
 import java.util.ArrayList;
 import java.util.Locale;
@@ -52,6 +56,24 @@ public final class RuneRei
 
         page(VoidArmorContent.MODULES.get(ArmorModule.RUNE_MOUNT), "greater_glyphs",
                 line("rune.mount", ArmorBalance.RUNE_DRAIN_PER_CHARGE));
+
+        page(RuneContent.GRAVEN_MARK, "graven_flesh",
+                line("rune.mark_room", MarkRules.room(VoidGrafts.VEIN), MarkRules.MOST),
+                line("rune.mark_hunger", number(MarkRules.EXHAUSTION_PER_CHARGE), RuneBalance.CAST_BASE, RuneBalance.CAST_PER_WEIGHT),
+                line("rune.mark_void", number(VoidGrafts.hungerFactor(VoidGrafts.VEIN, true)), number(VoidGrafts.hungerFactor(VoidGrafts.VEIN, false))),
+                line("rune.mark_offering", number(RuneBalance.OFFERING_POINTS_PER_CHARGE), RuneBalance.OFFERING_SKULL_RADIUS),
+                line("rune.mark_scour", MarkRules.SCOUR_SALT, number(MarkRules.SCOUR_BURN)));
+
+        var sizes = new ArrayList<Component>();
+        for (var step : ComplexRules.SIZES)
+            sizes.add(line("rune.tablet_size", step.nodes(), researchNames(step)));
+        sizes.add(line("rune.tablet_price", RuneBalance.TABLET_NODE_MEMORIAM, RuneBalance.TABLET_NODE_INK, RuneBalance.FACE_INK, RuneBalance.EDGE_INK,
+                RuneBalance.EDGE_WEIGHT));
+        sizes.add(line("rune.tablet_laying", RuneBalance.CONFIRM_TICKS));
+        sizes.add(line("rune.tablet_messages", number(ComplexFiring.MESSAGE_SPEED), number(ComplexFiring.SEND_DELAY), RuneBalance.CONCORD_WINDOW,
+                RuneBalance.TIDE_TICKS, RuneBalance.OUTPUT_PULSE_TICKS));
+        sizes.add(line("rune.tablet_budget", RuneBalance.COMPLEX_TICK_BUDGET, RuneBalance.COMPLEX_LOOK_COST, RuneBalance.COMPLEX_ACT_COST));
+        page(RuneContent.GRAVEN_TABLET, "woven_runes", sizes.toArray(Component[]::new));
     }
 
     /**
@@ -71,6 +93,20 @@ public final class RuneRei
             first = false;
         }
         return line("rune.weights", Component.translatable(MODID + ".rei.rune.role." + role.name().toLowerCase(Locale.ROOT)), list);
+    }
+
+    /** The research a complex size waits on, joined: "Knotted Runes and Supreme Glyphs". */
+    private static Component researchNames(ComplexRules.Step step)
+    {
+        var names = Component.empty();
+        for (int i = 0; i < step.research().size(); i++)
+        {
+            if (i > 0)
+                names.append(Component.translatable(MODID + ".rei.rune.and"));
+            var id = step.research().get(i);
+            names.append(Component.translatable("research." + id.getNamespace() + "." + id.getPath()));
+        }
+        return names;
     }
 
     private static String number(float value)

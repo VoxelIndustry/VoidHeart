@@ -81,8 +81,8 @@ public record Rune(SlateSize slate, List<Placement> placements)
     }
 
     /**
-     * A byte-sized digest of the slate and every glyph on it, its kind, place and turn, the same wherever it is worked out, so a lift aimed at one slate can
-     * tell another laid there since.
+     * A digest of the slate and every glyph on it, its kind, place and turn, the same wherever it is worked out, so a lift aimed at one slate can tell
+     * another laid there since.
      */
     public int digest()
     {
@@ -95,10 +95,7 @@ public record Rune(SlateSize slate, List<Placement> placements)
             hash = mix(hash, placement.y() + 1);
             hash = mix(hash, placement.rotation() + 1);
         }
-        // The high bits folded down, so every glyph moves the byte kept
-        hash ^= hash >>> 16;
-        hash ^= hash >>> 8;
-        return hash & 0xFF;
+        return hash;
     }
 
     private static int mix(int hash, int value)

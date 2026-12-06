@@ -130,7 +130,6 @@ public final class GravenMarks
             if (element == Glyph.OFFERING)
             {
                 int points = RunePayment.experience(RuneBalance.castCost(rune));
-                // Drawn from the skulls nearby before the body, as every Offering is
                 if (RunePayment.experienceGivable(player) < points)
                     return false;
                 RunePayment.giveUp(player, points);

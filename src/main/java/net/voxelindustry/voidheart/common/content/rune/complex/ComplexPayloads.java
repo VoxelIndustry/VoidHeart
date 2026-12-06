@@ -12,21 +12,23 @@ import java.util.List;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * What the client is told of rune complexes: every complex laid in its level, ghosts shown to one player before or instead of laying, and complexes
+ * What the client is told of rune complexes: those homed in each chunk it sees, which are dark, ghosts shown to one player before or instead of laying, and complexes
  * firing.
  */
 public final class ComplexPayloads
 {
     /**
-     * Every complex laid in the player's level, replacing what was sent before, and the ids of those too spent to answer.
+     * Every complex homed in one chunk the player sees, replacing what was sent for that chunk before. Sent with the chunk, and again whenever they change.
+     *
+     * @param chunk the chunk, packed
      */
-    public record Laid(List<LaidComplex> complexes, List<Integer> dark) implements CustomPacketPayload
+    public record Laid(long chunk, List<LaidComplex> complexes) implements CustomPacketPayload
     {
         public static final Type<Laid> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "rune_complexes"));
 
         public static final StreamCodec<RegistryFriendlyByteBuf, Laid> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.LONG, Laid::chunk,
                 LaidComplex.STREAM_CODEC.apply(ByteBufCodecs.list()), Laid::complexes,
-                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), Laid::dark,
                 Laid::new);
 
         @Override
@@ -57,14 +59,19 @@ public final class ComplexPayloads
 
     /**
      * A laid complex firing from one of its nodes, played out by each client from the complex alone (see {@link ComplexFiring}).
+     *
+     * @param entry  the line whose message woke the node, or -1 when its own trigger did
+     * @param onward whether the light runs on through the runes downstream, as the review command shows it, or stops at the messages leaving this one
      */
-    public record Fire(int complex, int node) implements CustomPacketPayload
+    public record Fire(int complex, int node, int entry, boolean onward) implements CustomPacketPayload
     {
         public static final Type<Fire> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "rune_complex_fire"));
 
         public static final StreamCodec<RegistryFriendlyByteBuf, Fire> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Fire::complex,
                 ByteBufCodecs.VAR_INT, Fire::node,
+                ByteBufCodecs.VAR_INT.map(entry -> entry - 1, entry -> entry + 1), Fire::entry,
+                ByteBufCodecs.BOOL, Fire::onward,
                 Fire::new);
 
         @Override

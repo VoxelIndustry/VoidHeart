@@ -12,6 +12,12 @@
     "voidheart:greater_glyphs"
   ],
   "strain": 25,
+  "unlocks": [
+    "voidheart:graven_tablet"
+  ],
+  "recipes": [
+    "voidheart:altar/graven_tablet"
+  ],
   "glyphs": [
     "answer",
     "concord",
