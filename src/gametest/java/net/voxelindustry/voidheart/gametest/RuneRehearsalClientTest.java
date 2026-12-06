@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -80,6 +81,23 @@ public class RuneRehearsalClientTest implements FabricClientGameTest
             waitForClient(context, 40, "Sneaking should end the rehearsal", minecraft -> !RehearsalRender.active());
             expect(!server.computeOnServer(minecraft -> RuneRehearsals.rehearsing(player(minecraft))), "The server should forget the rehearsal");
             expect(server.computeOnServer(minecraft -> table(minecraft).work().getItem(0).is(RuneContent.LESSER_SLATE)), "The slate should stay on the table");
+
+            // A Stillness beam on blocks: its film shows the water it would freeze, then the ice
+            var freeze = GearRuneClientTest.rune(RuneCarrier.FACE, Glyph.STILLNESS, Glyph.BEAM, Glyph.SIGNAL, Glyph.BLOCK);
+            server.runOnServer(minecraft ->
+            {
+                var slate = new ItemStack(RuneContent.LESSER_SLATE);
+                slate.set(VoidHeartDataComponents.RUNE, freeze);
+                table(minecraft).work().setItem(0, slate);
+            });
+            server.runOnServer(minecraft -> GravingTableBlock.open(player(minecraft), TABLE));
+            waitForClient(context, 40, "The Graving Table's screen should open", minecraft -> minecraft.gui.screen() instanceof GravingScreen);
+            context.waitTicks(5);
+            context.takeScreenshot("rune-foresight-freeze");
+            context.waitTicks(60);
+            context.takeScreenshot("rune-foresight-freeze-late");
+            context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+            waitForClient(context, 40, "Escape should close the table", minecraft -> minecraft.gui.screen() == null);
 
             // A tablet: Stillness bursting on the tide, passing on to a Fiery touch, laid over the floor around the face looked at
             var tide = GearRuneClientTest.rune(RuneCarrier.COMPLEX_NODE, Glyph.STILLNESS, Glyph.BURST, Glyph.TIDE);
