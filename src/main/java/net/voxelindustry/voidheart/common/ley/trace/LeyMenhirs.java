@@ -91,7 +91,7 @@ public final class LeyMenhirs
             clearPlant(level, ground.above());
         }
 
-        var stone = VoidHeartBlocks.VOIDSTONE_WEATHERED_PILLAR.defaultBlockState();
+        var stone = VoidHeartBlocks.LEY_MENHIR.defaultBlockState();
         for (int y = 1; y <= menhir.height(); y++)
         {
             if (!level.getBlockState(foot.above(y)).canBeReplaced())

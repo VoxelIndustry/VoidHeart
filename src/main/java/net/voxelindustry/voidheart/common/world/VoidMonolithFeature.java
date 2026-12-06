@@ -10,7 +10,6 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -104,11 +103,12 @@ public record VoidMonolithFeature(int minHeight, int maxHeight) implements Featu
     }
 
     /**
-     * The broken top lies on its side beyond the stump, a piece at a time while the ground stays within a block of the foot's.
+     * The broken top lies on its side beyond the stump, a piece at a time while the ground stays within a block of the foot's. Its pieces
+     * are broken monolith blocks like the stump, so whatever looks like a monolith can be broken for a tablet.
      */
     private void layFallen(WorldGenLevel level, BlockPos origin, MonolithRuin ruin)
     {
-        var piece = VoidHeartBlocks.VOIDSTONE_WEATHERED_PILLAR.defaultBlockState().setValue(RotatedPillarBlock.AXIS, ruin.fall().getAxis());
+        var piece = monolith(false, false);
         for (int i = 0; i < ruin.fallen(); i++)
         {
             var column = origin.relative(ruin.fall(), 1 + ruin.fallGap() + i);

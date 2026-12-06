@@ -38,7 +38,7 @@ public class StructureMonolithClientTest implements FabricClientGameTest
             context.getInput().pressKey(InputConstants.KEY_F1);
 
             assertTemplate(context, server, "monolith_circle", new BlockPos(0, GROUND, 0), true);
-            assertTemplate(context, server, "empty_ritual1", new BlockPos(16, GROUND, 0), false);
+            assertTemplate(context, server, "empty_ritual1", new BlockPos(16, GROUND, 0), true);
             assertTemplate(context, server, "empty_ritual2", new BlockPos(32, GROUND, 0), true);
             assertTemplate(context, server, "void_lamp_ritual", new BlockPos(48, GROUND, 0), false);
             assertTemplate(context, server, "void_pearl_ritual", new BlockPos(64, GROUND, 0), false);

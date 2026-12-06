@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "voidheart:block/ley_menhir",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "voidheart:block/ley_menhir"
+    },
+    "axis=z": {
+      "model": "voidheart:block/ley_menhir",
+      "x": 90
+    }
+  }
+}

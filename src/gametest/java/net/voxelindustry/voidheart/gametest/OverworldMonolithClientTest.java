@@ -260,14 +260,14 @@ public class OverworldMonolithClientTest implements FabricClientGameTest
     }
 
     /**
-     * Toppled when a fallen piece lies beside it, buried when the ground round it stands above its foot.
+     * Toppled when a fallen piece of monolith lies beside it, buried when the ground round it stands above its foot.
      */
     private static String kindOf(net.minecraft.server.level.ServerLevel level, BlockPos foot)
     {
         for (var pos : BlockPos.betweenClosed(foot.offset(-6, -1, -6), foot.offset(6, 1, 6)))
         {
             var state = level.getBlockState(pos);
-            if (state.is(VoidHeartBlocks.VOIDSTONE_WEATHERED_PILLAR) && state.getValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS).isHorizontal())
+            if (state.is(VoidHeartBlocks.VOID_MONOLITH) && (pos.getX() != foot.getX() || pos.getZ() != foot.getZ()))
                 return "toppled";
         }
         int above = 0;

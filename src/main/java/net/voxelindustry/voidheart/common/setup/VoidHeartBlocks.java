@@ -310,6 +310,7 @@ public class VoidHeartBlocks
     public static Block LEY_SEARED_SOIL;
     public static Block LEY_SEARED_STONE;
     public static Block LEY_SEARED_SAND;
+    public static Block LEY_MENHIR;
     public static Block SMOKER_VENT;
     public static Block PALLID_CORAL_BLOCK;
     public static Block VIOLET_CORAL_BLOCK;
@@ -1128,6 +1129,11 @@ public class VoidHeartBlocks
                 .mapColor(MapColor.SAND)
                 .sound(SoundType.SAND)
                 .strength(0.6F), true);
+        LEY_MENHIR = registerBlock("ley_menhir", RotatedPillarBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.STONE)
+                .instrument(NoteBlockInstrument.BASEDRUM)
+                .requiresCorrectToolForDrops()
+                .strength(1.5F, 6.0F), true);
 
         SULFIDE_CRUST = registerBlock("sulfide_crust", Block::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_BLACK)
