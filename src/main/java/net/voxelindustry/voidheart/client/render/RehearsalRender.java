@@ -1,0 +1,182 @@
+package net.voxelindustry.voidheart.client.render;
+
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.render.rune.ComplexRender;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexPayloads;
+import net.voxelindustry.voidheart.common.content.rune.face.RuneRehearsals;
+
+import java.util.List;
+
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+
+/**
+ * What a rehearsal shows in the world besides the ghost of the rune: the blocks its target glyph would act on, outlined, and rings on the ground for how near
+ * a creature must come to wake it and how far it acts. The screen's edges are shaded and a line at the top says how to end it.
+ */
+public final class RehearsalRender
+{
+    private static final int   SEGMENTS       = 56;
+    private static final float RING_WIDTH     = 0.03F;
+    private static final float OUTLINE_WIDTH  = 0.025F;
+    private static final double INFLATE       = 0.03;
+    private static final double RING_LIFT     = 0.05;
+    private static final int   WAKES_ALPHA    = 110;
+    private static final int   ACTS_ALPHA     = 200;
+    private static final int   REACHED_LOW    = 120;
+    private static final int   REACHED_HIGH   = 230;
+    private static final float PULSE_RATE     = 0.2F;
+    private static final int   SHADE          = 0x90000000;
+    private static final int   CAPTION_COLOR  = 0xFFE6DDF5;
+    private static final int   HINT_COLOR     = 0xFFA899BC;
+    private static final float SHADE_PART     = 0.18F;
+    private static final int   CAPTION_X      = 8;
+    private static final int   CAPTION_LEAST  = 120;
+    private static final int   CAPTION_CLEAR  = 64;
+
+    private static boolean                       active;
+    private static List<BlockPos>                reached = List.of();
+    private static List<RuneRehearsals.Mark>     marks   = List.of();
+    private static int                           reachedRgb = 0xFFFFFF;
+    private static int                           secondsLeft;
+    private static boolean                       aimed;
+    private static boolean                       refused;
+
+    private RehearsalRender()
+    {
+    }
+
+    public static void receive(RuneRehearsals.Shown payload)
+    {
+        active = true;
+        reached = payload.reached();
+        marks = payload.marks();
+        secondsLeft = payload.secondsLeft();
+        aimed = payload.complex().isPresent();
+        refused = payload.refused();
+        reachedRgb = marks.isEmpty() ? 0xFFFFFF : marks.getFirst().rgb();
+        payload.complex().ifPresentOrElse(complex -> ComplexRender.receive(new ComplexPayloads.Ghost(complex, payload.refused())), ComplexRender::forgetGhost);
+    }
+
+    public static void receive(RuneRehearsals.End payload)
+    {
+        stop();
+    }
+
+    public static void stop()
+    {
+        if (active)
+            ComplexRender.forgetGhost();
+        active = false;
+        reached = List.of();
+        marks = List.of();
+    }
+
+    public static boolean active()
+    {
+        return active;
+    }
+
+    /** What the last word from the server showed, for tests. */
+    public static boolean aimed()
+    {
+        return aimed;
+    }
+
+    public static boolean refused()
+    {
+        return refused;
+    }
+
+    public static List<BlockPos> reached()
+    {
+        return reached;
+    }
+
+    public static List<RuneRehearsals.Mark> marks()
+    {
+        return marks;
+    }
+
+    /** Leaving the world ends it on the client, whatever the server last said. */
+    public static void tick(Minecraft minecraft)
+    {
+        if (active && minecraft.level == null)
+            stop();
+    }
+
+    public static void collectSubmits(LevelRenderContext context)
+    {
+        if (!active || reached.isEmpty() && marks.isEmpty())
+            return;
+        var levelState = context.levelState();
+        var camera = levelState.cameraRenderState.pos;
+        float time = (levelState.gameTime % 24000L) + levelState.worldPartialTicks;
+        int pulse = Math.round(Mth.lerp(0.5F + 0.5F * Mth.sin(time * PULSE_RATE), REACHED_LOW, REACHED_HIGH));
+        var blocks = List.copyOf(reached);
+        var rings = List.copyOf(marks);
+        int blockColor = ARGB.color(pulse, reachedRgb);
+        context.submitNodeCollector().submitCustomGeometry(context.poseStack(), VoidHeartRenderTypes.GLOW_THROUGH, (pose, buffer) ->
+        {
+            for (var pos : blocks)
+                RelayLinkPreviewRender.outline(pose, buffer, new AABB(pos).inflate(INFLATE), camera, blockColor, OUTLINE_WIDTH);
+            for (var mark : rings)
+            {
+                boolean wakes = mark.kind() == RuneRehearsals.WAKES;
+                int color = ARGB.color(wakes ? WAKES_ALPHA : ACTS_ALPHA, mark.rgb());
+                var centre = mark.centre().add(0, RING_LIFT, 0);
+                for (int i = 0; i < SEGMENTS; i++)
+                {
+                    // Where a creature wakes it is drawn in dashes, where it acts in a whole line
+                    if (wakes && (i & 1) == 1)
+                        continue;
+                    RelayLinkPreviewRender.ribbon(pose, buffer, around(centre, mark.radius(), i), around(centre, mark.radius(), i + 1), camera, RING_WIDTH, color);
+                }
+            }
+        });
+    }
+
+    private static Vec3 around(Vec3 centre, float radius, int segment)
+    {
+        double angle = segment * Math.PI * 2 / SEGMENTS;
+        return centre.add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+    }
+
+    public static void extractHud(GuiGraphicsExtractor graphics, DeltaTracker delta)
+    {
+        if (!active)
+            return;
+        var minecraft = Minecraft.getInstance();
+        int width = graphics.guiWidth();
+        int height = graphics.guiHeight();
+        int band = Math.round(height * SHADE_PART);
+        graphics.fillGradient(0, 0, width, band, SHADE, 0);
+        graphics.fillGradient(0, height - band, width, height, 0, SHADE);
+
+        var font = minecraft.font;
+        var caption = Component.translatable(MODID + (aimed ? ".rune_rehearsal.aimed" : ".rune_rehearsal.aim"));
+        var hint = Component.translatable(MODID + ".rune_rehearsal.hint", secondsLeft);
+        // At the top left and wrapped short of the middle, since the top's middle is where block overlays such as Jade's name what is looked at
+        int wrap = Math.max(CAPTION_LEAST, width / 2 - CAPTION_CLEAR);
+        int y = 8;
+        for (var line : font.split(caption, wrap))
+        {
+            graphics.text(font, line, CAPTION_X, y, CAPTION_COLOR, true);
+            y += font.lineHeight;
+        }
+        y += 2;
+        for (var line : font.split(hint, wrap))
+        {
+            graphics.text(font, line, CAPTION_X, y, HINT_COLOR, true);
+            y += font.lineHeight;
+        }
+    }
+}

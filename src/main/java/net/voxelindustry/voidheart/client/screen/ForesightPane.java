@@ -87,6 +87,8 @@ final class ForesightPane
     private Bounds          wideBounds = new Bounds(0, 0, 0, 0);
     private List<Choice>    choices = List.of();
     private List<Bounds>    toggles = List.of();
+    private @Nullable Runnable rehearse;
+    private Bounds          rehearseBounds = new Bounds(0, 0, 0, 0);
 
     ForesightPane(Font font)
     {
@@ -154,12 +156,13 @@ final class ForesightPane
         if (scene != null)
             icon(graphics, icon, wide ? SHRINK_U : EXPAND_U, mouseX, mouseY);
 
-        int togglesH = choices.isEmpty() ? 0 : TOGGLE + 3;
+        int togglesH = choices.isEmpty() && rehearse == null ? 0 : TOGGLE + 3;
         var tablet = new Bounds(panel.x() + INSET, panel.y() + TITLE_H, panel.width() - 2 * INSET, panel.height() - TITLE_H - INSET - togglesH);
         ResearchScreen.tablet(graphics, tablet);
         stage = new Bounds(tablet.x() + 1, tablet.y() + 1, tablet.width() - 2, tablet.height() - 2);
         extractStage(graphics, stage, true);
         extractToggles(graphics, panel, tablet.y() + tablet.height() + 3, mouseX, mouseY);
+        extractRehearse(graphics, panel, tablet.y() + tablet.height() + 3, mouseX, mouseY);
     }
 
     private void extractStage(GuiGraphicsExtractor graphics, Bounds at, boolean small)
@@ -267,6 +270,38 @@ final class ForesightPane
         }
     }
 
+    /** What asks for a rehearsal in the world, for a face rune or a tablet, or null where there is none. */
+    void rehearsal(@Nullable Runnable rehearse)
+    {
+        this.rehearse = rehearse;
+    }
+
+    /**
+     * A button across the pane under the stage, for runes laid in the world: it closes the table and shows the rune where the player looks.
+     */
+    private void extractRehearse(GuiGraphicsExtractor graphics, Bounds panel, int y, int mouseX, int mouseY)
+    {
+        if (rehearse == null || !choices.isEmpty())
+        {
+            rehearseBounds = new Bounds(0, 0, 0, 0);
+            return;
+        }
+        rehearseBounds = new Bounds(panel.x() + INSET, y, panel.width() - 2 * INSET, TOGGLE);
+        boolean over = rehearseBounds.contains(mouseX, mouseY);
+        graphics.fill(rehearseBounds.x() - 1, y - 1, rehearseBounds.x() + rehearseBounds.width() + 1, y + TOGGLE + 1, ResearchScreen.RULE_COLOR);
+        graphics.fill(rehearseBounds.x(), y, rehearseBounds.x() + rehearseBounds.width(), y + TOGGLE, over ? TOGGLE_ON : TOGGLE_BACK);
+        if (over)
+            graphics.outline(rehearseBounds.x(), y, rehearseBounds.width(), TOGGLE, PICKED_EDGE);
+        var text = font.plainSubstrByWidth(Component.translatable(MODID + ".graving_screen.foresight.rehearse").getString(), rehearseBounds.width() - 4);
+        graphics.text(font, text, rehearseBounds.x() + (rehearseBounds.width() - font.width(text)) / 2, y + (TOGGLE - font.lineHeight) / 2 + 1,
+                over ? KNOWN_COLOR : MUTED_COLOR, false);
+    }
+
+    boolean overRehearse(double mouseX, double mouseY)
+    {
+        return rehearse != null && rehearseBounds.contains(mouseX, mouseY);
+    }
+
     /**
      * A click on the pane or, while it is wide, anywhere. Returns whether the pane took it.
      */
@@ -290,6 +325,11 @@ final class ForesightPane
                 chosen = choices.get(i).carrier();
                 return true;
             }
+        }
+        if (overRehearse(mouseX, mouseY))
+        {
+            rehearse.run();
+            return true;
         }
         return false;
     }
@@ -318,6 +358,11 @@ final class ForesightPane
     int[] stageCenter()
     {
         return new int[] { stage.x() + stage.width() / 2, stage.y() + stage.height() / 2 };
+    }
+
+    int[] rehearseCenter()
+    {
+        return new int[] { rehearseBounds.x() + rehearseBounds.width() / 2, rehearseBounds.y() + rehearseBounds.height() / 2 };
     }
 
     int[] toggleCenter(int index)

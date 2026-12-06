@@ -276,6 +276,14 @@ public final class ComplexRender
         ghost = level == null ? null : new Shown(payload.complex(), payload.refused(), level.getGameTime());
     }
 
+    /** Takes the ghost away at once, as when a rehearsal ends or looks at nothing. */
+    public static void forgetGhost()
+    {
+        if (ghost != null)
+            TRACKS.remove(ghost.complex());
+        ghost = null;
+    }
+
     public static void collectSubmits(LevelRenderContext context)
     {
         var minecraft = Minecraft.getInstance();

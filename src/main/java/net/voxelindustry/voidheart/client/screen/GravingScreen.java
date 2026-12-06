@@ -1191,6 +1191,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private void extractForesight(GuiGraphicsExtractor graphics, @Nullable Rune rune, int mouseX, int mouseY)
     {
         foresight.choices(bareChoices(rune));
+        foresight.rehearsal(menu.rehearsable() ? this::rehearse : null);
         var carrier = shownCarrier();
         var held = whatIf(rune, mouseX, mouseY);
         var shown = held != null ? held : rune;
@@ -1200,6 +1201,15 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         foresight.show(shown, carrier, menu.workStack(), inVoid(), held != null, flaw);
         shownForetelling = flaw == null ? foretelling(shown, carrier) : List.of();
         foresight.extract(graphics, foresightPanel(), mouseX, mouseY);
+    }
+
+    /**
+     * Closes the table and shows the face rune or the tablet in the world where the player looks; the slate or the tablet stays on the table.
+     */
+    private void rehearse()
+    {
+        press(GravingMenu.rehearseButton(menu.selected()));
+        onClose();
     }
 
     private void extractHovered(GuiGraphicsExtractor graphics, @Nullable Rune rune, int mouseX, int mouseY)
@@ -1215,6 +1225,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             graphics.setComponentTooltipForNextFrame(font, RuneText.glyphTooltip(chip), mouseX, mouseY);
         else if (showsForesight() && foresight.overStage(mouseX, mouseY) && !shownForetelling.isEmpty())
             graphics.setComponentTooltipForNextFrame(font, shownForetelling, mouseX, mouseY);
+        else if (showsForesight() && foresight.overRehearse(mouseX, mouseY) || overGraphRehearse(mouseX, mouseY))
+            graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable(MODID + ".graving_screen.foresight.rehearse.hint")), mouseX, mouseY);
         else if (showsForesight() && foresight.toggleUnder(mouseX, mouseY) != null)
             graphics.setComponentTooltipForNextFrame(font, List.of(foresight.toggleUnder(mouseX, mouseY)), mouseX, mouseY);
         else if (stockUnder(mouseX, mouseY) != null)
@@ -1275,6 +1287,21 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         return new int[] { panel.x() + (GRAPH_W - GRAPH_LIFT_W) / 2, field.y() + field.height() + 50, GRAPH_LIFT_W, GRAPH_LIFT_H };
     }
 
+    /** Under the lift, where the graph has taken the Foresight's column: the tablet's own way to be rehearsed. */
+    private int[] graphRehearseBounds()
+    {
+        var lift = graphLiftBounds();
+        return new int[] { lift[0], lift[1] + lift[3] + 3, lift[2], lift[3] };
+    }
+
+    private boolean overGraphRehearse(double mouseX, double mouseY)
+    {
+        if (!graphInstead || !menu.rehearsable())
+            return false;
+        var at = graphRehearseBounds();
+        return mouseX >= at[0] && mouseX < at[0] + at[2] && mouseY >= at[1] && mouseY < at[1] + at[3];
+    }
+
     private boolean overGraphLift(double mouseX, double mouseY)
     {
         if (menu.design().isEmpty())
@@ -1327,6 +1354,11 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         if (overGraphLift(mouseX, mouseY) && menu.getCarried().isEmpty())
         {
             press(GravingMenu.takeSlateButton(menu.selected()));
+            return true;
+        }
+        if (overGraphRehearse(mouseX, mouseY))
+        {
+            rehearse();
             return true;
         }
         return false;
@@ -1384,6 +1416,15 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             graphics.outline(lift[0], lift[1], lift[2], lift[3], hover ? PICKED_COLOR : RULE_COLOR);
             var text = Component.translatable(MODID + ".graving_screen.complex.lift", menu.selected() + 1);
             graphics.text(font, text, lift[0] + (lift[2] - font.width(text)) / 2, lift[1] + 2, hover ? PICKED_COLOR : MUTED_COLOR, false);
+        }
+        if (graphInstead && menu.rehearsable())
+        {
+            var at = graphRehearseBounds();
+            boolean hover = overGraphRehearse(mouseX, mouseY);
+            graphics.fill(at[0], at[1], at[0] + at[2], at[1] + at[3], hover ? CELL_LINE : BAR_BACK);
+            graphics.outline(at[0], at[1], at[2], at[3], hover ? PICKED_COLOR : RULE_COLOR);
+            var text = Component.translatable(MODID + ".graving_screen.foresight.rehearse");
+            graphics.text(font, text, at[0] + (at[2] - font.width(text)) / 2, at[1] + 2, hover ? PICKED_COLOR : MUTED_COLOR, false);
         }
     }
 
@@ -1535,6 +1576,16 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     public int[] foresightExpandCenter()
     {
         return foresight.iconCenter();
+    }
+
+    public int[] foresightRehearseCenter()
+    {
+        if (graphInstead)
+        {
+            var at = graphRehearseBounds();
+            return new int[] { at[0] + at[2] / 2, at[1] + at[3] / 2 };
+        }
+        return foresight.rehearseCenter();
     }
 
     public int[] foresightToggleCenter(int index)

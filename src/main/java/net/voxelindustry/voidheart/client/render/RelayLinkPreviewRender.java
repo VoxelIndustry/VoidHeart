@@ -268,7 +268,7 @@ public class RelayLinkPreviewRender
     /**
      * Camera-facing quad between two world points, made camera relative in double so it holds far from the origin.
      */
-    private static void ribbon(PoseStack.Pose pose, VertexConsumer buffer, Vec3 from, Vec3 to, Vec3 camera, float halfWidth, int color)
+    static void ribbon(PoseStack.Pose pose, VertexConsumer buffer, Vec3 from, Vec3 to, Vec3 camera, float halfWidth, int color)
     {
         FacingStrips.ribbon(pose, buffer, GlowDraw.relative(from.x, from.y, from.z, camera), GlowDraw.relative(to.x, to.y, to.z, camera), halfWidth, color);
     }
