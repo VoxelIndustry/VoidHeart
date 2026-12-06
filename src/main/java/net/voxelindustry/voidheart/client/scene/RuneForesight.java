@@ -9,6 +9,8 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.IceBlock;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.scene.Scene.Bout;
 import net.voxelindustry.voidheart.client.scene.Scene.Leg;
@@ -71,6 +73,9 @@ public final class RuneForesight
     private static final Vec3 SEAL  = new Vec3(4.5, 0, 2.5);
     // Clear of the stone a rune on the world acts on, and of the way to the seal
     private static final Vec3 WAKER = new Vec3(5.2, 0, 4.2);
+    // Bone meal grows a crop two to five stages
+    private static final int  CROP_SOWN  = 1;
+    private static final int  CROP_GROWN = 4;
 
     private RuneForesight()
     {
@@ -203,7 +208,7 @@ public final class RuneForesight
         }
 
         if (targetsWorld)
-            worldTarget(builder, cast, source, wakes);
+            worldTarget(builder, cast, source, wakes, rune.single(GlyphRole.TARGET).orElse(null) == Glyph.BLOCK);
         else
             form(builder, cast, tempering, reach, source, wakes, figures, foes, user);
         return finish(builder, figures);
@@ -354,12 +359,49 @@ public final class RuneForesight
     }
 
     /**
-     * A rune that names a block or an item acts on the world, not on creatures: its form reaches the stone ahead, which takes its mark.
+     * The block a rune on the world reaches, as {@code WorldVerbs} acts on it: Fiery melts ice into water, or Scoured puts a fire out; Stillness freezes water,
+     * which a scene doesn't draw, into ice; Contravoid breaks stone, though not Scoured; Offering grows a crop a few stages, as bone meal does. Suffering and
+     * Void only carry blocks along a complex's edges, and the rest do nothing to a block alone, so their stone is only marked.
      */
-    private static void worldTarget(Scene.Builder builder, RuneEffects.Cast cast, Vec3 source, int at)
+    static void acted(Scene.Builder builder, Glyph element, boolean scoured, BlockPos pos, int arrives)
+    {
+        switch (element)
+        {
+            case FIERY ->
+            {
+                builder.place(0, pos, scoured ? Blocks.FIRE.defaultBlockState() : Blocks.ICE.defaultBlockState());
+                if (scoured)
+                    builder.clear(arrives, pos);
+                else
+                    builder.place(arrives, pos, IceBlock.meltsInto());
+            }
+            case STILLNESS ->
+            {
+                builder.place(0, pos, Blocks.WATER.defaultBlockState());
+                builder.place(arrives, pos, Blocks.ICE.defaultBlockState());
+            }
+            case CONTRAVOID ->
+            {
+                builder.place(0, pos, Blocks.STONE.defaultBlockState());
+                if (!scoured)
+                    builder.clear(arrives, pos);
+            }
+            case OFFERING ->
+            {
+                builder.place(0, pos, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, CROP_SOWN));
+                builder.place(arrives, pos, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, CROP_GROWN));
+            }
+            default -> builder.place(0, pos, Blocks.STONE.defaultBlockState());
+        }
+    }
+
+    /**
+     * A rune that names a block or an item acts on the world, not on creatures: its form reaches the block ahead, which takes its mark and,
+     * for a rune on blocks, what its element does to it.
+     */
+    private static void worldTarget(Scene.Builder builder, RuneEffects.Cast cast, Vec3 source, int at, boolean blocks)
     {
         var pos = new BlockPos(6, 0, 2);
-        builder.place(0, pos, Blocks.STONE.defaultBlockState());
         var face = Vec3.atBottomCenterOf(pos).add(-0.51, 0.5, 0);
         int rgb = RuneCasting.rgb(cast.element());
         int glyph = RuneCasting.character(cast.element());
@@ -371,6 +413,11 @@ public final class RuneForesight
         }
         else if (cast.form() != Glyph.TOUCH)
             builder.spell(at, new Moment(0, at + LINE_TICKS), Shape.LINE, source, face, 0, rgb, glyph);
+        // A rune on items gathers them from before it; there is no block to change, so the stone only takes its mark
+        if (blocks)
+            acted(builder, cast.element(), cast.tempered(Glyph.SCOURED), pos, arrives);
+        else
+            builder.place(0, pos, Blocks.STONE.defaultBlockState());
         builder.highlight(arrives, new Moment(0, FILM_TICKS), pos);
         builder.spell(arrives, new Moment(0, arrives + MARK_TICKS * 2), Shape.SEAL, face, new Vec3(-1, 0, 0), 0, rgb, glyph);
     }

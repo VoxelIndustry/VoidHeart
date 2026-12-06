@@ -113,6 +113,9 @@ public class RuneRehearsalClientTest implements FabricClientGameTest
         context.waitTicks(5);
         expect(context.computeOnClient(minecraft -> ((GravingScreen) minecraft.gui.screen()).getMenu().rehearsable()), "What lies on the table should be rehearsable");
         context.takeScreenshot("rune-rehearsal-button");
+        // Later in the film, once what the rune reaches has taken its effect
+        context.waitTicks(60);
+        context.takeScreenshot("rune-rehearsal-button-late");
         click(context, context.computeOnClient(minecraft -> ((GravingScreen) minecraft.gui.screen()).foresightRehearseCenter()));
         waitForClient(context, 40, "Rehearsing should close the table", minecraft -> minecraft.gui.screen() == null);
         waitForClient(context, 40, "The rehearsal should start", minecraft -> RehearsalRender.active());

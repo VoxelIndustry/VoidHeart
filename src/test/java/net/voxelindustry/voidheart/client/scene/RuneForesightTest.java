@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.client.scene;
 
 import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentInitializers;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.registries.VanillaRegistries;
@@ -8,6 +9,9 @@ import net.minecraft.server.Bootstrap;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.voxelindustry.voidheart.client.scene.Scene.Look;
 import net.voxelindustry.voidheart.client.scene.Scene.Shape;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
@@ -19,6 +23,7 @@ import net.voxelindustry.voidheart.common.content.rune.SlateSize;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.Comparator;
 import java.util.List;
 
 import static net.voxelindustry.voidheart.common.content.rune.Glyph.*;
@@ -172,6 +177,34 @@ class RuneForesightTest
         assertThat(zombies(scene(RuneCarrier.FACE, FIERY, BEAM, SIGNAL, BLOCK))).as("a signal needs no creature").isZero();
         assertThat(zombies(scene(RuneCarrier.FACE, FIERY, BEAM, TREAD, BLOCK))).as("a tread needs one to tread").isEqualTo(1);
         assertThat(zombies(scene(RuneCarrier.FACE, STILLNESS, TOUCH, APPROACH, ITEM))).isEqualTo(1);
+    }
+
+    /** What the film puts at the block a rune on the world reaches, in the order it shows them; air where it is cleared. */
+    private static List<BlockState> blockStates(Scene scene)
+    {
+        var target = new BlockPos(6, 0, 2);
+        var timeline = new SceneTimeline(new int[] { RuneForesight.FILM_TICKS });
+        return scene.cues().stream().filter(cue -> cue instanceof Scene.Place place && place.pos().equals(target) || cue instanceof Scene.Clear clear && clear.pos().equals(target))
+                .sorted(Comparator.comparingInt(cue -> cue instanceof Scene.Place place ? place.at().resolve(timeline) : ((Scene.Clear) cue).at().resolve(timeline)))
+                .map(cue -> cue instanceof Scene.Place place ? place.state() : Blocks.AIR.defaultBlockState()).toList();
+    }
+
+    @Test
+    void scene_ofARuneOnBlocks_showsWhatItsElementDoesToTheBlock()
+    {
+        assertThat(blockStates(scene(RuneCarrier.FACE, FIERY, BEAM, SIGNAL, BLOCK))).extracting(state -> state.getBlock())
+                .containsExactly(Blocks.ICE, Blocks.WATER);
+        assertThat(blockStates(scene(RuneCarrier.FACE, STILLNESS, BEAM, SIGNAL, BLOCK))).extracting(state -> state.getBlock())
+                .containsExactly(Blocks.WATER, Blocks.ICE);
+        assertThat(blockStates(scene(RuneCarrier.FACE, CONTRAVOID, BEAM, SIGNAL, BLOCK))).extracting(state -> state.getBlock())
+                .containsExactly(Blocks.STONE, Blocks.AIR);
+        var grown = blockStates(scene(RuneCarrier.FACE, OFFERING, BEAM, SIGNAL, BLOCK));
+        assertThat(grown).extracting(state -> state.getBlock()).containsOnly(Blocks.WHEAT);
+        assertThat(grown.getLast().getValue(CropBlock.AGE)).isGreaterThan(grown.getFirst().getValue(CropBlock.AGE));
+        assertThat(blockStates(scene(RuneCarrier.FACE, SUFFERING, BEAM, SIGNAL, BLOCK))).extracting(state -> state.getBlock())
+                .as("Suffering does nothing to a block alone").containsExactly(Blocks.STONE);
+        assertThat(blockStates(scene(RuneCarrier.FACE, FIERY, BEAM, SIGNAL, ITEM))).extracting(state -> state.getBlock())
+                .as("a rune on items leaves the block as it is").containsExactly(Blocks.STONE);
     }
 
     private static long zombies(Scene scene)
