@@ -72,6 +72,10 @@ public class RuneRehearsalClientTest implements FabricClientGameTest
                     minecraft -> RehearsalRender.reached().contains(ICE));
             context.waitTicks(10);
             context.takeScreenshot("rune-rehearsal-face");
+            // The rune fires on a loop: wake, then its beam goes up to the ice, which flares as it is struck
+            expect(context.computeOnClient(minecraft -> RehearsalRender.fires().size() == 1), "The lone face rune should fire");
+            waitForLoop(context, 14, 18);
+            context.takeScreenshot("rune-rehearsal-face-firing");
             expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(ICE).is(Blocks.ICE)), "A rehearsal should melt nothing");
 
             // Looking at the sky shows nothing, and sneaking ends it
@@ -116,6 +120,15 @@ public class RuneRehearsalClientTest implements FabricClientGameTest
                     "The Stillness burst should show how far it acts");
             context.waitTicks(10);
             context.takeScreenshot("rune-rehearsal-tablet");
+            // The tide wakes the burst first; its message then runs the link to the touch, which wakes after it
+            expect(context.computeOnClient(minecraft -> RehearsalRender.fires().size() == 2
+                    && RehearsalRender.fires().get(1).delay() > RehearsalRender.fires().get(0).delay()), "The answering rune should fire after the one feeding it");
+            waitForLoop(context, 14, 18);
+            context.takeScreenshot("rune-rehearsal-tablet-firing");
+            int sparkFrom = context.computeOnClient(minecraft -> RehearsalRender.fires().get(0).landsAt());
+            int sparkTo = context.computeOnClient(minecraft -> RehearsalRender.fires().get(1).delay());
+            waitForLoop(context, sparkFrom + 1, Math.max(sparkFrom + 2, sparkTo - 1));
+            context.takeScreenshot("rune-rehearsal-tablet-spark");
             sneak(context);
             waitForClient(context, 40, "Sneaking should end the tablet's rehearsal", minecraft -> !RehearsalRender.active());
             hideGui(context, true);
@@ -138,6 +151,16 @@ public class RuneRehearsalClientTest implements FabricClientGameTest
         waitForClient(context, 40, "Rehearsing should close the table", minecraft -> minecraft.gui.screen() == null);
         waitForClient(context, 40, "The rehearsal should start", minecraft -> RehearsalRender.active());
         expect(server.computeOnServer(minecraft -> RuneRehearsals.rehearsing(player(minecraft))), "The server should rehearse");
+    }
+
+    /** Waits until the firing loop is between these ticks, for a shot of one moment of it. */
+    private static void waitForLoop(ClientGameTestContext context, float from, float to)
+    {
+        waitForClient(context, 200, "The firing loop should reach tick " + from, minecraft ->
+        {
+            float tick = RehearsalRender.loopTick();
+            return tick >= from && tick < to;
+        });
     }
 
     private static void sneak(ClientGameTestContext context)

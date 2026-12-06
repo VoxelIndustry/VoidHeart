@@ -20,7 +20,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * What a rehearsal shows in the world besides the ghost of the rune: the blocks its target glyph would act on, outlined, and rings on the ground for how near
- * a creature must come to wake it and how far it acts. The screen's edges are shaded and a line at the top says how to end it.
+ * a creature must come to wake it and how far it acts, and each rune firing on a loop, drawn by {@link RehearsalFiring}. The screen's edges are shaded and a
+ * line at the top says how to end it.
  */
 public final class RehearsalRender
 {
@@ -44,6 +45,10 @@ public final class RehearsalRender
     private static final int   CAPTION_X      = 8;
     private static final int   CAPTION_LEAST  = 120;
     private static final int   CAPTION_CLEAR  = 64;
+    // The loop the runes fire on: past the last of them, a pause, then again
+    private static final int   LOOP_PAUSE     = 20;
+    private static final int   LOOP_LEAST     = 40;
+    private static final int   LOOP_MOST      = 120;
 
     private static boolean                       active;
     private static List<BlockPos>                reached = List.of();
@@ -52,6 +57,9 @@ public final class RehearsalRender
     private static int                           secondsLeft;
     private static boolean                       aimed;
     private static boolean                       refused;
+    private static List<RuneRehearsals.Fire>     fires   = List.of();
+    private static long                          loopStart;
+    private static int                           loop    = LOOP_LEAST;
 
     private RehearsalRender()
     {
@@ -66,6 +74,15 @@ public final class RehearsalRender
         aimed = payload.complex().isPresent();
         refused = payload.refused();
         reachedRgb = marks.isEmpty() ? 0xFFFFFF : marks.getFirst().rgb();
+        // The same runes on the same face keep their loop going, since the server sends what is aimed at again now and then; anything else starts it over
+        if (!payload.fires().equals(fires))
+        {
+            fires = payload.fires();
+            var level = Minecraft.getInstance().level;
+            loopStart = level == null ? 0 : level.getGameTime();
+            int last = fires.stream().mapToInt(RuneRehearsals.Fire::endsAt).max().orElse(0);
+            loop = Math.clamp(last + LOOP_PAUSE, LOOP_LEAST, LOOP_MOST);
+        }
         payload.complex().ifPresentOrElse(complex -> ComplexRender.receive(new ComplexPayloads.Ghost(complex, payload.refused())), ComplexRender::forgetGhost);
     }
 
@@ -81,6 +98,7 @@ public final class RehearsalRender
         active = false;
         reached = List.of();
         marks = List.of();
+        fires = List.of();
     }
 
     public static boolean active()
@@ -109,6 +127,25 @@ public final class RehearsalRender
         return marks;
     }
 
+    public static List<RuneRehearsals.Fire> fires()
+    {
+        return fires;
+    }
+
+    /** How far into its loop the firing is, in ticks, for tests that time a shot. */
+    public static float loopTick()
+    {
+        var minecraft = Minecraft.getInstance();
+        if (minecraft.level == null)
+            return 0;
+        return loopTick(minecraft.level.getGameTime(), minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+    }
+
+    private static float loopTick(long gameTime, float partial)
+    {
+        return ((gameTime - loopStart) % loop + loop) % loop + partial;
+    }
+
     /** Leaving the world ends it on the client, whatever the server last said. */
     public static void tick(Minecraft minecraft)
     {
@@ -118,7 +155,7 @@ public final class RehearsalRender
 
     public static void collectSubmits(LevelRenderContext context)
     {
-        if (!active || reached.isEmpty() && marks.isEmpty())
+        if (!active || reached.isEmpty() && marks.isEmpty() && fires.isEmpty())
             return;
         var levelState = context.levelState();
         var camera = levelState.cameraRenderState.pos;
@@ -126,11 +163,17 @@ public final class RehearsalRender
         int pulse = Math.round(Mth.lerp(0.5F + 0.5F * Mth.sin(time * PULSE_RATE), REACHED_LOW, REACHED_HIGH));
         var blocks = List.copyOf(reached);
         var rings = List.copyOf(marks);
-        int blockColor = ARGB.color(pulse, reachedRgb);
+        var firing = List.copyOf(fires);
+        float tick = loopTick(levelState.gameTime, levelState.worldPartialTicks);
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), VoidHeartRenderTypes.GLOW_THROUGH, (pose, buffer) ->
         {
             for (var pos : blocks)
-                RelayLinkPreviewRender.outline(pose, buffer, new AABB(pos).inflate(INFLATE), camera, blockColor, OUTLINE_WIDTH);
+            {
+                // Each block flares white as its rune's form strikes it, then settles back to its pulse
+                float flash = RehearsalFiring.flash(firing, pos, tick);
+                int color = ARGB.color(Math.round(Mth.lerp(flash, pulse, 255)), ARGB.srgbLerp(flash, 0xFF000000 | reachedRgb, 0xFFFFFFFF));
+                RelayLinkPreviewRender.outline(pose, buffer, new AABB(pos).inflate(INFLATE), camera, color, OUTLINE_WIDTH);
+            }
             for (var mark : rings)
             {
                 boolean wakes = mark.kind() == RuneRehearsals.WAKES;
@@ -145,6 +188,8 @@ public final class RehearsalRender
                 }
             }
         });
+        if (!firing.isEmpty())
+            RehearsalFiring.submit(context.poseStack(), context.submitNodeCollector(), firing, tick, camera, levelState.cameraRenderState.orientation);
     }
 
     private static Vec3 around(Vec3 centre, float radius, int segment)

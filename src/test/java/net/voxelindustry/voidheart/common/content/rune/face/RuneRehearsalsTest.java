@@ -1,6 +1,8 @@
 package net.voxelindustry.voidheart.common.content.rune.face;
 
 import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
@@ -12,10 +14,13 @@ import net.voxelindustry.voidheart.common.content.rune.RuneOutcome;
 import net.voxelindustry.voidheart.common.content.rune.RunePacking;
 import net.voxelindustry.voidheart.common.content.rune.RuneTempering;
 import net.voxelindustry.voidheart.common.content.rune.SlateSize;
+import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
+import net.voxelindustry.voidheart.common.content.rune.complex.RuneFace;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Optional;
 
 import static net.voxelindustry.voidheart.common.content.rune.Glyph.*;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -78,6 +83,64 @@ class RuneRehearsalsTest
     void blockTarget_showsTheBlocksNotRings()
     {
         assertThat(marks(FIERY, BEAM, SIGNAL, BLOCK)).isEmpty();
+    }
+
+    private static RuneRehearsals.Fire fire(int node, Glyph form, float reach)
+    {
+        return new RuneRehearsals.Fire(node, form.ordinal(), new Vec3(node * 4 + 0.5, 1, 0.5), new Vec3(0, 1, 0), reach, 0xFF8A3D, 2, 0, 0,
+                Optional.empty(), 0, List.of());
+    }
+
+    private static LaidComplex.Node node(Glyph... glyphs)
+    {
+        var rune = RunePacking.pack(List.of(glyphs), RuneCarrier.COMPLEX_NODE, SlateSize.LESSER, RuneCarrier.COMPLEX_NODE.largest());
+        assertThat(rune).as("%s packs on a node", List.of(glyphs)).isNotNull();
+        return new LaidComplex.Node(rune, List.of(new RuneFace(BlockPos.ZERO, Direction.UP)));
+    }
+
+    @Test
+    void loneRune_wakesAtTheStartOfTheLoop()
+    {
+        var complex = new LaidComplex(-1, List.of(node(FIERY, BEAM, SIGNAL)), List.of());
+        var fires = RuneRehearsals.timed(List.of(fire(0, BEAM, 8)), complex);
+        assertThat(fires).singleElement().satisfies(fire ->
+        {
+            assertThat(fire.shape()).isEqualTo(BEAM);
+            assertThat(fire.delay()).isEqualTo(RuneRehearsals.WAKE_TICKS).isPositive();
+            assertThat(fire.fedFrom()).isEmpty();
+        });
+    }
+
+    @Test
+    void answeringRune_wakesOnceTheMessageFromWhatFeedsItArrives()
+    {
+        var link = List.of(new RuneFace(new BlockPos(1, 0, 0), Direction.UP), new RuneFace(new BlockPos(2, 0, 0), Direction.UP),
+                new RuneFace(new BlockPos(3, 0, 0), Direction.UP), new RuneFace(new BlockPos(4, 0, 0), Direction.UP),
+                new RuneFace(new BlockPos(5, 0, 0), Direction.UP), new RuneFace(new BlockPos(6, 0, 0), Direction.UP));
+        var complex = new LaidComplex(-1, List.of(node(STILLNESS, BURST, TIDE), node(FIERY, TOUCH, ANSWER)), List.of(new LaidComplex.Line(0, 1, link)));
+        var fires = RuneRehearsals.timed(List.of(fire(0, BURST, 2), fire(1, TOUCH, 4)), complex);
+        assertThat(fires).hasSize(2);
+        var feeding = fires.get(0);
+        var answering = fires.get(1);
+        assertThat(answering.delay()).as("woken after the burst lands and the message runs the six-face link")
+                .isEqualTo(feeding.landsAt() + link.size()).isGreaterThan(feeding.delay());
+        assertThat(answering.fedFrom()).contains(feeding.from());
+        assertThat(answering.feed()).isEqualTo(link.size());
+    }
+
+    @Test
+    void answeringRune_withNothingFeedingIt_neverFires()
+    {
+        var complex = new LaidComplex(-1, List.of(node(FIERY, TOUCH, ANSWER)), List.of());
+        assertThat(RuneRehearsals.timed(List.of(fire(0, TOUCH, 4)), complex)).isEmpty();
+    }
+
+    @Test
+    void forms_landBeforeTheyAreGone()
+    {
+        for (var form : List.of(TOUCH, BOLT, BEAM, CHAIN, BURST, GULLET, WARD))
+            assertThat(RuneRehearsals.lands(form, 10)).as("%s", form).isPositive().isLessThanOrEqualTo(RuneRehearsals.lasts(form, 10));
+        assertThat(RuneRehearsals.lands(BOLT, 11)).as("a bolt flies at its speed").isEqualTo((int) Math.ceil(11 / RuneRehearsals.BOLT_SPEED));
     }
 
     @Test
