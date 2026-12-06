@@ -30,6 +30,26 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
 {
     /** Set while a rune's own damage lands, so the sin of the weapon in hand neither raises it again nor learns from it twice. */
     private static boolean landing;
+    /** The creature a weapon's blow just struck, while that blow's rune answers. */
+    private static @Nullable LivingEntity followed;
+
+    /**
+     * Lets a weapon's rune answer the blow that struck this creature, so damage the answer deals it there and then ignores the hurt cooldown that blow left.
+     * Only damage that truly lands clears it: past the rune's reach and tempering, and any quenching, not a pin, a bleed or a field laid for later.
+     */
+    public static void followingBlow(LivingEntity struck, Runnable answer)
+    {
+        var outer = followed;
+        followed = struck;
+        try
+        {
+            answer.run();
+        }
+        finally
+        {
+            followed = outer;
+        }
+    }
 
     public static RuneAct of(ServerLevel level, RuneEffects.Cast cast, @Nullable LivingEntity caster, @Nullable ItemStack carrier, RuneColour colour)
     {
@@ -133,6 +153,8 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         landing = true;
         try
         {
+            if (target == followed)
+                target.damageCooldownTime = 0;
             Runnable hit = () -> landed[0] = target.hurtServer(level, level.damageSources().indirectMagic(direct, caster), colour.damage(base) * tempering.strength());
             // What a weapon or armor rune deals, however late it lands, sets off no gear in turn, so two runed players never trade answers
             if (carrier != null && RuneHolders.carrierOf(carrier) != null && RuneHolders.carrierOf(carrier) != RuneCarrier.STAFF)

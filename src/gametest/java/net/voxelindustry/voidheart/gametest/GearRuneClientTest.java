@@ -153,6 +153,27 @@ public class GearRuneClientTest implements FabricClientGameTest
         float beam = struckFor(context, server);
         expect(beam >= blow + RuneBalance.FIERY_LINE_DAMAGE - 0.01F,
                 "A Fiery Strike Beam should harm the struck zombie on top of the blow: blow alone " + blow + ", with the beam " + beam);
+
+        // Quenched on a pinned zombie, the bolt lands no damage, so the cooldown the blow left stays armed
+        hold(server, Items.IRON_SWORD, rune(RuneCarrier.WEAPON, Glyph.FIERY, Glyph.BOLT, Glyph.STRIKE));
+        var pinned = target(server, 0.5, 2.5, 200);
+        server.runOnServer(minecraft ->
+        {
+            var zombie = living(minecraft, pinned);
+            zombie.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, 600));
+            zombie.addEffect(new net.minecraft.world.effect.MobEffectInstance(RuneContent.PINNED, 200, 0));
+        });
+        aimFrom(context, server, 0.5, Y, 0.5, 0.5, Y + 1.2, 2.5, CHARGED);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(1);
+        server.runOnServer(minecraft ->
+        {
+            var zombie = living(minecraft, pinned);
+            expect(!zombie.hasEffect(RuneContent.PINNED), "The Fiery bolt should quench the zombie's pin");
+            expect(200 - zombie.getHealth() <= blow + 0.01F, "A quenched bolt should add no damage to the blow, lost " + (200 - zombie.getHealth()));
+            expect(zombie.damageCooldownTime > 0, "A quenched bolt should leave the blow's hurt cooldown armed");
+        });
+        reset(context, server);
     }
 
     /**
