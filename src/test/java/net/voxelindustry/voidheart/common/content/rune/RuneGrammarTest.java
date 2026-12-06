@@ -26,6 +26,24 @@ class RuneGrammarTest
             new Placement(FIERY, 0, 0, 0), new Placement(TOUCH, 2, 0, 0), new Placement(STRIKE, 3, 0, 0), new Placement(SEARING, 0, 1, 0));
 
     @Test
+    void aSlatesDigestChangesWithAnyGlyphLiftedOrSwapped()
+    {
+        var graved = rune(SlateSize.LESSER, new Placement(FIERY, 0, 0, 0), new Placement(TOUCH, 2, 0, 0), new Placement(SEARING, 0, 1, 0));
+        int digest = graved.digest();
+        assertThat(digest).isBetween(0, 255);
+        assertThat(rune(SlateSize.LESSER, new Placement(FIERY, 0, 0, 0), new Placement(TOUCH, 2, 0, 0), new Placement(SEARING, 0, 1, 0)).digest())
+                .as("the same slate digests the same").isEqualTo(digest);
+        for (var placement : graved.placements())
+            assertThat(graved.without(placement).digest()).as("lifting " + placement.glyph()).isNotEqualTo(digest);
+        assertThat(rune(SlateSize.LESSER, new Placement(STILLNESS, 0, 0, 0), new Placement(TOUCH, 2, 0, 0), new Placement(SEARING, 0, 1, 0)).digest())
+                .as("Fiery swapped for Stillness").isNotEqualTo(digest);
+        assertThat(rune(SlateSize.LESSER, new Placement(FIERY, 0, 0, 0), new Placement(TOUCH, 2, 0, 0), new Placement(STILL, 0, 1, 0)).digest())
+                .as("Searing swapped for Still").isNotEqualTo(digest);
+        assertThat(rune(SlateSize.LESSER, new Placement(FIERY, 0, 0, 0), new Placement(TOUCH, 2, 0, 1), new Placement(SEARING, 0, 1, 0)).digest())
+                .as("Touch turned").isNotEqualTo(digest);
+    }
+
+    @Test
     void aWholeRuneReadsOnItsCarrier()
     {
         assertThat(RuneGrammar.flaws(FIERY_TOUCH, RuneCarrier.WEAPON)).isEmpty();

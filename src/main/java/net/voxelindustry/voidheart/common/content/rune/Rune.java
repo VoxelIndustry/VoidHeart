@@ -80,6 +80,32 @@ public record Rune(SlateSize slate, List<Placement> placements)
         return new Rune(slate, List.of());
     }
 
+    /**
+     * A byte-sized digest of the slate and every glyph on it, its kind, place and turn, the same wherever it is worked out, so a lift aimed at one slate can
+     * tell another laid there since.
+     */
+    public int digest()
+    {
+        // FNV-1a over every value, each counted from one so a glyph in the corner, unturned, still moves it
+        int hash = mix(0x811C9DC5, slate.ordinal() + 1);
+        for (var placement : placements)
+        {
+            hash = mix(hash, placement.glyph().ordinal() + 1);
+            hash = mix(hash, placement.x() + 1);
+            hash = mix(hash, placement.y() + 1);
+            hash = mix(hash, placement.rotation() + 1);
+        }
+        // The high bits folded down, so every glyph moves the byte kept
+        hash ^= hash >>> 16;
+        hash ^= hash >>> 8;
+        return hash & 0xFF;
+    }
+
+    private static int mix(int hash, int value)
+    {
+        return (hash ^ value) * 0x01000193;
+    }
+
     public boolean isEmpty()
     {
         return placements.isEmpty();
