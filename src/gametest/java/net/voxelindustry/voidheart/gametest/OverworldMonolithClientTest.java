@@ -31,6 +31,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 public class OverworldMonolithClientTest implements FabricClientGameTest
 {
     private static final int RADIUS_CHUNKS = 16;
+    /** Land round a ruin may rise this far over its floor, a step or two of the terrain, not a wall. */
+    private static final int MAX_WALL = 5;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -62,6 +64,14 @@ public class OverworldMonolithClientTest implements FabricClientGameTest
             System.out.println("[OverworldMonolith] ruin in a newly allowed biome: " + drier);
             expect(drier != null, "No circle or ritual generated in a desert, badlands, slope or hill near the spawn");
 
+            // Ruins stand on level land, never in a notch cut into a slope
+            for (var structure : List.of("monolith_circle", "ruined_ritual"))
+            {
+                var walls = server.computeOnServer(minecraft -> notches(minecraft, structure));
+                System.out.println("[OverworldMonolith] land over the floor round the nearest " + structure + "s: " + walls);
+                expect(walls.stream().allMatch(wall -> wall <= MAX_WALL), "A " + structure + " sits in a notch: " + walls);
+            }
+
             context.getInput().pressKey(InputConstants.KEY_F1);
             // Low, under any canopy, to see what each column stands on
             for (int i = 0; i < Math.min(5, found.standing.size()); i++)
@@ -85,6 +95,52 @@ public class OverworldMonolithClientTest implements FabricClientGameTest
 
     private record Found(String structure, BlockPos pos, String biome)
     {
+    }
+
+    /**
+     * For the ruins of a kind starting in the cells round the spawn, how far the land just outside each rises over its floor.
+     */
+    private static List<Integer> notches(MinecraftServer minecraft, String set)
+    {
+        var level = minecraft.overworld();
+        var placement = (RandomSpreadStructurePlacement) minecraft.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET)
+                .getOrThrow(ResourceKey.create(Registries.STRUCTURE_SET, id(set))).value().placement();
+        var structure = minecraft.registryAccess().lookupOrThrow(Registries.STRUCTURE).getOrThrow(ResourceKey.create(Registries.STRUCTURE, id(set))).value();
+        var spawn = player(minecraft).blockPosition();
+        int cellX = Math.floorDiv(spawn.getX() >> 4, placement.spacing());
+        int cellZ = Math.floorDiv(spawn.getZ() >> 4, placement.spacing());
+        var walls = new ArrayList<Integer>();
+        for (int dx = -2; dx <= 2; dx++)
+        {
+            for (int dz = -2; dz <= 2; dz++)
+            {
+                var start = placement.getPotentialStructureChunk(level.getSeed(), (cellX + dx) * placement.spacing(), (cellZ + dz) * placement.spacing());
+                for (int ox = -2; ox <= 2; ox++)
+                    for (int oz = -2; oz <= 2; oz++)
+                        level.getChunk(start.x() + ox, start.z() + oz);
+                var generated = level.getChunk(start.x(), start.z()).getStartForStructure(structure);
+                if (generated == null || !generated.isValid())
+                    continue;
+                // The start's own box is padded for terrain adaptation, the piece's is the ruin itself
+                var box = generated.getPieces().getFirst().getBoundingBox();
+                int highest = Integer.MIN_VALUE;
+                for (int x = box.minX() - 2; x <= box.maxX() + 2; x++)
+                {
+                    for (int z = box.minZ() - 2; z <= box.maxZ() + 2; z++)
+                    {
+                        if (x >= box.minX() && x <= box.maxX() && z >= box.minZ() && z <= box.maxZ())
+                            continue;
+                        // The ground itself, under any trunk standing there
+                        int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                        while (level.getBlockState(new BlockPos(x, top - 1, z)).is(BlockTags.LOGS))
+                            top--;
+                        highest = Math.max(highest, top);
+                    }
+                }
+                walls.add(highest - (box.minY() + 1));
+            }
+        }
+        return walls;
     }
 
     /**

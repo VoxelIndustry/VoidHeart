@@ -11,6 +11,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.voxelindustry.voidheart.common.world.VoidMonolithFeature;
+import net.voxelindustry.voidheart.common.world.overworld.LevelRuinStructure;
 import net.voxelindustry.voidheart.common.world.overworld.RuinOfferingProcessor;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusBiomeSource;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusChunkGenerator;
@@ -25,6 +26,7 @@ public class VoidHeartWorld
     {
         Registry.register(BuiltInRegistries.FEATURE_TYPE, Identifier.fromNamespaceAndPath(MODID, "void_monolith"), VoidMonolithFeature.CODEC);
         Registry.register(BuiltInRegistries.STRUCTURE_PROCESSOR, Identifier.fromNamespaceAndPath(MODID, "ruin_offering"), RuinOfferingProcessor.CODEC);
+        LevelRuinStructure.TYPE = Registry.register(BuiltInRegistries.STRUCTURE_TYPE, Identifier.fromNamespaceAndPath(MODID, "level_ruin"), () -> LevelRuinStructure.CODEC);
         Registry.register(BuiltInRegistries.CHUNK_GENERATOR, Identifier.fromNamespaceAndPath(MODID, "dungeon_gen"), DungeonChunkGenerator.CODEC);
         Registry.register(BuiltInRegistries.BIOME_SOURCE, Identifier.fromNamespaceAndPath(MODID, "dungeon_biomes"), DungeonBiomeSource.CODEC);
         Registry.register(BuiltInRegistries.CHUNK_GENERATOR, Identifier.fromNamespaceAndPath(MODID, "daedalus_gen"), DaedalusChunkGenerator.CODEC);
