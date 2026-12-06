@@ -1,0 +1,133 @@
+package net.voxelindustry.voidheart.gametest;
+
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.VoidHeart;
+import net.voxelindustry.voidheart.client.screen.GravingScreen;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
+import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
+import net.voxelindustry.voidheart.common.content.hoard.PocketReserve;
+import net.voxelindustry.voidheart.common.content.rune.Glyph;
+import net.voxelindustry.voidheart.common.content.rune.GravingMenu;
+import net.voxelindustry.voidheart.common.content.rune.GravingTableBlock;
+import net.voxelindustry.voidheart.common.content.rune.GravingTableTile;
+import net.voxelindustry.voidheart.common.content.rune.Rune;
+import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
+import net.voxelindustry.voidheart.common.content.rune.RuneContent;
+import net.voxelindustry.voidheart.common.content.rune.SlateSize;
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+import net.voxelindustry.voidheart.common.world.VoidPocketState;
+
+import java.util.UUID;
+
+import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
+
+/**
+ * A Graving Table bound to its placer's hoard: with empty tanks and nothing carried, the owner's glyphs are paid from the pocket's essence reserve and the
+ * hoard's ink and shards, while at a table someone else placed the same glyph is refused.
+ */
+public class GravingHoardClientTest implements FabricClientGameTest
+{
+    private static final int      GROUND_Y = -60;
+    private static final BlockPos TABLE    = new BlockPos(0, GROUND_Y, 2);
+    private static final int      RESERVE  = 600;
+
+    @Override
+    public void runTest(ClientGameTestContext context)
+    {
+        try (var world = context.worldBuilder().create())
+        {
+            var server = world.getServer();
+            world.getConnection().waitForChunksRender();
+            server.runCommand("gamemode survival @a");
+            server.runCommand("clear @a");
+            server.runCommand("tp @a 0.5 " + (GROUND_Y + 1) + " 0.5 0 30");
+            for (var glyph : new String[] { "fiery", "touch", "searing" })
+                server.runCommand("execute as @p run voidheart rune learn " + glyph);
+            server.runOnServer(minecraft ->
+            {
+                knowledge(minecraft).attune(1);
+                VoidPocketState.getVoidPocketState(minecraft.overworld()).createPocket(minecraft.getLevel(VoidHeart.VOID_WORLD_KEY), player(minecraft).getUUID());
+                var hoard = hoard(minecraft);
+                hoard.setCoffer(BlockPos.ZERO, 64);
+                hoard.insert(ItemVariant.of(RuneContent.GRAVING_INK), 3);
+                hoard.insert(ItemVariant.of(CrystalBundles.shards(CrystalKind.AZURIUM, 1, CrystalHabit.SEARING)), 2);
+                hoard.reserve().addSlot(new PocketReserve.SlotId(0, 0), EssenceRegistry.FIERY, 1_000, 0);
+                hoard.insertEssence(EssenceRegistry.FIERY, RESERVE);
+
+                minecraft.overworld().setBlockAndUpdate(TABLE, RuneContent.GRAVING_TABLE.defaultBlockState());
+                table(minecraft).setOwner(player(minecraft).getUUID());
+                table(minecraft).work().setItem(0, new ItemStack(RuneContent.LESSER_SLATE));
+            });
+            context.waitTicks(10);
+
+            server.runOnServer(minecraft -> GravingTableBlock.open(player(minecraft), TABLE));
+            waitForClient(context, 40, "The Graving Table's screen should open", minecraft -> minecraft.gui.screen() instanceof GravingScreen);
+            context.waitTicks(5);
+            expect(context.computeOnClient(minecraft -> ((GravingScreen) minecraft.gui.screen()).getMenu().linked()), "The owner's screen should show the hoard");
+
+            press(server, Glyph.FIERY, 0, 0);
+            press(server, Glyph.TOUCH, 2, 0);
+            press(server, Glyph.SEARING, 0, 1);
+            server.runOnServer(minecraft ->
+            {
+                var rune = menu(minecraft).workStack().getOrDefault(VoidHeartDataComponents.RUNE, Rune.blank(SlateSize.LESSER));
+                expect(rune.has(Glyph.FIERY) && rune.has(Glyph.TOUCH) && rune.has(Glyph.SEARING), "All three glyphs should be paid from the hoard, got " + rune);
+                var hoard = hoard(minecraft);
+                expect(hoard.reserve().amountOf(EssenceRegistry.FIERY) == RESERVE - RuneBalance.ELEMENT_ESSENCE, "Fiery should come from the pocket's reserve");
+                expect(hoard.count(ItemVariant.of(RuneContent.GRAVING_INK)) == 2, "Touch should take one ink from the hoard");
+                expect(hoard.count(ItemVariant.of(CrystalBundles.shards(CrystalKind.AZURIUM, 1, CrystalHabit.SEARING))) == 1,
+                        "Searing should take one Searing shard from the hoard");
+            });
+            waitForClient(context, 40, "The client should see the glyphs paid from the hoard",
+                    minecraft -> ((GravingScreen) minecraft.gui.screen()).getMenu().rune().placements().size() == 3);
+            context.takeScreenshot("graving-hoard");
+
+            // At a table someone else placed, the hoard is out of reach
+            server.runOnServer(minecraft ->
+            {
+                player(minecraft).closeContainer();
+                table(minecraft).setOwner(UUID.randomUUID());
+                table(minecraft).work().setItem(0, new ItemStack(RuneContent.LESSER_SLATE));
+                GravingTableBlock.open(player(minecraft), TABLE);
+            });
+            context.waitTicks(5);
+            press(server, Glyph.FIERY, 0, 0);
+            server.runOnServer(minecraft ->
+            {
+                expect(!menu(minecraft).linked(), "Someone else's table should not reach this player's hoard");
+                expect(menu(minecraft).workStack().getOrDefault(VoidHeartDataComponents.RUNE, Rune.blank(SlateSize.LESSER)).isEmpty(),
+                        "Without the hoard, a glyph nothing pays for should be refused");
+                expect(hoard(minecraft).reserve().amountOf(EssenceRegistry.FIERY) == RESERVE - RuneBalance.ELEMENT_ESSENCE, "The reserve should be untouched");
+            });
+        }
+    }
+
+    private static void press(TestServerContext server, Glyph glyph, int x, int y)
+    {
+        server.runOnServer(minecraft -> menu(minecraft).clickMenuButton(player(minecraft), GravingMenu.placeButton(glyph, x, y, 0)));
+    }
+
+    private static PocketHoard.Hoard hoard(MinecraftServer minecraft)
+    {
+        return PocketHoard.get(minecraft).of(player(minecraft).getUUID());
+    }
+
+    private static GravingTableTile table(MinecraftServer minecraft)
+    {
+        return (GravingTableTile) minecraft.overworld().getBlockEntity(TABLE);
+    }
+
+    private static GravingMenu menu(MinecraftServer minecraft)
+    {
+        return (GravingMenu) player(minecraft).containerMenu;
+    }
+}

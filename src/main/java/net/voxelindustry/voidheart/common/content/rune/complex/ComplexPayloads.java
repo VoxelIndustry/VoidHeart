@@ -1,0 +1,86 @@
+package net.voxelindustry.voidheart.common.content.rune.complex;
+
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+
+import java.util.List;
+
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+
+/**
+ * What the client is told of rune complexes: every complex laid in its level, ghosts shown to one player before or instead of laying, and complexes
+ * firing.
+ */
+public final class ComplexPayloads
+{
+    /**
+     * Every complex laid in the player's level, replacing what was sent before.
+     */
+    public record Laid(List<LaidComplex> complexes) implements CustomPacketPayload
+    {
+        public static final Type<Laid> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "rune_complexes"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, Laid> STREAM_CODEC = StreamCodec.composite(
+                LaidComplex.STREAM_CODEC.apply(ByteBufCodecs.list()), Laid::complexes,
+                Laid::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type()
+        {
+            return TYPE;
+        }
+    }
+
+    /**
+     * A complex shown as a ghost for a while: where it would lie, or, refused, the part that fit.
+     */
+    public record Ghost(LaidComplex complex, boolean refused) implements CustomPacketPayload
+    {
+        public static final Type<Ghost> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "rune_complex_ghost"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, Ghost> STREAM_CODEC = StreamCodec.composite(
+                LaidComplex.STREAM_CODEC, Ghost::complex,
+                ByteBufCodecs.BOOL, Ghost::refused,
+                Ghost::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type()
+        {
+            return TYPE;
+        }
+    }
+
+    /**
+     * A laid complex firing from one of its nodes, played out by each client from the complex alone (see {@link ComplexFiring}).
+     */
+    public record Fire(int complex, int node) implements CustomPacketPayload
+    {
+        public static final Type<Fire> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "rune_complex_fire"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, Fire> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Fire::complex,
+                ByteBufCodecs.VAR_INT, Fire::node,
+                Fire::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type()
+        {
+            return TYPE;
+        }
+    }
+
+    private ComplexPayloads()
+    {
+    }
+
+    public static void register()
+    {
+        PayloadTypeRegistry.clientboundPlay().register(Laid.TYPE, Laid.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Ghost.TYPE, Ghost.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Fire.TYPE, Fire.STREAM_CODEC);
+    }
+}

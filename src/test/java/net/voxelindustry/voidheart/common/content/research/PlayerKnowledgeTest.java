@@ -4,11 +4,15 @@ import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.Bootstrap;
 import net.voxelindustry.voidheart.common.content.research.PlayerKnowledge.Feed;
+import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -157,6 +161,33 @@ class PlayerKnowledgeTest
         var loaded = PlayerKnowledge.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
 
         assertThat(loaded.getBoundlessColumns()).isEqualTo(3);
+    }
+
+    @Test
+    void codec_keepsGlyphsAndLitanies()
+    {
+        data.learnGlyph(Glyph.FIERY);
+        data.learnGlyph(Glyph.SEARING);
+        data.learnLitany(Identifier.fromNamespaceAndPath("voidheart", "klein_star"));
+
+        var saved = PlayerKnowledge.CODEC.encodeStart(NbtOps.INSTANCE, data).getOrThrow();
+        var loaded = PlayerKnowledge.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
+
+        assertThat(loaded.getGlyphs()).containsExactlyInAnyOrder(Glyph.FIERY, Glyph.SEARING);
+        assertThat(loaded.knowsLitany(Identifier.fromNamespaceAndPath("voidheart", "klein_star"))).isTrue();
+    }
+
+    @Test
+    void codec_dropsGlyphsItNoLongerKnows()
+    {
+        data.learnGlyph(Glyph.FIERY);
+        var saved = (CompoundTag) PlayerKnowledge.CODEC.encodeStart(NbtOps.INSTANCE, data).getOrThrow();
+        var glyphs = new ListTag();
+        glyphs.add(StringTag.valueOf("fiery"));
+        glyphs.add(StringTag.valueOf("forgotten_stroke"));
+        saved.put("glyphs", glyphs);
+
+        assertThat(PlayerKnowledge.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow().getGlyphs()).containsExactly(Glyph.FIERY);
     }
 
     @Test

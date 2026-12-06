@@ -37,6 +37,7 @@ import net.minecraft.core.component.DataComponentPatch;
 import net.voxelindustry.voidheart.common.recipe.AltarRecipe;
 import net.voxelindustry.voidheart.common.recipe.AthanorRecipe;
 import net.voxelindustry.voidheart.common.recipe.ShatterForgeRecipe;
+import net.voxelindustry.voidheart.common.content.rune.RuneContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.content.apparatus.ApparatusComponent;
 import net.voxelindustry.voidheart.common.content.armor.ArmorModule;
@@ -485,6 +486,8 @@ public class RecipesProvider extends FabricRecipeProvider
             // The heart binding is done by an onCraft callback registered on this id, see VoidHeartRecipes
             saveAltarRecipe(new AltarRecipe(altarRecipeId("voidheart"), ingredient(VoidHeartItems.VOID_HEART), ALTAR_TIME), VoidHeartItems.VOID_HEART);
 
+            runeRecipes();
+
             EnergyDatagen.recipes(energyRecipes());
             draughts.checkAllUsed();
         }
@@ -781,6 +784,27 @@ public class RecipesProvider extends FabricRecipeProvider
                 ingredientList[i] = ingredient(ingredients[i]);
 
             saveAltarRecipe(new AltarRecipe(altarRecipeId(name), new ItemStackRecipeIngredient(output, false), ingredient(catalyst), time, ingredientList), catalyst);
+        }
+
+        /**
+         * Memoriam remembers, so whatever keeps a rune is made with it: shards for a Lesser slate, a bundle for a Greater, a large bundle for a Supreme.
+         */
+        private void runeRecipes()
+        {
+            offerAltarRecipe("lesser_slate", new ItemStack(RuneContent.LESSER_SLATE), VoidHeartBlocks.VOIDSTONE_POLISHED_SLAB,
+                    VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD);
+            offerAltarRecipe("greater_slate", new ItemStack(RuneContent.GREATER_SLATE), RuneContent.LESSER_SLATE,
+                    VoidHeartBlocks.SMALL_MEMORIAM_BUNDLE, VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD,
+                    VoidHeartBlocks.VOIDSTONE_POLISHED_SLAB, VoidHeartBlocks.VOIDSTONE_POLISHED_SLAB);
+            offerAltarRecipe("supreme_slate", new ItemStack(RuneContent.SUPREME_SLATE), RuneContent.GREATER_SLATE,
+                    VoidHeartBlocks.LARGE_MEMORIAM_BUNDLE, VoidHeartBlocks.SMALL_MEMORIAM_BUNDLE, VoidHeartBlocks.SMALL_MEMORIAM_BUNDLE,
+                    VoidHeartItems.VOID_PEARL, VoidHeartBlocks.VOIDSTONE_POLISHED_SLAB, VoidHeartBlocks.VOIDSTONE_POLISHED_SLAB);
+            // A rod to carry it and a memoriam core to hold the slate set in it
+            offerAltarRecipe("rune_staff", new ItemStack(RuneContent.RUNE_STAFF), Items.BLAZE_ROD,
+                    VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.ARROGANT_IRON_INGOT, VoidHeartItems.ARROGANT_IRON_INGOT,
+                    VoidHeartItems.OBSIDIAN_SHARD);
+            offerAthanorRecipe("graving_ink", new ItemStack(RuneContent.GRAVING_INK, 4), Items.GLASS_BOTTLE, 200,
+                    Map.of(EssenceRegistry.STILLNESS, 200, EssenceRegistry.SUFFERING, 100), Items.INK_SAC, VoidHeartItems.OBSIDIAN_SHARD);
         }
 
         private void offerAthanorRecipe(String name, ItemStack output, ItemLike base, int time, Map<EssenceType, Integer> aspects, ItemLike... reagents)
