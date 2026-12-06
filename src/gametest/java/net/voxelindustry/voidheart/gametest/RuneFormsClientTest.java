@@ -239,6 +239,32 @@ public class RuneFormsClientTest implements FabricClientGameTest
         context.waitTicks(5);
         expect(arrows(server) == 1, "Unfolded, the crossbow should shoot, arrows " + arrows(server));
 
+        // A bow drawn, then folded mid-draw, looses nothing on release; unfolded, a fresh draw looses one arrow
+        server.runCommand("kill @e[type=arrow]");
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.getInventory().setItem(0, new ItemStack(Items.BOW));
+            player.getInventory().setItem(1, new ItemStack(Items.ARROW, 16));
+            player.getInventory().setSelectedSlot(0);
+        });
+        context.waitTicks(2);
+        context.getInput().holdKey(options -> options.keyUse);
+        context.waitTicks(12);
+        expect(server.computeOnServer(minecraft -> player(minecraft).isUsingItem()), "The bow should be drawn before the fold");
+        server.runOnServer(minecraft -> player(minecraft).addEffect(new MobEffectInstance(RuneContent.FOLDED, 200, 0)));
+        context.waitTicks(10);
+        context.getInput().releaseKey(options -> options.keyUse);
+        context.waitTicks(5);
+        expect(arrows(server) == 0, "A bow folded mid-draw should loose nothing, arrows " + arrows(server));
+        server.runCommand("effect clear @a");
+        context.waitTicks(2);
+        context.getInput().holdKey(options -> options.keyUse);
+        context.waitTicks(25);
+        context.getInput().releaseKey(options -> options.keyUse);
+        context.waitTicks(5);
+        expect(arrows(server) == 1, "Unfolded, a fresh draw should loose one arrow, arrows " + arrows(server));
+
         var blaze = server.computeOnServer(minecraft ->
         {
             var mob = spawn(minecraft, EntityTypes.BLAZE, 0.5, Y, 6.5);
@@ -246,15 +272,23 @@ public class RuneFormsClientTest implements FabricClientGameTest
             mob.setTarget(player(minecraft));
             return mob.getUUID();
         });
-        context.waitTicks(2);
+        // Folded only once its attack is under way: a blaze glows, charged, from the start of its windup to the end of its volley
+        waitFor(context, server, 120, "The blaze should start winding up its attack on the player", minecraft -> living(minecraft, blaze).isOnFire());
+        float health = server.computeOnServer(minecraft -> player(minecraft).getHealth());
         server.runOnServer(minecraft -> living(minecraft, blaze).addEffect(new MobEffectInstance(RuneContent.FOLDED, 200, 0)));
-        for (int tick = 0; tick < 60; tick += 5)
+        for (int tick = 0; tick < 60; tick++)
         {
-            context.waitTicks(5);
-            expect(server.computeOnServer(minecraft -> ((Mob) living(minecraft, blaze)).getTarget() == null), "A folded blaze should hold no quarry");
+            context.waitTicks(1);
+            server.runOnServer(minecraft ->
+            {
+                var folded = (Mob) living(minecraft, blaze);
+                expect(folded.getTarget() == null, "A folded blaze should hold no quarry");
+                int fireballs = minecraft.overworld().getEntitiesOfClass(SmallFireball.class, folded.getBoundingBox().inflate(30)).size();
+                expect(fireballs == 0, "A folded blaze should shoot nothing, fireballs " + fireballs);
+                var player = player(minecraft);
+                expect(player.getHealth() >= health && !player.isOnFire(), "A folded blaze's quarry should take no fire, health " + player.getHealth());
+            });
         }
-        int fireballs = server.computeOnServer(minecraft -> minecraft.overworld().getEntitiesOfClass(SmallFireball.class, player(minecraft).getBoundingBox().inflate(30)).size());
-        expect(fireballs == 0, "A folded blaze should shoot nothing, fireballs " + fireballs);
         reset(context, server);
     }
 

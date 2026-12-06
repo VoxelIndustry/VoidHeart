@@ -471,8 +471,13 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             if (lifted != null)
                 press(GravingMenu.takeButton(lifted.glyph(), cellX, cellY, rune, menu.selected()));
         }
-        else if (picked != null && menu.refusal(picked, originX(picked, event.x()), originY(picked, event.y()), rotation) == null)
-            pressServer(GravingMenu.placeButton(picked, originX(picked, event.x()), originY(picked, event.y()), rotation, menu.selected()));
+        else if (picked != null)
+        {
+            // The stock shown here may lag what the hoard holds, so a refusal on price alone still asks the server, which takes the price only if it is there
+            var refusal = menu.refusal(picked, originX(picked, event.x()), originY(picked, event.y()), rotation);
+            if (refusal == null || "price".equals(refusal))
+                pressServer(GravingMenu.placeButton(picked, originX(picked, event.x()), originY(picked, event.y()), rotation, menu.selected()));
+        }
         return true;
     }
 
