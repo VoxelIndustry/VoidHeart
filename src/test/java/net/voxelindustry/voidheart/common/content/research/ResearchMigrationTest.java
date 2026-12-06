@@ -187,6 +187,22 @@ class ResearchMigrationTest
     }
 
     @Test
+    void movedToResearchTakenOut_waitsForItToComeBack()
+    {
+        var tree = new HashSet<>(TREE.keySet());
+        tree.remove(id("salt_rite"));
+        var owed = savedBeforeMigrations("sin_infusion");
+        var notOwed = savedBeforeMigrations("refinement");
+
+        assertThat(ResearchMigration.grantMoved(owed, tree)).isEmpty();
+        assertThat(ResearchMigration.grantMoved(notOwed, tree)).isEmpty();
+        notOwed.grant(id("sin_infusion"));
+
+        assertThat(ResearchMigration.grantMoved(owed, TREE.keySet())).containsExactly(id("salt_rite"));
+        assertThat(ResearchMigration.grantMoved(notOwed, TREE.keySet())).isEmpty();
+    }
+
+    @Test
     void migrationsRun_areSaved()
     {
         var knowledge = savedBeforeMigrations("refinement");

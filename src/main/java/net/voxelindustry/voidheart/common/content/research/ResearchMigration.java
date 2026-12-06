@@ -80,9 +80,14 @@ public final class ResearchMigration
         var granted = new ArrayList<Identifier>();
         moved.forEach((migration, move) ->
         {
-            if (!knowledge.migrate(migration))
+            if (knowledge.hasMigrated(migration))
                 return;
-            if (tree.contains(move.to()) && knowledge.getCompleted().contains(move.from()) && !knowledge.getCompleted().contains(move.to()))
+            boolean owed = knowledge.getCompleted().contains(move.from()) && !knowledge.getCompleted().contains(move.to());
+            // Owed while a data pack has taken the research out, the grant waits for it to come back
+            if (owed && !tree.contains(move.to()))
+                return;
+            knowledge.migrate(migration);
+            if (owed)
             {
                 knowledge.grant(move.to());
                 granted.add(move.to());

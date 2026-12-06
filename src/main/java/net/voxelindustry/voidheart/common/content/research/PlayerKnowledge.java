@@ -351,6 +351,11 @@ public class PlayerKnowledge
         return migrations.add(migration);
     }
 
+    public boolean hasMigrated(Identifier migration)
+    {
+        return migrations.contains(migration);
+    }
+
     public Set<Identifier> getDiscovered()
     {
         return Collections.unmodifiableSet(discovered);

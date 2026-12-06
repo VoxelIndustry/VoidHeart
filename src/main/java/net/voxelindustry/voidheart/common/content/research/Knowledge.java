@@ -94,10 +94,11 @@ public class Knowledge
         // Granted once the player is in and can be told, which also covers someone away since before the research existed
         var inherited = new ArrayList<Identifier>();
         if (online != null && online.connection.hasClientLoaded())
-        {
             inherited.addAll(ResearchMigration.grantAddedParents(data, tree.keySet()));
-            inherited.addAll(ResearchMigration.grantMoved(data, tree.keySet()));
-        }
+        // A moved recipe was usable before the move, so it stays usable for an owner away, such as at an altar they left working
+        var moved = ResearchMigration.grantMoved(data, tree.keySet());
+        if (online != null && online.connection.hasClientLoaded())
+            inherited.addAll(moved);
         var finished = data.settle(server.overworld().getGameTime(), rules(), tree);
         state.setDirty();
 
