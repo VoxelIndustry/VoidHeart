@@ -182,7 +182,11 @@ class RuneForesightTest
     /** What the film puts at the block a rune on the world reaches, in the order it shows them; air where it is cleared. */
     private static List<BlockState> blockStates(Scene scene)
     {
-        var target = new BlockPos(6, 0, 2);
+        return blockStates(scene, new BlockPos(6, 0, 2));
+    }
+
+    private static List<BlockState> blockStates(Scene scene, BlockPos target)
+    {
         var timeline = new SceneTimeline(new int[] { RuneForesight.FILM_TICKS });
         return scene.cues().stream().filter(cue -> cue instanceof Scene.Place place && place.pos().equals(target) || cue instanceof Scene.Clear clear && clear.pos().equals(target))
                 .sorted(Comparator.comparingInt(cue -> cue instanceof Scene.Place place ? place.at().resolve(timeline) : ((Scene.Clear) cue).at().resolve(timeline)))
@@ -194,8 +198,10 @@ class RuneForesightTest
     {
         assertThat(blockStates(scene(RuneCarrier.FACE, FIERY, BEAM, SIGNAL, BLOCK))).extracting(state -> state.getBlock())
                 .containsExactly(Blocks.ICE, Blocks.WATER);
-        assertThat(blockStates(scene(RuneCarrier.FACE, STILLNESS, BEAM, SIGNAL, BLOCK))).extracting(state -> state.getBlock())
-                .containsExactly(Blocks.WATER, Blocks.ICE);
+        var freezing = scene(RuneCarrier.FACE, STILLNESS, BEAM, SIGNAL, BLOCK);
+        assertThat(blockStates(freezing)).extracting(state -> state.getBlock()).containsExactly(Blocks.WATER, Blocks.ICE);
+        assertThat(blockStates(freezing, new BlockPos(6, 0, 1))).extracting(state -> state.getBlock()).as("lava beside the water")
+                .containsExactly(Blocks.LAVA, Blocks.OBSIDIAN);
         assertThat(blockStates(scene(RuneCarrier.FACE, CONTRAVOID, BEAM, SIGNAL, BLOCK))).extracting(state -> state.getBlock())
                 .containsExactly(Blocks.STONE, Blocks.AIR);
         var grown = blockStates(scene(RuneCarrier.FACE, OFFERING, BEAM, SIGNAL, BLOCK));

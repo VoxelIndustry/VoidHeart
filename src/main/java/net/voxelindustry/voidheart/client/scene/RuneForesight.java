@@ -359,8 +359,8 @@ public final class RuneForesight
     }
 
     /**
-     * The block a rune on the world reaches, as {@code WorldVerbs} acts on it: Fiery melts ice into water, or Scoured puts a fire out; Stillness freezes water,
-     * which a scene doesn't draw, into ice; Contravoid breaks stone, though not Scoured; Offering grows a crop a few stages, as bone meal does. Suffering and
+     * The block a rune on the world reaches, as {@code WorldVerbs} acts on it: Fiery melts ice into water, or Scoured puts a fire out; Stillness freezes water
+     * into ice and, beside it, lava into obsidian; Contravoid breaks stone, though not Scoured; Offering grows a crop a few stages, as bone meal does. Suffering and
      * Void only carry blocks along a complex's edges, and the rest do nothing to a block alone, so their stone is only marked.
      */
     static void acted(Scene.Builder builder, Glyph element, boolean scoured, BlockPos pos, int arrives)
@@ -379,6 +379,11 @@ public final class RuneForesight
             {
                 builder.place(0, pos, Blocks.WATER.defaultBlockState());
                 builder.place(arrives, pos, Blocks.ICE.defaultBlockState());
+                // Lava beside it turns to obsidian, on the side away from the waker's way to the seal
+                var lava = pos.north();
+                builder.place(0, lava, Blocks.LAVA.defaultBlockState());
+                builder.place(arrives, lava, Blocks.OBSIDIAN.defaultBlockState());
+                builder.highlight(arrives, new Moment(0, FILM_TICKS), lava);
             }
             case CONTRAVOID ->
             {
