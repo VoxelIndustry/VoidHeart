@@ -200,9 +200,12 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         // An armor rune answering this very hit lands inside it, and must leave it still marked as a rune's own when it returns
         boolean outer = landing;
         landing = true;
+        // The cooldown the blow left, kept so a hurt the creature refuses leaves it as it was
+        boolean followsBlow = target == followed;
+        int armed = target.damageCooldownTime;
         try
         {
-            if (target == followed)
+            if (followsBlow)
                 target.damageCooldownTime = 0;
             Runnable hit = () -> landed[0] = target.hurtServer(level, level.damageSources().indirectMagic(direct, caster), colour.damage(base) * tempering.strength());
             // What a weapon or armor rune or a Graven Mark deals, however late it lands, sets off no gear in turn, so two runed players never trade answers
@@ -216,7 +219,11 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
             landing = outer;
         }
         if (!landed[0])
+        {
+            if (followsBlow)
+                target.damageCooldownTime = armed;
             return -1;
+        }
         float lost = Math.max(0, before - target.getHealth());
         drank(lost);
         // Teeth leave every wound open
