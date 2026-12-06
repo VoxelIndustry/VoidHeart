@@ -1,0 +1,89 @@
+package net.voxelindustry.voidheart.common.content.rune;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Consumer;
+
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+
+/**
+ * A rune put into words for tooltips, with no numbers: "Fiery, as a bolt, searing".
+ */
+public final class RuneText
+{
+    private static final GlyphRole[] ORDER = {GlyphRole.ELEMENT, GlyphRole.FORM, GlyphRole.TEMPER, GlyphRole.TARGET, GlyphRole.TRIGGER};
+
+    private RuneText()
+    {
+    }
+
+    public static Component name(Glyph glyph)
+    {
+        return Component.translatable(MODID + ".glyph." + glyph.getSerializedName());
+    }
+
+    public static Component phrase(Glyph glyph)
+    {
+        return Component.translatable(MODID + ".glyph." + glyph.getSerializedName() + ".phrase");
+    }
+
+    public static Component describe(Rune rune)
+    {
+        var parts = new ArrayList<Component>();
+        for (var role : ORDER)
+            rune.of(role).stream().map(Rune.Placement::glyph).sorted(Comparator.naturalOrder()).forEach(glyph -> parts.add(phrase(glyph)));
+        MutableComponent line = Component.empty();
+        for (int i = 0; i < parts.size(); i++)
+        {
+            if (i > 0)
+                line.append(", ");
+            line.append(parts.get(i));
+        }
+        return line;
+    }
+
+    /**
+     * A glyph as the Graving Table names it: what it is, its part in a rune, what it says, how heavy it is and what it is graved with, all in words.
+     */
+    public static List<Component> glyphTooltip(Glyph glyph)
+    {
+        var lines = new ArrayList<Component>();
+        lines.add(name(glyph));
+        lines.add(Component.translatable(MODID + ".rune.role." + glyph.role().name().toLowerCase(Locale.ROOT)).withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(phrase(glyph).copy().withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+        int weight = glyph.weight();
+        String heft = weight == 0 ? "none" : weight <= 5 ? "light" : weight <= 10 ? "heavy" : "grave";
+        lines.add(Component.translatable(MODID + ".rune.weight." + heft).withStyle(ChatFormatting.GRAY));
+        var cost = RuneBalance.cost(glyph);
+        Component price = switch (cost.payment())
+        {
+            case ESSENCE -> Component.translatable(MODID + ".rune.price.essence", name(glyph));
+            case EXPERIENCE -> Component.translatable(MODID + ".rune.price.experience");
+            case INK -> Component.translatable(MODID + ".rune.price.ink");
+            case SHARD -> Component.translatable(MODID + ".rune.price.shard", Component.translatable(glyph.habit().translationKey()));
+        };
+        lines.add(price.copy().withStyle(ChatFormatting.DARK_AQUA));
+        return lines;
+    }
+
+    /**
+     * The tooltip lines of a slate or what carries one: what the rune says, or that it says nothing yet.
+     */
+    public static void tooltip(Rune rune, RuneCarrier carrier, Consumer<Component> tooltip)
+    {
+        if (rune.isEmpty())
+        {
+            tooltip.accept(Component.translatable(MODID + ".rune.blank").withStyle(ChatFormatting.DARK_GRAY));
+            return;
+        }
+        tooltip.accept(describe(rune).copy().withStyle(ChatFormatting.GRAY));
+        if (!RuneGrammar.reads(rune, carrier))
+            tooltip.accept(Component.translatable(MODID + ".rune.unread").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+    }
+}
