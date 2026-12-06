@@ -10,6 +10,10 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.voxelindustry.voidheart.common.advancement.Milestone;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
@@ -34,69 +38,91 @@ public class AdvancementsClientTest implements FabricClientGameTest
             world.getConnection().waitForChunksRender();
             freezeTime(server, "noon");
             server.runCommand("gamemode creative @a");
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            context.waitTicks(10);
+            // All tests share one client, so the camera goes back as it was, whether this passes or not
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
+            {
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                context.waitTicks(10);
+                scene(context, server);
+            } finally
+            {
+                context.runOnClient(minecraft -> minecraft.gui.setScreen(null));
+                restoreClient(context, server, saved);
+            }
+        }
+    }
 
-            int loaded = server.computeOnServer(minecraft -> (int) minecraft.getAdvancements().getAllAdvancements().stream()
-                    .filter(holder -> holder.id().getNamespace().equals(MODID) && !holder.id().getPath().startsWith("recipes/"))
-                    .count());
-            expect(loaded == EXPECTED, "VoidHeart should load " + EXPECTED + " advancements, loaded " + loaded);
-            for (var tab : TABS)
-                expect(server.computeOnServer(minecraft -> minecraft.getAdvancements().get(id(tab)) != null && minecraft.getAdvancements().get(id(tab)).value().parent().isEmpty()),
-                        tab + " should load as the root of a tab");
-            expect(server.computeOnServer(minecraft -> minecraft.getAdvancements().get(id("temple_found")).value().display().orElseThrow().hidden()),
-                    "The temple should stay hidden until found");
+    private static void scene(ClientGameTestContext context, TestServerContext server)
+    {
+        int loaded = server.computeOnServer(minecraft -> (int) minecraft.getAdvancements().getAllAdvancements().stream()
+                .filter(holder -> holder.id().getNamespace().equals(MODID) && !holder.id().getPath().startsWith("recipes/"))
+                .count());
+        expect(loaded == EXPECTED, "VoidHeart should load " + EXPECTED + " advancements, loaded " + loaded);
+        for (var tab : TABS)
+            expect(server.computeOnServer(minecraft -> minecraft.getAdvancements().get(id(tab)) != null && minecraft.getAdvancements().get(id(tab)).value().parent().isEmpty()),
+                    tab + " should load as the root of a tab");
+        expect(server.computeOnServer(minecraft -> minecraft.getAdvancements().get(id("temple_found")).value().display().orElseThrow().hidden()),
+                "The temple should stay hidden until found");
 
-            expect(!done(server, "wraith_veil") && !done(server, "artifices"), "A fresh player should not hold the Wraith Veil advancements");
-            server.runCommand("give @a " + MODID + ":wraith_veil");
-            waitFor(context, server, 40, "Picking up a Wraith Veil should grant its advancement and open the Artifices tab",
-                    minecraft -> done(minecraft, "wraith_veil") && done(minecraft, "artifices"));
+        expect(!done(server, "wraith_veil") && !done(server, "artifices"), "A fresh player should not hold the Wraith Veil advancements");
+        server.runCommand("give @a " + MODID + ":wraith_veil");
+        waitFor(context, server, 40, "Picking up a Wraith Veil should grant its advancement and open the Artifices tab",
+                minecraft -> done(minecraft, "wraith_veil") && done(minecraft, "artifices"));
 
-            expect(!done(server, "reckoning"), "Reckoning should start undone");
-            server.runOnServer(minecraft -> Milestone.RECKONING.reach(player(minecraft)));
-            waitFor(context, server, 20, "Reaching the Reckoning milestone should grant its advancement", minecraft -> done(minecraft, "reckoning"));
-            expect(!done(server, "section_restored"), "One milestone should not grant another");
+        expect(!done(server, "reckoning"), "Reckoning should start undone");
+        server.runOnServer(minecraft -> Milestone.RECKONING.reach(player(minecraft)));
+        waitFor(context, server, 20, "Reaching the Reckoning milestone should grant its advancement", minecraft -> done(minecraft, "reckoning"));
+        expect(!done(server, "section_restored"), "One milestone should not grant another");
 
-            expect(!done(server, "underway"), "The Underway should start unvisited");
-            // The superflat floor sits at the world's bottom, so the box starts there rather than below the feet
-            server.runCommand("execute as @a at @s run fillbiome ~-8 -64 ~-8 ~8 ~8 ~8 " + MODID + ":underway");
-            waitFor(context, server, 60, () -> "Standing in the Underway's biome should grant its advancement, the player stands in "
-                            + server.computeOnServer(minecraft -> player(minecraft).level().getBiome(player(minecraft).blockPosition()).getRegisteredName()),
-                    minecraft -> done(minecraft, "underway"));
-            expect(!done(server, "atelier"), "Standing in the Underway should not count as the Atelier");
+        expect(!done(server, "underway"), "The Underway should start unvisited");
+        // The superflat floor sits at the world's bottom, so the box starts there rather than below the feet
+        server.runCommand("execute as @a at @s run fillbiome ~-8 -64 ~-8 ~8 ~8 ~8 " + MODID + ":underway");
+        waitFor(context, server, 60, () -> "Standing in the Underway's biome should grant its advancement, the player stands in "
+                        + server.computeOnServer(minecraft -> player(minecraft).level().getBiome(player(minecraft).blockPosition()).getRegisteredName()),
+                minecraft -> done(minecraft, "underway"));
+        expect(!done(server, "atelier"), "Standing in the Underway should not count as the Atelier");
 
-            for (var tab : TABS)
-                server.runCommand("advancement grant @a from " + MODID + ":" + tab);
-            waitFor(context, server, 40, "Granting every tab should complete its deepest advancements",
-                    minecraft -> done(minecraft, "superfluid") && done(minecraft, "atelier_diary") && done(minecraft, "warp_blight"));
+        // A cradle that finished while its owner was away still counts once they hold what it grew
+        expect(!done(server, "crystal_habit"), "No crystal habit should start earned");
+        server.runOnServer(minecraft ->
+        {
+            var shard = new ItemStack(VoidHeartItems.AZURIUM_SHARD);
+            shard.set(VoidHeartDataComponents.CRYSTAL_HABIT, CrystalHabit.CLEAR);
+            player(minecraft).getInventory().add(shard);
+        });
+        waitFor(context, server, 80, "Holding a crystal with a grown habit should catch the advancement up", minecraft -> done(minecraft, "crystal_habit"));
 
-            context.waitFor(minecraft -> minecraft.player.connection.getAdvancements().get(id("warp_blight")) != null, 100);
+        for (var tab : TABS)
+            server.runCommand("advancement grant @a from " + MODID + ":" + tab);
+        waitFor(context, server, 40, "Granting every tab should complete its deepest advancements",
+                minecraft -> done(minecraft, "superfluid") && done(minecraft, "atelier_diary") && done(minecraft, "warp_blight"));
+
+        context.waitFor(minecraft -> minecraft.player.connection.getAdvancements().get(id("warp_blight")) != null, 100);
+        context.runOnClient(minecraft ->
+        {
+            var advancements = minecraft.player.connection.getAdvancements();
+            for (var holder : advancements.tree().nodes())
+            {
+                if (!holder.holder().id().getNamespace().equals(MODID) || holder.holder().value().display().isEmpty())
+                    continue;
+                var display = holder.holder().value().display().get();
+                for (var text : List.of(display.title(), display.description()))
+                    if (text.getContents() instanceof TranslatableContents translatable && !Language.getInstance().has(translatable.getKey()))
+                        throw new AssertionError("Missing translation " + translatable.getKey());
+            }
+        });
+
+        for (var tab : TABS)
+        {
             context.runOnClient(minecraft ->
             {
                 var advancements = minecraft.player.connection.getAdvancements();
-                for (var holder : advancements.tree().nodes())
-                {
-                    if (!holder.holder().id().getNamespace().equals(MODID) || holder.holder().value().display().isEmpty())
-                        continue;
-                    var display = holder.holder().value().display().get();
-                    for (var text : List.of(display.title(), display.description()))
-                        if (text.getContents() instanceof TranslatableContents translatable && !Language.getInstance().has(translatable.getKey()))
-                            throw new AssertionError("Missing translation " + translatable.getKey());
-                }
+                minecraft.gui.setScreen(new AdvancementsScreen(advancements));
+                advancements.setSelectedTab(advancements.get(id(tab)), false);
             });
-
-            for (var tab : TABS)
-            {
-                context.runOnClient(minecraft ->
-                {
-                    var advancements = minecraft.player.connection.getAdvancements();
-                    minecraft.gui.setScreen(new AdvancementsScreen(advancements));
-                    advancements.setSelectedTab(advancements.get(id(tab)), false);
-                });
-                context.waitTicks(10);
-                context.takeScreenshot("advancements-tab-" + tab);
-            }
-            context.runOnClient(minecraft -> minecraft.gui.setScreen(null));
+            context.waitTicks(10);
+            context.takeScreenshot("advancements-tab-" + tab);
         }
     }
 

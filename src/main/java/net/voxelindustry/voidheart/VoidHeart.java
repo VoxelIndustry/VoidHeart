@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart;
 
 import net.voxelindustry.voidheart.common.advancement.BiomeVisitTrigger;
+import net.voxelindustry.voidheart.common.advancement.MilestoneCatchUp;
 import net.voxelindustry.voidheart.common.advancement.MilestoneTrigger;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -222,6 +223,7 @@ public class VoidHeart implements ModInitializer
         MILESTONE_TRIGGER = Registry.register(BuiltInRegistries.TRIGGER_TYPES, MilestoneTrigger.ID, new MilestoneTrigger());
         BIOME_VISIT_TRIGGER = Registry.register(BuiltInRegistries.TRIGGER_TYPES, BiomeVisitTrigger.ID, new BiomeVisitTrigger());
         ServerTickEvents.END_SERVER_TICK.register(BiomeVisitTrigger::tick);
+        ServerTickEvents.END_SERVER_TICK.register(MilestoneCatchUp::tick);
 
         Knowledge.register();
         BoundlessContent.register();

@@ -506,6 +506,11 @@ public class PlayerKnowledge
         insights = Math.max(0, insights + amount);
     }
 
+    public boolean hasCompletedResearch()
+    {
+        return !completed.isEmpty();
+    }
+
     public void grant(Identifier id)
     {
         revealed.add(id);
