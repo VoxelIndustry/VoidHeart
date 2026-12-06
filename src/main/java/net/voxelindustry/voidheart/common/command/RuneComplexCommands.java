@@ -1,0 +1,133 @@
+package net.voxelindustry.voidheart.common.command;
+
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.voxelindustry.voidheart.common.content.rune.SlateSize;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexGraph;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexLayout;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexPayloads;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexSurfaces;
+import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
+import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplexes;
+import net.voxelindustry.voidheart.common.content.rune.complex.RuneFace;
+import net.voxelindustry.voidheart.common.content.rune.complex.SampleRunes;
+
+import java.util.ArrayList;
+
+import static net.minecraft.commands.Commands.argument;
+import static net.minecraft.commands.Commands.literal;
+
+/**
+ * Lays complexes of made-up runes from the face the player looks at, for review until the Graven Tablet exists: {@code /voidheart rune complex lay|ghost
+ * <sizes> [chain|star]}, {@code rune complex fire [node]} to fire the nearest complex, and {@code rune complex clear}. Sizes are a letter per node, L for Lesser and G for Greater, such as {@code LGLL}; a chain joins each
+ * node to the next, a star joins node 0 to all the others. A complex that doesn't fit is shown as a ghost of what fit instead of being laid.
+ */
+public class RuneComplexCommands
+{
+    private static final int CLEAR_RADIUS = 16;
+
+    private static final SimpleCommandExceptionType NO_FACE   = new SimpleCommandExceptionType(Component.literal("Look at a block face within 8 blocks"));
+    private static final SimpleCommandExceptionType NO_COMPLEX = new SimpleCommandExceptionType(Component.literal("No complex with that node within 16 blocks"));
+    private static final SimpleCommandExceptionType BAD_SIZES = new SimpleCommandExceptionType(Component.literal("Sizes are letters L or G, one per node"));
+
+    public static void register(LiteralArgumentBuilder<CommandSourceStack> builder)
+    {
+        builder.then(literal("rune").then(literal("complex")
+                .then(shape("lay", false))
+                .then(shape("ghost", true))
+                .then(literal("clear").executes(RuneComplexCommands::clear))
+                .then(literal("fire").executes(context -> fire(context, 0))
+                        .then(argument("node", IntegerArgumentType.integer(0)).executes(context -> fire(context, IntegerArgumentType.getInteger(context, "node")))))));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> shape(String name, boolean ghost)
+    {
+        return literal(name).then(argument("sizes", StringArgumentType.word())
+                .executes(context -> lay(context, false, ghost))
+                .then(literal("chain").executes(context -> lay(context, false, ghost)))
+                .then(literal("star").executes(context -> lay(context, true, ghost))));
+    }
+
+    private static int lay(CommandContext<CommandSourceStack> context, boolean star, boolean ghost) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var sizes = new ArrayList<SlateSize>();
+        for (char letter : StringArgumentType.getString(context, "sizes").toUpperCase().toCharArray())
+            sizes.add(switch (letter)
+            {
+                case 'L' -> SlateSize.LESSER;
+                case 'G' -> SlateSize.GREATER;
+                default -> throw BAD_SIZES.create();
+            });
+        if (sizes.isEmpty())
+            throw BAD_SIZES.create();
+        var edges = new ArrayList<ComplexGraph.Edge>();
+        for (int node = 1; node < sizes.size(); node++)
+            edges.add(new ComplexGraph.Edge(star ? 0 : node - 1, node));
+        var graph = new ComplexGraph(sizes, edges);
+
+        if (!(player.pick(8, 1, false) instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK)
+            throw NO_FACE.create();
+        var level = player.level();
+        var start = new RuneFace(hit.getBlockPos(), hit.getDirection());
+        long began = System.nanoTime();
+        var surface = ComplexSurfaces.around(level, hit.getBlockPos(), ComplexLayout.Reach.DEFAULT.steps());
+        var layout = ComplexLayout.solve(graph, surface, start);
+        long micros = (System.nanoTime() - began) / 1000;
+        var runes = SampleRunes.forNodes(sizes);
+
+        String verdict;
+        if (layout.complete() && !ghost)
+        {
+            var laid = LaidComplexes.get(level).lay(level, id -> LaidComplex.of(id, runes, graph, layout));
+            verdict = "laid as complex " + laid.id();
+        }
+        else
+        {
+            ServerPlayNetworking.send(player, new ComplexPayloads.Ghost(LaidComplex.of(-1, runes, graph, layout), !layout.complete()));
+            verdict = layout.complete() ? "shown as a ghost" : switch (layout.refusal())
+            {
+                case START -> "refused: the chosen face can't hold node 0";
+                case ROOM -> "refused: no room for node " + layout.stuck();
+                case CUT -> "refused: edge " + layout.stuck() + " is walled off";
+            };
+        }
+        var message = sizes.size() + " nodes over " + surface.faces().size() + " faces, " + verdict + " in " + micros + " µs";
+        context.getSource().sendSuccess(() -> Component.literal(message), false);
+        return layout.complete() ? 1 : 0;
+    }
+
+    private static int fire(CommandContext<CommandSourceStack> context, int node) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = player.level();
+        var complex = LaidComplexes.get(level).nearest(player.blockPosition(), CLEAR_RADIUS);
+        if (complex == null || node >= complex.nodes().size())
+            throw NO_COMPLEX.create();
+        LaidComplexes.fire(level, complex, node);
+        context.getSource().sendSuccess(() -> Component.literal("Complex " + complex.id() + " fires from node " + node), false);
+        return 1;
+    }
+
+    private static int clear(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = player.level();
+        int lifted = LaidComplexes.get(level).lift(level, player.blockPosition(), CLEAR_RADIUS);
+        context.getSource().sendSuccess(() -> Component.literal("Lifted " + lifted + " complexes"), false);
+        return lifted;
+    }
+
+    private RuneComplexCommands()
+    {
+    }
+}

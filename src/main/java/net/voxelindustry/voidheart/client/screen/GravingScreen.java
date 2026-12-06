@@ -1,0 +1,1064 @@
+package net.voxelindustry.voidheart.client.screen;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Util;
+import net.minecraft.world.entity.player.Inventory;
+import net.voxelindustry.voidheart.client.screen.ResearchScreen.Bounds;
+import net.voxelindustry.voidheart.common.content.apparatus.ComponentShape;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
+import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.common.content.rune.RuneContent;
+import net.voxelindustry.voidheart.common.content.rune.Glyph;
+import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
+import net.voxelindustry.voidheart.common.content.rune.GravingMenu;
+import net.voxelindustry.voidheart.common.content.rune.Rune;
+import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
+import net.voxelindustry.voidheart.common.content.rune.RuneGrammar;
+import net.voxelindustry.voidheart.common.content.rune.RuneScript;
+import net.voxelindustry.voidheart.common.content.rune.RuneSlateItem;
+import net.voxelindustry.voidheart.common.content.rune.RuneHolders;
+import net.voxelindustry.voidheart.common.content.rune.RuneText;
+import org.jspecify.annotations.Nullable;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+import static net.voxelindustry.voidheart.client.screen.ResearchScreen.KNOWN_COLOR;
+import static net.voxelindustry.voidheart.client.screen.ResearchScreen.LACK_COLOR;
+import static net.voxelindustry.voidheart.client.screen.ResearchScreen.MUTED_COLOR;
+import static net.voxelindustry.voidheart.client.screen.ResearchScreen.RULE_COLOR;
+
+/**
+ * The Graving Table's grid over the player's inventory, cut in the same slab as the apparatus grid. A memoriam slate lies in a torn hole lit from below; on the
+ * tablet beside it sit the socket for the slate or staff, the rune's weight against what the player bears, the table's four essence vials, and the glyphs the
+ * player knows, a row for each role.
+ * <p>
+ * Laid glyphs are their characters of the Kernacian script cut into the slate at full resolution, one character a cell, with a rim glistening round each piece
+ * so it reads as one block. Palette icons stay small and flat, so the two never look alike. The pointer over the slate shines like a projector: strokes near
+ * it brighten and glint.
+ * <p>
+ * A picked glyph follows the cursor over the grid, turned with R, a right click or the wheel, and a click lays it, paying its price. A shift click lifts a laid
+ * glyph off for nothing. Each edit runs on the client at once and on the server through a menu button.
+ * <p>
+ * Per frame, at worst: a 6x6 slate of carved cells, each a few dozen merged pixel runs, the rims of its pieces pixel by pixel, 41 chips and a few lines of text.
+ * The slab is baked once per resize and the carvings once per screen.
+ */
+public class GravingScreen extends AbstractContainerScreen<GravingMenu>
+{
+    private static final int PANEL_W   = 300;
+    private static final int PANEL_H   = 240;
+    private static final int PAD       = 10;
+    private static final int TITLE_Y   = 8;
+    private static final int WELL_X    = PAD;
+    private static final int WELL_Y    = 20;
+    private static final int WELL      = 108;
+    private static final int WELL_RIM  = 4;
+    static final int CELL      = RuneCarving.SIZE;
+    private static final int TABLET_X  = WELL_X + WELL + 8;
+    private static final int TABLET_W  = PANEL_W - TABLET_X - PAD;
+    private static final int TABLET_H  = 122;
+    private static final int WHISPER_Y = WELL_Y + TABLET_H + 3;
+    private static final int TEAR      = 3;
+
+    private static final int BAR_X      = 30;
+    private static final int BAR_Y      = 16;
+    private static final int BAR_H      = 5;
+    private static final int NOTCH      = 5;
+    private static final int VIALS_Y    = 26;
+    private static final int VIAL_W     = 12;
+    private static final int VIAL_H     = 10;
+    private static final int LIFT_W     = 62;
+    private static final int PALETTE_Y  = 44;
+    private static final int CHIP_W     = 16;
+    private static final int CHIP_H     = 12;
+    private static final int CHIP_GAP   = 1;
+    private static final int ROW_GAP    = 1;
+    private static final int CHIPS_ROW  = 9;
+    static final int SLATE_LIP  = 4;
+    private static final int SIDE_GAP     = 3;
+    private static final int SIDE_W       = 92;
+    private static final int SIDE_TABLET  = 7;
+    private static final int PLATE        = 18;
+    private static final int PLATE_GAP    = 0;
+    private static final int VIAL_GAP     = 6;
+    private static final int PLATES_ROW   = 4;
+    private static final int SECTION_GAP  = 6;
+    private static final int LABEL_H      = 11;
+    private static final int RESERVE_VIAL_W = 12;
+    private static final int RESERVE_VIAL_H = 22;
+    /** The hoard's slab is only as tall as what it shows. */
+    private static final int SIDE_H         = WELL_Y + 4 + LABEL_H + 2 * PLATE + SECTION_GAP + LABEL_H + RESERVE_VIAL_H + 12 + 4 + 10;
+    /** Reserve shown full at this much essence, since the reserve's own room isn't synced. */
+    private static final int RESERVE_SHOWN = 2_000;
+    private static final int DRAWN_COLOR  = 0xFF7CE8D6;
+
+    static final int PLATE_COLOR   = 0xFF0B0810;
+    static final int CELL_BACK     = 0xC0130D16;
+    static final int CELL_LINE     = 0xFF2A2038;
+    private static final int SLOT_BACK     = 0xF40B0810;
+    private static final int OUTLINE_COLOR = 0xFF040208;
+    private static final int GHOST_ALPHA   = 0xB0;
+    private static final int FITS_COLOR    = 0xFF7CE8D6;
+    private static final int PICKED_COLOR  = 0xFFEDE6FF;
+    private static final int WEIGHT_COLOR  = 0xFFC9B2F2;
+    private static final int ADDED_COLOR   = 0xFF8E78B8;
+    private static final int BAR_BACK      = 0xFF08050C;
+    private static final int NOTCH_COLOR   = 0xFF2A2038;
+    static final int SLATE_COLOR   = 0xFF2D262F;
+    static final int SLATE_EDGE    = 0xFF130D0E;
+    static final int SLATE_LIGHT   = 0xFF3E3C45;
+    static final int MEMORIAM_RGB  = 0xFFB433;
+    static final int GROOVE_COLOR  = 0xF0050308;
+    private static final int DIM_ALPHA     = 0x60;
+
+    static final float CARVED_TINT  = 0.12F;
+    static final float LIGHT_TINT   = 0.42F;
+    static final float SHADE_TINT   = 0.55F;
+    static final float LESSER_TINT  = 0.6F;
+    static final float RIM_TINT     = 0.3F;
+    private static final int   RIM_ALPHA    = 0xD0;
+    private static final long  RIM_PERIOD   = 2600;
+    private static final float RIM_GLINT    = 0.09F;
+
+    private static final float LIGHT_RADIUS = 26;
+    private static final float LIGHT_GAIN   = 0.6F;
+    private static final float GLINT_CHANCE = 0.12F;
+    private static final long  GLINT_STEP   = 110;
+    private static final int   GLINT_COLOR  = 0xFFFFFDF2;
+
+    private static final int FIERY_RGB      = 0xFF8A3D;
+    private static final int STILLNESS_RGB  = 0x7FB8FF;
+    private static final int SUFFERING_RGB  = 0xE0303F;
+    private static final int CONTRAVOID_RGB = 0x9B5CF0;
+    private static final int VOID_RGB       = 0x7A4FE0;
+    private static final int OFFERING_RGB   = 0xE8C46A;
+    private static final int FORM_RGB       = 0xC9B2F2;
+    private static final int TRIGGER_RGB    = 0xA899BC;
+    private static final int TARGET_RGB     = 0x7CE8D6;
+    private static final int SEARING_RGB    = 0xF2A65A;
+    private static final int STILL_RGB      = 0x5FB8C8;
+    private static final int WRUNG_RGB      = 0xE0574F;
+    private static final int DEEP_RGB       = 0x8E6BE8;
+    private static final int SCOURED_RGB    = 0xEDE6FF;
+    private static final int CLEAR_RGB      = 0x9EE8F2;
+    private static final int FOULED_RGB     = 0x6FA85A;
+
+    private static final Glyph[]     VIALS = {Glyph.FIERY, Glyph.STILLNESS, Glyph.SUFFERING, Glyph.CONTRAVOID};
+    private static final GlyphRole[] ROWS  = {GlyphRole.ELEMENT, GlyphRole.FORM, GlyphRole.TEMPER, GlyphRole.TARGET, GlyphRole.TRIGGER};
+
+    private static final Identifier PANEL       = Identifier.fromNamespaceAndPath(MODID, "dynamic/graving_panel");
+    private static final Identifier SIDE        = Identifier.fromNamespaceAndPath(MODID, "dynamic/graving_hoard_panel");
+    private static final Identifier SCRIPT      = Identifier.fromNamespaceAndPath(MODID, "textures/gui/kernacian_script.png");
+    private static final int        SCRIPT_CELL = RuneCarving.SOURCE;
+    private static final int        SCRIPT_W    = RuneScript.CHARACTERS * SCRIPT_CELL;
+    private static final int        SCRIPT_H    = 4 * SCRIPT_CELL;
+
+    /** Each character of the script cut at each turn. */
+    private byte[][][] carvings;
+
+    private @Nullable Glyph picked;
+    private int rotation;
+    /** Whether the screen is wide enough for the hoard's slab beside the table. */
+    private boolean hoardFits = true;
+
+    public GravingScreen(GravingMenu menu, Inventory inventory, Component title)
+    {
+        super(menu, inventory, title, PANEL_W, PANEL_H);
+    }
+
+    @Override
+    protected void init()
+    {
+        super.init();
+        bakePanel();
+        carvings = KernacianCarvings.get(minecraft);
+    }
+
+    @Override
+    public void removed()
+    {
+        minecraft.getTextureManager().release(PANEL);
+        minecraft.getTextureManager().release(SIDE);
+        super.removed();
+    }
+
+    private int size()
+    {
+        var rune = menu.rune();
+        return rune == null ? 0 : rune.slate().grid();
+    }
+
+    private int gridX()
+    {
+        return leftPos + WELL_X + WELL_RIM + (WELL - 2 * WELL_RIM - size() * CELL) / 2;
+    }
+
+    private int gridY()
+    {
+        return topPos + WELL_Y + WELL_RIM + (WELL - 2 * WELL_RIM - size() * CELL) / 2;
+    }
+
+    private Bounds tablet()
+    {
+        return new Bounds(leftPos + TABLET_X, topPos + WELL_Y, TABLET_W, TABLET_H);
+    }
+
+    private void bakePanel()
+    {
+        var stone = ResearchVoid.readStone(minecraft);
+        var image = new NativeImage(PANEL_W, PANEL_H, false);
+        long seed = minecraft.player == null ? 0 : minecraft.player.getUUID().getLeastSignificantBits();
+        var lights = List.of(new ResearchVoid.Light(WELL_X + WELL / 2D, WELL_Y + WELL / 2D, WELL * 0.7, 0.9, ResearchVoid.LIT_RGB));
+        for (int y = 0; y < PANEL_H; y++)
+            for (int x = 0; x < PANEL_W; x++)
+            {
+                int hole = ResearchVoid.tornHoleDepth(x, y, WELL_X, WELL_Y, WELL, WELL, TEAR, seed);
+                int rim = Math.min(Math.min(x, y), Math.min(PANEL_W - 1 - x, PANEL_H - 1 - y));
+                int color;
+                if (hole >= 0)
+                    color = ResearchVoid.voidAt(x, y, hole, 0, lights, seed);
+                else if (rim == 0)
+                    color = OUTLINE_COLOR;
+                else
+                    color = ResearchVoid.stoneAt(stone, x, y, Math.min(-hole, rim), seed);
+                image.setPixel(x, y, color);
+            }
+        ResearchVoid.upload(minecraft, PANEL, image);
+
+        // The hoard's slab: the same voidstone and lip, with no hole
+        var side = new NativeImage(SIDE_W, SIDE_H, false);
+        for (int y = 0; y < SIDE_H; y++)
+            for (int x = 0; x < SIDE_W; x++)
+            {
+                int rim = Math.min(Math.min(x, y), Math.min(SIDE_W - 1 - x, SIDE_H - 1 - y));
+                side.setPixel(x, y, rim == 0 ? OUTLINE_COLOR : ResearchVoid.stoneAt(stone, PANEL_W + x, y, rim, seed));
+            }
+        if (stone != null)
+            stone.close();
+        ResearchVoid.upload(minecraft, SIDE, side);
+    }
+
+    public static int rgb(Glyph glyph)
+    {
+        return switch (glyph.role())
+        {
+            case ELEMENT -> switch (glyph)
+            {
+                case FIERY -> FIERY_RGB;
+                case STILLNESS -> STILLNESS_RGB;
+                case SUFFERING -> SUFFERING_RGB;
+                case CONTRAVOID -> CONTRAVOID_RGB;
+                case VOID -> VOID_RGB;
+                default -> OFFERING_RGB;
+            };
+            case FORM -> FORM_RGB;
+            case TRIGGER -> TRIGGER_RGB;
+            case TARGET -> TARGET_RGB;
+            case TEMPER -> switch (glyph)
+            {
+                case SEARING -> SEARING_RGB;
+                case STILL -> STILL_RGB;
+                case WRUNG -> WRUNG_RGB;
+                case DEEP -> DEEP_RGB;
+                case SCOURED -> SCOURED_RGB;
+                case CLEAR -> CLEAR_RGB;
+                default -> FOULED_RGB;
+            };
+        };
+    }
+
+    // The palette: the glyphs the player knows, a row for each role, triggers over as many rows as they need
+
+    private record Chip(Glyph glyph, int x, int y)
+    {
+    }
+
+    private List<Chip> chips()
+    {
+        var tablet = tablet();
+        var chips = new ArrayList<Chip>();
+        int row = 0;
+        for (var role : ROWS)
+        {
+            int column = 0;
+            boolean any = false;
+            for (var glyph : Glyph.of(role))
+            {
+                if (!menu.knows(glyph))
+                    continue;
+                if (column == CHIPS_ROW)
+                {
+                    column = 0;
+                    row++;
+                }
+                chips.add(new Chip(glyph, tablet.x() + 6 + column * (CHIP_W + CHIP_GAP), tablet.y() + PALETTE_Y + row * (CHIP_H + ROW_GAP)));
+                column++;
+                any = true;
+            }
+            if (any)
+                row++;
+        }
+        return chips;
+    }
+
+    private @Nullable Glyph chipUnder(double mouseX, double mouseY)
+    {
+        for (var chip : chips())
+            if (mouseX >= chip.x() && mouseX < chip.x() + CHIP_W && mouseY >= chip.y() && mouseY < chip.y() + CHIP_H)
+                return chip.glyph();
+        return null;
+    }
+
+    private boolean staffHoldsSlate()
+    {
+        return RuneHolders.rune(menu.workStack()) != null;
+    }
+
+    private int[] liftBounds()
+    {
+        var tablet = tablet();
+        return new int[] { tablet.x() + tablet.width() - 6 - LIFT_W, tablet.y() + VIALS_Y - 1, LIFT_W, VIAL_H + 2 };
+    }
+
+    private boolean overLift(double mouseX, double mouseY)
+    {
+        if (!staffHoldsSlate())
+            return false;
+        var lift = liftBounds();
+        return mouseX >= lift[0] && mouseX < lift[0] + lift[2] && mouseY >= lift[1] && mouseY < lift[1] + lift[3];
+    }
+
+    // Input
+
+    private int cellAtX(double mouseX)
+    {
+        return (int) Math.floor((mouseX - gridX()) / CELL);
+    }
+
+    private int cellAtY(double mouseY)
+    {
+        return (int) Math.floor((mouseY - gridY()) / CELL);
+    }
+
+    private boolean overGrid(double mouseX, double mouseY)
+    {
+        return size() > 0 && mouseX >= gridX() && mouseY >= gridY() && cellAtX(mouseX) < size() && cellAtY(mouseY) < size();
+    }
+
+    private int originX(Glyph glyph, double mouseX)
+    {
+        return cellAtX(mouseX) - (glyph.shape().rotated(rotation).width() - 1) / 2;
+    }
+
+    private int originY(Glyph glyph, double mouseY)
+    {
+        return cellAtY(mouseY) - (glyph.shape().rotated(rotation).height() - 1) / 2;
+    }
+
+    private void press(int button)
+    {
+        if (menu.clickMenuButton(minecraft.player, button))
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, button);
+    }
+
+    /**
+     * Client side, only the place is checked: the server takes the price and answers.
+     */
+    private void pressServer(int button)
+    {
+        minecraft.gameMode.handleInventoryButtonClick(menu.containerId, button);
+    }
+
+    private boolean settingSlate()
+    {
+        return menu.getCarried().getItem() instanceof RuneSlateItem && RuneHolders.carrierOf(menu.workStack()) != null
+                && RuneHolders.rune(menu.workStack()) == null;
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick)
+    {
+        var chip = chipUnder(event.x(), event.y());
+        if (chip != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT)
+        {
+            picked = picked == chip ? null : chip;
+            rotation = 0;
+            return true;
+        }
+        if (overLift(event.x(), event.y()) && event.button() == InputConstants.MOUSE_BUTTON_LEFT && menu.getCarried().isEmpty())
+        {
+            press(GravingMenu.takeSlateButton());
+            return true;
+        }
+        // Only a left click sets the slate in; any other button goes on to the slot as usual
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && overWork(event.x(), event.y()) && settingSlate())
+        {
+            press(GravingMenu.setSlateButton());
+            return true;
+        }
+        if (!overGrid(event.x(), event.y()))
+            return super.mouseClicked(event, doubleClick);
+
+        if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT)
+        {
+            if (picked != null)
+                rotation = (rotation + 1) & 3;
+            return true;
+        }
+        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT)
+            return true;
+
+        var rune = menu.rune();
+        int cellX = cellAtX(event.x());
+        int cellY = cellAtY(event.y());
+        if (event.hasShiftDown())
+        {
+            // Lifting gives nothing back, so it takes a deliberate shift click, picked glyph or not
+            var lifted = rune == null ? null : rune.at(cellX, cellY);
+            if (lifted != null)
+                press(GravingMenu.takeButton(lifted.glyph(), cellX, cellY, rune));
+        }
+        else if (picked != null)
+        {
+            // The stock shown here may lag what the hoard holds, so a refusal on price alone still asks the server, which takes the price only if it is there
+            var refusal = menu.refusal(picked, originX(picked, event.x()), originY(picked, event.y()), rotation);
+            if (refusal == null || "price".equals(refusal))
+                pressServer(GravingMenu.placeButton(picked, originX(picked, event.x()), originY(picked, event.y()), rotation));
+        }
+        return true;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY)
+    {
+        if (overGrid(mouseX, mouseY) && picked != null && scrollY != 0)
+        {
+            rotation = (rotation + (scrollY < 0 ? 1 : 3)) & 3;
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event)
+    {
+        if (event.key() == InputConstants.KEY_R && picked != null)
+        {
+            rotation = (rotation + 1) & 3;
+            return true;
+        }
+        return super.keyPressed(event);
+    }
+
+    // Drawing
+
+    /**
+     * The hoard's tablet hangs beside the slab, so while it shows the two are centred together. The link is only known once the menu has synced, after the
+     * screen opened, so this follows it rather than being set once.
+     */
+    @Override
+    protected void containerTick()
+    {
+        super.containerTick();
+        // The hoard's slab is left off a screen too narrow to hold it beside the table, rather than pushing the table off the left edge
+        hoardFits = PANEL_W + SIDE_GAP + SIDE_W <= width;
+        int span = showsHoard() ? PANEL_W + SIDE_GAP + SIDE_W : PANEL_W;
+        leftPos = (width - span) / 2;
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
+    {
+        super.extractBackground(graphics, mouseX, mouseY, partialTick);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, PANEL, leftPos, topPos, 0, 0, PANEL_W, PANEL_H, PANEL_W, PANEL_H);
+        if (showsHoard())
+        {
+            var side = sidePanel();
+            graphics.blit(RenderPipelines.GUI_TEXTURED, SIDE, side.x(), side.y(), 0, 0, SIDE_W, SIDE_H, SIDE_W, SIDE_H);
+            ResearchScreen.tablet(graphics, sideTablet());
+        }
+        ResearchScreen.tablet(graphics, tablet());
+        for (var slot : menu.slots)
+        {
+            int x = leftPos + slot.x - 1;
+            int y = topPos + slot.y - 1;
+            graphics.fill(x, y, x + 18, y + 18, SLOT_BACK);
+            graphics.outline(x, y, 18, 18, slot.index == 0 && settingSlate() ? FITS_COLOR : CELL_LINE);
+        }
+        if (size() > 0)
+            extractSlate(graphics);
+    }
+
+    /**
+     * The memoriam slate itself: a stone tablet a little larger than its grid, lit on its upper edge, with memoriam set at its corners and its cells sunk.
+     */
+    private void extractSlate(GuiGraphicsExtractor graphics)
+    {
+        int x0 = gridX() - SLATE_LIP;
+        int y0 = gridY() - SLATE_LIP;
+        int span = size() * CELL + 2 * SLATE_LIP;
+        graphics.fill(x0 - 1, y0 - 1, x0 + span + 1, y0 + span + 1, SLATE_EDGE);
+        graphics.fill(x0, y0, x0 + span, y0 + span, SLATE_COLOR);
+        graphics.fill(x0, y0, x0 + span, y0 + 1, SLATE_LIGHT);
+        int memoriam = 0xFF000000 | MEMORIAM_RGB;
+        for (int[] corner : new int[][] { { x0, y0 }, { x0 + span - 2, y0 }, { x0, y0 + span - 2 }, { x0 + span - 2, y0 + span - 2 } })
+            graphics.fill(corner[0], corner[1], corner[0] + 2, corner[1] + 2, memoriam);
+        for (int y = 0; y < size(); y++)
+            for (int x = 0; x < size(); x++)
+            {
+                int cellX = gridX() + x * CELL;
+                int cellY = gridY() + y * CELL;
+                graphics.fill(cellX + 1, cellY + 1, cellX + CELL - 1, cellY + CELL - 1, CELL_BACK);
+                graphics.outline(cellX, cellY, CELL, CELL, CELL_LINE);
+            }
+    }
+
+    @Override
+    protected void extractLabels(GuiGraphicsExtractor graphics, int xm, int ym)
+    {
+        graphics.text(font, font.plainSubstrByWidth(title.getString(), PANEL_W - 2 * PAD), PAD, TITLE_Y, KNOWN_COLOR, false);
+    }
+
+    @Override
+    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
+    {
+        super.extractContents(graphics, mouseX, mouseY, partialTick);
+        var rune = menu.rune();
+        if (rune != null)
+            extractGlyphs(graphics, rune, mouseX, mouseY);
+        extractTablet(graphics, rune, mouseX, mouseY);
+        extractWhisper(graphics, rune, mouseX, mouseY);
+        if (showsHoard())
+            extractHoardStock(graphics);
+        extractHovered(graphics, rune, mouseX, mouseY);
+    }
+
+    /**
+     * The hoard's slab hangs past the menu's width, so a click on it must not count as outside and throw what the cursor carries.
+     */
+    @Override
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top)
+    {
+        if (showsHoard())
+        {
+            var side = sidePanel();
+            if (mouseX >= side.x() && mouseX < side.x() + side.width() && mouseY >= side.y() && mouseY < side.y() + side.height())
+                return false;
+        }
+        return super.hasClickedOutside(mouseX, mouseY, left, top);
+    }
+
+    private boolean showsHoard()
+    {
+        return menu.linked() && hoardFits;
+    }
+
+    /**
+     * Whether a click lands on the work slot, judged from the click itself rather than the slot the last frame found under the pointer.
+     */
+    private boolean overWork(double mouseX, double mouseY)
+    {
+        var slot = menu.slots.get(0);
+        return isHovering(slot.x, slot.y, 16, 16, mouseX, mouseY);
+    }
+
+    private Bounds sidePanel()
+    {
+        return new Bounds(leftPos + PANEL_W + SIDE_GAP, topPos, SIDE_W, SIDE_H);
+    }
+
+    private Bounds sideTablet()
+    {
+        var side = sidePanel();
+        return new Bounds(side.x() + SIDE_TABLET, side.y() + WELL_Y, SIDE_W - 2 * SIDE_TABLET, SIDE_H - WELL_Y - SIDE_TABLET);
+    }
+
+    /**
+     * One thing the hoard holds toward a price, where it sits in the hoard's tablet.
+     */
+    private record Stock(Component name, ItemStack icon, int essenceColor, int count, boolean drawn, int x, int y)
+    {
+    }
+
+    /**
+     * The hoard's slab beside the table's: its ink on a plate, the shard of each temper's habit on plates four to a row, and the reserve of each element's
+     * essence as vials, each section under a quiet label, the way the main tablet sets its socket, weight and vials.
+     */
+    private List<Stock> stocks()
+    {
+        var tablet = sideTablet();
+        var stocks = new ArrayList<Stock>();
+        int x0 = tablet.x() + (tablet.width() - PLATES_ROW * PLATE) / 2;
+        int y = tablet.y() + 4 + LABEL_H;
+        stocks.add(new Stock(new ItemStack(RuneContent.GRAVING_INK).getHoverName(), new ItemStack(RuneContent.GRAVING_INK), 0, menu.hoardInk(),
+                picked != null && RuneBalance.cost(picked).payment() == RuneBalance.Payment.INK, x0, y));
+        var tempers = Glyph.of(GlyphRole.TEMPER);
+        for (int i = 0; i < tempers.size(); i++)
+        {
+            var temper = tempers.get(i);
+            int at = i + 1;
+            stocks.add(new Stock(Component.translatable(MODID + ".graving_screen.stock.shard", Component.translatable(temper.habit().translationKey())),
+                    CrystalBundles.shards(CrystalKind.AZURIUM, 1, temper.habit()), 0, menu.hoardShards(temper), picked == temper,
+                    x0 + at % PLATES_ROW * PLATE, y + at / PLATES_ROW * PLATE));
+        }
+
+        y += 2 * PLATE + SECTION_GAP + LABEL_H;
+        int vialsWidth = VIALS.length * RESERVE_VIAL_W + (VIALS.length - 1) * VIAL_GAP;
+        int vx = tablet.x() + (tablet.width() - vialsWidth) / 2;
+        for (int i = 0; i < VIALS.length; i++)
+            stocks.add(new Stock(Component.translatable(MODID + ".graving_screen.stock.reserve", RuneText.name(VIALS[i])), ItemStack.EMPTY,
+                    0xFF000000 | rgb(VIALS[i]), menu.reserve(VIALS[i]), picked == VIALS[i], vx + i * (RESERVE_VIAL_W + VIAL_GAP), y));
+        return stocks;
+    }
+
+    private void extractHoardStock(GuiGraphicsExtractor graphics)
+    {
+        var side = sidePanel();
+        var tablet = sideTablet();
+        graphics.text(font, Component.translatable(MODID + ".graving_screen.hoard"), side.x() + PAD, side.y() + TITLE_Y, KNOWN_COLOR, false);
+
+        var stocks = stocks();
+        label(graphics, tablet, stocks.getFirst().y() - LABEL_H, "stock");
+        label(graphics, tablet, stocks.get(stocks.size() - 1).y() - LABEL_H, "reserve_label");
+        for (var stock : stocks)
+        {
+            if (stock.icon().isEmpty())
+                extractReserveVial(graphics, stock);
+            else
+                extractStockPlate(graphics, stock);
+        }
+    }
+
+    private void label(GuiGraphicsExtractor graphics, Bounds tablet, int y, String key)
+    {
+        graphics.text(font, Component.translatable(MODID + ".graving_screen.stock." + key), tablet.x() + 6, y + 1, MUTED_COLOR, false);
+        int textEnd = tablet.x() + 8 + font.width(Component.translatable(MODID + ".graving_screen.stock." + key));
+        graphics.fill(textEnd, y + 5, tablet.x() + tablet.width() - 6, y + 6, RULE_COLOR);
+    }
+
+    /**
+     * A plate like the slots below, its item dimmed when the hoard has none, its count in the corner as a stack's, rimmed in teal when the picked glyph draws
+     * on it.
+     */
+    private void extractStockPlate(GuiGraphicsExtractor graphics, Stock stock)
+    {
+        int x = stock.x();
+        int y = stock.y();
+        graphics.fill(x, y, x + PLATE, y + PLATE, SLOT_BACK);
+        graphics.outline(x, y, PLATE, PLATE, CELL_LINE);
+        graphics.item(stock.icon(), x + 1, y + 1);
+        if (stock.count() == 0)
+            graphics.fill(x + 1, y + 1, x + PLATE - 1, y + PLATE - 1, ARGB.color(0xB0, PLATE_COLOR));
+        else
+            graphics.itemDecorations(font, stock.icon(), x + 1, y + 1, compact(stock.count()));
+        // Drawn over its neighbours' shared edges, so a plate the picked glyph draws on stands out whole
+        if (stock.drawn())
+            graphics.outline(x, y, PLATE, PLATE, DRAWN_COLOR);
+    }
+
+    /**
+     * An upright vial like the table's own, filled in its essence's colour by what the reserve holds, with the amount under it.
+     */
+    private void extractReserveVial(GuiGraphicsExtractor graphics, Stock stock)
+    {
+        int x = stock.x();
+        int y = stock.y();
+        graphics.fill(x, y, x + RESERVE_VIAL_W, y + RESERVE_VIAL_H, BAR_BACK);
+        int fill = (int) Math.ceil((RESERVE_VIAL_H - 2) * Math.min(1F, stock.count() / (float) RESERVE_SHOWN));
+        graphics.fill(x + 1, y + RESERVE_VIAL_H - 1 - fill, x + RESERVE_VIAL_W - 1, y + RESERVE_VIAL_H - 1, stock.essenceColor());
+        graphics.outline(x, y, RESERVE_VIAL_W, RESERVE_VIAL_H, stock.drawn() ? DRAWN_COLOR : CELL_LINE);
+        var shown = compact(stock.count());
+        graphics.text(font, shown, x + (RESERVE_VIAL_W - font.width(shown)) / 2, y + RESERVE_VIAL_H + 3,
+                stock.count() == 0 ? LACK_COLOR : stock.drawn() ? PICKED_COLOR : MUTED_COLOR, false);
+    }
+
+    private static String compact(int count)
+    {
+        if (count >= Short.MAX_VALUE)
+            return "32k+";
+        if (count >= 1_000)
+            return (count / 100) / 10F + "k";
+        return String.valueOf(count);
+    }
+
+    /**
+     * Where the pointer shines on the slate, or null when it is off it.
+     */
+    private float @Nullable [] light(int mouseX, int mouseY)
+    {
+        if (size() == 0)
+            return null;
+        int span = size() * CELL;
+        if (mouseX < gridX() - LIGHT_RADIUS || mouseY < gridY() - LIGHT_RADIUS || mouseX > gridX() + span + LIGHT_RADIUS
+                || mouseY > gridY() + span + LIGHT_RADIUS)
+            return null;
+        return new float[] { mouseX, mouseY };
+    }
+
+    private void extractGlyphs(GuiGraphicsExtractor graphics, Rune rune, int mouseX, int mouseY)
+    {
+        var light = light(mouseX, mouseY);
+        boolean shift = minecraft.hasShiftDown();
+        var under = overGrid(mouseX, mouseY) ? rune.at(cellAtX(mouseX), cellAtY(mouseY)) : null;
+        for (var placement : rune.placements())
+        {
+            boolean lifting = shift && placement == under;
+            extractPiece(graphics, placement.glyph(), placement.rotation(), placement.x(), placement.y(), 0xFF, lifting ? LACK_COLOR : 0, light);
+        }
+        if (picked != null && overGrid(mouseX, mouseY) && !shift)
+        {
+            boolean fits = menu.refusal(picked, originX(picked, mouseX), originY(picked, mouseY), rotation) == null;
+            extractPiece(graphics, picked, rotation, originX(picked, mouseX), originY(picked, mouseY), GHOST_ALPHA, fits ? 0 : LACK_COLOR, light);
+        }
+    }
+
+    /**
+     * A glyph cut into the slate: its cells sunk as one dark piece, its characters carved across them a cell each, and a rim round the whole piece with a glint
+     * running along it.
+     *
+     * @param rimOverride a colour for the rim instead of its own glistening one, or 0
+     */
+    private void extractPiece(GuiGraphicsExtractor graphics, Glyph glyph, int turn, int originX, int originY, int alpha, int rimOverride, float @Nullable [] light)
+    {
+        var shape = glyph.shape().rotated(turn);
+        int rgb = 0xFF000000 | rgb(glyph);
+        int x0 = gridX() + originX * CELL;
+        int y0 = gridY() + originY * CELL;
+        int fill = ARGB.color(alpha * 0xE0 / 0xFF, ARGB.srgbLerp(CARVED_TINT, PLATE_COLOR, rgb));
+        for (var cell : shape.cells())
+        {
+            int x = x0 + cell.x() * CELL;
+            int y = y0 + cell.y() * CELL;
+            graphics.fill(x, y, x + CELL, y + CELL, fill);
+        }
+        for (var mark : RuneScript.marks(glyph, turn))
+            extractCarving(graphics, carvings[mark.character()][mark.turn()], x0 + mark.x() * CELL, y0 + mark.y() * CELL, rgb, alpha, light);
+        extractRim(graphics, glyph, shape, x0, y0, rgb, alpha, rimOverride, light);
+    }
+
+    /**
+     * One carved character, row by row in runs of one colour. Strokes near the light brighten with it and now and then glint.
+     */
+    private static void extractCarving(GuiGraphicsExtractor graphics, byte[] cut, int x0, int y0, int rgb, int alpha, float @Nullable [] light)
+    {
+        long step = Util.getMillis() / GLINT_STEP;
+        for (int y = 0; y < CELL; y++)
+        {
+            int runStart = 0;
+            int runColor = 0;
+            for (int x = 0; x <= CELL; x++)
+            {
+                int color = x == CELL ? 0 : toneColor(cut[y * CELL + x], rgb, alpha, x0 + x, y0 + y, light, step);
+                if (color != runColor)
+                {
+                    if (runColor != 0)
+                        graphics.fill(x0 + runStart, y0 + y, x0 + x, y0 + y + 1, runColor);
+                    runStart = x;
+                    runColor = color;
+                }
+            }
+        }
+    }
+
+    private static int toneColor(byte tone, int rgb, int alpha, int x, int y, float @Nullable [] light, long step)
+    {
+        if (tone == RuneCarving.EMPTY)
+            return 0;
+        if (tone == RuneCarving.GROOVE)
+            return ARGB.color(ARGB.alpha(GROOVE_COLOR) * alpha / 0xFF, GROOVE_COLOR);
+        int color = switch (tone)
+        {
+            case RuneCarving.LIGHT -> ARGB.srgbLerp(LIGHT_TINT, rgb, 0xFFFFFFFF);
+            case RuneCarving.SHADE -> ARGB.srgbLerp(SHADE_TINT, PLATE_COLOR, rgb);
+            case RuneCarving.LESSER -> ARGB.srgbLerp(LESSER_TINT, PLATE_COLOR, rgb);
+            default -> rgb;
+        };
+        float shine = shine(light, x, y);
+        if (shine > 0)
+        {
+            if (glints(x, y, step, shine))
+                color = GLINT_COLOR;
+            else
+                color = ARGB.srgbLerp(shine * LIGHT_GAIN, color, 0xFFFFFFFF);
+        }
+        return ARGB.color(alpha, color);
+    }
+
+    private static float shine(float @Nullable [] light, int x, int y)
+    {
+        if (light == null)
+            return 0;
+        float distance = (float) Math.sqrt((x + 0.5F - light[0]) * (x + 0.5F - light[0]) + (y + 0.5F - light[1]) * (y + 0.5F - light[1]));
+        float shine = 1 - distance / LIGHT_RADIUS;
+        return shine <= 0 ? 0 : shine * shine;
+    }
+
+    private static boolean glints(int x, int y, long step, float shine)
+    {
+        long hash = (x * 73_856_093L) ^ (y * 19_349_663L) ^ (step * 83_492_791L);
+        hash ^= hash >>> 13;
+        hash *= 0x5bd1e995L;
+        hash ^= hash >>> 15;
+        return (hash & 0xFFFF) / 65_536F < shine * GLINT_CHANCE;
+    }
+
+    /**
+     * The rim round a piece: every pixel of its outer edge, lit a little toward white, with a glint travelling round it once each period and brighter near
+     * the pointer's light.
+     */
+    private static void extractRim(GuiGraphicsExtractor graphics, Glyph glyph, ComponentShape shape, int x0, int y0, int rgb, int alpha, int rimOverride,
+                                   float @Nullable [] light)
+    {
+        int width = shape.width() * CELL;
+        int height = shape.height() * CELL;
+        float centerX = (float) shape.cells().stream().mapToDouble(cell -> cell.x() + 0.5).average().orElse(0) * CELL;
+        float centerY = (float) shape.cells().stream().mapToDouble(cell -> cell.y() + 0.5).average().orElse(0) * CELL;
+        float phase = ((Util.getMillis() + glyph.ordinal() * 397L + x0 * 31L + y0 * 17L) % RIM_PERIOD) / (float) RIM_PERIOD;
+        var cells = new boolean[shape.width()][shape.height()];
+        for (var cell : shape.cells())
+            cells[cell.x()][cell.y()] = true;
+        int base = rimOverride != 0 ? rimOverride : ARGB.srgbLerp(RIM_TINT, rgb, 0xFFFFFFFF);
+        int rimAlpha = RIM_ALPHA * alpha / 0xFF;
+        for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+            {
+                if (!inside(cells, x, y) || inside(cells, x - 1, y) && inside(cells, x + 1, y) && inside(cells, x, y - 1) && inside(cells, x, y + 1))
+                    continue;
+                int color = base;
+                if (rimOverride == 0)
+                {
+                    float around = (float) ((Math.atan2(y + 0.5 - centerY, x + 0.5 - centerX) / (2 * Math.PI) + 1) % 1);
+                    float gap = Math.abs(around - phase);
+                    gap = Math.min(gap, 1 - gap);
+                    float glint = Math.max(0, 1 - gap / RIM_GLINT);
+                    glint = Math.max(glint, shine(light, x0 + x, y0 + y));
+                    if (glint > 0)
+                        color = ARGB.srgbLerp(glint, base, 0xFFFFFFFF);
+                }
+                graphics.fill(x0 + x, y0 + y, x0 + x + 1, y0 + y + 1, ARGB.color(rimAlpha, color));
+            }
+    }
+
+    private static boolean inside(boolean[][] cells, int x, int y)
+    {
+        return x >= 0 && y >= 0 && x / CELL < cells.length && y / CELL < cells[0].length && cells[x / CELL][y / CELL];
+    }
+
+    /**
+     * Beside the socket: the rune's weight against what the player bears, notched every five, with what the picked glyph would add; under it the table's four
+     * essence vials and, for a staff holding a slate, the way to lift it out. Below: the glyphs the player knows.
+     */
+    private void extractTablet(GuiGraphicsExtractor graphics, @Nullable Rune rune, int mouseX, int mouseY)
+    {
+        var tablet = tablet();
+        int barX = tablet.x() + BAR_X;
+        int barW = tablet.width() - BAR_X - 6;
+        int barY = tablet.y() + BAR_Y;
+        graphics.text(font, Component.translatable(MODID + ".graving_screen.weight"), barX, tablet.y() + 5, MUTED_COLOR, false);
+        if (menu.linked())
+        {
+            var hoard = Component.translatable(MODID + ".graving_screen.hoard");
+            graphics.text(font, hoard, tablet.x() + tablet.width() - 6 - font.width(hoard), tablet.y() + 5, FITS_COLOR, false);
+        }
+        graphics.fill(barX, barY, barX + barW, barY + BAR_H, BAR_BACK);
+        int bearable = Math.max(1, menu.bearableStrain());
+        int weight = rune == null ? 0 : rune.weight();
+        int added = picked == null ? 0 : picked.weight();
+        boolean over = weight + added > bearable;
+        int weightEnd = barX + Math.min(barW, barW * weight / bearable);
+        graphics.fill(barX, barY, weightEnd, barY + BAR_H, WEIGHT_COLOR);
+        if (added > 0)
+            graphics.fill(weightEnd, barY, barX + Math.min(barW, barW * (weight + added) / bearable), barY + BAR_H, over ? LACK_COLOR : ADDED_COLOR);
+        for (int notch = NOTCH; notch < bearable; notch += NOTCH)
+        {
+            int x = barX + barW * notch / bearable;
+            graphics.fill(x, barY, x + 1, barY + BAR_H, NOTCH_COLOR);
+        }
+        // Past the end the bar has no room left to show it, so the whole bar is rimmed red instead
+        if (over)
+            graphics.outline(barX - 1, barY - 1, barW + 2, BAR_H + 2, LACK_COLOR);
+
+        for (int i = 0; i < VIALS.length; i++)
+        {
+            int x = barX + i * (VIAL_W + 3);
+            int y = tablet.y() + VIALS_Y;
+            int fill = VIAL_H * menu.tank(VIALS[i]) / RuneBalance.TABLE_TANK;
+            graphics.fill(x, y, x + VIAL_W, y + VIAL_H, BAR_BACK);
+            graphics.fill(x + 1, y + VIAL_H - fill, x + VIAL_W - 1, y + VIAL_H, 0xFF000000 | rgb(VIALS[i]));
+            // A vial the pocket's reserve backs is rimmed in the hoard's teal
+            graphics.outline(x, y, VIAL_W, VIAL_H, menu.reserve(VIALS[i]) > 0 ? FITS_COLOR : CELL_LINE);
+        }
+        if (staffHoldsSlate())
+        {
+            var lift = liftBounds();
+            boolean hover = overLift(mouseX, mouseY);
+            graphics.fill(lift[0], lift[1], lift[0] + lift[2], lift[1] + lift[3], hover ? CELL_LINE : BAR_BACK);
+            graphics.outline(lift[0], lift[1], lift[2], lift[3], hover ? PICKED_COLOR : RULE_COLOR);
+            var text = Component.translatable(MODID + ".graving_screen.lift");
+            graphics.text(font, text, lift[0] + (lift[2] - font.width(text)) / 2, lift[1] + 2, hover ? PICKED_COLOR : MUTED_COLOR, false);
+        }
+
+        var chips = chips();
+        if (chips.isEmpty())
+        {
+            var lines = font.split(Component.translatable(MODID + ".graving_screen.no_glyphs"), tablet.width() - 12);
+            for (int i = 0; i < lines.size(); i++)
+                graphics.text(font, lines.get(i), tablet.x() + 6, tablet.y() + PALETTE_Y + i * 10, MUTED_COLOR, false);
+            return;
+        }
+        graphics.fill(tablet.x() + 6, tablet.y() + PALETTE_Y - 3, tablet.x() + tablet.width() - 6, tablet.y() + PALETTE_Y - 2, RULE_COLOR);
+        for (var chip : chips)
+            extractChip(graphics, chip);
+    }
+
+    /**
+     * A palette icon: the glyph's first character small and flat, and beside it its shape a pixel a cell, dimmed when it can't be paid for.
+     */
+    private void extractChip(GuiGraphicsExtractor graphics, Chip chip)
+    {
+        var glyph = chip.glyph();
+        int alpha = menu.canAfford(glyph) ? 0xFF : DIM_ALPHA;
+        int rgb = 0xFF000000 | rgb(glyph);
+        int x = chip.x();
+        int y = chip.y();
+        graphics.fill(x, y, x + CHIP_W, y + CHIP_H, ARGB.color(alpha, ARGB.srgbLerp(CARVED_TINT, PLATE_COLOR, rgb)));
+        graphics.outline(x, y, CHIP_W, CHIP_H, glyph == picked ? PICKED_COLOR : ARGB.color(alpha, ARGB.srgbLerp(0.5F, PLATE_COLOR, rgb)));
+        var first = RuneScript.marks(glyph, 0).getFirst();
+        graphics.blit(RenderPipelines.GUI_TEXTURED, SCRIPT, x + 1, y + 2, first.character() * SCRIPT_CELL, 0, SCRIPT_CELL, SCRIPT_CELL, SCRIPT_CELL,
+                SCRIPT_CELL, SCRIPT_W, SCRIPT_H, ARGB.color(alpha, rgb));
+        for (var cell : glyph.shape().cells())
+            graphics.fill(x + 10 + cell.x(), y + 2 + cell.y(), x + 11 + cell.x(), y + 3 + cell.y(), ARGB.color(alpha, rgb));
+    }
+
+    private void extractWhisper(GuiGraphicsExtractor graphics, @Nullable Rune rune, int mouseX, int mouseY)
+    {
+        Component text;
+        int color = MUTED_COLOR;
+        if (settingSlate())
+        {
+            var refusal = menu.setRefusal();
+            boolean remembers = GravingMenu.rememberedBy(menu.carrier());
+            text = Component.translatable(MODID + ".graving_screen.whisper." + (refusal != null ? "refusal." + refusal : remembers ? "set_slate_gear" : "set_slate"));
+            if (refusal != null)
+                color = LACK_COLOR;
+        }
+        else if (rune == null)
+        {
+            var holder = RuneHolders.carrierOf(menu.workStack());
+            String empty = holder == null ? "lay_slate" : GravingMenu.rememberedBy(holder) ? "gear_empty" : "staff_empty";
+            text = Component.translatable(MODID + ".graving_screen.whisper." + empty);
+        }
+        else if (minecraft.hasShiftDown() && overGrid(mouseX, mouseY) && rune.at(cellAtX(mouseX), cellAtY(mouseY)) != null)
+        {
+            text = Component.translatable(MODID + ".graving_screen.whisper.lift");
+            color = LACK_COLOR;
+        }
+        else if (picked != null && overGrid(mouseX, mouseY))
+        {
+            var refusal = menu.refusal(picked, originX(picked, mouseX), originY(picked, mouseY), rotation);
+            text = Component.translatable(MODID + ".graving_screen.whisper." + (refusal == null ? "lay" : "refusal." + refusal));
+            if (refusal != null)
+                color = LACK_COLOR;
+        }
+        else if (picked != null)
+            text = Component.translatable(MODID + ".graving_screen.whisper.turn");
+        else if (!rune.isEmpty() && !RuneGrammar.reads(rune, menu.carrier()))
+        {
+            var flaw = RuneGrammar.flaws(rune, menu.carrier()).iterator().next();
+            text = Component.translatable(MODID + ".graving_screen.flaw." + flaw.name().toLowerCase(Locale.ROOT));
+        }
+        else if (!rune.isEmpty())
+            text = Component.translatable(MODID + ".graving_screen.whisper.reads", RuneText.describe(rune));
+        else
+            text = Component.translatable(MODID + ".graving_screen.whisper.pick");
+        var line = font.plainSubstrByWidth(text.getString(), PANEL_W - 2 * PAD);
+        graphics.text(font, line, leftPos + (PANEL_W - font.width(line)) / 2, topPos + WHISPER_Y, color, false);
+    }
+
+    private void extractHovered(GuiGraphicsExtractor graphics, @Nullable Rune rune, int mouseX, int mouseY)
+    {
+        var chip = chipUnder(mouseX, mouseY);
+        if (chip == null && rune != null && picked == null && overGrid(mouseX, mouseY))
+        {
+            var placement = rune.at(cellAtX(mouseX), cellAtY(mouseY));
+            if (placement != null)
+                chip = placement.glyph();
+        }
+        if (chip != null)
+            graphics.setComponentTooltipForNextFrame(font, RuneText.glyphTooltip(chip), mouseX, mouseY);
+        else if (stockUnder(mouseX, mouseY) != null)
+            graphics.setComponentTooltipForNextFrame(font, List.of(stockUnder(mouseX, mouseY)), mouseX, mouseY);
+        else if (overHoard(mouseX, mouseY))
+            graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable(MODID + ".graving_screen.hoard.hint")), mouseX, mouseY);
+        else if (staffHoldsSlate() && overLift(mouseX, mouseY))
+            graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable(MODID + ".graving_screen.lift.hint")), mouseX, mouseY);
+    }
+
+    /**
+     * The name of the stock under the pointer in the hoard's slab, or null.
+     */
+    private @Nullable Component stockUnder(int mouseX, int mouseY)
+    {
+        if (!showsHoard())
+            return null;
+        for (var stock : stocks())
+        {
+            int width = stock.icon().isEmpty() ? RESERVE_VIAL_W : PLATE;
+            int height = stock.icon().isEmpty() ? RESERVE_VIAL_H : PLATE;
+            if (mouseX >= stock.x() && mouseX < stock.x() + width && mouseY >= stock.y() && mouseY < stock.y() + height)
+                return stock.name();
+        }
+        return null;
+    }
+
+    private boolean overHoard(int mouseX, int mouseY)
+    {
+        if (!menu.linked())
+            return false;
+        var tablet = tablet();
+        int width = font.width(Component.translatable(MODID + ".graving_screen.hoard"));
+        int x = tablet.x() + tablet.width() - 6 - width;
+        return mouseX >= x && mouseX < x + width && mouseY >= tablet.y() + 4 && mouseY < tablet.y() + 14;
+    }
+
+    public int[] cellCenter(int cellX, int cellY)
+    {
+        return new int[] { gridX() + cellX * CELL + CELL / 2, gridY() + cellY * CELL + CELL / 2 };
+    }
+
+    /**
+     * The middle of a menu slot on screen, for tests to aim at: 0 is the work slot, then the inventory as the menu lists it.
+     */
+    public int[] slotCenter(int menuIndex)
+    {
+        var slot = menu.slots.get(menuIndex);
+        return new int[] { leftPos + slot.x + 8, topPos + slot.y + 8 };
+    }
+
+    public int[] chipCenter(Glyph glyph)
+    {
+        for (var chip : chips())
+            if (chip.glyph() == glyph)
+                return new int[] { chip.x() + CHIP_W / 2, chip.y() + CHIP_H / 2 };
+        throw new IllegalArgumentException("No chip for " + glyph);
+    }
+
+    public int[] liftCenter()
+    {
+        var lift = liftBounds();
+        return new int[] { lift[0] + lift[2] / 2, lift[1] + lift[3] / 2 };
+    }
+}

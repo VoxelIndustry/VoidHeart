@@ -1,0 +1,659 @@
+package net.voxelindustry.voidheart.common.content.rune;
+
+import lombok.Getter;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.inventory.SimpleContainerData;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
+import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
+import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.voxelindustry.voidheart.common.content.rune.Rune.Placement;
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
+import org.jspecify.annotations.Nullable;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Predicate;
+
+/**
+ * The inscribing grid of a Graving Table, editing the rune of the slate, Rune Staff, weapon or armor piece laid in its one slot. Glyphs come from what the player knows, through menu
+ * buttons that carry the glyph and the cell, so the server checks every edit, takes its price and refuses a rune heavier than the player can bear. Lifting a
+ * glyph off gives nothing back.
+ */
+public class GravingMenu extends AbstractContainerMenu
+{
+    public static final int WORK_X      = 133;
+    public static final int WORK_Y      = 27;
+    public static final int INVENTORY_X = 69;
+    public static final int INVENTORY_Y = 158;
+    private static final int HOTBAR_GAP = 4;
+
+    private static final int PLACE      = 0;
+    private static final int TAKE       = 1;
+    /** Where a lift carries the digest of the slate it was aimed at, past the glyph and the grid. */
+    private static final int REVISION_SHIFT = 23;
+    private static final int REVISION_MASK  = 0xFF;
+    private static final int SET_SLATE  = 2;
+    private static final int TAKE_SLATE = 3;
+
+    private static final int WORK_SLOT  = 0;
+    private static final int FIRST_INV  = 1;
+    private static final int MAIN_END   = FIRST_INV + 27;
+    private static final int ALL_END    = FIRST_INV + 36;
+
+    // Known glyphs as three 16-bit masks, the bearable strain, the table's four tanks, then what the player's hoard holds toward each price: whether it is
+    // reached at all, its ink, its shard of each temper's habit, its reserve of each element's essence and its memoriam shards, capped to fit a synced short
+    private static final int KNOWN_WORDS = 3;
+    private static final int STRAIN      = KNOWN_WORDS;
+    private static final int TANKS       = STRAIN + 1;
+    private static final int LINKED      = TANKS + 4;
+    private static final int HOARD_INK   = LINKED + 1;
+    private static final int HOARD_SHARD = HOARD_INK + 1;
+    private static final int RESERVE     = HOARD_SHARD + 7;
+    private static final int HOARD_MEMORIAM = RESERVE + 4;
+    private static final int DATA_SIZE   = HOARD_MEMORIAM + 1;
+    private static final int SHORT_CAP   = Short.MAX_VALUE;
+    private static final Glyph[] TEMPERS = Glyph.of(GlyphRole.TEMPER).toArray(Glyph[]::new);
+    private static final Glyph[] TANK_ELEMENTS = {Glyph.FIERY, Glyph.STILLNESS, Glyph.SUFFERING, Glyph.CONTRAVOID};
+
+    @Getter
+    private final BlockPos        pos;
+    private final Player          player;
+    /** The table's own slot, so what lies on it stays there when the grid closes. */
+    private final SimpleContainer work;
+    private final ContainerData   data;
+
+    public GravingMenu(int containerId, Inventory inventory, BlockPos pos)
+    {
+        super(RuneContent.GRAVING_MENU, containerId);
+        this.pos = pos;
+        this.player = inventory.player;
+        this.data = inventory.player instanceof ServerPlayer serverPlayer ? new ServerData(serverPlayer, pos) : new SimpleContainerData(DATA_SIZE);
+        this.work = inventory.player.level().getBlockEntity(pos) instanceof GravingTableTile table ? table.work() : new SimpleContainer(1);
+        addDataSlots(data);
+
+        addSlot(new Slot(work, 0, WORK_X, WORK_Y)
+        {
+            @Override
+            public boolean mayPlace(ItemStack stack)
+            {
+                return stack.getItem() instanceof RuneSlateItem || RuneHolders.carrierOf(stack) != null;
+            }
+
+            @Override
+            public int getMaxStackSize()
+            {
+                return 1;
+            }
+        });
+        for (int row = 0; row < 3; row++)
+            for (int column = 0; column < 9; column++)
+                addSlot(new Slot(inventory, column + row * 9 + 9, INVENTORY_X + column * 18, INVENTORY_Y + row * 18));
+        for (int column = 0; column < 9; column++)
+            addSlot(new Slot(inventory, column, INVENTORY_X + column * 18, INVENTORY_Y + 3 * 18 + HOTBAR_GAP));
+    }
+
+    /**
+     * Keeps the known glyphs, the strain the player bears and the table's tanks current for the screen.
+     */
+    private static final class ServerData implements ContainerData
+    {
+        private final ServerPlayer player;
+        private final BlockPos     pos;
+        private final int[]        hoardCounts = new int[DATA_SIZE - LINKED];
+        private long               countedAt   = Long.MIN_VALUE;
+        private PocketHoard.@Nullable Hoard countedHoard;
+        private long               countedVersion = -1;
+
+        ServerData(ServerPlayer player, BlockPos pos)
+        {
+            this.player = player;
+            this.pos = pos;
+        }
+
+        @Override
+        public int get(int index)
+        {
+            if (index < KNOWN_WORDS)
+                return knownWord(Knowledge.of(player.level().getServer(), player.getUUID()).getGlyphs(), index);
+            if (index == STRAIN)
+                return Knowledge.of(player.level().getServer(), player.getUUID()).bearableStrain(Knowledge.rules());
+            if (index < LINKED && player.level().getBlockEntity(pos) instanceof GravingTableTile table)
+            {
+                var essence = GravingTableTile.essenceOf(TANK_ELEMENTS[index - TANKS]);
+                return essence == null ? 0 : table.held(essence);
+            }
+            if (index >= LINKED && index < DATA_SIZE)
+            {
+                countHoard();
+                return hoardCounts[index - LINKED];
+            }
+            return 0;
+        }
+
+        /**
+         * Looks the hoard up once a tick, however many of its slots are read, and counts it again only when it is another hoard or has changed.
+         */
+        private void countHoard()
+        {
+            long now = player.level().getGameTime();
+            if (now == countedAt)
+                return;
+            countedAt = now;
+            var hoard = player.level().getBlockEntity(pos) instanceof GravingTableTile table ? table.hoardFor(player) : null;
+            long version = hoard == null ? -1 : hoard.version();
+            if (hoard == countedHoard && version == countedVersion)
+                return;
+            countedHoard = hoard;
+            countedVersion = version;
+            Arrays.fill(hoardCounts, 0);
+            if (hoard == null)
+                return;
+            hoardCounts[0] = 1;
+            for (var entry : hoard.view().entrySet())
+            {
+                var stack = entry.getKey().toStack();
+                if (stack.is(RuneContent.GRAVING_INK))
+                    hoardCounts[HOARD_INK - LINKED] = cap(hoardCounts[HOARD_INK - LINKED] + entry.getValue());
+                if (stack.is(VoidHeartItems.MEMORIAM_SHARD))
+                    hoardCounts[HOARD_MEMORIAM - LINKED] = cap(hoardCounts[HOARD_MEMORIAM - LINKED] + entry.getValue());
+                for (int i = 0; i < TEMPERS.length; i++)
+                    if (isShardOf(stack, TEMPERS[i].habit()))
+                        hoardCounts[HOARD_SHARD - LINKED + i] = cap(hoardCounts[HOARD_SHARD - LINKED + i] + entry.getValue());
+            }
+            for (int i = 0; i < TANK_ELEMENTS.length; i++)
+                hoardCounts[RESERVE - LINKED + i] = cap(hoard.reserve().amountOf(GravingTableTile.essenceOf(TANK_ELEMENTS[i])));
+        }
+
+        private static int cap(long value)
+        {
+            return (int) Math.min(SHORT_CAP, value);
+        }
+
+        @Override
+        public void set(int index, int value)
+        {
+        }
+
+        @Override
+        public int getCount()
+        {
+            return DATA_SIZE;
+        }
+    }
+
+    static int knownWord(Set<Glyph> known, int word)
+    {
+        int bits = 0;
+        for (var glyph : known)
+            if (glyph.ordinal() / 16 == word)
+                bits |= 1 << glyph.ordinal() % 16;
+        return bits;
+    }
+
+    public boolean knows(Glyph glyph)
+    {
+        return (data.get(glyph.ordinal() / 16) & 1 << glyph.ordinal() % 16) != 0;
+    }
+
+    public int bearableStrain()
+    {
+        return data.get(STRAIN);
+    }
+
+    public int tank(Glyph element)
+    {
+        for (int i = 0; i < TANK_ELEMENTS.length; i++)
+            if (TANK_ELEMENTS[i] == element)
+                return data.get(TANKS + i);
+        return 0;
+    }
+
+    /**
+     * Whether this player's hoard backs what they grave here: only at a table they placed, where hoards can be reached.
+     */
+    public boolean linked()
+    {
+        return data.get(LINKED) != 0;
+    }
+
+    public int hoardInk()
+    {
+        return data.get(HOARD_INK);
+    }
+
+    public int reserve(Glyph element)
+    {
+        for (int i = 0; i < TANK_ELEMENTS.length; i++)
+            if (TANK_ELEMENTS[i] == element)
+                return data.get(RESERVE + i);
+        return 0;
+    }
+
+    public int hoardShards(Glyph temper)
+    {
+        for (int i = 0; i < TEMPERS.length; i++)
+            if (TEMPERS[i] == temper)
+                return data.get(HOARD_SHARD + i);
+        return 0;
+    }
+
+    public ItemStack workStack()
+    {
+        return work.getItem(0);
+    }
+
+    /**
+     * The rune being edited, or null when the slot holds nothing to inscribe, such as a staff with no slate set in it.
+     */
+    public @Nullable Rune rune()
+    {
+        var stack = workStack();
+        if (stack.getItem() instanceof RuneSlateItem slate)
+            return slate.rune(stack);
+        return RuneHolders.rune(stack);
+    }
+
+    /**
+     * What the rune is read against: the item it is set in, or for a bare slate, the carrier its trigger belongs to.
+     */
+    public RuneCarrier carrier()
+    {
+        var holder = RuneHolders.carrierOf(workStack());
+        if (holder != null)
+            return holder;
+        var rune = rune();
+        return rune == null ? RuneCarrier.STAFF : RuneHolders.meantFor(rune);
+    }
+
+    public static int placeButton(Glyph glyph, int x, int y, int rotation)
+    {
+        return button(PLACE, x, y, rotation) | glyph.ordinal() << 13;
+    }
+
+    /**
+     * Lifts the glyph seen at that cell, carried along so a grid that changed under the click lifts nothing.
+     */
+    public static int takeButton(Glyph glyph, int x, int y, @Nullable Rune seen)
+    {
+        return button(TAKE, x, y, 0) | glyph.ordinal() << 13 | revision(seen) << REVISION_SHIFT;
+    }
+
+    /**
+     * The slate's digest, the same on both sides, so a lift aimed at one slate lifts nothing from another laid there since.
+     */
+    static int revision(@Nullable Rune rune)
+    {
+        return rune == null ? 0 : rune.digest() & REVISION_MASK;
+    }
+
+    public static int setSlateButton()
+    {
+        return SET_SLATE;
+    }
+
+    public static int takeSlateButton()
+    {
+        return TAKE_SLATE;
+    }
+
+    private static int button(int action, int x, int y, int rotation)
+    {
+        return action | (rotation & 3) << 3 | (x & 15) << 5 | (y & 15) << 9;
+    }
+
+    @Override
+    public boolean clickMenuButton(Player player, int id)
+    {
+        int action = id & 7;
+        int rotation = id >> 3 & 3;
+        int x = id >> 5 & 15;
+        int y = id >> 9 & 15;
+        int glyph = id >>> 13 & 63;
+        boolean accepted = switch (action)
+        {
+            case PLACE -> glyph < Glyph.values().length && place(player, Glyph.values()[glyph], x, y, rotation);
+            case TAKE -> glyph < Glyph.values().length && take(player, Glyph.values()[glyph], x, y, id >>> REVISION_SHIFT & REVISION_MASK);
+            case SET_SLATE -> setSlate(player);
+            case TAKE_SLATE -> takeSlate(player);
+            default -> false;
+        };
+        if (!accepted && player instanceof ServerPlayer)
+            sendAllDataToRemote();
+        return accepted;
+    }
+
+    /**
+     * Why a glyph can't be laid there, or null when it can. The price is checked only on the server, which holds the table and the inventory.
+     */
+    public @Nullable String refusal(Glyph glyph, int x, int y, int rotation)
+    {
+        var rune = rune();
+        if (rune == null)
+            return "nothing";
+        if (!knows(glyph))
+            return "unknown";
+        if (rune.refusal(glyph, x, y, rotation) != null)
+            return "space";
+        if (rune.weight() + glyph.weight() > bearableStrain())
+            return "strain";
+        if (!canAfford(glyph))
+            return "price";
+        return null;
+    }
+
+    /**
+     * Whether the table, the player's inventory or their experience holds the glyph's price. Both sides know: the tanks are synced, and so is the inventory.
+     */
+    public boolean canAfford(Glyph glyph)
+    {
+        if (player.isCreative())
+            return true;
+        var cost = RuneBalance.cost(glyph);
+        return switch (cost.payment())
+        {
+            case ESSENCE -> tank(glyph) + reserve(glyph) >= cost.amount();
+            case EXPERIENCE -> player.experienceLevel >= cost.amount();
+            case INK -> countInInventory(player, stack -> stack.is(RuneContent.GRAVING_INK)) + data.get(HOARD_INK) >= cost.amount();
+            case SHARD -> countInInventory(player, stack -> isShardOf(stack, glyph.habit())) + hoardShards(glyph) >= cost.amount();
+        };
+    }
+
+    private static int countInInventory(Player player, Predicate<ItemStack> matches)
+    {
+        var inventory = player.getInventory();
+        int found = 0;
+        for (int i = 0; i < inventory.getContainerSize(); i++)
+            if (matches.test(inventory.getItem(i)))
+                found += inventory.getItem(i).getCount();
+        return found;
+    }
+
+    private boolean place(Player player, Glyph glyph, int x, int y, int rotation)
+    {
+        if (player.level().isClientSide())
+            return false;
+        // The stock the refusal reads is synced once a tick; the price itself is judged by pay, against what the table, hoard and inventory hold now
+        var refused = refusal(glyph, x, y, rotation);
+        if (refused != null && !"price".equals(refused))
+            return false;
+        if (!pay(player, glyph))
+            return false;
+        store(rune().with(new Placement(glyph, x, y, rotation)));
+        sound(player, true);
+        return true;
+    }
+
+    private boolean take(Player player, Glyph glyph, int x, int y, int revision)
+    {
+        var rune = rune();
+        if (rune == null || revision(rune) != revision)
+            return false;
+        var placement = rune.at(x, y);
+        if (placement == null || placement.glyph() != glyph)
+            return false;
+        store(rune.without(placement));
+        sound(player, false);
+        return true;
+    }
+
+    private void store(Rune rune)
+    {
+        var stack = workStack();
+        // A slate cleared again stacks with blank ones; a staff keeps its empty slate
+        if (rune.isEmpty() && stack.getItem() instanceof RuneSlateItem)
+            stack.remove(VoidHeartDataComponents.RUNE);
+        else
+            stack.set(VoidHeartDataComponents.RUNE, rune);
+        work.setChanged();
+    }
+
+    /**
+     * Why the slate on the cursor can't be set into what lies in the slot, or null when it can: the item must take a slate, hold none yet and take one that
+     * size. A weapon or armor piece must also be made to remember the rune, with memoriam and Graving Ink, from the inventory or the owner's hoard.
+     */
+    public @Nullable String setRefusal()
+    {
+        var holder = workStack();
+        var carrier = RuneHolders.carrierOf(holder);
+        if (carrier == null || RuneHolders.rune(holder) != null || !(getCarried().getItem() instanceof RuneSlateItem slate))
+            return "nothing";
+        if (!slate.size().fitsWithin(carrier.largest()))
+            return "slate_size";
+        if (rememberedBy(carrier) && !player.isCreative()
+                && (countInInventory(player, stack -> stack.is(VoidHeartItems.MEMORIAM_SHARD)) + data.get(HOARD_MEMORIAM) < RuneBalance.GEAR_MEMORIAM
+                    || countInInventory(player, stack -> stack.is(RuneContent.GRAVING_INK)) + data.get(HOARD_INK) < RuneBalance.GEAR_INK))
+            return "memory";
+        return null;
+    }
+
+    /**
+     * Whether setting a slate into the carrier costs memoriam and ink. The staff's memoriam core already remembers.
+     */
+    public static boolean rememberedBy(RuneCarrier carrier)
+    {
+        return carrier == RuneCarrier.WEAPON || carrier == RuneCarrier.ARMOR;
+    }
+
+    /**
+     * Sets the slate on the cursor into the staff, weapon or armor piece in the slot.
+     */
+    private boolean setSlate(Player player)
+    {
+        if (setRefusal() != null)
+            return false;
+        var holder = workStack();
+        var carried = getCarried();
+        var slate = (RuneSlateItem) carried.getItem();
+        var carrier = RuneHolders.carrierOf(holder);
+        if (rememberedBy(carrier) && !player.isCreative() && !player.level().isClientSide())
+        {
+            Predicate<ItemStack> memoriam = stack -> stack.is(VoidHeartItems.MEMORIAM_SHARD);
+            Predicate<ItemStack> ink = stack -> stack.is(RuneContent.GRAVING_INK);
+            // Both are counted afresh before either is taken, so a shortfall of one never spends the other
+            if (!holds(player, memoriam, RuneBalance.GEAR_MEMORIAM) || !holds(player, ink, RuneBalance.GEAR_INK)
+                    || !take(player, memoriam, RuneBalance.GEAR_MEMORIAM) || !take(player, ink, RuneBalance.GEAR_INK))
+                return false;
+        }
+        holder.set(VoidHeartDataComponents.RUNE, slate.rune(carried));
+        carried.shrink(1);
+        work.setChanged();
+        sound(player, true);
+        return true;
+    }
+
+    /**
+     * Lifts the slate out of what lies in the slot, glyphs and all, onto the cursor or into the inventory. What a weapon or armor piece was made to remember it
+     * with is lost.
+     */
+    private boolean takeSlate(Player player)
+    {
+        var holder = workStack();
+        var rune = RuneHolders.rune(holder);
+        if (rune == null)
+            return false;
+        var slate = new ItemStack(RuneContent.slate(rune.slate()));
+        if (!rune.isEmpty())
+            slate.set(VoidHeartDataComponents.RUNE, rune);
+        if (getCarried().isEmpty())
+            setCarried(slate);
+        else if (!moveItemStackTo(slate, FIRST_INV, ALL_END, false))
+            return false;
+        holder.remove(VoidHeartDataComponents.RUNE);
+        work.setChanged();
+        sound(player, false);
+        return true;
+    }
+
+    private boolean pay(Player player, Glyph glyph)
+    {
+        if (player.isCreative())
+            return true;
+        var cost = RuneBalance.cost(glyph);
+        return switch (cost.payment())
+        {
+            case ESSENCE ->
+            {
+                var essence = GravingTableTile.essenceOf(glyph);
+                if (essence == null || !(player.level().getBlockEntity(pos) instanceof GravingTableTile table))
+                    yield false;
+                // The table's tanks first, then the pocket's reserve for what they lack
+                int fromTank = Math.min(table.held(essence), cost.amount());
+                int fromReserve = cost.amount() - fromTank;
+                var hoard = table.hoardFor(player);
+                if (fromReserve > 0 && (hoard == null || hoard.reserve().amountOf(essence) < fromReserve))
+                    yield false;
+                table.spend(essence, fromTank);
+                if (fromReserve > 0)
+                    hoard.extractEssence(essence, fromReserve);
+                yield true;
+            }
+            case EXPERIENCE ->
+            {
+                if (player.experienceLevel < cost.amount())
+                    yield false;
+                player.giveExperienceLevels(-cost.amount());
+                yield true;
+            }
+            case INK -> take(player, stack -> stack.is(RuneContent.GRAVING_INK), cost.amount());
+            case SHARD -> take(player, stack -> isShardOf(stack, glyph.habit()), cost.amount());
+        };
+    }
+
+    static boolean isShardOf(ItemStack stack, @Nullable CrystalHabit habit)
+    {
+        if (habit == null || stack.has(VoidHeartDataComponents.CRYSTAL_SOAK))
+            return false;
+        boolean shard = false;
+        for (var kind : CrystalKind.values())
+            shard |= stack.is(CrystalBundles.shard(kind));
+        return shard && CrystalBundles.habitOf(stack) == habit;
+    }
+
+    private PocketHoard.@Nullable Hoard hoard(Player player)
+    {
+        return player.level().getBlockEntity(pos) instanceof GravingTableTile table ? table.hoardFor(player) : null;
+    }
+
+    private static long inHoard(PocketHoard.@Nullable Hoard hoard, Predicate<ItemStack> matches)
+    {
+        long held = 0;
+        if (hoard != null)
+            for (var entry : hoard.view().entrySet())
+                if (matches.test(entry.getKey().toStack()))
+                    held += entry.getValue();
+        return held;
+    }
+
+    /**
+     * Whether the inventory and the hoard hold this many, counted now rather than from the synced counts.
+     */
+    private boolean holds(Player player, Predicate<ItemStack> matches, int count)
+    {
+        int carried = Math.min(count, countInInventory(player, matches));
+        return carried >= count || inHoard(hoard(player), matches) >= count - carried;
+    }
+
+    /**
+     * Takes from the inventory first, then from the hoard of a table its owner graves at, all or nothing.
+     */
+    private boolean take(Player player, Predicate<ItemStack> matches, int count)
+    {
+        var hoard = hoard(player);
+        int carried = Math.min(count, countInInventory(player, matches));
+        int fromHoard = count - carried;
+        if (fromHoard > 0)
+        {
+            if (inHoard(hoard, matches) < fromHoard)
+                return false;
+            long left = fromHoard;
+            for (var entry : List.copyOf(hoard.view().entrySet()))
+            {
+                if (left <= 0)
+                    break;
+                if (matches.test(entry.getKey().toStack()))
+                    left -= hoard.extract(entry.getKey(), Math.min(left, entry.getValue()));
+            }
+        }
+        return carried == 0 || takeFromInventory(player, matches, carried);
+    }
+
+    private static boolean takeFromInventory(Player player, Predicate<ItemStack> matches, int count)
+    {
+        var inventory = player.getInventory();
+        if (countInInventory(player, matches) < count)
+            return false;
+        int left = count;
+        for (int i = 0; i < inventory.getContainerSize() && left > 0; i++)
+        {
+            var stack = inventory.getItem(i);
+            if (!matches.test(stack))
+                continue;
+            int taken = Math.min(left, stack.getCount());
+            stack.shrink(taken);
+            left -= taken;
+        }
+        inventory.setChanged();
+        return true;
+    }
+
+    private void sound(Player player, boolean placed)
+    {
+        if (!player.level().isClientSide())
+            player.level().playSound(null, pos, placed ? SoundEvents.AMETHYST_BLOCK_RESONATE : SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.BLOCKS, 0.7F,
+                    placed ? 1.1F : 0.7F);
+    }
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int index)
+    {
+        var slot = slots.get(index);
+        if (!slot.hasItem())
+            return ItemStack.EMPTY;
+        var stack = slot.getItem();
+        var original = stack.copy();
+
+        boolean moved;
+        boolean toWork = index != WORK_SLOT && slots.get(WORK_SLOT).mayPlace(stack) && !slots.get(WORK_SLOT).hasItem();
+        if (index == WORK_SLOT)
+            moved = moveItemStackTo(stack, FIRST_INV, ALL_END, true);
+        else if (toWork)
+            moved = moveItemStackTo(stack, WORK_SLOT, WORK_SLOT + 1, false);
+        else if (index < MAIN_END)
+            moved = moveItemStackTo(stack, MAIN_END, ALL_END, false);
+        else
+            moved = moveItemStackTo(stack, FIRST_INV, MAIN_END, false);
+        if (!moved)
+            return ItemStack.EMPTY;
+        if (stack.isEmpty())
+            slot.setByPlayer(ItemStack.EMPTY);
+        else
+            slot.setChanged();
+        if (stack.getCount() == original.getCount())
+            return ItemStack.EMPTY;
+        slot.onTake(player, stack);
+        // One slate on the table is all it takes; returning the stack would loop and shuffle the rest of it into the hotbar
+        return toWork ? ItemStack.EMPTY : original;
+    }
+
+    @Override
+    public boolean stillValid(Player player)
+    {
+        // A table broken and set down again holds a new slot, which this menu no longer shows
+        return player.isAlive() && player.level().getBlockEntity(pos) instanceof GravingTableTile table && table.work() == work
+                && player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64;
+    }
+}

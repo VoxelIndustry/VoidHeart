@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_lesser_slate": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:lesser_slate"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:altar/greater_slate"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_lesser_slate"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:altar/greater_slate"
+    ]
+  }
+}

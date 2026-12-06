@@ -30,6 +30,16 @@ public class VoidHeartTags
     public static final TagKey<Item> SIN_INFUSABLE = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MODID, "sin_infusable"));
 
     /**
+     * Weapons a slate can be set into at the Graving Table, whose rune answers on Strike or Kill.
+     */
+    public static final TagKey<Item> RUNE_WEAPONS = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MODID, "rune_weapons"));
+
+    /**
+     * Armor pieces a slate can be set into at the Graving Table, whose rune answers on Wound, Brink or Fall.
+     */
+    public static final TagKey<Item> RUNE_ARMOR = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MODID, "rune_armor"));
+
+    /**
      * Tools Ravenous Gold can be fused into at the altar, to bite into the blocks beside the one they break. Only Gluttony goes on tools.
      */
     public static final TagKey<Item> SIN_DIGGABLE = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MODID, "sin_diggable"));

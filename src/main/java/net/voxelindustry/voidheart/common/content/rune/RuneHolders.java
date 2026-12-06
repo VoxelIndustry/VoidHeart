@@ -1,0 +1,107 @@
+package net.voxelindustry.voidheart.common.content.rune;
+
+import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * The items a slate is set into at the Graving Table: the Rune Staff, weapons and armor pieces. Each keeps the slate's rune and a charge of its element.
+ */
+public final class RuneHolders
+{
+    /** The carriers a bare slate may be meant for, in the order its trigger is matched against them. */
+    private static final RuneCarrier[] SLATE_CARRIERS = {RuneCarrier.STAFF, RuneCarrier.WEAPON, RuneCarrier.ARMOR};
+
+    private RuneHolders()
+    {
+    }
+
+    /**
+     * The carrier an item is, or null when no slate can be set into it.
+     */
+    public static @Nullable RuneCarrier carrierOf(ItemStack stack)
+    {
+        if (stack.isEmpty())
+            return null;
+        if (stack.getItem() instanceof RuneStaffItem)
+            return RuneCarrier.STAFF;
+        if (stack.is(VoidHeartTags.RUNE_WEAPONS))
+            return RuneCarrier.WEAPON;
+        if (stack.is(VoidHeartTags.RUNE_ARMOR))
+            return RuneCarrier.ARMOR;
+        return null;
+    }
+
+    /**
+     * The rune of the slate set in the item, or null when none is or the item carries nothing.
+     */
+    public static @Nullable Rune rune(ItemStack stack)
+    {
+        var carrier = carrierOf(stack);
+        if (carrier == null)
+            return null;
+        var rune = stack.get(VoidHeartDataComponents.RUNE);
+        return rune != null && rune.slate().fitsWithin(carrier.largest()) ? rune : null;
+    }
+
+    public static @Nullable Glyph element(ItemStack stack)
+    {
+        var rune = rune(stack);
+        return rune == null ? null : rune.single(GlyphRole.ELEMENT).orElse(null);
+    }
+
+    /**
+     * The essence of its rune's element an item can hold.
+     */
+    public static int capacity(RuneCarrier carrier)
+    {
+        return switch (carrier)
+        {
+            case WEAPON -> RuneBalance.WEAPON_CHARGE;
+            case ARMOR -> RuneBalance.ARMOR_CHARGE;
+            default -> RuneBalance.STAFF_CHARGE;
+        };
+    }
+
+    public static int capacity(ItemStack stack)
+    {
+        var carrier = carrierOf(stack);
+        return carrier == null ? 0 : capacity(carrier);
+    }
+
+    public static int charge(ItemStack stack)
+    {
+        var element = element(stack);
+        var charge = stack.get(VoidHeartDataComponents.RUNE_CHARGE);
+        return element == null || charge == null ? 0 : charge.amountFor(element);
+    }
+
+    public static void setCharge(ItemStack stack, Glyph element, int amount)
+    {
+        stack.set(VoidHeartDataComponents.RUNE_CHARGE, new RuneCharge(element, Math.clamp(amount, 0, capacity(stack))));
+    }
+
+    /**
+     * The carrier a bare slate is read against: the first that offers its trigger, or the staff when it has none, which needs none.
+     */
+    public static RuneCarrier meantFor(Rune rune)
+    {
+        var trigger = rune.single(GlyphRole.TRIGGER).orElse(null);
+        if (trigger != null)
+            for (var carrier : SLATE_CARRIERS)
+                if (carrier.triggers().contains(trigger))
+                    return carrier;
+        return RuneCarrier.STAFF;
+    }
+
+    /**
+     * How full an item's charge is, in words for its tooltip.
+     */
+    public static String fillWord(ItemStack stack)
+    {
+        int capacity = capacity(stack);
+        float fill = capacity == 0 ? 0 : charge(stack) / (float) capacity;
+        return fill <= 0 ? "spent" : fill < 0.25F ? "low" : fill < 0.75F ? "holds" : "brims";
+    }
+}
