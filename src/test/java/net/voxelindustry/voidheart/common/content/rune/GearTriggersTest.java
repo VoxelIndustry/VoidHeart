@@ -54,10 +54,10 @@ class GearTriggersTest
     void aStrikeRuneReadsOnAWeaponButNotOnArmor()
     {
         var strike = rune(new Placement(FIERY, 0, 0, 0), new Placement(TOUCH, 0, 2, 0), new Placement(STRIKE, 2, 2, 0));
-        assertThat(RuneEffects.resolve(strike, RuneCarrier.WEAPON)).isEqualTo(RuneEffects.Cast.FIERY_TOUCH);
+        assertThat(RuneEffects.resolve(strike, RuneCarrier.WEAPON)).isEqualTo(RuneEffects.Cast.of(FIERY, TOUCH));
         assertThat(RuneEffects.resolve(strike, RuneCarrier.ARMOR)).isNull();
         var wound = rune(new Placement(STILLNESS, 0, 0, 0), new Placement(TOUCH, 0, 2, 0), new Placement(WOUND, 2, 2, 0));
-        assertThat(RuneEffects.resolve(wound, RuneCarrier.ARMOR)).isEqualTo(RuneEffects.Cast.STILLNESS_TOUCH);
+        assertThat(RuneEffects.resolve(wound, RuneCarrier.ARMOR)).isEqualTo(RuneEffects.Cast.of(STILLNESS, TOUCH));
     }
 
     private static Rune rune(Placement... placements)

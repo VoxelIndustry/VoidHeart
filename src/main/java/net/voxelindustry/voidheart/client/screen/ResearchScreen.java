@@ -15,7 +15,9 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.FormattedCharSequence;
@@ -43,6 +45,9 @@ import net.voxelindustry.voidheart.common.content.research.KnowledgePayloads.Act
 import net.voxelindustry.voidheart.common.content.research.KnowledgeRepositoryMenu;
 import net.voxelindustry.voidheart.common.content.research.RecipeSheet;
 import net.voxelindustry.voidheart.common.content.research.Research;
+import net.voxelindustry.voidheart.common.content.rune.Glyph;
+import net.voxelindustry.voidheart.common.content.rune.Litanies;
+import net.voxelindustry.voidheart.common.content.rune.RuneContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.content.covenant.CovenantBook;
 import net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads;
@@ -52,10 +57,13 @@ import org.joml.Vector2i;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -67,6 +75,9 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryMenu>
 {
     public static KnowledgePayloads.Snapshot snapshot = KnowledgePayloads.Snapshot.EMPTY;
+    public static Set<Glyph> learnedGlyphs = Set.of();
+
+    private static final String LITANY_ABOUT = "voidheart.page.litany.about";
     public static List<RecipeSheet> recipeSheets = List.of();
     public static CovenantPayloads.View covenant = CovenantPayloads.View.NONE;
     /** Whether the screen shows a covenant mate's repository, read but never worked, and how far the reader may see into it. */
@@ -166,7 +177,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     {
     }
 
-    private record Unlock(Identifier item, ItemStack stack, Bounds bounds, boolean named)
+    private record Unlock(Identifier item, ItemStack stack, Component name, Bounds bounds, boolean named, boolean litany)
+    {
+    }
+
+    /** What a research gives that has a page: an item, or a litany it teaches. */
+    private record Given(Identifier id, ItemStack stack, Component name, boolean litany)
     {
     }
 
@@ -596,6 +612,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
      */
     private Optional<Identifier> sceneOfPage()
     {
+        if (pages.peek().isLitany())
+            return Optional.empty();
         return ResearchScenes.forItem(pages.peek().item()).filter(snapshot.completed()::contains);
     }
 
@@ -732,6 +750,31 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                     () -> described(ResearchItemPage.pageKey(item)), this::concealedIn, this::constellationShown));
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.1F));
         });
+    }
+
+    /**
+     * A litany's page: what litanies are, what this one does, and a slate graved as it is laid out.
+     */
+    private void openLitanyPage(Identifier litany)
+    {
+        var owner = tree.entrySet().stream().filter(entry -> entry.getValue().litanies().contains(litany)).map(Map.Entry::getKey).sorted().findFirst();
+        var shape = minecraft.level.registryAccess().lookup(Litanies.REGISTRY).flatMap(lookup -> lookup.get(ResourceKey.create(Litanies.REGISTRY, litany)));
+        if (owner.isEmpty() || shape.isEmpty())
+            return;
+        var cast = Litanies.castOf(litany);
+        pages.push(ResearchItemPage.litany(font, litany, Litanies.name(litany), tree.get(owner.get()).constellation(), shape.get().value(),
+                cast == null ? null : cast.example(), () -> litanyText(litany)));
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.1F));
+    }
+
+    private Component litanyText(Identifier litany)
+    {
+        return described(litanyKey(litany)).copy().append("\n\n").append(described(LITANY_ABOUT));
+    }
+
+    private static String litanyKey(Identifier litany)
+    {
+        return "voidheart.page.litany." + litany.getPath();
     }
 
     /**
@@ -1212,6 +1255,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         int unlocksAt = lines.size();
         if (!unknown)
             effects(research).forEach(effect -> font.split(effect, inner).forEach(line -> lines.add(new Line(line, FRONTIER_COLOR))));
+        if (!unknown)
+            missingGlyphs(research).ifPresent(missing -> font.split(missing, inner).forEach(line -> lines.add(new Line(line, LACK_COLOR))));
         if (unknown && snapshot.resonantPrice(research, tree) < research.insightCost())
             font.split(Component.translatable("voidheart.research.resonance"), inner).forEach(line -> lines.add(new Line(line, FRONTIER_COLOR)));
         if (state != NodeState.DONE && snapshot.mateKnows(selected))
@@ -1225,7 +1270,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         boolean hasButton = state != NodeState.DONE || ResearchScenes.has(selected);
         int bodyHeight = PAD * 2 + lines.size() * LINE + 3 + (progress > 0 ? 5 : 0) + (hasButton ? BUTTON_H + 4 : 0);
 
-        var unlocks = unknown ? List.<Identifier>of() : unlocksOf(research);
+        var unlocks = unknown ? List.<Given>of() : unlocksOf(research);
         int columns = Math.max(1, inner / UNLOCK_PITCH);
         boolean named = bodyHeight + unlockSpace(unlocks.size(), UNLOCK_ROW, 1) <= height - 12;
         int unlockHeight = named ? unlockSpace(unlocks.size(), UNLOCK_ROW, 1) : unlockSpace(unlocks.size(), UNLOCK_PITCH, columns);
@@ -1278,9 +1323,17 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             placeAction(research, state, x + PAD, textY + 3, inner);
     }
 
-    private static List<Identifier> unlocksOf(Research research)
+    private static List<Given> unlocksOf(Research research)
     {
-        return research.unlocks().stream().filter(BuiltInRegistries.ITEM::containsKey).toList();
+        var given = new ArrayList<Given>();
+        research.unlocks().stream().filter(BuiltInRegistries.ITEM::containsKey).forEach(item ->
+        {
+            var stack = new ItemStack(BuiltInRegistries.ITEM.getValue(item));
+            given.add(new Given(item, stack, stack.getHoverName(), false));
+        });
+        research.litanies().forEach(litany -> given.add(new Given(litany, new ItemStack(RuneContent.RUNE_STAFF),
+                Component.translatable("voidheart.rune.litany", Litanies.name(litany)), true)));
+        return given;
     }
 
     private static int unlockSpace(int count, int pitch, int columns)
@@ -1291,7 +1344,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     /**
      * Each thing by its name where the tablet has the height for it, otherwise just the icons, whose names wait under the cursor. Each opens its page.
      */
-    private int extractUnlocks(GuiGraphicsExtractor graphics, List<Identifier> unlocks, boolean named, int columns, int x, int y, int inner, int mouseX, int mouseY, int tint)
+    private int extractUnlocks(GuiGraphicsExtractor graphics, List<Given> unlocks, boolean named, int columns, int x, int y, int inner, int mouseX, int mouseY, int tint)
     {
         if (unlocks.isEmpty())
             return y;
@@ -1301,7 +1354,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         y += UNLOCK_HEAD;
         for (int index = 0; index < unlocks.size(); index++)
         {
-            var stack = new ItemStack(BuiltInRegistries.ITEM.getValue(unlocks.get(index)));
+            var given = unlocks.get(index);
+            var stack = given.stack();
             int itemX = named ? x : x + index % columns * UNLOCK_PITCH;
             int itemY = named ? y + index * UNLOCK_ROW : y + index / columns * UNLOCK_PITCH;
             var bounds = new Bounds(itemX, itemY, named ? inner : GLYPH_SIZE, GLYPH_SIZE);
@@ -1311,8 +1365,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                 graphics.fill(bounds.x() - 1, bounds.y(), bounds.x() + bounds.width() + 1, bounds.y() + bounds.height(), (UNLOCK_HOVER << 24) | (tint & 0xFFFFFF));
             graphics.item(stack, itemX, itemY);
             if (named)
-                graphics.text(font, stack.getHoverName(), itemX + GLYPH_SIZE + 4, itemY + 4, hovered ? TEXT_COLOR : FRONTIER_COLOR);
-            unlockSlots.add(new Unlock(unlocks.get(index), stack, bounds, named));
+                graphics.text(font, given.name(), itemX + GLYPH_SIZE + 4, itemY + 4, hovered ? TEXT_COLOR : FRONTIER_COLOR);
+            unlockSlots.add(new Unlock(given.id(), stack, given.name(), bounds, named, given.litany()));
         }
         return y + (named ? unlocks.size() * UNLOCK_ROW : (unlocks.size() + columns - 1) / columns * UNLOCK_PITCH);
     }
@@ -1335,6 +1389,28 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         if (research.columnCapacity() > 0)
             effects.add(Component.translatable("voidheart.research.column_capacity", wholeNumber(research.columnCapacity())));
         return effects;
+    }
+
+    /**
+     * The glyphs its litanies' arrangements ask that the player has not learned from a carving and no finished research, nor this one, teaches.
+     */
+    private Optional<Component> missingGlyphs(Research research)
+    {
+        // A mate's repository holds their research, not the reader's, so what the reader lacks can't be told from it
+        if (research.litanies().isEmpty() || minecraft.level == null || visiting())
+            return Optional.empty();
+        var litanies = minecraft.level.registryAccess().lookup(Litanies.REGISTRY);
+        if (litanies.isEmpty())
+            return Optional.empty();
+        var missing = EnumSet.noneOf(Glyph.class);
+        research.litanies().forEach(id -> litanies.get().get(ResourceKey.create(Litanies.REGISTRY, id)).ifPresent(litany -> missing.addAll(litany.value().glyphs())));
+        missing.removeAll(research.glyphs());
+        missing.removeAll(learnedGlyphs);
+        snapshot.completed().stream().map(tree::get).filter(Objects::nonNull).forEach(done -> missing.removeAll(done.glyphs()));
+        if (missing.isEmpty())
+            return Optional.empty();
+        var names = ComponentUtils.formatList(missing, glyph -> Component.translatable(MODID + ".glyph." + glyph.getSerializedName()));
+        return Optional.of(Component.translatable("voidheart.research.glyphs_missing", names));
     }
 
     private Optional<Component> statusOf(Identifier id, Research research, NodeState state)
@@ -1457,7 +1533,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         unlockSlots.stream().filter(slot -> slot.bounds().contains(mouseX, mouseY)).findFirst()
                 .ifPresent(slot -> graphics.setComponentTooltipForNextFrame(font, slot.named()
                         ? List.of(Component.translatable("voidheart.page.read").withColor(MUTED_COLOR))
-                        : List.of(slot.stack().getHoverName(), Component.translatable("voidheart.page.read").withColor(MUTED_COLOR)), mouseX, mouseY));
+                        : List.of(slot.name(), Component.translatable("voidheart.page.read").withColor(MUTED_COLOR)), mouseX, mouseY));
 
         var fed = fedOpen ? fedAt(mouseX, mouseY) : null;
         if (fed != null)
@@ -1587,7 +1663,10 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         if (unlock.isPresent())
         {
             lastClicked = null;
-            openPage(unlock.get().item());
+            if (unlock.get().litany())
+                openLitanyPage(unlock.get().item());
+            else
+                openPage(unlock.get().item());
             return true;
         }
 
@@ -1887,6 +1966,13 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return map.mawStage();
     }
 
+    /** Selects a research and brings it into view, for tests that open what its tablet offers. */
+    public void show(Identifier research)
+    {
+        lastClicked = null;
+        choose(research);
+    }
+
     /** Lets go of whatever is selected, for tests that capture the bare map. */
     public void deselect()
     {
@@ -2077,10 +2163,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     public Map<String, String> describedTexts()
     {
         var texts = new TreeMap<String, String>();
+        texts.put(LITANY_ABOUT, described(LITANY_ABOUT).getString());
         tree.forEach((id, research) ->
         {
             texts.put(Research.descriptionKey(id), described(Research.descriptionKey(id)).getString());
             research.unlocks().forEach(item -> texts.put(ResearchItemPage.pageKey(item), described(ResearchItemPage.pageKey(item)).getString()));
+            research.litanies().forEach(litany -> texts.put(litanyKey(litany), described(litanyKey(litany)).getString()));
         });
         return texts;
     }

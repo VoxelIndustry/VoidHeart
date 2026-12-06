@@ -1,0 +1,17 @@
+{
+  "tier": 2,
+  "constellation": "runes",
+  "icon": "voidheart:voidstone_glyphs",
+  "insight_cost": 8,
+  "knowledge_cost": 500,
+  "knowledge_per_second": 0.75,
+  "requires": [
+    "voidheart:ley_glyphs",
+    "voidheart:far_sight"
+  ],
+  "strain": 10,
+  "glyphs": [
+    "tread",
+    "signal"
+  ]
+}

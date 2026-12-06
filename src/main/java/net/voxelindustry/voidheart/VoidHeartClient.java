@@ -58,7 +58,9 @@ import net.voxelindustry.voidheart.client.render.rune.ComplexRender;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexPayloads;
 import net.voxelindustry.voidheart.client.render.rune.RuneBoltRender;
 import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.voxelindustry.voidheart.client.particle.RuneGlyphParticle;
+import net.voxelindustry.voidheart.common.content.rune.Litanies;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
 import net.voxelindustry.voidheart.common.content.rune.RunePedestalBlock;
 import net.voxelindustry.voidheart.common.content.rune.RunePedestalTile;
@@ -107,6 +109,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.setup.VoidHeartMenus;
 
 import java.util.List;
+import java.util.Set;
 import net.voxelindustry.voidheart.client.curse.CurseDirector;
 import net.voxelindustry.voidheart.client.curse.TitheBearers;
 import net.voxelindustry.voidheart.client.render.AvengingReachRender;
@@ -274,6 +277,7 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(VoidHeartTiles.ARMILLARY, ArmillaryRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.ARMILLARY_RIFT, ArmillaryRiftRender::new);
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.Snapshot.TYPE, (payload, context) -> ResearchScreen.snapshot = payload);
+        ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.LearnedGlyphs.TYPE, (payload, context) -> ResearchScreen.learnedGlyphs = Set.copyOf(payload.glyphs()));
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.Visit.TYPE, (payload, context) -> ResearchScreen.visit = payload);
         ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads.View.TYPE,
                 (payload, context) -> ResearchScreen.covenant = payload);
@@ -385,6 +389,7 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(CrystalContent.CRYSTAL_CRADLE_TILE, CrystalCradleRender::new);
         BlockEntityRenderers.register(RuneContent.GRAVING_TABLE_TILE, GravingTableRender::new);
         EntityRenderers.register(RuneContent.RUNE_BOLT, RuneBoltRender::new);
+        EntityRenderers.register(RuneContent.RUNE_WARD, NoopRenderer::new);
         BlockEntityRenderers.register(VoidHeartTiles.KNOWLEDGE_COLUMN, KnowledgeColumnRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.COGITANT, CogitantRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.MEAT_PROXY, MeatProxyRender::new);
@@ -404,6 +409,8 @@ public class VoidHeartClient implements ClientModInitializer
             if (context.client().gui.screen() instanceof TravelMapScreen screen && screen.sourceId() == payload.source())
                 screen.setTerrain(payload);
         });
+        ClientPlayNetworking.registerGlobalReceiver(Litanies.Known.TYPE, (payload, context) -> Litanies.accept(payload));
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> Litanies.remember(handler.registryAccess()));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
         {
             LeyDebugRender.clear();
@@ -421,6 +428,7 @@ public class VoidHeartClient implements ClientModInitializer
             WallPassages.clearClient();
             AvengingReachRender.clear();
             KleinStarRender.leave();
+            Litanies.forget();
             ArmorModulesRender.clear();
         });
         LevelRenderEvents.COLLECT_SUBMITS.register(OculusLeyLayer::collectSubmits);

@@ -394,10 +394,6 @@ public class ModelsProvider extends FabricModelProvider
                                 ItemModelUtils.override(ItemModelUtils.plainModel(generator.createFlatItemModel(crossbow, "_pulling_2", ModelTemplates.CROSSBOW)), 1.0F)),
                         crossbowIdle),
                 ItemModelUtils.when(CrossbowItem.ChargeType.ARROW, ItemModelUtils.plainModel(generator.createFlatItemModel(crossbow, "_arrow", ModelTemplates.CROSSBOW)))));
-        // A staff in the hand and in the world, from the hand-written model, and its flat picture in screens
-        generator.itemModelOutput.accept(VoidHeartItems.KLEIN_STAR, ItemModelUtils.select(new DisplayContext(),
-                ItemModelUtils.plainModel(itemModel("klein_star_staff")),
-                ItemModelUtils.when(ItemDisplayContext.GUI, ItemModelUtils.plainModel(generator.createFlatItemModel(VoidHeartItems.KLEIN_STAR, ModelTemplates.FLAT_ITEM)))));
         generateFlask(generator, VoidHeartItems.SEARING_OIL, "oil");
         generateFlask(generator, VoidHeartItems.CONCUSSIVE_OIL, "oil");
         generateFlask(generator, VoidHeartItems.ARCANE_OIL, "oil");

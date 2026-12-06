@@ -1,0 +1,35 @@
+{
+  "tier": 2,
+  "constellation": "runes",
+  "icon": "voidheart:graving_table",
+  "insight_cost": 7,
+  "knowledge_cost": 300,
+  "knowledge_per_second": 0.75,
+  "requires": [
+    "voidheart:ley_sense",
+    "voidheart:tria_prima"
+  ],
+  "unlocks": [
+    "voidheart:graving_table",
+    "voidheart:rune_pedestal",
+    "voidheart:lesser_slate",
+    "voidheart:rune_staff",
+    "voidheart:graving_ink"
+  ],
+  "recipes": [
+    "voidheart:graving_table",
+    "voidheart:rune_pedestal",
+    "voidheart:altar/lesser_slate",
+    "voidheart:altar/rune_staff",
+    "voidheart:athanor/graving_ink"
+  ],
+  "glyphs": [
+    "fiery",
+    "stillness",
+    "touch",
+    "bolt",
+    "cast",
+    "searing",
+    "still"
+  ]
+}

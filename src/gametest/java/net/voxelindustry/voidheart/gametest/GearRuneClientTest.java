@@ -71,6 +71,7 @@ public class GearRuneClientTest implements FabricClientGameTest
 
                 strikeBySwing(context, server);
                 strikeBolt(context, server);
+                strikeBoltAlone(context, server);
                 strikeKilling(context, server);
                 strikeByBow(context, server);
                 kill(context, server);
@@ -129,6 +130,66 @@ public class GearRuneClientTest implements FabricClientGameTest
         int left = heldCharge(server);
         expect(left == RuneBalance.WEAPON_CHARGE - RuneBalance.castCost(rune), "The Strike Bolt should draw its cost, left " + left);
         reset(context, server);
+    }
+
+    private static void strikeBoltAlone(ClientGameTestContext context, TestServerContext server)
+    {
+        // With no other foe the bolt lands on the one struck, ignoring the cooldown the blow left, so it harms on top of the blow
+        server.runOnServer(minecraft ->
+        {
+            player(minecraft).getInventory().setItem(0, new ItemStack(Items.IRON_SWORD));
+            player(minecraft).getInventory().setSelectedSlot(0);
+        });
+        tp(server, 0.5, Y, 0.5);
+        float blow = struckFor(context, server);
+
+        hold(server, Items.IRON_SWORD, rune(RuneCarrier.WEAPON, Glyph.FIERY, Glyph.BOLT, Glyph.STRIKE));
+        float both = struckFor(context, server);
+        expect(both >= blow + RuneBalance.FIERY_BOLT_DAMAGE - 0.01F,
+                "A Fiery Strike Bolt with no other foe should harm the struck zombie on top of the blow: blow alone " + blow + ", with the bolt " + both);
+
+        // Every other form landing on the one struck ignores that cooldown too
+        hold(server, Items.IRON_SWORD, rune(RuneCarrier.WEAPON, Glyph.FIERY, Glyph.BEAM, Glyph.STRIKE));
+        float beam = struckFor(context, server);
+        expect(beam >= blow + RuneBalance.FIERY_LINE_DAMAGE - 0.01F,
+                "A Fiery Strike Beam should harm the struck zombie on top of the blow: blow alone " + blow + ", with the beam " + beam);
+
+        // Quenched on a pinned zombie, the bolt lands no damage, so the cooldown the blow left stays armed
+        hold(server, Items.IRON_SWORD, rune(RuneCarrier.WEAPON, Glyph.FIERY, Glyph.BOLT, Glyph.STRIKE));
+        var pinned = target(server, 0.5, 2.5, 200);
+        server.runOnServer(minecraft ->
+        {
+            var zombie = living(minecraft, pinned);
+            zombie.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, 600));
+            zombie.addEffect(new net.minecraft.world.effect.MobEffectInstance(RuneContent.PINNED, 200, 0));
+        });
+        aimFrom(context, server, 0.5, Y, 0.5, 0.5, Y + 1.2, 2.5, CHARGED);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(1);
+        server.runOnServer(minecraft ->
+        {
+            var zombie = living(minecraft, pinned);
+            expect(!zombie.hasEffect(RuneContent.PINNED), "The Fiery bolt should quench the zombie's pin");
+            expect(200 - zombie.getHealth() <= blow + 0.01F, "A quenched bolt should add no damage to the blow, lost " + (200 - zombie.getHealth()));
+            expect(zombie.damageCooldownTime > 0, "A quenched bolt should leave the blow's hurt cooldown armed");
+        });
+        reset(context, server);
+    }
+
+    /**
+     * Health a fire-proof zombie lost to one charged swing of what the player holds.
+     */
+    private static float struckFor(ClientGameTestContext context, TestServerContext server)
+    {
+        var zombie = target(server, 0.5, 2.5, 200);
+        // Fire's own ticks would blur the bolt's damage
+        server.runOnServer(minecraft -> living(minecraft, zombie).addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, 600)));
+        aimFrom(context, server, 0.5, Y, 0.5, 0.5, Y + 1.2, 2.5, CHARGED);
+        swing(context);
+        float lost = 200 - health(server, zombie);
+        expect(lost > 0, "The charged swing should land on the zombie");
+        reset(context, server);
+        return lost;
     }
 
     private static void strikeKilling(ClientGameTestContext context, TestServerContext server)
@@ -604,7 +665,15 @@ public class GearRuneClientTest implements FabricClientGameTest
      */
     static Rune rune(RuneCarrier carrier, Glyph... glyphs)
     {
-        var rune = pack(Rune.blank(SlateSize.LESSER), List.of(glyphs), carrier);
+        return rune(SlateSize.LESSER, carrier, glyphs);
+    }
+
+    /**
+     * The first packing of the glyphs on a slate of this size that reads as a rune on the carrier.
+     */
+    static Rune rune(SlateSize slate, RuneCarrier carrier, Glyph... glyphs)
+    {
+        var rune = pack(Rune.blank(slate), List.of(glyphs), carrier);
         if (rune == null)
             throw new AssertionError("No packing of " + List.of(glyphs) + " reads on " + carrier);
         return rune;

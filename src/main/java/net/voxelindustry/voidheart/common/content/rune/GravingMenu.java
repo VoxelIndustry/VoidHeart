@@ -115,6 +115,8 @@ public class GravingMenu extends AbstractContainerMenu
         private final BlockPos     pos;
         private final int[]        hoardCounts = new int[DATA_SIZE - LINKED];
         private long               countedAt   = Long.MIN_VALUE;
+        private long               knownAt     = Long.MIN_VALUE;
+        private Set<Glyph>         known       = Set.of();
         private PocketHoard.@Nullable Hoard countedHoard;
         private long               countedVersion = -1;
 
@@ -128,7 +130,7 @@ public class GravingMenu extends AbstractContainerMenu
         public int get(int index)
         {
             if (index < KNOWN_WORDS)
-                return knownWord(Knowledge.of(player.level().getServer(), player.getUUID()).getGlyphs(), index);
+                return knownWord(known(), index);
             if (index == STRAIN)
                 return Knowledge.of(player.level().getServer(), player.getUUID()).bearableStrain(Knowledge.rules());
             if (index < LINKED && player.level().getBlockEntity(pos) instanceof GravingTableTile table)
@@ -142,6 +144,20 @@ public class GravingMenu extends AbstractContainerMenu
                 return hoardCounts[index - LINKED];
             }
             return 0;
+        }
+
+        /**
+         * The glyphs the player knows, learned or taught by research, gathered once a tick for all three words.
+         */
+        private Set<Glyph> known()
+        {
+            long now = player.level().getGameTime();
+            if (now != knownAt)
+            {
+                knownAt = now;
+                known = Knowledge.of(player.level().getServer(), player.getUUID()).knownGlyphs(Knowledge.tree(player.level().registryAccess()));
+            }
+            return known;
         }
 
         /**
@@ -341,10 +357,18 @@ public class GravingMenu extends AbstractContainerMenu
      */
     public @Nullable String refusal(Glyph glyph, int x, int y, int rotation)
     {
+        return refusal(glyph, x, y, rotation, knows(glyph));
+    }
+
+    /**
+     * Why a glyph can't be laid there, with whether the player knows it told rather than read from the synced words.
+     */
+    private @Nullable String refusal(Glyph glyph, int x, int y, int rotation, boolean known)
+    {
         var rune = rune();
         if (rune == null)
             return "nothing";
-        if (!knows(glyph))
+        if (!known)
             return "unknown";
         if (rune.refusal(glyph, x, y, rotation) != null)
             return "space";
@@ -386,8 +410,10 @@ public class GravingMenu extends AbstractContainerMenu
     {
         if (player.level().isClientSide())
             return false;
-        // The stock the refusal reads is synced once a tick; the price itself is judged by pay, against what the table, hoard and inventory hold now
-        var refused = refusal(glyph, x, y, rotation);
+        // The synced words and stock are read once a tick: what the player knows now is asked for, a glyph learned this very tick included, and the price
+        // itself is judged by pay, against what the table, hoard and inventory hold now
+        boolean known = Knowledge.of(player.level().getServer(), player.getUUID()).knownGlyphs(Knowledge.tree(player.level().registryAccess())).contains(glyph);
+        var refused = refusal(glyph, x, y, rotation, known);
         if (refused != null && !"price".equals(refused))
             return false;
         if (!pay(player, glyph))

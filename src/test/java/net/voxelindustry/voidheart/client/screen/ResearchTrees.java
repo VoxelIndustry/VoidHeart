@@ -26,7 +26,7 @@ final class ResearchTrees
     private static final int GLYPH_WIDEST = 6;
 
     private static final Map<Constellation, String> NAMES = Map.of(Constellation.RITES, "The Rites", Constellation.ARTIFICES, "Artifices",
-            Constellation.ARCHIVE, "The Archive", Constellation.TRAVEL, "Art of Travel", Constellation.DEITIES, "The Deities");
+            Constellation.ARCHIVE, "The Archive", Constellation.TRAVEL, "Art of Travel", Constellation.DEITIES, "The Deities", Constellation.RUNES, "The Graven Tongue");
 
     private ResearchTrees()
     {
