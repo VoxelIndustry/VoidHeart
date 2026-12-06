@@ -58,7 +58,8 @@ public final class EssenceReceivers
     {
         if (level.getBlockEntity(pos) instanceof IEssenceReceiver receiver)
             return receiver;
-        return level instanceof ServerLevel server ? unblocked.at(server, pos) : null;
+        // A rune takes essence only through an open front, so a block set in it seals the rune off
+        return level instanceof ServerLevel server && level.getBlockState(pos).canBeReplaced() ? unblocked.at(server, pos) : null;
     }
 
     public static List<BlockPos> unblockedWithin(Level level, BlockPos origin, int range)

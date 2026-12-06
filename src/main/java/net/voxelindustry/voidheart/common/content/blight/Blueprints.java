@@ -90,12 +90,23 @@ public final class Blueprints
         return offer(drawn, pool, known, null, random);
     }
 
-    /** As {@link #offer(List, List, Collection, Random)}, drawing afresh with the contraption's favoured design among the first. */
+    /**
+     * As {@link #offer(List, List, Collection, Random)}, drawing afresh with the contraption's favoured design among the first. A draw that left out a
+     * favoured design this player can still learn, made by one who knew it before the contraption changed hands, takes it first and keeps the rest.
+     */
     public static List<Identifier> offer(List<Identifier> drawn, List<Identifier> pool, Collection<Identifier> known, @Nullable Identifier favoured,
                                          Random random)
     {
-        var kept = drawn.stream().filter(pool::contains).filter(blueprint -> !known.contains(blueprint)).toList();
-        return kept.isEmpty() ? draw(pool, known, favoured, random) : kept;
+        var kept = new ArrayList<>(drawn.stream().filter(pool::contains).filter(blueprint -> !known.contains(blueprint)).toList());
+        if (kept.isEmpty())
+            return draw(pool, known, favoured, random);
+        if (favoured != null && pool.contains(favoured) && !known.contains(favoured) && !kept.contains(favoured))
+        {
+            kept.addFirst(favoured);
+            if (kept.size() > OFFERED)
+                kept.removeLast();
+        }
+        return List.copyOf(kept);
     }
 
     /** The research a blueprint brings into sight. */

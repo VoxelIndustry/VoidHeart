@@ -97,22 +97,25 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         return entity instanceof Player && caster instanceof Player && caster.getTeam() == null && entity.getTeam() == null;
     }
 
+    /**
+     * Judges allies as {@link #allied} does for a caster at hand, whether or not the owner is about: pets by the owner they keep, anything on the owner's team,
+     * and players when neither has a team.
+     */
     private boolean alliedToOwner(LivingEntity entity)
     {
         if (owner.equals(entity.getUUID()))
             return true;
-        if (entity instanceof OwnableEntity pet && pet.getOwner() != null && owner.equals(pet.getOwner().getUUID()))
+        // A pet keeps its owner's id even while the owner is away
+        if (entity instanceof OwnableEntity pet && pet.getOwnerReference() != null && owner.equals(pet.getOwnerReference().getUUID()))
             return true;
-        if (!(entity instanceof Player))
-            return false;
         var ownerPlayer = level.getServer().getPlayerList().getPlayer(owner);
         if (ownerPlayer != null)
-            return entity.isAlliedTo(ownerPlayer) || ownerPlayer.getTeam() == null && entity.getTeam() == null;
+            return entity.isAlliedTo(ownerPlayer) || entity instanceof Player && ownerPlayer.getTeam() == null && entity.getTeam() == null;
         // With the owner away, their team is found by the name the server last knew them by
         var ownerTeam = level.getServer().services().nameToIdCache().get(owner)
                 .map(known -> level.getScoreboard().getPlayersTeam(known.name()))
                 .orElse(null);
-        return ownerTeam == null ? entity.getTeam() == null : entity.isAlliedTo(ownerTeam);
+        return ownerTeam == null ? entity instanceof Player && entity.getTeam() == null : entity.isAlliedTo(ownerTeam);
     }
 
     /**
@@ -365,6 +368,16 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
      */
     public void pull(LivingEntity target, Vec3 toward, double strength)
     {
+        pull(target, toward, strength, false);
+    }
+
+    /**
+     * Pulls the creature as {@link #pull(LivingEntity, Vec3, double)} does.
+     *
+     * @param holdIn whether what the creature keeps of its motion loses any part carrying it away from the point, as a Gullet's throat swallows
+     */
+    public void pull(LivingEntity target, Vec3 toward, double strength, boolean holdIn)
+    {
         if (boss(target))
             return;
         var offset = toward.subtract(target.getBoundingBox().getCenter());
@@ -373,7 +386,11 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
             return;
         double pull = Math.min(distance, strength * colour.fold() * tempering.strength());
         var motion = offset.scale(pull / distance * 0.5);
-        target.setDeltaMovement(target.getDeltaMovement().scale(0.3).add(motion.x, Math.max(motion.y, 0.1), motion.z));
+        var kept = target.getDeltaMovement().scale(0.3);
+        double inward = kept.dot(offset) / distance;
+        if (holdIn && inward < 0)
+            kept = kept.subtract(offset.scale(inward / distance));
+        target.setDeltaMovement(kept.add(motion.x, Math.max(motion.y, 0.1), motion.z));
         target.needsSync = true;
     }
 

@@ -118,9 +118,20 @@ class BlueprintsTest
     @Test
     void offer_givenAFavouredDesign_thenKeepsWhatWasDrawnButDrawsAfreshWithIt()
     {
-        var drawn = List.of(id("b"), id("c"));
+        var drawn = List.of(id("b"), id("e"));
         assertThat(Blueprints.offer(drawn, POOL, Set.of(), id("e"), new Random(7))).isEqualTo(drawn);
-        assertThat(Blueprints.offer(drawn, POOL, Set.of(id("b"), id("c")), id("e"), new Random(7))).startsWith(id("e")).hasSize(3);
+        assertThat(Blueprints.offer(drawn, POOL, Set.of(id("b"), id("e")), id("e"), new Random(7))).hasSize(3).doesNotContain(id("b"), id("e"));
+        assertThat(Blueprints.offer(List.of(id("b"), id("c")), POOL, Set.of(id("b"), id("c")), id("e"), new Random(7))).startsWith(id("e")).hasSize(3);
+    }
+
+    @Test
+    void offer_givenADrawThatLeftOutAFavouredDesignStillUnknown_thenTakesItFirstAndKeepsTheRest()
+    {
+        // Drawn by one who knew the favoured design, then opened by one who doesn't
+        assertThat(Blueprints.offer(List.of(id("b"), id("c")), POOL, Set.of(), id("e"), new Random(7))).containsExactly(id("e"), id("b"), id("c"));
+        assertThat(Blueprints.offer(List.of(id("b"), id("c"), id("d")), POOL, Set.of(), id("e"), new Random(7))).containsExactly(id("e"), id("b"), id("c"));
+        // Known to this opener too, the draw stays as it was
+        assertThat(Blueprints.offer(List.of(id("b"), id("c")), POOL, Set.of(id("e")), id("e"), new Random(7))).containsExactly(id("b"), id("c"));
     }
 
     @Test

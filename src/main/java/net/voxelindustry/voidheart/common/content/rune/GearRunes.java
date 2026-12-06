@@ -526,15 +526,20 @@ public final class GearRunes
     }
 
     /**
-     * How far an Offering looks for an ally: a Burst or Ward only as far as it spreads, since an ally beyond that would be paid for and given nothing, the
-     * rest as far as a leap.
+     * How far an Offering looks for an ally: a Burst, Ward or Gullet only as far as it spreads, since an ally beyond that would be paid for and given nothing,
+     * the rest as far as a leap.
      */
     private static double offeringReach(ServerLevel level, RuneEffects.Cast cast)
     {
         if (!cast.spreads())
             return RuneBalance.LEAP_REACH;
         var tempering = RuneAct.of(level, cast, null, null, RuneColour.PLAIN).tempering();
-        return tempering.reach(cast.form() == Glyph.WARD ? RuneBalance.WARD_RADIUS : RuneBalance.BURST_RADIUS);
+        return tempering.reach(switch (cast.form())
+        {
+            case WARD -> RuneBalance.WARD_RADIUS;
+            case GULLET -> RuneBalance.GULLET_RADIUS;
+            default -> RuneBalance.BURST_RADIUS;
+        });
     }
 
     /**
