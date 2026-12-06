@@ -28,12 +28,15 @@ import net.voxelindustry.voidheart.common.content.rune.mark.MarkRules;
 import net.voxelindustry.voidheart.common.content.secondheart.SecondHeart;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -57,6 +60,8 @@ public final class GearRunes
 
     /** When each player's armor pieces may answer again, by slot, and the tick their last Strike answered, so a sweep answers once. */
     private static final Map<UUID, Wearer> WEARERS = new HashMap<>();
+    /** Arrows whose Strike already answered on a creature, so one that pierces or glances on into a block doesn't answer a second time there. */
+    private static final Set<AbstractArrow> STRUCK_ARROWS = Collections.newSetFromMap(new WeakHashMap<>());
 
     /** Set while a rune acts, so its own hurt never answers another rune. */
     private static boolean acting;
@@ -225,6 +230,8 @@ public final class GearRunes
                 if (answer == null || !payWeapon(striker, weapon, rune, answer))
                     return;
                 wearer.lastStrike = now;
+                if (source.getDirectEntity() instanceof AbstractArrow arrow)
+                    STRUCK_ARROWS.add(arrow);
                 // The bolt follows the blow in, so a bolt that harms ignores the damage cooldown that blow left
                 if (landingHurts(cast))
                     target.damageCooldownTime = 0;
@@ -245,6 +252,8 @@ public final class GearRunes
         if (answer == null || !payWeapon(striker, weapon, rune, answer))
             return;
         wearer.lastStrike = now;
+        if (source.getDirectEntity() instanceof AbstractArrow arrow)
+            STRUCK_ARROWS.add(arrow);
         // What lands on the struck follows the blow in, so it ignores the damage cooldown that blow left
         if (answered == target && target.isAlive() && landingHurts(cast))
             target.damageCooldownTime = 0;
@@ -357,7 +366,7 @@ public final class GearRunes
      */
     public static void arrowLanded(AbstractArrow arrow, Vec3 at)
     {
-        if (acting || !(arrow.level() instanceof ServerLevel level) || !(arrow.getOwner() instanceof ServerPlayer shooter))
+        if (acting || !(arrow.level() instanceof ServerLevel level) || !(arrow.getOwner() instanceof ServerPlayer shooter) || STRUCK_ARROWS.contains(arrow))
             return;
         var origin = arrow.getPickupItemStackOrigin();
         var weapon = RuneHolders.carrierOf(origin) == RuneCarrier.WEAPON ? origin : inHand(shooter, arrow.getWeaponItem());

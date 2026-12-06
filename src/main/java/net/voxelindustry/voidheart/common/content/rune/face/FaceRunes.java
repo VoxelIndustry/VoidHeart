@@ -854,7 +854,7 @@ public final class FaceRunes
     {
         for (var face : node.faces())
             // The rune's own pulse, if it gives one, is not a signal for it to answer
-            if (level.hasNeighborSignal(face.block()) && !RuneOutputs.emits(level, face.block().relative(face.facing()), face.facing().getOpposite()))
+            if (level.hasNeighborSignal(face.block()) && !RuneOutputs.emits(level, face.block(), face.facing().getOpposite()))
                 return true;
         return false;
     }

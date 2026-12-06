@@ -16,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
 import org.jspecify.annotations.Nullable;
@@ -58,11 +59,13 @@ public final class Carrying
     }
 
     /**
-     * Whether a block can be broken for its drops or folded elsewhere: anything solid enough to stand and empty of a block entity, never bedrock.
+     * Whether a block can be broken for its drops or folded elsewhere: anything solid enough to stand and empty of a block entity, never bedrock, and never
+     * one half of a door or tall plant, whose other half would vanish without dropping anything.
      */
     public static boolean movable(ServerLevel level, BlockPos pos, BlockState state)
     {
-        return !state.isAir() && state.getFluidState().isEmpty() && !state.hasBlockEntity() && state.getDestroySpeed(level, pos) >= 0;
+        return !state.isAir() && state.getFluidState().isEmpty() && !state.hasBlockEntity() && state.getDestroySpeed(level, pos) >= 0
+                && !state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF);
     }
 
     public static @Nullable Storage<ItemVariant> storage(ServerLevel level, Place place)
