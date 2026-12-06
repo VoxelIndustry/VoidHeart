@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.network.chat.Component;
+import net.minecraft.client.CameraType;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -54,11 +55,14 @@ public class KleinStarLitanyClientTest implements FabricClientGameTest
         config.kleinStarRadius = RADIUS;
         config.kleinStarCooldownSeconds = COOLDOWN_SECONDS;
         config.kleinStarContravoidCost = COST;
+        // Shot from the player's eyes, and the camera handed back to the tests after this one however it ends
+        var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
 
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
             world.getConnection().waitForChunksRender();
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
             freezeTime(server, "noon");
             server.runCommand("gamerule spawn_mobs false");
             server.runCommand("gamemode survival @a");
@@ -145,6 +149,7 @@ public class KleinStarLitanyClientTest implements FabricClientGameTest
             config.kleinStarRadius = savedRadius;
             config.kleinStarCooldownSeconds = savedCooldown;
             config.kleinStarContravoidCost = savedCost;
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
         }
     }
 

@@ -246,7 +246,9 @@ public final class FaceRunes
         {
             var complex = complexes.get((start + i) % complexes.size());
             var power = laid.power(complex.id());
-            if (power == null || complex.nodes().isEmpty() || !awake(level, complex.nodes().getFirst().faces().getFirst().block()))
+            // Every face in a ticking chunk, since a complex may straddle a chunk edge and reading a face in an unloaded chunk would load it
+            if (power == null || complex.nodes().isEmpty()
+                    || !complex.nodes().stream().flatMap(node -> node.faces().stream()).allMatch(face -> awake(level, face.block())))
                 continue;
             // A signal is watched every tick, so a pulse shorter than a scan still reaches the rune
             for (int n = 0; n < complex.nodes().size(); n++)

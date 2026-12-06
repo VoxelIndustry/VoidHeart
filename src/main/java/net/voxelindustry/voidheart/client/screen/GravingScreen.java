@@ -192,6 +192,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private boolean ownPress;
     /** Whether the tablet's graph takes the hoard's place right of the table, the screen being too narrow to show it beside the table as well. */
     private boolean graphInstead;
+    /** Whether the screen is wide enough for the hoard's slab beside the table. */
+    private boolean hoardFits = true;
 
     public GravingScreen(GravingMenu menu, Inventory inventory, Component title)
     {
@@ -438,7 +440,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             press(GravingMenu.takeSlateButton());
             return true;
         }
-        if (hoveredSlot != null && hoveredSlot.index == 0 && settingSlate())
+        // Only a left click sets the slate in; any other button goes on to the slot as usual
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && overWork(event.x(), event.y()) && settingSlate())
         {
             press(GravingMenu.setSlateButton());
             return true;
@@ -464,8 +467,9 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         if (event.hasShiftDown())
         {
             // Lifting gives nothing back, so it takes a deliberate shift click, picked glyph or not
-            if (rune != null && rune.at(cellX, cellY) != null)
-                press(GravingMenu.takeButton(cellX, cellY, menu.selected()));
+            var lifted = rune == null ? null : rune.at(cellX, cellY);
+            if (lifted != null)
+                press(GravingMenu.takeButton(lifted.glyph(), cellX, cellY, rune, menu.selected()));
         }
         else if (picked != null && menu.refusal(picked, originX(picked, event.x()), originY(picked, event.y()), rotation) == null)
             pressServer(GravingMenu.placeButton(picked, originX(picked, event.x()), originY(picked, event.y()), rotation, menu.selected()));
@@ -527,7 +531,11 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             span = PANEL_W + SIDE_GAP + GRAPH_W;
             before = 0;
         }
-        leftPos = (width - span - before) / 2 + before;
+        // The hoard's slab is left off a screen too narrow to hold it beside the table, rather than pushing the table off the left edge
+        hoardFits = graphInstead || span + before <= width;
+        if (!hoardFits)
+            span = PANEL_W;
+        leftPos = Math.max(0, (width - span - before) / 2 + before);
         if (menu.selected() >= menu.design().size())
             menu.select(menu.design().size() - 1);
     }
@@ -628,10 +636,19 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         return super.hasClickedOutside(mouseX, mouseY, left, top);
     }
 
-    /** Whether the hoard's slab shows beside the table: while it is linked, unless the tablet's graph has taken its place. */
+    /** Whether the hoard's slab shows beside the table: while it is linked and the screen holds it, unless the tablet's graph has taken its place. */
     private boolean showsHoard()
     {
-        return menu.linked() && !graphInstead;
+        return menu.linked() && hoardFits && !graphInstead;
+    }
+
+    /**
+     * Whether a click lands on the work slot, judged from the click itself rather than the slot the last frame found under the pointer.
+     */
+    private boolean overWork(double mouseX, double mouseY)
+    {
+        var slot = menu.slots.get(0);
+        return isHovering(slot.x, slot.y, 16, 16, mouseX, mouseY);
     }
 
     private Bounds sidePanel()

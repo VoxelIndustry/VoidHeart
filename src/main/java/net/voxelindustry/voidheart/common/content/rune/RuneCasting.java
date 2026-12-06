@@ -20,6 +20,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.voxelindustry.voidheart.common.content.armor.ArcChain;
 import net.voxelindustry.voidheart.common.content.blight.EclipseLinks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
@@ -174,6 +175,14 @@ public final class RuneCasting
                 var heading = aim.toward();
                 // Sent from the edge of what it leaves, so it doesn't strike that first
                 var start = aim.leaving() == null ? aim.from() : aim.from().add(heading.scale(aim.leaving().getBbWidth() * 0.75 + 0.3));
+                // A bolt let go against a wall, a pane or a door breaks on it rather than starting on its far side
+                var origin = aim.leaving() == null && act.caster() != null ? act.caster().getEyePosition() : aim.from();
+                var wall = level.clip(new ClipContext(origin, start, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+                if (wall.getType() == HitResult.Type.BLOCK)
+                {
+                    markFace(level, act.element(), wall);
+                    return;
+                }
                 level.addFreshEntity(new RuneBolt(level, act, start, heading));
                 level.playSound(null, start.x, start.y, start.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.8F, 1.5F);
             }
@@ -203,6 +212,16 @@ public final class RuneCasting
         // Void folds the line through walls, hitting what is behind them
         if (act.element() != Glyph.VOID)
         {
+            // Let go from a staff's head, a wall between the caster's eye and the head stops it there, rather than the line starting beyond it
+            if (act.caster() != null && aim.leaving() == act.caster())
+            {
+                var wall = level.clip(new ClipContext(act.caster().getEyePosition(), from, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, act.caster()));
+                if (wall.getType() == HitResult.Type.BLOCK)
+                {
+                    markFace(level, act.element(), wall);
+                    return;
+                }
+            }
             var block = level.clip(new ClipContext(from, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, aim.leaving() != null ? aim.leaving() : act.caster()));
             if (block.getType() != HitResult.Type.MISS)
             {
@@ -275,14 +294,33 @@ public final class RuneCasting
         {
             case SUFFERING ->
             {
-                // Stitched first, so the harm done to the first runs out to the rest
-                if (act.caster() instanceof ServerPlayer player && act.tempering().harms())
+                // Scoured, it only cleanses each link, as every other form does
+                if (!act.tempering().harms())
+                {
                     for (var living : struck)
-                        EclipseLinks.struck(player, living);
-                land(act, struck.getFirst(), direct(act, first), struck.getFirst().position().subtract(from), 0);
+                        land(act, living, direct(act, living), living.position().subtract(from), 0);
+                    return;
+                }
+                // Only the links the rune reaches are stitched, and the one it lands on last, so a link holding three keeps it when four are struck and
+                // the harm done to it runs out to the rest
+                var stitched = struck.stream().filter(living -> act.reaches(living) && !quenched(act, living)).toList();
+                if (stitched.isEmpty())
+                    return;
+                if (act.caster() instanceof ServerPlayer player)
+                    for (int i = stitched.size() - 1; i >= 0; i--)
+                        EclipseLinks.struck(player, stitched.get(i));
+                var target = stitched.getFirst();
+                land(act, target, direct(act, target), target.position().subtract(from), 0);
             }
             case VOID ->
             {
+                // Scoured, it only cleanses each link, as every other form does
+                if (!act.tempering().harms())
+                {
+                    for (var living : struck)
+                        land(act, living, direct(act, living), living.position().subtract(from), 0);
+                    return;
+                }
                 // Folded toward each other, meeting where they stood in the middle
                 var middle = Vec3.ZERO;
                 for (var living : struck)
@@ -290,7 +328,7 @@ public final class RuneCasting
                 middle = middle.scale(1D / struck.size());
                 for (var living : struck)
                 {
-                    if (quenched(act, living))
+                    if (!act.reaches(living) || quenched(act, living))
                         continue;
                     act.pull(living, middle, RuneBalance.VOID_PULL);
                     markCreature(level, act.element(), living);
@@ -392,9 +430,15 @@ public final class RuneCasting
             {
                 if (form == Glyph.BOLT)
                 {
-                    // Pushed before the hurt, which sends the new motion to a player struck
+                    // Pushed before the hurt, which sends the new motion to a player struck; what the bolt fails to hurt, it neither throws back nor sets
+                    // alight
+                    var motion = target.getDeltaMovement();
                     act.push(target, heading, RuneBalance.FIERY_BOLT_KNOCKBACK);
-                    act.hurt(target, direct, RuneBalance.FIERY_BOLT_DAMAGE);
+                    if (!act.lands(target, direct, RuneBalance.FIERY_BOLT_DAMAGE))
+                    {
+                        target.setDeltaMovement(motion);
+                        break;
+                    }
                 }
                 else if (form != Glyph.TOUCH)
                     act.hurt(target, direct, RuneBalance.FIERY_LINE_DAMAGE);

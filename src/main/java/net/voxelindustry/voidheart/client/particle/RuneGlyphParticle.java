@@ -32,8 +32,8 @@ public class RuneGlyphParticle extends GeometryParticle
     private static final float FLARE_SHARE  = 0.2F;
     private static final float GLYPH_WHITE  = 0.3F;
     private static final float FLARE_WHITE  = 0.75F;
-    /** How far behind the glyph its halo sits, so the halo never draws over it. */
-    private static final float HALO_DEPTH   = 0.01F;
+    /** How far behind the glyph its halo sits, so the halo never draws over it: half the glyph's lift off a face, so the halo never meets the face either. */
+    private static final float HALO_DEPTH   = 0.005F;
 
     private final TextureAtlasSprite glyph;
     private final TextureAtlasSprite halo;
@@ -96,7 +96,8 @@ public class RuneGlyphParticle extends GeometryParticle
         else
         {
             var normal = Direction.values()[face];
-            var across = normal.getAxis() == Direction.Axis.Y ? Direction.EAST : normal.getClockWise();
+            // Read from outside the face: a wall's right hand is counter-clockwise of its normal
+            var across = normal.getAxis() == Direction.Axis.Y ? Direction.EAST : normal.getCounterClockWise();
             horizontal = new Vector3f(across.step());
             vertical = new Vector3f(normal.step()).cross(horizontal);
             if (normal.getAxis() != Direction.Axis.Y)

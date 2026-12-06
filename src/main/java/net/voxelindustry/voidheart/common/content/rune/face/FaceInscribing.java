@@ -33,6 +33,7 @@ import net.voxelindustry.voidheart.common.content.rune.complex.ComplexSurfaces;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplexes;
 import net.voxelindustry.voidheart.common.content.rune.complex.RuneFace;
+import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
 import net.voxelindustry.voidheart.common.curse.Corruption;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.world.VoidPocketState;
@@ -112,6 +113,7 @@ public final class FaceInscribing
             return refuse(graver, "unread");
         if (!rune.of(GlyphRole.TARGET).isEmpty() && !WorldVerbs.alone(cast.element()))
             return refuse(graver, "complex");
+        // What the graver's Graven Marks weigh is held back, as at the table
         if (rune.weight() > GravenMarks.bearable(graver))
             return refuse(graver, "heavy");
 

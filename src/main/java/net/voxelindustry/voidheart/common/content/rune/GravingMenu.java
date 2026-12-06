@@ -47,6 +47,9 @@ public class GravingMenu extends AbstractContainerMenu
 
     private static final int PLACE      = 0;
     private static final int TAKE       = 1;
+    /** Where a lift carries the digest of the slate it was aimed at, past the glyph and the grid. */
+    private static final int REVISION_SHIFT = 23;
+    private static final int REVISION_MASK  = 0xFF;
     private static final int SET_SLATE  = 2;
     private static final int TAKE_SLATE = 3;
     private static final int LINK       = 4;
@@ -130,6 +133,8 @@ public class GravingMenu extends AbstractContainerMenu
         private long               countedAt   = Long.MIN_VALUE;
         private long               knownAt     = Long.MIN_VALUE;
         private Set<Glyph>         known       = Set.of();
+        private PocketHoard.@Nullable Hoard countedHoard;
+        private long               countedVersion = -1;
 
         ServerData(ServerPlayer player, BlockPos pos)
         {
@@ -189,7 +194,7 @@ public class GravingMenu extends AbstractContainerMenu
         }
 
         /**
-         * Counts the hoard once a tick, however many of its slots are read.
+         * Looks the hoard up once a tick, however many of its slots are read, and counts it again only when it is another hoard or has changed.
          */
         private void countHoard()
         {
@@ -197,8 +202,13 @@ public class GravingMenu extends AbstractContainerMenu
             if (now == countedAt)
                 return;
             countedAt = now;
-            Arrays.fill(hoardCounts, 0);
             var hoard = player.level().getBlockEntity(pos) instanceof GravingTableTile table ? table.hoardFor(player) : null;
+            long version = hoard == null ? -1 : hoard.version();
+            if (hoard == countedHoard && version == countedVersion)
+                return;
+            countedHoard = hoard;
+            countedVersion = version;
+            Arrays.fill(hoardCounts, 0);
             if (hoard == null)
                 return;
             hoardCounts[0] = 1;
@@ -374,14 +384,30 @@ public class GravingMenu extends AbstractContainerMenu
         return button(PLACE, x, y, rotation) | glyph.ordinal() << 13 | node << NODE_SHIFT;
     }
 
-    public static int takeButton(int x, int y)
+    /**
+     * Lifts the glyph seen at that cell, carried along so a grid that changed under the click lifts nothing.
+     */
+    public static int takeButton(Glyph glyph, int x, int y, @Nullable Rune seen)
     {
-        return takeButton(x, y, 0);
+        return takeButton(glyph, x, y, seen, 0);
     }
 
-    public static int takeButton(int x, int y, int node)
+    public static int takeButton(Glyph glyph, int x, int y, @Nullable Rune seen, int node)
     {
-        return button(TAKE, x, y, 0) | node << NODE_SHIFT;
+        return button(TAKE, x, y, 0) | glyph.ordinal() << 13 | node << NODE_SHIFT | revision(seen) << REVISION_SHIFT;
+    }
+
+    /**
+     * A short digest of a slate's glyphs, the same on both sides, so a lift aimed at one slate lifts nothing from another laid there since.
+     */
+    static int revision(@Nullable Rune rune)
+    {
+        if (rune == null)
+            return 0;
+        int digest = rune.slate().ordinal();
+        for (var placement : rune.placements())
+            digest = digest * 31 + ((placement.glyph().ordinal() * 16 + placement.x()) * 16 + placement.y()) * 4 + placement.rotation();
+        return digest & REVISION_MASK;
     }
 
     public static int setSlateButton()
@@ -424,7 +450,7 @@ public class GravingMenu extends AbstractContainerMenu
         boolean accepted = switch (action)
         {
             case PLACE -> glyph < Glyph.values().length && place(player, Glyph.values()[glyph], x, y, rotation);
-            case TAKE -> take(player, x, y);
+            case TAKE -> glyph < Glyph.values().length && take(player, Glyph.values()[glyph], x, y, id >>> REVISION_SHIFT & REVISION_MASK);
             case SET_SLATE -> setSlate(player);
             case TAKE_SLATE -> onTablet() ? takeNode(player) : takeSlate(player);
             case LINK -> link(player, x);
@@ -440,10 +466,18 @@ public class GravingMenu extends AbstractContainerMenu
      */
     public @Nullable String refusal(Glyph glyph, int x, int y, int rotation)
     {
+        return refusal(glyph, x, y, rotation, knows(glyph));
+    }
+
+    /**
+     * Why a glyph can't be laid there, with whether the player knows it told rather than read from the synced words.
+     */
+    private @Nullable String refusal(Glyph glyph, int x, int y, int rotation, boolean known)
+    {
         var rune = rune();
         if (rune == null)
             return "nothing";
-        if (!knows(glyph))
+        if (!known)
             return "unknown";
         if (rune.refusal(glyph, x, y, rotation) != null)
             return "space";
@@ -485,7 +519,13 @@ public class GravingMenu extends AbstractContainerMenu
 
     private boolean place(Player player, Glyph glyph, int x, int y, int rotation)
     {
-        if (player.level().isClientSide() || refusal(glyph, x, y, rotation) != null)
+        if (player.level().isClientSide())
+            return false;
+        // The synced words and stock are read once a tick: what the player knows now is asked for, a glyph learned this very tick included, and the price
+        // itself is judged by pay, against what the table, hoard and inventory hold now
+        boolean known = Knowledge.of(player.level().getServer(), player.getUUID()).knownGlyphs(Knowledge.tree(player.level().registryAccess())).contains(glyph);
+        var refused = refusal(glyph, x, y, rotation, known);
+        if (refused != null && !"price".equals(refused))
             return false;
         if (!pay(player, glyph))
             return false;
@@ -494,13 +534,13 @@ public class GravingMenu extends AbstractContainerMenu
         return true;
     }
 
-    private boolean take(Player player, int x, int y)
+    private boolean take(Player player, Glyph glyph, int x, int y, int revision)
     {
         var rune = rune();
-        if (rune == null)
+        if (rune == null || revision(rune) != revision)
             return false;
         var placement = rune.at(x, y);
-        if (placement == null)
+        if (placement == null || placement.glyph() != glyph)
             return false;
         store(rune.without(placement));
         sound(player, false);
@@ -863,7 +903,8 @@ public class GravingMenu extends AbstractContainerMenu
     @Override
     public boolean stillValid(Player player)
     {
-        return player.isAlive() && player.level().getBlockState(pos).is(RuneContent.GRAVING_TABLE)
+        // A table broken and set down again holds a new slot, which this menu no longer shows
+        return player.isAlive() && player.level().getBlockEntity(pos) instanceof GravingTableTile table && table.work() == work
                 && player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64;
     }
 }

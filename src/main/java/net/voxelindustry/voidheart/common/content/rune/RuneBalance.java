@@ -279,9 +279,6 @@ public final class RuneBalance
     }
 
     /**
-     * Ticks a staff rests after a cast, longer for a Searing rune.
-     */
-    /**
      * Essence a Rune Staff holds for a rune whose cast draws this much: enough for {@link #STAFF_CASTS} casts, and never less than {@link #STAFF_CHARGE}.
      */
     public static int staffCapacity(int demand)
@@ -289,12 +286,14 @@ public final class RuneBalance
         return Math.max(STAFF_CHARGE, STAFF_CASTS * demand);
     }
 
+    /**
+     * Ticks a staff rests after a cast, longer for a Searing rune.
+     */
     public static int cooldown(Rune rune)
     {
         int ticks = COOLDOWN_BASE + COOLDOWN_PER_WEIGHT * rune.weight();
         return rune.has(Glyph.SEARING) ? Math.round(ticks * SEARING_REST) : ticks;
     }
-
 
     /**
      * What laying a glyph costs, paid once and never given back.
