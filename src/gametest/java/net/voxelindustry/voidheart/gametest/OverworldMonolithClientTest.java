@@ -57,18 +57,83 @@ public class OverworldMonolithClientTest implements FabricClientGameTest
             expectScattered(server, "monolith_circle");
             expectScattered(server, "ruined_ritual");
 
+            // Deserts, badlands, mountain slopes and hills hold ruins too now
+            var drier = server.computeOnServer(OverworldMonolithClientTest::ruinInNewBiome);
+            System.out.println("[OverworldMonolith] ruin in a newly allowed biome: " + drier);
+            expect(drier != null, "No circle or ritual generated in a desert, badlands, slope or hill near the spawn");
+
             context.getInput().pressKey(InputConstants.KEY_F1);
             // Low, under any canopy, to see what each column stands on
             for (int i = 0; i < Math.min(5, found.standing.size()); i++)
                 look(context, world, found.standing.get(i), 5, 1, "overworld-monolith-" + i);
             look(context, world, locate(server, "monolith_circle"), 12, 9, "overworld-monolith-circle");
             look(context, world, locate(server, "ruined_ritual"), 12, 9, "overworld-ruined-ritual");
+            var drierFoot = server.computeOnServer(minecraft ->
+            {
+                // An unloaded column's height is the world's floor
+                minecraft.overworld().getChunk(drier.pos().getX() >> 4, drier.pos().getZ() >> 4);
+                return minecraft.overworld().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, drier.pos());
+            });
+            look(context, world, drierFoot, 12, 9, "overworld-ruin-" + drier.biome().replace(':', '-'));
             context.getInput().pressKey(InputConstants.KEY_F1);
         }
     }
 
     private record Survey(List<BlockPos> standing, List<String> misplaced, java.util.Map<String, Integer> kinds)
     {
+    }
+
+    private record Found(String structure, BlockPos pos, String biome)
+    {
+    }
+
+    /**
+     * The nearest circle or ritual whose start falls in a biome the ruins tag only just took in, generated.
+     */
+    private static Found ruinInNewBiome(MinecraftServer minecraft)
+    {
+        var level = minecraft.overworld();
+        var generator = level.getChunkSource().getGenerator();
+        var randomState = level.getChunkSource().randomState();
+        var biomes = generator.getBiomeSource().createUncachedResolver(randomState);
+        var spawn = player(minecraft).blockPosition();
+        for (int ring = 0; ring <= 12; ring++)
+        {
+            for (var set : List.of("ruined_ritual", "monolith_circle"))
+            {
+                var placement = (RandomSpreadStructurePlacement) minecraft.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET)
+                        .getOrThrow(ResourceKey.create(Registries.STRUCTURE_SET, id(set))).value().placement();
+                var structure = minecraft.registryAccess().lookupOrThrow(Registries.STRUCTURE).getOrThrow(ResourceKey.create(Registries.STRUCTURE, id(set))).value();
+                int cellX = Math.floorDiv(spawn.getX() >> 4, placement.spacing());
+                int cellZ = Math.floorDiv(spawn.getZ() >> 4, placement.spacing());
+                for (int dx = -ring; dx <= ring; dx++)
+                {
+                    for (int dz = -ring; dz <= ring; dz++)
+                    {
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) != ring)
+                            continue;
+                        var start = placement.getPotentialStructureChunk(level.getSeed(), (cellX + dx) * placement.spacing(), (cellZ + dz) * placement.spacing());
+                        int x = start.getMiddleBlockX();
+                        int z = start.getMiddleBlockZ();
+                        int y = generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, randomState);
+                        var biome = biomes.getNoiseBiome(net.minecraft.core.QuartPos.fromBlock(x), net.minecraft.core.QuartPos.fromBlock(y),
+                                net.minecraft.core.QuartPos.fromBlock(z));
+                        if (!biome.is(net.fabricmc.fabric.api.tag.convention.v2.ConventionalBiomeTags.IS_DESERT)
+                            && !biome.is(net.fabricmc.fabric.api.tag.convention.v2.ConventionalBiomeTags.IS_BADLANDS)
+                            && !biome.is(net.fabricmc.fabric.api.tag.convention.v2.ConventionalBiomeTags.IS_MOUNTAIN_SLOPE)
+                            && !biome.is(net.minecraft.tags.BiomeTags.IS_HILL))
+                            continue;
+                        for (int ox = -2; ox <= 2; ox++)
+                            for (int oz = -2; oz <= 2; oz++)
+                                level.getChunk(start.x() + ox, start.z() + oz);
+                        var generated = level.getChunk(start.x(), start.z()).getStartForStructure(structure);
+                        if (generated != null && generated.isValid())
+                            return new Found(set, generated.getBoundingBox().getCenter(), biome.getRegisteredName());
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     /**
