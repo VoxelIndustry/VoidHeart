@@ -4,6 +4,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Util;
@@ -19,6 +20,7 @@ import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Objects;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 import static net.voxelindustry.voidheart.client.screen.ResearchScreen.KNOWN_COLOR;
@@ -56,11 +58,12 @@ final class ForesightPane
     private static final int   TOGGLE_ON       = 0xFF2A2038;
 
     /** What a film was worked out for, so it is worked out again only when one of them changes. */
-    private record Shown(Rune rune, RuneCarrier carrier, ItemStack stack, boolean inVoid)
+    private record Shown(Rune rune, RuneCarrier carrier, ItemStack stack, boolean inVoid, @Nullable Identifier litany)
     {
-        boolean same(Rune rune, RuneCarrier carrier, ItemStack stack, boolean inVoid)
+        boolean same(Rune rune, RuneCarrier carrier, ItemStack stack, boolean inVoid, @Nullable Identifier litany)
         {
-            return this.rune.equals(rune) && this.carrier == carrier && this.inVoid == inVoid && ItemStack.isSameItemSameComponents(this.stack, stack);
+            return this.rune.equals(rune) && this.carrier == carrier && this.inVoid == inVoid && ItemStack.isSameItemSameComponents(this.stack, stack)
+                   && Objects.equals(this.litany, litany);
         }
     }
 
@@ -100,8 +103,9 @@ final class ForesightPane
      *
      * @param whatIf whether it holds a glyph the player only holds over the slate
      * @param flaw   why the rune does nothing yet, when it doesn't
+     * @param litany the litany it answers as for the one looking, played in place of its glyphs, or null
      */
-    void show(@Nullable Rune rune, RuneCarrier carrier, ItemStack stack, boolean inVoid, boolean whatIf, @Nullable Component flaw)
+    void show(@Nullable Rune rune, RuneCarrier carrier, ItemStack stack, boolean inVoid, boolean whatIf, @Nullable Component flaw, @Nullable Identifier litany)
     {
         this.whatIf = whatIf;
         this.flaw = flaw;
@@ -111,10 +115,10 @@ final class ForesightPane
             scene = null;
             return;
         }
-        if (shown != null && shown.same(rune, carrier, stack, inVoid))
+        if (shown != null && shown.same(rune, carrier, stack, inVoid, litany))
             return;
-        shown = new Shown(rune, carrier, stack.copy(), inVoid);
-        scene = RuneForesight.scene(rune, carrier, stack, inVoid);
+        shown = new Shown(rune, carrier, stack.copy(), inVoid, litany);
+        scene = RuneForesight.scene(rune, carrier, stack, inVoid, litany);
         timeline = new SceneTimeline(new int[] { RuneForesight.FILM_TICKS });
         startedAt = Util.getMillis();
     }

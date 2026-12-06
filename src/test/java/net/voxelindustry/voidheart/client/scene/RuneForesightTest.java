@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentInitializers;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.registries.VanillaRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -211,6 +212,40 @@ class RuneForesightTest
                 .as("Suffering does nothing to a block alone").containsExactly(Blocks.STONE);
         assertThat(blockStates(scene(RuneCarrier.FACE, FIERY, BEAM, SIGNAL, ITEM))).extracting(state -> state.getBlock())
                 .as("a rune on items leaves the block as it is").containsExactly(Blocks.STONE);
+    }
+
+    private static final Identifier KLEIN_STAR = Identifier.fromNamespaceAndPath("voidheart", "klein_star");
+
+    @Test
+    void knownLitany_playsItsOwnCastInsteadOfItsGlyphs()
+    {
+        var rune = rune(RuneCarrier.STAFF, CONTRAVOID, BURST, DEEP, STILL);
+        var plain = RuneForesight.scene(rune, RuneCarrier.STAFF, ItemStack.EMPTY, false, null);
+        var star = RuneForesight.scene(rune, RuneCarrier.STAFF, ItemStack.EMPTY, false, KLEIN_STAR);
+        assertThat(star.cues()).isNotEqualTo(plain.cues());
+        assertThat(spells(star, Shape.BOLT)).as("the star flies").hasSize(1);
+        assertThat(spells(star, Shape.BURST)).as("and bursts").hasSize(1);
+        assertThat(wearing(star, EntityTypes.ZOMBIE, Look.RADIANT)).as("burning Contravoid on those it reaches").isGreaterThanOrEqualTo(1);
+        assertThat(spells(plain, Shape.BOLT)).as("a plain burst flies no star").isEmpty();
+    }
+
+    @Test
+    void everyLitanyHasAFilm_andAnUnknownOneFallsBackToItsGlyphs()
+    {
+        for (var litany : List.of("klein_star", "funerary_flame", "bile", "dragoon_beam"))
+        {
+            var id = Identifier.fromNamespaceAndPath("voidheart", litany);
+            var scene = RuneForesight.scene(rune(RuneCarrier.STAFF, FIERY, BEAM), RuneCarrier.STAFF, ItemStack.EMPTY, false, id);
+            assertThat(scene.cues()).as(litany).anyMatch(Scene.Spell.class::isInstance);
+            var timeline = new SceneTimeline(new int[] { RuneForesight.FILM_TICKS });
+            for (var cue : scene.cues())
+                if (cue instanceof Scene.Spell spell)
+                    assertThat(spell.to().resolve(timeline)).as(litany).isLessThanOrEqualTo(RuneForesight.FILM_TICKS);
+        }
+        var unknown = Identifier.fromNamespaceAndPath("voidheart", "no_such_litany");
+        var rune = rune(RuneCarrier.STAFF, FIERY, BOLT);
+        assertThat(RuneForesight.scene(rune, RuneCarrier.STAFF, ItemStack.EMPTY, false, unknown).cues())
+                .isEqualTo(RuneForesight.scene(rune, RuneCarrier.STAFF, ItemStack.EMPTY, false, null).cues());
     }
 
     private static long zombies(Scene scene)

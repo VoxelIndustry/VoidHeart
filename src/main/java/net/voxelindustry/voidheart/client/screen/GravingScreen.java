@@ -41,6 +41,7 @@ import org.jspecify.annotations.Nullable;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Locale;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -1136,19 +1137,38 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         if (rune == null || rune.isEmpty())
             return List.of();
         var stack = menu.workStack();
+        var litany = knownLitany(rune, carrier);
+        var laidAs = laidAsLitany(rune, carrier, litany);
         if (foretoldFor == null || !foretoldFor.rune().equals(rune) || foretoldFor.carrier() != carrier
-                || !ItemStack.isSameItemSameComponents(foretoldFor.stack(), stack))
+                || !ItemStack.isSameItemSameComponents(foretoldFor.stack(), stack) || !Objects.equals(foretoldFor.litany(), litany)
+                || !Objects.equals(foretoldFor.laidAs(), laidAs))
         {
-            var level = minecraft.level;
-            var litany = level == null || carrier != RuneCarrier.STAFF ? null : Litanies.shown(level.registryAccess(), rune, carrier);
-            foretold = RuneForetelling.lines(rune, carrier, stack, inVoid(), litany == null ? null : Litanies.name(litany.id()));
-            foretoldFor = new Foretold(rune, carrier, stack.copy());
+            foretold = RuneForetelling.lines(rune, carrier, stack, inVoid(), litany, laidAs);
+            foretoldFor = new Foretold(rune, carrier, stack.copy(), litany, laidAs);
         }
         return foretold;
     }
 
-    private record Foretold(Rune rune, RuneCarrier carrier, ItemStack stack)
+    private record Foretold(Rune rune, RuneCarrier carrier, ItemStack stack, @Nullable Identifier litany, @Nullable Identifier laidAs)
     {
+    }
+
+    /** The litany a staff's rune answers as for this player, as the server told which they know, or null: a staff casts it in place of its glyphs. */
+    private @Nullable Identifier knownLitany(@Nullable Rune rune, RuneCarrier carrier)
+    {
+        if (rune == null || carrier != RuneCarrier.STAFF || minecraft.level == null)
+            return null;
+        var answer = Litanies.shown(minecraft.level.registryAccess(), rune, carrier);
+        return answer == null ? null : answer.id();
+    }
+
+    /** The litany a staff's rune is laid as that this player doesn't know, which then answers as its glyphs, or null. */
+    private @Nullable Identifier laidAsLitany(@Nullable Rune rune, RuneCarrier carrier, @Nullable Identifier known)
+    {
+        if (known != null || rune == null || carrier != RuneCarrier.STAFF || minecraft.level == null)
+            return null;
+        var answer = Litanies.matching(minecraft.level.registryAccess(), rune, carrier, litany -> true);
+        return answer == null ? null : answer.id();
     }
 
     private boolean inVoid()
@@ -1221,7 +1241,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         Component flaw = null;
         if (shown != null && !shown.isEmpty() && !RuneGrammar.reads(shown, carrier))
             flaw = Component.translatable(MODID + ".graving_screen.flaw." + RuneGrammar.flaws(shown, carrier).iterator().next().name().toLowerCase(Locale.ROOT));
-        foresight.show(shown, carrier, menu.workStack(), inVoid(), held != null, flaw);
+        foresight.show(shown, carrier, menu.workStack(), inVoid(), held != null, flaw, knownLitany(shown, carrier));
         shownForetelling = flaw == null ? foretelling(shown, carrier) : List.of();
         foresight.extract(graphics, foresightPanel(), mouseX, mouseY);
     }

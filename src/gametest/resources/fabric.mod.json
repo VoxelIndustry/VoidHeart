@@ -43,6 +43,7 @@
       "net.voxelindustry.voidheart.gametest.GravenTabletClientTest",
       "net.voxelindustry.voidheart.gametest.GravingTableClientTest",
       "net.voxelindustry.voidheart.gametest.GravingHoardClientTest",
+      "net.voxelindustry.voidheart.gametest.GravingLitanyClientTest",
       "net.voxelindustry.voidheart.gametest.RuneRehearsalClientTest",
       "net.voxelindustry.voidheart.gametest.RuneStaffClientTest",
       "net.voxelindustry.voidheart.gametest.GearRuneClientTest",

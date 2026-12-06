@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.content.rune;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.rune.RuneOutcome.Effect;
@@ -32,10 +33,11 @@ public final class RuneForetelling
     /**
      * @param stack  the item the rune is set in, for a weapon's sin, or empty for a bare slate
      * @param inVoid whether the table stands in the void, where Deep is stronger
-     * @param litany the name of the litany the rune answers as for this player, or null
+     * @param litany the litany the rune answers as for this player, which they know, or null
+     * @param laidAs the litany the rune is laid as but this player doesn't know, so it answers as its glyphs, or null
      * @return the card's lines, empty when the rune doesn't read on the carrier
      */
-    public static List<Component> lines(Rune rune, RuneCarrier carrier, ItemStack stack, boolean inVoid, @Nullable Component litany)
+    public static List<Component> lines(Rune rune, RuneCarrier carrier, ItemStack stack, boolean inVoid, @Nullable Identifier litany, @Nullable Identifier laidAs)
     {
         var lines = new ArrayList<Component>();
         boolean laid = carrier == RuneCarrier.FACE || carrier == RuneCarrier.COMPLEX_NODE;
@@ -47,8 +49,9 @@ public final class RuneForetelling
         lines.add(when(rune, carrier));
         if (litany != null)
         {
-            lines.add(line(Component.translatable(KEY + "litany", litany), ChatFormatting.GOLD));
-            lines.add(cost(rune, carrier));
+            lines.add(line(Component.translatable(KEY + "litany", Litanies.name(litany)), ChatFormatting.GOLD));
+            lines.add(line(Component.translatable(KEY + "litany.does." + litany.getPath()), ChatFormatting.WHITE));
+            lines.add(litanyCost(rune, litany));
             return lines;
         }
         lines.add(form(cast, tempering));
@@ -73,6 +76,8 @@ public final class RuneForetelling
         tempers(cast, tempering, inVoid, lines);
         sin(cast, carrier, stack, lines);
         lines.add(cost(rune, carrier));
+        if (laidAs != null)
+            lines.add(line(Component.translatable(KEY + "litany.unknown", Litanies.name(laidAs)), ChatFormatting.GOLD));
         return lines;
     }
 
@@ -192,6 +197,17 @@ public final class RuneForetelling
         lines.add(line(Component.translatable(KEY + "sin." + name, Component.translatable(MODID + ".sin." + name)), ChatFormatting.GOLD));
         if (RuneTemperament.kindred(sin) == cast.element().ley())
             lines.add(line(Component.translatable(KEY + "sin." + name + ".kindred"), ChatFormatting.GOLD));
+    }
+
+    /** What a cast of the litany draws from the staff, how many a full staff holds, and its rest, as the litany's own code has them. */
+    private static Component litanyCost(Rune rune, Identifier litany)
+    {
+        var cast = Litanies.castOf(litany);
+        if (cast == null)
+            return cost(rune, RuneCarrier.STAFF);
+        int demand = Math.max(1, cast.demand());
+        int capacity = RuneBalance.staffCapacity(Math.max(RuneBalance.castCost(rune), demand));
+        return line(Component.translatable(KEY + "cost.staff", demand, capacity / demand, seconds(cast.cooldown())), ChatFormatting.DARK_GRAY);
     }
 
     private static Component cost(Rune rune, RuneCarrier carrier)

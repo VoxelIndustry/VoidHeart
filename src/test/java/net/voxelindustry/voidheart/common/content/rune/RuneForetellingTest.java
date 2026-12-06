@@ -5,6 +5,7 @@ import com.google.gson.JsonParser;
 import net.minecraft.SharedConstants;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.ItemStack;
 import org.junit.jupiter.api.BeforeAll;
@@ -23,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RuneForetellingTest
 {
     private static final Path    LANG   = Path.of("src/main/resources/assets/voidheart/lang/en_us.json");
+    private static final Identifier FUNERARY_FLAME = Identifier.fromNamespaceAndPath("voidheart", "funerary_flame");
     private static final Pattern FORMAT = Pattern.compile("%(?:\\d+\\$)?s");
 
     private static JsonObject lang;
@@ -74,7 +76,7 @@ class RuneForetellingTest
         {
             var rune = RunePacking.pack(test.glyphs(), test.carrier(), SlateSize.LESSER, test.carrier().largest());
             assertThat(rune).as("%s on %s packs", test.glyphs(), test.carrier()).isNotNull();
-            var lines = RuneForetelling.lines(rune, test.carrier(), ItemStack.EMPTY, false, null);
+            var lines = RuneForetelling.lines(rune, test.carrier(), ItemStack.EMPTY, false, null, null);
             assertThat(lines).as("%s on %s", test.glyphs(), test.carrier()).hasSizeGreaterThanOrEqualTo(4);
             for (var line : lines)
                 checkKeys(line, test.toString());
@@ -85,16 +87,39 @@ class RuneForetellingTest
     void aLitanyIsNamedInsteadOfItsParts()
     {
         var rune = RunePacking.pack(List.of(FIERY, BOLT), RuneCarrier.STAFF, SlateSize.LESSER, SlateSize.SUPREME);
-        var lines = RuneForetelling.lines(rune, RuneCarrier.STAFF, ItemStack.EMPTY, false, Component.literal("Funerary Flame"));
-        assertThat(lines).extracting(RuneForetellingTest::flatten).anyMatch(text -> text.contains("Funerary Flame"));
-        assertThat(lines).hasSize(4);
+        var lines = RuneForetelling.lines(rune, RuneCarrier.STAFF, ItemStack.EMPTY, false, FUNERARY_FLAME, null);
+        assertThat(lines).extracting(RuneForetellingTest::flatten).anyMatch(text -> text.contains("litany.voidheart.funerary_flame"));
+        assertThat(lines).extracting(RuneForetellingTest::flatten).as("what the litany does, not what its glyphs would")
+                .anyMatch(text -> text.contains("foretell.litany.does.funerary_flame")).noneMatch(text -> text.contains("foretell.form."));
+        assertThat(lines).hasSize(5);
+        for (var line : lines)
+            checkKeys(line, "a known litany");
+    }
+
+    @Test
+    void aLitanyNotKnownAnswersAsItsGlyphsAndSaysSo()
+    {
+        var rune = RunePacking.pack(List.of(FIERY, BOLT), RuneCarrier.STAFF, SlateSize.LESSER, SlateSize.SUPREME);
+        var lines = RuneForetelling.lines(rune, RuneCarrier.STAFF, ItemStack.EMPTY, false, null, FUNERARY_FLAME);
+        assertThat(lines).extracting(RuneForetellingTest::flatten).anyMatch(text -> text.contains("foretell.form.bolt"))
+                .anyMatch(text -> text.contains("foretell.litany.unknown") && text.contains("litany.voidheart.funerary_flame"));
+        for (var line : lines)
+            checkKeys(line, "an unknown litany");
+    }
+
+    @Test
+    void everyLitanySaysWhatItDoes() throws Exception
+    {
+        var lang = Files.readString(LANG);
+        for (var litany : List.of("klein_star", "funerary_flame", "bile", "dragoon_beam"))
+            assertThat(lang).contains("\"voidheart.foretell.litany.does." + litany + "\"");
     }
 
     @Test
     void aRuneThatDoesNotReadForetellsNothing()
     {
         var rune = new Rune(SlateSize.LESSER, List.of(new Rune.Placement(FIERY, 0, 0, 0)));
-        assertThat(RuneForetelling.lines(rune, RuneCarrier.STAFF, ItemStack.EMPTY, false, null)).isEmpty();
+        assertThat(RuneForetelling.lines(rune, RuneCarrier.STAFF, ItemStack.EMPTY, false, null, null)).isEmpty();
     }
 
     @Test

@@ -18,6 +18,9 @@ import net.voxelindustry.voidheart.client.scene.Scene.Look;
 import net.voxelindustry.voidheart.client.scene.Scene.Moment;
 import net.voxelindustry.voidheart.client.scene.Scene.Shape;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
+import net.voxelindustry.voidheart.common.content.rune.BileLitany;
+import net.voxelindustry.voidheart.common.content.rune.DragoonBeamLitany;
+import net.voxelindustry.voidheart.common.content.rune.FuneraryFlameLitany;
 import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
@@ -159,6 +162,15 @@ public final class RuneForesight
      */
     public static Scene scene(Rune rune, RuneCarrier carrier, ItemStack stack, boolean inVoid)
     {
+        return scene(rune, carrier, stack, inVoid, null);
+    }
+
+    /**
+     * @param litany the litany the rune answers as for the one looking, known to them, which the film then plays in place of what its glyphs would do; null
+     *               for a rune that answers as its glyphs, a litany not yet known included, since a staff casts those as their glyphs
+     */
+    public static Scene scene(Rune rune, RuneCarrier carrier, ItemStack stack, boolean inVoid, @Nullable Identifier litany)
+    {
         var builder = Scene.builder(Identifier.fromNamespaceAndPath(MODID, "foresight"))
                 .floor(0, 0, 9, 5, -1, Blocks.POLISHED_DEEPSLATE.defaultBlockState())
                 .step("foresee", FILM_TICKS, VIEW, new Vec3(4.5, 1, 2.5));
@@ -207,11 +219,112 @@ public final class RuneForesight
             wakes += reach.waits();
         }
 
+        if (litany != null && litany(builder, litany, source, wakes, figures, foes))
+            return finish(builder, figures);
         if (targetsWorld)
             worldTarget(builder, cast, source, wakes, rune.single(GlyphRole.TARGET).orElse(null) == Glyph.BLOCK);
         else
             form(builder, cast, tempering, reach, source, wakes, figures, foes, user);
         return finish(builder, figures);
+    }
+
+    // Litanies, each played as its own cast plays it in the world, drawn in where the stage is too small
+
+    private static final int    KLEIN_RGB      = 0xFFF1C8;
+    private static final double KLEIN_SPEED    = 2.6;
+    private static final int    DRAGOON_CHARGE = 14;
+    private static final int    DRAGOON_FIRE   = 30;
+    private static final int    DRAGOON_HITS   = 3;
+    private static final float  BILE_RADIUS    = 2.2F;
+    private static final int    BILE_LASTS     = 50;
+    private static final int    FLAME_STEP     = 3;
+
+    /**
+     * The film of a known litany, in place of its glyphs': false for one the film doesn't know how to play, which then shows as its glyphs.
+     */
+    private static boolean litany(Scene.Builder builder, Identifier litany, Vec3 source, int at, List<Figure> figures, List<Figure> foes)
+    {
+        switch (litany.getPath())
+        {
+            // A star grows on the staff, flies to where its caster looks and bursts, burning all around, allies too
+            case "klein_star" ->
+            {
+                int glyph = RuneCasting.character(Glyph.CONTRAVOID);
+                var center = spreadCenter().add(0, 0.6, 0);
+                int arrives = at + Math.max(3, (int) Math.ceil(source.distanceTo(center) / KLEIN_SPEED));
+                builder.bolt(at, arrives - at, source, center, KLEIN_RGB, glyph);
+                builder.spell(arrives, new Moment(0, arrives + BURST_TICKS), Shape.BURST, spreadCenter(), Vec3.ZERO, STAGE_REACH, KLEIN_RGB, glyph);
+                for (var figure : inside(figures, spreadCenter(), STAGE_REACH))
+                {
+                    figure.bouts.add(Bout.hurt(new Moment(0, arrives)));
+                    figure.wear(arrives, MENDS_TICKS * 2, Look.RADIANT);
+                }
+            }
+            // Green fire leaps from the first foe looked at to every other within its long leap, and clings to each
+            case "funerary_flame" ->
+            {
+                int glyph = RuneCasting.character(Glyph.FIERY);
+                var from = source;
+                int when = at;
+                for (var foe : foes)
+                {
+                    builder.spell(when, new Moment(0, when + LINE_TICKS), Shape.LINE, from, foe.chest(), 0, FuneraryFlameLitany.GREEN, glyph);
+                    builder.spell(when + 1, new Moment(0, Math.min(FILM_TICKS, when + 1 + MARK_TICKS)), Shape.MARK, foe.head(), Vec3.ZERO, 0,
+                            FuneraryFlameLitany.GREEN, glyph);
+                    foe.bouts.add(Bout.hurt(new Moment(0, when + 1)));
+                    foe.wear(when + 1, FuneraryFlameLitany.BURN_TICKS, Look.BURNING);
+                    from = foe.chest();
+                    when += FLAME_STEP;
+                }
+            }
+            // Bile runs out to where its caster looks and spreads in a pool that wounds all standing in it, feeding its caster
+            case "bile" ->
+            {
+                int glyph = RuneCasting.character(Glyph.SUFFERING);
+                var center = spreadCenter();
+                builder.spell(at, new Moment(0, at + LINE_TICKS), Shape.LINE, source, center, 0, BileLitany.BILE_RGB, glyph);
+                int pours = at + 3;
+                builder.spell(pours, new Moment(0, Math.min(FILM_TICKS, pours + BILE_LASTS)), Shape.WARD, center, Vec3.ZERO, BILE_RADIUS, BileLitany.BILE_RGB,
+                        glyph);
+                var user = figures.stream().filter(figure -> figure.user).findFirst().orElse(null);
+                for (var figure : inside(figures, center, BILE_RADIUS))
+                {
+                    if (figure.user)
+                        continue;
+                    figure.bouts.add(Bout.hurt(new Moment(0, pours + 4)));
+                    figure.wear(pours + 4, BILE_LASTS, Look.BLEEDING);
+                    if (user != null)
+                        user.wear(pours + 6, MENDS_TICKS, Look.MENDED);
+                }
+            }
+            // The Dragoon's void fire charges on the staff's head, then holds on the line looked along, burning all it crosses
+            case "dragoon_beam" ->
+            {
+                int glyph = RuneCasting.character(Glyph.FIERY);
+                builder.spell(at, new Moment(0, at + DRAGOON_CHARGE), Shape.MARK, source, Vec3.ZERO, 0, DragoonBeamLitany.VOID_FIRE, glyph);
+                int fires = at + DRAGOON_CHARGE;
+                var end = new Vec3(8.5, source.y, source.z);
+                for (int burst = 0; burst < DRAGOON_HITS; burst++)
+                {
+                    int from = fires + burst * DRAGOON_FIRE / DRAGOON_HITS;
+                    builder.spell(from, new Moment(0, Math.min(FILM_TICKS, from + DRAGOON_FIRE / DRAGOON_HITS + 2)), Shape.LINE, source, end, 0,
+                            DragoonBeamLitany.VOID_FIRE, glyph);
+                }
+                for (var foe : foes)
+                {
+                    if (Math.abs(foe.at.z - source.z) >= 0.6)
+                        continue;
+                    for (int hit = 0; hit < DRAGOON_HITS; hit++)
+                        foe.bouts.add(Bout.hurt(new Moment(0, fires + 2 + hit * DRAGOON_FIRE / DRAGOON_HITS)));
+                    foe.wear(fires + 2, DragoonBeamLitany.BURN_SECONDS * 20 + DRAGOON_FIRE, Look.BURNING);
+                }
+            }
+            default ->
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static Scene finish(Scene.Builder builder, List<Figure> figures)
