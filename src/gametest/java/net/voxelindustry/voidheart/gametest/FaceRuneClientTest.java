@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.gametest;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
@@ -59,27 +60,36 @@ public class FaceRuneClientTest implements FabricClientGameTest
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
-            world.getConnection().waitForChunksRender();
-            freezeTime(server, "midnight");
-            server.runCommand("gamerule spawn_mobs false");
-            server.runCommand("gamemode survival @a");
-            server.runCommand("clear @a");
-            server.runCommand("fill -4 " + G + " -6 100 " + G + " 10 stone");
-            server.runOnServer(minecraft -> knowledge(minecraft).attune(3));
-            hideGui(context, true);
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
+            {
+                world.getConnection().waitForChunksRender();
+                freezeTime(server, "midnight");
+                server.runCommand("gamerule spawn_mobs false");
+                server.runCommand("gamemode survival @a");
+                server.runCommand("clear @a");
+                server.runCommand("fill -4 " + G + " -6 100 " + G + " 10 stone");
+                server.runOnServer(minecraft -> knowledge(minecraft).attune(3));
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                hideGui(context, true);
 
-            graving(context, server);
-            tread(context, server);
-            approach(context, server);
-            signal(context, server);
-            harm(context, server);
-            gaze(context, server);
-            relay(context, server);
-            erasing(context, server);
-            blocks(context, server);
-            owners(context, server);
-            items(context, server);
-            keptByChunk(context, server);
+                graving(context, server);
+                tread(context, server);
+                approach(context, server);
+                signal(context, server);
+                harm(context, server);
+                gaze(context, server);
+                relay(context, server);
+                erasing(context, server);
+                blocks(context, server);
+                owners(context, server);
+                items(context, server);
+                keptByChunk(context, server);
+            }
+            finally
+            {
+                restoreClient(context, server, saved);
+            }
         }
     }
 
@@ -105,25 +115,38 @@ public class FaceRuneClientTest implements FabricClientGameTest
         {
             knowledge(minecraft).grant(RuneGates.GRAVEN_FACES);
             useOn(player(minecraft), block);
+            player(minecraft).setShiftKeyDown(false);
             expect(laid(minecraft).complexes().isEmpty(), "Graving with no ink should be refused");
         });
         context.waitTicks(2);
         expect(overlay(context).contains("lack"), "A refused graving should say what is lacking, got " + overlay(context));
 
+        // Graved as a player does: sneaking and using the slate in hand on the floor's top face
+        server.runOnServer(minecraft -> player(minecraft).getInventory().setItem(1, new ItemStack(RuneContent.GRAVING_INK, ink + 2)));
+        aimCamera(server, 0.5, Y, 2.5, 0.5, G + 1, 0.5);
+        context.waitTicks(3);
+        // Held still, so the rune can't answer its owner standing by before its first charge is read; the player's input still goes through
+        server.runCommand("tick freeze");
+        context.getInput().holdKey(options -> options.keyShift);
+        context.waitTicks(3);
+        context.getInput().pressKey(options -> options.keyUse);
+        context.waitTicks(3);
+        context.getInput().releaseKey(options -> options.keyShift);
+        context.waitTicks(2);
         server.runOnServer(minecraft ->
         {
             var player = player(minecraft);
-            player.getInventory().setItem(1, new ItemStack(RuneContent.GRAVING_INK, ink + 2));
-            useOn(player, block);
-            player.setShiftKeyDown(false);
             expect(laid(minecraft).complexes().size() == 1, "The rune should be graved on the face");
             var graved = laid(minecraft).complexes().getFirst();
-            expect(graved.nodes().getFirst().faces().getFirst().block().equals(block), "It should lie on the face used");
+            var face = graved.nodes().getFirst().faces().getFirst();
+            expect(face.block().equals(block) && face.facing() == Direction.UP, "It should lie on the face used, lies on " + face);
             expect(player.getInventory().getItem(1).getCount() == 2, "Graving should take " + ink + " ink, left " + player.getInventory().getItem(1).getCount());
             expect(player.experienceLevel == 2, "Graving an Offering should take its levels, left " + player.experienceLevel);
             expect(player.getMainHandItem().is(RuneContent.slate(SlateSize.LESSER)), "The slate should stay in hand as a template");
-            expect(laid(minecraft).power(graved.id()).charge(Glyph.OFFERING) == RuneBalance.FACE_START_CHARGE, "A graved rune should hold its first charge");
+            expect(laid(minecraft).power(graved.id()).charge(Glyph.OFFERING) == RuneBalance.FACE_START_CHARGE,
+                    "A graved rune should hold its first charge, holds " + laid(minecraft).power(graved.id()).charge(Glyph.OFFERING));
         });
+        server.runCommand("tick unfreeze");
         // The slate held in first person would hide the floor it looks down at
         server.runOnServer(minecraft -> player(minecraft).getInventory().setItem(0, ItemStack.EMPTY));
         aimFrom(context, server, 0.5, Y + 1.5, 2.5, 0.5, G + 1, 0.5, 10);

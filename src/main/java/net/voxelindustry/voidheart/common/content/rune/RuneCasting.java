@@ -365,7 +365,8 @@ public final class RuneCasting
         {
             if (Math.sqrt(living.getBoundingBox().distanceToSqr(center)) > radius)
                 continue;
-            landSpread(act, living, center);
+            if (!quenched(act, living))
+                landSpread(act, living, center, false);
         }
     }
 
@@ -389,12 +390,13 @@ public final class RuneCasting
         level.playSound(null, center.x, center.y, center.z, SoundEvents.EVOKER_FANGS_ATTACK, SoundSource.PLAYERS, 1.2F, 0.6F);
         for (var living : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(center, radius * 2, radius * 2, radius * 2), act::reaches))
         {
-            if (Math.sqrt(living.getBoundingBox().distanceToSqr(center)) > radius)
+            // A creature whose opposite quenches the rune is neither dragged nor touched
+            if (Math.sqrt(living.getBoundingBox().distanceToSqr(center)) > radius || quenched(act, living))
                 continue;
             // What it gives to is not dragged
             if (act.tempering().harms() && !act.cast().gives())
                 act.pull(living, center, RuneBalance.GULLET_PULL);
-            landSpread(act, living, center);
+            landSpread(act, living, center, true);
         }
     }
 
@@ -527,13 +529,13 @@ public final class RuneCasting
     }
 
     /**
-     * What a Burst does to a creature around its point.
+     * What a Burst does to a creature around its point, once it is sure the rune isn't quenched there.
+     *
+     * @param throat whether a Gullet drew it in, which its fire doesn't then blow back out
      */
-    private static void landSpread(RuneAct act, LivingEntity target, Vec3 center)
+    private static void landSpread(RuneAct act, LivingEntity target, Vec3 center, boolean throat)
     {
         var level = act.level();
-        if (quenched(act, target))
-            return;
         if (!act.tempering().harms())
         {
             act.cleanse(target);
@@ -547,7 +549,8 @@ public final class RuneCasting
         {
             case FIERY ->
             {
-                act.push(target, target.position().subtract(center), RuneBalance.FIERY_BURST_PUSH);
+                if (!throat)
+                    act.push(target, target.position().subtract(center), RuneBalance.FIERY_BURST_PUSH);
                 act.hurt(target, direct, RuneBalance.FIERY_BURST_DAMAGE);
                 act.ignite(target, RuneBalance.FIERY_BURN_SECONDS);
             }

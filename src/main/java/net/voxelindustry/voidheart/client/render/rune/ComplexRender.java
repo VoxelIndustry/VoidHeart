@@ -16,6 +16,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.data.AtlasIds;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
@@ -25,6 +26,7 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.screen.FaceRuneImage;
 import net.voxelindustry.voidheart.client.screen.GravingScreen;
+import net.voxelindustry.voidheart.common.content.essence.EssenceReceivers;
 import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.complex.GravingSpread;
@@ -32,6 +34,7 @@ import net.voxelindustry.voidheart.common.content.rune.complex.ComplexFiring;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexPayloads;
 import net.voxelindustry.voidheart.common.content.rune.complex.EdgeTracks;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
+import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplexes;
 import net.voxelindustry.voidheart.common.content.rune.complex.LinePath;
 import net.voxelindustry.voidheart.common.content.rune.complex.NodeSquare;
 import net.voxelindustry.voidheart.common.content.rune.complex.PieceOutline;
@@ -193,6 +196,26 @@ public final class ComplexRender
         ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> clear());
         // Disconnecting may be heard off the client thread, so the clearing waits for it
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(ComplexRender::clear));
+        EssenceReceivers.installClient(ComplexRender::fronts);
+    }
+
+    /**
+     * Where the runes sent to the client take essence, for a relay's link preview: the block in front of each rune of every complex, as the server feeds
+     * them. The client doesn't know which complexes run on charge, so it takes them all.
+     */
+    private static List<BlockPos> fronts(BlockPos origin, int range)
+    {
+        var found = new ArrayList<BlockPos>();
+        var centre = Vec3.atCenterOf(origin);
+        for (var complex : laid)
+            for (var node : complex.nodes())
+            {
+                var face = node.faces().getFirst();
+                var front = face.block().relative(face.facing());
+                if (Vec3.atCenterOf(front).distanceTo(centre) <= range && !found.contains(front))
+                    found.add(front);
+            }
+        return found;
     }
 
     private static void clear()
