@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:underway",
+  "criteria": {
+    "temple_found": {
+      "conditions": {
+        "milestone": "temple_found"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.temple_found.description"
+    },
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:underway_teeth_idol"
+    },
+    "title": {
+      "translate": "advancements.voidheart.temple_found.title"
+    }
+  },
+  "requirements": [
+    [
+      "temple_found"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

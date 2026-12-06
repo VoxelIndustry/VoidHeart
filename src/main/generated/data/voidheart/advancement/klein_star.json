@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:artifices",
+  "criteria": {
+    "klein_star": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:klein_star"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.klein_star.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "voidheart:klein_star"
+    },
+    "title": {
+      "translate": "advancements.voidheart.klein_star.title"
+    }
+  },
+  "requirements": [
+    [
+      "klein_star"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

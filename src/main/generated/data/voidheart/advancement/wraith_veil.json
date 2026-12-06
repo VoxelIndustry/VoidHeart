@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:artifices",
+  "criteria": {
+    "wraith_veil": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:wraith_veil"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.wraith_veil.description"
+    },
+    "icon": {
+      "id": "voidheart:wraith_veil"
+    },
+    "title": {
+      "translate": "advancements.voidheart.wraith_veil.title"
+    }
+  },
+  "requirements": [
+    [
+      "wraith_veil"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

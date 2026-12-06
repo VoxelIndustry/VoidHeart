@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.sanctum;
 
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -70,6 +71,7 @@ public final class Sanctums
         var home = GlobalPos.of(player.level().dimension(), BlockPos.containing(door.threshold()));
         int index = state(server).indexFor(door.key(), home, door.outwardYaw());
         arrive(player, index);
+        Milestone.MOSAIC_PASSAGE.reach(player);
         return true;
     }
 

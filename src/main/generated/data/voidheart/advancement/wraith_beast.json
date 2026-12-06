@@ -1,0 +1,35 @@
+{
+  "parent": "voidheart:dungeons",
+  "criteria": {
+    "wraith_beast": {
+      "conditions": {
+        "entity": {
+          "type": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": {
+            "minecraft:entity_type": "voidheart:wraith_beast"
+          }
+        }
+      },
+      "trigger": "minecraft:player_killed_entity"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.wraith_beast.description"
+    },
+    "icon": {
+      "id": "voidheart:wraith_beast_spawn_egg"
+    },
+    "title": {
+      "translate": "advancements.voidheart.wraith_beast.title"
+    }
+  },
+  "requirements": [
+    [
+      "wraith_beast"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

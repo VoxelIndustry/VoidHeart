@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:pocket",
+  "criteria": {
+    "ravenous_relay": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:ravenous_relay"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.ravenous_relay.description"
+    },
+    "icon": {
+      "id": "voidheart:ravenous_relay"
+    },
+    "title": {
+      "translate": "advancements.voidheart.ravenous_relay.title"
+    }
+  },
+  "requirements": [
+    [
+      "ravenous_relay"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

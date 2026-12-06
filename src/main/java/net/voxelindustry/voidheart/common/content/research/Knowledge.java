@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.research;
 
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.registry.DynamicRegistries;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -121,6 +122,7 @@ public class Knowledge
 
     private static void announceFinished(ServerPlayer player, Identifier research)
     {
+        Milestone.RESEARCH.reach(player);
         player.sendSystemMessage(Component.translatable(MODID + ".research.finished", Component.translatable(Research.nameKey(research))));
         player.level().playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.5F, 1.2F);
     }
@@ -133,7 +135,12 @@ public class Knowledge
         for (var player : server.getPlayerList().getPlayers())
         {
             of(server, player.getUUID());
-            DiscoveryPlaces.at(player).forEach(place -> Discoveries.visit(player, place));
+            DiscoveryPlaces.at(player).forEach(place ->
+            {
+                Discoveries.visit(player, place);
+                if (place.equals(DiscoveryPlaces.TEMPLE_BAY))
+                    Milestone.TEMPLE_FOUND.reach(player);
+            });
             if (player.containerMenu instanceof KnowledgeRepositoryMenu)
             {
                 sendSnapshot(player);

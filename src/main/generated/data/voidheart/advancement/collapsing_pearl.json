@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:contravoid_reactor",
+  "criteria": {
+    "collapsing_pearl": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:collapsing_rubrum_pearl"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.collapsing_pearl.description"
+    },
+    "icon": {
+      "id": "voidheart:collapsing_rubrum_pearl"
+    },
+    "title": {
+      "translate": "advancements.voidheart.collapsing_pearl.title"
+    }
+  },
+  "requirements": [
+    [
+      "collapsing_pearl"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

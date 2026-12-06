@@ -14,11 +14,15 @@
   },
   "display": {
     "announce_to_chat": false,
-    "description": "Great rewards awaits great sacrifice to the outside",
+    "description": {
+      "translate": "advancements.voidheart.altar.description"
+    },
     "icon": {
       "id": "voidheart:void_altar"
     },
-    "title": "Altar to the Void"
+    "title": {
+      "translate": "advancements.voidheart.altar.title"
+    }
   },
   "requirements": [
     [

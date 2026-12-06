@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.content.altar;
 
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import com.mojang.serialization.Codec;
@@ -43,6 +45,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
+import java.util.Objects;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -1015,6 +1018,9 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
     {
         // A recipe that transforms its catalyst gives it back changed, enchantments and all
         var result = currentRecipe.resultFor(stack);
+        if (getLevel() instanceof ServerLevel server && result.has(VoidHeartDataComponents.SIN)
+                && !Objects.equals(result.get(VoidHeartDataComponents.SIN), stack.get(VoidHeartDataComponents.SIN)))
+            Milestone.SIN_INFUSION.reach(server.getServer(), owner);
         recipeState.consumeSlotted(ItemStack.class, stack, 0);
         stack = result;
         recipeState.complete(getLevel(), getBlockPos(), null);

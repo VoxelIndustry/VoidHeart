@@ -1,0 +1,35 @@
+{
+  "parent": "voidheart:dungeons",
+  "criteria": {
+    "treant": {
+      "conditions": {
+        "entity": {
+          "type": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": {
+            "minecraft:entity_type": "voidheart:treant"
+          }
+        }
+      },
+      "trigger": "minecraft:player_killed_entity"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.treant.description"
+    },
+    "icon": {
+      "id": "voidheart:dormant_treant"
+    },
+    "title": {
+      "translate": "advancements.voidheart.treant.title"
+    }
+  },
+  "requirements": [
+    [
+      "treant"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

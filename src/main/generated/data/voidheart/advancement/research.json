@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:knowledge_tablet",
+  "criteria": {
+    "research": {
+      "conditions": {
+        "milestone": "research"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.research.description"
+    },
+    "icon": {
+      "id": "voidheart:knowledge_repository"
+    },
+    "title": {
+      "translate": "advancements.voidheart.research.title"
+    }
+  },
+  "requirements": [
+    [
+      "research"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

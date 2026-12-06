@@ -1,0 +1,84 @@
+{
+  "parent": "voidheart:daedalus",
+  "criteria": {
+    "archive": {
+      "conditions": {
+        "biome": "voidheart:daedalus_archive"
+      },
+      "trigger": "voidheart:biome_visit"
+    },
+    "chasm": {
+      "conditions": {
+        "biome": "voidheart:daedalus_chasm"
+      },
+      "trigger": "voidheart:biome_visit"
+    },
+    "cistern": {
+      "conditions": {
+        "biome": "voidheart:daedalus_cistern"
+      },
+      "trigger": "voidheart:biome_visit"
+    },
+    "gallery": {
+      "conditions": {
+        "biome": "voidheart:daedalus_gallery"
+      },
+      "trigger": "voidheart:biome_visit"
+    },
+    "stairwell": {
+      "conditions": {
+        "biome": "voidheart:daedalus_stairwell"
+      },
+      "trigger": "voidheart:biome_visit"
+    },
+    "warren": {
+      "conditions": {
+        "biome": "voidheart:daedalus_warren"
+      },
+      "trigger": "voidheart:biome_visit"
+    },
+    "writhing": {
+      "conditions": {
+        "biome": "voidheart:daedalus_writhing"
+      },
+      "trigger": "voidheart:biome_visit"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.daedalus_themes.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "voidheart:daedalus_orrery"
+    },
+    "title": {
+      "translate": "advancements.voidheart.daedalus_themes.title"
+    }
+  },
+  "requirements": [
+    [
+      "archive"
+    ],
+    [
+      "chasm"
+    ],
+    [
+      "cistern"
+    ],
+    [
+      "gallery"
+    ],
+    [
+      "stairwell"
+    ],
+    [
+      "warren"
+    ],
+    [
+      "writhing"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

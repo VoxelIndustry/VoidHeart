@@ -1,0 +1,98 @@
+{
+  "criteria": {
+    "klein_star": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:klein_star"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "lesser_shielding_apparatus": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:lesser_shielding_apparatus"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "levitation_belt": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:levitation_belt"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "ley_divining_rod": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:ley_divining_rod"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "rift_key": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:rift_key"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "void_armor": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:void_armor"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "wraith_veil": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:wraith_veil"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "background": "voidheart:block/voidstone_tile",
+    "description": {
+      "translate": "advancements.voidheart.artifices.description"
+    },
+    "icon": {
+      "id": "voidheart:wraith_veil"
+    },
+    "title": {
+      "translate": "advancements.voidheart.artifices.title"
+    }
+  },
+  "requirements": [
+    [
+      "wraith_veil",
+      "ley_divining_rod",
+      "rift_key",
+      "lesser_shielding_apparatus",
+      "levitation_belt",
+      "void_armor",
+      "klein_star"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

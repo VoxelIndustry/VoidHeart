@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:temple_found",
+  "criteria": {
+    "mosaic_passage": {
+      "conditions": {
+        "milestone": "mosaic_passage"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.mosaic_passage.description"
+    },
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:wraith_veil"
+    },
+    "title": {
+      "translate": "advancements.voidheart.mosaic_passage.title"
+    }
+  },
+  "requirements": [
+    [
+      "mosaic_passage"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
