@@ -171,7 +171,8 @@ final class ForesightPane
             return;
         }
         float ticks = ticks();
-        var view = scene.steps().getFirst().view();
+        // The pane beside the table is narrow and tall, and the film is framed to it; opened wide it plays from the film's own camera
+        var view = small ? RuneForesight.framed(at.width(), at.height()) : scene.steps().getFirst().view();
         var frame = SceneFrame.of(scene, timeline, ticks);
         graphics.guiRenderState.addPicturesInPictureState(new ScenePictureRender.State(scene, frame, view, view.blockSize(at.width(), at.height()), ticks,
                 GLOW_RGB, at.x(), at.y(), at.x() + at.width(), at.y() + at.height(), null));

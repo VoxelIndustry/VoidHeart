@@ -165,6 +165,22 @@ class RuneForesightTest
     }
 
     @Test
+    void framed_fitsTheWholeFloorInEveryPane()
+    {
+        for (int[] size : new int[][] { { 76, 213 }, { 76, 80 }, { 300, 150 } })
+        {
+            var view = RuneForesight.framed(size[0], size[1]);
+            for (int corner = 0; corner < 8; corner++)
+            {
+                var at = view.project((corner & 1) * 9, (corner & 2) == 0 ? -1 : 0, (corner & 4) == 0 ? 0 : 5, size[0], size[1]);
+                assertThat(at[0]).as("%sx%s corner %s", size[0], size[1], corner).isBetween(0F, (float) size[0]);
+                assertThat(at[1]).as("%sx%s corner %s", size[0], size[1], corner).isBetween(0F, (float) size[1]);
+            }
+        }
+        assertThat(RuneForesight.framed(76, 213).yaw()).as("a tall pane looks down the stage").isNotEqualTo(RuneForesight.framed(300, 150).yaw());
+    }
+
+    @Test
     void film_staysInsideItsTime()
     {
         var scene = scene(RuneCarrier.STAFF, FIERY, BURST, STILL);

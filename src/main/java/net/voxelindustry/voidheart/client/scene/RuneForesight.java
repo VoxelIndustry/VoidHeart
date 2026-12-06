@@ -26,6 +26,7 @@ import net.voxelindustry.voidheart.common.content.rune.RuneEffects;
 import net.voxelindustry.voidheart.common.content.rune.RuneHolders;
 import net.voxelindustry.voidheart.common.content.rune.RuneOutcome;
 import net.voxelindustry.voidheart.common.content.rune.RuneTempering;
+import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -50,6 +51,10 @@ public final class RuneForesight
     static final int        WAKES      = 18;
 
     private static final SceneView VIEW       = new SceneView(-34, 30, 7.2F, 4.6F, 0.9F, 2.6F);
+    // A pane that is not much wider than tall looks down the stage's length, from behind the player, which keeps those on it larger
+    private static final SceneView TALL       = new SceneView(-84, 40, 1, 4.5F, 0.7F, 2.5F);
+    private static final float     WIDE_SHAPE = 1.3F;
+    private static final float     FIT_ROOM   = 1.08F;
     private static final float     STAGE_REACH = 3.4F;
     private static final double    BOLT_SPEED  = 1.1;
     private static final int       MARK_TICKS  = 12;
@@ -116,6 +121,28 @@ public final class RuneForesight
         {
             bouts.add(new Bout(new Moment(0, from), new Moment(0, Math.min(FILM_TICKS, from + Math.max(1, ticks))), look));
         }
+    }
+
+    /**
+     * The camera for a stage of this size, drawn back until the floor and those standing on it fit: from the side where the stage is much wider than tall,
+     * else turned down the stage's length, as for the Foresight's pane beside the table.
+     */
+    public static SceneView framed(int width, int height)
+    {
+        var view = width > height * WIDE_SHAPE ? new SceneView(VIEW.yaw(), VIEW.pitch(), 1, 4.5F, 0.7F, 2.5F) : TALL;
+        var matrix = view.matrix();
+        float left = Float.MAX_VALUE, right = -Float.MAX_VALUE, top = Float.MAX_VALUE, bottom = -Float.MAX_VALUE;
+        for (int corner = 0; corner < 8; corner++)
+        {
+            var at = matrix.transformPosition(new Vector3f((corner & 1) * 9, (corner & 2) == 0 ? -1 : 2.4F, (corner & 4) == 0 ? 0 : 5));
+            left = Math.min(left, at.x);
+            right = Math.max(right, at.x);
+            top = Math.min(top, at.y);
+            bottom = Math.max(bottom, at.y);
+        }
+        float shorter = Math.min(width, height);
+        float span = Math.max((right - left) * shorter / width, (bottom - top) * shorter / height) * FIT_ROOM;
+        return new SceneView(view.yaw(), view.pitch(), span, view.x(), view.y(), view.z());
     }
 
     /**

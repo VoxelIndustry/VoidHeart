@@ -271,6 +271,9 @@ public class GravingTableClientTest implements FabricClientGameTest
 
     private static void shot(ClientGameTestContext context, String name)
     {
+        // A recipe unlocked along the way would cover the Foresight's corner
+        context.runOnClient(minecraft -> minecraft.gui.toastManager().clear());
+        context.waitTick();
         context.takeScreenshot(name);
     }
 
