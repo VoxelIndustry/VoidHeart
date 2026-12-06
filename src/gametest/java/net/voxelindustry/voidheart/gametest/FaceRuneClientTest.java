@@ -130,7 +130,8 @@ public class FaceRuneClientTest implements FabricClientGameTest
             expect(player.getInventory().getItem(1).getCount() == 2, "Graving should take " + ink + " ink, left " + player.getInventory().getItem(1).getCount());
             expect(player.experienceLevel == 2, "Graving an Offering should take its levels, left " + player.experienceLevel);
             expect(player.getMainHandItem().is(RuneContent.slate(SlateSize.LESSER)), "The slate should stay in hand as a template");
-            expect(laid(minecraft).power(graved.id()).charge(Glyph.OFFERING) == RuneBalance.FACE_START_CHARGE, "A graved rune should hold its first charge");
+            expect(laid(minecraft).power(graved.id()).charge(Glyph.OFFERING) == RuneBalance.FACE_START_CHARGE,
+                    "A graved rune should hold its first charge, holds " + laid(minecraft).power(graved.id()).charge(Glyph.OFFERING));
         });
         server.runCommand("tick unfreeze");
         // The slate held in first person would hide the floor it looks down at

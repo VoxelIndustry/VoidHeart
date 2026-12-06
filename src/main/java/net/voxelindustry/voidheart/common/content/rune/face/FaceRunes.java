@@ -164,6 +164,9 @@ public final class FaceRunes
 
     private static void tick(ServerLevel level)
     {
+        // A frozen world holds its runes still too, as it holds every block and creature
+        if (!level.tickRateManager().runsNormally())
+            return;
         var laid = LaidComplexes.get(level);
         if (laid.isEmpty())
             return;
