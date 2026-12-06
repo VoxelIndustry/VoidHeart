@@ -287,7 +287,7 @@ public class OverworldMonolithClientTest implements FabricClientGameTest
     {
         if (isLone(level.getBlockState(foot)))
             return "toppled";
-        for (var pos : BlockPos.betweenClosed(foot.offset(-RUIN_REACH, -1, -RUIN_REACH), foot.offset(RUIN_REACH, 1, RUIN_REACH)))
+        for (var pos : BlockPos.betweenClosed(foot.offset(-RUIN_REACH, -2, -RUIN_REACH), foot.offset(RUIN_REACH, 2, RUIN_REACH)))
         {
             if ((pos.getX() != foot.getX() || pos.getZ() != foot.getZ()) && isLone(level.getBlockState(pos)))
                 return "toppled";
