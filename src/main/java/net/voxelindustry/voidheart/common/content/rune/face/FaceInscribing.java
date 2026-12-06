@@ -103,8 +103,8 @@ public final class FaceInscribing
 
         var graph = new ComplexGraph(List.of(rune.slate()), List.of());
         int span = graph.span(0);
-        // The surface is read a block past the span, fronts included, and reading a chunk not loaded would load it
-        if (!level.hasChunksAt(pos.offset(-span - 1, -span - 1, -span - 1), pos.offset(span + 1, span + 1, span + 1)))
+        // The face clicked and the space before it must be loaded; the surface around them leaves out whatever isn't
+        if (!level.isLoaded(pos) || !level.isLoaded(pos.relative(side)))
             return refuse(graver, "room");
         var surface = ComplexSurfaces.around(level, pos, span);
         var start = new RuneFace(pos.immutable(), side);

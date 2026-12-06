@@ -125,10 +125,11 @@ class BlueprintsTest
     }
 
     @Test
-    void offer_givenADrawThatLeftOutAFavouredDesignStillUnknown_thenTakesItFirstAndKeepsTheRest()
+    void offer_givenADrawThatLeftOutAFavouredDesignStillUnknown_thenTakesItFirstAndTheLastDrawnGivesWayWhenFull()
     {
         // Drawn by one who knew the favoured design, then opened by one who doesn't
         assertThat(Blueprints.offer(List.of(id("b"), id("c")), POOL, Set.of(), id("e"), new Random(7))).containsExactly(id("e"), id("b"), id("c"));
+        // The one exception to drawn designs staying: in a full offer, the last drawn design gives way to the favourite
         assertThat(Blueprints.offer(List.of(id("b"), id("c"), id("d")), POOL, Set.of(), id("e"), new Random(7))).containsExactly(id("e"), id("b"), id("c"));
         // Known to this opener too, the draw stays as it was
         assertThat(Blueprints.offer(List.of(id("b"), id("c")), POOL, Set.of(id("e")), id("e"), new Random(7))).containsExactly(id("b"), id("c"));

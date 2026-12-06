@@ -83,7 +83,8 @@ public final class Blueprints
 
     /**
      * What a contraption shows now. The designs it already drew stay, so opening it again rerolls nothing, but those learned since or gone from the tree are
-     * dropped. It draws afresh only once none of them is left.
+     * dropped. It draws afresh only once none of them is left. A favoured contraption makes one exception, see
+     * {@link #offer(List, List, Collection, Identifier, Random)}.
      */
     public static List<Identifier> offer(List<Identifier> drawn, List<Identifier> pool, Collection<Identifier> known, Random random)
     {
@@ -91,8 +92,9 @@ public final class Blueprints
     }
 
     /**
-     * As {@link #offer(List, List, Collection, Random)}, drawing afresh with the contraption's favoured design among the first. A draw that left out a
-     * favoured design this player can still learn, made by one who knew it before the contraption changed hands, takes it first and keeps the rest.
+     * As {@link #offer(List, List, Collection, Random)}, drawing afresh with the contraption's favoured design among the first. The one exception to drawn
+     * designs staying: a draw that left out a favoured design this player can still learn, made by one who knew it before the contraption changed hands,
+     * takes it first, and when that overfills the offer the last drawn design gives way, so the favoured contraption always offers its favourite.
      */
     public static List<Identifier> offer(List<Identifier> drawn, List<Identifier> pool, Collection<Identifier> known, @Nullable Identifier favoured,
                                          Random random)

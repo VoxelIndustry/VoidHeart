@@ -18,7 +18,7 @@ public final class ComplexSurfaces
 
     /**
      * Every face within {@code radius} of {@code centre} that looks onto open space from a block solid on that side, leaving out faces other complexes
-     * already cover.
+     * already cover. A chunk not loaded offers no faces, and is never loaded by looking.
      */
     public static FaceSurface around(ServerLevel level, BlockPos centre, int radius)
     {
@@ -36,12 +36,15 @@ public final class ComplexSurfaces
         var faces = new HashSet<RuneFace>();
         for (var pos : BlockPos.betweenClosed(centre.offset(-radius, -radius, -radius), centre.offset(radius, radius, radius)))
         {
+            if (!level.isLoaded(pos))
+                continue;
             var state = level.getBlockState(pos);
             if (state.isAir())
                 continue;
             for (var side : Direction.values())
             {
-                if (!level.getBlockState(pos.relative(side)).canBeReplaced() || !state.isFaceSturdy(level, pos, side))
+                var front = pos.relative(side);
+                if (!level.isLoaded(front) || !level.getBlockState(front).canBeReplaced() || !state.isFaceSturdy(level, pos, side))
                     continue;
                 var face = new RuneFace(pos.immutable(), side);
                 if (!taken.contains(face))
