@@ -20,6 +20,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.voxelindustry.voidheart.common.content.armor.ArcChain;
 import net.voxelindustry.voidheart.common.content.blight.EclipseLinks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
@@ -174,6 +175,14 @@ public final class RuneCasting
                 var heading = aim.toward();
                 // Sent from the edge of what it leaves, so it doesn't strike that first
                 var start = aim.leaving() == null ? aim.from() : aim.from().add(heading.scale(aim.leaving().getBbWidth() * 0.75 + 0.3));
+                // A bolt let go against a wall, a pane or a door breaks on it rather than starting on its far side
+                var origin = aim.leaving() == null && act.caster() != null ? act.caster().getEyePosition() : aim.from();
+                var wall = level.clip(new ClipContext(origin, start, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+                if (wall.getType() == HitResult.Type.BLOCK)
+                {
+                    markFace(level, act.element(), wall);
+                    return;
+                }
                 level.addFreshEntity(new RuneBolt(level, act, start, heading));
                 level.playSound(null, start.x, start.y, start.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.8F, 1.5F);
             }
@@ -203,6 +212,16 @@ public final class RuneCasting
         // Void folds the line through walls, hitting what is behind them
         if (act.element() != Glyph.VOID)
         {
+            // Let go from a staff's head, a wall between the caster's eye and the head stops it there, rather than the line starting beyond it
+            if (act.caster() != null && aim.leaving() == act.caster())
+            {
+                var wall = level.clip(new ClipContext(act.caster().getEyePosition(), from, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, act.caster()));
+                if (wall.getType() == HitResult.Type.BLOCK)
+                {
+                    markFace(level, act.element(), wall);
+                    return;
+                }
+            }
             var block = level.clip(new ClipContext(from, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, aim.leaving() != null ? aim.leaving() : act.caster()));
             if (block.getType() != HitResult.Type.MISS)
             {
@@ -225,8 +244,7 @@ public final class RuneCasting
         {
             if (living == act.caster() || living == aim.leaving() && aim.target() != living)
                 continue;
-            var hit = living.getBoundingBox().inflate(RuneBalance.BEAM_WIDTH).clip(from, end);
-            if (hit.isPresent() || living.getBoundingBox().contains(from))
+            if (crosses(living.getBoundingBox(), RuneBalance.BEAM_WIDTH, from, end))
                 struck.add(living);
         }
         drawLine(level, act.element(), from, end);
@@ -275,14 +293,33 @@ public final class RuneCasting
         {
             case SUFFERING ->
             {
-                // Stitched first, so the harm done to the first runs out to the rest
-                if (act.caster() instanceof ServerPlayer player && act.tempering().harms())
+                // Scoured, it only cleanses each link, as every other form does
+                if (!act.tempering().harms())
+                {
                     for (var living : struck)
-                        EclipseLinks.struck(player, living);
-                land(act, struck.getFirst(), direct(act, first), struck.getFirst().position().subtract(from), 0);
+                        land(act, living, direct(act, living), living.position().subtract(from), 0);
+                    return;
+                }
+                // Only the links the rune reaches are stitched, and the one it lands on last, so a link holding three keeps it when four are struck and
+                // the harm done to it runs out to the rest
+                var stitched = struck.stream().filter(living -> act.reaches(living) && !quenched(act, living)).toList();
+                if (stitched.isEmpty())
+                    return;
+                if (act.caster() instanceof ServerPlayer player)
+                    for (int i = stitched.size() - 1; i >= 0; i--)
+                        EclipseLinks.struck(player, stitched.get(i));
+                var target = stitched.getFirst();
+                land(act, target, direct(act, target), target.position().subtract(from), 0);
             }
             case VOID ->
             {
+                // Scoured, it only cleanses each link, as every other form does
+                if (!act.tempering().harms())
+                {
+                    for (var living : struck)
+                        land(act, living, direct(act, living), living.position().subtract(from), 0);
+                    return;
+                }
                 // Folded toward each other, meeting where they stood in the middle
                 var middle = Vec3.ZERO;
                 for (var living : struck)
@@ -290,7 +327,7 @@ public final class RuneCasting
                 middle = middle.scale(1D / struck.size());
                 for (var living : struck)
                 {
-                    if (quenched(act, living))
+                    if (!act.reaches(living) || quenched(act, living))
                         continue;
                     act.pull(living, middle, RuneBalance.VOID_PULL);
                     markCreature(level, act.element(), living);
@@ -327,7 +364,8 @@ public final class RuneCasting
         {
             if (Math.sqrt(living.getBoundingBox().distanceToSqr(center)) > radius)
                 continue;
-            landSpread(act, living, center);
+            if (!quenched(act, living))
+                landSpread(act, living, center, false);
         }
     }
 
@@ -351,12 +389,13 @@ public final class RuneCasting
         level.playSound(null, center.x, center.y, center.z, SoundEvents.EVOKER_FANGS_ATTACK, SoundSource.PLAYERS, 1.2F, 0.6F);
         for (var living : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(center, radius * 2, radius * 2, radius * 2), act::reaches))
         {
-            if (Math.sqrt(living.getBoundingBox().distanceToSqr(center)) > radius)
+            // A creature whose opposite quenches the rune is neither dragged nor touched
+            if (Math.sqrt(living.getBoundingBox().distanceToSqr(center)) > radius || quenched(act, living))
                 continue;
             // What it gives to is not dragged
             if (act.tempering().harms() && !act.cast().gives())
                 act.pull(living, center, RuneBalance.GULLET_PULL);
-            landSpread(act, living, center);
+            landSpread(act, living, center, true);
         }
     }
 
@@ -379,13 +418,13 @@ public final class RuneCasting
     }
 
     /**
-     * What a Burst does to a creature around its point.
+     * What a Burst does to a creature around its point, once it is sure the rune isn't quenched there.
+     *
+     * @param throat whether a Gullet drew it in, which its fire doesn't then blow back out
      */
-    private static void landSpread(RuneAct act, LivingEntity target, Vec3 center)
+    private static void landSpread(RuneAct act, LivingEntity target, Vec3 center, boolean throat)
     {
-        if (quenched(act, target))
-            return;
-        apply(act, target, direct(act, target), target.position().subtract(center), RuneOutcome.spread(act.element(), act.tempering()));
+        apply(act, target, direct(act, target), target.position().subtract(center), RuneOutcome.spread(act.element(), act.tempering(), throat));
         markCreature(act.level(), act.element(), target);
     }
 
@@ -405,12 +444,25 @@ public final class RuneCasting
      */
     private static void apply(RuneAct act, LivingEntity target, Entity direct, Vec3 heading, List<RuneOutcome.Effect> effects)
     {
+        // How the creature was moving before a push, so a bound hurt that fails can undo it
+        Vec3 pushedFrom = null;
         for (var effect : effects)
         {
             switch (effect)
             {
                 case RuneOutcome.Hurt hurt ->
                 {
+                    if (hurt.bound())
+                    {
+                        // What it fails to hurt, it neither throws back nor does anything more to
+                        if (!act.lands(target, direct, hurt.base()))
+                        {
+                            if (pushedFrom != null)
+                                target.setDeltaMovement(pushedFrom);
+                            return;
+                        }
+                        continue;
+                    }
                     float lost = act.hurt(target, direct, hurt.base());
                     switch (hurt.then())
                     {
@@ -440,7 +492,11 @@ public final class RuneCasting
                 case RuneOutcome.Cleanse cleanse -> act.cleanse(target);
                 case RuneOutcome.Heal heal -> act.heal(target, heal.base());
                 case RuneOutcome.Bless bless -> act.bless(target, new MobEffectInstance(RuneAct.effect(bless.status()), bless.ticks(), bless.amplifier()));
-                case RuneOutcome.Push push -> act.push(target, heading, push.strength());
+                case RuneOutcome.Push push ->
+                {
+                    pushedFrom = target.getDeltaMovement();
+                    act.push(target, heading, push.strength());
+                }
                 case RuneOutcome.PourBack pour -> act.pourBack(pour.amount());
                 case RuneOutcome.FoldAround fold -> foldAround(act, target.getBoundingBox().getCenter(), target);
             }
@@ -560,6 +616,27 @@ public final class RuneCasting
         var at = hit.getLocation().add(face.getStepX() * 0.01, face.getStepY() * 0.01, face.getStepZ() * 0.01);
         var options = new RuneGlyphParticleOptions(character(element), rgb(element), MARK_SIZE, MARK_LIFETIME, face.ordinal());
         level.sendParticles(options, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+    }
+
+    /**
+     * Whether a beam as wide as {@code width} from {@code from} to {@code end} crosses the box. Its width reaches out across the line only, never on past its
+     * end, so what stands just behind the wall that stopped it is spared, even close enough for that width to reach back over where the beam began.
+     */
+    static boolean crosses(AABB box, double width, Vec3 from, Vec3 end)
+    {
+        var wide = box.inflate(width);
+        if (!wide.contains(from) && wide.clip(from, end).isEmpty())
+            return false;
+        var line = end.subtract(from);
+        double length = line.length();
+        // A beam stopped where it began reaches only what stands right there
+        if (length < 1.0E-6)
+            return box.contains(from);
+        var direction = line.scale(1 / length);
+        // How far along the line the box's nearest corner lies
+        double nearest = (direction.x >= 0 ? box.minX : box.maxX) * direction.x + (direction.y >= 0 ? box.minY : box.maxY) * direction.y
+                         + (direction.z >= 0 ? box.minZ : box.maxZ) * direction.z - from.dot(direction);
+        return nearest <= length;
     }
 
     /**

@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -14,6 +16,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.data.AtlasIds;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
@@ -23,6 +26,7 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.screen.FaceRuneImage;
 import net.voxelindustry.voidheart.client.screen.GravingScreen;
+import net.voxelindustry.voidheart.common.content.essence.EssenceReceivers;
 import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.complex.GravingSpread;
@@ -30,6 +34,7 @@ import net.voxelindustry.voidheart.common.content.rune.complex.ComplexFiring;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexPayloads;
 import net.voxelindustry.voidheart.common.content.rune.complex.EdgeTracks;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
+import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplexes;
 import net.voxelindustry.voidheart.common.content.rune.complex.LinePath;
 import net.voxelindustry.voidheart.common.content.rune.complex.NodeSquare;
 import net.voxelindustry.voidheart.common.content.rune.complex.PieceOutline;
@@ -175,12 +180,55 @@ public final class ComplexRender
     {
     }
 
-    private record Firing(ComplexFiring firing, long since)
+    private record Firing(LaidComplex complex, ComplexFiring firing, long since)
     {
     }
 
     private ComplexRender()
     {
+    }
+
+    /**
+     * Complex ids start over in each level, so whatever was shown or firing is let go when the client changes level or leaves.
+     */
+    public static void register()
+    {
+        ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> clear());
+        // Disconnecting may be heard off the client thread, so the clearing waits for it
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(ComplexRender::clear));
+        EssenceReceivers.installClient(ComplexRender::fronts);
+    }
+
+    /**
+     * Where the runes sent to the client take essence, for a relay's link preview: the block in front of each rune of every complex, as the server feeds
+     * them. The client doesn't know which complexes run on charge, so it takes them all.
+     */
+    private static List<BlockPos> fronts(BlockPos origin, int range)
+    {
+        var found = new ArrayList<BlockPos>();
+        var centre = Vec3.atCenterOf(origin);
+        for (var complex : laid)
+            for (var node : complex.nodes())
+            {
+                var face = node.faces().getFirst();
+                var front = face.block().relative(face.facing());
+                if (Vec3.atCenterOf(front).distanceTo(centre) <= range && !found.contains(front))
+                    found.add(front);
+            }
+        return found;
+    }
+
+    private static void clear()
+    {
+        seen = null;
+        BY_CHUNK.clear();
+        SPREADING.clear();
+        CHUNK_CAME.clear();
+        laid = List.of();
+        dark = Set.of();
+        FIRINGS.clear();
+        TRACKS.clear();
+        ghost = null;
     }
 
     public static void receive(ComplexPayloads.Laid payload)
@@ -245,9 +293,17 @@ public final class ComplexRender
         BY_CHUNK.values().forEach(all::addAll);
         laid = List.copyOf(all);
         TRACKS.clear();
-        var ids = laid.stream().map(LaidComplex::id).collect(java.util.stream.Collectors.toSet());
-        FIRINGS.keySet().removeIf(id -> !ids.contains(id));
-        SPREADING.keySet().removeIf(id -> !ids.contains(id));
+        var current = new HashMap<Integer, LaidComplex>();
+        for (var complex : laid)
+            current.put(complex.id(), complex);
+        // A firing outlives a resend only while its complex is sent unchanged, since it was worked out on that complex's nodes and edges
+        FIRINGS.entrySet().removeIf(entry ->
+        {
+            var complex = current.get(entry.getKey());
+            entry.getValue().removeIf(firing -> !firing.complex().equals(complex));
+            return entry.getValue().isEmpty();
+        });
+        SPREADING.keySet().removeIf(id -> !current.containsKey(id));
     }
 
     public static void receive(ComplexPayloads.Dark payload)
@@ -264,7 +320,7 @@ public final class ComplexRender
             if (complex.id() == payload.complex() && payload.node() < complex.nodes().size())
             {
                 var firing = ComplexFiring.of(complex, TRACKS.computeIfAbsent(complex, EdgeTracks::of), payload.node(), payload.entry(), payload.onward());
-                FIRINGS.computeIfAbsent(complex.id(), id -> new ArrayList<>()).add(new Firing(firing, level.getGameTime()));
+                FIRINGS.computeIfAbsent(complex.id(), id -> new ArrayList<>()).add(new Firing(complex, firing, level.getGameTime()));
             }
     }
 
@@ -366,7 +422,7 @@ public final class ComplexRender
         {
             SPREADING.remove(complex.id());
             var firing = ComplexFiring.of(complex, TRACKS.computeIfAbsent(complex, EdgeTracks::of), 0, -1, true);
-            FIRINGS.computeIfAbsent(complex.id(), id -> new ArrayList<>()).add(new Firing(firing, gameTime));
+            FIRINGS.computeIfAbsent(complex.id(), id -> new ArrayList<>()).add(new Firing(complex, firing, gameTime));
             return null;
         }
         var progress = new float[complex.nodes().size()];
@@ -706,7 +762,8 @@ public final class ComplexRender
                 double s1 = from + (to - from) * (i + 1) / pieces;
                 var p0 = PieceOutline.along(rim.loop(), s0);
                 var p1 = PieceOutline.along(rim.loop(), s1);
-                if (p0.distance(p1) > (s1 - s0) * 1.01 + 1e-6)
+                // Round a corner and the straight line between the ends falls short of the way travelled round the rim
+                if (p0.distance(p1) < (s1 - s0) * 0.99 - 1e-6)
                 {
                     // Cut the piece at the corner it rounds, so the strip keeps to the rim
                     var corner = corner(rim.loop(), s0, s1);

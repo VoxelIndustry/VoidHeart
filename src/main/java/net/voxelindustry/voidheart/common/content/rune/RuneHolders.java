@@ -105,6 +105,14 @@ public final class RuneHolders
     }
 
     /**
+     * Takes a cost from the charge held. What a lighter slate or a cheaper star left above the capacity stays, spent down rather than cut off.
+     */
+    public static void spendCharge(ItemStack stack, Glyph element, int cost)
+    {
+        stack.set(VoidHeartDataComponents.RUNE_CHARGE, new RuneCharge(element, Math.max(0, charge(stack) - cost)));
+    }
+
+    /**
      * The carrier a bare slate is read against: the first that offers its trigger, or the staff when it has none, which needs none.
      */
     public static RuneCarrier meantFor(Rune rune)

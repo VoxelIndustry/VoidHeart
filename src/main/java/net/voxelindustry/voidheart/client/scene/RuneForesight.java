@@ -514,7 +514,7 @@ public final class RuneForesight
                     if (hole)
                         pull(target, center, at);
                     else
-                        spread(builder, RuneOutcome.spread(cast.element(), tempering), cast, tempering, target, at + 2, user);
+                        spread(builder, RuneOutcome.spread(cast.element(), tempering, cast.form() == Glyph.GULLET), cast, tempering, target, at + 2, user);
                 }
             }
             case WARD ->

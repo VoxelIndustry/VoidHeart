@@ -230,6 +230,9 @@ public final class FaceRunes
 
     private static void tick(ServerLevel level)
     {
+        // A frozen world holds its runes still too, as it holds every block and creature
+        if (!level.tickRateManager().runsNormally())
+            return;
         RuneOutputs.tick(level);
         var laid = LaidComplexes.get(level);
         if (laid.isEmpty())
@@ -246,7 +249,9 @@ public final class FaceRunes
         {
             var complex = complexes.get((start + i) % complexes.size());
             var power = laid.power(complex.id());
-            if (power == null || complex.nodes().isEmpty() || !awake(level, complex.nodes().getFirst().faces().getFirst().block()))
+            // Every face in a ticking chunk, since a complex may straddle a chunk edge and reading a face in an unloaded chunk would load it
+            if (power == null || complex.nodes().isEmpty()
+                    || !complex.nodes().stream().flatMap(node -> node.faces().stream()).allMatch(face -> awake(level, face.block())))
                 continue;
             // A signal is watched every tick, so a pulse shorter than a scan still reaches the rune
             for (int n = 0; n < complex.nodes().size(); n++)
@@ -289,6 +294,12 @@ public final class FaceRunes
     private static boolean awake(ServerLevel level, BlockPos pos)
     {
         return level.shouldTickBlocksAt(ChunkPos.pack(pos));
+    }
+
+    /** A Greater rune may straddle a chunk edge; reading a face in an unloaded chunk would load it. */
+    private static boolean loaded(ServerLevel level, LaidComplex.Node node)
+    {
+        return node.faces().stream().allMatch(face -> level.isLoaded(face.block()));
     }
 
     private static boolean standing(ServerLevel level, LaidComplex.Node node)
@@ -448,7 +459,8 @@ public final class FaceRunes
             for (int n = 0; n < complex.nodes().size(); n++)
             {
                 var node = complex.nodes().get(n);
-                if (node.rune().single(GlyphRole.TRIGGER).orElse(null) != Glyph.HARM)
+                // A rune straddling a chunk edge waits for every face it covers to be loaded, as its scan does
+                if (node.rune().single(GlyphRole.TRIGGER).orElse(null) != Glyph.HARM || !loaded(level, node))
                     continue;
                 var place = Place.of(node);
                 var cast = RuneEffects.resolveLaid(node.rune(), RuneCarrier.COMPLEX_NODE);
@@ -649,6 +661,8 @@ public final class FaceRunes
                 Corruption.raise(owner, corruption);
         }
         watch.readyAt = now + FaceTriggers.rest(rune);
+        // Told now whether paying left it dark, so charge brought back before the next scan still wakes it aloud
+        watch.awake = power.canPay(rune);
         LaidComplexes.fire(level, complex, n, entry, false);
         level.playSound(null, place.out().x, place.out().y, place.out().z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.7F, 1.3F);
         passOn(level, complex, n, entry, touched, now);
@@ -852,7 +866,7 @@ public final class FaceRunes
     {
         for (var face : node.faces())
             // The rune's own pulse, if it gives one, is not a signal for it to answer
-            if (level.hasNeighborSignal(face.block()) && !RuneOutputs.emits(level, face.block().relative(face.facing()), face.facing().getOpposite()))
+            if (level.hasNeighborSignal(face.block()) && !RuneOutputs.emits(level, face.block(), face.facing().getOpposite()))
                 return true;
         return false;
     }

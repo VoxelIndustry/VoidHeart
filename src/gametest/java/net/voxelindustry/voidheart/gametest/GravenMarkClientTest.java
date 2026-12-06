@@ -39,6 +39,8 @@ public class GravenMarkClientTest implements FabricClientGameTest
 {
     private static final int      Y     = FLAT_FEET;
     private static final BlockPos ALTAR = new BlockPos(4, FLAT_FEET, 0);
+    /** Long enough to eat a mark, as any food takes, with a little over. */
+    private static final int      EAT_TICKS = 40;
 
     private static final Rune WOUND      = GearRuneClientTest.rune(RuneCarrier.BODY, Glyph.STILLNESS, Glyph.TOUCH, Glyph.WOUND);
     private static final Rune HEARTBREAK = GearRuneClientTest.rune(RuneCarrier.BODY, Glyph.FIERY, Glyph.BOLT, Glyph.HEARTBREAK);
@@ -98,13 +100,13 @@ public class GravenMarkClientTest implements FabricClientGameTest
     private static void taking(ClientGameTestContext context, TestServerContext server)
     {
         server.runOnServer(minecraft -> setIntField(knowledge(minecraft), PlayerKnowledge.class, "attunement", 1));
-        expect(!eat(server, WOUND), "A body with no graft should refuse a mark");
+        expect(!eat(context, server, WOUND), "A body with no graft should refuse a mark");
         expect(marks(server) == 0, "Nothing should be carried yet");
 
         server.runOnServer(minecraft -> knowledge(minecraft).attune(2));
-        expect(eat(server, WOUND), "A body with the Vein should take a mark and eat it");
+        expect(eat(context, server, WOUND), "A body with the Vein should take a mark and eat it");
         expect(marks(server) == 1, "One mark should be carried");
-        expect(!eat(server, WOUND), "With its only graft marked, the body should refuse a second mark and keep it");
+        expect(!eat(context, server, WOUND), "With its only graft marked, the body should refuse a second mark and keep it");
         expect(marks(server) == 1, "Still one mark carried");
 
         server.runOnServer(minecraft ->
@@ -154,7 +156,7 @@ public class GravenMarkClientTest implements FabricClientGameTest
             knowledge(minecraft).attune(4);
             SecondHeart.grant(player(minecraft), true);
         });
-        expect(eat(server, HEARTBREAK), "A body with a second heart should take a Heartbreak mark");
+        expect(eat(context, server, HEARTBREAK), "A body with a second heart should take a Heartbreak mark");
         var zombie = target(server, 0.5, 4.0);
         server.runOnServer(minecraft -> living(minecraft, zombie).getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1));
         fed(server, 20);
@@ -213,19 +215,31 @@ public class GravenMarkClientTest implements FabricClientGameTest
     }
 
     /**
-     * Has the player eat a mark holding this rune, as finishing eating it does.
+     * Has the player eat a mark holding this rune from their hand, holding use until it is eaten. A refused mark must stay in hand as it was.
      *
      * @return whether it was taken and eaten
      */
-    private static boolean eat(TestServerContext server, Rune rune)
+    private static boolean eat(ClientGameTestContext context, TestServerContext server, Rune rune)
     {
-        return server.computeOnServer(minecraft ->
+        server.runOnServer(minecraft ->
         {
             var player = player(minecraft);
             var stack = new ItemStack(RuneContent.GRAVEN_MARK);
             stack.set(VoidHeartDataComponents.RUNE, rune);
-            var left = stack.getItem().finishUsingItem(stack, minecraft.overworld(), player);
-            return left.isEmpty();
+            player.getInventory().setItem(0, stack);
+            player.getInventory().setSelectedSlot(0);
+        });
+        context.waitTicks(3);
+        context.getInput().holdKeyFor(options -> options.keyUse, EAT_TICKS);
+        context.waitTicks(3);
+        return server.computeOnServer(minecraft ->
+        {
+            var held = player(minecraft).getInventory().getItem(0);
+            if (held.isEmpty())
+                return true;
+            expect(held.is(RuneContent.GRAVEN_MARK) && held.getCount() == 1 && rune.equals(held.get(VoidHeartDataComponents.RUNE)),
+                    "A refused mark should be kept as it was, held " + held);
+            return false;
         });
     }
 

@@ -311,9 +311,11 @@ public final class WorldVerbs
         return items;
     }
 
-    /** How many blocks past the first in front a line runs before a wall. */
+    /** How many blocks past the first in front a line runs before a wall, none when the first is one. */
     private static int openAhead(ServerLevel level, BlockPos front, Direction facing)
     {
+        if (wall(level, front))
+            return 0;
         int open = 0;
         while (open < RuneBalance.TARGET_LINE_BLOCKS - 1 && !wall(level, front.relative(facing, open + 1)))
             open++;

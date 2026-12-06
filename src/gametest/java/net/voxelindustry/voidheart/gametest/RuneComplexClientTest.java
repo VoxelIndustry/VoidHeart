@@ -2,9 +2,12 @@ package net.voxelindustry.voidheart.gametest;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.minecraft.client.CameraType;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplexes;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.expect;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.aimCamera;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.hideGui;
 
 /**
@@ -17,10 +20,14 @@ public class RuneComplexClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        // Shot from the player's eyes, and the camera handed back to the tests after this one however it ends
+        var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+        boolean hudWasHidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
             world.getConnection().waitForChunksRender();
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
             server.runCommand("time set noon");
             server.runCommand("gamerule advance_time false");
             server.runCommand("fill -8 -63 -8 8 -60 8 stone");
@@ -51,6 +58,21 @@ public class RuneComplexClientTest implements FabricClientGameTest
             server.runCommand("tp @a 5.5 -58.4 -2.5 180 70");
             context.waitTicks(10);
             context.takeScreenshot("rune-complex-ground-close");
+            // Frozen, the star's middle rune and its tracks hold still: only the camera creeps between frames, so anything popping between them flickers
+            server.runCommand("tick freeze");
+            try
+            {
+                for (int step = 0; step < 8; step++)
+                {
+                    aimCamera(server, 5.0 + step * 0.05, -58.0, -0.5 + step * 0.08, 5.5, -60, -3.5);
+                    context.waitTicks(2);
+                    context.takeScreenshot(TestScreenshotOptions.of("rune-complex-ground-sweep-" + step).withSize(1280, 720));
+                }
+            }
+            finally
+            {
+                server.runCommand("tick unfreeze");
+            }
 
             // The star fires from its middle rune: glyph by glyph, then a message down each edge to the next rune
             server.runCommand("tp @a 5.5 -57.6 -1.5 180 62");
@@ -83,6 +105,11 @@ public class RuneComplexClientTest implements FabricClientGameTest
             context.waitTicks(20);
             context.takeScreenshot("rune-complex-refused-ghost");
             server.runOnServer(minecraft -> expect(LaidComplexes.get(minecraft.overworld()).complexes().isEmpty(), "A refused complex should not be laid"));
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+            hideGui(context, hudWasHidden);
         }
     }
 }

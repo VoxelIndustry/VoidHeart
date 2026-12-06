@@ -7,6 +7,9 @@ import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
 import net.voxelindustry.voidheart.common.content.rune.SlateSize;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexDesign;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexGraph;
+import net.minecraft.SharedConstants;
+import net.minecraft.server.Bootstrap;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -17,6 +20,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class FaceInscribingTest
 {
+    /** An element's essence is looked up through the Graving Table's block entity, which needs the registries, whatever order the tests run in. */
+    @BeforeAll
+    static void bootstrap()
+    {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
     @Test
     void aFacePaysEveryGlyphAgainAndInkOfItsOwn()
     {

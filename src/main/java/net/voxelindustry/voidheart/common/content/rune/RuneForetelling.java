@@ -53,7 +53,7 @@ public final class RuneForetelling
         }
         lines.add(form(cast, tempering));
         var effects = cast.form() == Glyph.WARD ? RuneOutcome.pulse(cast.element(), tempering)
-                      : cast.spreads() ? RuneOutcome.spread(cast.element(), tempering)
+                      : cast.spreads() ? RuneOutcome.spread(cast.element(), tempering, cast.form() == Glyph.GULLET)
                       : RuneOutcome.landing(cast.element(), cast.form(), tempering, RuneColour.PLAIN, 0);
         // A rune naming a target acts on blocks or items instead of on creatures
         var target = rune.single(GlyphRole.TARGET).orElse(null);

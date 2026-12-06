@@ -96,8 +96,12 @@ public class BlessedContraptionItem extends Item
      */
     public static ItemStack favouring(ItemStack stack, Identifier blueprint)
     {
-        if (stack.getItem() instanceof BlessedContraptionItem)
+        if (stack.getItem() instanceof BlessedContraptionItem && !blueprint.equals(stack.get(VoidHeartDataComponents.BLUEPRINT_FAVOUR)))
+        {
             stack.set(VoidHeartDataComponents.BLUEPRINT_FAVOUR, blueprint);
+            // A draw made before the favour may leave it out, so the next opening draws again
+            stack.remove(VoidHeartDataComponents.BLUEPRINT_DRAW);
+        }
         return stack;
     }
 

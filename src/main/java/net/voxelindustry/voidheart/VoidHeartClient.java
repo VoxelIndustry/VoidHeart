@@ -275,6 +275,7 @@ public class VoidHeartClient implements ClientModInitializer
         ClientPlayNetworking.registerGlobalReceiver(ComplexPayloads.Fire.TYPE, (payload, context) -> ComplexRender.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(ComplexPayloads.Dark.TYPE, (payload, context) -> ComplexRender.receive(payload));
         LevelRenderEvents.COLLECT_SUBMITS.register(ComplexRender::collectSubmits);
+        ComplexRender.register();
         ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.rune.face.RuneRehearsals.Shown.TYPE,
                 (payload, context) -> net.voxelindustry.voidheart.client.render.RehearsalRender.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.rune.face.RuneRehearsals.End.TYPE,

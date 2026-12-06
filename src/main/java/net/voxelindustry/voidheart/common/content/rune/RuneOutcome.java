@@ -62,9 +62,18 @@ public final class RuneOutcome
     {
     }
 
-    /** Harm, stretched by the sin and the tempers. */
-    public record Hurt(float base, Then then, float share) implements Effect
+    /**
+     * Harm, stretched by the sin and the tempers.
+     *
+     * @param bound whether what comes with it rides on it landing: when it is refused, by a creative player, a fresh hurt's grace, a shield or a rule against
+     *              hurting players, a push before it is undone and nothing after it is done
+     */
+    public record Hurt(float base, Then then, float share, boolean bound) implements Effect
     {
+        public Hurt(float base, Then then, float share)
+        {
+            this(base, then, share, false);
+        }
     }
 
     /** Fire, for seconds stretched by the sin and the tempers. */
@@ -141,9 +150,10 @@ public final class RuneOutcome
             {
                 if (form == Glyph.BOLT)
                 {
-                    // Pushed before the hurt, which sends the new motion to a player struck
+                    // Pushed before the hurt, which sends the new motion to a player struck; what the bolt fails to hurt, it neither throws back nor sets
+                    // alight
                     effects.add(new Push(RuneBalance.FIERY_BOLT_KNOCKBACK));
-                    effects.add(new Hurt(RuneBalance.FIERY_BOLT_DAMAGE, Then.NOTHING, 0));
+                    effects.add(new Hurt(RuneBalance.FIERY_BOLT_DAMAGE, Then.NOTHING, 0, true));
                 }
                 else if (form != Glyph.TOUCH)
                     effects.add(new Hurt(RuneBalance.FIERY_LINE_DAMAGE, Then.NOTHING, 0));
@@ -186,6 +196,14 @@ public final class RuneOutcome
      */
     public static List<Effect> spread(Glyph element, RuneTempering tempering)
     {
+        return spread(element, tempering, false);
+    }
+
+    /**
+     * @param throat whether a Gullet drew it in, which its fire doesn't then blow back out
+     */
+    public static List<Effect> spread(Glyph element, RuneTempering tempering, boolean throat)
+    {
         var effects = new ArrayList<Effect>();
         if (!tempering.harms())
         {
@@ -198,7 +216,8 @@ public final class RuneOutcome
         {
             case FIERY ->
             {
-                effects.add(new Push(RuneBalance.FIERY_BURST_PUSH));
+                if (!throat)
+                    effects.add(new Push(RuneBalance.FIERY_BURST_PUSH));
                 effects.add(new Hurt(RuneBalance.FIERY_BURST_DAMAGE, Then.NOTHING, 0));
                 effects.add(new Ignite(RuneBalance.FIERY_BURN_SECONDS));
             }

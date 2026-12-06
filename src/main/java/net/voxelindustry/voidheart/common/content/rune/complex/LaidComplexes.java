@@ -156,10 +156,14 @@ public class LaidComplexes extends SavedData
         var moving = unhomed.stream().filter(complex -> complex.home() == home).toList();
         if (!moving.isEmpty())
         {
+            // One the chunk already took, saved before the level's own data was, is not taken twice
+            var known = complexes.stream().map(LaidComplex::id).collect(Collectors.toSet());
             for (var complex : moving)
             {
-                complexes.add(complex);
                 var power = unhomedPowers.remove(complex.id());
+                if (!known.add(complex.id()))
+                    continue;
+                complexes.add(complex);
                 if (power != null)
                     powers.put(complex.id(), power);
             }
@@ -276,6 +280,15 @@ public class LaidComplexes extends SavedData
                     }
         }
         return byFront;
+    }
+
+    /**
+     * The open block in front of a complex's first face, which it takes essence for.
+     */
+    public static BlockPos front(LaidComplex complex)
+    {
+        var face = complex.nodes().getFirst().faces().getFirst();
+        return face.block().relative(face.facing());
     }
 
     /**

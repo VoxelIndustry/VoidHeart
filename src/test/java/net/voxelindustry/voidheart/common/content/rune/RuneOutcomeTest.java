@@ -55,11 +55,21 @@ class RuneOutcomeTest
     }
 
     @Test
-    void aFieryBoltPushesBeforeItHurtsThenBurns()
+    void aFieryBoltPushesBeforeItHurtsThenBurns_onlyIfTheHurtLands()
     {
+        // Bound: a refused hurt undoes the push and leaves the creature unlit
         assertThat(RuneOutcome.landing(FIERY, BOLT, PLAIN, RuneColour.PLAIN, 0)).containsExactly(
-                new Push(RuneBalance.FIERY_BOLT_KNOCKBACK), new Hurt(RuneBalance.FIERY_BOLT_DAMAGE, Then.NOTHING, 0), new Ignite(RuneBalance.FIERY_BURN_SECONDS));
+                new Push(RuneBalance.FIERY_BOLT_KNOCKBACK), new Hurt(RuneBalance.FIERY_BOLT_DAMAGE, Then.NOTHING, 0, true), new Ignite(RuneBalance.FIERY_BURN_SECONDS));
         assertThat(RuneOutcome.landing(FIERY, TOUCH, PLAIN, RuneColour.PLAIN, 0)).containsExactly(new Ignite(RuneBalance.FIERY_BURN_SECONDS));
+        assertThat(RuneOutcome.landing(FIERY, BEAM, PLAIN, RuneColour.PLAIN, 0)).as("only the bolt's hurt carries what comes with it")
+                .noneMatch(effect -> effect instanceof Hurt hurt && hurt.bound());
+    }
+
+    @Test
+    void aGulletsFireDoesNotBlowOutWhatItDrewIn()
+    {
+        assertThat(RuneOutcome.spread(FIERY, PLAIN, true)).noneMatch(Push.class::isInstance);
+        assertThat(RuneOutcome.spread(FIERY, PLAIN, false)).anyMatch(Push.class::isInstance);
     }
 
     @Test

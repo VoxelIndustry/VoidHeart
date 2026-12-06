@@ -122,7 +122,15 @@ public class RuneCommands
         }
         if (rune == null)
             throw UNREAD.create();
-        held.set(VoidHeartDataComponents.RUNE, rune);
+        // A stack of blank slates gives up one slate to grave, not the whole stack
+        if (held.getCount() > 1)
+        {
+            var one = held.split(1);
+            one.set(VoidHeartDataComponents.RUNE, rune);
+            player.getInventory().placeItemBackInInventory(one, net.minecraft.util.Prediction.SERVER_ONLY);
+        }
+        else
+            held.set(VoidHeartDataComponents.RUNE, rune);
         var graved = rune;
         context.getSource().sendSuccess(() -> Component.literal("Graved: ").append(RuneText.describe(graved)), true);
         return 1;

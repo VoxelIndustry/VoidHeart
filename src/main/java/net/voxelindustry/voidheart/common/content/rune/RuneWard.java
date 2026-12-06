@@ -36,7 +36,7 @@ import java.util.Set;
 public class RuneWard extends Entity
 {
     /** How high above its ground a field reaches. */
-    private static final double HEIGHT       = 2.5;
+    static final double         HEIGHT       = 2.5;
     /** The widest a field can be, Deep included, so searches for the fields around a point reach them all. */
     private static final double WIDEST       = RuneBalance.WARD_WIDEST;
 
@@ -78,7 +78,8 @@ public class RuneWard extends Entity
         {
             if (!RuneEffects.quenches(act.element(), other.element()))
                 continue;
-            if (horizontal(other.position(), at) <= ward.radius() + other.radius() && Math.abs(other.getY() - at.y) <= HEIGHT)
+            // Each field stands from half a block under it to HEIGHT over it, as covers() reads it
+            if (horizontal(other.position(), at) <= ward.radius() + other.radius() && Math.abs(other.getY() - at.y) <= HEIGHT + 0.5)
             {
                 other.quench();
                 RuneCasting.puff(level, at);
@@ -117,19 +118,63 @@ public class RuneWard extends Entity
     public static @Nullable Crossing firstOpposedOn(ServerLevel level, Vec3 from, Vec3 to, Glyph element)
     {
         var line = to.subtract(from);
-        double length = line.length();
-        var candidates = level.getEntitiesOfClass(RuneWard.class, new AABB(from, to).inflate(WIDEST),
-                ward -> ward.isAlive() && RuneEffects.quenches(element, ward.element()));
-        if (candidates.isEmpty())
-            return null;
-        for (double along = 0; along <= length; along += 0.5)
+        RuneWard first = null;
+        double firstAt = Double.MAX_VALUE;
+        for (var ward : level.getEntitiesOfClass(RuneWard.class, new AABB(from, to).inflate(WIDEST),
+                ward -> ward.isAlive() && RuneEffects.quenches(element, ward.element())))
         {
-            var at = from.add(line.scale(length < 1.0E-6 ? 0 : along / length));
-            for (var ward : candidates)
-                if (ward.covers(at))
-                    return new Crossing(ward, at);
+            double at = ward.entry(from, line);
+            if (!Double.isNaN(at) && at < firstAt)
+            {
+                first = ward;
+                firstAt = at;
+            }
         }
-        return null;
+        return first == null ? null : new Crossing(first, from.add(line.scale(firstAt)));
+    }
+
+    /**
+     * How far along the segment, from 0 to 1, it enters this field's upright cylinder, the same one {@link #covers} reads, or NaN when it misses it. Found
+     * exactly, so a line grazing the field's edge is caught.
+     */
+    private double entry(Vec3 from, Vec3 line)
+    {
+        double enter = 0;
+        double leave = 1;
+        double fx = from.x - getX();
+        double fz = from.z - getZ();
+        double a = line.x * line.x + line.z * line.z;
+        double c = fx * fx + fz * fz - radius() * radius();
+        if (a < 1.0E-12)
+        {
+            if (c > 0)
+                return Double.NaN;
+        }
+        else
+        {
+            double b = 2 * (fx * line.x + fz * line.z);
+            double disc = b * b - 4 * a * c;
+            if (disc < 0)
+                return Double.NaN;
+            double root = Math.sqrt(disc);
+            enter = Math.max(enter, (-b - root) / (2 * a));
+            leave = Math.min(leave, (-b + root) / (2 * a));
+        }
+        double bottom = getY() - 0.5;
+        double top = getY() + HEIGHT;
+        if (Math.abs(line.y) < 1.0E-12)
+        {
+            if (from.y < bottom || from.y > top)
+                return Double.NaN;
+        }
+        else
+        {
+            double one = (bottom - from.y) / line.y;
+            double other = (top - from.y) / line.y;
+            enter = Math.max(enter, Math.min(one, other));
+            leave = Math.min(leave, Math.max(one, other));
+        }
+        return enter <= leave ? enter : Double.NaN;
     }
 
     private static List<RuneWard> around(ServerLevel level, Vec3 point, double reach)
@@ -210,9 +255,8 @@ public class RuneWard extends Entity
         var element = element();
         if ((element == Glyph.STILLNESS || element == Glyph.VOID) && act.tempering().harms())
             for (var projectile : level.getEntitiesOfClass(Projectile.class, getBoundingBox().inflate(radius, HEIGHT, radius), this::coversEntity))
-                turn(projectile, center, element);
+                turn(projectile, element);
 
-        var inside = RuneCasting.inside(level, center, radius, HEIGHT);
         if (element == Glyph.SUFFERING)
             for (var living : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(radius, HEIGHT, radius),
                     living -> living.isDeadOrDying() && coversEntity(living)))
@@ -224,8 +268,9 @@ public class RuneWard extends Entity
 
         if (tickCount % RuneBalance.WARD_PULSE != 1)
             return;
-        for (var living : inside)
-            if (act.reaches(living))
+        // Only those standing in the field, not one whose head reaches up into it from below
+        for (var living : RuneCasting.inside(level, center, radius, HEIGHT))
+            if (coversEntity(living) && act.reaches(living))
                 RuneCasting.pulse(act, living, this);
     }
 
@@ -237,7 +282,7 @@ public class RuneWard extends Entity
     /**
      * Still air stops a projectile where it is; a fold turns it back the way it came in.
      */
-    private static void turn(Projectile projectile, Vec3 center, Glyph element)
+    private void turn(Projectile projectile, Glyph element)
     {
         if (projectile instanceof RuneBolt bolt && bolt.element() == element)
             return;
@@ -248,6 +293,15 @@ public class RuneWard extends Entity
             projectile.setDeltaMovement(Vec3.ZERO);
         else
         {
+            var center = position();
+            // Come in through the field's top or floor, it is sent back up or down, since turning from its middle only bends what came in through its side
+            var before = projectile.oldPosition();
+            if (horizontal(before, center) <= radius() && (before.y > getY() + HEIGHT && motion.y < 0 || before.y < getY() - 0.5 && motion.y > 0))
+            {
+                projectile.setDeltaMovement(motion.x, -motion.y, motion.z);
+                projectile.needsSync = true;
+                return;
+            }
             var outward = new Vec3(projectile.getX() - center.x, 0, projectile.getZ() - center.z);
             if (outward.lengthSqr() < 1.0E-6)
                 outward = new Vec3(-motion.x, 0, -motion.z);
@@ -265,10 +319,17 @@ public class RuneWard extends Entity
      */
     private void pull(ServerLevel level)
     {
-        if (!act.tempering().harms())
-            return;
         var center = position().add(0, 0.8, 0);
         double reach = radius();
+        // Scoured, the hole pulls no one and only cleanses those around it each pulse
+        if (!act.tempering().harms())
+        {
+            if (tickCount % RuneBalance.WARD_PULSE == 1)
+                for (var living : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(center, reach * 2, reach * 2, reach * 2), act::reaches))
+                    if (center.distanceTo(living.getBoundingBox().getCenter()) <= reach)
+                        RuneCasting.pulse(act, living, this);
+            return;
+        }
         for (var living : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(center, reach * 2, reach * 2, reach * 2),
                 act::reaches))
         {

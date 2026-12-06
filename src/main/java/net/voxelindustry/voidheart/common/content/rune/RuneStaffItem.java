@@ -107,7 +107,8 @@ public class RuneStaffItem extends Item
     @Override
     public int getBarWidth(ItemStack stack)
     {
-        return Math.round(13F * charge(stack) / Math.max(1, RuneHolders.capacity(stack)));
+        // A lighter slate set in a charged staff, or a cheaper star, leaves more than it now holds
+        return Math.min(13, Math.round(13F * charge(stack) / Math.max(1, RuneHolders.capacity(stack))));
     }
 
     @Override
