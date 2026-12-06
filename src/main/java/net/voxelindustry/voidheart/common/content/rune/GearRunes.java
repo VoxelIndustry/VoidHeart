@@ -163,6 +163,7 @@ public final class GearRunes
         if (answer == null || !payWeapon(killer, weapon, rune, answer))
             return;
         var heading = next == null ? killer.getLookAngle() : next.getBoundingBox().getCenter().subtract(center);
+        SinRunes.answering(killer, answer);
         var colour = glutton ? answer.colour().strengthened(glut) : answer.colour();
         release(level, killer, weapon, cast, colour, new RuneCasting.Aim(center, entity, next, cast.form() == Glyph.WARD ? entity.position() : center, heading));
         SinRunes.answered(killer, answer, cast.gives() ? null : next);
@@ -228,8 +229,9 @@ public final class GearRunes
                     return;
                 wearer.lastStrike = now;
                 // The bolt follows the blow in, so a bolt that harms ignores the damage cooldown that blow left
-                if (landingHurts(cast))
+                if (landingHurts(level, cast))
                     target.damageCooldownTime = 0;
+                SinRunes.answering(striker, answer);
                 landNow(level, striker, weapon, cast, answer.colour(), target, struck.subtract(self));
                 SinRunes.answered(striker, answer, target);
                 return;
@@ -248,8 +250,9 @@ public final class GearRunes
             return;
         wearer.lastStrike = now;
         // What lands on the struck follows the blow in, so it ignores the damage cooldown that blow left
-        if (answered == target && target.isAlive() && landingHurts(cast))
+        if (answered == target && target.isAlive() && landingHurts(level, cast))
             target.damageCooldownTime = 0;
+        SinRunes.answering(striker, answer);
         release(level, striker, weapon, cast, answer.colour(), aim);
         SinRunes.answered(striker, answer, answered);
     }
@@ -528,11 +531,14 @@ public final class GearRunes
 
     /**
      * Whether what a rune lands on the creature just struck deals damage itself, which that blow's hurt cooldown would swallow. One that only pins, slows,
-     * folds or gives leaves the cooldown armed, so it opens no window for another blow.
+     * folds or gives leaves the cooldown armed, so it opens no window for another blow. Nor does a Scoured rune, which only cleanses, or a Suffering Ward,
+     * which only feeds on those who die in it.
      */
-    private static boolean landingHurts(RuneEffects.Cast cast)
+    private static boolean landingHurts(ServerLevel level, RuneEffects.Cast cast)
     {
-        return cast.form() != Glyph.TOUCH && (cast.element() == Glyph.FIERY || cast.element() == Glyph.SUFFERING);
+        if (cast.form() == Glyph.TOUCH || !RuneAct.of(level, cast, null, null, RuneColour.PLAIN).tempering().harms())
+            return false;
+        return cast.element() == Glyph.FIERY || cast.element() == Glyph.SUFFERING && cast.form() != Glyph.WARD;
     }
 
     /**

@@ -255,9 +255,8 @@ public class RuneWard extends Entity
         var element = element();
         if ((element == Glyph.STILLNESS || element == Glyph.VOID) && act.tempering().harms())
             for (var projectile : level.getEntitiesOfClass(Projectile.class, getBoundingBox().inflate(radius, HEIGHT, radius), this::coversEntity))
-                turn(projectile, center, element);
+                turn(projectile, element);
 
-        var inside = RuneCasting.inside(level, center, radius, HEIGHT);
         if (element == Glyph.SUFFERING)
             for (var living : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(radius, HEIGHT, radius),
                     living -> living.isDeadOrDying() && coversEntity(living)))
@@ -269,8 +268,9 @@ public class RuneWard extends Entity
 
         if (tickCount % RuneBalance.WARD_PULSE != 1)
             return;
-        for (var living : inside)
-            if (act.reaches(living))
+        // Only those standing in the field, not one whose head reaches up into it from below
+        for (var living : RuneCasting.inside(level, center, radius, HEIGHT))
+            if (coversEntity(living) && act.reaches(living))
                 RuneCasting.pulse(act, living, this);
     }
 
@@ -282,7 +282,7 @@ public class RuneWard extends Entity
     /**
      * Still air stops a projectile where it is; a fold turns it back the way it came in.
      */
-    private static void turn(Projectile projectile, Vec3 center, Glyph element)
+    private void turn(Projectile projectile, Glyph element)
     {
         if (projectile instanceof RuneBolt bolt && bolt.element() == element)
             return;
@@ -293,6 +293,15 @@ public class RuneWard extends Entity
             projectile.setDeltaMovement(Vec3.ZERO);
         else
         {
+            var center = position();
+            // Come in through the field's top or floor, it is sent back up or down, since turning from its middle only bends what came in through its side
+            var before = projectile.oldPosition();
+            if (horizontal(before, center) <= radius() && (before.y > getY() + HEIGHT && motion.y < 0 || before.y < getY() - 0.5 && motion.y > 0))
+            {
+                projectile.setDeltaMovement(motion.x, -motion.y, motion.z);
+                projectile.needsSync = true;
+                return;
+            }
             var outward = new Vec3(projectile.getX() - center.x, 0, projectile.getZ() - center.z);
             if (outward.lengthSqr() < 1.0E-6)
                 outward = new Vec3(-motion.x, 0, -motion.z);
