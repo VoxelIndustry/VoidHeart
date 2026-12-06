@@ -181,7 +181,7 @@ public class VoidHeartConfig
 
     @AutoGen(category = RESEARCH)
     @IntSlider(min = 0, max = 1000, step = 10)
-    @SerialEntry(value = "discovery_knowledge_per_worth", comment = "Knowledge a discovery pays for each insight it is worth, on top of the insights")
+    @SerialEntry(value = "discovery_knowledge_per_worth", comment = "Knowledge a discovery pays for each insight it is worth, on top of the insights. Overworld discoveries pay insights alone")
     public int discoveryKnowledgePerWorth = 200;
 
     @AutoGen(category = RESEARCH)

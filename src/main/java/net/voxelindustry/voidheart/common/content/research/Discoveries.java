@@ -107,7 +107,7 @@ public final class Discoveries
             return false;
 
         data.addInsights(discovery.worth());
-        data.addKnowledge(discovery.worth() * (double) VoidHeartConfig.get().discoveryKnowledgePerWorth);
+        data.addKnowledge(discovery.knowledge(VoidHeartConfig.get().discoveryKnowledgePerWorth));
         KnowledgeState.get(server).setDirty();
 
         var online = server.getPlayerList().getPlayer(player);
