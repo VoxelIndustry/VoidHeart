@@ -233,11 +233,9 @@ public final class GearRunes
                 wearer.lastStrike = now;
                 if (source.getDirectEntity() instanceof AbstractArrow arrow)
                     STRUCK_ARROWS.add(arrow);
-                // The bolt follows the blow in, so a bolt that harms ignores the damage cooldown that blow left
-                if (landingHurts(level, cast))
-                    target.damageCooldownTime = 0;
                 SinRunes.answering(striker, answer);
-                landNow(level, striker, weapon, cast, answer.colour(), target, struck.subtract(self));
+                // The bolt follows the blow in, so the damage it lands ignores the cooldown that blow left
+                RuneAct.followingBlow(target, () -> landNow(level, striker, weapon, cast, answer.colour(), target, struck.subtract(self)));
                 SinRunes.answered(striker, answer, target);
                 return;
             }
@@ -256,11 +254,9 @@ public final class GearRunes
         wearer.lastStrike = now;
         if (source.getDirectEntity() instanceof AbstractArrow arrow)
             STRUCK_ARROWS.add(arrow);
-        // What lands on the struck follows the blow in, so it ignores the damage cooldown that blow left
-        if (answered == target && target.isAlive() && landingHurts(level, cast))
-            target.damageCooldownTime = 0;
         SinRunes.answering(striker, answer);
-        release(level, striker, weapon, cast, answer.colour(), aim);
+        // What lands on the struck follows the blow in, so the damage it lands there ignores the cooldown that blow left
+        RuneAct.followingBlow(target, () -> release(level, striker, weapon, cast, answer.colour(), aim));
         SinRunes.answered(striker, answer, answered);
     }
 
@@ -623,15 +619,6 @@ public final class GearRunes
         {
             acting = false;
         }
-    }
-
-    /**
-     * Whether what a rune lands on the creature just struck deals damage itself, which that blow's hurt cooldown would swallow. One that only pins, slows,
-     * folds, gives, bleeds or lays a field leaves the cooldown armed, so it opens no window for another blow, and so does a Scoured rune, which only cleanses.
-     */
-    private static boolean landingHurts(ServerLevel level, RuneEffects.Cast cast)
-    {
-        return cast.damagesOnLanding() && RuneAct.of(level, cast, null, null, RuneColour.PLAIN).tempering().harms();
     }
 
     /**

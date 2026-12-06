@@ -39,19 +39,6 @@ public final class RuneEffects
         /**
          * Whether it acts around a point on everyone there, rather than on what it reaches: a Burst, a Ward or a Gullet.
          */
-        /**
-         * Whether landing on a creature deals damage there and then: Fiery and Suffering do, but not by Touch, which burns or bleeds over time, nor a Fiery
-         * Ward, whose field burns later, nor a Suffering Burst or Ward, which bleed and feed on the creature rather than strike it.
-         */
-        public boolean damagesOnLanding()
-        {
-            if (form == Glyph.TOUCH)
-                return false;
-            if (element == Glyph.FIERY)
-                return form != Glyph.WARD;
-            return element == Glyph.SUFFERING && form != Glyph.WARD && form != Glyph.BURST;
-        }
-
         public boolean spreads()
         {
             return form == Glyph.BURST || form == Glyph.WARD || form == Glyph.GULLET;
