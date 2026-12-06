@@ -7,11 +7,14 @@ import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.oit.OitPipelineSet;
 import net.minecraft.client.renderer.rendertype.LayeringTransform;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.Identifier;
+
+import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -36,8 +39,18 @@ public final class LeyTaintRenderTypes
             .withCull(false)
             .build();
 
+    /**
+     * Vanilla's entity OIT set on a snippet without its alpha cutout, so the ground keeps its soft edges with Improved Transparency too.
+     */
+    private static final OitPipelineSet OIT_GROUND = OitPipelineSet.builder(MODID + "_ley_taint_ground",
+                    RenderPipeline.builder(VoidHeartRenderTypes.OIT_ENTITY_SOFT_SNIPPET).withCull(false))
+            .withAccumulateModifier(accumulate -> accumulate.withShaderDefine("PER_FACE_LIGHTING")
+                    .withBindGroupLayout(BindGroupLayouts.SAMPLER1)
+                    .withBindGroupLayout(BindGroupLayouts.SAMPLER2))
+            .build();
+
     public static final RenderType GROUND = RenderType.create(MODID + "_ley_taint_ground", RenderSetup.builder(GROUND_PIPELINE)
-            .setOitPipelines(RenderPipelines.OIT_ENTITY)
+            .setOitPipelines(OIT_GROUND)
             .withTexture("Sampler0", TEXTURE)
             .useLightmap()
             .useOverlay()

@@ -1,9 +1,11 @@
 package net.voxelindustry.voidheart.client.render;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -23,6 +25,21 @@ public class VoidHeartRenderTypes
      * With Improved Transparency on, every blended render type is drawn in the order independent pass and must carry these, or the game crashes.
      * Additive ones say so to the shader, and the ones seen through terrain drop the depth test.
      */
+    /**
+     * Vanilla's {@code OIT_ENTITY_SNIPPET} without its 0.1 alpha cutout, which would clip the faint edges of textures our pipelines blend in full.
+     */
+    public static final RenderPipeline.Snippet OIT_ENTITY_SOFT_SNIPPET = RenderPipeline.builder()
+            .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+            .withBindGroupLayout(BindGroupLayouts.FOG)
+            .withBindGroupLayout(BindGroupLayouts.LIGHTING)
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+            .withVertexShader("core/entity")
+            .withFragmentShader("core/entity")
+            .withVertexBinding(0, DefaultVertexFormat.ENTITY)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+            .buildSnippet();
+
     private static final OitPipelineSet OIT_GLOW            = lightningOit("glow", true, false);
     private static final OitPipelineSet OIT_GLOW_THROUGH    = lightningOit("glow_through", true, true);
     private static final OitPipelineSet OIT_MARKER          = lightningOit("marker", false, false);
@@ -46,7 +63,7 @@ public class VoidHeartRenderTypes
 
     private static OitPipelineSet.Builder eyesOit(String name, boolean additive, boolean cull)
     {
-        var base = RenderPipeline.builder(RenderPipelines.OIT_ENTITY_SNIPPET, RenderPipelines.EYES_SNIPPET).withCull(cull);
+        var base = RenderPipeline.builder(OIT_ENTITY_SOFT_SNIPPET, RenderPipelines.EYES_SNIPPET).withCull(cull);
         if (additive)
             base.withShaderDefine("OIT_ADDITIVE");
         return OitPipelineSet.builder(MODID + "_" + name, base);

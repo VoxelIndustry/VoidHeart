@@ -29,6 +29,10 @@ public class ImprovedTransparencyClientTest implements FabricClientGameTest
     private static final int    PANEL_Z = 0;
     private static final double VIEW_Z  = 8.5;
     private static final double SPACING = 1.25;
+    private static final int    SWEEP_FRAMES = 6;
+    /** Each panel is drawn twice, the copy behind and to the side so the two overlap. */
+    private static final float  OVERLAP_SHIFT = 0.4F;
+    private static final float  OVERLAP_DEPTH = 0.3F;
 
     private enum Format
     {
@@ -79,22 +83,23 @@ public class ImprovedTransparencyClientTest implements FabricClientGameTest
             freezeTime(server, "noon");
             server.runCommand("gamemode creative @a");
             var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            hideGui(context, true);
-            clearArea(server, 0);
-
-            double width = (scene.size() - 1) * SPACING;
-            // A wall in front of the three middle panels, which draw through terrain or only behind cover
-            int wallFrom = (int) Math.floor(x(scene, "glow_through") - 0.5);
-            int wallTo = (int) Math.ceil(x(scene, "radiant_through") + 0.5) - 1;
-            server.runCommand("fill " + wallFrom + " " + FLAT_FEET + " " + (PANEL_Z + 1) + " " + wallTo + " " + (FLAT_FEET + 2) + " " + (PANEL_Z + 1) + " stone");
-            context.waitTicks(5);
-
             try
             {
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                hideGui(context, true);
+                clearArea(server, 0);
+
+                double width = (scene.size() - 1) * SPACING;
+                // A wall in front of the three middle panels, which draw through terrain or only behind cover
+                int wallFrom = (int) Math.floor(x(scene, "glow_through") - 0.5);
+                int wallTo = (int) Math.ceil(x(scene, "radiant_through") + 0.5) - 1;
+                server.runCommand("fill " + wallFrom + " " + FLAT_FEET + " " + (PANEL_Z + 1) + " " + wallTo + " " + (FLAT_FEET + 2) + " " + (PANEL_Z + 1) + " stone");
+                context.waitTicks(5);
+
                 panels = scene;
                 for (boolean improved : new boolean[]{false, true})
                 {
+                    String mode = improved ? "on" : "off";
                     context.runOnClient(minecraft -> minecraft.options.improvedTransparency().set(improved));
                     scene.forEach(panel -> panel.drawn().set(0));
                     aimFrom(context, server, width / 2, FLAT_FEET + 0.5, VIEW_Z, width / 2, FLAT_FEET + 1.5, PANEL_Z, 10);
@@ -102,8 +107,17 @@ public class ImprovedTransparencyClientTest implements FabricClientGameTest
                             minecraft -> minecraft.gameRenderer.useImprovedTransparency() == improved);
                     for (var panel : scene)
                         expect(panel.drawn().get() > 0, panel.name() + " was never submitted with Improved Transparency " + improved);
-                    context.takeScreenshot("improved-transparency-" + (improved ? "on" : "off"));
+                    context.takeScreenshot("improved-transparency-" + mode);
 
+                    // Close, frozen and in small steps, so overlapping layers that re-sort as the camera moves would show as flicker between frames
+                    server.runCommand("tick freeze");
+                    for (int step = 0; step < SWEEP_FRAMES; step++)
+                    {
+                        double feetX = width / 2 - 1.5 + step * 0.12;
+                        aimFrom(context, server, feetX, FLAT_FEET + 0.3, PANEL_Z + 4.5 - step * 0.05, width / 2, FLAT_FEET + 1, PANEL_Z, 2);
+                        context.takeScreenshot("improved-transparency-" + mode + "-sweep-" + step);
+                    }
+                    server.runCommand("tick unfreeze");
                 }
             }
             finally
@@ -159,26 +173,27 @@ public class ImprovedTransparencyClientTest implements FabricClientGameTest
             context.submitNodeCollector().submitCustomGeometry(poseStack, panel.type(), (pose, buffer) ->
             {
                 panel.drawn().incrementAndGet();
-                quad(pose, buffer, panel);
+                quad(pose, buffer, panel, OVERLAP_SHIFT, -OVERLAP_DEPTH);
+                quad(pose, buffer, panel, 0, 0);
             });
             poseStack.popPose();
         }
     }
 
     /**
-     * A one block square facing south, toward the camera.
+     * A one block square facing south, toward the camera, moved sideways by shift and away from the camera by depth.
      */
-    private static void quad(PoseStack.Pose pose, VertexConsumer buffer, Panel panel)
+    private static void quad(PoseStack.Pose pose, VertexConsumer buffer, Panel panel, float shift, float depth)
     {
-        vertex(pose, buffer, panel, 0, 0, 0, 1);
-        vertex(pose, buffer, panel, 1, 0, 1, 1);
-        vertex(pose, buffer, panel, 1, 1, 1, 0);
-        vertex(pose, buffer, panel, 0, 1, 0, 0);
+        vertex(pose, buffer, panel, shift, 0, depth, 0, 1);
+        vertex(pose, buffer, panel, shift + 1, 0, depth, 1, 1);
+        vertex(pose, buffer, panel, shift + 1, 1, depth, 1, 0);
+        vertex(pose, buffer, panel, shift, 1, depth, 0, 0);
     }
 
-    private static void vertex(PoseStack.Pose pose, VertexConsumer buffer, Panel panel, float x, float y, float u, float v)
+    private static void vertex(PoseStack.Pose pose, VertexConsumer buffer, Panel panel, float x, float y, float z, float u, float v)
     {
-        var vertex = buffer.addVertex(pose, x, y, 0).setColor(panel.color());
+        var vertex = buffer.addVertex(pose, x, y, z).setColor(panel.color());
         switch (panel.format())
         {
             case POSITION_COLOR ->
