@@ -64,6 +64,12 @@ public final class ComplexInscribing
         PENDING.clear();
     }
 
+    /** Forgets the ghost a player was shown, as they leave: their client forgot it too, so a use after they come back shows it again first. */
+    public static void forget(UUID player)
+    {
+        PENDING.remove(player);
+    }
+
     public static InteractionResult use(Player player, ItemStack tablet, BlockPos pos, Direction side)
     {
         var design = tablet.getOrDefault(VoidHeartDataComponents.RUNE_COMPLEX, ComplexDesign.EMPTY);

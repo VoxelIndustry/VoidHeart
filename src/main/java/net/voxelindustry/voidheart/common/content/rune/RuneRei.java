@@ -67,7 +67,8 @@ public final class RuneRei
         var sizes = new ArrayList<Component>();
         for (var step : ComplexRules.SIZES)
             sizes.add(line("rune.tablet_size", step.nodes(), researchNames(step)));
-        sizes.add(line("rune.tablet_price", RuneBalance.TABLET_NODE_MEMORIAM, RuneBalance.TABLET_NODE_INK, RuneBalance.EDGE_INK, RuneBalance.EDGE_WEIGHT));
+        sizes.add(line("rune.tablet_price", RuneBalance.TABLET_NODE_MEMORIAM, RuneBalance.TABLET_NODE_INK, RuneBalance.FACE_INK, RuneBalance.EDGE_INK,
+                RuneBalance.EDGE_WEIGHT));
         sizes.add(line("rune.tablet_laying", RuneBalance.CONFIRM_TICKS));
         sizes.add(line("rune.tablet_messages", number(ComplexFiring.MESSAGE_SPEED), number(ComplexFiring.SEND_DELAY), RuneBalance.CONCORD_WINDOW,
                 RuneBalance.TIDE_TICKS, RuneBalance.OUTPUT_PULSE_TICKS));

@@ -62,6 +62,9 @@ public final class RuneTethers
         {
             var tether = iterator.next();
             var level = tether.level();
+            // A frozen world's clock stands still, so the same pulse would be paid for and given every tick
+            if (!level.tickRateManager().runsNormally())
+                continue;
             int age = (int) (level.getGameTime() - tether.bound());
             var giver = tether.giver() == null ? null : level.getServer().getPlayerList().getPlayer(tether.giver());
             if (tether.giver() != null && (giver == null || !giver.isAlive() || giver.level() != level))

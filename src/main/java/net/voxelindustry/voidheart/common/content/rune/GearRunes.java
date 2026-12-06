@@ -475,8 +475,9 @@ public final class GearRunes
             var around = foes(level, wearer, center, RuneBalance.FALL_RADIUS, null);
             if (around.isEmpty() || !price.getAsBoolean())
                 return false;
+            // Each goes by its form, so a Still one gathers on its foe before it lands, as it does anywhere else
             for (var foe : around)
-                landNow(level, wearer, piece, cast, RuneColour.PLAIN, foe, foe.position().subtract(center));
+                release(level, wearer, piece, cast, RuneColour.PLAIN, new RuneCasting.Aim(center, wearer, foe, foe.position(), foe.position().subtract(center)));
             return true;
         }
         if (cast.spreads())

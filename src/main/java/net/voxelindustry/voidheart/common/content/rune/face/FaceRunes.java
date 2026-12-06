@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.content.rune.face;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -160,6 +161,7 @@ public final class FaceRunes
         ServerTickEvents.START_SERVER_TICK.register(server -> budget = RuneBalance.COMPLEX_TICK_BUDGET);
         ServerTickEvents.END_LEVEL_TICK.register(FaceRunes::tick);
         ServerLivingEntityEvents.AFTER_DAMAGE.register(FaceRunes::onDamage);
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> ComplexInscribing.forget(handler.getPlayer().getUUID()));
         PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, blockEntity) ->
         {
             if (level instanceof ServerLevel server)
@@ -242,9 +244,11 @@ public final class FaceRunes
         }
         long now = level.getGameTime();
         // Messages first, so a chain already running keeps moving while scans wait their turn
-        boolean changed = deliver(level, laid, now);
+        var changed = new HashSet<Integer>();
+        deliver(level, laid, now, changed);
         var complexes = laid.complexes();
-        int start = Math.floorMod(CURSORS.merge(level.dimension(), 1, Integer::sum), complexes.size());
+        // A delivery may have erased the last of them
+        int start = complexes.isEmpty() ? 0 : Math.floorMod(CURSORS.merge(level.dimension(), 1, Integer::sum), complexes.size());
         for (int i = 0; i < complexes.size(); i++)
         {
             var complex = complexes.get((start + i) % complexes.size());
@@ -263,6 +267,7 @@ public final class FaceRunes
                 continue;
             }
             boolean refill = Math.floorMod(now + complex.id(), RuneBalance.FACE_REFILL_TICKS) == 0;
+            boolean charged = false;
             for (int n = 0; n < complex.nodes().size(); n++)
             {
                 if (!spend(RuneBalance.COMPLEX_LOOK_COST))
@@ -270,14 +275,16 @@ public final class FaceRunes
                 var node = complex.nodes().get(n);
                 var place = Place.of(node);
                 if (refill)
-                    changed |= refill(level, complex, node, power, place);
-                changed |= drinkOrbs(level, complex, node, power, place);
+                    charged |= refill(level, complex, node, power, place);
+                charged |= drinkOrbs(level, complex, node, power, place);
                 wake(level, complex, n, power, place);
-                changed |= look(level, complex, n, power, place, now);
+                charged |= look(level, complex, n, power, place, now);
             }
+            if (charged)
+                changed.add(complex.id());
         }
-        if (changed)
-            laid.powerChanged(level);
+        if (!changed.isEmpty())
+            laid.powerChanged(level, changed);
         var watches = WATCHES.get(level.dimension());
         if (watches != null && Math.floorMod(now, 200) == 0)
             watches.keySet().removeIf(key -> laid.power((int) (key >> 8)) == null);
@@ -456,7 +463,7 @@ public final class FaceRunes
             return;
         long now = level.getGameTime();
         var hurt = entity.getBoundingBox().getCenter();
-        boolean changed = false;
+        var changed = new HashSet<Integer>();
         for (var complex : laid.complexes())
         {
             var power = laid.power(complex.id());
@@ -483,12 +490,12 @@ public final class FaceRunes
                     target = answers(act, cast, false, entity) ? entity : null;
                 else
                     target = attacker;
-                if (target != null && spend(RuneBalance.COMPLEX_ACT_COST))
-                    changed |= answer(level, complex, n, power, place, act, target, null, -1, watch, now) != null;
+                if (target != null && spend(RuneBalance.COMPLEX_ACT_COST) && answer(level, complex, n, power, place, act, target, null, -1, watch, now) != null)
+                    changed.add(complex.id());
             }
         }
-        if (changed)
-            laid.powerChanged(level);
+        if (!changed.isEmpty())
+            laid.powerChanged(level, changed);
     }
 
     private static RuneAct act(ServerLevel level, LaidComplex complex, RuneEffects.Cast cast, FacePower power)
@@ -498,7 +505,7 @@ public final class FaceRunes
         return RuneAct.laid(level, cast, power.owner(), amount ->
         {
             if (power.fill(cast.element(), amount, capacity) > 0)
-                laid.powerChanged(level);
+                laid.powerChanged(level, complex.id());
         });
     }
 
@@ -507,15 +514,14 @@ public final class FaceRunes
     /**
      * Hands every message that has arrived to the rune it reaches, while the budget lasts; the rest wait for the next tick.
      */
-    private static boolean deliver(ServerLevel level, LaidComplexes laid, long now)
+    private static void deliver(ServerLevel level, LaidComplexes laid, long now, Set<Integer> changed)
     {
         var messages = MESSAGES.get(level.dimension());
         if (messages == null || messages.isEmpty())
-            return false;
+            return;
         var byId = new HashMap<Integer, LaidComplex>();
         for (var complex : laid.complexes())
             byId.put(complex.id(), complex);
-        boolean changed = false;
         var due = messages.stream().filter(message -> message.due() <= now).sorted(Comparator.comparingLong(Message::due)).toList();
         for (var message : due)
         {
@@ -529,12 +535,20 @@ public final class FaceRunes
             // may carry to another's place
             if (!awake(level, complex))
                 continue;
+            // A rune whose block went since the last scan is erased now rather than answering once more
+            if (!complex.nodes().stream().allMatch(node -> standing(level, node)))
+            {
+                laid.erase(level, complex.id());
+                byId.remove(complex.id());
+                messages.remove(message);
+                continue;
+            }
             if (!spend(RuneBalance.COMPLEX_ACT_COST))
                 break;
             messages.remove(message);
-            changed |= hear(level, laid, complex, message, now);
+            if (hear(level, laid, complex, message, now))
+                changed.add(complex.id());
         }
-        return changed;
     }
 
     /**
@@ -697,10 +711,22 @@ public final class FaceRunes
                 to = List.of(place.carrying());
             if (aimsAt == Glyph.ITEM)
             {
-                // Taking from its own container needs somewhere else to give to; with none, it lifts what lies before it into that container
+                // Taking from its own container needs somewhere else to give to; with none, or with the container empty, it lifts what lies before it
                 if (cast.element() == Glyph.SUFFERING && aimedAt == null && Carrying.storage(level, place.carrying()) != null
                         && to.stream().anyMatch(other -> !other.equals(place.carrying())))
-                    return Carrying.takeItems(level, List.of(), place.carrying(), to);
+                {
+                    var taken = Carrying.takeItems(level, List.of(), place.carrying(), to);
+                    if (taken != null)
+                        return taken;
+                }
+                // What the rune upstream carried into this one's container goes on, and nothing else it holds
+                if (aimedAt != null)
+                {
+                    var delivered = aimedAt.stored().stream().filter(stored -> stored.place().equals(place.carrying())).toList();
+                    var passed = delivered.isEmpty() ? null : Carrying.passStored(level, delivered, place.carrying(), to, cast.element() == Glyph.VOID);
+                    if (passed != null)
+                        return passed;
+                }
                 var items = aimedAt == null ? WorldVerbs.reachedItems(level, cast, place.front(), place.out(), place.facing()) : itemsNear(level, aimedAt);
                 return cast.element() == Glyph.SUFFERING ? Carrying.takeItems(level, items, null, to) : Carrying.foldItems(level, items, to);
             }
@@ -985,10 +1011,16 @@ public final class FaceRunes
         public int receive(EssenceType type, int amount)
         {
             int taken = 0;
+            var fed = new HashSet<Integer>();
             for (var rune : runes)
-                taken += rune.receive(type, amount - taken);
-            if (taken > 0)
-                laid.powerChanged(level);
+            {
+                int given = rune.receive(type, amount - taken);
+                if (given > 0)
+                    fed.add(rune.complex().id());
+                taken += given;
+            }
+            if (!fed.isEmpty())
+                laid.powerChanged(level, fed);
             return taken;
         }
 

@@ -43,6 +43,7 @@ public class RuneCommands
     private static final DynamicCommandExceptionType UNKNOWN_GLYPH = new DynamicCommandExceptionType(name -> Component.literal("Unknown glyph " + name));
     private static final SimpleCommandExceptionType NOTHING_HELD = new SimpleCommandExceptionType(Component.literal("Hold a slate, a Rune Staff, a weapon, armor or a Rune Mount"));
     private static final SimpleCommandExceptionType UNREAD = new SimpleCommandExceptionType(Component.literal("Those glyphs don't read as a rune on what is held"));
+    private static final SimpleCommandExceptionType UNFOUND = new SimpleCommandExceptionType(Component.literal("No way to lay those glyphs was found in time; they may still read as a rune graved by hand"));
     private static final SimpleCommandExceptionType NO_CHARGE = new SimpleCommandExceptionType(Component.literal("What is held has no rune with a charge to fill"));
 
     public static void register(LiteralArgumentBuilder<CommandSourceStack> builder)
@@ -101,14 +102,16 @@ public class RuneCommands
         var glyphs = new java.util.ArrayList<Glyph>();
         for (var name : StringArgumentType.getString(context, "glyphs").trim().split("[\\s,]+"))
             glyphs.add(glyph(name));
-        Rune rune;
+        Rune rune = null;
+        boolean exhausted = false;
         if (held.getItem() instanceof RuneSlateItem slate)
         {
             // A slate is graved for whatever its trigger is meant for, or a staff when it names none
-            rune = null;
             for (var carrier : RuneCarrier.values())
             {
-                rune = RunePacking.pack(glyphs, carrier, slate.size(), slate.size());
+                var packed = RunePacking.packing(glyphs, carrier, slate.size(), slate.size());
+                rune = packed.rune();
+                exhausted |= packed.exhausted();
                 if (rune != null)
                     break;
             }
@@ -118,10 +121,12 @@ public class RuneCommands
             var carrier = RuneHolders.carrierOf(held);
             if (carrier == null)
                 throw NOTHING_HELD.create();
-            rune = RunePacking.pack(glyphs, carrier, SlateSize.LESSER, carrier.largest());
+            var packed = RunePacking.packing(glyphs, carrier, SlateSize.LESSER, carrier.largest());
+            rune = packed.rune();
+            exhausted = packed.exhausted();
         }
         if (rune == null)
-            throw UNREAD.create();
+            throw exhausted ? UNFOUND.create() : UNREAD.create();
         // A stack of blank slates gives up one slate to grave, not the whole stack
         if (held.getCount() > 1)
         {

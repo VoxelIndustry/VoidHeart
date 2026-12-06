@@ -101,10 +101,17 @@ public class GravenTabletClientTest implements FabricClientGameTest
         tp(server, 0.5, Y, 0.5);
         server.runOnServer(minecraft -> player(minecraft).getInventory().setItem(0, tablet.copy()));
         context.runOnClient(minecraft -> minecraft.player.getInventory().setSelectedSlot(0));
+        waitForClient(context, 40, "The client should hold the composed tablet, design and all",
+                minecraft -> ItemStack.isSameItemSameComponents(minecraft.player.getMainHandItem(), tablet)
+                             && GravenTabletItem.design(minecraft.player.getMainHandItem()).size() == 2);
         context.waitTicks(5);
         context.takeScreenshot("graven-tablet-in-hand");
         context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
         context.waitTicks(5);
+        // The first hotbar slot is slot 36 of the inventory menu
+        expectClient(context, "The inventory screen should show the composed tablet",
+                minecraft -> minecraft.gui.screen() instanceof InventoryScreen screen
+                             && ItemStack.isSameItemSameComponents(screen.getMenu().getSlot(36).getItem(), tablet));
         context.takeScreenshot("graven-tablet-inventory");
         context.setScreen(() -> null);
         context.waitTicks(2);

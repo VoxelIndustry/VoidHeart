@@ -207,7 +207,7 @@ public class FaceRuneClientTest implements FabricClientGameTest
         {
             living(minecraft, zombie).clearFire();
             laid(minecraft).power(id).set(Glyph.FIERY, 0);
-            laid(minecraft).powerChanged(minecraft.overworld());
+            laid(minecraft).powerChanged(minecraft.overworld(), id);
             expect(laid(minecraft).dark().contains(id), "A spent rune should be dark");
         });
         context.waitTicks(20);
@@ -292,7 +292,7 @@ public class FaceRuneClientTest implements FabricClientGameTest
         server.runOnServer(minecraft ->
         {
             laid(minecraft).power(id).set(Glyph.FIERY, 0);
-            laid(minecraft).powerChanged(minecraft.overworld());
+            laid(minecraft).powerChanged(minecraft.overworld(), id);
             var level = minecraft.overworld();
             level.setBlockAndUpdate(new BlockPos(60, Y, 4), VoidHeartBlocks.RAVENOUS_RELAY.defaultBlockState());
             var stored = new EssenceStorage(EssenceRegistry.FIERY, RavenousStorageTile.CAPACITY);
@@ -445,7 +445,7 @@ public class FaceRuneClientTest implements FabricClientGameTest
         server.runOnServer(minecraft ->
         {
             laid(minecraft).power(id).set(Glyph.FIERY, KEPT_CHARGE);
-            laid(minecraft).powerChanged(minecraft.overworld());
+            laid(minecraft).powerChanged(minecraft.overworld(), id);
             var kept = minecraft.overworld().getChunkAt(far).getAttached(LaidComplexes.CHUNK);
             expect(kept != null && kept.complexes().stream().anyMatch(complex -> complex.id() == id), "The chunk under the rune should keep it, holds " + kept);
         });

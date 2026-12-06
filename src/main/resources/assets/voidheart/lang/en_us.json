@@ -1843,7 +1843,7 @@
   "voidheart.rei.rune.mark_scour": "Sneaking at a Void Altar with %s salt scours away the newest mark. The salt burns for %s damage, and nothing comes back.",
   "voidheart.rei.rune.tablet_size": "A complex holds up to %s runes with %s.",
   "voidheart.rei.rune.and": " and ",
-  "voidheart.rei.rune.tablet_price": "Each rune set into the tablet takes %s memoriam shard and %s Graving Ink, and each edge %s more ink when the complex is laid. Each edge weighs %s on top of its runes.",
+  "voidheart.rei.rune.tablet_price": "Each rune set into the tablet takes %s memoriam shard and %s Graving Ink. Laying the complex pays every rune's glyphs again, with %s Graving Ink for each rune and %s for each edge. Each edge weighs %s on top of its runes.",
   "voidheart.rei.rune.tablet_laying": "The first use on a face shows the ghost; use the same face again within %s ticks to lay it.",
   "voidheart.rei.rune.tablet_messages": "A message runs %s blocks along an edge each tick, sent %s ticks after its rune lights. A Concord rune answers when every rune upstream acted within %s ticks, a Tide rune beats every %s ticks off a ley line, and an output rune holds its redstone signal %s ticks.",
   "voidheart.rei.rune.tablet_budget": "Every complex in the world shares %s work each tick: a rune looking about costs %s, a rune acting %s. A complex in an unloaded chunk sleeps.",

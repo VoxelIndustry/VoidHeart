@@ -22,6 +22,7 @@ import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 
 /**
@@ -86,6 +87,7 @@ public final class Carrying
         var taken = new ArrayList<BlockPos>();
         var dropped = new ArrayList<ItemEntity>();
         var received = new ArrayList<Place>();
+        var stored = new ArrayList<Touched.Stored>();
         for (var pos : blocks)
         {
             var state = level.getBlockState(pos);
@@ -95,11 +97,11 @@ public final class Carrying
             level.destroyBlock(pos, false);
             taken.add(pos);
             for (var stack : drops)
-                dropped.addAll(give(level, stack, to, received));
+                dropped.addAll(give(level, stack, to, received, stored));
         }
         if (taken.isEmpty())
             return null;
-        return new Touched(null, taken, dropped, landed(received, to));
+        return new Touched(null, taken, dropped, landed(received, to), stored);
     }
 
     /**
@@ -111,6 +113,7 @@ public final class Carrying
     {
         var dropped = new ArrayList<ItemEntity>();
         var received = new ArrayList<Place>();
+        var stored = new ArrayList<Touched.Stored>();
         boolean moved = false;
         if (items.isEmpty() && source != null)
         {
@@ -125,9 +128,22 @@ public final class Carrying
                 if (place.equals(source))
                     continue;
                 var into = storage(level, place);
-                long gone;
+                long gone = 0;
                 if (into != null)
-                    gone = StorageUtil.move(from, into, variant -> true, left, null);
+                {
+                    // One kind at a time, so the rune there is told what it was given
+                    var kinds = new LinkedHashSet<ItemVariant>();
+                    from.nonEmptyViews().forEach(view -> kinds.add(view.getResource()));
+                    for (var kind : kinds)
+                    {
+                        if (gone >= left)
+                            break;
+                        long went = StorageUtil.move(from, into, kind::equals, left - gone, null);
+                        if (went > 0)
+                            stored.add(new Touched.Stored(place, kind.toStack((int) went)));
+                        gone += went;
+                    }
+                }
                 else
                 {
                     var stack = extract(from, left);
@@ -150,12 +166,53 @@ public final class Carrying
                     continue;
                 var stack = item.getItem().copy();
                 item.discard();
-                dropped.addAll(give(level, stack, to, received));
+                dropped.addAll(give(level, stack, to, received, stored));
                 moved = true;
             }
         if (!moved)
             return null;
-        return new Touched(null, List.of(), dropped, landed(received, to));
+        return new Touched(null, List.of(), dropped, landed(received, to), stored);
+    }
+
+    /**
+     * Suffering or Void on what the rune upstream carried into the container at this rune's own place: takes out only that, never what else it holds, and
+     * gives it on to the places past it, or for Void lays it before the first of them.
+     *
+     * @return what it touched, or null when none of it was there to move on
+     */
+    public static @Nullable Touched passStored(ServerLevel level, List<Touched.Stored> delivered, Place source, List<Place> to, boolean fold)
+    {
+        var from = storage(level, source);
+        var onward = to.stream().filter(place -> !place.equals(source)).toList();
+        if (from == null || !from.supportsExtraction() || onward.isEmpty())
+            return null;
+        var dropped = new ArrayList<ItemEntity>();
+        var received = new ArrayList<Place>();
+        var stored = new ArrayList<Touched.Stored>();
+        for (var given : delivered)
+        {
+            ItemStack stack;
+            try (var transaction = Transaction.openOuter())
+            {
+                long taken = from.extract(ItemVariant.of(given.stack()), given.stack().getCount(), transaction);
+                transaction.commit();
+                stack = given.stack().copyWithCount((int) taken);
+            }
+            if (stack.isEmpty())
+                continue;
+            if (fold)
+            {
+                dropped.add(lay(level, stack, onward.getFirst()));
+                received.add(onward.getFirst());
+            }
+            else
+                dropped.addAll(give(level, stack, onward, received, stored));
+        }
+        if (dropped.isEmpty() && received.isEmpty())
+            return null;
+        if (fold)
+            folded(level, onward.getFirst().drop());
+        return new Touched(null, List.of(), dropped, landed(received, onward), stored);
     }
 
     /**
@@ -217,9 +274,10 @@ public final class Carrying
      * Gives a stack to the first places with room for it, and lays what is left before the first.
      *
      * @param received gathers the places that took any of it
+     * @param stored   gathers what each container took
      * @return the items it laid down
      */
-    static List<ItemEntity> give(ServerLevel level, ItemStack stack, List<Place> to, List<Place> received)
+    static List<ItemEntity> give(ServerLevel level, ItemStack stack, List<Place> to, List<Place> received, List<Touched.Stored> stored)
     {
         var left = stack.copy();
         for (var place : to)
@@ -233,9 +291,12 @@ public final class Carrying
             {
                 long inserted = into.insert(ItemVariant.of(left), left.getCount(), transaction);
                 transaction.commit();
-                left.shrink((int) inserted);
                 if (inserted > 0)
+                {
                     received.add(place);
+                    stored.add(new Touched.Stored(place, left.copyWithCount((int) inserted)));
+                }
+                left.shrink((int) inserted);
             }
         }
         if (left.isEmpty() || to.isEmpty())

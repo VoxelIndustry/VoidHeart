@@ -23,6 +23,7 @@ import net.voxelindustry.voidheart.common.content.rune.face.FacePower;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -37,7 +38,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 /**
  * The complexes laid in one level. Each is kept with its home chunk ({@link LaidComplex#home}) and only known here while that chunk is loaded, so a complex in
  * an unloaded chunk sleeps; a player is sent the complexes of each chunk as it is sent that chunk, and told again when they change. The level itself keeps only
- * the next id, so ids stay unique, and complexes laid before they were kept by chunk, until each one's home chunk loads and takes it.
+ * the next id, so ids stay unique, and complexes laid before they were kept by chunk, until each one's home chunk has taken it and been written.
  */
 public class LaidComplexes extends SavedData
 {
@@ -152,23 +153,23 @@ public class LaidComplexes extends SavedData
             for (var power : kept.powers())
                 powers.putIfAbsent(power.complex(), power);
         }
-        // Complexes the level kept before chunks did move into their home chunk as it loads
-        var moving = unhomed.stream().filter(complex -> complex.home() == home).toList();
-        if (!moving.isEmpty())
+        // Complexes the level kept before chunks did move into their home chunk as it loads. The level keeps its own copy until the chunk is written as it
+        // unloads, since the level's data is saved before the chunks are and a save cut short between the two would otherwise lose them
+        boolean took = false;
+        var known = complexes.stream().map(LaidComplex::id).collect(Collectors.toSet());
+        for (var complex : unhomed)
         {
-            // One the chunk already took, saved before the level's own data was, is not taken twice
-            var known = complexes.stream().map(LaidComplex::id).collect(Collectors.toSet());
-            for (var complex : moving)
-            {
-                var power = unhomedPowers.remove(complex.id());
-                if (!known.add(complex.id()))
-                    continue;
-                complexes.add(complex);
-                if (power != null)
-                    powers.put(complex.id(), power);
-            }
-            unhomed.removeAll(moving);
-            setDirty();
+            // One the chunk already took is not taken twice
+            if (complex.home() != home || !known.add(complex.id()))
+                continue;
+            complexes.add(complex);
+            var power = unhomedPowers.get(complex.id());
+            if (power != null)
+                powers.put(complex.id(), power);
+            took = true;
+        }
+        if (took)
+        {
             keep(chunk);
             changed = true;
         }
@@ -182,10 +183,19 @@ public class LaidComplexes extends SavedData
         var leaving = complexes.stream().filter(complex -> complex.home() == home).map(LaidComplex::id).collect(Collectors.toSet());
         if (leaving.isEmpty())
             return;
+        // The chunk is written as it unloads, with what it took from the level, so the level's copy may go
+        if (unhomed.removeIf(complex -> leaving.contains(complex.id())))
+            forgetUnhomed();
         // What it keeps is already on the chunk, and the powers it holds are the ones it saves
         complexes.removeIf(complex -> leaving.contains(complex.id()));
         powers.keySet().removeAll(leaving);
         reindex(level);
+    }
+
+    private void forgetUnhomed()
+    {
+        unhomedPowers.keySet().retainAll(unhomed.stream().map(LaidComplex::id).collect(Collectors.toSet()));
+        setDirty();
     }
 
     /** Writes what a loaded chunk keeps from the complexes homed in it now. */
@@ -324,6 +334,9 @@ public class LaidComplexes extends SavedData
 
     private int erase(ServerLevel level, Predicate<LaidComplex> doomed)
     {
+        // A copy the level still keeps for a loaded chunk must not bring an erased complex back
+        if (unhomed.removeIf(complex -> complexes.stream().anyMatch(laid -> laid.id() == complex.id() && doomed.test(laid))))
+            forgetUnhomed();
         var homes = new HashSet<Long>();
         int before = complexes.size();
         complexes.removeIf(complex ->
@@ -342,16 +355,26 @@ public class LaidComplexes extends SavedData
     /**
      * Call after a complex's charge changed: marks its chunk to be saved, and tells players when it went dark or lit again.
      */
-    public void powerChanged(ServerLevel level)
+    public void powerChanged(ServerLevel level, int complex)
     {
+        powerChanged(level, Set.of(complex));
+    }
+
+    /**
+     * Call after these complexes' charge changed: marks only their home chunks to be saved, and tells players when any complex went dark or lit again.
+     */
+    public void powerChanged(ServerLevel level, Collection<Integer> changed)
+    {
+        var homes = new HashSet<Long>();
         for (var complex : complexes)
-            if (powers.containsKey(complex.id()))
-            {
-                long home = complex.home();
-                var chunk = level.getChunkSource().getChunkNow(ChunkPos.getX(home), ChunkPos.getZ(home));
-                if (chunk != null)
-                    chunk.markUnsaved();
-            }
+            if (changed.contains(complex.id()) && powers.containsKey(complex.id()))
+                homes.add(complex.home());
+        for (long home : homes)
+        {
+            var chunk = level.getChunkSource().getChunkNow(ChunkPos.getX(home), ChunkPos.getZ(home));
+            if (chunk != null)
+                chunk.markUnsaved();
+        }
         updateDark(level);
     }
 

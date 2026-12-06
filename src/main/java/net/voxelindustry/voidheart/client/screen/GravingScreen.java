@@ -194,8 +194,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
 
     private @Nullable Glyph picked;
     private int rotation;
-    /** Whether the last mouse press was taken by this screen rather than passed on to the container screen. */
-    private boolean ownPress;
+    /** One bit per mouse button whose press this screen took rather than passed on to the container screen, so overlapping presses each end where they began. */
+    private int ownPresses;
     /** Whether the tablet's graph takes the hoard's place right of the table, the screen being too narrow to show it beside the table as well. */
     private boolean graphInstead;
     /** Whether the screen is wide enough for the hoard's slab beside the table. */
@@ -451,7 +451,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick)
     {
-        ownPress = true;
+        ownPresses |= 1 << event.button();
         if (tabbed && event.button() == InputConstants.MOUSE_BUTTON_LEFT)
             for (var tab : List.of(tableTabButton, graphTabButton))
                 if (tab.mouseClicked(event, doubleClick))
@@ -463,7 +463,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             // The table hidden behind the graph takes no clicks, nor do they count as outside, throwing what the cursor carries
             if (graphPanel().contains(event.x(), event.y()) || tableBounds().contains(event.x(), event.y()))
                 return true;
-            ownPress = false;
+            ownPresses &= ~(1 << event.button());
             return super.mouseClicked(event, doubleClick);
         }
         var chip = chipUnder(event.x(), event.y());
@@ -488,7 +488,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         }
         if (!overGrid(event.x(), event.y()))
         {
-            ownPress = false;
+            ownPresses &= ~(1 << event.button());
             return super.mouseClicked(event, doubleClick);
         }
 
@@ -509,14 +509,22 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             // Lifting gives nothing back, so it takes a deliberate shift click, picked glyph or not
             var lifted = rune == null ? null : rune.at(cellX, cellY);
             if (lifted != null)
-                press(GravingMenu.takeButton(lifted.glyph(), cellX, cellY, rune, menu.selected()));
+                press(menu.onTablet()
+                      ? GravingMenu.takeFromNodeButton(lifted.glyph(), cellX, cellY, menu.selected(), menu.design())
+                      : GravingMenu.takeButton(lifted.glyph(), cellX, cellY, rune));
         }
         else if (picked != null)
         {
             // The stock shown here may lag what the hoard holds, so a refusal on price alone still asks the server, which takes the price only if it is there
             var refusal = menu.refusal(picked, originX(picked, event.x()), originY(picked, event.y()), rotation);
             if (refusal == null || "price".equals(refusal))
-                pressServer(GravingMenu.placeButton(picked, originX(picked, event.x()), originY(picked, event.y()), rotation, menu.selected()));
+            {
+                int x = originX(picked, event.x());
+                int y = originY(picked, event.y());
+                pressServer(menu.onTablet()
+                            ? GravingMenu.placeOnNodeButton(picked, x, y, rotation, menu.selected(), menu.design())
+                            : GravingMenu.placeButton(picked, x, y, rotation));
+            }
         }
         return true;
     }
@@ -528,9 +536,10 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     @Override
     public boolean mouseReleased(MouseButtonEvent event)
     {
-        if (ownPress)
+        int bit = 1 << event.button();
+        if ((ownPresses & bit) != 0)
         {
-            ownPress = false;
+            ownPresses &= ~bit;
             return true;
         }
         return super.mouseReleased(event);

@@ -53,8 +53,11 @@ public class GravingMenu extends AbstractContainerMenu
     private static final int SET_SLATE  = 2;
     private static final int TAKE_SLATE = 3;
     private static final int LINK       = 4;
+    private static final int TAKE_NODE  = 5;
     /** Bits of a button that name the tablet node it edits, above the glyph's. */
     private static final int NODE_SHIFT = 19;
+    /** The top bit marks a glyph edit aimed at a tablet node, so one never lands on a staff or slate set there since, nor the other way round. */
+    private static final int ON_TABLET  = 1 << 31;
 
     private static final int WORK_SLOT  = 0;
     private static final int FIRST_INV  = 1;
@@ -376,12 +379,13 @@ public class GravingMenu extends AbstractContainerMenu
 
     public static int placeButton(Glyph glyph, int x, int y, int rotation)
     {
-        return placeButton(glyph, x, y, rotation, 0);
+        return button(PLACE, x, y, rotation) | glyph.ordinal() << 13;
     }
 
-    public static int placeButton(Glyph glyph, int x, int y, int rotation, int node)
+    /** Lays a glyph on a tablet node, carrying which node of the design seen it was aimed at. */
+    public static int placeOnNodeButton(Glyph glyph, int x, int y, int rotation, int node, ComplexDesign seen)
     {
-        return button(PLACE, x, y, rotation) | glyph.ordinal() << 13 | node << NODE_SHIFT;
+        return placeButton(glyph, x, y, rotation) | node << NODE_SHIFT | ON_TABLET | revision(seen, node) << REVISION_SHIFT;
     }
 
     /**
@@ -389,12 +393,13 @@ public class GravingMenu extends AbstractContainerMenu
      */
     public static int takeButton(Glyph glyph, int x, int y, @Nullable Rune seen)
     {
-        return takeButton(glyph, x, y, seen, 0);
+        return button(TAKE, x, y, 0) | glyph.ordinal() << 13 | revision(seen) << REVISION_SHIFT;
     }
 
-    public static int takeButton(Glyph glyph, int x, int y, @Nullable Rune seen, int node)
+    /** Lifts the glyph seen at that cell of a tablet node, carrying which node of the design seen it was aimed at. */
+    public static int takeFromNodeButton(Glyph glyph, int x, int y, int node, ComplexDesign seen)
     {
-        return button(TAKE, x, y, 0) | glyph.ordinal() << 13 | node << NODE_SHIFT | revision(seen) << REVISION_SHIFT;
+        return button(TAKE, x, y, 0) | glyph.ordinal() << 13 | node << NODE_SHIFT | ON_TABLET | revision(seen, node) << REVISION_SHIFT;
     }
 
     /**
@@ -411,9 +416,21 @@ public class GravingMenu extends AbstractContainerMenu
      */
     static int revision(ComplexDesign design)
     {
-        int hash = 17;
-        for (var node : design.nodes())
-            hash = 31 * hash + node.digest();
+        return revision(design, -1);
+    }
+
+    /**
+     * Which node of the design a glyph edit was aimed at: the digest with that node's own glyphs left out, so a player's quick placements on one node follow
+     * each other, while a node lifted or set before it, or redrawn beside it, sends the edit nowhere.
+     */
+    static int revision(ComplexDesign design, int edited)
+    {
+        int hash = 17 + edited;
+        for (int i = 0; i < design.size(); i++)
+        {
+            var node = design.nodes().get(i);
+            hash = 31 * hash + (i == edited ? node.slate().ordinal() : node.digest());
+        }
         for (var edge : design.edges())
             hash = 31 * (31 * hash + edge.from()) + edge.to();
         hash ^= hash >>> 16;
@@ -426,27 +443,25 @@ public class GravingMenu extends AbstractContainerMenu
         return SET_SLATE;
     }
 
+    /** Lifts the slate out of a staff, weapon or armor piece. */
     public static int takeSlateButton()
     {
-        return takeSlateButton(0);
-    }
-
-    /** Lifts the slate out of a staff, weapon or armor piece for node 0. */
-    public static int takeSlateButton(int node)
-    {
-        return TAKE_SLATE | node << NODE_SHIFT;
+        return TAKE_SLATE;
     }
 
     /** Lifts a node's slate out of the tablet design seen. */
     public static int takeNodeButton(int node, ComplexDesign seen)
     {
-        return takeSlateButton(node) | revision(seen) << REVISION_SHIFT;
+        return TAKE_NODE | node << NODE_SHIFT | revision(seen) << REVISION_SHIFT;
     }
 
-    /** Draws an edge from one tablet node to another, or erases it where it already runs, on the design seen. */
+    /**
+     * Draws an edge from one tablet node to another, or erases it where it already runs, on the design seen. Which of the two is carried along, so a second
+     * click meant to draw the edge never erases it.
+     */
     public static int linkButton(int from, int to, ComplexDesign seen)
     {
-        return button(LINK, to, 0, 0) | from << NODE_SHIFT | revision(seen) << REVISION_SHIFT;
+        return button(LINK, to, seen.linked(from, to) ? 1 : 0, 0) | from << NODE_SHIFT | revision(seen) << REVISION_SHIFT;
     }
 
     private static int button(int action, int x, int y, int rotation)
@@ -465,14 +480,16 @@ public class GravingMenu extends AbstractContainerMenu
         int revision = id >>> REVISION_SHIFT & REVISION_MASK;
         if (action != SET_SLATE)
             selected = id >>> NODE_SHIFT & 15;
+        boolean aimedHere = (id & ON_TABLET) == 0 ? !onTablet() : onTablet() && revision(design(), selected) == revision;
         boolean accepted = switch (action)
         {
-            case PLACE -> glyph < Glyph.values().length && place(player, Glyph.values()[glyph], x, y, rotation);
-            case TAKE -> glyph < Glyph.values().length && take(player, Glyph.values()[glyph], x, y, revision);
+            case PLACE -> aimedHere && glyph < Glyph.values().length && place(player, Glyph.values()[glyph], x, y, rotation);
+            case TAKE -> aimedHere && glyph < Glyph.values().length && take(player, Glyph.values()[glyph], x, y, revision);
             case SET_SLATE -> setSlate(player);
+            case TAKE_SLATE -> !onTablet() && takeSlate(player);
             // A node or an edge named by index on a design that changed since is not this one's
-            case TAKE_SLATE -> onTablet() ? revision(design()) == revision && takeNode(player) : takeSlate(player);
-            case LINK -> revision(design()) == revision && link(player, x);
+            case TAKE_NODE -> onTablet() && revision(design()) == revision && takeNode(player);
+            case LINK -> revision(design()) == revision && link(player, x, y == 1);
             default -> false;
         };
         if (!accepted && player instanceof ServerPlayer)
@@ -556,7 +573,8 @@ public class GravingMenu extends AbstractContainerMenu
     private boolean take(Player player, Glyph glyph, int x, int y, int revision)
     {
         var rune = rune();
-        if (rune == null || revision(rune) != revision)
+        // A tablet node was already matched against the design seen
+        if (rune == null || !onTablet() && revision(rune) != revision)
             return false;
         var placement = rune.at(x, y);
         if (placement == null || placement.glyph() != glyph)
@@ -729,9 +747,9 @@ public class GravingMenu extends AbstractContainerMenu
         return null;
     }
 
-    private boolean link(Player player, int to)
+    private boolean link(Player player, int to, boolean erasing)
     {
-        if (linkRefusal(selected, to) != null)
+        if (linkRefusal(selected, to) != null || design().linked(selected, to) != erasing)
             return false;
         workStack().set(VoidHeartDataComponents.RUNE_COMPLEX, design().toggled(selected, to));
         work.setChanged();

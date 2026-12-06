@@ -8,7 +8,6 @@ import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
 import net.voxelindustry.voidheart.common.content.rune.RuneGrammar;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.function.Predicate;
@@ -95,22 +94,30 @@ public final class ComplexRules
                 return new Flaw(Kind.UNREAD, node);
         if (!design.connected())
             return new Flaw(Kind.LOOSE, -1);
-        // An answering rune wakes only if a chain of edges leads to it from one with a trigger of its own, never from a ring of answering runes alone
+        // An answering rune wakes only if a chain of edges leads to it from one with a trigger of its own, never from a ring of answering runes alone, and a
+        // Concord rune only once every rune upstream of it can act without it, since it waits to hear from them all
         var woken = new HashSet<Integer>();
-        var queue = new ArrayDeque<Integer>();
-        for (int node = 0; node < design.size(); node++)
-            if (!answering(design.nodes().get(node)) && woken.add(node))
-                queue.add(node);
-        while (!queue.isEmpty())
-            for (int next : design.downstream(queue.poll()))
-                if (woken.add(next))
-                    queue.add(next);
+        for (boolean grew = true; grew; )
+        {
+            grew = false;
+            for (int node = 0; node < design.size(); node++)
+            {
+                var rune = design.nodes().get(node);
+                var upstream = design.upstream(node);
+                boolean wakes = !answering(rune) || (trigger(rune) == Glyph.CONCORD ? !upstream.isEmpty() && woken.containsAll(upstream)
+                                                                                   : upstream.stream().anyMatch(woken::contains));
+                if (wakes && woken.add(node))
+                    grew = true;
+            }
+        }
         for (int node = 0; node < design.size(); node++)
         {
             var rune = design.nodes().get(node);
             if (answering(rune) && !woken.contains(node))
                 return new Flaw(Kind.UNWOKEN, node);
-            if (carries(rune) && design.upstream(node).isEmpty() && design.downstream(node).isEmpty())
+            // A rune with a trigger of its own pays no mind to what reaches it, so only an edge out tells it where to carry; an answering one carries what
+            // reaches it to its own place
+            if (carries(rune) && !answering(rune) && design.downstream(node).isEmpty())
                 return new Flaw(Kind.STRANDED, node);
         }
         if (design.weight() > bearable)

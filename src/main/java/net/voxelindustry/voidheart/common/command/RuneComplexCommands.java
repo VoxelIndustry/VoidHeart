@@ -134,7 +134,7 @@ public class RuneComplexCommands
             throw NO_COMPLEX.create();
         for (var node : complex.nodes())
             node.rune().single(GlyphRole.ELEMENT).ifPresent(element -> power.set(element, amount));
-        laid.powerChanged(level);
+        laid.powerChanged(level, complex.id());
         context.getSource().sendSuccess(() -> Component.literal("Complex " + complex.id() + " holds " + amount), false);
         return 1;
     }

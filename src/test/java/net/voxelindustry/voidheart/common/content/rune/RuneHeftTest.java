@@ -40,4 +40,16 @@ class RuneHeftTest
         assertThat(packed).isNotNull();
         assertThat(RunePacking.pack(reversed, RuneCarrier.STAFF, SlateSize.LESSER, SlateSize.LESSER)).isEqualTo(packed);
     }
+
+    @Test
+    void glyphsThatFillAGreaterSlateStillPackInTime()
+    {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+        var glyphs = List.of(Glyph.FIERY, Glyph.BEAM, Glyph.CAST, Glyph.STILL, Glyph.DEEP, Glyph.CLEAR, Glyph.FOULED);
+
+        var packed = RunePacking.packing(glyphs, RuneCarrier.STAFF, SlateSize.GREATER, SlateSize.GREATER);
+        assertThat(packed.rune()).isNotNull();
+        assertThat(packed.exhausted()).isFalse();
+    }
 }

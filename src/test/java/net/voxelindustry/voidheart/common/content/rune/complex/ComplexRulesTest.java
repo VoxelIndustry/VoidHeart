@@ -81,7 +81,20 @@ class ComplexRulesTest
         assertThat(ComplexRules.carries(CARRIER)).isTrue();
         assertThat(ComplexRules.carries(TIDE_FIERY)).isFalse();
         assertThat(ComplexRules.flaw(new ComplexDesign(List.of(CARRIER), List.of()), 4, BEARS).kind()).isEqualTo(Kind.STRANDED);
-        assertThat(ComplexRules.flaw(new ComplexDesign(List.of(TIDE_FIERY, CARRIER), List.of(edge(0, 1))), 4, BEARS)).isNull();
+        // An edge in tells a carrier with a trigger of its own nothing
+        assertThat(ComplexRules.flaw(new ComplexDesign(List.of(TIDE_FIERY, CARRIER), List.of(edge(0, 1))), 4, BEARS).kind()).isEqualTo(Kind.STRANDED);
+        assertThat(ComplexRules.flaw(new ComplexDesign(List.of(CARRIER, TIDE_FIERY), List.of(edge(0, 1))), 4, BEARS)).isNull();
+    }
+
+    @Test
+    void aConcordRuneWakesOnlyOnceEveryRuneUpstreamCanActWithoutIt()
+    {
+        var concord = new Rune(SlateSize.LESSER, List.of(new Placement(STILLNESS, 0, 0, 0), new Placement(TOUCH, 2, 0, 0), new Placement(CONCORD, 0, 2, 0)));
+        assertThat(ComplexRules.flaw(new ComplexDesign(List.of(TIDE_FIERY, concord, ANSWERING), List.of(edge(0, 1), edge(1, 2))), 4, BEARS)).isNull();
+        // The Answer rune hears only from the Concord rune, which waits to hear from it too
+        var waiting = ComplexRules.flaw(new ComplexDesign(List.of(TIDE_FIERY, concord, ANSWERING), List.of(edge(0, 1), edge(1, 2), edge(2, 1))), 4, BEARS);
+        assertThat(waiting.kind()).isEqualTo(Kind.UNWOKEN);
+        assertThat(waiting.node()).isEqualTo(1);
     }
 
     @Test
