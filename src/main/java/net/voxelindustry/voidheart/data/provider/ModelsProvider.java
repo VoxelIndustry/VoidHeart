@@ -109,6 +109,7 @@ public class ModelsProvider extends FabricModelProvider
         registerPillarStairs(VoidHeartBlocks.VOIDSTONE_PILLAR, VoidHeartBlocks.VOIDSTONE_PILLAR_STAIRS);
 
         registerPillar(VoidHeartBlocks.VOIDSTONE_WEATHERED_PILLAR);
+        registerPillar(VoidHeartBlocks.LEY_MENHIR);
         registerShroudGate();
         registerMausoleum();
 

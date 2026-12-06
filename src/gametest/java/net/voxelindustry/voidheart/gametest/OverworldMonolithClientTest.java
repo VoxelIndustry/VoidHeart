@@ -17,6 +17,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.voxelindustry.voidheart.common.block.StateProperties;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.world.overworld.MonolithRuin;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -247,7 +248,8 @@ public class OverworldMonolithClientTest implements FabricClientGameTest
                             if (below.is(BlockTags.LEAVES) || below.is(BlockTags.LOGS) || !below.getFluidState().isEmpty()
                                 || !below.isFaceSturdy(level, pos.below(), Direction.UP))
                                 misplaced.add(pos.toShortString() + " on " + below.getBlock().getDescriptionId());
-                            else
+                            // A toppled monolith's fallen pieces stand on the ground as feet of their own, count each ruin once
+                            else if (standing.stream().noneMatch(other -> sameRuin(level, other, pos)))
                             {
                                 standing.add(pos);
                                 kinds.merge(kindOf(level, pos), 1, Integer::sum);
@@ -259,15 +261,35 @@ public class OverworldMonolithClientTest implements FabricClientGameTest
         return new Survey(standing, misplaced, kinds);
     }
 
+    private static final int RUIN_REACH = MonolithRuin.MAX_FALLEN + 2;
+
+    private static boolean isLone(net.minecraft.world.level.block.state.BlockState state)
+    {
+        return state.is(VoidHeartBlocks.VOID_MONOLITH) && !state.getValue(StateProperties.UP) && !state.getValue(StateProperties.DOWN);
+    }
+
     /**
-     * Toppled when a fallen piece lies beside it, buried when the ground round it stands above its foot.
+     * Two feet near each other where one is a lone block, as a fallen piece always is. Two whole columns side by side stay two ruins.
+     */
+    private static boolean sameRuin(net.minecraft.server.level.ServerLevel level, BlockPos a, BlockPos b)
+    {
+        return (isLone(level.getBlockState(a)) || isLone(level.getBlockState(b)))
+               && Math.abs(a.getX() - b.getX()) <= RUIN_REACH && Math.abs(a.getZ() - b.getZ()) <= RUIN_REACH && Math.abs(a.getY() - b.getY()) <= 2;
+    }
+
+    /**
+     * Toppled when the foot itself is a lone monolith block, touching nothing above or below, or another lone block lies beside it. Only a
+     * toppled ruin leaves any: its stump may be a single block, its fallen piece always is, and every other column is taller than a block
+     * or runs on underground. A fall cut short to one piece beside a two-block stump still counts. Buried when the ground round it stands
+     * above its foot. Only logged, the survey asserts nothing on it.
      */
     private static String kindOf(net.minecraft.server.level.ServerLevel level, BlockPos foot)
     {
-        for (var pos : BlockPos.betweenClosed(foot.offset(-6, -1, -6), foot.offset(6, 1, 6)))
+        if (isLone(level.getBlockState(foot)))
+            return "toppled";
+        for (var pos : BlockPos.betweenClosed(foot.offset(-RUIN_REACH, -2, -RUIN_REACH), foot.offset(RUIN_REACH, 2, RUIN_REACH)))
         {
-            var state = level.getBlockState(pos);
-            if (state.is(VoidHeartBlocks.VOIDSTONE_WEATHERED_PILLAR) && state.getValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS).isHorizontal())
+            if ((pos.getX() != foot.getX() || pos.getZ() != foot.getZ()) && isLone(level.getBlockState(pos)))
                 return "toppled";
         }
         int above = 0;

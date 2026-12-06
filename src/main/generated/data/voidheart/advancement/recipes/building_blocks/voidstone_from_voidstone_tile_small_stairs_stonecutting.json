@@ -3,15 +3,15 @@
   "criteria": {
     "has_the_recipe": {
       "conditions": {
-        "recipes": "voidheart:voidstone_pillar_from_voidstone_pillar_slab_stonecutting"
+        "recipes": "voidheart:voidstone_from_voidstone_tile_small_stairs_stonecutting"
       },
       "trigger": "minecraft:recipe_unlocked"
     },
-    "has_voidstone_pillar_slab": {
+    "has_voidstone_tile_small_stairs": {
       "conditions": {
         "items": [
           {
-            "items": "voidheart:voidstone_pillar_slab"
+            "items": "voidheart:voidstone_tile_small_stairs"
           }
         ]
       },
@@ -21,12 +21,12 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_voidstone_pillar_slab"
+      "has_voidstone_tile_small_stairs"
     ]
   ],
   "rewards": {
     "recipes": [
-      "voidheart:voidstone_pillar_from_voidstone_pillar_slab_stonecutting"
+      "voidheart:voidstone_from_voidstone_tile_small_stairs_stonecutting"
     ]
   }
 }

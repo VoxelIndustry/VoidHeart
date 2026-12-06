@@ -336,8 +336,8 @@ public class OverworldTracesClientTest implements FabricClientGameTest
         {
             var pos = new BlockPos(menhir.x(), y, menhir.z());
             var state = level.getBlockState(pos);
-            if (state.is(VoidHeartBlocks.VOIDSTONE_WEATHERED_PILLAR) && state.getValue(RotatedPillarBlock.AXIS).isVertical()
-                && !level.getBlockState(pos.below()).is(VoidHeartBlocks.VOIDSTONE_WEATHERED_PILLAR))
+            if (state.is(VoidHeartBlocks.LEY_MENHIR) && state.getValue(RotatedPillarBlock.AXIS).isVertical()
+                && !level.getBlockState(pos.below()).is(VoidHeartBlocks.LEY_MENHIR))
                 return pos.below();
         }
         return null;
@@ -452,7 +452,7 @@ public class OverworldTracesClientTest implements FabricClientGameTest
             LeyMenhirs.raise(level, standing);
             LeyMenhirs.raise(level, fallen);
 
-            var stone = VoidHeartBlocks.VOIDSTONE_WEATHERED_PILLAR;
+            var stone = VoidHeartBlocks.LEY_MENHIR;
             for (int y = 1; y <= LeyMenhirPlan.MAX_HEIGHT; y++)
             {
                 var state = level.getBlockState(new BlockPos(standing.x(), FLOOR_Y + y, standing.z()));
