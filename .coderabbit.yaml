@@ -1,5 +1,7 @@
 # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v3.json
 version: 3
+# Take the organization's central settings, overriding them only where this file says otherwise
+inheritance: true
 reviews:
   behavior:
     # Approve once every blocking thread is resolved, so the PR meets the ruleset's one approval
