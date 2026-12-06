@@ -128,7 +128,7 @@ public final class RunePayment
     /**
      * Takes experience for an Offering from the skulls near the holder, the emptiest first so full ones stay whole for the altar, then the rest from the holder.
      */
-    private static void giveUp(Player holder, int points)
+    public static void giveUp(Player holder, int points)
     {
         for (var skull : skullsNear(holder))
         {

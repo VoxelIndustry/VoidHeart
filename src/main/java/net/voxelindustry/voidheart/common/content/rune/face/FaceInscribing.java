@@ -37,6 +37,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.world.VoidPocketState;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -103,11 +104,16 @@ public final class FaceInscribing
         var graph = new ComplexGraph(List.of(rune.slate()), List.of());
         int span = graph.span(0);
         var surface = ComplexSurfaces.around(level, pos, span);
-        var layout = ComplexLayout.solve(graph, surface, new RuneFace(pos.immutable(), side), new ComplexLayout.Reach(0, span + 1));
+        var start = new RuneFace(pos.immutable(), side);
+        var layout = ComplexLayout.solve(graph, surface, start, new ComplexLayout.Reach(0, span + 1));
         var laid = LaidComplexes.get(level);
         if (!layout.complete())
         {
-            ServerPlayNetworking.send(graver, new ComplexPayloads.Ghost(LaidComplex.of(-1, List.of(rune), graph, layout), true));
+            var ghost = LaidComplex.of(-1, List.of(rune), graph, layout);
+            // With no room for the rune at all its ghost would be empty, so it shows the square the rune would cover from the chosen face
+            if (ghost.nodes().isEmpty())
+                ghost = new LaidComplex(-1, List.of(new LaidComplex.Node(rune, square(start, span))), List.of());
+            ServerPlayNetworking.send(graver, new ComplexPayloads.Ghost(ghost, true));
             return refuse(graver, "room");
         }
 
@@ -126,6 +132,15 @@ public final class FaceInscribing
         level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.9F, 1.1F);
         level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.6F, 1.4F);
         return InteractionResult.SUCCESS;
+    }
+
+    private static List<RuneFace> square(RuneFace corner, int span)
+    {
+        var faces = new ArrayList<RuneFace>(span * span);
+        for (int row = 0; row < span; row++)
+            for (int column = 0; column < span; column++)
+                faces.add(corner.shifted(column, row));
+        return faces;
     }
 
     private static InteractionResult refuse(ServerPlayer player, String why)

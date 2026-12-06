@@ -158,12 +158,18 @@ public class LaidComplexes extends SavedData
             byFront = new HashMap<>();
             for (var complex : complexes)
                 if (powers.containsKey(complex.id()) && !complex.nodes().isEmpty())
-                {
-                    var face = complex.nodes().getFirst().faces().getFirst();
-                    byFront.computeIfAbsent(face.block().relative(face.facing()), key -> new ArrayList<>()).add(complex);
-                }
+                    byFront.computeIfAbsent(front(complex), key -> new ArrayList<>()).add(complex);
         }
         return byFront;
+    }
+
+    /**
+     * The open block in front of a complex's first face, which it takes essence for.
+     */
+    public static BlockPos front(LaidComplex complex)
+    {
+        var face = complex.nodes().getFirst().faces().getFirst();
+        return face.block().relative(face.facing());
     }
 
     /**

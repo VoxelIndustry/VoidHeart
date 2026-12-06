@@ -12,6 +12,8 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.armor.ArmorDrain;
+import net.voxelindustry.voidheart.common.content.armor.ArmorWear;
 import net.voxelindustry.voidheart.common.content.research.VoidGrafts;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import org.jspecify.annotations.Nullable;
@@ -25,7 +27,7 @@ import java.util.function.IntConsumer;
  * goes through here, so Scoured, Clear, Wrung, Deep and the sins are honoured the same way by every form.
  *
  * @param caster  who let it go, or null once they are gone
- * @param carrier the staff, weapon or armor piece it answered from, which Wrung and Suffering pour charge back into
+ * @param carrier the staff, weapon, armor piece or Rune Mount it answered from, which Wrung and Suffering pour charge back into
  * @param owner   who a rune laid in the world belongs to, standing in for the caster when judging allies
  * @param refill  where charge poured back goes when it answered from no item
  */
@@ -86,9 +88,13 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         if (!(entity instanceof Player))
             return false;
         var ownerPlayer = level.getServer().getPlayerList().getPlayer(owner);
-        if (ownerPlayer == null)
-            return true;
-        return entity.isAlliedTo(ownerPlayer) || ownerPlayer.getTeam() == null && entity.getTeam() == null;
+        if (ownerPlayer != null)
+            return entity.isAlliedTo(ownerPlayer) || ownerPlayer.getTeam() == null && entity.getTeam() == null;
+        // With the owner away, their team is found by the name the server last knew them by
+        var ownerTeam = level.getServer().services().nameToIdCache().get(owner)
+                .map(known -> level.getScoreboard().getPlayersTeam(known.name()))
+                .orElse(null);
+        return ownerTeam == null ? entity.getTeam() == null : entity.isAlliedTo(ownerTeam);
     }
 
     /**
@@ -198,7 +204,8 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
     }
 
     /**
-     * Whether gear let this rune go in answer: a weapon's or armor's rune, or a Graven Mark, which answers from the body with no item to carry it.
+     * Whether gear let this rune go in answer: a weapon's or armor's rune, a Wound mount on the Void Armor, or a Graven Mark, which answers from the body with
+     * no item to carry it. A Cast mount is let go by hand, as a staff is.
      */
     private boolean answersForGear()
     {
@@ -207,6 +214,11 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         if (carrier == null)
             return true;
         var kind = RuneHolders.carrierOf(carrier);
+        if (kind == RuneCarrier.VOID_ARMOR)
+        {
+            var rune = RuneHolders.rune(carrier);
+            return rune != null && rune.single(GlyphRole.TRIGGER).orElse(null) == Glyph.WOUND;
+        }
         return kind == RuneCarrier.WEAPON || kind == RuneCarrier.ARMOR;
     }
 
@@ -362,6 +374,13 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         }
         if (carrier == null || carrier.isEmpty() || RuneHolders.element(carrier) != element())
             return;
+        // A Rune Mount keeps no charge: what it drinks back fills the battery of the frame it is set in, at the price the frame pays for charge
+        if (RuneHolders.carrierOf(carrier) == RuneCarrier.VOID_ARMOR)
+        {
+            if (caster instanceof ServerPlayer wearer && ArmorWear.wearing(wearer))
+                ArmorWear.setCharge(wearer, ArmorWear.charge(wearer) + ArmorDrain.runeCost(amount));
+            return;
+        }
         RuneHolders.setCharge(carrier, element(), RuneHolders.charge(carrier) + amount);
     }
 

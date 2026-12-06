@@ -172,8 +172,7 @@ public final class FaceRunes
         for (var complex : laid.complexes())
         {
             var node = single(laid, complex);
-            // A Greater rune may straddle a chunk edge; reading a face in an unloaded chunk would load it
-            if (node == null || node.faces().stream().anyMatch(face -> !level.isLoaded(face.block())))
+            if (node == null || !loaded(level, node))
                 continue;
             // A signal is watched every tick, so a pulse shorter than a scan still reaches the rune
             if (node.rune().single(GlyphRole.TRIGGER).orElse(null) == Glyph.SIGNAL)
@@ -198,6 +197,12 @@ public final class FaceRunes
         var watches = WATCHES.get(level.dimension());
         if (watches != null && Math.floorMod(now, 200) == 0)
             watches.keySet().removeIf(id -> laid.power(id) == null);
+    }
+
+    /** A Greater rune may straddle a chunk edge; reading a face in an unloaded chunk would load it. */
+    private static boolean loaded(ServerLevel level, LaidComplex.Node node)
+    {
+        return node.faces().stream().allMatch(face -> level.isLoaded(face.block()));
     }
 
     private static boolean standing(ServerLevel level, LaidComplex.Node node)
@@ -272,7 +277,7 @@ public final class FaceRunes
         for (var complex : laid.complexes())
         {
             var node = single(laid, complex);
-            if (node == null || node.rune().single(GlyphRole.TRIGGER).orElse(null) != Glyph.HARM)
+            if (node == null || node.rune().single(GlyphRole.TRIGGER).orElse(null) != Glyph.HARM || !loaded(level, node))
                 continue;
             var place = Place.of(node);
             var cast = RuneEffects.resolveLaid(node.rune(), RuneCarrier.FACE);
@@ -351,6 +356,8 @@ public final class FaceRunes
                 Corruption.raise(owner, corruption);
         }
         watch.readyAt = now + FaceTriggers.rest(rune);
+        // Told now whether paying left it dark, so charge brought back before the next scan still wakes it aloud
+        watch.awake = power.canPay(rune);
         LaidComplexes.fire(level, complex, 0);
         level.playSound(null, place.out().x, place.out().y, place.out().z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.7F, 1.3F);
         return true;
