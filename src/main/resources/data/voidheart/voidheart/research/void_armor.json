@@ -8,6 +8,9 @@
   "requires": [
     "voidheart:warding_lattice"
   ],
+  "hidden_until": [
+    "voidheart:void_energy"
+  ],
   "blueprint": "voidheart:void_armor",
   "unlocks": [
     "voidheart:void_armor",

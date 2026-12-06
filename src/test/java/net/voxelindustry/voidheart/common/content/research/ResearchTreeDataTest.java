@@ -5,7 +5,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.resources.Identifier;
-import net.voxelindustry.voidheart.common.content.blight.Blueprints;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -38,7 +37,6 @@ class ResearchTreeDataTest
 
     private static final Identifier SEALED_MIND = Identifier.fromNamespaceAndPath("voidheart", "sealed_mind");
 
-    private static final Identifier DAEDALUS    = Identifier.fromNamespaceAndPath("voidheart", "daedalus");
 
     private static final Map<Identifier, Research> TREE = new HashMap<>();
 
@@ -367,10 +365,8 @@ class ResearchTreeDataTest
         var research = TREE.get(id);
         var before = new HashSet<Identifier>();
         before.add(id);
+        // A design studied from a Kernacian Core does not wait for the Daedalus: a covenant mate can hand the Core over
         research.hiddenUntil().forEach(hider -> before.addAll(alwaysBefore(hider)));
-        // A design studied from a Kernacian Core waits for the Core, which only the Daedalus gives
-        if (research.blueprint().filter(Blueprints.STUDIED::contains).isPresent())
-            before.addAll(alwaysBefore(DAEDALUS));
         Set<Identifier> shared = null;
         for (var required : research.requires())
         {
