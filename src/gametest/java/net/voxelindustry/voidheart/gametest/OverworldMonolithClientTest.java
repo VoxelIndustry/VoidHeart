@@ -1,0 +1,166 @@
+package net.voxelindustry.voidheart.gametest;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.CameraType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import net.voxelindustry.voidheart.common.block.StateProperties;
+import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
+
+/**
+ * Broken monoliths stand on real ground in a generated overworld, never on a canopy, in water or under the sea, and are
+ * rarer than one a chunk in thirty. Circles and rituals still generate, scattered rather than on a near grid.
+ */
+public class OverworldMonolithClientTest implements FabricClientGameTest
+{
+    private static final int RADIUS_CHUNKS = 12;
+
+    @Override
+    public void runTest(ClientGameTestContext context)
+    {
+        try (var world = context.worldBuilder()
+                .setUseConsistentSettings(false)
+                .adjustSettings(settings -> settings.setSeed("monoliths"))
+                .create())
+        {
+            var server = world.getServer();
+            world.getConnection().waitForChunksRender();
+            freezeTime(server, "noon");
+            server.runCommand("gamemode spectator @a");
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+
+            var found = server.computeOnServer(OverworldMonolithClientTest::survey);
+            int chunks = (2 * RADIUS_CHUNKS) * (2 * RADIUS_CHUNKS);
+            System.out.println("[OverworldMonolith] " + found.standing.size() + " monoliths in " + chunks + " chunks, "
+                               + found.misplaced.size() + " misplaced, at " + found.standing);
+            expect(found.misplaced.isEmpty(), "Monoliths stand on canopies, logs, fluids or loose ground: " + found.misplaced);
+            expect(!found.standing.isEmpty(), "No monolith generated in " + chunks + " chunks");
+            expect(found.standing.size() * 30 < chunks, found.standing.size() + " monoliths in " + chunks + " chunks, as common as before");
+
+            expectScattered(server, "monolith_circle");
+            expectScattered(server, "ruined_ritual");
+
+            context.getInput().pressKey(InputConstants.KEY_F1);
+            // Low, under any canopy, to see what each column stands on
+            for (int i = 0; i < Math.min(3, found.standing.size()); i++)
+                look(context, world, found.standing.get(i), 5, 1, "overworld-monolith-" + i);
+            look(context, world, locate(server, "monolith_circle"), 12, 9, "overworld-monolith-circle");
+            look(context, world, locate(server, "ruined_ritual"), 12, 9, "overworld-ruined-ritual");
+            context.getInput().pressKey(InputConstants.KEY_F1);
+        }
+    }
+
+    private record Survey(List<BlockPos> standing, List<String> misplaced)
+    {
+    }
+
+    /**
+     * Generates the chunks round the spawn and finds each column's foot, skipping those built into ruins.
+     */
+    private static Survey survey(MinecraftServer minecraft)
+    {
+        var level = minecraft.overworld();
+        var spawn = player(minecraft).blockPosition();
+        var standing = new ArrayList<BlockPos>();
+        var misplaced = new ArrayList<String>();
+        int cx = spawn.getX() >> 4;
+        int cz = spawn.getZ() >> 4;
+        for (int x = cx - RADIUS_CHUNKS; x < cx + RADIUS_CHUNKS; x++)
+            for (int z = cz - RADIUS_CHUNKS; z < cz + RADIUS_CHUNKS; z++)
+            {
+                var chunk = level.getChunk(x, z);
+                for (int bx = 0; bx < 16; bx++)
+                    for (int bz = 0; bz < 16; bz++)
+                    {
+                        int top = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, bx, bz);
+                        for (int y = top; y > top - 12; y--)
+                        {
+                            var pos = new BlockPos((x << 4) + bx, y, (z << 4) + bz);
+                            var state = level.getBlockState(pos);
+                            if (!state.is(VoidHeartBlocks.VOID_MONOLITH) || state.getValue(StateProperties.DOWN))
+                                continue;
+                            var below = level.getBlockState(pos.below());
+                            if (below.getBlock().getDescriptionId().contains("voidstone") || below.is(VoidHeartBlocks.VOID_PILLAR) || below.is(Blocks.OBSIDIAN))
+                                break;
+                            if (below.is(BlockTags.LEAVES) || below.is(BlockTags.LOGS) || !below.getFluidState().isEmpty()
+                                || !below.isFaceSturdy(level, pos.below(), Direction.UP))
+                                misplaced.add(pos.toShortString() + " on " + below.getBlock().getDescriptionId());
+                            else
+                                standing.add(pos);
+                            break;
+                        }
+                    }
+            }
+        return new Survey(standing, misplaced);
+    }
+
+    /**
+     * Where a structure set may start in each of a hundred cells must wander by more than half a cell, not huddle in a corner of it.
+     */
+    private static void expectScattered(TestServerContext server, String set)
+    {
+        String spread = server.computeOnServer(minecraft ->
+        {
+            var placement = (RandomSpreadStructurePlacement) minecraft.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET)
+                    .getOrThrow(ResourceKey.create(Registries.STRUCTURE_SET, id(set))).value().placement();
+            long seed = minecraft.overworld().getSeed();
+            int min = Integer.MAX_VALUE;
+            int max = Integer.MIN_VALUE;
+            for (int cellX = 0; cellX < 10; cellX++)
+                for (int cellZ = 0; cellZ < 10; cellZ++)
+                {
+                    var start = placement.getPotentialStructureChunk(seed, cellX * placement.spacing(), cellZ * placement.spacing());
+                    int offset = start.x() - cellX * placement.spacing();
+                    min = Math.min(min, offset);
+                    max = Math.max(max, offset);
+                }
+            return max - min > placement.spacing() / 2 ? null : set + " starts only wander " + (max - min) + " chunks in cells of " + placement.spacing();
+        });
+        expect(spread == null, spread);
+    }
+
+    private static BlockPos locate(TestServerContext server, String structure)
+    {
+        var found = server.computeOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var holder = minecraft.registryAccess().lookupOrThrow(Registries.STRUCTURE).getOrThrow(ResourceKey.create(Registries.STRUCTURE, id(structure)));
+            var pair = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(holder), player(minecraft).blockPosition(), 100, false);
+            if (pair == null)
+                return null;
+            var pos = pair.getFirst();
+            level.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
+            return level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos);
+        });
+        expect(found != null, "No " + structure + " within 100 chunks");
+        System.out.println("[OverworldMonolith] nearest " + structure + " at " + found.toShortString());
+        return found;
+    }
+
+    private static void look(ClientGameTestContext context, TestSingleplayerContext world, BlockPos target, int distance, int rise, String screenshot)
+    {
+        world.getServer().runCommand("tp @a " + (target.getX() + distance + 0.5) + " " + (target.getY() + rise) + " " + (target.getZ() + distance + 0.5)
+                                     + " facing " + (target.getX() + 0.5) + " " + (target.getY() + 1) + " " + (target.getZ() + 0.5));
+        context.waitTicks(20);
+        world.getConnection().waitForChunksRender();
+        context.waitTicks(10);
+        context.takeScreenshot(screenshot);
+    }
+}

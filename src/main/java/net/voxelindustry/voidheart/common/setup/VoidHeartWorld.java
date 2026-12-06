@@ -8,6 +8,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.voxelindustry.voidheart.common.world.VoidMonolithFeature;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusBiomeSource;
@@ -28,10 +29,11 @@ public class VoidHeartWorld
         Registry.register(BuiltInRegistries.BIOME_SOURCE, Identifier.fromNamespaceAndPath(MODID, "daedalus_biomes"), DaedalusBiomeSource.CODEC);
 
         var voidMonolithPlacedRegistryKey = ResourceKey.create(Registries.PLACED_FEATURE, Identifier.fromNamespaceAndPath(MODID, "void_monolith"));
+        var withoutVoidMonolith = TagKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath(MODID, "without_void_monolith"));
 
         BiomeModifications.create(Identifier.fromNamespaceAndPath(MODID, "void_monolith_addition")).add(
                 ModificationPhase.ADDITIONS,
-                BiomeSelectors.foundInOverworld(),
+                BiomeSelectors.foundInOverworld().and(BiomeSelectors.tag(withoutVoidMonolith).negate()),
                 context ->
                 {
                     context.getGenerationSettings().addFeature(GenerationStep.Decoration.SURFACE_STRUCTURES, voidMonolithPlacedRegistryKey);
