@@ -126,11 +126,14 @@ public class WraithVeilClientTest implements FabricClientGameTest
                         minecraft -> minecraft.level.getEntitiesOfClass(Zombie.class, new AABB(3, FEET, 2, 6, FEET + 2, 4))
                                 .stream().anyMatch(zombie -> TunnelVision.silhouette(zombie, 0) > 0));
                 context.takeScreenshot("wraith-veil-inside-zombie-improved-transparency");
-                // Frozen and turned a little at a time, so the walls, wisps and silhouette would flicker between frames if their layers fought
+                // Frozen and moved a little at a time along the tunnel, aimed at the zombie, so the walls, wisps and silhouette would flicker between
+                // frames if their layers fought
+                double sweepX = context.computeOnClient(minecraft -> minecraft.player.getX());
                 server.runCommand("tick freeze");
                 for (int step = 0; step < SWEEP_FRAMES; step++)
                 {
-                    turn(context, -6 + step * 2.4F, -2 + step * 0.8F);
+                    aimCamera(server, sweepX - 0.15 + step * 0.06, FEET, 0.45 + step * 0.02, 4.5, FEET + 1, 2.5);
+                    context.waitTicks(2);
                     context.takeScreenshot("wraith-veil-inside-zombie-improved-transparency-sweep-" + step);
                 }
                 server.runCommand("tick unfreeze");
