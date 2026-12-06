@@ -270,6 +270,24 @@ class RuneForesightTest
     }
 
     @Test
+    void fittingHeight_showsTheWholeFloorWithLittleToSpare()
+    {
+        int width = 74;
+        int height = RuneForesight.fittingHeight(width);
+        assertThat(height).isGreaterThan(width);
+        var view = RuneForesight.framed(width, height);
+        float lowest = Float.MAX_VALUE, highest = -Float.MAX_VALUE;
+        for (int corner = 0; corner < 8; corner++)
+        {
+            var at = view.project((corner & 1) * 9, (corner & 2) == 0 ? -1 : 0, (corner & 4) == 0 ? 0 : 5, width, height);
+            assertThat(at[1]).isBetween(0F, (float) height);
+            lowest = Math.min(lowest, at[1]);
+            highest = Math.max(highest, at[1]);
+        }
+        assertThat(highest - lowest).as("the floor fills most of a stage fitted to it").isGreaterThan(height * 0.5F);
+    }
+
+    @Test
     void film_staysInsideItsTime()
     {
         var scene = scene(RuneCarrier.STAFF, FIERY, BURST, STILL);

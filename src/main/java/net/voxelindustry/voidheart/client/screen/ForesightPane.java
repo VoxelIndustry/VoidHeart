@@ -51,11 +51,17 @@ final class ForesightPane
     private static final int   WIDE_W          = 460;
     private static final int   WIDE_H          = 250;
     private static final int   WIDE_MARGIN     = 16;
-    private static final float WIDE_STAGE      = 0.6F;
+    // The card beside the wide film has room for its lines to hold together
+    private static final float WIDE_STAGE      = 0.55F;
     private static final float TICKS_PER_MILLI = 20 / 1000F;
     private static final int   PICKED_EDGE     = 0xFF7CE8D6;
     private static final int   TOGGLE_BACK     = 0xF40B0810;
     private static final int   TOGGLE_ON       = 0xFF2A2038;
+    /** How far the film has run, a line along the stage's foot. */
+    private static final int   PROGRESS_COLOR  = 0xA0B9A6D9;
+    private static final int   CARD_GAP        = 4;
+    /** Lines of the foretelling the pane must have room for before it fits its stage to the film and writes them under it. */
+    private static final int   CARD_LEAST      = 3;
 
     /** What a film was worked out for, so it is worked out again only when one of them changes. */
     private record Shown(Rune rune, RuneCarrier carrier, ItemStack stack, boolean inVoid, @Nullable Identifier litany)
@@ -152,7 +158,10 @@ final class ForesightPane
         return (Util.getMillis() - startedAt) * TICKS_PER_MILLI % RuneForesight.FILM_TICKS;
     }
 
-    void extract(GuiGraphicsExtractor graphics, Bounds panel, int mouseX, int mouseY)
+    /**
+     * @param card the foretelling of what the film shows, written under the stage where the pane has room for it
+     */
+    void extract(GuiGraphicsExtractor graphics, Bounds panel, List<Component> card, int mouseX, int mouseY)
     {
         graphics.text(font, Component.translatable(MODID + ".graving_screen.foresight"), panel.x() + INSET + 1, panel.y() + (TITLE_H - font.lineHeight) / 2 + 1,
                 KNOWN_COLOR, false);
@@ -161,12 +170,44 @@ final class ForesightPane
             icon(graphics, icon, wide ? SHRINK_U : EXPAND_U, mouseX, mouseY);
 
         int togglesH = choices.isEmpty() && rehearse == null ? 0 : TOGGLE + 3;
-        var tablet = new Bounds(panel.x() + INSET, panel.y() + TITLE_H, panel.width() - 2 * INSET, panel.height() - TITLE_H - INSET - togglesH);
+        int room = panel.height() - TITLE_H - INSET - togglesH;
+        // A tall pane fits its stage to the film and writes the foretelling under it; a short one gives the film all it has
+        int fitted = RuneForesight.fittingHeight(panel.width() - 2 * INSET - 2) + 2;
+        boolean writes = scene != null && !card.isEmpty() && room - fitted >= CARD_GAP + CARD_LEAST * font.lineHeight;
+        var tablet = new Bounds(panel.x() + INSET, panel.y() + TITLE_H, panel.width() - 2 * INSET, writes ? fitted : room);
         ResearchScreen.tablet(graphics, tablet);
         stage = new Bounds(tablet.x() + 1, tablet.y() + 1, tablet.width() - 2, tablet.height() - 2);
         extractStage(graphics, stage, true);
-        extractToggles(graphics, panel, tablet.y() + tablet.height() + 3, mouseX, mouseY);
-        extractRehearse(graphics, panel, tablet.y() + tablet.height() + 3, mouseX, mouseY);
+        int below = tablet.y() + tablet.height() + 3;
+        extractToggles(graphics, panel, below, mouseX, mouseY);
+        extractRehearse(graphics, panel, below, mouseX, mouseY);
+        if (writes)
+        {
+            int top = (togglesH > 0 ? below + TOGGLE : tablet.y() + tablet.height()) + CARD_GAP;
+            extractCard(graphics, card, new Bounds(panel.x() + INSET, top, panel.width() - 2 * INSET, panel.y() + panel.height() - INSET - top));
+        }
+    }
+
+    /**
+     * The foretelling's lines under the stage, its own title left out since the pane names itself, as many whole lines as fit; the stage's hover gives the
+     * whole card.
+     */
+    private void extractCard(GuiGraphicsExtractor graphics, List<Component> card, Bounds at)
+    {
+        int y = at.y();
+        for (int index = 1; index < card.size(); index++)
+        {
+            var pieces = font.split(card.get(index), at.width());
+            // A line that doesn't fit whole is left to the hover, never cut off mid-sentence
+            if (y + pieces.size() * font.lineHeight > at.y() + at.height())
+                return;
+            for (var piece : pieces)
+            {
+                graphics.text(font, piece, at.x(), y, MUTED_COLOR, false);
+                y += font.lineHeight;
+            }
+            y += 2;
+        }
     }
 
     private void extractStage(GuiGraphicsExtractor graphics, Bounds at, boolean small)
@@ -174,7 +215,14 @@ final class ForesightPane
         graphics.fillGradient(at.x(), at.y(), at.x() + at.width(), at.y() + at.height(), STAGE_COLOR, STAGE_LIGHT);
         if (scene == null || timeline == null)
         {
-            lines(graphics, Component.translatable(MODID + ".graving_screen.foresight.empty"), at, MUTED_COLOR);
+            // Said in the middle of the stage, in the bright colour, so it reads as what to do rather than a footnote
+            var lines = font.split(Component.translatable(MODID + ".graving_screen.foresight.empty"), at.width() - 8);
+            int y = at.y() + (at.height() - lines.size() * font.lineHeight) / 2;
+            for (FormattedCharSequence line : lines)
+            {
+                graphics.text(font, line, at.x() + (at.width() - font.width(line)) / 2, y, KNOWN_COLOR, true);
+                y += font.lineHeight;
+            }
             return;
         }
         float ticks = ticks();
@@ -183,6 +231,8 @@ final class ForesightPane
         var frame = SceneFrame.of(scene, timeline, ticks);
         graphics.guiRenderState.addPicturesInPictureState(new ScenePictureRender.State(scene, frame, view, view.blockSize(at.width(), at.height()), ticks,
                 GLOW_RGB, at.x(), at.y(), at.x() + at.width(), at.y() + at.height(), null));
+        // How far the film has run, along the stage's foot
+        graphics.fill(at.x(), at.y() + at.height() - 1, at.x() + Math.round(at.width() * ticks / RuneForesight.FILM_TICKS), at.y() + at.height(), PROGRESS_COLOR);
         if (whatIf)
             graphics.text(font, Component.translatable(MODID + ".graving_screen.foresight.what_if"), at.x() + 3, at.y() + 3, WHAT_IF_COLOR, true);
         if (flaw != null)
@@ -254,6 +304,8 @@ final class ForesightPane
                 KNOWN_COLOR, false);
         icon = new Bounds(wideBounds.x() + width - INSET - ICON, wideBounds.y() + (TITLE_H - ICON) / 2, ICON, ICON);
         icon(graphics, icon, SHRINK_U, mouseX, mouseY);
+        var fold = Component.translatable(MODID + ".graving_screen.foresight.fold");
+        graphics.text(font, fold, icon.x() - 4 - font.width(fold), wideBounds.y() + (TITLE_H - font.lineHeight) / 2 + 1, MUTED_COLOR, false);
 
         int stageW = Math.round((width - 3 * INSET) * WIDE_STAGE);
         var big = new Bounds(wideBounds.x() + INSET, wideBounds.y() + TITLE_H, stageW, height - TITLE_H - INSET);
@@ -335,7 +387,24 @@ final class ForesightPane
             rehearse.run();
             return true;
         }
+        // A click on the stage plays the film again from its start
+        if (overStage(mouseX, mouseY))
+        {
+            startedAt = Util.getMillis();
+            return true;
+        }
         return false;
+    }
+
+    /** Opens the film wide, or folds it back, as its key does; nothing while there is no film. */
+    void toggleWide()
+    {
+        wide = !wide && scene != null;
+    }
+
+    boolean overIcon(double mouseX, double mouseY)
+    {
+        return scene != null && icon.contains(mouseX, mouseY);
     }
 
     boolean overStage(double mouseX, double mouseY)

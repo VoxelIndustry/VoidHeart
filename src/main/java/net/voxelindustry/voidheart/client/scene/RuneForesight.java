@@ -140,6 +140,25 @@ public final class RuneForesight
     public static SceneView framed(int width, int height)
     {
         var view = width > height * WIDE_SHAPE ? new SceneView(VIEW.yaw(), VIEW.pitch(), 1, 4.5F, 0.7F, 2.5F) : TALL;
+        var spread = spread(view);
+        float shorter = Math.min(width, height);
+        float span = Math.max(spread[0] * shorter / width, spread[1] * shorter / height) * FIT_ROOM;
+        return new SceneView(view.yaw(), view.pitch(), span, view.x(), view.y(), view.z());
+    }
+
+    /**
+     * How tall a stage this wide must be to show the whole film looking down the stage's length, with no room to spare: a pane free to choose its height
+     * takes this one and gives the rest to words.
+     */
+    public static int fittingHeight(int width)
+    {
+        var spread = spread(TALL);
+        return Math.round(width * spread[1] / spread[0] * FIT_ROOM);
+    }
+
+    /** How far across and down the stage and those on it spread, seen from this camera, in blocks. */
+    private static float[] spread(SceneView view)
+    {
         var matrix = view.matrix();
         float left = Float.MAX_VALUE, right = -Float.MAX_VALUE, top = Float.MAX_VALUE, bottom = -Float.MAX_VALUE;
         for (int corner = 0; corner < 8; corner++)
@@ -150,9 +169,7 @@ public final class RuneForesight
             top = Math.min(top, at.y);
             bottom = Math.max(bottom, at.y);
         }
-        float shorter = Math.min(width, height);
-        float span = Math.max((right - left) * shorter / width, (bottom - top) * shorter / height) * FIT_ROOM;
-        return new SceneView(view.yaw(), view.pitch(), span, view.x(), view.y(), view.z());
+        return new float[] { right - left, bottom - top };
     }
 
     /**

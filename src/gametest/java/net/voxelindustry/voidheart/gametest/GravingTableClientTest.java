@@ -12,6 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.client.screen.GravingScreen;
@@ -51,6 +52,9 @@ public class GravingTableClientTest implements FabricClientGameTest
 
     private static final Rune GRAVED = new Rune(SlateSize.LESSER, List.of(
             new Placement(Glyph.FIERY, 0, 0, 0), new Placement(Glyph.TOUCH, 2, 0, 0), new Placement(Glyph.SEARING, 0, 1, 0)));
+
+    /** The menu's slot for the last of the hotbar: the work slot, the inventory's 27, then the hotbar's 9. */
+    private static final int HOTBAR_END = 1 + 27 + 8;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -162,6 +166,23 @@ public class GravingTableClientTest implements FabricClientGameTest
             context.waitTicks(3);
             expect(context.computeOnClient(minecraft -> minecraft.gui.screen() instanceof GravingScreen screen && !screen.foresightWide()),
                     "Escape should fold the wide Foresight back and leave the table open");
+            // F opens it wide and folds it back, as the research scenes' F does
+            context.getInput().pressKey(InputConstants.KEY_F);
+            context.waitTicks(3);
+            expect(context.computeOnClient(minecraft -> ((GravingScreen) minecraft.gui.screen()).foresightWide()), "F should open the Foresight wide");
+            context.getInput().pressKey(InputConstants.KEY_F);
+            context.waitTicks(3);
+            expect(context.computeOnClient(minecraft -> !((GravingScreen) minecraft.gui.screen()).foresightWide()), "F again should fold it back");
+            // Over a slot, F stays the game's swap with the offhand and leaves the Foresight be
+            server.runCommand("item replace entity @p hotbar.8 with minecraft:stick");
+            context.waitTicks(3);
+            aim(context, scale, screen -> screen.slotCenter(HOTBAR_END));
+            context.getInput().pressKey(InputConstants.KEY_F);
+            context.waitTicks(5);
+            expect(context.computeOnClient(minecraft -> !((GravingScreen) minecraft.gui.screen()).foresightWide()), "F over a slot should not open the Foresight");
+            expect(server.computeOnServer(minecraft -> player(minecraft).getOffhandItem().is(Items.STICK)),
+                    "F over a slot should swap its stack to the offhand");
+            server.runCommand("item replace entity @p weapon.offhand with minecraft:air");
 
             // The slate onto the cursor, swapped for the staff, the staff into the slot, then the slate set into its core
             click(context, scale, screen -> screen.slotCenter(WORK_SLOT));

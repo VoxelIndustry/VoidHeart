@@ -11,13 +11,13 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Util;
-import net.minecraft.world.entity.player.Inventory;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen.Bounds;
 import net.voxelindustry.voidheart.common.content.apparatus.ComponentShape;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.player.Inventory;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
@@ -34,6 +34,7 @@ import net.voxelindustry.voidheart.common.content.rune.RuneText;
 import net.voxelindustry.voidheart.common.content.rune.Litanies;
 import net.voxelindustry.voidheart.common.content.rune.RuneForetelling;
 import net.voxelindustry.voidheart.common.content.rune.SlateSize;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.voxelindustry.voidheart.common.content.research.VoidGrafts;
 import org.jspecify.annotations.Nullable;
@@ -143,6 +144,9 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     static final int MEMORIAM_RGB  = 0xFFB433;
     static final int GROOVE_COLOR  = 0xF0050308;
     private static final int DIM_ALPHA     = 0x60;
+    /** How wide the foretelling's hover card may run, beside a pointer on the Foresight's stage. */
+    private static final int CARD_LEAST_WRAP = 160;
+    private static final int CARD_MOST_WRAP  = 300;
 
     static final float CARVED_TINT  = 0.12F;
     static final float LIGHT_TINT   = 0.42F;
@@ -538,6 +542,12 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         if (event.key() == InputConstants.KEY_ESCAPE && foresight.wide())
         {
             foresight.close();
+            return true;
+        }
+        // F as the research scenes have it, but never over a slot, where the game swaps that slot's stack with the offhand
+        if (event.key() == InputConstants.KEY_F && (foresight.wide() || showsForesight() && hoveredSlot == null))
+        {
+            foresight.toggleWide();
             return true;
         }
         if (event.key() == InputConstants.KEY_R && picked != null)
@@ -1243,7 +1253,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             flaw = Component.translatable(MODID + ".graving_screen.flaw." + RuneGrammar.flaws(shown, carrier).iterator().next().name().toLowerCase(Locale.ROOT));
         foresight.show(shown, carrier, menu.workStack(), inVoid(), held != null, flaw, knownLitany(shown, carrier));
         shownForetelling = flaw == null ? foretelling(shown, carrier) : List.of();
-        foresight.extract(graphics, foresightPanel(), mouseX, mouseY);
+        foresight.extract(graphics, foresightPanel(), shownForetelling, mouseX, mouseY);
     }
 
     /**
@@ -1266,8 +1276,19 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         }
         if (chip != null)
             graphics.setComponentTooltipForNextFrame(font, RuneText.glyphTooltip(chip), mouseX, mouseY);
+        else if (showsForesight() && foresight.overIcon(mouseX, mouseY))
+            graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable(MODID + ".graving_screen.foresight.expand")), mouseX, mouseY);
         else if (showsForesight() && foresight.overStage(mouseX, mouseY) && !shownForetelling.isEmpty())
-            graphics.setComponentTooltipForNextFrame(font, shownForetelling, mouseX, mouseY);
+        {
+            var card = new ArrayList<>(shownForetelling);
+            card.add(Component.translatable(MODID + ".graving_screen.foresight.replay").withStyle(ChatFormatting.DARK_GRAY));
+            // Wrapped to the room left of the pointer, so a long line, as a litany's deed, never runs off the screen
+            int wrap = Math.max(CARD_LEAST_WRAP, Math.min(CARD_MOST_WRAP, mouseX - 12));
+            var lines = new ArrayList<FormattedCharSequence>();
+            for (var line : card)
+                lines.addAll(font.split(line, wrap));
+            graphics.setTooltipForNextFrame(font, lines, mouseX, mouseY);
+        }
         else if (showsForesight() && foresight.overRehearse(mouseX, mouseY) || overGraphRehearse(mouseX, mouseY))
             graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable(MODID + ".graving_screen.foresight.rehearse.hint")), mouseX, mouseY);
         else if (showsForesight() && foresight.toggleUnder(mouseX, mouseY) != null)
