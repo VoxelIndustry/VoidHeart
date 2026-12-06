@@ -26,6 +26,7 @@ public class VoidHeartModelLoadingPlugin implements ModelLoadingPlugin
         Map<Block, Function<BlockStateModel, BlockStateModel>> wrappers = Map.of(
                 VoidHeartBlocks.PORTAL_FRAME, PortalFrameBakedModel::new,
                 VoidHeartBlocks.PORTAL_FRAME_CORE, PortalFrameCoreBakedModel::new,
+                VoidHeartBlocks.PORTAL_INTERIOR, net.voxelindustry.voidheart.client.model.portalframe.PortalInteriorBakedModel::new,
                 VoidHeartBlocks.VOID_MONOLITH, VoidMonolithBakedModel::new,
                 VoidHeartBlocks.VOID_CONDUIT, ConduitBakedModel::new
         );

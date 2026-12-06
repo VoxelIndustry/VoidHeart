@@ -1,0 +1,6 @@
+{
+  "parent": "voidheart:block/portal/portal_interior_ns",
+  "textures": {
+    "portal": "voidheart:block/portal/portal_void_3"
+  }
+}

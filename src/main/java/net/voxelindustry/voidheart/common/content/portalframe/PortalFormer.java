@@ -124,29 +124,13 @@ public class PortalFormer
             return;
         }
 
-        if (!portalFormerState.getFacing().getAxis().isVertical())
-        {
-            up = portalFormerState.getFrom().getY() == pos.getY() ? FrameConnection.INTERIOR : up;
-            down = portalFormerState.getTo().getY() == pos.getY() ? FrameConnection.INTERIOR : down;
-
-            if (portalFormerState.getFacing().getAxis() == Axis.Z)
-            {
-                east = portalFormerState.getFrom().getX() == pos.getX() ? FrameConnection.INTERIOR : east;
-                west = portalFormerState.getTo().getX() == pos.getX() ? FrameConnection.INTERIOR : west;
-            }
-            else
-            {
-                north = portalFormerState.getTo().getZ() == pos.getZ() ? FrameConnection.INTERIOR : north;
-                south = portalFormerState.getFrom().getZ() == pos.getZ() ? FrameConnection.INTERIOR : south;
-            }
-        }
-        else
-        {
-            east = portalFormerState.getFrom().getX() == pos.getX() ? FrameConnection.INTERIOR : east;
-            west = portalFormerState.getTo().getX() == pos.getX() ? FrameConnection.INTERIOR : west;
-            north = portalFormerState.getTo().getZ() == pos.getZ() ? FrameConnection.INTERIOR : north;
-            south = portalFormerState.getFrom().getZ() == pos.getZ() ? FrameConnection.INTERIOR : south;
-        }
+        var interior = portalFormerState.interiorSides(pos);
+        up = interior.contains(Direction.UP) ? FrameConnection.INTERIOR : up;
+        down = interior.contains(Direction.DOWN) ? FrameConnection.INTERIOR : down;
+        north = interior.contains(Direction.NORTH) ? FrameConnection.INTERIOR : north;
+        south = interior.contains(Direction.SOUTH) ? FrameConnection.INTERIOR : south;
+        east = interior.contains(Direction.EAST) ? FrameConnection.INTERIOR : east;
+        west = interior.contains(Direction.WEST) ? FrameConnection.INTERIOR : west;
 
         world.setBlockAndUpdate(pos, newState
                 .setValue(PortalFrameStateProperties.UP, up)
