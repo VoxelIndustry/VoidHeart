@@ -129,6 +129,7 @@ public class ModelsProvider extends FabricModelProvider
         EnergyDatagen.blockModels(generator);
         UnderwayPropModels.generate(generator);
         AtelierModels.generate(generator);
+        OverworldModels.generate(generator);
         AtelierPropModels.generate(generator);
         GreatStorageModels.generate(generator);
     }

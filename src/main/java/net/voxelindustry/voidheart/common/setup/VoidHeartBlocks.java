@@ -306,6 +306,10 @@ public class VoidHeartBlocks
     public static Block ABYSSAL_ROCK_WALL;
     public static Block ABYSSAL_SILT;
     public static Block SULFIDE_CRUST;
+    /** Overworld ground at the foot of a ley menhir, seared by the current running under it. */
+    public static Block LEY_SEARED_SOIL;
+    public static Block LEY_SEARED_STONE;
+    public static Block LEY_SEARED_SAND;
     public static Block SMOKER_VENT;
     public static Block PALLID_CORAL_BLOCK;
     public static Block VIOLET_CORAL_BLOCK;
@@ -1109,6 +1113,20 @@ public class VoidHeartBlocks
         ABYSSAL_SILT = registerBlock("abyssal_silt", Block::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.CLAY)
                 .sound(SoundType.MUD)
+                .strength(0.6F), true);
+
+        LEY_SEARED_SOIL = registerBlock("ley_seared_soil", Block::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.DIRT)
+                .sound(SoundType.ROOTED_DIRT)
+                .strength(0.6F), true);
+        LEY_SEARED_STONE = registerBlock("ley_seared_stone", Block::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.STONE)
+                .instrument(NoteBlockInstrument.BASEDRUM)
+                .requiresCorrectToolForDrops()
+                .strength(1.5F, 6.0F), true);
+        LEY_SEARED_SAND = registerBlock("ley_seared_sand", Block::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.SAND)
+                .sound(SoundType.SAND)
                 .strength(0.6F), true);
 
         SULFIDE_CRUST = registerBlock("sulfide_crust", Block::new, BlockBehaviour.Properties.of()

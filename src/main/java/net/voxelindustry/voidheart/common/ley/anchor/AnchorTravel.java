@@ -114,7 +114,11 @@ public class AnchorTravel
             if (destination.isEmpty())
                 return false;
             // Generates the destination if nobody went there yet, which also builds its anchor
-            level.getChunk(destination.get().x() >> 4, destination.get().z() >> 4);
+            for (int cx = (destination.get().x() - AnchorPlaza.RADIUS) >> 4; cx <= (destination.get().x() + AnchorPlaza.RADIUS) >> 4; cx++)
+            {
+                for (int cz = (destination.get().z() - AnchorPlaza.RADIUS) >> 4; cz <= (destination.get().z() + AnchorPlaza.RADIUS) >> 4; cz++)
+                    level.getChunk(cx, cz);
+            }
             anchors.placeIfMissing(destination.get());
             destinationPos = new BlockPos(destination.get().x(), anchors.lowerY(destination.get()), destination.get().z());
             destinationName = destination.get().name();
