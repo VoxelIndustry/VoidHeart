@@ -31,6 +31,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  */
 public class WraithVeilClientTest implements FabricClientGameTest
 {
+    private static final int SWEEP_FRAMES = 6;
     private static final int FEET = FLAT_FEET;
 
     @Override
@@ -112,7 +113,38 @@ public class WraithVeilClientTest implements FabricClientGameTest
             context.takeScreenshot("wraith-veil-inside-behind");
             turn(context, 0, 0);
             context.takeScreenshot("wraith-veil-inside-zombie");
-            turn(context, -90, 0);
+            // Improved Transparency would blend the near opaque walls over the silhouette, so open walls are drawn solid there
+            boolean wasImproved = context.computeOnClient(minecraft -> minecraft.options.improvedTransparency().get());
+            try
+            {
+                // Switching it rebuilds every chunk, and until then nothing stands behind the walls for the silhouette to show against
+                context.runOnClient(minecraft -> minecraft.options.improvedTransparency().set(true));
+                world.getConnection().waitForChunksRender();
+                context.waitTicks(10);
+                expectClient(context, "Improved Transparency to be on", minecraft -> minecraft.gameRenderer.useImprovedTransparency());
+                expectClient(context, "the zombie's silhouette to still show with Improved Transparency",
+                        minecraft -> minecraft.level.getEntitiesOfClass(Zombie.class, new AABB(3, FEET, 2, 6, FEET + 2, 4))
+                                .stream().anyMatch(zombie -> TunnelVision.silhouette(zombie, 0) > 0));
+                context.takeScreenshot("wraith-veil-inside-zombie-improved-transparency");
+                // Frozen and moved a little at a time along the tunnel, aimed at the zombie, so the walls, wisps and silhouette would flicker between
+                // frames if their layers fought
+                double sweepX = context.computeOnClient(minecraft -> minecraft.player.getX());
+                server.runCommand("tick freeze");
+                for (int step = 0; step < SWEEP_FRAMES; step++)
+                {
+                    aimCamera(server, sweepX - 0.15 + step * 0.06, FEET, 0.45 + step * 0.02, 4.5, FEET + 1, 2.5);
+                    context.waitTicks(2);
+                    context.takeScreenshot("wraith-veil-inside-zombie-improved-transparency-sweep-" + step);
+                }
+                server.runCommand("tick unfreeze");
+                turn(context, -90, 0);
+                context.takeScreenshot("wraith-veil-inside-ahead-improved-transparency");
+            }
+            finally
+            {
+                server.runCommand("tick unfreeze");
+                context.runOnClient(minecraft -> minecraft.options.improvedTransparency().set(wasImproved));
+            }
 
             waitForClient(context, WallPassagePlan.OPEN_TICKS + 40, "the collapse to begin",
                     minecraft -> WallPassages.ticksOf(minecraft.player) > WallPassagePlan.MARK_TICKS + WallPassagePlan.OPEN_TICKS + WallPassagePlan.COLLAPSE_TICKS / 3);
