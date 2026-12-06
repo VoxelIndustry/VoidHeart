@@ -56,6 +56,7 @@ import net.voxelindustry.voidheart.data.VoidHeartDataGenerator;
 import net.voxelindustry.voidheart.data.energy.EnergyDatagen;
 import net.voxelindustry.voidheart.data.energy.EnergyRecipes;
 
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
@@ -198,8 +199,21 @@ public class RecipesProvider extends FabricRecipeProvider
             offerReversibleStoneCuttingRecipe(VoidHeartBlocks.VOIDSTONE_CHISELED, VoidHeartBlocks.VOIDSTONE_POLISHED);
 
             offerReversibleStoneCuttingRecipe(VoidHeartBlocks.VOIDSTONE_PILLAR, VoidHeartBlocks.VOIDSTONE);
-            offerReversibleStoneCuttingRecipe(VoidHeartBlocks.VOIDSTONE_PILLAR_SLAB, VoidHeartBlocks.VOIDSTONE_PILLAR, 2);
+            // One way only: a slab is half a pillar, cutting it back would double it
+            stonecutterResultFromBase(RecipeCategory.BUILDING_BLOCKS, VoidHeartBlocks.VOIDSTONE_PILLAR_SLAB, VoidHeartBlocks.VOIDSTONE_PILLAR, 2);
             offerReversibleStoneCuttingRecipe(VoidHeartBlocks.VOIDSTONE_PILLAR, VoidHeartBlocks.VOIDSTONE_PILLAR_STAIRS);
+
+            // Voidstone is dear early on, so whatever was cut or crafted from it one for one cuts back into it. Slabs stay out, two
+            // of them come from a single block.
+            for (var block : List.of(VoidHeartBlocks.VOIDSTONE_STAIRS, VoidHeartBlocks.VOIDSTONE_WALL, VoidHeartBlocks.VOIDSTONE_CHISELED,
+                    VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED_STAIRS, VoidHeartBlocks.VOIDSTONE_POLISHED_WALL,
+                    VoidHeartBlocks.VOIDSTONE_BRICKS, VoidHeartBlocks.VOIDSTONE_BRICKS_STAIRS, VoidHeartBlocks.VOIDSTONE_BRICKS_WALL,
+                    VoidHeartBlocks.VOIDSTONE_BRICKS_VERTICAL, VoidHeartBlocks.VOIDSTONE_BRICKS_CRACKED, VoidHeartBlocks.VOIDSTONE_BRICKS_CRACKED_STAIRS,
+                    VoidHeartBlocks.VOIDSTONE_BRICKS_CRACKED_WALL, VoidHeartBlocks.VOIDSTONE_TILE_SMALL, VoidHeartBlocks.VOIDSTONE_TILE_SMALL_STAIRS,
+                    VoidHeartBlocks.VOIDSTONE_TILE_SMALL_WALL, VoidHeartBlocks.VOIDSTONE_TILE_SMALL_CARVED, VoidHeartBlocks.VOIDSTONE_TILE_SMALL_CHISELED,
+                    VoidHeartBlocks.VOIDSTONE_GLYPHS, VoidHeartBlocks.VOIDSTONE_STARRED, VoidHeartBlocks.VOIDSTONE_ENGRAVED_GEAR,
+                    VoidHeartBlocks.VOIDSTONE_ENGRAVED_EYE, VoidHeartBlocks.VOIDSTONE_PILLAR_STAIRS, VoidHeartBlocks.VOIDSTONE_WEATHERED_PILLAR))
+                stonecutterResultFromBase(RecipeCategory.BUILDING_BLOCKS, VoidHeartBlocks.VOIDSTONE, block);
 
             slab(RecipeCategory.BUILDING_BLOCKS, VoidHeartBlocks.VOIDSTONE_PILLAR_SLAB, VoidHeartBlocks.VOIDSTONE_PILLAR);
             stairBuilder(VoidHeartBlocks.VOIDSTONE_PILLAR_STAIRS, Ingredient.of(VoidHeartBlocks.VOIDSTONE_PILLAR))
