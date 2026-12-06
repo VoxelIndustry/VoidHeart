@@ -9,6 +9,10 @@
     "voidheart:contravoid_reactor",
     "voidheart:crystal_cradle"
   ],
+  "hidden_until": [
+    "voidheart:rubrum_pearls",
+    "voidheart:crystal_cradle"
+  ],
   "unlocks": [
     "voidheart:tesseract"
   ],

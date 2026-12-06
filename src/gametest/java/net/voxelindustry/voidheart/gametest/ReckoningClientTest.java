@@ -150,6 +150,8 @@ public class ReckoningClientTest implements FabricClientGameTest
         officiant(level, ALTAR.below(), minecraft);
 
         Knowledge.lockOf(minecraft.registryAccess(), id("altar/void_pearl")).ifPresent(knowledge(minecraft)::grant);
+        // Granted before any catalogue is built, since one stays cached a while and would not see research done later
+        Knowledge.lockOf(minecraft.registryAccess(), id("altar/beam_focus")).ifPresent(knowledge(minecraft)::grant);
         hoard(minecraft).insert(ItemVariant.of(Items.ENDER_PEARL), 1);
         hoard(minecraft).insert(ItemVariant.of(Items.OBSIDIAN), 2);
         hoard(minecraft).insert(ItemVariant.of(Items.COBBLESTONE), 300);
@@ -437,7 +439,6 @@ public class ReckoningClientTest implements FabricClientGameTest
     {
         server.runOnServer(minecraft ->
         {
-            Knowledge.lockOf(minecraft.registryAccess(), id("altar/beam_focus")).ifPresent(knowledge(minecraft)::grant);
             var gold = ItemVariant.of(VoidHeartItems.RAVENOUS_GOLD_INGOT);
             hoard(minecraft).extract(gold, hoard(minecraft).count(gold));
             var owner = player(minecraft).getUUID();
