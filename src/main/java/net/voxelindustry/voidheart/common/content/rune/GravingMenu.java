@@ -53,6 +53,7 @@ public class GravingMenu extends AbstractContainerMenu
     private static final int SET_SLATE  = 2;
     private static final int TAKE_SLATE = 3;
     private static final int LINK       = 4;
+    private static final int REHEARSE   = 5;
     /** Bits of a button that name the tablet node it edits, above the glyph's. */
     private static final int NODE_SHIFT = 19;
 
@@ -398,16 +399,11 @@ public class GravingMenu extends AbstractContainerMenu
     }
 
     /**
-     * A short digest of a slate's glyphs, the same on both sides, so a lift aimed at one slate lifts nothing from another laid there since.
+     * The slate's digest, the same on both sides, so a lift aimed at one slate lifts nothing from another laid there since.
      */
     static int revision(@Nullable Rune rune)
     {
-        if (rune == null)
-            return 0;
-        int digest = rune.slate().ordinal();
-        for (var placement : rune.placements())
-            digest = digest * 31 + ((placement.glyph().ordinal() * 16 + placement.x()) * 16 + placement.y()) * 4 + placement.rotation();
-        return digest & REVISION_MASK;
+        return rune == null ? 0 : rune.digest() & REVISION_MASK;
     }
 
     public static int setSlateButton()
@@ -424,6 +420,39 @@ public class GravingMenu extends AbstractContainerMenu
     public static int takeSlateButton(int node)
     {
         return TAKE_SLATE | node << NODE_SHIFT;
+    }
+
+    /** Rehearses the face rune or the tablet on the table in the world, keeping the tablet's chosen node. */
+    public static int rehearseButton(int node)
+    {
+        return REHEARSE | node << NODE_SHIFT;
+    }
+
+    /**
+     * Whether what lies on the table can be rehearsed in the world: a rune read as a face rune, or a tablet with a design.
+     */
+    public boolean rehearsable()
+    {
+        if (onTablet())
+            return !design().isEmpty();
+        var rune = rune();
+        return rune != null && carrier() == RuneCarrier.FACE && RuneGrammar.reads(rune, RuneCarrier.FACE);
+    }
+
+    private boolean rehearse(Player player)
+    {
+        if (!rehearsable())
+            return false;
+        if (!(player instanceof ServerPlayer rehearser))
+            return true;
+        if (onTablet())
+        {
+            var design = design();
+            return net.voxelindustry.voidheart.common.content.rune.face.RuneRehearsals.start(rehearser, pos, design.nodes(), design.graph(), true);
+        }
+        var rune = rune();
+        return net.voxelindustry.voidheart.common.content.rune.face.RuneRehearsals.start(rehearser, pos, List.of(rune),
+                new net.voxelindustry.voidheart.common.content.rune.complex.ComplexGraph(List.of(rune.slate()), List.of()), false);
     }
 
     /** Draws an edge from one tablet node to another, or erases it where it already runs. */
@@ -454,6 +483,7 @@ public class GravingMenu extends AbstractContainerMenu
             case SET_SLATE -> setSlate(player);
             case TAKE_SLATE -> onTablet() ? takeNode(player) : takeSlate(player);
             case LINK -> link(player, x);
+            case REHEARSE -> rehearse(player);
             default -> false;
         };
         if (!accepted && player instanceof ServerPlayer)

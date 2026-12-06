@@ -1,9 +1,12 @@
 package net.voxelindustry.voidheart.common.content.rune;
 
+import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -12,6 +15,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.research.VoidGrafts;
+import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import org.jspecify.annotations.Nullable;
 
@@ -24,7 +28,7 @@ import java.util.function.IntConsumer;
  * goes through here, so Scoured, Clear, Wrung, Deep and the sins are honoured the same way by every form.
  *
  * @param caster  who let it go, or null once they are gone
- * @param carrier the staff, weapon or armor piece it answered from, which Wrung and Suffering pour charge back into
+ * @param carrier the staff, weapon, armor piece or Rune Mount it answered from, which Wrung and Suffering pour charge back into, all but a Rune Mount
  * @param owner   who a rune laid in the world belongs to, standing in for the caster when judging allies
  * @param refill  where charge poured back goes when it answered from no item
  */
@@ -155,10 +159,12 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
             return -1;
         float before = target.getHealth();
         boolean[] landed = new boolean[1];
+        // An armor rune answering this very hit lands inside it, and must leave it still marked as a rune's own when it returns
+        boolean outer = landing;
         landing = true;
         try
         {
-            Runnable hit = () -> landed[0] = target.hurtServer(level, level.damageSources().indirectMagic(direct, caster), colour.damage(base) * tempering.strength());
+            Runnable hit = () -> landed[0] = target.hurtServer(level, level.damageSources().indirectMagic(direct, caster), RuneOutcome.damage(colour, tempering, base));
             // What a weapon or armor rune or a Graven Mark deals, however late it lands, sets off no gear in turn, so two runed players never trade answers
             if (answersForGear())
                 GearRunes.quietly(hit);
@@ -167,7 +173,7 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         }
         finally
         {
-            landing = false;
+            landing = outer;
         }
         if (!landed[0])
             return -1;
@@ -180,7 +186,8 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
     }
 
     /**
-     * Whether gear let this rune go in answer: a weapon's or armor's rune, or a Graven Mark, which answers from the body with no item to carry it.
+     * Whether gear let this rune go in answer: a weapon's or armor's rune, a Wound mount on the Void Armor, or a Graven Mark, which answers from the body with
+     * no item to carry it. A Cast mount is let go by hand, as a staff is.
      */
     private boolean answersForGear()
     {
@@ -189,6 +196,11 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         if (carrier == null)
             return true;
         var kind = RuneHolders.carrierOf(carrier);
+        if (kind == RuneCarrier.VOID_ARMOR)
+        {
+            var rune = RuneHolders.rune(carrier);
+            return rune != null && rune.single(GlyphRole.TRIGGER).orElse(null) == Glyph.WOUND;
+        }
         return kind == RuneCarrier.WEAPON || kind == RuneCarrier.ARMOR;
     }
 
@@ -222,7 +234,7 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
     {
         if (!tempering.harms())
             return;
-        target.igniteForSeconds(colour.burnSeconds(tempering.seconds(seconds)) * tempering.strength());
+        target.igniteForSeconds(RuneOutcome.burnSeconds(colour, tempering, seconds));
         // A toothed burn is a wound too
         if (tempering.bites() && target.isAlive())
             target.addEffect(new MobEffectInstance(RuneContent.BLEEDING, tempering.ticks(RuneBalance.BLEED_TICKS), 0), caster);
@@ -245,7 +257,7 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         if (boss(target))
             afflict(target, new MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOWNESS, RuneBalance.BOSS_SLOW_TICKS, 1));
         else
-            afflict(target, new MobEffectInstance(effect, colour.holdTicks(tempering.ticks(ticks)), 0));
+            afflict(target, new MobEffectInstance(effect, RuneOutcome.holdTicks(colour, tempering, ticks), 0));
     }
 
     /**
@@ -256,7 +268,7 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         if (boss(target))
             afflict(target, new MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOWNESS, RuneBalance.BOSS_SLOW_TICKS, 1));
         else
-            afflict(target, new MobEffectInstance(RuneContent.FOLDED, colour.foldTicks(tempering.ticks(ticks)), 0));
+            afflict(target, new MobEffectInstance(RuneContent.FOLDED, RuneOutcome.foldTicks(colour, tempering, ticks), 0));
     }
 
     /**
@@ -295,7 +307,7 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
 
     public void heal(LivingEntity target, float base)
     {
-        target.heal(colour.heal(base) * tempering.strength());
+        target.heal(RuneOutcome.heal(colour, tempering, base));
     }
 
     public void bless(LivingEntity target, MobEffectInstance effect)
@@ -314,7 +326,7 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         double distance = offset.length();
         if (distance < 0.3)
             return;
-        double pull = Math.min(distance, strength * colour.fold() * tempering.strength());
+        double pull = Math.min(distance, RuneOutcome.pull(colour, tempering, strength));
         var motion = offset.scale(pull / distance * 0.5);
         target.setDeltaMovement(target.getDeltaMovement().scale(0.3).add(motion.x, Math.max(motion.y, 0.1), motion.z));
         target.needsSync = true;
@@ -327,7 +339,7 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         var flat = new Vec3(heading.x, 0, heading.z);
         if (flat.lengthSqr() < 1.0E-6)
             return;
-        var push = flat.normalize().scale(strength * colour.strength() * tempering.strength());
+        var push = flat.normalize().scale(RuneOutcome.push(colour, tempering, strength));
         target.push(push.x, 0.2, push.z);
         target.needsSync = true;
     }
@@ -346,7 +358,13 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         }
         if (carrier == null || carrier.isEmpty() || RuneHolders.element(carrier) != element())
             return;
-        RuneHolders.setCharge(carrier, element(), RuneHolders.charge(carrier) + amount);
+        // A Rune Mount is paid from the frame's battery, which charges only on its base, so what a mounted rune drinks back goes nowhere
+        if (RuneHolders.carrierOf(carrier) == RuneCarrier.VOID_ARMOR)
+            return;
+        // Charge left above a lowered capacity is spent down, never cut off by a refund
+        int held = RuneHolders.charge(carrier);
+        if (held < RuneHolders.capacity(carrier))
+            RuneHolders.setCharge(carrier, element(), held + amount);
     }
 
     /**
@@ -361,6 +379,26 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         int eaten = Math.min((int) food, 20 - data.getFoodLevel());
         data.setFoodLevel(data.getFoodLevel() + eaten);
         data.setSaturation(Math.min(data.getFoodLevel(), data.getSaturationLevel() + (food - eaten) * 0.5F));
+    }
+
+    /**
+     * The game's effect for a status an outcome names.
+     */
+    public static Holder<MobEffect> effect(RuneOutcome.Status status)
+    {
+        return switch (status)
+        {
+            case BLEEDING -> RuneContent.BLEEDING;
+            case STILLED -> RuneContent.STILLED;
+            case PINNED -> RuneContent.PINNED;
+            case RADIANT -> VoidHeartEffects.RADIANT;
+            case SLOWNESS -> MobEffects.SLOWNESS;
+            case HUNGER -> MobEffects.HUNGER;
+            case ABSORPTION -> MobEffects.ABSORPTION;
+            case REGENERATION -> MobEffects.REGENERATION;
+            case SPEED -> MobEffects.SPEED;
+            case HASTE -> MobEffects.HASTE;
+        };
     }
 
     public static boolean boss(LivingEntity entity)

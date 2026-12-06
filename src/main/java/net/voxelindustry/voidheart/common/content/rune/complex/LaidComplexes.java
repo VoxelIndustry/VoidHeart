@@ -283,6 +283,15 @@ public class LaidComplexes extends SavedData
     }
 
     /**
+     * The open block in front of a complex's first face, which it takes essence for.
+     */
+    public static BlockPos front(LaidComplex complex)
+    {
+        var face = complex.nodes().getFirst().faces().getFirst();
+        return face.block().relative(face.facing());
+    }
+
+    /**
      * Erases one complex, leaving any other on the same blocks.
      */
     public void erase(ServerLevel level, int id)

@@ -17,6 +17,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.state.ShatterForgeRenderState;
 import net.voxelindustry.voidheart.client.render.state.VoidAltarRenderState;
@@ -129,14 +130,28 @@ public class ScenePictureRender extends PictureInPictureRenderer<ScenePictureRen
                 solid.add(block.pos());
         }
 
+        // Fluids have no model, so they are drawn apart, knowing where the same fluid lies to show a pool's outside only
+        var fluids = new HashMap<BlockPos, Fluid>();
+        for (var blocks : List.of(floor, state.frame().blocks()))
+        {
+            for (var block : blocks)
+            {
+                if (block.appear() >= 1 && !block.state().getFluidState().isEmpty())
+                    fluids.put(block.pos(), block.state().getFluidState().getType());
+            }
+        }
+
         submitBlocks(poseStack, collector, floor, solid);
         submitBlocks(poseStack, collector, state.frame().blocks(), solid);
+        SceneFluidRender.submit(poseStack, collector, floor, solid, fluids);
+        SceneFluidRender.submit(poseStack, collector, state.frame().blocks(), solid, fluids);
         submitGhosts(poseStack, collector, state.frame().ghosts(), state.glowRgb());
         submitHighlights(poseStack, collector, state);
         SceneMarksRender.submit(poseStack, collector, state.frame(), state.view(), shadows(state, floor), state.glowRgb(), state.worldTime());
         submitItems(poseStack, collector, state);
         actors.submit(poseStack, collector, state.frame().actors(), toViewer(state.view()), state.worldTime());
-        creatures.submit(poseStack, collector, state.frame().creatures(), state.frame().keys());
+        creatures.submit(poseStack, collector, state.frame().creatures(), state.frame().keys(), toViewer(state.view()));
+        SceneRunesRender.submit(poseStack, collector, state.frame(), state.view());
         submitEffects(poseStack, collector, state);
         SceneParticlesRender.submit(poseStack, collector, state.frame().particles(), state.view(), state.glowRgb());
     }
@@ -184,7 +199,7 @@ public class ScenePictureRender extends PictureInPictureRenderer<ScenePictureRen
         return shadows;
     }
 
-    private static int shaded(Direction direction, int alpha)
+    static int shaded(Direction direction, int alpha)
     {
         float shade = switch (direction)
         {

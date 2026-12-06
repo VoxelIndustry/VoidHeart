@@ -7,6 +7,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BiFunction;
 
 /**
  * What relays may feed at a position: the block entity standing there, or a receiver with no block of its own, such as a rune graved on a face, which
@@ -36,6 +37,9 @@ public final class EssenceReceivers
         }
     };
 
+    /** Where a client knows receivers with no block of its own stand, from what it was sent to draw, for a relay's link preview. */
+    private static BiFunction<BlockPos, Integer, List<BlockPos>> clientWithin = (origin, range) -> List.of();
+
     private EssenceReceivers()
     {
     }
@@ -43,6 +47,11 @@ public final class EssenceReceivers
     public static void install(Unblocked receivers)
     {
         unblocked = Objects.requireNonNull(receivers);
+    }
+
+    public static void installClient(BiFunction<BlockPos, Integer, List<BlockPos>> within)
+    {
+        clientWithin = Objects.requireNonNull(within);
     }
 
     public static @Nullable IEssenceReceiver at(Level level, BlockPos pos)
@@ -54,6 +63,6 @@ public final class EssenceReceivers
 
     public static List<BlockPos> unblockedWithin(Level level, BlockPos origin, int range)
     {
-        return level instanceof ServerLevel server ? unblocked.within(server, origin, range) : List.of();
+        return level instanceof ServerLevel server ? unblocked.within(server, origin, range) : clientWithin.apply(origin, range);
     }
 }

@@ -276,6 +276,14 @@ public class VoidHeartClient implements ClientModInitializer
         ClientPlayNetworking.registerGlobalReceiver(ComplexPayloads.Dark.TYPE, (payload, context) -> ComplexRender.receive(payload));
         LevelRenderEvents.COLLECT_SUBMITS.register(ComplexRender::collectSubmits);
         ComplexRender.register();
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.rune.face.RuneRehearsals.Shown.TYPE,
+                (payload, context) -> net.voxelindustry.voidheart.client.render.RehearsalRender.receive(payload));
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.rune.face.RuneRehearsals.End.TYPE,
+                (payload, context) -> net.voxelindustry.voidheart.client.render.RehearsalRender.receive(payload));
+        LevelRenderEvents.COLLECT_SUBMITS.register(net.voxelindustry.voidheart.client.render.RehearsalRender::collectSubmits);
+        ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.render.RehearsalRender::tick);
+        HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath(VoidHeart.MODID, "rune_rehearsal"),
+                net.voxelindustry.voidheart.client.render.RehearsalRender::extractHud);
         ClientTickEvents.END_CLIENT_TICK.register(ArmillaryTremor::tickClient);
         BlockEntityRenderers.register(VoidHeartTiles.ARMILLARY, ArmillaryRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.ARMILLARY_RIFT, ArmillaryRiftRender::new);

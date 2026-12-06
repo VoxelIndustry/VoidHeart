@@ -2,6 +2,8 @@ package net.voxelindustry.voidheart.common.content.rune;
 
 import net.voxelindustry.voidheart.common.content.rune.Rune.Placement;
 import net.voxelindustry.voidheart.common.content.rune.RuneEffects.Cast;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -20,6 +22,36 @@ class RuneEffectsTest
     private static Rune rune(Placement... placements)
     {
         return rune(SlateSize.LESSER, placements);
+    }
+
+    @Test
+    void aBeamSparesWhatStandsCloseBehindTheWallThatStoppedIt()
+    {
+        // Stopped by a wall a tenth of a block out, it must not reach a creature just past it, though its width reaches back over the start
+        var behind = new AABB(0.3, 0, -0.3, 0.9, 1.8, 0.3);
+        assertThat(RuneCasting.crosses(behind, 0.4, new Vec3(0, 1, 0), new Vec3(0.1, 1, 0))).isFalse();
+        // In open air the same creature, hugging the caster, is struck
+        assertThat(RuneCasting.crosses(behind, 0.4, new Vec3(0, 1, 0), new Vec3(10, 1, 0))).isTrue();
+        // One the beam starts inside is struck, as the Dragoon's head inside a foe
+        assertThat(RuneCasting.crosses(new AABB(-0.3, 0, -0.3, 0.3, 1.8, 0.3), 0.4, new Vec3(0, 1, 0), new Vec3(0.1, 1, 0))).isTrue();
+        // Nor does it reach one off to the side, past its width
+        assertThat(RuneCasting.crosses(new AABB(2, 0, 2, 2.6, 1.8, 2.6), 0.4, new Vec3(0, 1, 0), new Vec3(10, 1, 0))).isFalse();
+    }
+
+    @Test
+    void onlyFormsThatStrikeDealDamageOnLanding()
+    {
+        assertThat(Cast.of(FIERY, BOLT).damagesOnLanding()).isTrue();
+        assertThat(Cast.of(FIERY, BURST).damagesOnLanding()).isTrue();
+        assertThat(Cast.of(FIERY, CHAIN).damagesOnLanding()).isTrue();
+        assertThat(Cast.of(SUFFERING, BOLT).damagesOnLanding()).isTrue();
+        assertThat(Cast.of(SUFFERING, BEAM).damagesOnLanding()).isTrue();
+        assertThat(Cast.of(FIERY, TOUCH).damagesOnLanding()).as("a Fiery Touch only sets alight").isFalse();
+        assertThat(Cast.of(FIERY, WARD).damagesOnLanding()).as("a Fiery Ward's field burns later").isFalse();
+        assertThat(Cast.of(SUFFERING, BURST).damagesOnLanding()).as("a Suffering Burst bleeds and feeds").isFalse();
+        assertThat(Cast.of(SUFFERING, WARD).damagesOnLanding()).isFalse();
+        assertThat(Cast.of(STILLNESS, BOLT).damagesOnLanding()).isFalse();
+        assertThat(Cast.of(OFFERING, BURST).damagesOnLanding()).isFalse();
     }
 
     @Test

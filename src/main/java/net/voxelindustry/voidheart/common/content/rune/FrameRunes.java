@@ -73,7 +73,7 @@ public final class FrameRunes
      */
     static void wound(ServerLevel level, ServerPlayer wearer, LivingEntity attacker)
     {
-        if (!on(wearer) || !ArmorWear.stage(wearer).keeps(ArmorModule.RUNE_MOUNT))
+        if (!on(wearer))
             return;
         var grids = ArmorWear.worn(wearer).frame().getOrDefault(VoidArmorContent.ARMOR_GRIDS, ArmorGrids.EMPTY);
         long now = level.getGameTime();
@@ -82,6 +82,9 @@ public final class FrameRunes
             var rune = mount.rune();
             if (rune.single(GlyphRole.TRIGGER).orElse(null) != Glyph.WOUND || now < readyAt(wearer, mount))
                 continue;
+            // An earlier mount's answer may have drawn the frame low enough to cut them
+            if (!ArmorWear.stage(wearer).keeps(ArmorModule.RUNE_MOUNT))
+                return;
             var cast = RuneEffects.resolve(rune, RuneCarrier.VOID_ARMOR);
             if (cast == null)
                 continue;

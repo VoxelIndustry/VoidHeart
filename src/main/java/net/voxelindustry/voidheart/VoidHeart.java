@@ -193,6 +193,7 @@ public class VoidHeart implements ModInitializer
         EclipseLinks.register();
         LaidComplexes.register();
         ComplexPayloads.register();
+        net.voxelindustry.voidheart.common.content.rune.face.RuneRehearsals.register();
         FaceRunes.register();
         SinProficiencies.register();
         SecondHeart.register();
