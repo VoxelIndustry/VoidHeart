@@ -14,11 +14,15 @@
   },
   "display": {
     "announce_to_chat": false,
-    "description": "Cheaper way to travel to the Pocket",
+    "description": {
+      "translate": "advancements.voidheart.eye_bottle.description"
+    },
     "icon": {
       "id": "voidheart:eye_bottle"
     },
-    "title": "Eye In a Bottle"
+    "title": {
+      "translate": "advancements.voidheart.eye_bottle.title"
+    }
   },
   "requirements": [
     [

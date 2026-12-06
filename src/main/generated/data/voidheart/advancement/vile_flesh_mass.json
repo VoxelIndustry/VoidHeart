@@ -1,0 +1,36 @@
+{
+  "parent": "voidheart:mosaic_passage",
+  "criteria": {
+    "vile_flesh_mass": {
+      "conditions": {
+        "entity": {
+          "type": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": {
+            "minecraft:entity_type": "voidheart:vile_flesh_mass"
+          }
+        }
+      },
+      "trigger": "minecraft:player_killed_entity"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.vile_flesh_mass.description"
+    },
+    "frame": "goal",
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:vile_flesh_mass_spawn_egg"
+    },
+    "title": {
+      "translate": "advancements.voidheart.vile_flesh_mass.title"
+    }
+  },
+  "requirements": [
+    [
+      "vile_flesh_mass"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

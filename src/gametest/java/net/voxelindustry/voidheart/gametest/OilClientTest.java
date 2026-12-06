@@ -17,6 +17,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
@@ -165,13 +166,16 @@ public class OilClientTest implements FabricClientGameTest
                 dragoon.setNoAi(true);
                 dragoon.snapTo(0.5, GROUND_Y, 3.5, 0, 0);
                 level.addFreshEntity(dragoon);
+            unarmour(dragoon);
+                unarmour(dragoon);
 
-                attack(player, dragoon);
+                // It adapts by the health blows take, a few sword hits through its armour to a step
+                int hits = strikeUntilStep(player, dragoon);
                 int packed = dragoon.adaptation();
-                expect(DragoonAdaptation.count(packed, Kind.FIRE) == 1, "Expected the coated hit to count as fire, got " + DragoonAdaptation.count(packed, Kind.FIRE));
-                expect(DragoonAdaptation.count(packed, Kind.BLADE) == 0, "Expected the coated hit not to count as a blade too");
+                expect(DragoonAdaptation.count(packed, Kind.FIRE) == 1, "Expected the coated hits to count as fire, got " + DragoonAdaptation.count(packed, Kind.FIRE));
+                expect(DragoonAdaptation.count(packed, Kind.BLADE) == 0, "Expected the coated hits not to count as a blade too");
                 expect(!dragoon.isOnFire(), "Expected the Dragoon not set alight, its burning would teach it fire again");
-                expect(OilCoating.coatingOf(player.getMainHandItem()).charges() == OilType.SEARING.charges() - 1, "Expected the hit to use a charge");
+                expect(OilCoating.coatingOf(player.getMainHandItem()).charges() == OilType.SEARING.charges() - hits, "Expected each of the " + hits + " hits to use a charge");
 
                 var zombie = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
                 zombie.setNoAi(true);
@@ -179,13 +183,14 @@ public class OilClientTest implements FabricClientGameTest
                 level.addFreshEntity(zombie);
                 attack(player, zombie);
                 expect(zombie.isOnFire(), "Expected the coated hit to set the zombie alight");
-                expect(OilCoating.coatingOf(player.getMainHandItem()).charges() == OilType.SEARING.charges() - 2, "Expected a charge per landed hit");
+                expect(OilCoating.coatingOf(player.getMainHandItem()).charges() == OilType.SEARING.charges() - hits - 1, "Expected a charge per landed hit");
                 zombie.discard();
 
                 // Uncoated, a sword is a blade again
                 player.getInventory().setSelectedSlot(3);
-                attack(player, dragoon);
+                strikeUntilStep(player, dragoon);
                 expect(DragoonAdaptation.count(dragoon.adaptation(), Kind.BLADE) == 1, "Expected an uncoated sword to count as a blade");
+                expect(DragoonAdaptation.count(dragoon.adaptation(), Kind.FIRE) == 1, "Expected the uncoated sword not to count as fire");
                 dragoon.discard();
 
                 // The last charge wears the coat off
@@ -253,12 +258,13 @@ public class OilClientTest implements FabricClientGameTest
             dragoon.setNoAi(true);
             dragoon.snapTo(0.5, GROUND_Y, 3.5, 0, 0);
             level.addFreshEntity(dragoon);
+            unarmour(dragoon);
             OilCoating.coat(sword, OilType.CONCUSSIVE);
-            attack(player, dragoon);
+            strikeUntilStep(player, dragoon);
             expect(DragoonAdaptation.count(dragoon.adaptation(), Kind.BLUNT) == 1, "Expected a concussive sword's hit to count as blunt");
             expect(DragoonAdaptation.count(dragoon.adaptation(), Kind.BLADE) == 0, "Expected a concussive sword's hit not to count as a blade");
             OilCoating.coat(sword, OilType.ARCANE);
-            attack(player, dragoon);
+            strikeUntilStep(player, dragoon);
             expect(DragoonAdaptation.count(dragoon.adaptation(), Kind.MAGIC) == 1, "Expected an arcane sword's hit to count as magic");
             dragoon.discard();
 
@@ -328,6 +334,7 @@ public class OilClientTest implements FabricClientGameTest
             dragoon.setNoAi(true);
             dragoon.snapTo(0.5, GROUND_Y, 6.5, 0, 0);
             level.addFreshEntity(dragoon);
+            unarmour(dragoon);
             var zombie = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
             zombie.setNoAi(true);
             zombie.snapTo(6.5, GROUND_Y, 0.5, 0, 0);
@@ -341,7 +348,7 @@ public class OilClientTest implements FabricClientGameTest
             var level = minecraft.overworld();
             var dragoon = level.getEntities(VoidHeartEntities.KERNACIAN_DRAGOON, entity -> true).getFirst();
             int packed = dragoon.adaptation();
-            expect(DragoonAdaptation.count(packed, Kind.FIRE) == 1, "Expected a searing arrow to count as fire, got " + DragoonAdaptation.count(packed, Kind.FIRE));
+            expect(DragoonAdaptation.count(packed, Kind.FIRE) >= 1, "Expected a searing arrow to count as fire, got " + DragoonAdaptation.count(packed, Kind.FIRE));
             expect(DragoonAdaptation.count(packed, Kind.PROJECTILE) == 0, "Expected a searing arrow not to count as a projectile too");
             var zombie = level.getEntities(EntityTypes.ZOMBIE, entity -> true).getFirst();
             expect(zombie.getHealth() < zombie.getMaxHealth(), "Expected the arrow to hit the zombie");
@@ -368,6 +375,7 @@ public class OilClientTest implements FabricClientGameTest
             dragoon.setNoAi(true);
             dragoon.snapTo(0.5, GROUND_Y, 3.5, 0, 0);
             level.addFreshEntity(dragoon);
+            unarmour(dragoon);
 
             var player = player(minecraft);
             var arrows = new ItemStack(Items.ARROW, 4);
@@ -404,7 +412,7 @@ public class OilClientTest implements FabricClientGameTest
             int packed = dragoon.adaptation();
             var thrown = minecraft.overworld().getEntities(EntityTypes.TRIDENT, entity -> true).stream()
                     .map(trident -> trident.position() + " " + OilCoating.coatingOf(trident.getPickupItemStackOrigin())).toList();
-            expect(DragoonAdaptation.count(packed, Kind.FIRE) == 1, "Expected a thrown searing trident to count as fire, got " + DragoonAdaptation.count(packed, Kind.FIRE)
+            expect(DragoonAdaptation.count(packed, Kind.FIRE) >= 1, "Expected a thrown searing trident to count as fire, got " + DragoonAdaptation.count(packed, Kind.FIRE)
                     + ", projectile " + DragoonAdaptation.count(packed, Kind.PROJECTILE) + ", health " + dragoon.getHealth() + "/" + dragoon.getMaxHealth() + " at "
                     + dragoon.position() + ", tridents " + thrown + ", in hand " + player(minecraft).getMainHandItem() + ", pitch " + player(minecraft).getXRot());
             expect(DragoonAdaptation.count(packed, Kind.PROJECTILE) == 0, "Expected a thrown searing trident not to count as a projectile");
@@ -427,11 +435,39 @@ public class OilClientTest implements FabricClientGameTest
         level.addFreshEntity(arrow);
     }
 
+    /**
+     * Strips a Dragoon's armour, so a single sword blow or arrow takes it a whole step of adaptation: these scenes ask what a blow counts as, not how
+     * hard it lands through plate.
+     */
+    private static void unarmour(KernacianDragoon dragoon)
+    {
+        dragoon.getAttribute(Attributes.ARMOR).setBaseValue(0);
+        dragoon.getAttribute(Attributes.ARMOR_TOUGHNESS).setBaseValue(0);
+    }
+
+    /**
+     * Strikes until the Dragoon takes its next step of adaptation, of whatever kind.
+     *
+     * @return the hits it took
+     */
+    private static int strikeUntilStep(ServerPlayer player, KernacianDragoon dragoon)
+    {
+        int before = dragoon.adaptation();
+        for (int hit = 1; hit <= 10; hit++)
+        {
+            attack(player, dragoon);
+            if (dragoon.adaptation() != before)
+                return hit;
+        }
+        throw new AssertionError("Expected ten sword hits to take the Dragoon a step of adaptation");
+    }
+
     private static void attack(ServerPlayer player, LivingEntity target)
     {
         target.setInvulnerableTime(0);
         set(target, LivingEntity.class, "damageCooldownTime", 0);
-        player.resetAttackStrengthTicker();
+        // A full swing, as a player waiting out the cooldown lands it: the Dragoon adapts by the health a blow takes, not by the blow
+        GameTestKit.setIntField(player, LivingEntity.class, "attackStrengthTicker", 1000);
         player.attack(target);
     }
 

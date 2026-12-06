@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.underway;
 
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -52,7 +53,10 @@ public class UnderwayCabinetBlock extends UnderwayPropBlock
         long charge = RubrumCellItem.charge(stack);
         var habit = CrystalBundles.habitOf(stack);
         stack.consume(1, player);
+        boolean wasLive = security.isLive(server, key);
         security.insertCell(server, key, charge, habit);
+        if (!wasLive && security.isLive(server, key))
+            Milestone.SECTION_RESTORED.reach(visitor);
         return InteractionResult.SUCCESS;
     }
 

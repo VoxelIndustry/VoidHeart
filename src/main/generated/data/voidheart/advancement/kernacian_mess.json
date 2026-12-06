@@ -1,0 +1,35 @@
+{
+  "parent": "voidheart:atelier_door",
+  "criteria": {
+    "kernacian_mess": {
+      "conditions": {
+        "entity": {
+          "type": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": {
+            "minecraft:entity_type": "voidheart:kernacian_mess"
+          }
+        }
+      },
+      "trigger": "minecraft:player_killed_entity"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.kernacian_mess.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "voidheart:portolan"
+    },
+    "title": {
+      "translate": "advancements.voidheart.kernacian_mess.title"
+    }
+  },
+  "requirements": [
+    [
+      "kernacian_mess"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

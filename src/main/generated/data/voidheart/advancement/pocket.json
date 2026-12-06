@@ -9,11 +9,15 @@
     }
   },
   "display": {
-    "description": "The void will reward. Double click the heart to go back.",
+    "description": {
+      "translate": "advancements.voidheart.pocket.description"
+    },
     "icon": {
       "id": "voidheart:void_heart"
     },
-    "title": "Pocket dimension"
+    "title": {
+      "translate": "advancements.voidheart.pocket.title"
+    }
   },
   "requirements": [
     [

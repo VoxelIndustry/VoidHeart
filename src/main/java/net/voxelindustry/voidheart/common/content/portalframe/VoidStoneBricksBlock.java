@@ -38,9 +38,11 @@ public class VoidStoneBricksBlock extends Block
             if (!PortalCoreItem.checkPearlUseHereAndWarn(stack, isInPocket, player))
                 return InteractionResult.PASS;
 
+            boolean alreadyHasFirstPoint = PortalCoreItem.doesPearlHasFirstPosition(stack);
+
             if (PortalLinker.voidIronEyeInteract(null, world, pos, hit.getDirection(), player, stack))
             {
-                PortalCoreItem.sendSuccessMessage(player, stack, false);
+                PortalCoreItem.sendSuccessMessage(player, stack, alreadyHasFirstPoint);
                 return InteractionResult.SUCCESS;
             }
         }

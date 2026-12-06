@@ -14,11 +14,15 @@
   },
   "display": {
     "announce_to_chat": false,
-    "description": "Store experience and use it later",
+    "description": {
+      "translate": "advancements.voidheart.experience_skull.description"
+    },
     "icon": {
       "id": "voidheart:experience_skull"
     },
-    "title": "Experience Skull"
+    "title": {
+      "translate": "advancements.voidheart.experience_skull.title"
+    }
   },
   "requirements": [
     [

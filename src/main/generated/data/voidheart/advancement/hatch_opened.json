@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:daedalus",
+  "criteria": {
+    "hatch_opened": {
+      "conditions": {
+        "milestone": "hatch_opened"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.hatch_opened.description"
+    },
+    "icon": {
+      "id": "voidheart:underway_key"
+    },
+    "title": {
+      "translate": "advancements.voidheart.hatch_opened.title"
+    }
+  },
+  "requirements": [
+    [
+      "hatch_opened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

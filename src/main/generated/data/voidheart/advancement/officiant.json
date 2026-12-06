@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:hoard_coffer",
+  "criteria": {
+    "officiant": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:officiant"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.officiant.description"
+    },
+    "icon": {
+      "id": "voidheart:officiant"
+    },
+    "title": {
+      "translate": "advancements.voidheart.officiant.title"
+    }
+  },
+  "requirements": [
+    [
+      "officiant"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.oculus;
 
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.content.hoard.HoardMenu;
 import net.voxelindustry.voidheart.common.content.works.WorksContent;
 import net.minecraft.server.level.ServerPlayer;
@@ -188,6 +189,8 @@ public class OculusTableBlock extends Block implements EntityBlock
             return InteractionResult.FAIL;
         }
         OculusTableStructure.updateView(level, pos, view -> view.withReckoning(true));
+        if (player instanceof ServerPlayer reckoner)
+            Milestone.RECKONING.reach(reckoner);
         stack.consume(1, player);
         level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1, 1.2F);
         return InteractionResult.SUCCESS;

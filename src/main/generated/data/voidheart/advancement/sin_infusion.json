@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:altar",
+  "criteria": {
+    "sin_infusion": {
+      "conditions": {
+        "milestone": "sin_infusion"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.sin_infusion.description"
+    },
+    "icon": {
+      "id": "voidheart:arrogant_iron_ingot"
+    },
+    "title": {
+      "translate": "advancements.voidheart.sin_infusion.title"
+    }
+  },
+  "requirements": [
+    [
+      "sin_infusion"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

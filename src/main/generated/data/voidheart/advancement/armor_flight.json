@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:void_armor",
+  "criteria": {
+    "armor_flight": {
+      "conditions": {
+        "milestone": "armor_flight"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.armor_flight.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "voidheart:levitation_belt"
+    },
+    "title": {
+      "translate": "advancements.voidheart.armor_flight.title"
+    }
+  },
+  "requirements": [
+    [
+      "armor_flight"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

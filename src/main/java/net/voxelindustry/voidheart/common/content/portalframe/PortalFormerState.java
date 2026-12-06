@@ -9,9 +9,13 @@ import lombok.ToString;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.util.MathUtil;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
+
+import java.util.EnumSet;
+import java.util.Set;
 
 @Getter
 @ToString
@@ -132,5 +136,72 @@ public class PortalFormerState
         }
         return pos.getZ() == from.getZ() && pos.getX() == to.getX() ||
                 pos.getZ() == to.getZ() && pos.getX() == from.getX();
+    }
+
+    /**
+     * The sides of a frame block that face the portal's interior, none for a corner.
+     */
+    public Set<Direction> interiorSides(BlockPos pos)
+    {
+        var sides = EnumSet.noneOf(Direction.class);
+        if (isCorner(pos))
+            return sides;
+
+        if (!facing.getAxis().isVertical())
+        {
+            if (from.getY() == pos.getY())
+                sides.add(Direction.UP);
+            if (to.getY() == pos.getY())
+                sides.add(Direction.DOWN);
+
+            if (facing.getAxis() == Axis.Z)
+            {
+                if (from.getX() == pos.getX())
+                    sides.add(Direction.EAST);
+                if (to.getX() == pos.getX())
+                    sides.add(Direction.WEST);
+            }
+            else
+            {
+                if (to.getZ() == pos.getZ())
+                    sides.add(Direction.NORTH);
+                if (from.getZ() == pos.getZ())
+                    sides.add(Direction.SOUTH);
+            }
+        }
+        else
+        {
+            if (from.getX() == pos.getX())
+                sides.add(Direction.EAST);
+            if (to.getX() == pos.getX())
+                sides.add(Direction.WEST);
+            if (to.getZ() == pos.getZ())
+                sides.add(Direction.NORTH);
+            if (from.getZ() == pos.getZ())
+                sides.add(Direction.SOUTH);
+        }
+        return sides;
+    }
+
+    /**
+     * Where an entity coming through the portal lands: in front of its face, centred across it, standing on its lowest row of interior.
+     *
+     * @param facing    the side the portal opens onto
+     * @param yCentered centre it on the interior's height instead
+     */
+    public Vec3 middle(Direction facing, boolean yCentered)
+    {
+        float y;
+        if (facing.getAxis() != Axis.Y)
+            y = 1;
+        else if (facing == Direction.UP)
+            y = 0;
+        else
+            y = -1;
+
+        return new Vec3(
+                (to.getX() - from.getX()) / 2F + facing.getStepX() + 0.5F + from.getX(),
+                (yCentered ? (to.getY() - from.getY()) / 2F : y) + facing.getStepY() + (yCentered ? 0.5F : 0) + from.getY(),
+                (to.getZ() - from.getZ()) / 2F + facing.getStepZ() + 0.5F + from.getZ());
     }
 }

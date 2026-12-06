@@ -1,0 +1,28 @@
+{
+  "criteria": {
+    "assembled": {
+      "conditions": {
+        "milestone": "armillary_assembled"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "background": "voidheart:block/voidstone_bricks",
+    "description": {
+      "translate": "advancements.voidheart.beyond.description"
+    },
+    "icon": {
+      "id": "voidheart:armillary_core"
+    },
+    "title": {
+      "translate": "advancements.voidheart.beyond.title"
+    }
+  },
+  "requirements": [
+    [
+      "assembled"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

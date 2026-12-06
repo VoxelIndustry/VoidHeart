@@ -6,16 +6,21 @@
     }
   },
   "display": {
-    "description": "The flexion is made. The spheres are entwined",
+    "description": {
+      "translate": "advancements.voidheart.make_portal.description"
+    },
     "frame": "goal",
     "icon": {
       "id": "voidheart:portal_frame_core"
     },
-    "title": "Portal"
+    "title": {
+      "translate": "advancements.voidheart.make_portal.title"
+    }
   },
   "requirements": [
     [
       "make_portal"
     ]
-  ]
+  ],
+  "sends_telemetry_event": true
 }

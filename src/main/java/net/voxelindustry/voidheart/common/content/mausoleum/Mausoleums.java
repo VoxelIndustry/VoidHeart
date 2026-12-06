@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.mausoleum;
 
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -95,6 +96,7 @@ public final class Mausoleums
             return;
         }
         arrive(player, index);
+        Milestone.SHROUD_PASSAGE.reach(player);
     }
 
     /** Sends someone to a mausoleum's antechamber, between its gate and the altar, facing in. */

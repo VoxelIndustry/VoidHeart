@@ -1,9 +1,11 @@
 package net.voxelindustry.voidheart.common.content.armillary;
 
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import lombok.Getter;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -372,7 +374,11 @@ public class ArmillaryTile extends TileBase
             formed = complete;
             play(complete ? VoidHeartSounds.ARMILLARY_FORM : VoidHeartSounds.ARMILLARY_BREAK);
             if (complete)
+            {
                 previewUntil = 0;
+                Milestone.ARMILLARY_ASSEMBLED.reach(level.getServer(), owner);
+                Milestone.ARMILLARY_ASSEMBLED.reachNear(level, Vec3.atCenterOf(worldPosition), 16);
+            }
             sync();
         }
         placeHub(level);
