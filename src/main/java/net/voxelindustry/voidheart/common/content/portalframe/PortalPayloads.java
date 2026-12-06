@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.content.portalframe;
 
 import io.netty.buffer.ByteBuf;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
@@ -11,6 +12,10 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
@@ -20,6 +25,10 @@ public final class PortalPayloads
 {
     /** How close a player must be to a portal to be shown what lies behind it, in blocks. */
     public static final int SIGHT_RANGE = 64;
+    /** How soon a player may ask again for the same portal's far side, in ticks. Clients ask far less often; this only stops a flood. */
+    private static final int ASK_AGAIN_TICKS = 20;
+    /** When each player last asked for each portal, by its core. */
+    private static final Map<UUID, Map<BlockPos, Long>> ASKED = new HashMap<>();
     /** The largest grid sent, past which a sight is refused rather than sent. */
     private static final int MAX_CELLS = 64 * 64 * PortalSight.DEPTH;
 
@@ -112,6 +121,11 @@ public final class PortalPayloads
         PayloadTypeRegistry.clientboundPlay().register(Sight.TYPE, Sight.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Crossed.TYPE, Crossed.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(SightRequest.TYPE, PortalPayloads::handle);
+        ServerLifecycleEvents.SERVER_STOPPED.register(server ->
+        {
+            PortalSightSampler.clear();
+            ASKED.clear();
+        });
     }
 
     private static void handle(SightRequest request, ServerPlayNetworking.Context context)
@@ -120,6 +134,12 @@ public final class PortalPayloads
         var level = player.level();
         if (!request.core().closerToCenterThan(player.position(), SIGHT_RANGE) || !level.isLoaded(request.core()))
             return;
+        long now = level.getGameTime();
+        var asked = ASKED.computeIfAbsent(player.getUUID(), uuid -> new HashMap<>());
+        Long last = asked.get(request.core());
+        if (last != null && now >= last && now - last < ASK_AGAIN_TICKS)
+            return;
+        asked.put(request.core().immutable(), now);
         var near = level.getBlockEntity(request.core(), VoidHeartTiles.PORTAL_FRAME_CORE).orElse(null);
         if (near == null || !near.isLinked() || near.isDark())
             return;

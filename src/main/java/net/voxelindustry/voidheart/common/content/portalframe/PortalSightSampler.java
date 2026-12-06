@@ -43,7 +43,9 @@ public final class PortalSightSampler
             return Optional.empty();
         var key = GlobalPos.of(link.world(), link.pos());
         var kept = SIGHTS.get(key);
-        if (kept != null && (level.getGameTime() - kept.takenAt() < STALE_TICKS || !level.isLoaded(link.pos())))
+        long age = kept == null ? -1 : level.getGameTime() - kept.takenAt();
+        // A sight from ahead of this level's clock was taken in another world, so it is never kept
+        if (kept != null && age >= 0 && (age < STALE_TICKS || !level.isLoaded(link.pos())))
             return Optional.of(kept);
         return near.findLinkedPortal().map(far -> take(level, far, key));
     }
@@ -75,11 +77,9 @@ public final class PortalSightSampler
         return sight;
     }
 
-    public static void forget(GlobalPos core)
-    {
-        SIGHTS.remove(core);
-    }
-
+    /**
+     * Forgets every sight, when the server stops, so none carries over into the next world opened.
+     */
     public static void clear()
     {
         SIGHTS.clear();

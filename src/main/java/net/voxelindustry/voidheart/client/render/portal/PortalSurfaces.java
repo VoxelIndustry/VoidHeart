@@ -122,7 +122,13 @@ public final class PortalSurfaces
                 }
             }
             else if (surface != null && surface.showing())
-                close(level, surface, core.isLinked() && core.isDark() ? Phase.DRAINING : Phase.TEARING);
+            {
+                // The core's unlit block and its own data come in separate packets: until they agree, keep showing it
+                if (!core.isLinked() || !core.isFormed())
+                    close(level, surface, Phase.TEARING);
+                else if (core.isDark())
+                    close(level, surface, Phase.DRAINING);
+            }
         }
 
         for (var surface : SURFACES.values())
@@ -153,7 +159,7 @@ public final class PortalSurfaces
                 continue;
             var middle = PortalSight.middle(surface.shape);
             double distance = middle.distanceTo(camera);
-            if (distance < SIGHT_RANGE && ticks - surface.sightAsked >= PortalSightSampler.STALE_TICKS)
+            if (distance < SIGHT_RANGE && ticks - surface.sightAsked >= PortalSightSampler.STALE_TICKS && PortalSurfaceRender.drawsSurfaces())
             {
                 surface.sightAsked = ticks;
                 ClientPlayNetworking.send(new PortalPayloads.SightRequest(surface.core));

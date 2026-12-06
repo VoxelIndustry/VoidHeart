@@ -93,9 +93,11 @@ public class PortalFrameCoreTile extends PortalFrameTile
     @Getter
     private long openedAt = Long.MIN_VALUE;
 
-    /**
-     * Cores loaded on this client, for the ring of a Deep field reaching out of them.
-     */
+    /** A change in the pair's power is only shown to clients once it has held this long, in ticks, so a draw on the edge doesn't sync every tick. */
+    private static final int POWER_SHOWN_AFTER = 20;
+    private MachinePower pendingPower = MachinePower.IDLE;
+    private int          pendingTicks;
+
     private static final float OPEN_VOLUME     = 0.7F;
     private static final float OPEN_PITCH      = 0.6F;
     private static final float OPEN_HUM_PITCH  = 0.8F;
@@ -104,6 +106,9 @@ public class PortalFrameCoreTile extends PortalFrameTile
     private static final float TEAR_PITCH      = 0.5F;
     private static final float TEAR_DEEP_PITCH = 0.7F;
 
+    /**
+     * Cores loaded on this client, for the ring of a Deep field reaching out of them.
+     */
     public static final java.util.Set<PortalFrameCoreTile> CLIENT_CORES = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
     @Override
@@ -398,9 +403,6 @@ public class PortalFrameCoreTile extends PortalFrameTile
         if (got < need && partner != null)
             got += VoidEnergy.draw((ServerLevel) partner.getLevel(), partner.getBlockPos(), need - got);
         power = MachinePower.of(need, got);
-        showPower(power);
-        if (partner != null)
-            partner.showPower(power);
 
         boolean paid = got >= need;
         // Alone, a core can't reach the far side's field, so it holds as it is until that side loads, like any unloaded machine. This also keeps a
@@ -415,6 +417,9 @@ public class PortalFrameCoreTile extends PortalFrameTile
         // The grid can miss the first tick of a draw, so one short tick still reads as paid
         if (starvedTicks == 1)
             power = MachinePower.POWERED;
+        showPower(power);
+        if (partner != null)
+            partner.showPower(power);
         if (dark ? paid : starvedTicks >= MachineEnergyBalance.PORTAL_STARVED_TICKS)
         {
             setDark(!dark);
@@ -428,8 +433,20 @@ public class PortalFrameCoreTile extends PortalFrameTile
     private void showPower(MachinePower shown)
     {
         if (pairPower == shown)
+        {
+            pendingTicks = 0;
+            return;
+        }
+        if (shown != pendingPower)
+        {
+            pendingPower = shown;
+            pendingTicks = 0;
+        }
+        // Closing the pair shows at once; any other change waits to hold
+        if (shown != MachinePower.IDLE && ++pendingTicks < POWER_SHOWN_AFTER)
             return;
         pairPower = shown;
+        pendingTicks = 0;
         setChanged();
         sync();
     }
