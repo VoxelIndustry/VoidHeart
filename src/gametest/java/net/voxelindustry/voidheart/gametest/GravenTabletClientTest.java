@@ -179,6 +179,7 @@ public class GravenTabletClientTest implements FabricClientGameTest
         expect(design(server).edges().equals(List.of(new ComplexGraph.Edge(0, 1))), "A shift click should draw an edge from rune 1 to rune 2, got " + design(server));
         aim(context, scale, screen -> screen.nodeCenter(1));
         context.takeScreenshot("graven-tablet-graph");
+        narrow(context, server);
 
         var tablet = server.computeOnServer(minecraft ->
         {
@@ -189,6 +190,70 @@ public class GravenTabletClientTest implements FabricClientGameTest
         resize(context, 854, 480, 2);
         context.waitTicks(5);
         return tablet;
+    }
+
+    /**
+     * Under 395 GUI pixels the table and the graph take turns under two tabs: the table first, then the graph, each wholly on screen. The hidden table's
+     * slots take no click while the graph shows, and answer again once the table is back.
+     */
+    private static void narrow(ClientGameTestContext context, TestServerContext server)
+    {
+        int held = 4;
+        server.runOnServer(minecraft -> player(minecraft).getInventory().setItem(held, new ItemStack(Items.STONE)));
+        resize(context, 1080, 840, 3);
+        double scale = context.computeOnClient(minecraft -> minecraft.getWindow().getGuiScale());
+        int[] gui = context.computeOnClient(minecraft -> new int[] { minecraft.getWindow().getGuiScaledWidth(), minecraft.getWindow().getGuiScaledHeight() });
+        expect(gui[0] < 395, "The window should be under 395 GUI pixels wide, got " + gui[0]);
+        expect(context.computeOnClient(minecraft -> screen(minecraft).tabbed() && screen(minecraft).tableShown() && !screen(minecraft).graphShown()),
+                "A narrow screen should show the table alone first, under tabs");
+        onScreen(context, gui, GravingScreen::tableSlab, "The table's slab");
+        onScreen(context, gui, screen -> screen.tab(false), "The table's tab");
+        onScreen(context, gui, screen -> screen.tab(true), "The graph's tab");
+        context.getInput().setCursorPos(5, 5);
+        context.waitTicks(2);
+        context.takeScreenshot("graven-tablet-narrow-table");
+
+        click(context, scale, screen -> middle(screen.tab(true)));
+        expect(context.computeOnClient(minecraft -> screen(minecraft).graphShown() && !screen(minecraft).tableShown()), "The graph's tab should show the graph alone");
+        onScreen(context, gui, GravingScreen::graphSlab, "The graph's slab");
+        click(context, scale, screen -> screen.nodeCenter(1));
+        expect(context.computeOnClient(minecraft -> screen(minecraft).getMenu().selected() == 1), "A click on rune 2 in the graph should pick it");
+        click(context, scale, screen -> screen.slotCenter(FIRST_SLOT + held));
+        server.runOnServer(minecraft ->
+        {
+            expect(player(minecraft).containerMenu.getCarried().isEmpty(), "A slot hidden under the graph should not be picked up from");
+            expect(player(minecraft).getInventory().getItem(held).is(Items.STONE), "The hidden slot should keep its stone");
+        });
+        // A recipe toast would cover the tabs
+        context.runOnClient(minecraft -> minecraft.gui.toastManager().clear());
+        aim(context, scale, screen -> screen.slotCenter(FIRST_SLOT + held));
+        context.takeScreenshot("graven-tablet-narrow-graph");
+
+        click(context, scale, screen -> middle(screen.tab(false)));
+        expect(context.computeOnClient(minecraft -> screen(minecraft).tableShown() && !screen(minecraft).graphShown()), "The table's tab should bring the table back");
+        click(context, scale, screen -> screen.slotCenter(FIRST_SLOT + held));
+        expect(server.computeOnServer(minecraft -> player(minecraft).containerMenu.getCarried().is(Items.STONE)), "The table's slots should answer again");
+        click(context, scale, screen -> screen.slotCenter(FIRST_SLOT + held));
+        expect(server.computeOnServer(minecraft -> player(minecraft).getInventory().getItem(held).is(Items.STONE)), "The stone should go back in its slot");
+        server.runOnServer(minecraft -> player(minecraft).getInventory().setItem(held, ItemStack.EMPTY));
+        resize(context, 1600, 1000, 4);
+    }
+
+    private static GravingScreen screen(Minecraft minecraft)
+    {
+        return (GravingScreen) minecraft.gui.screen();
+    }
+
+    private static int[] middle(int[] bounds)
+    {
+        return new int[] { bounds[0] + bounds[2] / 2, bounds[1] + bounds[3] / 2 };
+    }
+
+    private static void onScreen(ClientGameTestContext context, int[] gui, Function<GravingScreen, int[]> bounds, String what)
+    {
+        int[] at = context.computeOnClient(minecraft -> bounds.apply(screen(minecraft)));
+        expect(at[0] >= 0 && at[1] >= 0 && at[0] + at[2] <= gui[0] && at[1] + at[3] <= gui[1],
+                what + " should lie wholly on the " + gui[0] + "x" + gui[1] + " screen, at " + at[0] + "," + at[1] + " sized " + at[2] + "x" + at[3]);
     }
 
     private static void carry(ClientGameTestContext context, TestServerContext server, ItemStack tablet)

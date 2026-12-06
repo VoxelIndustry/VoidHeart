@@ -3235,6 +3235,7 @@
   "voidheart.graving_screen.whisper.set_node": "Click the tablet to set the slate in as a rune, for a memoriam shard and Graving Ink",
   "voidheart.graving_screen.whisper.tablet_empty": "Bring a slate to set in the tablet as its first rune",
   "voidheart.graving_screen.complex": "Complex",
+  "voidheart.graving_screen.tab.table": "Table",
   "voidheart.graving_screen.complex.empty": "No rune set in it yet. Click the tablet with a slate on the cursor.",
   "voidheart.graving_screen.complex.count": "%s of %s runes",
   "voidheart.graving_screen.complex.edges": "Edges: %s",

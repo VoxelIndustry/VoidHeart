@@ -119,6 +119,12 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private static final int EDGE_COLOR   = 0xFF4FA89A;
     private static final int LOOSE_COLOR  = 0xFF5A4A66;
 
+    // Narrower than the table and the graph side by side, the two take turns under a pair of tabs above the slab
+    private static final int TABBED_BELOW = PANEL_W + SIDE_GAP + GRAPH_W;
+    private static final int TAB_H        = 11;
+    private static final int TAB_MIN_W    = 40;
+    private static final int TAB_GAP      = 2;
+
     static final int PLATE_COLOR   = 0xFF0B0810;
     static final int CELL_BACK     = 0xC0130D16;
     static final int CELL_LINE     = 0xFF2A2038;
@@ -194,6 +200,12 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private boolean graphInstead;
     /** Whether the screen is wide enough for the hoard's slab beside the table. */
     private boolean hoardFits = true;
+    /** Whether the screen is too narrow for the table and the tablet's graph side by side, so tabs show one at a time. */
+    private boolean tabbed;
+    /** Whether the tabs show the tablet's graph rather than the table. */
+    private boolean graphTab;
+    private ResearchButton tableTabButton;
+    private ResearchButton graphTabButton;
 
     public GravingScreen(GravingMenu menu, Inventory inventory, Component title)
     {
@@ -206,6 +218,18 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         super.init();
         bakePanel();
         carvings = KernacianCarvings.get(minecraft);
+        tableTabButton = tabButton(Component.translatable(MODID + ".graving_screen.tab.table"), false);
+        graphTabButton = tabButton(Component.translatable(MODID + ".graving_screen.complex"), true);
+        layout();
+    }
+
+    private ResearchButton tabButton(Component label, boolean graph)
+    {
+        var button = new ResearchButton(0, 0, Math.max(TAB_MIN_W, font.width(label) + 8), TAB_H, true, pressed -> graphTab = graph);
+        button.setMessage(label);
+        button.visible = false;
+        addRenderableWidget(button);
+        return button;
     }
 
     @Override
@@ -349,6 +373,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
 
     private @Nullable Glyph chipUnder(double mouseX, double mouseY)
     {
+        if (!showsTable())
+            return null;
         for (var chip : chips())
             if (mouseX >= chip.x() && mouseX < chip.x() + CHIP_W && mouseY >= chip.y() && mouseY < chip.y() + CHIP_H)
                 return chip.glyph();
@@ -368,7 +394,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
 
     private boolean overLift(double mouseX, double mouseY)
     {
-        if (!staffHoldsSlate())
+        if (!showsTable() || !staffHoldsSlate())
             return false;
         var lift = liftBounds();
         return mouseX >= lift[0] && mouseX < lift[0] + lift[2] && mouseY >= lift[1] && mouseY < lift[1] + lift[3];
@@ -388,7 +414,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
 
     private boolean overGrid(double mouseX, double mouseY)
     {
-        return size() > 0 && mouseX >= gridX() && mouseY >= gridY() && cellAtX(mouseX) < size() && cellAtY(mouseY) < size();
+        return showsTable() && size() > 0 && mouseX >= gridX() && mouseY >= gridY() && cellAtX(mouseX) < size() && cellAtY(mouseY) < size();
     }
 
     private int originX(Glyph glyph, double mouseX)
@@ -426,6 +452,20 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick)
     {
         ownPress = true;
+        if (tabbed && event.button() == InputConstants.MOUSE_BUTTON_LEFT)
+            for (var tab : List.of(tableTabButton, graphTabButton))
+                if (tab.mouseClicked(event, doubleClick))
+                    return true;
+        if (!showsTable())
+        {
+            if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && clickGraph(event.x(), event.y(), event.hasShiftDown()))
+                return true;
+            // The table hidden behind the graph takes no clicks, nor do they count as outside, throwing what the cursor carries
+            if (graphPanel().contains(event.x(), event.y()) || tableBounds().contains(event.x(), event.y()))
+                return true;
+            ownPress = false;
+            return super.mouseClicked(event, doubleClick);
+        }
         var chip = chipUnder(event.x(), event.y());
         if (chip != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT)
         {
@@ -433,7 +473,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             rotation = 0;
             return true;
         }
-        if (menu.onTablet() && event.button() == InputConstants.MOUSE_BUTTON_LEFT && clickGraph(event.x(), event.y(), event.hasShiftDown()))
+        if (showsGraph() && event.button() == InputConstants.MOUSE_BUTTON_LEFT && clickGraph(event.x(), event.y(), event.hasShiftDown()))
             return true;
         if (overLift(event.x(), event.y()) && event.button() == InputConstants.MOUSE_BUTTON_LEFT && menu.getCarried().isEmpty())
         {
@@ -528,6 +568,36 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     protected void containerTick()
     {
         super.containerTick();
+        layout();
+        if (menu.selected() >= menu.design().size())
+            menu.select(menu.design().size() - 1);
+    }
+
+    /**
+     * Below {@link #TABBED_BELOW} a tablet's graph can't stand beside the table, so the two take turns, centred, with their tabs above them.
+     */
+    private void layout()
+    {
+        if (!menu.onTablet())
+            graphTab = false;
+        tabbed = menu.onTablet() && width < TABBED_BELOW;
+        tableTabButton.visible = graphTabButton.visible = tabbed;
+        if (tabbed)
+        {
+            graphInstead = false;
+            hoardFits = false;
+            leftPos = Math.max(0, (width - PANEL_W) / 2);
+            topPos = Math.max(TAB_H + TAB_GAP, (height - PANEL_H + TAB_H + TAB_GAP) / 2);
+            int tabsWidth = tableTabButton.getWidth() + TAB_GAP + graphTabButton.getWidth();
+            int x = Math.max(0, (width - tabsWidth) / 2);
+            int y = topPos - TAB_GAP - TAB_H;
+            tableTabButton.setX(x);
+            tableTabButton.setY(y);
+            graphTabButton.setX(x + tableTabButton.getWidth() + TAB_GAP);
+            graphTabButton.setY(y);
+            return;
+        }
+        topPos = (height - imageHeight) / 2;
         int span = menu.linked() ? PANEL_W + SIDE_GAP + SIDE_W : PANEL_W;
         int before = menu.onTablet() ? GRAPH_W + SIDE_GAP : 0;
         graphInstead = menu.onTablet() && span + before > width;
@@ -541,26 +611,26 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         if (!hoardFits)
             span = PANEL_W;
         leftPos = Math.max(0, (width - span - before) / 2 + before);
-        if (menu.selected() >= menu.design().size())
-            menu.select(menu.design().size() - 1);
     }
 
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
     {
         super.extractBackground(graphics, mouseX, mouseY, partialTick);
+        if (showsGraph())
+        {
+            var graph = graphPanel();
+            graphics.blit(RenderPipelines.GUI_TEXTURED, GRAPH, graph.x(), graph.y(), 0, 0, GRAPH_W, GRAPH_H, GRAPH_W, GRAPH_H);
+            ResearchScreen.tablet(graphics, graphField());
+        }
+        if (!showsTable())
+            return;
         graphics.blit(RenderPipelines.GUI_TEXTURED, PANEL, leftPos, topPos, 0, 0, PANEL_W, PANEL_H, PANEL_W, PANEL_H);
         if (showsHoard())
         {
             var side = sidePanel();
             graphics.blit(RenderPipelines.GUI_TEXTURED, SIDE, side.x(), side.y(), 0, 0, SIDE_W, SIDE_H, SIDE_W, SIDE_H);
             ResearchScreen.tablet(graphics, sideTablet());
-        }
-        if (menu.onTablet())
-        {
-            var graph = graphPanel();
-            graphics.blit(RenderPipelines.GUI_TEXTURED, GRAPH, graph.x(), graph.y(), 0, 0, GRAPH_W, GRAPH_H, GRAPH_W, GRAPH_H);
-            ResearchScreen.tablet(graphics, graphField());
         }
         ResearchScreen.tablet(graphics, tablet());
         for (var slot : menu.slots)
@@ -601,23 +671,61 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     @Override
     protected void extractLabels(GuiGraphicsExtractor graphics, int xm, int ym)
     {
-        graphics.text(font, font.plainSubstrByWidth(title.getString(), PANEL_W - 2 * PAD), PAD, TITLE_Y, KNOWN_COLOR, false);
+        if (showsTable())
+            graphics.text(font, font.plainSubstrByWidth(title.getString(), PANEL_W - 2 * PAD), PAD, TITLE_Y, KNOWN_COLOR, false);
     }
 
     @Override
     public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
     {
+        tableTabButton.selected = !graphTab;
+        graphTabButton.selected = graphTab;
         super.extractContents(graphics, mouseX, mouseY, partialTick);
         var rune = menu.rune();
-        if (rune != null)
-            extractGlyphs(graphics, rune, mouseX, mouseY);
-        extractTablet(graphics, rune, mouseX, mouseY);
-        if (menu.onTablet())
+        if (showsTable())
+        {
+            if (rune != null)
+                extractGlyphs(graphics, rune, mouseX, mouseY);
+            extractTablet(graphics, rune, mouseX, mouseY);
+        }
+        if (showsGraph())
             extractGraph(graphics, mouseX, mouseY);
-        extractWhisper(graphics, rune, mouseX, mouseY);
+        if (showsTable())
+            extractWhisper(graphics, rune, mouseX, mouseY);
         if (showsHoard())
             extractHoardStock(graphics);
         extractHovered(graphics, rune, mouseX, mouseY);
+    }
+
+    /** The menu's slots belong to the table, so while the graph shows in its place they neither draw nor answer the pointer. */
+    @Override
+    protected void extractSlots(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
+    {
+        if (showsTable())
+            super.extractSlots(graphics, mouseX, mouseY);
+    }
+
+    @Override
+    protected boolean isHovering(int x, int y, int width, int height, double mouseX, double mouseY)
+    {
+        return showsTable() && super.isHovering(x, y, width, height, mouseX, mouseY);
+    }
+
+    /** Whether the table shows: always, unless a narrow screen's tabs show the tablet's graph instead. */
+    private boolean showsTable()
+    {
+        return !tabbed || !graphTab;
+    }
+
+    /** Whether the tablet's graph shows: beside the table, in the hoard's place, or alone under the tabs. */
+    private boolean showsGraph()
+    {
+        return menu.onTablet() && (!tabbed || graphTab);
+    }
+
+    private Bounds tableBounds()
+    {
+        return new Bounds(leftPos, topPos, PANEL_W, PANEL_H);
     }
 
     /**
@@ -626,7 +734,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     @Override
     protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top)
     {
-        if (menu.onTablet())
+        if (showsGraph())
         {
             var graph = graphPanel();
             if (mouseX >= graph.x() && mouseX < graph.x() + graph.width() && mouseY >= graph.y() && mouseY < graph.y() + graph.height())
@@ -1111,7 +1219,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
 
     private boolean overHoard(int mouseX, int mouseY)
     {
-        if (!menu.linked())
+        if (!menu.linked() || !showsTable())
             return false;
         var tablet = tablet();
         int width = font.width(Component.translatable(MODID + ".graving_screen.hoard"));
@@ -1123,7 +1231,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
 
     private Bounds graphPanel()
     {
-        int x = graphInstead ? leftPos + PANEL_W + SIDE_GAP : leftPos - SIDE_GAP - GRAPH_W;
+        int x = tabbed ? Math.max(0, (width - GRAPH_W) / 2) : graphInstead ? leftPos + PANEL_W + SIDE_GAP : leftPos - SIDE_GAP - GRAPH_W;
         return new Bounds(x, topPos, GRAPH_W, GRAPH_H);
     }
 
@@ -1142,7 +1250,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
 
     private boolean overGraphLift(double mouseX, double mouseY)
     {
-        if (menu.design().isEmpty())
+        if (!showsGraph() || menu.design().isEmpty())
             return false;
         var lift = graphLiftBounds();
         return mouseX >= lift[0] && mouseX < lift[0] + lift[2] && mouseY >= lift[1] && mouseY < lift[1] + lift[3];
@@ -1164,6 +1272,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
 
     private int nodeUnder(double mouseX, double mouseY)
     {
+        if (!showsGraph())
+            return -1;
         var corners = nodeCorners();
         for (int node = 0; node < corners.size(); node++)
         {
@@ -1377,5 +1487,41 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     {
         var lift = liftBounds();
         return new int[] { lift[0] + lift[2] / 2, lift[1] + lift[3] / 2 };
+    }
+
+    /** Whether the table and the tablet's graph take turns under tabs, the screen being too narrow for both, for tests. */
+    public boolean tabbed()
+    {
+        return tabbed;
+    }
+
+    public boolean tableShown()
+    {
+        return showsTable();
+    }
+
+    public boolean graphShown()
+    {
+        return showsGraph();
+    }
+
+    /** The table's slab on screen as x, y, width and height, for tests. */
+    public int[] tableSlab()
+    {
+        return new int[] { leftPos, topPos, PANEL_W, PANEL_H };
+    }
+
+    /** The graph's slab on screen as x, y, width and height, for tests. */
+    public int[] graphSlab()
+    {
+        var graph = graphPanel();
+        return new int[] { graph.x(), graph.y(), graph.width(), graph.height() };
+    }
+
+    /** One of the narrow screen's tabs on screen as x, y, width and height, for tests. */
+    public int[] tab(boolean graph)
+    {
+        var tab = graph ? graphTabButton : tableTabButton;
+        return new int[] { tab.getX(), tab.getY(), tab.getWidth(), tab.getHeight() };
     }
 }
