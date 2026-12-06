@@ -3301,6 +3301,8 @@
   "voidheart.foretell.form.chain": "Chain: leaps through up to %s creatures %s blocks apart, starting within %s blocks",
   "voidheart.foretell.form.burst": "Burst: all within %s blocks of a point up to %s blocks away",
   "voidheart.foretell.form.gullet": "Gullet: drags all within %s blocks of a point up to %s blocks away into its throat",
+  "voidheart.foretell.form.burst.laid": "Burst: all within %s blocks around the rune",
+  "voidheart.foretell.form.gullet.laid": "Gullet: drags all within %s blocks around the rune into its throat",
   "voidheart.foretell.form.ward": "Ward: lingers %s blocks around for %s s, acting every %s s",
   "voidheart.foretell.form.void_bolt": "Bolt: flies up to %s blocks, then folds all within %s blocks toward where it strikes",
   "voidheart.foretell.form.hole": "Opens a hole up to %s blocks away, pulling all within %s blocks for %s s",

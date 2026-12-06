@@ -148,6 +148,9 @@ class RuneOutcomeTest
         assertThat(plainChain.links()).isEqualTo(RuneBalance.CHAIN_LINKS);
         assertThat(deepChain.links()).isGreaterThan(plainChain.links());
         assertThat(deepChain.radius()).isGreaterThan(plainChain.radius());
+        // As RuneBolt flies it
+        assertThat(RuneOutcome.reach(RuneEffects.Cast.of(FIERY, BOLT, DEEP), deep).reach()).isEqualTo(deep.reach(RuneBalance.BOLT_RANGE))
+                .isGreaterThan(RuneBalance.BOLT_RANGE);
         assertThat(RuneOutcome.reach(RuneEffects.Cast.of(FIERY, WARD), PLAIN).lasts()).isEqualTo(RuneBalance.WARD_TICKS);
         assertThat(RuneOutcome.reach(RuneEffects.Cast.of(VOID, BURST), PLAIN).lasts()).isEqualTo(RuneBalance.HOLE_TICKS);
         assertThat(RuneOutcome.reach(RuneEffects.Cast.of(FIERY, BURST, STILL), RuneTempering.of(Set.of(STILL), false)).waits())

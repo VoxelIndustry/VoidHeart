@@ -332,11 +332,15 @@ public final class ComplexRender
         ghost = level == null ? null : new Shown(payload.complex(), payload.refused(), level.getGameTime());
     }
 
-    /** Takes the ghost away at once, as when a rehearsal ends or looks at nothing. */
-    public static void forgetGhost()
+    /**
+     * Takes the ghost away at once, as when a rehearsal ends or looks at nothing, but only while it is still the one that was shown: a ghost a face rune or a
+     * complex being graved has put up since stays.
+     */
+    public static void forgetGhost(LaidComplex shown)
     {
-        if (ghost != null)
-            TRACKS.remove(ghost.complex());
+        if (ghost == null || ghost.complex() != shown)
+            return;
+        TRACKS.remove(ghost.complex());
         ghost = null;
     }
 

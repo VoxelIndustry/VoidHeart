@@ -12,7 +12,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.rune.ComplexRender;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexPayloads;
+import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
 import net.voxelindustry.voidheart.common.content.rune.face.RuneRehearsals;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -45,10 +47,6 @@ public final class RehearsalRender
     private static final int   CAPTION_X      = 8;
     private static final int   CAPTION_LEAST  = 120;
     private static final int   CAPTION_CLEAR  = 64;
-    // The loop the runes fire on: past the last of them, a pause, then again
-    private static final int   LOOP_PAUSE     = 20;
-    private static final int   LOOP_LEAST     = 40;
-    private static final int   LOOP_MOST      = 120;
 
     private static boolean                       active;
     private static List<BlockPos>                reached = List.of();
@@ -58,8 +56,9 @@ public final class RehearsalRender
     private static boolean                       aimed;
     private static boolean                       refused;
     private static List<RuneRehearsals.Fire>     fires   = List.of();
+    private static @Nullable LaidComplex         ghost;
     private static long                          loopStart;
-    private static int                           loop    = LOOP_LEAST;
+    private static int                           loop    = RuneRehearsals.LOOP_LEAST;
 
     private RehearsalRender()
     {
@@ -80,10 +79,15 @@ public final class RehearsalRender
             fires = payload.fires();
             var level = Minecraft.getInstance().level;
             loopStart = level == null ? 0 : level.getGameTime();
-            int last = fires.stream().mapToInt(RuneRehearsals.Fire::endsAt).max().orElse(0);
-            loop = Math.clamp(last + LOOP_PAUSE, LOOP_LEAST, LOOP_MOST);
+            loop = RuneRehearsals.loopTicks(fires);
         }
-        payload.complex().ifPresentOrElse(complex -> ComplexRender.receive(new ComplexPayloads.Ghost(complex, payload.refused())), ComplexRender::forgetGhost);
+        if (payload.complex().isPresent())
+        {
+            ghost = payload.complex().get();
+            ComplexRender.receive(new ComplexPayloads.Ghost(ghost, payload.refused()));
+        }
+        else
+            forgetOwnGhost();
     }
 
     public static void receive(RuneRehearsals.End payload)
@@ -94,11 +98,19 @@ public final class RehearsalRender
     public static void stop()
     {
         if (active)
-            ComplexRender.forgetGhost();
+            forgetOwnGhost();
         active = false;
         reached = List.of();
         marks = List.of();
         fires = List.of();
+    }
+
+    /** Takes away the ghost the rehearsal put up, and no other: one a face rune or a complex being graved has put up since stays. */
+    private static void forgetOwnGhost()
+    {
+        if (ghost != null)
+            ComplexRender.forgetGhost(ghost);
+        ghost = null;
     }
 
     public static boolean active()

@@ -192,9 +192,10 @@ public final class RuneForesight
                 .floor(0, 0, 9, 5, -1, Blocks.POLISHED_DEEPSLATE.defaultBlockState())
                 .step("foresee", FILM_TICKS, VIEW, new Vec3(4.5, 1, 2.5));
 
-        var cast = RuneEffects.resolveLaid(rune, carrier);
-        var element = rune.single(GlyphRole.ELEMENT).orElse(null);
         boolean laid = carrier == RuneCarrier.FACE || carrier == RuneCarrier.COMPLEX_NODE;
+        // Only a rune laid in the world may name a target; on anything else a target leaves it silent, as the foretelling has it
+        var cast = laid ? RuneEffects.resolveLaid(rune, carrier) : RuneEffects.resolve(rune, carrier);
+        var element = rune.single(GlyphRole.ELEMENT).orElse(null);
         var trigger = rune.single(GlyphRole.TRIGGER).orElse(carrier.defaultTrigger());
 
         var figures = new ArrayList<Figure>();

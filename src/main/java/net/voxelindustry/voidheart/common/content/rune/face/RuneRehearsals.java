@@ -32,6 +32,7 @@ import net.voxelindustry.voidheart.common.content.rune.RuneOutcome;
 import net.voxelindustry.voidheart.common.content.rune.RuneTempering;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexGraph;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexLayout;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexRules;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexSurfaces;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
 import net.voxelindustry.voidheart.common.content.rune.complex.RuneFace;
@@ -77,6 +78,13 @@ public final class RuneRehearsals
     public static final int   TOUCH_TICKS = 8;
     public static final int   RING_OPEN   = 10;
     public static final int   WARD_HOLD   = 30;
+    /**
+     * The loop the runes fire on: past the last of them, a pause, then again. A long answering chain runs as long as it takes, up to a bound only a
+     * degenerate graph reaches.
+     */
+    public static final int   LOOP_PAUSE  = 20;
+    public static final int   LOOP_LEAST  = 40;
+    public static final int   LOOP_MOST   = 400;
     /** Ticks a message takes along a link of the complex, at least, and per block of the link. */
     public static final int   LEAST_FEED  = 4;
 
@@ -158,6 +166,13 @@ public final class RuneRehearsals
         {
             return delay + waits + lasts(shape(), reach);
         }
+    }
+
+    /** How long the loop these runes fire on runs: until the last of them is gone, then a pause. */
+    public static int loopTicks(List<Fire> fires)
+    {
+        int last = fires.stream().mapToInt(Fire::endsAt).max().orElse(0);
+        return Math.clamp(last + LOOP_PAUSE, LOOP_LEAST, LOOP_MOST);
     }
 
     /** Ticks from a rune acting until its form lands. */
@@ -397,8 +412,8 @@ public final class RuneRehearsals
         var answering = new HashSet<Integer>();
         for (var fire : fires)
         {
-            var trigger = complex.nodes().get(fire.node()).rune().single(GlyphRole.TRIGGER).orElse(null);
-            if (trigger == Glyph.ANSWER || trigger == Glyph.CONCORD)
+            // A node with no trigger glyph answers, as the laid complex has it
+            if (ComplexRules.answering(complex.nodes().get(fire.node()).rune()))
                 answering.add(fire.node());
             else
                 byNode.put(fire.node(), withDelay(fire, WAKE_TICKS, Optional.empty(), 0));
@@ -409,7 +424,7 @@ public final class RuneRehearsals
             for (var node : List.copyOf(answering))
             {
                 var fire = fires.stream().filter(candidate -> candidate.node() == node).findFirst().orElseThrow();
-                boolean concord = complex.nodes().get(node).rune().single(GlyphRole.TRIGGER).orElse(null) == Glyph.CONCORD;
+                boolean concord = ComplexRules.trigger(complex.nodes().get(node).rune()) == Glyph.CONCORD;
                 var feeding = complex.lines().stream().filter(line -> line.to() == node).toList();
                 if (feeding.isEmpty())
                 {

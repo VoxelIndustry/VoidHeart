@@ -116,6 +116,17 @@ class RuneForetellingTest
     }
 
     @Test
+    void aLaidBurstOpensAroundTheRuneItself()
+    {
+        var face = RunePacking.pack(List.of(STILLNESS, BURST, TREAD), RuneCarrier.FACE, SlateSize.LESSER, RuneCarrier.FACE.largest());
+        var staff = RunePacking.pack(List.of(STILLNESS, BURST), RuneCarrier.STAFF, SlateSize.LESSER, SlateSize.SUPREME);
+        assertThat(RuneForetelling.lines(face, RuneCarrier.FACE, ItemStack.EMPTY, false, null, null)).extracting(RuneForetellingTest::flatten)
+                .anyMatch(text -> text.contains("foretell.form.burst.laid")).noneMatch(text -> text.contains("foretell.form.burst "));
+        assertThat(RuneForetelling.lines(staff, RuneCarrier.STAFF, ItemStack.EMPTY, false, null, null)).extracting(RuneForetellingTest::flatten)
+                .noneMatch(text -> text.contains("foretell.form.burst.laid"));
+    }
+
+    @Test
     void aRuneThatDoesNotReadForetellsNothing()
     {
         var rune = new Rune(SlateSize.LESSER, List.of(new Rune.Placement(FIERY, 0, 0, 0)));

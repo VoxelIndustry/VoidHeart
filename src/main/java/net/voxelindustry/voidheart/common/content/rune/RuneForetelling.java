@@ -54,7 +54,7 @@ public final class RuneForetelling
             lines.add(litanyCost(rune, litany));
             return lines;
         }
-        lines.add(form(cast, tempering));
+        lines.add(form(cast, tempering, laid));
         var effects = cast.form() == Glyph.WARD ? RuneOutcome.pulse(cast.element(), tempering)
                       : cast.spreads() ? RuneOutcome.spread(cast.element(), tempering, cast.form() == Glyph.GULLET)
                       : RuneOutcome.landing(cast.element(), cast.form(), tempering, RuneColour.PLAIN, 0);
@@ -105,7 +105,7 @@ public final class RuneForetelling
         return line(text, ChatFormatting.GRAY);
     }
 
-    private static Component form(RuneEffects.Cast cast, RuneTempering tempering)
+    private static Component form(RuneEffects.Cast cast, RuneTempering tempering, boolean laid)
     {
         var reach = RuneOutcome.reach(cast, tempering);
         var form = cast.form();
@@ -120,9 +120,13 @@ public final class RuneForetelling
         else
             text = switch (form)
             {
-                case TOUCH, BOLT, BEAM -> Component.translatable(KEY + "form." + form.getSerializedName(), number(reach.reach()));
+                // A rune laid in the world touches from its face, as far as FaceRunes lets it, whatever its tempers
+                case TOUCH -> Component.translatable(KEY + "form.touch", number(laid ? RuneBalance.FACE_TOUCH_REACH : reach.reach()));
+                case BOLT, BEAM -> Component.translatable(KEY + "form." + form.getSerializedName(), number(reach.reach()));
                 case CHAIN -> Component.translatable(KEY + "form.chain", reach.links(), number(reach.radius()), number(reach.reach()));
-                case BURST, GULLET -> Component.translatable(KEY + "form." + form.getSerializedName(), number(reach.radius()), number(reach.reach()));
+                // Laid in the world, a burst or a gullet opens around the rune itself rather than at a point ahead
+                case BURST, GULLET -> laid ? Component.translatable(KEY + "form." + form.getSerializedName() + ".laid", number(reach.radius()))
+                                           : Component.translatable(KEY + "form." + form.getSerializedName(), number(reach.radius()), number(reach.reach()));
                 case WARD -> Component.translatable(KEY + "form.ward", number(reach.radius()), seconds(reach.lasts()), seconds(RuneBalance.WARD_PULSE));
                 default -> Component.empty();
             };

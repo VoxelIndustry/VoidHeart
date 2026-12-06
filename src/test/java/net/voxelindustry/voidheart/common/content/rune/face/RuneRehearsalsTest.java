@@ -19,6 +19,7 @@ import net.voxelindustry.voidheart.common.content.rune.complex.RuneFace;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -133,6 +134,47 @@ class RuneRehearsalsTest
     {
         var complex = new LaidComplex(-1, List.of(node(FIERY, TOUCH, ANSWER)), List.of());
         assertThat(RuneRehearsals.timed(List.of(fire(0, TOUCH, 4)), complex)).isEmpty();
+    }
+
+    @Test
+    void nodeWithNoTrigger_answersAsTheLaidComplexDoes()
+    {
+        var link = List.of(new RuneFace(new BlockPos(1, 0, 0), Direction.UP));
+        var complex = new LaidComplex(-1, List.of(node(STILLNESS, BURST, TIDE), node(FIERY, TOUCH)), List.of(new LaidComplex.Line(0, 1, link)));
+        var fires = RuneRehearsals.timed(List.of(fire(0, BURST, 2), fire(1, TOUCH, 4)), complex);
+        assertThat(fires).hasSize(2);
+        assertThat(fires.get(1).delay()).as("woken by the burst, not at the start").isGreaterThan(fires.get(0).landsAt());
+        assertThat(fires.get(1).fedFrom()).contains(fires.get(0).from());
+    }
+
+    @Test
+    void longAnsweringChain_withStillWaits_playsPastTheOldCapAndFitsItsLoop()
+    {
+        var link = List.of(new RuneFace(new BlockPos(1, 0, 0), Direction.UP), new RuneFace(new BlockPos(2, 0, 0), Direction.UP));
+        int length = 6;
+        var nodes = new ArrayList<LaidComplex.Node>();
+        var lines = new ArrayList<LaidComplex.Line>();
+        nodes.add(node(STILLNESS, BURST, TIDE));
+        for (int node = 1; node < length; node++)
+        {
+            nodes.add(node(FIERY, TOUCH, ANSWER));
+            lines.add(new LaidComplex.Line(node - 1, node, link));
+        }
+        var complex = new LaidComplex(-1, nodes, lines);
+        var waiting = new ArrayList<RuneRehearsals.Fire>();
+        for (int node = 0; node < length; node++)
+        {
+            var fire = fire(node, node == 0 ? BURST : TOUCH, 4);
+            // Each Still: it gathers before it acts
+            waiting.add(new RuneRehearsals.Fire(fire.node(), fire.form(), fire.from(), fire.dir(), fire.reach(), fire.rgb(), fire.glyph(),
+                    RuneBalance.STILL_WAIT_TICKS, 0, Optional.empty(), 0, List.of()));
+        }
+        var fires = RuneRehearsals.timed(waiting, complex);
+        assertThat(fires).hasSize(length);
+        int loop = RuneRehearsals.loopTicks(fires);
+        assertThat(fires.getLast().endsAt()).as("the last of the chain still plays").isGreaterThan(120).isLessThan(loop);
+        for (var fire : fires)
+            assertThat(fire.endsAt()).isLessThan(loop);
     }
 
     @Test

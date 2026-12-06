@@ -385,7 +385,7 @@ public final class RuneOutcome
         return switch (cast.form())
         {
             case TOUCH -> new Reach(tempering.reach(RuneBalance.TOUCH_REACH), 0, 1, 0, waits);
-            case BOLT -> new Reach(RuneBalance.BOLT_RANGE, cast.element() == Glyph.VOID ? tempering.reach(RuneBalance.VOID_PULL_RADIUS) : 0, 1, 0, waits);
+            case BOLT -> new Reach(tempering.reach(RuneBalance.BOLT_RANGE), cast.element() == Glyph.VOID ? tempering.reach(RuneBalance.VOID_PULL_RADIUS) : 0, 1, 0, waits);
             case BEAM -> new Reach(tempering.reach(RuneBalance.BEAM_RANGE), 0, 1, 0, waits);
             case CHAIN -> new Reach(tempering.reach(RuneBalance.CHAIN_REACH), tempering.reach(RuneBalance.CHAIN_LEAP),
                     Math.max(1, Math.round(RuneBalance.CHAIN_LINKS * tempering.range())), 0, waits);
