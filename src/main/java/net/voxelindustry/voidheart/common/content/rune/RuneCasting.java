@@ -705,19 +705,18 @@ public final class RuneCasting
 
     /**
      * Whether a beam as wide as {@code width} from {@code from} to {@code end} crosses the box. Its width reaches out across the line only, never on past its
-     * end, so what stands just behind the wall that stopped it is spared.
+     * end, so what stands just behind the wall that stopped it is spared, even close enough for that width to reach back over where the beam began.
      */
     static boolean crosses(AABB box, double width, Vec3 from, Vec3 end)
     {
         var wide = box.inflate(width);
-        if (wide.contains(from))
-            return true;
-        if (wide.clip(from, end).isEmpty())
+        if (!wide.contains(from) && wide.clip(from, end).isEmpty())
             return false;
         var line = end.subtract(from);
         double length = line.length();
+        // A beam stopped where it began reaches only what stands right there
         if (length < 1.0E-6)
-            return true;
+            return box.contains(from);
         var direction = line.scale(1 / length);
         // How far along the line the box's nearest corner lies
         double nearest = (direction.x >= 0 ? box.minX : box.maxX) * direction.x + (direction.y >= 0 ? box.minY : box.maxY) * direction.y
