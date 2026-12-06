@@ -41,14 +41,16 @@ public final class RuneWaits
     public static void hold(RuneAct act, RuneCasting.Aim aim)
     {
         var level = act.level();
-        var at = gathersAt(aim);
+        var at = gathersAt(act, aim);
         WAITING.add(new Waiting(act, aim, level.getGameTime(), RuneBalance.STILL_WAIT_TICKS));
         level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8F, 0.5F);
     }
 
-    private static net.minecraft.world.phys.Vec3 gathersAt(RuneCasting.Aim aim)
+    private static net.minecraft.world.phys.Vec3 gathersAt(RuneAct act, RuneCasting.Aim aim)
     {
-        if (aim.target() != null)
+        // A Burst, Gullet or Ward goes off where it was aimed even if the creature moves on, so the ring stays there with it
+        var form = act.cast().form();
+        if (aim.target() != null && form != Glyph.BURST && form != Glyph.GULLET && form != Glyph.WARD)
             return aim.target().position();
         return aim.point();
     }
@@ -68,7 +70,7 @@ public final class RuneWaits
             {
                 // The ring draws in on where the rune will land
                 double radius = RuneBalance.STILL_GATHER_RADIUS * (1 - age / (double) waiting.ticks()) + 0.2;
-                RuneCasting.drawRing(waiting.act().level(), waiting.act().element(), gathersAt(waiting.aim()), radius);
+                RuneCasting.drawRing(waiting.act().level(), waiting.act().element(), gathersAt(waiting.act(), waiting.aim()), radius);
             }
             return false;
         });

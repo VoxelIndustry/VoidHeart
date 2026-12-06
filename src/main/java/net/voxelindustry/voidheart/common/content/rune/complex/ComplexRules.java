@@ -8,6 +8,8 @@ import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
 import net.voxelindustry.voidheart.common.content.rune.RuneGrammar;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayDeque;
+import java.util.HashSet;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -93,10 +95,20 @@ public final class ComplexRules
                 return new Flaw(Kind.UNREAD, node);
         if (!design.connected())
             return new Flaw(Kind.LOOSE, -1);
+        // An answering rune wakes only if a chain of edges leads to it from one with a trigger of its own, never from a ring of answering runes alone
+        var woken = new HashSet<Integer>();
+        var queue = new ArrayDeque<Integer>();
+        for (int node = 0; node < design.size(); node++)
+            if (!answering(design.nodes().get(node)) && woken.add(node))
+                queue.add(node);
+        while (!queue.isEmpty())
+            for (int next : design.downstream(queue.poll()))
+                if (woken.add(next))
+                    queue.add(next);
         for (int node = 0; node < design.size(); node++)
         {
             var rune = design.nodes().get(node);
-            if (answering(rune) && design.upstream(node).isEmpty())
+            if (answering(rune) && !woken.contains(node))
                 return new Flaw(Kind.UNWOKEN, node);
             if (carries(rune) && design.upstream(node).isEmpty() && design.downstream(node).isEmpty())
                 return new Flaw(Kind.STRANDED, node);

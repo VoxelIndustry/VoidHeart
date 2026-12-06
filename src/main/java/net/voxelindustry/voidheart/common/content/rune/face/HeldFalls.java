@@ -28,7 +28,11 @@ public final class HeldFalls
 
     public static void hold(ServerLevel level, BlockPos pos, int ticks)
     {
-        HELD.computeIfAbsent(level.dimension(), key -> new HashMap<>()).put(pos.immutable(), level.getGameTime() + ticks);
+        var held = HELD.computeIfAbsent(level.dimension(), key -> new HashMap<>());
+        // Holds on blocks no one looks up again would otherwise stay for the whole session
+        long now = level.getGameTime();
+        held.values().removeIf(until -> until <= now);
+        held.put(pos.immutable(), now + ticks);
     }
 
     /** Ticks left on the hold at this block, or 0 when it isn't held. */

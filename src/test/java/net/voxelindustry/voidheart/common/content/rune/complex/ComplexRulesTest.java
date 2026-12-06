@@ -65,6 +65,10 @@ class ComplexRulesTest
         var unwoken = ComplexRules.flaw(new ComplexDesign(List.of(TIDE_FIERY, ANSWERING), List.of(edge(1, 0))), 4, BEARS);
         assertThat(unwoken.kind()).isEqualTo(Kind.UNWOKEN);
         assertThat(unwoken.node()).isEqualTo(1);
+        // Two answering runes waking only each other never wake, though each has an edge in
+        var ring = ComplexRules.flaw(new ComplexDesign(List.of(TIDE_FIERY, ANSWERING, ANSWERING), List.of(edge(1, 2), edge(2, 1), edge(1, 0))), 4, BEARS);
+        assertThat(ring.kind()).isEqualTo(Kind.UNWOKEN);
+        assertThat(ring.node()).isEqualTo(1);
 
         var heavy = new ComplexDesign(List.of(TIDE_FIERY, ANSWERING), List.of(edge(0, 1)));
         assertThat(ComplexRules.flaw(heavy, 4, heavy.weight() - 1).kind()).isEqualTo(Kind.HEAVY);

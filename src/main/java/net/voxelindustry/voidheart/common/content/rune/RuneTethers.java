@@ -77,7 +77,8 @@ public final class RuneTethers
                     .getType() == HitResult.Type.MISS;
             int points = RunePayment.experience(RuneBalance.TETHER_PULSE_COST);
             boolean free = giver == null || giver.hasInfiniteMaterials();
-            boolean canPay = free || RunePayment.experienceGivable(giver) >= points;
+            // Only a pulse is paid for, so the skulls about the giver are counted only on a pulse's tick
+            boolean canPay = free || age % RuneBalance.TETHER_PULSE_TICKS != 0 || RunePayment.experienceGivable(giver) >= points;
             var state = TetherRule.at(age, tether.lasts(), from.distanceTo(to), tether.reach(), alive, seen, canPay);
             if (state == TetherRule.State.ENDS)
             {

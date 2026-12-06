@@ -24,7 +24,8 @@ public final class RuneAllies
             return true;
         if (entity instanceof OwnableEntity pet)
         {
-            var keeper = pet.getOwner();
+            // By the owner's id, so a pet stays allied while its owner is offline or elsewhere
+            var keeper = pet.getOwnerReference();
             return keeper != null && Covenants.allied(level.getServer(), user, keeper.getUUID());
         }
         return entity instanceof Player && Covenants.allied(level.getServer(), user, entity.getUUID());

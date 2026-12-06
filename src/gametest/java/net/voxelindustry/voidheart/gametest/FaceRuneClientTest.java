@@ -419,23 +419,20 @@ public class FaceRuneClientTest implements FabricClientGameTest
             var kept = minecraft.overworld().getChunkAt(far).getAttached(LaidComplexes.CHUNK);
             expect(kept != null && kept.complexes().stream().anyMatch(complex -> complex.id() == id), "The chunk under the rune should keep it, holds " + kept);
         });
-        context.waitTicks(5);
-        expect(context.computeOnClient(minecraft -> shown(id)), "The client should be sent the rune with its chunk");
+        waitForClient(context, 40, "The client should be sent the rune with its chunk", minecraft -> shown(id));
 
         tp(server, 0.5, Y, 2.5);
         // Once its chunk unloads the rune sleeps, out of the level's list
         waitFor(context, server, CHUNK_TICKS, "The far chunk never unloaded, so its rune stayed in the level's list",
                 minecraft -> laid(minecraft).power(id) == null && laid(minecraft).complexes().stream().noneMatch(complex -> complex.id() == id));
         server.runOnServer(minecraft -> expect(!minecraft.overworld().isLoaded(far), "The rune should only leave the list with its chunk"));
-        context.waitTicks(5);
-        expect(!context.computeOnClient(minecraft -> shown(id)), "The client should forget a rune whose chunk it let go");
+        waitForClient(context, 40, "The client should forget a rune whose chunk it let go", minecraft -> !shown(id));
 
         tp(server, 2000.5, Y, 2.5);
         waitFor(context, server, CHUNK_TICKS, "The rune never came back with its chunk",
                 minecraft -> minecraft.overworld().isLoaded(far) && laid(minecraft).power(id) != null);
         expect(charge(server, id, Glyph.FIERY) == KEPT_CHARGE, "The rune should come back with the charge it held, holds " + charge(server, id, Glyph.FIERY));
-        context.waitTicks(20);
-        expect(context.computeOnClient(minecraft -> shown(id)), "The client should be sent the rune again with its chunk");
+        waitForClient(context, 40, "The client should be sent the rune again with its chunk", minecraft -> shown(id));
 
         server.runOnServer(minecraft -> laid(minecraft).lift(minecraft.overworld(), far, 8));
         server.runOnServer(minecraft -> expect(minecraft.overworld().getChunkAt(far).getAttached(LaidComplexes.CHUNK) == null,

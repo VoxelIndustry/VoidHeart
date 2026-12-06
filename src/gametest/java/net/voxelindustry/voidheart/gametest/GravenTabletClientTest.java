@@ -4,6 +4,9 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.core.BlockPos;
@@ -59,22 +62,53 @@ public class GravenTabletClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        // The window, scale, camera and HUD this test changes, handed back to the tests after it however it ends
+        int[] window = context.computeOnClient(minecraft -> new int[] { minecraft.getWindow().getWidth(), minecraft.getWindow().getHeight(),
+                minecraft.options.guiScale().get() });
+        var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
-            world.getConnection().waitForChunksRender();
-            freezeTime(server, "noon");
-            server.runCommand("gamerule spawn_mobs false");
-            server.runCommand("gamemode survival @a");
-            server.runCommand("clear @a");
-            server.runCommand("fill -4 " + G + " -6 130 " + G + " 10 stone");
-            server.runOnServer(minecraft -> knowledge(minecraft).attune(3));
+            try
+            {
+                world.getConnection().waitForChunksRender();
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                hideGui(context, false);
+                freezeTime(server, "noon");
+                server.runCommand("gamerule spawn_mobs false");
+                server.runCommand("gamemode survival @a");
+                server.runCommand("clear @a");
+                server.runCommand("fill -4 " + G + " -6 130 " + G + " 10 stone");
+                server.runOnServer(minecraft -> knowledge(minecraft).attune(3));
 
-            var tablet = compose(context, server);
-            hideGui(context, true);
-            carry(context, server, tablet);
-            tide(context, server);
+                var tablet = compose(context, server);
+                held(context, server, tablet);
+                hideGui(context, true);
+                carry(context, server, tablet);
+                tide(context, server);
+            }
+            finally
+            {
+                restoreClient(context, server, saved);
+                resize(context, window[0], window[1], window[2]);
+            }
         }
+    }
+
+    /** The composed tablet as an item, in hand and in the inventory. */
+    private static void held(ClientGameTestContext context, TestServerContext server, ItemStack tablet)
+    {
+        tp(server, 0.5, Y, 0.5);
+        server.runOnServer(minecraft -> player(minecraft).getInventory().setItem(0, tablet.copy()));
+        context.runOnClient(minecraft -> minecraft.player.getInventory().setSelectedSlot(0));
+        context.waitTicks(5);
+        context.takeScreenshot("graven-tablet-in-hand");
+        context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
+        context.waitTicks(5);
+        context.takeScreenshot("graven-tablet-inventory");
+        context.setScreen(() -> null);
+        context.waitTicks(2);
+        server.runOnServer(minecraft -> player(minecraft).getInventory().setItem(0, ItemStack.EMPTY));
     }
 
     private static Rune carrier()

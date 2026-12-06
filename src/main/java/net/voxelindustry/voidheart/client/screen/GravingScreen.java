@@ -1186,12 +1186,12 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             if (!shift)
                 menu.select(node);
             else if (menu.linkRefusal(menu.selected(), node) == null)
-                press(GravingMenu.linkButton(menu.selected(), node));
+                press(GravingMenu.linkButton(menu.selected(), node, menu.design()));
             return true;
         }
         if (overGraphLift(mouseX, mouseY) && menu.getCarried().isEmpty())
         {
-            press(GravingMenu.takeSlateButton(menu.selected()));
+            press(GravingMenu.takeNodeButton(menu.selected(), menu.design()));
             return true;
         }
         return false;

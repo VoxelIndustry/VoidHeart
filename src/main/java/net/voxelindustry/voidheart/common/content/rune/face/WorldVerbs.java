@@ -37,6 +37,7 @@ import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
 import net.voxelindustry.voidheart.common.content.rune.RuneEffects;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -270,27 +271,29 @@ public final class WorldVerbs
      * Acts on the items lying where the rune's form reaches: just before its face for a Touch, along its line for a Bolt or Beam, around the point in front
      * of it otherwise.
      *
-     * @return whether anything was done
+     * @return the items it acted on, and any it laid beside them
      */
     public static List<ItemEntity> onItems(ServerLevel level, RuneEffects.Cast cast, AABB front, Vec3 out, Direction facing)
     {
         var items = reachedItems(level, cast, front, out, facing);
+        var touched = new ArrayList<>(items);
         for (var item : items)
-            onItem(level, cast.element(), item);
-        return items;
+            touched.addAll(onItem(level, cast.element(), item));
+        return touched;
     }
 
     /**
      * Acts on the items a rune upstream touched, those still lying in the world that its element can act on.
      *
-     * @return the items it acted on
+     * @return the items it acted on, and any it laid beside them
      */
     public static List<ItemEntity> onItemsIn(ServerLevel level, RuneEffects.Cast cast, List<ItemEntity> aimed)
     {
         var acted = aimed.stream().filter(item -> item.isAlive() && acts(level, cast, item.getItem())).toList();
+        var touched = new ArrayList<>(acted);
         for (var item : acted)
-            onItem(level, cast.element(), item);
-        return acted;
+            touched.addAll(onItem(level, cast.element(), item));
+        return touched;
     }
 
     /**
@@ -336,9 +339,13 @@ public final class WorldVerbs
         };
     }
 
-    private static void onItem(ServerLevel level, Glyph element, ItemEntity item)
+    /**
+     * @return the items it laid beside this one, so a rune downstream reaches them too
+     */
+    private static List<ItemEntity> onItem(ServerLevel level, Glyph element, ItemEntity item)
     {
         var stack = item.getItem();
+        var laid = new ArrayList<ItemEntity>();
         switch (element)
         {
             case FIERY ->
@@ -353,7 +360,9 @@ public final class WorldVerbs
                 for (left -= first; left > 0; )
                 {
                     int count = Math.min(result.getMaxStackSize(), left);
-                    level.addFreshEntity(new ItemEntity(level, item.getX(), item.getY(), item.getZ(), result.copyWithCount(count)));
+                    var beside = new ItemEntity(level, item.getX(), item.getY(), item.getZ(), result.copyWithCount(count));
+                    level.addFreshEntity(beside);
+                    laid.add(beside);
                     left -= count;
                 }
             }
@@ -374,5 +383,6 @@ public final class WorldVerbs
             {
             }
         }
+        return laid;
     }
 }

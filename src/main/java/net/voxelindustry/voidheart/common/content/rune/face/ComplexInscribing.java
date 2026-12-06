@@ -46,11 +46,12 @@ public final class ComplexInscribing
     /** The ghost each player was last shown, waiting for them to confirm it. */
     private static final Map<UUID, Pending> PENDING = new HashMap<>();
 
-    private record Pending(ResourceKey<Level> level, RuneFace face, ComplexDesign design, long until)
+    private record Pending(ResourceKey<Level> level, RuneFace face, ComplexDesign design, ComplexLayout layout, long until)
     {
-        boolean confirms(ServerLevel level, RuneFace face, ComplexDesign design, long now)
+        /** The same use on the same tablet, and the complex would still lie just where its ghost showed, the faces around unchanged since. */
+        boolean confirms(ServerLevel level, RuneFace face, ComplexDesign design, ComplexLayout layout, long now)
         {
-            return this.level == level.dimension() && this.face.equals(face) && this.design.equals(design) && now <= until;
+            return this.level == level.dimension() && this.face.equals(face) && this.design.equals(design) && this.layout.equals(layout) && now <= until;
         }
     }
 
@@ -99,9 +100,9 @@ public final class ComplexInscribing
 
         long now = level.getGameTime();
         var pending = PENDING.get(uuid);
-        if (pending == null || !pending.confirms(level, start, design, now))
+        if (pending == null || !pending.confirms(level, start, design, layout, now))
         {
-            PENDING.put(uuid, new Pending(level.dimension(), start, design, now + RuneBalance.CONFIRM_TICKS));
+            PENDING.put(uuid, new Pending(level.dimension(), start, design, layout, now + RuneBalance.CONFIRM_TICKS));
             ServerPlayNetworking.send(graver, new ComplexPayloads.Ghost(LaidComplex.of(-1, design.nodes(), graph, layout), false));
             graver.sendOverlayMessage(Component.translatable(MODID + ".rune_complex.confirm"));
             return InteractionResult.SUCCESS;

@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.content.rune;
 
 import org.jspecify.annotations.Nullable;
 
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -20,6 +21,8 @@ public final class RunePacking
     /** The first packing on the smallest slate up to {@code largest} that reads on the carrier, or null when none does. */
     public static @Nullable Rune pack(List<Glyph> glyphs, RuneCarrier carrier, SlateSize smallest, SlateSize largest)
     {
+        // The largest glyphs first, in one order whatever order they were named in, so the bounded search finds the same packing for any order
+        glyphs = glyphs.stream().sorted(Comparator.comparingInt((Glyph glyph) -> -glyph.shape().size()).thenComparing(Comparator.naturalOrder())).toList();
         for (var slate : SlateSize.values())
         {
             if (slate.ordinal() < smallest.ordinal() || !slate.fitsWithin(largest))

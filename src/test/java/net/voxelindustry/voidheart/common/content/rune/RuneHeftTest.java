@@ -1,6 +1,10 @@
 package net.voxelindustry.voidheart.common.content.rune;
 
+import net.minecraft.SharedConstants;
+import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -22,5 +26,18 @@ class RuneHeftTest
         assertThat(RuneText.heft(RuneBalance.HEFT_LIGHT, 0)).isEqualTo("light");
         assertThat(RuneText.heft(RuneBalance.HEFT_HEAVY, 0)).isEqualTo("heavy");
         assertThat(RuneText.heft(RuneBalance.HEFT_HEAVY + 1, 0)).isEqualTo("grave");
+    }
+
+    @Test
+    void aRuneNamedByItsGlyphsPacksTheSameInAnyOrder()
+    {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+        var named = List.of(Glyph.SCOURED, Glyph.STILL, Glyph.SEARING, Glyph.CAST, Glyph.TOUCH, Glyph.FIERY);
+        var reversed = List.of(Glyph.FIERY, Glyph.TOUCH, Glyph.CAST, Glyph.SEARING, Glyph.STILL, Glyph.SCOURED);
+
+        var packed = RunePacking.pack(named, RuneCarrier.STAFF, SlateSize.LESSER, SlateSize.LESSER);
+        assertThat(packed).isNotNull();
+        assertThat(RunePacking.pack(reversed, RuneCarrier.STAFF, SlateSize.LESSER, SlateSize.LESSER)).isEqualTo(packed);
     }
 }

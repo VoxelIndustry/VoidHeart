@@ -401,7 +401,8 @@ public final class GearRunes
             var foe = nearestFoe(level, shooter, at, reach, null);
             if (foe == null)
                 return;
-            aim = new RuneCasting.Aim(at, null, foe, at, foe.getBoundingBox().getCenter().subtract(at));
+            // It leaves the arrow, so a Bolt starts from where the arrow came down, wherever the shooter stands by now
+            aim = new RuneCasting.Aim(at, arrow, foe, at, foe.getBoundingBox().getCenter().subtract(at));
             answered = foe;
         }
         var answer = SinRunes.prepare(shooter, weapon, rune, cast);

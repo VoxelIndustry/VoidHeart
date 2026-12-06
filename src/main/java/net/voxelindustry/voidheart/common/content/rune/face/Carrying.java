@@ -85,6 +85,7 @@ public final class Carrying
     {
         var taken = new ArrayList<BlockPos>();
         var dropped = new ArrayList<ItemEntity>();
+        var received = new ArrayList<Place>();
         for (var pos : blocks)
         {
             var state = level.getBlockState(pos);
@@ -94,11 +95,11 @@ public final class Carrying
             level.destroyBlock(pos, false);
             taken.add(pos);
             for (var stack : drops)
-                dropped.addAll(give(level, stack, to));
+                dropped.addAll(give(level, stack, to, received));
         }
         if (taken.isEmpty())
             return null;
-        return new Touched(null, taken, dropped, to.getFirst().drop());
+        return new Touched(null, taken, dropped, landed(received, to));
     }
 
     /**
@@ -109,6 +110,7 @@ public final class Carrying
     public static @Nullable Touched takeItems(ServerLevel level, List<ItemEntity> items, @Nullable Place source, List<Place> to)
     {
         var dropped = new ArrayList<ItemEntity>();
+        var received = new ArrayList<Place>();
         boolean moved = false;
         if (items.isEmpty() && source != null)
         {
@@ -134,7 +136,11 @@ public final class Carrying
                         dropped.add(lay(level, stack, place));
                 }
                 left -= gone;
-                moved |= gone > 0;
+                if (gone > 0)
+                {
+                    moved = true;
+                    received.add(place);
+                }
             }
         }
         else
@@ -144,12 +150,12 @@ public final class Carrying
                     continue;
                 var stack = item.getItem().copy();
                 item.discard();
-                dropped.addAll(give(level, stack, to));
+                dropped.addAll(give(level, stack, to, received));
                 moved = true;
             }
         if (!moved)
             return null;
-        return new Touched(null, List.of(), dropped, to.getFirst().drop());
+        return new Touched(null, List.of(), dropped, landed(received, to));
     }
 
     /**
@@ -170,7 +176,14 @@ public final class Carrying
                 if (pos.equals(into) || pos.equals(place.on()) || !movable(level, pos, state))
                     continue;
                 level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
-                level.setBlockAndUpdate(into, Block.updateFromNeighbourShapes(state, level, into));
+                // A block that can't stand where it would go, a torch over air, resolves to nothing there, so it goes back rather than being lost
+                var resolved = Block.updateFromNeighbourShapes(state, level, into);
+                if (resolved.isAir())
+                {
+                    level.setBlockAndUpdate(pos, state);
+                    continue;
+                }
+                level.setBlockAndUpdate(into, resolved);
                 folded(level, Vec3.atCenterOf(pos));
                 folded(level, Vec3.atCenterOf(into));
                 return new Touched(null, List.of(into), List.of(), Vec3.atCenterOf(into));
@@ -203,9 +216,10 @@ public final class Carrying
     /**
      * Gives a stack to the first places with room for it, and lays what is left before the first.
      *
+     * @param received gathers the places that took any of it
      * @return the items it laid down
      */
-    static List<ItemEntity> give(ServerLevel level, ItemStack stack, List<Place> to)
+    static List<ItemEntity> give(ServerLevel level, ItemStack stack, List<Place> to, List<Place> received)
     {
         var left = stack.copy();
         for (var place : to)
@@ -220,11 +234,20 @@ public final class Carrying
                 long inserted = into.insert(ItemVariant.of(left), left.getCount(), transaction);
                 transaction.commit();
                 left.shrink((int) inserted);
+                if (inserted > 0)
+                    received.add(place);
             }
         }
         if (left.isEmpty() || to.isEmpty())
             return List.of();
+        received.add(to.getFirst());
         return List.of(lay(level, left, to.getFirst()));
+    }
+
+    /** Where what was carried went first, for a rune downstream to look around: the first place that took any, else the first place. */
+    private static Vec3 landed(List<Place> received, List<Place> to)
+    {
+        return (received.isEmpty() ? to.getFirst() : received.getFirst()).drop();
     }
 
     private static ItemEntity lay(ServerLevel level, ItemStack stack, Place place)

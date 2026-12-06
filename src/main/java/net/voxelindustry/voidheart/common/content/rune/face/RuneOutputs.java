@@ -47,13 +47,14 @@ public final class RuneOutputs
     public static void pulse(ServerLevel level, List<RuneFace> faces, long until)
     {
         var pulses = PULSES.computeIfAbsent(level, key -> new HashMap<>());
+        // Set before telling, so a neighbour reading its power as it is told already sees the signal
+        any = true;
         for (var face : faces)
         {
             boolean fresh = pulses.put(face, until) == null;
             if (fresh)
                 tell(level, face);
         }
-        any = true;
     }
 
     /** Ends the pulses whose time is up. */

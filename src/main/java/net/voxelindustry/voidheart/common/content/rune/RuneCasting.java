@@ -254,13 +254,10 @@ public final class RuneCasting
         level.playSound(null, from.x, from.y, from.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.6F, 1.8F);
         if (quench != null)
             quench.ward().quench();
+        // An Offering Beam stays as a tether, giving for as long as it holds, but only on those it landed on, not those it was quenched on
         for (var living : struck)
-            land(act, living, act.caster() != null ? act.caster() : aim.leaving(), direction, 0);
-        // An Offering Beam stays as a tether, giving for as long as it holds
-        if (act.element() == Glyph.OFFERING)
-            for (var living : struck)
-                if (living.isAlive())
-                    RuneTethers.bind(act, living, from, act.tempering().reach(RuneBalance.BEAM_RANGE));
+            if (land(act, living, act.caster() != null ? act.caster() : aim.leaving(), direction, 0) && act.element() == Glyph.OFFERING && living.isAlive())
+                RuneTethers.bind(act, living, from, act.tempering().reach(RuneBalance.BEAM_RANGE));
     }
 
     private static void chain(RuneAct act, Vec3 from, LivingEntity first)
@@ -410,13 +407,14 @@ public final class RuneCasting
      * @param direct  what struck it: the bolt, or the caster for the rest
      * @param heading which way it was going when it struck
      * @param link    how many links of a Chain came before it
+     * @return whether it landed, false when it was spared or quenched
      */
-    public static void land(RuneAct act, LivingEntity target, @Nullable Entity direct, Vec3 heading, int link)
+    public static boolean land(RuneAct act, LivingEntity target, @Nullable Entity direct, Vec3 heading, int link)
     {
         var level = act.level();
         // A Clear rune spares its user and their allies, and a Clear Offering gives only to them, whatever form brought it
         if (!act.reaches(target) || quenched(act, target))
-            return;
+            return false;
         if (direct == null)
             direct = target;
         var form = act.cast().form();
@@ -426,7 +424,7 @@ public final class RuneCasting
             if (act.element() == Glyph.OFFERING)
                 give(act, target, form);
             markCreature(level, act.element(), target);
-            return;
+            return true;
         }
         switch (act.element())
         {
@@ -494,6 +492,7 @@ public final class RuneCasting
             }
         }
         markCreature(level, act.element(), target);
+        return true;
     }
 
     /**

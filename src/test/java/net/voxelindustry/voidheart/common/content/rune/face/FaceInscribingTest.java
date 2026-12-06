@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.content.rune.face;
 
 import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
+import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.Rune.Placement;
 import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
@@ -26,6 +27,9 @@ class FaceInscribingTest
     {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        // Without the essences every element would pay in null, and a price paid all in one essence would pass
+        if (EssenceRegistry.FIERY == null)
+            EssenceRegistry.bootstrap();
     }
 
     @Test
@@ -53,7 +57,8 @@ class FaceInscribingTest
 
         int glyphInk = TOUCH.shape().size() + TIDE.shape().size() + TOUCH.shape().size() + BOLT.shape().size();
         assertThat(price.ink()).isEqualTo(glyphInk + 3 * RuneBalance.FACE_INK + 2 * RuneBalance.EDGE_INK);
-        assertThat(price.essences().values().stream().mapToInt(Integer::intValue).sum()).isEqualTo(3 * RuneBalance.ELEMENT_ESSENCE);
+        assertThat(price.essences()).containsExactlyInAnyOrderEntriesOf(Map.of(EssenceRegistry.FIERY, 2 * RuneBalance.ELEMENT_ESSENCE,
+                EssenceRegistry.STILLNESS, RuneBalance.ELEMENT_ESSENCE));
         assertThat(ComplexInscribing.startCharge(design)).containsEntry(FIERY, 2 * RuneBalance.FACE_START_CHARGE)
                 .containsEntry(STILLNESS, RuneBalance.FACE_START_CHARGE);
     }

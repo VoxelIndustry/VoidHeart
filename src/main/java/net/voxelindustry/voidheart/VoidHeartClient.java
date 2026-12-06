@@ -431,6 +431,8 @@ public class VoidHeartClient implements ClientModInitializer
             KleinStarRender.leave();
             Litanies.forget();
             ArmorModulesRender.clear();
+            // Unknown until the next server says what this player bears, so tooltips read by weight alone meanwhile
+            net.voxelindustry.voidheart.common.content.rune.RuneText.bearable = () -> 0;
         });
         LevelRenderEvents.COLLECT_SUBMITS.register(OculusLeyLayer::collectSubmits);
         ClientPlayNetworking.registerGlobalReceiver(OculusLeyPayloads.Layer.TYPE, OculusLeyLayer::receive);
