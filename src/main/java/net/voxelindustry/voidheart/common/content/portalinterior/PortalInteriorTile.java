@@ -69,7 +69,8 @@ public class PortalInteriorTile extends BlockEntity
 
         ServerLevel destination = (ServerLevel) linkedPortalOpt.get().getLevel();
         Vec3 destinationPos = linkedPortalOpt.get().getPortalMiddlePos(false);
-        TeleportUtil.teleport((ServerPlayer) collider, destination, destinationPos, collider.getYHeadRot(), collider.getViewXRot(0));
+        TeleportUtil.teleport(player, destination, destinationPos, collider.getYHeadRot(), collider.getViewXRot(0));
+        player.setPortalCooldown();
     }
 
     public void setCore(BlockPos pos)

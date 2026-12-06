@@ -601,28 +601,7 @@ public class PortalFrameCoreTile extends PortalFrameTile
 
     public Vec3 getPortalMiddlePos(boolean yCentered)
     {
-        float y;
-
-        var facing = getFacing();
-
-        if (facing.getAxis() != Direction.Axis.Y)
-            y = 1;
-        else if (facing == Direction.UP)
-            y = 0;
-        else // DOWN
-            y = -1;
-
-        Vec3 center = new Vec3(
-                (portalState.getTo().getX() - portalState.getFrom().getX()) / 2F,
-                yCentered ? (portalState.getTo().getY() - portalState.getFrom().getY()) / 2F : y,
-                (portalState.getTo().getZ() - portalState.getFrom().getZ()) / 2F
-        );
-
-        center = center.add(
-                facing.getStepX() + 0.5F + portalState.getFrom().getX(),
-                facing.getStepY() + (yCentered ? 0.5F : 0) + portalState.getFrom().getY(),
-                facing.getStepZ() + 0.5F + portalState.getFrom().getZ());
-        return center;
+        return portalState.middle(getFacing(), yCentered);
     }
 
     public boolean isBroken()

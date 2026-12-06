@@ -121,6 +121,12 @@ public class PortalInteriorBlock extends Block implements EntityBlock
                 && Shapes.joinIsNotEmpty(
                 Shapes.create(collider.getBoundingBox().move(-pos.getX(), -pos.getY(), -pos.getZ())), getTeleportShape(state), BooleanOp.AND))
         {
+            // Whoever just came through a floor lands on its partner, and must step off it before it takes them again
+            if (collider.isOnPortalCooldown())
+            {
+                collider.setPortalCooldown();
+                return;
+            }
             if (world.getBlockEntity(pos) instanceof PortalInteriorTile tile)
                 tile.teleport(collider);
         }
