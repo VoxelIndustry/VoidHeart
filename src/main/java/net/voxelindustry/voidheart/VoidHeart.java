@@ -1,5 +1,8 @@
 package net.voxelindustry.voidheart;
 
+import net.voxelindustry.voidheart.common.advancement.BiomeVisitTrigger;
+import net.voxelindustry.voidheart.common.advancement.MilestoneCatchUp;
+import net.voxelindustry.voidheart.common.advancement.MilestoneTrigger;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -88,6 +91,8 @@ import net.voxelindustry.voidheart.common.content.divining.LeySightPayload;
 import net.voxelindustry.voidheart.common.ley.LeyDebugPayload;
 import net.voxelindustry.voidheart.common.ley.LeyDebugView;
 import net.voxelindustry.voidheart.common.ley.LeyLattice;
+import net.voxelindustry.voidheart.common.ley.anchor.AnchorGlints;
+import net.voxelindustry.voidheart.common.ley.trace.LeyMenhirs;
 import net.voxelindustry.voidheart.common.ley.anchor.AnchorPayloads;
 import net.voxelindustry.voidheart.common.ley.anchor.AnchorTravel;
 import net.voxelindustry.voidheart.common.ley.anchor.AnchorWaypoints;
@@ -158,6 +163,8 @@ public class VoidHeart implements ModInitializer
     public static SimpleParticleType SKIN_GLINT_PARTICLE;
 
     public static PortalLinkCriterion PORTAL_LINK_CRITERION;
+    public static MilestoneTrigger MILESTONE_TRIGGER;
+    public static BiomeVisitTrigger BIOME_VISIT_TRIGGER;
 
     @Override
     public void onInitialize()
@@ -213,6 +220,10 @@ public class VoidHeart implements ModInitializer
                 .build());
 
         PORTAL_LINK_CRITERION = Registry.register(BuiltInRegistries.TRIGGER_TYPES, PortalLinkCriterion.ID, new PortalLinkCriterion());
+        MILESTONE_TRIGGER = Registry.register(BuiltInRegistries.TRIGGER_TYPES, MilestoneTrigger.ID, new MilestoneTrigger());
+        BIOME_VISIT_TRIGGER = Registry.register(BuiltInRegistries.TRIGGER_TYPES, BiomeVisitTrigger.ID, new BiomeVisitTrigger());
+        ServerTickEvents.END_SERVER_TICK.register(BiomeVisitTrigger::tick);
+        ServerTickEvents.END_SERVER_TICK.register(MilestoneCatchUp::tick);
 
         Knowledge.register();
         BoundlessContent.register();
@@ -304,7 +315,19 @@ public class VoidHeart implements ModInitializer
         ServerPlayNetworking.registerGlobalReceiver(AnchorPayloads.TravelRequest.TYPE, AnchorTravel::handle);
         ServerPlayNetworking.registerGlobalReceiver(AnchorPayloads.RenameRequest.TYPE, AnchorTravel::handleRename);
         ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> OldAnchors.get(level).ifPresent(anchors -> anchors.onChunkLoad(chunk)));
+        ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) ->
+        {
+            if (generated && VoidHeartConfig.get().leyMenhirsGenerate)
+                LeyMenhirs.onChunkGenerated(level, chunk);
+        });
         ServerTickEvents.END_SERVER_TICK.register(AnchorWaypoints::tickServer);
+        AnchorGlints.register();
+        ServerTickEvents.END_SERVER_TICK.register(AnchorGlints::tickServer);
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+        {
+            AnchorGlints.forget(handler.getPlayer().getUUID());
+            AnchorWaypoints.forget(handler.getPlayer().getUUID());
+        });
         ServerTickEvents.END_LEVEL_TICK.register(UnderwaySecurity::tickLevel);
         ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> UnderwaySecurity.chunkLoaded(level, chunk.getPos()));
 
@@ -314,6 +337,7 @@ public class VoidHeart implements ModInitializer
             LeyDebugView.clear();
             OldAnchors.clear();
             AnchorWaypoints.clear();
+            AnchorGlints.clear();
             AnchorTravel.clear();
             OculusChunkServer.clear();
             net.voxelindustry.voidheart.common.content.oculus.OculusMemoryPayloads.clear();

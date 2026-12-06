@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:artifices",
+  "criteria": {
+    "ley_divining_rod": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:ley_divining_rod"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.ley_divining_rod.description"
+    },
+    "icon": {
+      "id": "voidheart:ley_divining_rod"
+    },
+    "title": {
+      "translate": "advancements.voidheart.ley_divining_rod.title"
+    }
+  },
+  "requirements": [
+    [
+      "ley_divining_rod"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

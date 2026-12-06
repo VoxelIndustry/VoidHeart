@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:dungeons",
+  "criteria": {
+    "entered": {
+      "conditions": {
+        "to": "voidheart:daedalus"
+      },
+      "trigger": "minecraft:changed_dimension"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.daedalus.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "voidheart:daedalus_lantern"
+    },
+    "title": {
+      "translate": "advancements.voidheart.daedalus.title"
+    }
+  },
+  "requirements": [
+    [
+      "entered"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

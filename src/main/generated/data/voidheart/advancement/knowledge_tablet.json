@@ -13,11 +13,15 @@
     }
   },
   "display": {
-    "description": "Something was written on the monolith. Place it on a Lectern",
+    "description": {
+      "translate": "advancements.voidheart.knowledge_tablet.description"
+    },
     "icon": {
       "id": "voidheart:knowledge_tablet"
     },
-    "title": "Knowledge Tablet"
+    "title": {
+      "translate": "advancements.voidheart.knowledge_tablet.title"
+    }
   },
   "requirements": [
     [

@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:artifices",
+  "criteria": {
+    "shielding_apparatus": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:lesser_shielding_apparatus"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.shielding_apparatus.description"
+    },
+    "icon": {
+      "id": "voidheart:lesser_shielding_apparatus"
+    },
+    "title": {
+      "translate": "advancements.voidheart.shielding_apparatus.title"
+    }
+  },
+  "requirements": [
+    [
+      "shielding_apparatus"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

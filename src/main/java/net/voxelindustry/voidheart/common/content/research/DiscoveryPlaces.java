@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.voxelindustry.voidheart.common.content.mausoleum.Mausoleums;
+import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import net.voxelindustry.voidheart.common.content.sanctum.Sanctums;
 import net.voxelindustry.voidheart.common.content.underway.UnderwaySecurity;
 import net.voxelindustry.voidheart.common.energy.fissure.VoidFissures;
@@ -40,6 +41,7 @@ public final class DiscoveryPlaces
     public static final Identifier MAUSOLEUM       = place("mausoleum");
     public static final Identifier VOID_FISSURE    = place("void_fissure");
     public static final Identifier OLD_ANCHOR      = place("old_anchor");
+    public static final Identifier OVERWORLD_RUIN  = place("overworld_ruin");
 
     private static final double FISSURE_SEEN = 16;
 
@@ -118,6 +120,8 @@ public final class DiscoveryPlaces
                 places.add(VOID_FISSURE);
             if (OldAnchors.get(level).flatMap(anchors -> anchors.anchorNear(player.position())).isPresent())
                 places.add(OLD_ANCHOR);
+            if (level.structureManager().getStructureWithPieceAt(pos, VoidHeartTags.OVERWORLD_RUINS).isValid())
+                places.add(OVERWORLD_RUIN);
         }
         return places;
     }

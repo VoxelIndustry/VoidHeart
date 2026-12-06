@@ -278,6 +278,9 @@ public class ShoulderEyeEntity extends Mob
     private boolean canKeepFiringAt(LivingEntity target)
     {
         double range = VoidHeartConfig.get().shoulderEyeRange + 4;
+        // A player who joined the owner's covenant while the beam charged is spared
+        if (target instanceof Player player && owner != null && net.voxelindustry.voidheart.common.content.covenant.Allies.allied(owner, player.getUUID()))
+            return false;
         return target.isAlive() && !target.isRemoved() && target.level() == level()
                 && target.distanceToSqr(this) <= range * range && hasLineOfSight(target);
     }
@@ -300,7 +303,8 @@ public class ShoulderEyeEntity extends Mob
             return false;
         if (entity instanceof Mob mob)
             return mob.getTarget() == owner;
-        return entity instanceof Player player && !player.isCreative() && !player.isSpectator() && ShoulderEyes.isAggressor(owner, player);
+        return entity instanceof Player player && !player.isCreative() && !player.isSpectator() && !net.voxelindustry.voidheart.common.content.covenant.Allies.allied(owner, player.getUUID())
+               && ShoulderEyes.isAggressor(owner, player);
     }
 
     @Override

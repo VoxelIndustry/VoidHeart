@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:pocket",
+  "criteria": {
+    "rite": {
+      "conditions": {
+        "milestone": "second_heart"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.second_heart.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "voidheart:heart_cradle"
+    },
+    "title": {
+      "translate": "advancements.voidheart.second_heart.title"
+    }
+  },
+  "requirements": [
+    [
+      "rite"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

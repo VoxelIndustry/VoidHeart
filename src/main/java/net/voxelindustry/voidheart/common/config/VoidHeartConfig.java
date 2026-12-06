@@ -44,6 +44,11 @@ public class VoidHeartConfig
     @SerialEntry(value = "ley_line_travel_anchor_inactive_rate", comment = "Rate of Old Anchors found dormant, from 0 to 1")
     public float leyLineTravelAnchorInactiveRate = 0.5F;
 
+    @AutoGen(category = LEY_LINES)
+    @TickBox
+    @SerialEntry(value = "ley_menhirs_generate", comment = "Raise standing stones on seared ground along ley lines in newly generated land")
+    public boolean leyMenhirsGenerate = true;
+
     @AutoGen(category = OCULUS_TABLE)
     @IntSlider(min = 16, max = 512, step = 16)
     @SerialEntry(value = "oculus_table_follow_range", comment = "Horizontal distance from an Oculus Table within which players can be followed")

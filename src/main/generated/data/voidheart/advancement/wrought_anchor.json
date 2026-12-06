@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:ravenous_relay",
+  "criteria": {
+    "wrought_anchor": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:wrought_anchor"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.wrought_anchor.description"
+    },
+    "icon": {
+      "id": "voidheart:wrought_anchor"
+    },
+    "title": {
+      "translate": "advancements.voidheart.wrought_anchor.title"
+    }
+  },
+  "requirements": [
+    [
+      "wrought_anchor"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

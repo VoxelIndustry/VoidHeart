@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.content.atelier;
 
+import net.minecraft.server.level.ServerPlayer;
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -54,7 +56,11 @@ public class AtelierLockBlock extends Block implements EntityBlock
         if (!level.isClientSide())
         {
             if (lock.setCore(level.getGameTime()))
+            {
+                if (player instanceof ServerPlayer opener)
+                    Milestone.ATELIER_DOOR.reach(opener);
                 stack.consume(1, player);
+            }
             else
                 player.sendOverlayMessage(Component.translatable(MODID + ".atelier_lock.no_door"));
         }

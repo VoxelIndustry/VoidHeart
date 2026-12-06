@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:daedalus",
+  "criteria": {
+    "shroud_passage": {
+      "conditions": {
+        "milestone": "shroud_passage"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.shroud_passage.description"
+    },
+    "icon": {
+      "id": "voidheart:shroud_altar"
+    },
+    "title": {
+      "translate": "advancements.voidheart.shroud_passage.title"
+    }
+  },
+  "requirements": [
+    [
+      "shroud_passage"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

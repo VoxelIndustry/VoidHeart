@@ -3,7 +3,8 @@ package net.voxelindustry.voidheart.common;
 import com.google.common.collect.Multimap;
 import com.google.common.collect.MultimapBuilder;
 import net.minecraft.server.MinecraftServer;
-import java.util.HashSet;
+
+import java.util.ArrayList;
 
 public class VoidHeartTicker
 {
@@ -14,20 +15,20 @@ public class VoidHeartTicker
         if (delayedTasks.isEmpty())
             return;
 
-        var delaysToDelete = new HashSet<Integer>(1);
-        for (var taskByDelay : delayedTasks.entries())
+        // Due tasks are taken out before any runs, since a task may schedule others, as loading a chunk does through its load event
+        var dueDelays = new ArrayList<Integer>();
+        for (var delay : delayedTasks.keySet())
         {
-            if (taskByDelay.getKey() <= server.getTickCount())
-            {
-                taskByDelay.getValue().run();
-                delaysToDelete.add(taskByDelay.getKey());
-            }
-            else
+            if (delay > server.getTickCount())
                 break;
+            dueDelays.add(delay);
         }
+        var due = new ArrayList<Runnable>();
+        for (var delay : dueDelays)
+            due.addAll(delayedTasks.removeAll(delay));
 
-        for (var delay : delaysToDelete)
-            delayedTasks.removeAll(delay);
+        for (var task : due)
+            task.run();
     }
 
     public static void addDelayedTask(MinecraftServer server, int delay, Runnable runnable)

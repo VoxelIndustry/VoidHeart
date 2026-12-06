@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:daedalus",
+  "criteria": {
+    "blessed_contraption": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:blessed_contraption"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.blessed_contraption.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "voidheart:blessed_contraption"
+    },
+    "title": {
+      "translate": "advancements.voidheart.blessed_contraption.title"
+    }
+  },
+  "requirements": [
+    [
+      "blessed_contraption"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

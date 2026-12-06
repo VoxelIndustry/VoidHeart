@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:altar",
+  "criteria": {
+    "avenging_reach": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:avenging_reach_4"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.avenging_reach.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "voidheart:avenging_reach_4"
+    },
+    "title": {
+      "translate": "advancements.voidheart.avenging_reach.title"
+    }
+  },
+  "requirements": [
+    [
+      "avenging_reach"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

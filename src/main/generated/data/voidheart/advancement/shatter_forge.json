@@ -14,11 +14,15 @@
   },
   "display": {
     "announce_to_chat": false,
-    "description": "Project matter through the Void with prejudice",
+    "description": {
+      "translate": "advancements.voidheart.shatter_forge.description"
+    },
     "icon": {
       "id": "voidheart:shatter_forge"
     },
-    "title": "Shatter forge"
+    "title": {
+      "translate": "advancements.voidheart.shatter_forge.title"
+    }
   },
   "requirements": [
     [

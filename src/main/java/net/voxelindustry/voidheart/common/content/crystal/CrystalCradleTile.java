@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.crystal;
 
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
@@ -435,6 +436,9 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
      */
     private void onFinished(ServerLevel server)
     {
+        var grown = growth.habit(CradleResearch.settles(server.getServer(), owner));
+        if (grown != CrystalHabit.NONE && grown != CrystalHabit.PLAIN)
+            Milestone.CRYSTAL_HABIT.reach(server.getServer(), thinker());
         if (growth.kind() != CrystalKind.MEMORIAM || growth.habit(CradleResearch.settles(server.getServer(), owner)) != CrystalHabit.DEEP)
             return;
         recording = CrystalRecordings.record(server, worldPosition);

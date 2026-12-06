@@ -26,6 +26,11 @@ public final class OculusBeholderLayer
     private static final float DOT_SIZE = 0.016F;
     private static final int HIGH_RING_COLOR = ARGB.color(220, 199, 125, 255);
     private static final int LOW_RING_COLOR = ARGB.color(140, 150, 110, 210);
+    /** A covenant mate's beholders are drawn in a cold green, apart from one's own violet. */
+    private static final int MATE_HIGH_RING_COLOR = ARGB.color(220, 120, 230, 190);
+    private static final int MATE_LOW_RING_COLOR = ARGB.color(140, 90, 180, 150);
+    private static final int MATE_EYE_WHITE = 0xFFC8F0E0;
+    private static final int MATE_EYE_IRIS = 0xFF3FC89A;
 
     private static final float EYE_WIDTH = 0.06F;
     private static final float EYE_HEIGHT = 0.03F;
@@ -83,12 +88,13 @@ public final class OculusBeholderLayer
                     if (!source.beholder())
                         continue;
                     var center = Vec3.atCenterOf(source.pos());
-                    drawRing(pose, buffer, projector, center, source.lowRange(), LOW_RING_COLOR, camera.pos, right, up, 0);
-                    drawRing(pose, buffer, projector, center, source.highRange(), HIGH_RING_COLOR, camera.pos, right, up, seconds * 0.05F);
+                    boolean mate = source.mate();
+                    drawRing(pose, buffer, projector, center, source.lowRange(), mate ? MATE_LOW_RING_COLOR : LOW_RING_COLOR, camera.pos, right, up, 0);
+                    drawRing(pose, buffer, projector, center, source.highRange(), mate ? MATE_HIGH_RING_COLOR : HIGH_RING_COLOR, camera.pos, right, up, seconds * 0.05F);
 
                     var eye = projector.toHologramClamped(center.x, center.y, center.z);
                     if (eye != null)
-                        drawEye(pose, buffer, eye.subtract(camera.pos).toVector3f(), right, up, seconds);
+                        drawEye(pose, buffer, eye.subtract(camera.pos).toVector3f(), right, up, seconds, mate);
                 }
             });
         }
@@ -114,17 +120,17 @@ public final class OculusBeholderLayer
     /**
      * An almond eye facing the camera, its iris drifting as if looking around.
      */
-    private static void drawEye(PoseStack.Pose pose, VertexConsumer buffer, Vector3f center, Vector3f right, Vector3f up, float seconds)
+    private static void drawEye(PoseStack.Pose pose, VertexConsumer buffer, Vector3f center, Vector3f right, Vector3f up, float seconds, boolean mate)
     {
         var lifted = new Vector3f(center).add(0, EYE_HEIGHT * 1.6F, 0);
         almond(pose, buffer, lifted, right, up, EYE_WIDTH * 1.35F, EYE_HEIGHT * 1.8F, EYE_HALO, null);
-        almond(pose, buffer, lifted, right, up, EYE_WIDTH, EYE_HEIGHT, EYE_WHITE, new Vector3f(lifted).normalize(-EYE_LAYER));
+        almond(pose, buffer, lifted, right, up, EYE_WIDTH, EYE_HEIGHT, mate ? MATE_EYE_WHITE : EYE_WHITE, new Vector3f(lifted).normalize(-EYE_LAYER));
 
         float lookX = (float) Math.sin(seconds * 0.7F) * EYE_WIDTH * 0.3F;
         float lookY = (float) Math.sin(seconds * 0.45F + 1.3F) * EYE_HEIGHT * 0.2F;
         var iris = new Vector3f(lifted).add(new Vector3f(right).mul(lookX)).add(new Vector3f(up).mul(lookY));
         // Pulled toward the camera, iris and pupil sort in front of the white
-        diamondDisc(pose, buffer, iris.add(new Vector3f(lifted).normalize(-EYE_LAYER * 2)), right, up, EYE_HEIGHT * 0.85F, EYE_IRIS);
+        diamondDisc(pose, buffer, iris.add(new Vector3f(lifted).normalize(-EYE_LAYER * 2)), right, up, EYE_HEIGHT * 0.85F, mate ? MATE_EYE_IRIS : EYE_IRIS);
         diamondDisc(pose, buffer, iris.add(new Vector3f(lifted).normalize(-EYE_LAYER)), right, up, EYE_HEIGHT * 0.38F, EYE_PUPIL);
     }
 

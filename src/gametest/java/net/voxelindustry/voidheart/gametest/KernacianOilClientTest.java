@@ -8,6 +8,7 @@ import net.minecraft.client.CameraType;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -54,15 +55,30 @@ public class KernacianOilClientTest implements FabricClientGameTest
                 player.getInventory().setSelectedSlot(0);
 
                 var dragoon = spawn(level, VoidHeartEntities.KERNACIAN_DRAGOON, 0.5, DRAGOON_Z);
+                // Bare, so its plate doesn't blunt the blows the steps are measured by
+                dragoon.getAttribute(Attributes.ARMOR).setBaseValue(0);
+                dragoon.getAttribute(Attributes.ARMOR_TOUGHNESS).setBaseValue(0);
+                // It adapts by the health blows take, a few hits to a step, so the coat is laid again as it wears off
                 float lost = 0;
-                for (int hit = 0; hit < DragoonAdaptation.TIERS[2]; hit++)
+                int measured = 0;
+                for (int hit = 0; DragoonAdaptation.count(dragoon.adaptation(), Kind.KERNACIAN) < DragoonAdaptation.TIERS[2]; hit++)
                 {
+                    expect(hit < 80, "Expected eighty kernacian hits to take the Dragoon " + DragoonAdaptation.TIERS[2] + " steps, it took "
+                            + DragoonAdaptation.count(dragoon.adaptation(), Kind.KERNACIAN) + " and has " + dragoon.getHealth() + " health, last hit " + lost);
+                    if (OilCoating.coatingOf(sword) == null)
+                        OilCoating.coat(sword, OilType.KERNACIAN);
+                    int counted = DragoonAdaptation.count(dragoon.adaptation(), Kind.KERNACIAN);
                     float before = dragoon.getHealth();
                     attack(player, dragoon);
                     float now = before - dragoon.getHealth();
-                    if (hit > 0)
-                        expect(now < lost, "Expected each kernacian hit to land softer, " + now + " after " + lost);
-                    lost = now;
+                    // The first blow after each step shows what that step took off
+                    if (hit == 0 || counted > measured)
+                    {
+                        if (hit > 0)
+                            expect(now < lost, "Expected each kernacian step to make the next hit land softer, " + now + " after " + lost);
+                        lost = now;
+                        measured = counted;
+                    }
                 }
                 int packed = dragoon.adaptation();
                 expect(DragoonAdaptation.count(packed, Kind.KERNACIAN) == DragoonAdaptation.TIERS[2], "Expected " + DragoonAdaptation.TIERS[2] + " kernacian hits counted, got "
@@ -145,7 +161,8 @@ public class KernacianOilClientTest implements FabricClientGameTest
         {
             throw new AssertionError(e);
         }
-        player.resetAttackStrengthTicker();
+        // A full swing, as a player waiting out the cooldown lands it: the Dragoon adapts by the health a blow takes, not by the blow
+        GameTestKit.setIntField(player, LivingEntity.class, "attackStrengthTicker", 1000);
         player.attack(target);
     }
 

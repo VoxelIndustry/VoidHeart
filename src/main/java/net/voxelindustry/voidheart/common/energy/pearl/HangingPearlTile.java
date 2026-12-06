@@ -1,11 +1,13 @@
 package net.voxelindustry.voidheart.common.energy.pearl;
 
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -453,6 +455,8 @@ public class HangingPearlTile extends TileBase implements IEssenceReceiver
         TesseractItem.setHeld(tesseract, TesseractItem.held(tesseract) + moved);
         superfluid -= moved;
         drawer = player.getId();
+        if (player instanceof ServerPlayer drawn)
+            Milestone.SUPERFLUID_DRAWN.reach(drawn);
         superfluidChanged = false;
         if (level != null)
             superfluidSyncedAt = level.getGameTime();

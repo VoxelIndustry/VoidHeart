@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:officiant",
+  "criteria": {
+    "reckoning": {
+      "conditions": {
+        "milestone": "reckoning"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.reckoning.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "voidheart:memoriam_lens"
+    },
+    "title": {
+      "translate": "advancements.voidheart.reckoning.title"
+    }
+  },
+  "requirements": [
+    [
+      "reckoning"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

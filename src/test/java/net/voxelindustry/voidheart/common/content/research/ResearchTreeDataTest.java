@@ -37,7 +37,6 @@ class ResearchTreeDataTest
 
     private static final Identifier SEALED_MIND = Identifier.fromNamespaceAndPath("voidheart", "sealed_mind");
 
-
     private static final Map<Identifier, Research> TREE = new HashMap<>();
 
     @BeforeAll

@@ -7,9 +7,12 @@
     "#c:is_plains",
     "#c:is_cave",
     "#c:is_swamp",
+    "#c:is_desert",
+    "#c:is_badlands",
+    "#c:is_mountain/slope",
+    "#minecraft:is_hill",
     "minecraft:mushroom_fields",
     "minecraft:ice_spikes",
-    "minecraft:savanna",
     "minecraft:snowy_plains"
   ]
 }

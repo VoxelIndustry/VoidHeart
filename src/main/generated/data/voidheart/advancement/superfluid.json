@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:collapsing_pearl",
+  "criteria": {
+    "superfluid": {
+      "conditions": {
+        "milestone": "superfluid_drawn"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.superfluid.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "voidheart:tesseract"
+    },
+    "title": {
+      "translate": "advancements.voidheart.superfluid.title"
+    }
+  },
+  "requirements": [
+    [
+      "superfluid"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

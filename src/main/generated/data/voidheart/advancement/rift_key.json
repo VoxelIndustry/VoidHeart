@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:artifices",
+  "criteria": {
+    "rift_key": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:rift_key"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.rift_key.description"
+    },
+    "icon": {
+      "id": "voidheart:rift_key"
+    },
+    "title": {
+      "translate": "advancements.voidheart.rift_key.title"
+    }
+  },
+  "requirements": [
+    [
+      "rift_key"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

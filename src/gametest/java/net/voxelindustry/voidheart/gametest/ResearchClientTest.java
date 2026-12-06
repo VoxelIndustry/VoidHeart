@@ -251,7 +251,7 @@ public class ResearchClientTest implements FabricClientGameTest
     {
         var menu = new CraftingMenu(99, player.getInventory(), ContainerLevelAccess.create(player.level(), REPOSITORY));
         var pattern = List.of(
-                VoidHeartBlocks.VOIDSTONE_BRICKS.asItem(), Items.ENDER_EYE, VoidHeartBlocks.VOIDSTONE_BRICKS.asItem(),
+                VoidHeartBlocks.VOIDSTONE_BRICKS.asItem(), Items.ENDER_PEARL, VoidHeartBlocks.VOIDSTONE_BRICKS.asItem(),
                 Items.OBSIDIAN, Items.OBSIDIAN, Items.OBSIDIAN,
                 VoidHeartBlocks.VOIDSTONE_BRICKS.asItem(), VoidHeartBlocks.VOIDSTONE_BRICKS.asItem(), VoidHeartBlocks.VOIDSTONE_BRICKS.asItem());
         for (int slot = 0; slot < pattern.size(); slot++)
@@ -277,7 +277,7 @@ public class ResearchClientTest implements FabricClientGameTest
         var level = player(minecraft).level();
         var grid = NonNullList.withSize(9, ItemStack.EMPTY);
         var pattern = List.of(
-                VoidHeartBlocks.VOIDSTONE_BRICKS.asItem(), Items.ENDER_EYE, VoidHeartBlocks.VOIDSTONE_BRICKS.asItem(),
+                VoidHeartBlocks.VOIDSTONE_BRICKS.asItem(), Items.ENDER_PEARL, VoidHeartBlocks.VOIDSTONE_BRICKS.asItem(),
                 Items.OBSIDIAN, Items.OBSIDIAN, Items.OBSIDIAN,
                 VoidHeartBlocks.VOIDSTONE_BRICKS.asItem(), VoidHeartBlocks.VOIDSTONE_BRICKS.asItem(), VoidHeartBlocks.VOIDSTONE_BRICKS.asItem());
         for (int slot = 0; slot < pattern.size(); slot++)

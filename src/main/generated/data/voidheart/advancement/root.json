@@ -13,11 +13,15 @@
   },
   "display": {
     "background": "voidheart:block/voidstone",
-    "description": "That's not from here",
+    "description": {
+      "translate": "advancements.voidheart.root.description"
+    },
     "icon": {
       "id": "voidheart:voidstone"
     },
-    "title": "Outside stone"
+    "title": {
+      "translate": "advancements.voidheart.root.title"
+    }
   },
   "requirements": [
     [

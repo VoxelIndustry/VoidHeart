@@ -8,7 +8,7 @@
         "element_type": "minecraft:single_pool_element",
         "location": "voidheart:empty_ritual1",
         "projection": "rigid",
-        "processors": "minecraft:empty"
+        "processors": "voidheart:ruin_offering"
       }
     },
     {
@@ -17,7 +17,7 @@
         "element_type": "minecraft:single_pool_element",
         "location": "voidheart:empty_ritual2",
         "projection": "rigid",
-        "processors": "minecraft:empty"
+        "processors": "voidheart:ruin_offering"
       }
     },
     {
@@ -26,7 +26,7 @@
         "element_type": "minecraft:single_pool_element",
         "location": "voidheart:void_pearl_ritual",
         "projection": "rigid",
-        "processors": "minecraft:empty"
+        "processors": "voidheart:ruin_offering"
       }
     },
     {
@@ -35,7 +35,7 @@
         "element_type": "minecraft:single_pool_element",
         "location": "voidheart:void_lamp_ritual",
         "projection": "rigid",
-        "processors": "minecraft:empty"
+        "processors": "voidheart:ruin_offering"
       }
     }
   ]

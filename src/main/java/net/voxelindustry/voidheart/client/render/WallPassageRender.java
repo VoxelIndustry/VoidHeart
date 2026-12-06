@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.BlockQuadOutput;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -43,9 +44,10 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * holes seal from their edges inward.
  * <p>
  * The walls use {@link VoidHeartRenderTypes#shadowRealm} and the mouths {@link VoidHeartRenderTypes#wraithMouth}, which both write depth so that
- * mobs behind them are hidden and only show as Insight silhouettes. A mouth reads the same mask as its mark, see {@link WraithInk}, so the hole
- * has one edge from both sides. Wisps over the walls are blended without depth, and motes and embers glow additively. They lie a hair apart,
- * inside the blocks crossed, so none fights the stone faces. Per frame: the walls split where their texture wraps, about 8 quads per block crossed
+ * mobs behind them are hidden and only show as Insight silhouettes; with Improved Transparency, fully shown walls use
+ * {@link VoidHeartRenderTypes#shadowRealmSolid} instead, so the silhouettes are not blended away behind them. A mouth reads the same mask as its
+ * mark, see {@link WraithInk}, so the hole has one edge from both sides. Wisps over the walls are blended without depth, and motes and embers glow
+ * additively. They lie a hair apart, inside the blocks crossed, so none fights the stone faces. Per frame: the walls split where their texture wraps, about 8 quads per block crossed
  * for walls and wisps, two mouths, four motes per block and a dozen embers a mouth, and only while a tunnel is open.
  */
 public final class WallPassageRender
@@ -55,6 +57,7 @@ public final class WallPassageRender
     private static final Identifier LIP      = Identifier.fromNamespaceAndPath(MODID, "textures/entity/wall_passage_lip.png");
 
     private static final RenderType WALL_TYPE  = VoidHeartRenderTypes.shadowRealm(SMOKE);
+    private static final RenderType WALL_SOLID = VoidHeartRenderTypes.shadowRealmSolid(SMOKE);
     private static final RenderType WISP_TYPE  = RenderTypes.entityTranslucentEmissive(WISPS);
     private static final RenderType LIP_TYPE   = RenderTypes.entityTranslucentEmissive(LIP);
 
@@ -163,12 +166,15 @@ public final class WallPassageRender
             double from = axis.choose(box.minX, box.minY, box.minZ), to = axis.choose(box.maxX, box.maxY, box.maxZ);
             float flow = passage.into().getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : -1;
 
-            collector.submitCustomGeometry(poseStack, WALL_TYPE, (pose, buffer) ->
+            SubmitNodeCollector.CustomGeometryRenderer wall = (pose, buffer) ->
             {
                 int color = ARGB.color((int) (255 * shown), 0xFFFFFF);
                 walls(pose, buffer, passage, box, camera, WALL_INSET, SMOKE_LENGTH, SMOKE_WIDTH, -time * SMOKE_SPEED * flow, from, to, color, color, drawn, shape);
                 steps(pose, buffer, passage, box, camera, from, to, color, shape);
-            });
+            };
+            // Improved Transparency blends by depth, which would lay the near opaque walls over the Insight silhouettes behind them, so open walls
+            // are drawn solid there
+            collector.submitCustomGeometry(poseStack, shown >= 1 && minecraft.gameRenderer.useImprovedTransparency() ? WALL_SOLID : WALL_TYPE, wall);
             int mouthColor = WraithInk.color(0, open, MOUTH_GLOW, WraithInk.Mode.MARK);
             for (var mark : new Mark[]{passage.entry(), passage.exit()})
             {

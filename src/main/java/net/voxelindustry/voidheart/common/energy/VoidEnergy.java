@@ -28,8 +28,14 @@ public final class VoidEnergy
      */
     public static long available(ServerLevel level, BlockPos pos)
     {
+        return available(level, pos, null);
+    }
+
+    /** As {@link #available}, for a player drawing: worn frames walking as pylons feed only their wearer's covenant. */
+    public static long available(ServerLevel level, BlockPos pos, net.minecraft.world.entity.player.@org.jspecify.annotations.Nullable Player drawer)
+    {
         long here = availableHere(level, pos);
-        return here == Long.MAX_VALUE ? here : Math.min(Long.MAX_VALUE / 2, here + DeepReach.available(level, pos) + WalkingPylons.available(level, pos));
+        return here == Long.MAX_VALUE ? here : Math.min(Long.MAX_VALUE / 2, here + DeepReach.available(level, pos) + WalkingPylons.available(level, pos, drawer));
     }
 
     /**
@@ -48,9 +54,15 @@ public final class VoidEnergy
      */
     public static long draw(ServerLevel level, BlockPos pos, long amount)
     {
+        return draw(level, pos, amount, null);
+    }
+
+    /** As {@link #draw}, for a player drawing: worn frames walking as pylons feed only their wearer's covenant. */
+    public static long draw(ServerLevel level, BlockPos pos, long amount, net.minecraft.world.entity.player.@org.jspecify.annotations.Nullable Player drawer)
+    {
         long got = drawStanding(level, pos, amount);
         if (got < amount)
-            got += WalkingPylons.draw(level, pos, amount - got);
+            got += WalkingPylons.draw(level, pos, amount - got, drawer);
         return got;
     }
 

@@ -291,8 +291,10 @@ public class HarvestWraith extends Mob
     {
         if (phase() != Harvest.Phase.FIGHTING)
             return false;
-        // Its own wielder's swings pass through it
+        // Its own wielder's swings pass through it, and their covenant's
         if (owner != null && source.getEntity() != null && owner.equals(source.getEntity().getUUID()))
+            return false;
+        if (owner != null && source.getEntity() instanceof net.minecraft.world.entity.player.Player mate && net.voxelindustry.voidheart.common.content.covenant.Allies.allied(mate, owner))
             return false;
         if (amount >= getHealth())
         {

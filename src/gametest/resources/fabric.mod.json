@@ -10,6 +10,7 @@
   "entrypoints": {
     "fabric-client-gametest": [
       "net.voxelindustry.voidheart.gametest.OculusTableClientTest",
+      "net.voxelindustry.voidheart.gametest.AdvancementsClientTest",
       "net.voxelindustry.voidheart.gametest.OculusControlsClientTest",
       "net.voxelindustry.voidheart.gametest.OculusRemoteChunksClientTest",
       "net.voxelindustry.voidheart.gametest.OculusLeyClientTest",
@@ -88,6 +89,8 @@
       "net.voxelindustry.voidheart.gametest.KernacianOilClientTest",
       "net.voxelindustry.voidheart.gametest.MalignantTormenterClientTest",
       "net.voxelindustry.voidheart.gametest.StructureMonolithClientTest",
+      "net.voxelindustry.voidheart.gametest.OverworldMonolithClientTest",
+      "net.voxelindustry.voidheart.gametest.OverworldTracesClientTest",
       "net.voxelindustry.voidheart.gametest.SinMetalsClientTest",
       "net.voxelindustry.voidheart.gametest.CrystalBundleClientTest",
       "net.voxelindustry.voidheart.gametest.PylonModelClientTest",
@@ -112,6 +115,8 @@
       "net.voxelindustry.voidheart.gametest.CreativeTabClientTest",
       "net.voxelindustry.voidheart.gametest.VoidDoorAndMendingAltarClientTest",
       "net.voxelindustry.voidheart.gametest.RiftKeyClientTest",
+      "net.voxelindustry.voidheart.gametest.PortalFormationClientTest",
+      "net.voxelindustry.voidheart.gametest.PortalLookClientTest",
       "net.voxelindustry.voidheart.gametest.PortalRelinkClientTest",
       "net.voxelindustry.voidheart.gametest.DaedalusAccessClientTest",
       "net.voxelindustry.voidheart.gametest.DaedalusClientTest",
@@ -159,7 +164,8 @@
       "net.voxelindustry.voidheart.gametest.SuperfluidAzuriumClientTest",
       "net.voxelindustry.voidheart.gametest.DeepSiphonClientTest",
       "net.voxelindustry.voidheart.gametest.EnergyWave2ClientTest",
-      "net.voxelindustry.voidheart.gametest.WorldgenEntityIdClientTest"
+      "net.voxelindustry.voidheart.gametest.WorldgenEntityIdClientTest",
+      "net.voxelindustry.voidheart.gametest.ImprovedTransparencyClientTest"
     ]
   },
   "depends": {

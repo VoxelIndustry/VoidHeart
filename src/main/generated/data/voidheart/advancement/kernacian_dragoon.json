@@ -1,0 +1,35 @@
+{
+  "parent": "voidheart:daedalus",
+  "criteria": {
+    "kernacian_dragoon": {
+      "conditions": {
+        "entity": {
+          "type": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": {
+            "minecraft:entity_type": "voidheart:kernacian_dragoon"
+          }
+        }
+      },
+      "trigger": "minecraft:player_killed_entity"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.kernacian_dragoon.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "voidheart:kernacian_core"
+    },
+    "title": {
+      "translate": "advancements.voidheart.kernacian_dragoon.title"
+    }
+  },
+  "requirements": [
+    [
+      "kernacian_dragoon"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,9 +1,11 @@
 package net.voxelindustry.voidheart.common.content.armillary;
 
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import lombok.Getter;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -372,7 +374,11 @@ public class ArmillaryTile extends TileBase
             formed = complete;
             play(complete ? VoidHeartSounds.ARMILLARY_FORM : VoidHeartSounds.ARMILLARY_BREAK);
             if (complete)
+            {
                 previewUntil = 0;
+                Milestone.ARMILLARY_ASSEMBLED.reach(level.getServer(), owner);
+                Milestone.ARMILLARY_ASSEMBLED.reachNear(level, Vec3.atCenterOf(worldPosition), 16);
+            }
             sync();
         }
         placeHub(level);
@@ -519,7 +525,7 @@ public class ArmillaryTile extends TileBase
             setChanged();
         var strata = ArmillaryPayloads.StrataView.of(chart, rules(), known, reveal, daedalusCost(), server.overworld().getSeed());
         int charged = chart.getPhase() == ArmillaryChart.Phase.REACHED ? MachineEnergy.percent(charge, openingCost()) : ArmillaryPayloads.View.NO_CHARGE;
-        ServerPlayNetworking.send(player, ArmillaryPayloads.View.of(chart, rules(), stage, pearls, left, total, strata, charged, power, maySever(player)));
+        ServerPlayNetworking.send(player, ArmillaryPayloads.View.of(chart, rules(), stage, pearls, left, total, strata, charged, power, mayCommand(player)));
     }
 
     private static int pearlsHeld(ServerPlayer player, int upTo)
@@ -552,8 +558,8 @@ public class ArmillaryTile extends TileBase
         return owner;
     }
 
-    /** Whether a player may let go of the way the armillary holds: its owner and their covenant. */
-    boolean maySever(ServerPlayer player)
+    /** Whether a player may work the armillary, searching, abandoning, opening or severing: its owner and their covenant. Anyone may travel. */
+    boolean mayCommand(ServerPlayer player)
     {
         return owner == null || net.voxelindustry.voidheart.common.content.covenant.Covenants.allied(player.level().getServer(), owner, player.getUUID());
     }
@@ -630,20 +636,18 @@ public class ArmillaryTile extends TileBase
 
     void act(ServerPlayer player, ArmillaryPayloads.Action action)
     {
+        if (!mayCommand(player))
+        {
+            player.sendOverlayMessage(Component.translatable(action.kind() == ArmillaryPayloads.ActionKind.SEVER ? "voidheart.armillary.strata.sever_refused"
+                                                                                                                  : "voidheart.armillary.screen.covenant_only"));
+            return;
+        }
         boolean changed = switch (action.kind())
         {
             case TARGET -> (action.bubble() != ArmillaryChart.STRATA || knowsDaedalus(player)) && chart.target(action.bubble(), rules(), level.getRandom());
             case ABANDON -> chart.abandon(rules());
             case OPEN -> open(player);
-            case SEVER ->
-            {
-                if (!maySever(player))
-                {
-                    player.sendOverlayMessage(Component.translatable("voidheart.armillary.strata.sever_refused"));
-                    yield false;
-                }
-                yield sever();
-            }
+            case SEVER -> sever();
         };
         if (!changed)
             return;

@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.atelier;
 
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -54,6 +55,7 @@ public class AtelierWorkingPropBlock extends AtelierPropBlock
     private static void read(ServerLevel level, BlockPos pos, ServerPlayer reader, AtelierRecords records, AtelierSite site)
     {
         ServerPlayNetworking.send(reader, new AtelierPayloads.Read(StudyLeafItem.LEAF));
+        Milestone.ATELIER_DIARY.reach(reader);
         level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 1, 0.8F);
         if (!records.read(site, reader.getUUID()))
             return;

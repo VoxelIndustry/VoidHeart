@@ -11,6 +11,8 @@ import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
 
+import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
+
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
@@ -31,6 +33,7 @@ final class FissureRenderTypes
             .build();
 
     static final RenderType DARK = RenderType.create(MODID + "_fissure_dark", RenderSetup.builder(DARK_PIPELINE)
+            .setOitPipelines(VoidHeartRenderTypes.lightningOit("fissure_dark", false, false))
             .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING)
             .createRenderSetup());
 
@@ -45,6 +48,7 @@ final class FissureRenderTypes
             .build();
 
     static final RenderType LIGHT = RenderType.create(MODID + "_fissure_light", RenderSetup.builder(LIGHT_PIPELINE)
+            .setOitPipelines(VoidHeartRenderTypes.lightningOit("fissure_light", true, false))
             .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING)
             .createRenderSetup());
 

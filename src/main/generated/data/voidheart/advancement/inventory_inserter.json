@@ -14,11 +14,15 @@
   },
   "display": {
     "announce_to_chat": false,
-    "description": "Slow automated way to move items",
+    "description": {
+      "translate": "advancements.voidheart.inventory_inserter.description"
+    },
     "icon": {
       "id": "voidheart:inventory_inserter"
     },
-    "title": "Inventory Inserter"
+    "title": {
+      "translate": "advancements.voidheart.inventory_inserter.title"
+    }
   },
   "requirements": [
     [

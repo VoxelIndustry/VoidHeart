@@ -1,12 +1,15 @@
 package net.voxelindustry.voidheart.client.render;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.oit.OitPipelineSet;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
@@ -19,6 +22,60 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 public class VoidHeartRenderTypes
 {
     /**
+     * With Improved Transparency on, every blended render type is drawn in the order independent pass and must carry these, or the game crashes.
+     * Additive ones say so to the shader, and the ones seen through terrain drop the depth test.
+     */
+    /**
+     * Vanilla's {@code OIT_ENTITY_SNIPPET} without its 0.1 alpha cutout, which would clip the faint edges of textures our pipelines blend in full.
+     */
+    public static final RenderPipeline.Snippet OIT_ENTITY_SOFT_SNIPPET = RenderPipeline.builder()
+            .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+            .withBindGroupLayout(BindGroupLayouts.FOG)
+            .withBindGroupLayout(BindGroupLayouts.LIGHTING)
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+            .withVertexShader("core/entity")
+            .withFragmentShader("core/entity")
+            .withVertexBinding(0, DefaultVertexFormat.ENTITY)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+            .buildSnippet();
+
+    private static final OitPipelineSet OIT_GLOW            = lightningOit("glow", true, false);
+    private static final OitPipelineSet OIT_GLOW_THROUGH    = lightningOit("glow_through", true, true);
+    private static final OitPipelineSet OIT_MARKER          = lightningOit("marker", false, false);
+    private static final OitPipelineSet OIT_RADIANT         = eyesOit("radiant", true, false).build();
+    private static final OitPipelineSet OIT_RADIANT_THROUGH = eyesOit("radiant_through", true, false).withoutDepthTest().build();
+    private static final OitPipelineSet OIT_TINT            = eyesOit("tint", false, false).build();
+    private static final OitPipelineSet OIT_SHIELD_RUNES    = eyesOit("shield_runes", true, true).build();
+    private static final OitPipelineSet OIT_SILHOUETTE      = withDepth(eyesOit("silhouette", true, true),
+            new DepthStencilState(CompareOp.LESS_THAN, false, 3.0F, 30.0F)).build();
+
+    public static OitPipelineSet lightningOit(String name, boolean additive, boolean throughTerrain)
+    {
+        var base = RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET).withCull(false);
+        if (additive)
+            base.withShaderDefine("OIT_ADDITIVE");
+        var builder = OitPipelineSet.builder(MODID + "_" + name, base);
+        if (throughTerrain)
+            builder.withoutDepthTest();
+        return builder.build();
+    }
+
+    private static OitPipelineSet.Builder eyesOit(String name, boolean additive, boolean cull)
+    {
+        var base = RenderPipeline.builder(OIT_ENTITY_SOFT_SNIPPET, RenderPipelines.EYES_SNIPPET).withCull(cull);
+        if (additive)
+            base.withShaderDefine("OIT_ADDITIVE");
+        return OitPipelineSet.builder(MODID + "_" + name, base);
+    }
+
+    private static OitPipelineSet.Builder withDepth(OitPipelineSet.Builder builder, DepthStencilState depth)
+    {
+        return builder.withDepthBoundsModifier(stage -> stage.withDepthStencilState(depth))
+                .withTransmittanceModifier(stage -> stage.withDepthStencilState(depth))
+                .withAccumulateModifier(stage -> stage.withDepthStencilState(depth));
+    }
+    /**
      * Vanilla lightning (additive, position + color quads) without depth writes or culling.
      * Additive blending is order independent, so overlapping glow can't flicker as the camera moves
      * and quads re-sort, while terrain still hides it through the depth test.
@@ -30,7 +87,7 @@ public class VoidHeartRenderTypes
             .withCull(false)
             .build();
 
-    public static final RenderType GLOW = RenderType.create(MODID + "_glow", RenderSetup.builder(GLOW_PIPELINE).createRenderSetup());
+    public static final RenderType GLOW = RenderType.create(MODID + "_glow", RenderSetup.builder(GLOW_PIPELINE).setOitPipelines(OIT_GLOW).createRenderSetup());
 
     /**
      * Same glow, seen through terrain: for what is hidden by definition, such as a relay link a wall blocks.
@@ -42,7 +99,7 @@ public class VoidHeartRenderTypes
             .withCull(false)
             .build();
 
-    public static final RenderType GLOW_THROUGH = RenderType.create(MODID + "_glow_through", RenderSetup.builder(GLOW_THROUGH_PIPELINE).createRenderSetup());
+    public static final RenderType GLOW_THROUGH = RenderType.create(MODID + "_glow_through", RenderSetup.builder(GLOW_THROUGH_PIPELINE).setOitPipelines(OIT_GLOW_THROUGH).createRenderSetup());
 
     /**
      * Same quads blended over what is behind instead of added to it, so their hue survives on bright backgrounds.
@@ -54,7 +111,7 @@ public class VoidHeartRenderTypes
             .withCull(false)
             .build();
 
-    public static final RenderType MARKER = RenderType.create(MODID + "_marker", RenderSetup.builder(MARKER_PIPELINE).sortOnUpload().createRenderSetup());
+    public static final RenderType MARKER = RenderType.create(MODID + "_marker", RenderSetup.builder(MARKER_PIPELINE).setOitPipelines(OIT_MARKER).sortOnUpload().createRenderSetup());
 
     /**
      * Vanilla's emissive entity translucency, but writing depth: the walls of a Wraith Veil tunnel stand in for the stone they hide, so whatever is
@@ -71,7 +128,26 @@ public class VoidHeartRenderTypes
 
     public static RenderType shadowRealm(Identifier texture)
     {
-        return RenderType.create(MODID + "_shadow_realm", RenderSetup.builder(SHADOW_REALM_PIPELINE).withTexture("Sampler0", texture).useOverlay().sortOnUpload().createRenderSetup());
+        return RenderType.create(MODID + "_shadow_realm", RenderSetup.builder(SHADOW_REALM_PIPELINE).setOitPipelines(RenderPipelines.OIT_ENTITY_EMISSIVE).withTexture("Sampler0", texture).useOverlay().sortOnUpload().createRenderSetup());
+    }
+
+    /**
+     * The same walls opaque. Improved Transparency blends {@link #shadowRealm} by depth, so a nearly opaque wall would cover an Insight silhouette behind
+     * it, where without it the silhouette is drawn over the wall afterwards. Fully shown walls use this instead: drawn in the solid pass, they write the
+     * depth the silhouette tests against and leave it in front of them in the blend.
+     */
+    private static final RenderPipeline SHADOW_REALM_SOLID_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_EMISSIVE_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/shadow_realm_solid"))
+            .withShaderDefine("ALPHA_CUTOUT", 0.1F)
+            .withShaderDefine("PER_FACE_LIGHTING")
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER1)
+            .withColorTargetState(ColorTargetState.DEFAULT)
+            .withCull(false)
+            .build();
+
+    public static RenderType shadowRealmSolid(Identifier texture)
+    {
+        return RenderType.create(MODID + "_shadow_realm_solid", RenderSetup.builder(SHADOW_REALM_SOLID_PIPELINE).withTexture("Sampler0", texture).useOverlay().createRenderSetup());
     }
 
     /**
@@ -174,7 +250,7 @@ public class VoidHeartRenderTypes
     private static final Identifier SILHOUETTE_TEXTURE = Identifier.fromNamespaceAndPath(MODID, "textures/entity/insight_silhouette.png");
 
     public static final RenderType SILHOUETTE = RenderType.create(MODID + "_silhouette",
-            RenderSetup.builder(SILHOUETTE_PIPELINE).withTexture("Sampler0", SILHOUETTE_TEXTURE).createRenderSetup());
+            RenderSetup.builder(SILHOUETTE_PIPELINE).setOitPipelines(OIT_SILHOUETTE).withTexture("Sampler0", SILHOUETTE_TEXTURE).createRenderSetup());
 
     /**
      * Vanilla eyes added rather than blended: vanilla's translucent eyes darken what is behind a tile's faint ground, where runes should only ever brighten.
@@ -202,7 +278,7 @@ public class VoidHeartRenderTypes
     public static RenderType radiant(Identifier texture)
     {
         return RADIANT.computeIfAbsent(texture, key -> RenderType.create(MODID + "_radiant",
-                RenderSetup.builder(RADIANT_PIPELINE).withTexture("Sampler0", key).createRenderSetup()));
+                RenderSetup.builder(RADIANT_PIPELINE).setOitPipelines(OIT_RADIANT).withTexture("Sampler0", key).createRenderSetup()));
     }
 
     /**
@@ -220,7 +296,7 @@ public class VoidHeartRenderTypes
     public static RenderType radiantThrough(Identifier texture)
     {
         return RADIANT_THROUGH.computeIfAbsent(texture, key -> RenderType.create(MODID + "_radiant_through",
-                RenderSetup.builder(RADIANT_THROUGH_PIPELINE).withTexture("Sampler0", key).createRenderSetup()));
+                RenderSetup.builder(RADIANT_THROUGH_PIPELINE).setOitPipelines(OIT_RADIANT_THROUGH).withTexture("Sampler0", key).createRenderSetup()));
     }
 
     /**
@@ -238,11 +314,11 @@ public class VoidHeartRenderTypes
     public static RenderType tint(Identifier texture)
     {
         return TINT.computeIfAbsent(texture, key -> RenderType.create(MODID + "_tint",
-                RenderSetup.builder(TINT_PIPELINE).withTexture("Sampler0", key).sortOnUpload().createRenderSetup()));
+                RenderSetup.builder(TINT_PIPELINE).setOitPipelines(OIT_TINT).withTexture("Sampler0", key).sortOnUpload().createRenderSetup()));
     }
 
     private static final Identifier SHIELD_RUNES_TEXTURE = Identifier.fromNamespaceAndPath(MODID, "textures/entity/shield_runes.png");
 
     public static final RenderType SHIELD_RUNES = RenderType.create(MODID + "_shield_runes",
-            RenderSetup.builder(SHIELD_RUNES_PIPELINE).withTexture("Sampler0", SHIELD_RUNES_TEXTURE).createRenderSetup());
+            RenderSetup.builder(SHIELD_RUNES_PIPELINE).setOitPipelines(OIT_SHIELD_RUNES).withTexture("Sampler0", SHIELD_RUNES_TEXTURE).createRenderSetup());
 }

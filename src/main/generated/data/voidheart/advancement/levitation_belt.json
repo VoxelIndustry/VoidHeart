@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:artifices",
+  "criteria": {
+    "levitation_belt": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:levitation_belt"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.levitation_belt.description"
+    },
+    "icon": {
+      "id": "voidheart:levitation_belt"
+    },
+    "title": {
+      "translate": "advancements.voidheart.levitation_belt.title"
+    }
+  },
+  "requirements": [
+    [
+      "levitation_belt"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -695,6 +695,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return ownerOf(item).filter(owner -> stateOf(owner, tree.get(owner)) == NodeState.HIDDEN).map(owner -> tree.get(owner).constellation());
     }
 
+    /** Whether a constellation is named on the map: while reading a mate's repository, only once one of its researches is within reach. */
+    private boolean constellationShown(Constellation constellation)
+    {
+        return !visiting() || tree.entrySet().stream().anyMatch(entry -> entry.getValue().constellation() == constellation && stateOf(entry.getKey(), entry.getValue()) != NodeState.HIDDEN);
+    }
+
     private void follow(ResearchText.Link link)
     {
         if (link.item())
@@ -723,7 +729,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         ownerOf(item).ifPresent(owner ->
         {
             pages.push(new ResearchItemPage(font, item, owner, tree.get(owner).constellation(), recipeSheets, snapshot.completed(), this::hasPage,
-                    () -> described(ResearchItemPage.pageKey(item)), this::concealedIn));
+                    () -> described(ResearchItemPage.pageKey(item)), this::concealedIn, this::constellationShown));
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.1F));
         });
     }

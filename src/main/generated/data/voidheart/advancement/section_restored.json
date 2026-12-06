@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:underway",
+  "criteria": {
+    "section_restored": {
+      "conditions": {
+        "milestone": "section_restored"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.section_restored.description"
+    },
+    "icon": {
+      "id": "voidheart:rubrum_shard"
+    },
+    "title": {
+      "translate": "advancements.voidheart.section_restored.title"
+    }
+  },
+  "requirements": [
+    [
+      "section_restored"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
