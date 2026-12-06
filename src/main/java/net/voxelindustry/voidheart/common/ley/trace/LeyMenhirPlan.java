@@ -21,6 +21,9 @@ public final class LeyMenhirPlan
     public static final int PATCH_RADIUS = 2;
     public static final int MAX_HEIGHT = 3;
     public static final int MAX_FALLEN = 3;
+    /** Settling a stone into its chunk moves it this far at most on each axis. */
+    private static final int SETTLE_MARGIN = Math.max(PATCH_RADIUS, MAX_FALLEN + 1);
+    private static final double MAX_SETTLE_SHIFT = Math.sqrt(2) * SETTLE_MARGIN;
 
     private static final float FALLEN_CHANCE = 0.25F;
 
@@ -42,7 +45,8 @@ public final class LeyMenhirPlan
     {
         var menhirs = new ArrayList<Menhir>();
         double length = edge.length();
-        if (length < 2 * NODE_CLEARANCE + MIN_SPACING / 2.0)
+        double clearance = NODE_CLEARANCE + MAX_SETTLE_SHIFT;
+        if (length < 2 * clearance + MIN_SPACING / 2.0)
             return menhirs;
 
         var random = RandomSource.create(edge.from() * 0x9E3779B97F4A7C15L ^ edge.to() * 0xC2B2AE3D27D4EB4FL);
@@ -50,8 +54,8 @@ public final class LeyMenhirPlan
         double dz = (edge.toZ() - edge.fromZ()) / length;
         var along = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? Direction.EAST : Direction.WEST) : (dz > 0 ? Direction.SOUTH : Direction.NORTH);
 
-        double at = NODE_CLEARANCE + random.nextInt(MAX_SPACING - MIN_SPACING + 1) / 2.0;
-        while (at < length - NODE_CLEARANCE)
+        double at = clearance + random.nextInt(MAX_SPACING - MIN_SPACING + 1) / 2.0;
+        while (at < length - clearance)
         {
             int x = settle((int) Math.floor(edge.fromX() + dx * at));
             int z = settle((int) Math.floor(edge.fromZ() + dz * at));
@@ -70,7 +74,7 @@ public final class LeyMenhirPlan
      */
     static int settle(int coordinate)
     {
-        int margin = Math.max(PATCH_RADIUS, MAX_FALLEN + 1);
+        int margin = SETTLE_MARGIN;
         int base = Math.floorDiv(coordinate, 16) * 16;
         return Math.clamp(coordinate, base + margin, base + 15 - margin);
     }

@@ -45,6 +45,26 @@ class RuinGroundTest
     }
 
     @Test
+    void narrowWaterBetweenSamplesIsFound()
+    {
+        // One column of water at the start, which the coarse grid never samples
+        assertThat(RuinGround.accepts(0, 0, (x, z) -> 70, (x, z) -> x == 1 && z == 1 ? 69 : 70, RELIEF)).isFalse();
+    }
+
+    @Test
+    void cliffBetweenSamplesOrJustPastTheFootprintIsFound()
+    {
+        // A one-column rise the coarse grid steps over
+        assertThat(RuinGround.accepts(0, 0, (x, z) -> x == 1 ? 80 : 70, (x, z) -> x == 1 ? 80 : 70, RELIEF)).isFalse();
+        // A wall right beside where a ruin turned east would end
+        IntBinaryOperator rim = (x, z) -> x == RuinGround.REACH + RuinGround.RIM ? 80 : 70;
+        assertThat(RuinGround.accepts(0, 0, rim, rim, RELIEF)).isFalse();
+        // Past the rim, the land is the slope's own business
+        IntBinaryOperator beyond = (x, z) -> x > RuinGround.REACH + RuinGround.RIM ? 80 : 70;
+        assertThat(RuinGround.accepts(0, 0, beyond, beyond, RELIEF)).isTrue();
+    }
+
+    @Test
     void groundUnderTheSurfaceOnlyMattersWhereItIsLower()
     {
         assertThat(RuinGround.accepts(0, 0, (x, z) -> 70, DRY, RELIEF)).isFalse();

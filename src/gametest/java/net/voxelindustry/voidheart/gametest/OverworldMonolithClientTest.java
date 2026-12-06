@@ -1,6 +1,5 @@
 package net.voxelindustry.voidheart.gametest;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -46,47 +45,65 @@ public class OverworldMonolithClientTest implements FabricClientGameTest
             world.getConnection().waitForChunksRender();
             freezeTime(server, "noon");
             server.runCommand("gamemode spectator @a");
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-
-            var found = server.computeOnServer(OverworldMonolithClientTest::survey);
-            int chunks = (2 * RADIUS_CHUNKS) * (2 * RADIUS_CHUNKS);
-            System.out.println("[OverworldMonolith] " + found.standing.size() + " monoliths in " + chunks + " chunks, "
-                               + found.misplaced.size() + " misplaced, " + found.kinds + ", at " + found.standing);
-            expect(found.misplaced.isEmpty(), "Monoliths stand on canopies, logs, fluids or loose ground: " + found.misplaced);
-            expect(!found.standing.isEmpty(), "No monolith generated in " + chunks + " chunks");
-            expect(found.standing.size() * 30 < chunks, found.standing.size() + " monoliths in " + chunks + " chunks, as common as before");
-
-            expectScattered(server, "monolith_circle");
-            expectScattered(server, "ruined_ritual");
-
-            // Deserts, badlands, mountain slopes and hills hold ruins too now
-            var drier = server.computeOnServer(OverworldMonolithClientTest::ruinInNewBiome);
-            System.out.println("[OverworldMonolith] ruin in a newly allowed biome: " + drier);
-            expect(drier != null, "No circle or ritual generated in a desert, badlands, slope or hill near the spawn");
-
-            // Ruins stand on level land, never in a notch cut into a slope
-            for (var structure : List.of("monolith_circle", "ruined_ritual"))
+            // All tests share one client, so whatever this one changes goes back as it was, whether it passes or not
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
             {
-                var walls = server.computeOnServer(minecraft -> notches(minecraft, structure));
-                System.out.println("[OverworldMonolith] land over the floor round the nearest " + structure + "s: " + walls);
-                expect(walls.stream().allMatch(wall -> wall <= MAX_WALL), "A " + structure + " sits in a notch: " + walls);
+                inspect(context, world);
             }
-
-            context.getInput().pressKey(InputConstants.KEY_F1);
-            // Low, under any canopy, to see what each column stands on
-            for (int i = 0; i < Math.min(5, found.standing.size()); i++)
-                look(context, world, found.standing.get(i), 5, 1, "overworld-monolith-" + i);
-            look(context, world, locate(server, "monolith_circle"), 12, 9, "overworld-monolith-circle");
-            look(context, world, locate(server, "ruined_ritual"), 12, 9, "overworld-ruined-ritual");
-            var drierFoot = server.computeOnServer(minecraft ->
+            finally
             {
-                // An unloaded column's height is the world's floor
-                minecraft.overworld().getChunk(drier.pos().getX() >> 4, drier.pos().getZ() >> 4);
-                return minecraft.overworld().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, drier.pos());
-            });
-            look(context, world, drierFoot, 12, 9, "overworld-ruin-" + drier.biome().replace(':', '-'));
-            context.getInput().pressKey(InputConstants.KEY_F1);
+                restoreClient(context, server, saved);
+            }
         }
+    }
+
+    private static void inspect(ClientGameTestContext context, TestSingleplayerContext world)
+    {
+        var server = world.getServer();
+        context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+
+        var found = server.computeOnServer(OverworldMonolithClientTest::survey);
+        int chunks = (2 * RADIUS_CHUNKS) * (2 * RADIUS_CHUNKS);
+        System.out.println("[OverworldMonolith] " + found.standing.size() + " monoliths in " + chunks + " chunks, "
+                           + found.misplaced.size() + " misplaced, " + found.kinds + ", at " + found.standing);
+        expect(found.misplaced.isEmpty(), "Monoliths stand on canopies, logs, fluids or loose ground: " + found.misplaced);
+        expect(!found.standing.isEmpty(), "No monolith generated in " + chunks + " chunks");
+        expect(found.standing.size() * 30 < chunks, found.standing.size() + " monoliths in " + chunks + " chunks, as common as before");
+
+        expectScattered(server, "monolith_circle");
+        expectScattered(server, "ruined_ritual");
+
+        // Deserts, badlands, mountain slopes and hills hold ruins too now
+        var drier = server.computeOnServer(OverworldMonolithClientTest::ruinInNewBiome);
+        System.out.println("[OverworldMonolith] ruin in a newly allowed biome: " + drier);
+        expect(drier != null, "No circle or ritual generated in a desert, badlands, slope or hill near the spawn");
+
+        // Ruins stand on level land, never in a notch cut into a slope
+        for (var structure : List.of("monolith_circle", "ruined_ritual"))
+        {
+            var walls = server.computeOnServer(minecraft -> notches(minecraft, structure));
+            System.out.println("[OverworldMonolith] land over the floor round the nearest " + structure + "s: " + walls);
+            expect(walls.stream().allMatch(wall -> wall <= MAX_WALL), "A " + structure + " sits in a notch: " + walls);
+        }
+
+        context.runOnClient(minecraft ->
+        {
+            if (!minecraft.gui.hud.isHidden())
+                minecraft.gui.hud.toggle();
+        });
+        // Low, under any canopy, to see what each column stands on
+        for (int i = 0; i < Math.min(5, found.standing.size()); i++)
+            look(context, world, found.standing.get(i), 5, 1, "overworld-monolith-" + i);
+        look(context, world, locate(server, "monolith_circle"), 12, 9, "overworld-monolith-circle");
+        look(context, world, locate(server, "ruined_ritual"), 12, 9, "overworld-ruined-ritual");
+        var drierFoot = server.computeOnServer(minecraft ->
+        {
+            // An unloaded column's height is the world's floor
+            minecraft.overworld().getChunk(drier.pos().getX() >> 4, drier.pos().getZ() >> 4);
+            return minecraft.overworld().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, drier.pos());
+        });
+        look(context, world, drierFoot, 12, 9, "overworld-ruin-" + drier.biome().replace(':', '-'));
     }
 
     private record Survey(List<BlockPos> standing, List<String> misplaced, java.util.Map<String, Integer> kinds)
@@ -124,6 +141,7 @@ public class OverworldMonolithClientTest implements FabricClientGameTest
                 // The start's own box is padded for terrain adaptation, the piece's is the ruin itself
                 var box = generated.getPieces().getFirst().getBoundingBox();
                 int highest = Integer.MIN_VALUE;
+                String tallest = "";
                 for (int x = box.minX() - 2; x <= box.maxX() + 2; x++)
                 {
                     for (int z = box.minZ() - 2; z <= box.maxZ() + 2; z++)
@@ -134,9 +152,13 @@ public class OverworldMonolithClientTest implements FabricClientGameTest
                         int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                         while (level.getBlockState(new BlockPos(x, top - 1, z)).is(BlockTags.LOGS))
                             top--;
+                        if (top > highest)
+                            tallest = level.getBlockState(new BlockPos(x, top - 1, z)).getBlock().getDescriptionId() + " at " + x + ", " + (top - 1) + ", " + z;
                         highest = Math.max(highest, top);
                     }
                 }
+                if (highest - (box.minY() + 1) > MAX_WALL)
+                    System.out.println("[OverworldMonolith] " + set + " floor " + (box.minY() + 1) + " box " + box + ", tallest " + tallest);
                 walls.add(highest - (box.minY() + 1));
             }
         }

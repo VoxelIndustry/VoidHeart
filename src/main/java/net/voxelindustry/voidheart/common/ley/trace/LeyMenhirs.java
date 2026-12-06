@@ -18,6 +18,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import org.jspecify.annotations.Nullable;
 
 import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Raises the standing stones of {@link LeyMenhirPlan} on the ley lines crossing a chunk the first time it is generated, each on a patch
@@ -66,21 +67,27 @@ public final class LeyMenhirs
         }
     }
 
-    private static void raise(ServerLevel level, LeyMenhirPlan.Menhir menhir)
+    /**
+     * Raises one stone on its seared ground where the land takes it, a step at a time, stopping where it does not.
+     */
+    public static void raise(ServerLevel level, LeyMenhirPlan.Menhir menhir)
     {
-        var foot = ground(level, menhir.x(), menhir.z());
+        // Ground this stone sears itself stays ground for its fallen piece, though seared blocks laid by anyone else are not
+        var seared = new HashSet<BlockPos>();
+        var foot = ground(level, menhir.x(), menhir.z(), seared);
         if (foot == null)
             return;
 
         for (var cell : LeyMenhirPlan.searedPatch(menhir))
         {
-            var ground = ground(level, cell[0], cell[1]);
+            var ground = ground(level, cell[0], cell[1], seared);
             if (ground == null || Math.abs(ground.getY() - foot.getY()) > MAX_STEP)
                 continue;
-            var seared = seared(level.getBlockState(ground));
-            if (seared == null)
+            var searedState = seared(level.getBlockState(ground));
+            if (searedState == null)
                 continue;
-            level.setBlock(ground, seared, Block.UPDATE_ALL);
+            level.setBlock(ground, searedState, Block.UPDATE_ALL);
+            seared.add(ground);
             clearPlant(level, ground.above());
         }
 
@@ -98,7 +105,7 @@ public final class LeyMenhirs
         for (int i = 1; i <= menhir.fallen(); i++)
         {
             var column = foot.relative(menhir.fall(), i);
-            var ground = ground(level, column.getX(), column.getZ());
+            var ground = ground(level, column.getX(), column.getZ(), seared);
             if (ground == null || Math.abs(ground.getY() - foot.getY()) > MAX_STEP || !level.getBlockState(ground.above()).canBeReplaced())
                 return;
             level.setBlock(ground.above(), lying, Block.UPDATE_ALL);
@@ -108,7 +115,7 @@ public final class LeyMenhirs
     /**
      * The top block of natural ground in a column, or null where it is water, a tree or something built.
      */
-    private static @Nullable BlockPos ground(ServerLevel level, int x, int z)
+    private static @Nullable BlockPos ground(ServerLevel level, int x, int z, Set<BlockPos> searedHere)
     {
         var pos = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
         if (level.getBlockState(pos).is(Blocks.SNOW))
@@ -116,7 +123,7 @@ public final class LeyMenhirs
         var state = level.getBlockState(pos);
         if (!state.getFluidState().isEmpty() || !state.isFaceSturdy(level, pos, Direction.UP))
             return null;
-        return isNatural(state) || seared(state) != null ? pos : null;
+        return isNatural(state) || seared(state) != null || searedHere.contains(pos) ? pos : null;
     }
 
     private static @Nullable BlockState seared(BlockState ground)

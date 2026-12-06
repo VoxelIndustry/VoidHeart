@@ -1,18 +1,21 @@
 package net.voxelindustry.voidheart.gametest;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.voxelindustry.voidheart.client.render.AnchorGlintRender;
 import net.voxelindustry.voidheart.common.content.pillar.VoidPillarTile;
 import net.voxelindustry.voidheart.common.ley.LeyLattice;
@@ -20,6 +23,8 @@ import net.voxelindustry.voidheart.common.ley.anchor.LeyAnchorState;
 import net.voxelindustry.voidheart.common.ley.anchor.OldAnchor;
 import net.voxelindustry.voidheart.common.ley.anchor.OldAnchors;
 import net.voxelindustry.voidheart.common.ley.trace.LeyMenhirPlan;
+import net.voxelindustry.voidheart.common.ley.trace.LeyMenhirs;
+import net.voxelindustry.voidheart.common.world.overworld.RuinOfferingProcessor;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 
@@ -37,6 +42,13 @@ public class OverworldTracesClientTest implements FabricClientGameTest
 {
     private static final int LINES_CHECKED = 2;
     private static final int STONE_WAIT = 40;
+    /** Visits are counted once a second or so, so this is long enough for one to have been. */
+    private static final int DISCOVERY_SETTLE = 60;
+    private static final int OFFERING_PILLARS = 32;
+    /** A floor laid in the sky, clear of the land and anything on it. */
+    private static final int FLOOR_Y = 250;
+    private static final java.util.Set<String> OFFERINGS = java.util.Set.of("voidheart:ender_shard", "voidheart:obsidian_shard", "minecraft:ender_pearl",
+            "voidheart:void_pearl", "voidheart:knowledge_tablet");
     private static final int GLINT_DISTANCE = 110;
     private static final int ANCHORS_TRIED = 5;
 
@@ -52,21 +64,38 @@ public class OverworldTracesClientTest implements FabricClientGameTest
             world.getConnection().waitForChunksRender();
             freezeTime(server, "noon");
             server.runCommand("gamemode spectator @a");
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            context.getInput().pressKey(InputConstants.KEY_F1);
+            // All tests share one client, so whatever this one changes goes back as it was, whether it passes or not
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
+            {
+                context.runOnClient(minecraft ->
+                {
+                    minecraft.options.setCameraType(CameraType.FIRST_PERSON);
+                    if (!minecraft.gui.hud.isHidden())
+                        minecraft.gui.hud.toggle();
+                });
 
-            ruins(context, world);
-            anchor(context, world);
-            menhirs(context, world);
-
-            context.getInput().pressKey(InputConstants.KEY_F1);
+                ruins(context, world);
+                anchor(context, world);
+                menhirs(context, world);
+                wholeStones(server);
+            }
+            finally
+            {
+                restoreClient(context, server, saved);
+            }
         }
     }
 
     private static void ruins(ClientGameTestContext context, TestSingleplayerContext world)
     {
         var server = world.getServer();
-        int offerings = 0;
+        // Not discovered before setting foot in one, so the visit is what grants it
+        context.waitTicks(DISCOVERY_SETTLE);
+        expect(!server.computeOnServer(minecraft -> knowledge(minecraft).getDiscovered().contains(id("overworld_ruin"))),
+                "A voidstone ruin was discovered before visiting one");
+        expectOfferingsOnEmptyPillars(server);
+
         BlockPos ritual = null;
         for (var structure : List.of("ruined_ritual", "monolith_circle"))
         {
@@ -74,11 +103,9 @@ public class OverworldTracesClientTest implements FabricClientGameTest
             expect(box != null, "No " + structure + " within 100 chunks");
             var held = server.computeOnServer(minecraft -> offerings(minecraft, box));
             System.out.println("[OverworldTraces] " + structure + " at " + box.getCenter().toShortString() + " holds " + held);
-            offerings += held.size();
             if (ritual == null)
                 ritual = box.getCenter();
         }
-        expect(offerings > 0, "No ruin pillar holds an offering");
 
         // Standing in the ritual is a discovery
         var feet = ritual;
@@ -258,11 +285,9 @@ public class OverworldTracesClientTest implements FabricClientGameTest
                 System.out.println("[OverworldTraces] ley stone at " + menhir.x() + ", " + menhir.z()
                                    + (foot == null ? " not raised, ground " + server.computeOnServer(minecraft -> groundAt(minecraft, menhir))
                                                    : " raised on " + foot.toShortString() + " with " + seared + " seared blocks"));
+                // A stone missing from the line leaves the one before it to frame the next
                 if (foot == null)
-                {
-                    previous = null;
                     continue;
-                }
                 raisedCount++;
                 if (seared > bestSeared)
                 {
@@ -281,8 +306,8 @@ public class OverworldTracesClientTest implements FabricClientGameTest
         expect(bestSeared > 0, "No ley stone stands on seared ground");
 
         look(context, world, best, 4, 3, "overworld-traces-menhir");
+        expect(lineFrom != null, "No two stones raised on one line to look along");
         // From behind one stone along the line, toward the next on it
-        if (lineFrom != null)
         {
             double dx = lineTo.getX() - lineFrom.getX();
             double dz = lineTo.getZ() - lineFrom.getZ();
@@ -343,6 +368,114 @@ public class OverworldTracesClientTest implements FabricClientGameTest
                 seared++;
         }
         return seared;
+    }
+
+    /**
+     * Runs the offering processor over a row of empty pillars and one a template furnished: about half the empty ones get an item from the
+     * offering table, whatever an empty saved stack says, and the furnished one keeps its own.
+     */
+    private static void expectOfferingsOnEmptyPillars(net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server)
+    {
+        String problem = server.computeOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var ops = level.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+            var pillar = VoidHeartBlocks.VOID_PILLAR.defaultBlockState();
+            var infos = new ArrayList<StructureTemplate.StructureBlockInfo>();
+            for (int i = 0; i < OFFERING_PILLARS; i++)
+            {
+                var nbt = new net.minecraft.nbt.CompoundTag();
+                nbt.putString("id", "voidheart:void_pillar");
+                // Half saved the way a structure block saves an empty pillar
+                if (i % 2 == 1)
+                    nbt.put("stack", ItemStack.OPTIONAL_CODEC.encodeStart(ops, ItemStack.EMPTY).getOrThrow());
+                infos.add(new StructureTemplate.StructureBlockInfo(new BlockPos(i * 3, 100, 0), pillar, nbt));
+            }
+            var furnished = new net.minecraft.nbt.CompoundTag();
+            furnished.putString("id", "voidheart:void_pillar");
+            furnished.put("stack", ItemStack.CODEC.encodeStart(ops, new ItemStack(VoidHeartBlocks.VOID_LAMP)).getOrThrow());
+            infos.add(new StructureTemplate.StructureBlockInfo(new BlockPos(0, 100, 9), pillar, furnished));
+
+            var processed = RuinOfferingProcessor.INSTANCE.finalizeProcessing(level, BlockPos.ZERO, BlockPos.ZERO, infos, infos, new StructurePlaceSettings());
+            int filled = 0;
+            for (int i = 0; i < OFFERING_PILLARS; i++)
+            {
+                var stack = stackOf(processed.get(i), ops);
+                if (stack.isEmpty())
+                    continue;
+                filled++;
+                var item = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+                if (!OFFERINGS.contains(item))
+                    return "An empty pillar was given " + item + ", which is not an offering";
+            }
+            var kept = stackOf(processed.get(OFFERING_PILLARS), ops);
+            if (!kept.is(VoidHeartBlocks.VOID_LAMP.asItem()))
+                return "A furnished pillar lost its void lamp for " + kept;
+            System.out.println("[OverworldTraces] offerings on " + filled + " of " + OFFERING_PILLARS + " empty pillars");
+            return filled < OFFERING_PILLARS / 5 || filled > OFFERING_PILLARS * 4 / 5 ? "Offerings on " + filled + " of " + OFFERING_PILLARS + " empty pillars, not about half" : null;
+        });
+        expect(problem == null, problem);
+    }
+
+    private static ItemStack stackOf(StructureTemplate.StructureBlockInfo info, net.minecraft.resources.RegistryOps<net.minecraft.nbt.Tag> ops)
+    {
+        var tag = info.nbt() == null ? null : info.nbt().get("stack");
+        return tag == null ? ItemStack.EMPTY : ItemStack.OPTIONAL_CODEC.parse(ops, tag).result().orElse(ItemStack.EMPTY);
+    }
+
+    /**
+     * On a level grass floor high in the air, with nothing in the way: a standing stone rises its whole planned height, and a fallen one
+     * lays its whole piece along its fall, even over the ground its own stump seared.
+     */
+    private static void wholeStones(net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server)
+    {
+        String problem = server.computeOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var spawn = player(minecraft).blockPosition();
+            int baseX = ((spawn.getX() >> 4) + 40) << 4;
+            int baseZ = (spawn.getZ() >> 4) << 4;
+            level.getChunk(baseX >> 4, baseZ >> 4);
+            for (var pos : BlockPos.betweenClosed(baseX, FLOOR_Y, baseZ, baseX + 15, FLOOR_Y, baseZ + 15))
+                level.setBlock(pos, net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState(), 3);
+
+            var standing = new LeyMenhirPlan.Menhir(baseX + 8, baseZ + 4, LeyMenhirPlan.MAX_HEIGHT, null, 0, 1L);
+            // A seed whose seared patch takes the first column the fallen piece lies on
+            long seed = 0;
+            LeyMenhirPlan.Menhir fallen = null;
+            while (fallen == null)
+            {
+                var candidate = new LeyMenhirPlan.Menhir(baseX + 4, baseZ + 11, 1, net.minecraft.core.Direction.EAST, LeyMenhirPlan.MAX_FALLEN, seed++);
+                if (LeyMenhirPlan.searedPatch(candidate).stream().anyMatch(cell -> cell[0] == candidate.x() + 1 && cell[1] == candidate.z()))
+                    fallen = candidate;
+            }
+            LeyMenhirs.raise(level, standing);
+            LeyMenhirs.raise(level, fallen);
+
+            var stone = VoidHeartBlocks.VOIDSTONE_WEATHERED_PILLAR;
+            for (int y = 1; y <= LeyMenhirPlan.MAX_HEIGHT; y++)
+            {
+                var state = level.getBlockState(new BlockPos(standing.x(), FLOOR_Y + y, standing.z()));
+                if (!state.is(stone) || !state.getValue(RotatedPillarBlock.AXIS).isVertical())
+                    return "The standing stone stops at " + (y - 1) + " of " + LeyMenhirPlan.MAX_HEIGHT + " blocks";
+            }
+            if (!level.getBlockState(new BlockPos(standing.x(), FLOOR_Y + LeyMenhirPlan.MAX_HEIGHT + 1, standing.z())).isAir())
+                return "The standing stone rises past its planned height";
+            if (!level.getBlockState(new BlockPos(fallen.x(), FLOOR_Y + 1, fallen.z())).is(stone))
+                return "The fallen stone left no stump";
+            if (!level.getBlockState(new BlockPos(fallen.x() + 1, FLOOR_Y, fallen.z())).is(VoidHeartBlocks.LEY_SEARED_SOIL))
+                return "The ground under the fallen piece's first block was not seared, so the case is not tested";
+            for (int i = 1; i <= fallen.fallen(); i++)
+            {
+                var state = level.getBlockState(new BlockPos(fallen.x() + i, FLOOR_Y + 1, fallen.z()));
+                if (!state.is(stone) || state.getValue(RotatedPillarBlock.AXIS) != net.minecraft.core.Direction.Axis.X)
+                    return "The fallen piece stops at " + (i - 1) + " of " + fallen.fallen() + " blocks lying east";
+            }
+            if (level.getBlockState(new BlockPos(fallen.x() + fallen.fallen() + 1, FLOOR_Y + 1, fallen.z())).is(stone))
+                return "The fallen piece runs past its planned length";
+            return null;
+        });
+        expect(problem == null, problem);
     }
 
     private static void look(ClientGameTestContext context, TestSingleplayerContext world, BlockPos target, int distance, int rise, String screenshot)

@@ -17,6 +17,8 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 final class AnchorPlazaWriter
 {
     private static final int MAX_STEP = 1;
+    /** A minute of players nearby, far more than passing through while the plaza's chunks load, far less than building anything. */
+    private static final long LIVED_IN_TICKS = 1200;
 
     private AnchorPlazaWriter()
     {
@@ -39,10 +41,29 @@ final class AnchorPlazaWriter
     }
 
     /**
+     * Whether players have spent long enough round the plaza to have built there. Ground looks the same whoever laid it, so land that
+     * players have lived in keeps whatever is on it and the anchor stands bare.
+     */
+    static boolean livedIn(ServerLevel level, OldAnchor anchor)
+    {
+        for (int cx = (anchor.x() - AnchorPlaza.RADIUS) >> 4; cx <= (anchor.x() + AnchorPlaza.RADIUS) >> 4; cx++)
+        {
+            for (int cz = (anchor.z() - AnchorPlaza.RADIUS) >> 4; cz <= (anchor.z() + AnchorPlaza.RADIUS) >> 4; cz++)
+            {
+                if (level.getChunk(cx, cz).getInhabitedTime() > LIVED_IN_TICKS)
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * @param foot the ground block the anchor's lower half stands on
      */
     static void lay(ServerLevel level, OldAnchor anchor, BlockPos foot)
     {
+        if (livedIn(level, anchor))
+            return;
         for (var cell : AnchorPlaza.plan(anchor.nodeId()))
         {
             int x = anchor.x() + cell.dx();

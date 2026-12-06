@@ -31,7 +31,7 @@ public class LevelRuinStructure extends Structure
 
     public static StructureType<LevelRuinStructure> TYPE;
 
-    private static final JigsawStructure.MaxDistance REACH = new JigsawStructure.MaxDistance(RuinGround.REACH + 6);
+    private static final JigsawStructure.MaxDistance REACH = new JigsawStructure.MaxDistance(RuinGround.REACH + RuinGround.RIM + 4);
 
     private final Holder<StructureTemplatePool> startPool;
     private final int maxRelief;

@@ -27,8 +27,8 @@ class LeyMenhirPlanTest
             {
                 // Settled into their chunk, a few blocks off the line at most
                 assertThat(edge.distanceSq(menhir.x(), menhir.z())).isLessThanOrEqualTo(6 * 6 * 2);
-                assertThat(Math.hypot(menhir.x() - edge.fromX(), menhir.z() - edge.fromZ())).isGreaterThan(LeyMenhirPlan.NODE_CLEARANCE - 8);
-                assertThat(Math.hypot(menhir.x() - edge.toX(), menhir.z() - edge.toZ())).isGreaterThan(LeyMenhirPlan.NODE_CLEARANCE - 8);
+                assertThat(Math.hypot(menhir.x() - edge.fromX(), menhir.z() - edge.fromZ())).isGreaterThanOrEqualTo((double) LeyMenhirPlan.NODE_CLEARANCE);
+                assertThat(Math.hypot(menhir.x() - edge.toX(), menhir.z() - edge.toZ())).isGreaterThanOrEqualTo((double) LeyMenhirPlan.NODE_CLEARANCE);
             }
             for (int i = 1; i < menhirs.size(); i++)
             {
@@ -60,6 +60,25 @@ class LeyMenhirPlanTest
             }
             else
                 assertThat(menhir.height()).isBetween(1, LeyMenhirPlan.MAX_HEIGHT);
+        }
+    }
+
+    @Test
+    void settlingNeverPullsAStoneIntoANodesClearance()
+    {
+        // Lines leaving nodes at every offset within a chunk and in many directions, the settling pulling stones toward them
+        for (int offset = 0; offset < 16; offset++)
+        {
+            for (int angle = 0; angle < 24; angle++)
+            {
+                double radians = Math.toRadians(angle * 15);
+                var edge = new LeyEdge(offset, angle + 100, offset, offset, offset + (int) (400 * Math.cos(radians)), offset + (int) (400 * Math.sin(radians)));
+                for (var menhir : LeyMenhirPlan.along(edge))
+                {
+                    assertThat(Math.hypot(menhir.x() - edge.fromX(), menhir.z() - edge.fromZ())).isGreaterThanOrEqualTo((double) LeyMenhirPlan.NODE_CLEARANCE);
+                    assertThat(Math.hypot(menhir.x() - edge.toX(), menhir.z() - edge.toZ())).isGreaterThanOrEqualTo((double) LeyMenhirPlan.NODE_CLEARANCE);
+                }
+            }
         }
     }
 
