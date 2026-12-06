@@ -11,8 +11,6 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.voxelindustry.voidheart.common.content.armor.ArmorDrain;
-import net.voxelindustry.voidheart.common.content.armor.ArmorWear;
 import net.voxelindustry.voidheart.common.content.research.VoidGrafts;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import org.jspecify.annotations.Nullable;
@@ -26,7 +24,7 @@ import java.util.function.IntConsumer;
  * goes through here, so Scoured, Clear, Wrung, Deep and the sins are honoured the same way by every form.
  *
  * @param caster  who let it go, or null once they are gone
- * @param carrier the staff, weapon, armor piece or Rune Mount it answered from, which Wrung and Suffering pour charge back into
+ * @param carrier the staff, weapon, armor piece or Rune Mount it answered from, which Wrung and Suffering pour charge back into, all but a Rune Mount
  * @param owner   who a rune laid in the world belongs to, standing in for the caster when judging allies
  * @param refill  where charge poured back goes when it answered from no item
  */
@@ -356,13 +354,9 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         }
         if (carrier == null || carrier.isEmpty() || RuneHolders.element(carrier) != element())
             return;
-        // A Rune Mount keeps no charge: what it drinks back fills the battery of the frame it is set in, at the price the frame pays for charge
+        // A Rune Mount is paid from the frame's battery, which charges only on its base, so what a mounted rune drinks back goes nowhere
         if (RuneHolders.carrierOf(carrier) == RuneCarrier.VOID_ARMOR)
-        {
-            if (caster instanceof ServerPlayer wearer && ArmorWear.wearing(wearer))
-                ArmorWear.setCharge(wearer, ArmorWear.charge(wearer) + ArmorDrain.runeCost(amount));
             return;
-        }
         // Charge left above a lowered capacity is spent down, never cut off by a refund
         int held = RuneHolders.charge(carrier);
         if (held < RuneHolders.capacity(carrier))
