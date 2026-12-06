@@ -50,7 +50,7 @@ public class BlessedContraptionItem extends Item
         var tree = Knowledge.tree(server.registryAccess());
         var known = Knowledge.of(server, serverPlayer.getUUID()).getBlueprints();
         var shown = Blueprints.offer(stack.getOrDefault(VoidHeartDataComponents.BLUEPRINT_DRAW, List.of()), Blueprints.pool(tree), known,
-                new Random(serverPlayer.getRandom().nextLong()));
+                stack.get(VoidHeartDataComponents.BLUEPRINT_FAVOUR), new Random(serverPlayer.getRandom().nextLong()));
         if (shown.isEmpty())
         {
             serverPlayer.sendOverlayMessage(Component.translatable(MODID + ".blessed_contraption.exhausted"));
@@ -91,6 +91,20 @@ public class BlessedContraptionItem extends Item
         player.level().playSound(null, player.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.6F, 0.5F);
     }
 
+    /**
+     * Marks a contraption from a boss's hoard to favour that boss's litany: it shows among the designs every time it is opened until it is learned.
+     */
+    public static ItemStack favouring(ItemStack stack, Identifier blueprint)
+    {
+        if (stack.getItem() instanceof BlessedContraptionItem && !blueprint.equals(stack.get(VoidHeartDataComponents.BLUEPRINT_FAVOUR)))
+        {
+            stack.set(VoidHeartDataComponents.BLUEPRINT_FAVOUR, blueprint);
+            // A draw made before the favour may leave it out, so the next opening draws again
+            stack.remove(VoidHeartDataComponents.BLUEPRINT_DRAW);
+        }
+        return stack;
+    }
+
     /** @return whether the player did not know it yet */
     public static boolean learn(ServerPlayer player, Identifier blueprint)
     {
@@ -106,6 +120,10 @@ public class BlessedContraptionItem extends Item
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag)
     {
         tooltip.accept(Component.translatable(MODID + ".blessed_contraption.lore").withStyle(ChatFormatting.GRAY));
+        var favour = stack.get(VoidHeartDataComponents.BLUEPRINT_FAVOUR);
+        if (favour != null)
+            tooltip.accept(Component.translatable(MODID + ".blessed_contraption.favours", Component.translatable(Blueprints.nameKey(favour)))
+                    .withStyle(ChatFormatting.DARK_PURPLE));
         tooltip.accept(Component.translatable(MODID + ".blessed_contraption.use").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

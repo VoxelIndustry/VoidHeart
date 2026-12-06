@@ -1,0 +1,21 @@
+{
+  "tier": 3,
+  "constellation": "runes",
+  "icon": "voidheart:graven_mark",
+  "insight_cost": 10,
+  "knowledge_cost": 1500,
+  "knowledge_per_second": 1.5,
+  "strain": 25,
+  "requires": [
+    "voidheart:inscribed_arms"
+  ],
+  "hidden_until": [
+    "voidheart:void_vein"
+  ],
+  "unlocks": [
+    "voidheart:graven_mark"
+  ],
+  "recipes": [
+    "voidheart:altar/graven_mark"
+  ]
+}

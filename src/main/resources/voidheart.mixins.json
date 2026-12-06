@@ -29,6 +29,7 @@
     "MixinPlayerGrafts",
     "MixinPlayerLevitationBelt",
     "MixinPlayerShieldingApparatus",
+    "ExperienceOrbAccessor",
     "MixinPlayerVoidArmor",
     "MixinPlayerWallPassage",
     "MixinServerLevelWorldgenEntityId",

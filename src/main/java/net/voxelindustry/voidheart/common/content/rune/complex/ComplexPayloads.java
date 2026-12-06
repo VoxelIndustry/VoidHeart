@@ -18,14 +18,15 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 public final class ComplexPayloads
 {
     /**
-     * Every complex laid in the player's level, replacing what was sent before.
+     * Every complex laid in the player's level, replacing what was sent before, and the ids of those too spent to answer.
      */
-    public record Laid(List<LaidComplex> complexes) implements CustomPacketPayload
+    public record Laid(List<LaidComplex> complexes, List<Integer> dark) implements CustomPacketPayload
     {
         public static final Type<Laid> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "rune_complexes"));
 
         public static final StreamCodec<RegistryFriendlyByteBuf, Laid> STREAM_CODEC = StreamCodec.composite(
                 LaidComplex.STREAM_CODEC.apply(ByteBufCodecs.list()), Laid::complexes,
+                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), Laid::dark,
                 Laid::new);
 
         @Override
@@ -73,6 +74,24 @@ public final class ComplexPayloads
         }
     }
 
+    /**
+     * The ids of the complexes in the player's level too spent to answer, replacing what was sent before.
+     */
+    public record Dark(List<Integer> complexes) implements CustomPacketPayload
+    {
+        public static final Type<Dark> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "rune_complex_dark"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, Dark> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), Dark::complexes,
+                Dark::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type()
+        {
+            return TYPE;
+        }
+    }
+
     private ComplexPayloads()
     {
     }
@@ -82,5 +101,6 @@ public final class ComplexPayloads
         PayloadTypeRegistry.clientboundPlay().register(Laid.TYPE, Laid.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Ghost.TYPE, Ghost.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Fire.TYPE, Fire.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Dark.TYPE, Dark.STREAM_CODEC);
     }
 }

@@ -164,10 +164,11 @@ class RuneGrammarTest
     }
 
     @Test
-    void everyTemperIsPaidInItsHabitAndNothingElseIs()
+    void everyLeyTemperIsPaidInItsHabitAndNothingElseIs()
     {
+        // The profane Teeth is paid in corruption instead
         for (var glyph : Glyph.values())
-            assertThat(glyph.habit() != null).as(glyph.name()).isEqualTo(glyph.role() == GlyphRole.TEMPER);
+            assertThat(glyph.habit() != null).as(glyph.name()).isEqualTo(glyph.role() == GlyphRole.TEMPER && glyph.counterpart() == null);
     }
 
     @Test

@@ -57,7 +57,13 @@ public enum Glyph implements StringRepresentable
     FOULED(GlyphRole.TEMPER, CrystalHabit.FOULED, ".##", "##."),
 
     BLOCK(GlyphRole.TARGET, "##", "##"),
-    ITEM(GlyphRole.TARGET, "#.", "##");
+    ITEM(GlyphRole.TARGET, "#.", "##"),
+
+    // Profane glyphs, taught by the Deities: each doubles a ley glyph, stronger, and corrupts whoever lets it answer
+    HUNGER(GlyphRole.ELEMENT, ".##", "##.", ".#."),
+    GULLET(GlyphRole.FORM, "###", "#..", "###"),
+    GLUT(GlyphRole.TRIGGER, "#.", "##", "#.", "#."),
+    TEETH(GlyphRole.TEMPER, "#..", "##.", ".##");
 
     public static final Codec<Glyph> CODEC = StringRepresentable.fromEnum(Glyph::values);
 
@@ -93,6 +99,38 @@ public enum Glyph implements StringRepresentable
     public ComponentShape shape()
     {
         return shape;
+    }
+
+    /**
+     * The ley glyph a profane glyph doubles, or null for a glyph of the ley script itself.
+     */
+    public @Nullable Glyph counterpart()
+    {
+        return switch (this)
+        {
+            case HUNGER -> SUFFERING;
+            case GULLET -> BURST;
+            case GLUT -> KILL;
+            case TEETH -> SEARING;
+            default -> null;
+        };
+    }
+
+    /**
+     * The glyph itself, or for a profane glyph the ley glyph it doubles, which answers wherever only the ley script is understood.
+     */
+    public Glyph ley()
+    {
+        var counterpart = counterpart();
+        return counterpart == null ? this : counterpart;
+    }
+
+    /**
+     * Whether it is a stroke of the script turned to worship, which corrupts its user each time its rune answers: the Deities' glyphs and the mosaic's Fouled.
+     */
+    public boolean profane()
+    {
+        return counterpart() != null || this == FOULED;
     }
 
     public int weight()

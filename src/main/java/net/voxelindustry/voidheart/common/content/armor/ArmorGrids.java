@@ -3,13 +3,14 @@ package net.voxelindustry.voidheart.common.content.armor;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.voxelindustry.voidheart.common.content.apparatus.ComponentShape;
+import net.voxelindustry.voidheart.common.content.rune.Rune;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * The modules set in the frame's three grids, each at the top left corner of its turned shape. Saved on the frame, so it can hold placements the rules
@@ -19,14 +20,23 @@ public record ArmorGrids(List<Placement> helm, List<Placement> core, List<Placem
 {
     public static final ArmorGrids EMPTY = new ArmorGrids(List.of(), List.of(), List.of());
 
-    public record Placement(ArmorModule module, int x, int y, int rotation)
+    /**
+     * @param rune the rune of the slate set in a Rune Mount, kept on the frame while the mount is in it
+     */
+    public record Placement(ArmorModule module, int x, int y, int rotation, @Nullable Rune rune)
     {
         public static final Codec<Placement> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 ArmorModule.CODEC.fieldOf("module").forGetter(Placement::module),
                 Codec.intRange(0, 15).fieldOf("x").forGetter(Placement::x),
                 Codec.intRange(0, 15).fieldOf("y").forGetter(Placement::y),
-                Codec.intRange(0, 3).optionalFieldOf("rotation", 0).forGetter(Placement::rotation)
-        ).apply(instance, Placement::new));
+                Codec.intRange(0, 3).optionalFieldOf("rotation", 0).forGetter(Placement::rotation),
+                Rune.CODEC.optionalFieldOf("rune").forGetter(placement -> Optional.ofNullable(placement.rune()))
+        ).apply(instance, (module, x, y, rotation, rune) -> new Placement(module, x, y, rotation, rune.orElse(null))));
+
+        public Placement(ArmorModule module, int x, int y, int rotation)
+        {
+            this(module, x, y, rotation, null);
+        }
 
         public ComponentShape shape()
         {
@@ -77,6 +87,8 @@ public record ArmorGrids(List<Placement> helm, List<Placement> core, List<Placem
         SOCKET,
         OVERLAPS,
         SECOND,
+        /** A frame already holds as many as it takes of a module it takes more than one of. */
+        LIMIT,
         NEEDS_SUPPORT
     }
 
@@ -129,9 +141,16 @@ public record ArmorGrids(List<Placement> helm, List<Placement> core, List<Placem
 
     public @Nullable Refusal refusal(ArmorGridKind kind, ArmorModule module, int x, int y, int rotation)
     {
+        return refusal(kind, new Placement(module, x, y, rotation));
+    }
+
+    public @Nullable Refusal refusal(ArmorGridKind kind, Placement placement)
+    {
+        var module = placement.module();
+        int x = placement.x();
+        int y = placement.y();
         if (!module.fits(kind))
             return Refusal.WRONG_GRID;
-        var placement = new Placement(module, x, y, rotation);
         for (var cell : placement.shape().cells())
         {
             int cellX = x + cell.x();
@@ -143,8 +162,8 @@ public record ArmorGrids(List<Placement> helm, List<Placement> core, List<Placem
             if (at(kind, cellX, cellY) != null)
                 return Refusal.OVERLAPS;
         }
-        if (module.unique() && count(module) > 0)
-            return Refusal.SECOND;
+        if (count(module) >= module.limit())
+            return module.unique() ? Refusal.SECOND : Refusal.LIMIT;
         var support = module.restsOn();
         if (support != null && placements(kind).stream().noneMatch(other -> other.module() == support && other.touches(placement)))
             return Refusal.NEEDS_SUPPORT;
@@ -154,6 +173,11 @@ public record ArmorGrids(List<Placement> helm, List<Placement> core, List<Placem
     public boolean canPlace(ArmorGridKind kind, ArmorModule module, int x, int y, int rotation)
     {
         return refusal(kind, module, x, y, rotation) == null;
+    }
+
+    public boolean canPlace(ArmorGridKind kind, Placement placement)
+    {
+        return refusal(kind, placement) == null;
     }
 
     private int count(ArmorModule module)
@@ -167,24 +191,23 @@ public record ArmorGrids(List<Placement> helm, List<Placement> core, List<Placem
     }
 
     /**
-     * The placements that work, grid by grid: those that fit their grid without overlapping, in the order they were set and within one of each unique
-     * module per frame, then of those resting on another only the ones still touching a working one.
+     * The placements that work, grid by grid: those that fit their grid without overlapping, in the order they were set and within as many of each
+     * module as a frame takes, then of those resting on another only the ones still touching a working one.
      */
     public Map<ArmorGridKind, List<Placement>> valid()
     {
         var result = new EnumMap<ArmorGridKind, List<Placement>>(ArmorGridKind.class);
-        var seenUnique = new HashSet<ArmorModule>();
+        var seen = new EnumMap<ArmorModule, Integer>(ArmorModule.class);
         for (var kind : ArmorGridKind.values())
         {
             var kept = EMPTY;
             for (var placement : placements(kind))
             {
                 var module = placement.module();
-                if (!module.fits(kind) || (module.unique() && seenUnique.contains(module)) || !fitsCells(kind, kept, placement))
+                if (!module.fits(kind) || seen.getOrDefault(module, 0) >= module.limit() || !fitsCells(kind, kept, placement))
                     continue;
                 kept = kept.with(kind, placement);
-                if (module.unique())
-                    seenUnique.add(module);
+                seen.merge(module, 1, Integer::sum);
             }
 
             var standing = new ArrayList<Placement>();
@@ -211,6 +234,19 @@ public record ArmorGrids(List<Placement> helm, List<Placement> core, List<Placem
         return true;
     }
 
+    /**
+     * The working Rune Mounts that hold a slate, in grid order then the order they were set.
+     */
+    public List<Placement> mounts()
+    {
+        var mounts = new ArrayList<Placement>();
+        for (var placements : valid().values())
+            for (var placement : placements)
+                if (placement.module() == ArmorModule.RUNE_MOUNT && placement.rune() != null)
+                    mounts.add(placement);
+        return mounts;
+    }
+
     public boolean isValid(ArmorGridKind kind, Placement placement)
     {
         return valid().get(kind).contains(placement);
@@ -233,6 +269,10 @@ public record ArmorGrids(List<Placement> helm, List<Placement> core, List<Placem
                     case INERTIAL_ANCHOR -> anchor = true;
                     case ARC_CONDUCTOR -> arc = true;
                     case WALKING_PYLON -> pylon = true;
+                    // What a mount gives is its rune, read by the hotbar and the frame's answers, not a stat
+                    case RUNE_MOUNT ->
+                    {
+                    }
                 }
         return new ArmorStats(batteries, nightVision, spectral, exoskeletons, levitation, anchor, arc, pylon);
     }
