@@ -129,6 +129,8 @@ public class StationFoundationsClientTest implements FabricClientGameTest
     {
         server.runOnServer(minecraft ->
         {
+            // Both rites these ingredients could make are taught by the Shatter Forge's research
+            Knowledge.lockOf(minecraft.registryAccess(), id("altar/ravenous_relay")).ifPresent(Knowledge.of(minecraft, ABSENT_OWNER)::grant);
             layIngredients(minecraft.overworld(), VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT,
                     VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD);
             expect(altar(minecraft).layCatalyst(ABSENT_OWNER, new ItemStack(VoidHeartBlocks.VOID_CONDUIT), id("altar/ravenous_relay")), "the altar refused the conduit");

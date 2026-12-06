@@ -155,6 +155,59 @@ class ResearchMigrationTest
         assertThat(TREE.get(id("void_fissure")).isDiscoverable(Set.of(VOID_ENERGY))).isTrue();
     }
 
+    /** Knowledge saved before any migration ran, as a world from before the moves holds it. */
+    private static PlayerKnowledge savedBeforeMigrations(String... research)
+    {
+        var json = PlayerKnowledge.CODEC.encodeStart(JsonOps.INSTANCE, owning(research)).getOrThrow().getAsJsonObject();
+        json.remove("migrations");
+        return PlayerKnowledge.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+    }
+
+    @Test
+    void sinInfusionFinishedBeforeTheMove_grantsTheSaltRiteOnce()
+    {
+        var knowledge = savedBeforeMigrations("sin_infusion");
+
+        assertThat(ResearchMigration.grantMoved(knowledge, TREE.keySet())).containsExactly(id("salt_rite"));
+        assertThat(knowledge.getCompleted()).contains(id("salt_rite"));
+        assertThat(ResearchMigration.grantMoved(knowledge, TREE.keySet())).isEmpty();
+    }
+
+    @Test
+    void sinInfusionFinishedAfterTheMove_grantsNothing()
+    {
+        var older = savedBeforeMigrations("refinement");
+        assertThat(ResearchMigration.grantMoved(older, TREE.keySet())).isEmpty();
+        older.grant(id("sin_infusion"));
+        assertThat(ResearchMigration.grantMoved(older, TREE.keySet())).isEmpty();
+
+        var newer = owning("sin_infusion");
+        assertThat(ResearchMigration.grantMoved(newer, TREE.keySet())).isEmpty();
+        assertThat(newer.getCompleted()).doesNotContain(id("salt_rite"));
+    }
+
+    @Test
+    void migrationsRun_areSaved()
+    {
+        var knowledge = savedBeforeMigrations("refinement");
+        ResearchMigration.grantMoved(knowledge, TREE.keySet());
+        var saved = PlayerKnowledge.CODEC.parse(JsonOps.INSTANCE, PlayerKnowledge.CODEC.encodeStart(JsonOps.INSTANCE, knowledge).getOrThrow()).getOrThrow();
+        saved.grant(id("sin_infusion"));
+
+        assertThat(ResearchMigration.grantMoved(saved, TREE.keySet())).isEmpty();
+    }
+
+    /**
+     * A move only grants what now teaches the recipe, so the table has to follow the data.
+     */
+    @Test
+    void shippedTree_movedRecipesAreTaughtWhereTheyMoved()
+    {
+        assertThat(TREE.get(id("salt_rite")).recipes()).contains(id("altar/sin_cleansing"));
+        assertThat(TREE.get(id("sin_infusion")).recipes()).doesNotContain(id("altar/sin_cleansing"));
+        ResearchMigration.MOVED.values().forEach(move -> assertThat(TREE).containsKeys(move.from(), move.to()));
+    }
+
     private static Set<Identifier> ancestorsOf(Identifier id)
     {
         var found = new HashSet<Identifier>();

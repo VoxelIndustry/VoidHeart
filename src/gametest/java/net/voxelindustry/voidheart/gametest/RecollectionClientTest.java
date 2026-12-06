@@ -296,9 +296,9 @@ public class RecollectionClientTest implements FabricClientGameTest
             var level = minecraft.overworld();
             for (int across = -1; across <= 1; across++)
                 for (int ahead = 1; ahead <= 3; ahead++)
-                    expect(!level.getBlockState(OFFICIANT.offset(ahead, 0, across)).is(Blocks.STONE_BRICKS), "The Officiant rebuilt for someone else's projector");
-            var bricks = PocketHoard.get(minecraft).of(player(minecraft).getUUID()).count(ItemVariant.of(Items.STONE_BRICKS));
-            expect(bricks == 5, "Someone else's projector spent the owner's stone bricks, " + bricks + " left");
+                    expect(!level.getBlockState(OFFICIANT.offset(ahead, 0, across)).is(VoidHeartBlocks.VOIDSTONE_BRICKS), "The Officiant rebuilt for someone else's projector");
+            var bricks = PocketHoard.get(minecraft).of(player(minecraft).getUUID()).count(ItemVariant.of(VoidHeartBlocks.VOIDSTONE_BRICKS));
+            expect(bricks == 5, "Someone else's projector spent the owner's voidstone bricks, " + bricks + " left");
             ((BuildProjectorTile) level.getBlockEntity(PROJECTOR)).setSetBy(player(minecraft).getUUID());
         });
         // The floor and the stair go down once crafted; the Ravenous Gold block waits, never ordered, and the glass waits for its spot
