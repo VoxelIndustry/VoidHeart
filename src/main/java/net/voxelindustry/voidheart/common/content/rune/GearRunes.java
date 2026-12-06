@@ -531,14 +531,11 @@ public final class GearRunes
 
     /**
      * Whether what a rune lands on the creature just struck deals damage itself, which that blow's hurt cooldown would swallow. One that only pins, slows,
-     * folds or gives leaves the cooldown armed, so it opens no window for another blow. Nor does a Scoured rune, which only cleanses, or a Suffering Ward,
-     * which only feeds on those who die in it.
+     * folds, gives, bleeds or lays a field leaves the cooldown armed, so it opens no window for another blow, and so does a Scoured rune, which only cleanses.
      */
     private static boolean landingHurts(ServerLevel level, RuneEffects.Cast cast)
     {
-        if (cast.form() == Glyph.TOUCH || !RuneAct.of(level, cast, null, null, RuneColour.PLAIN).tempering().harms())
-            return false;
-        return cast.element() == Glyph.FIERY || cast.element() == Glyph.SUFFERING && cast.form() != Glyph.WARD;
+        return cast.damagesOnLanding() && RuneAct.of(level, cast, null, null, RuneColour.PLAIN).tempering().harms();
     }
 
     /**
