@@ -1707,6 +1707,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             selected = null;
             fedOpen = false;
             discoveriesOpen = false;
+            covenantOpen = false;
         }
         pressX = Double.NaN;
         panning = false;
@@ -1934,6 +1935,24 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     public boolean covenantOpen()
     {
         return covenantOpen && covenantBounds != null;
+    }
+
+    /** A spot on the map with nothing on it, no research, glyph or tablet, for tests that click the bare map. */
+    public int @org.jspecify.annotations.Nullable [] bareMapPosition()
+    {
+        for (int row = 24; row < height - 24; row += 8)
+        {
+            for (int column = left + 8; column < right - 8; column += 8)
+            {
+                int x = column;
+                int y = row;
+                if (map.nodeAt(x, y).isEmpty() && !overTablet(x, y) && !covenantGlyph().contains(x, y) && !discoveryGlyph().contains(x, y)
+                    && !fedGlyph().contains(x, y) && !insightButton.isMouseOver(x, y)
+                    && unlockSlots.stream().noneMatch(slot -> slot.bounds().contains(x, y)))
+                    return new int[] { x, y };
+            }
+        }
+        return null;
     }
 
     public boolean discoveriesOpen()

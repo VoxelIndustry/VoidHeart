@@ -81,9 +81,27 @@ public class DiscoveryClientTest implements FabricClientGameTest
             double credited = server.computeOnServer(minecraft -> (double) knowledge(minecraft).getInsights());
             expect(credited - insights == WORTH, "A ghoul the player hurt and something else finished should still pay, paid " + (credited - insights));
 
+            overworld(server);
             places(context, server);
             plate(context, server);
         }
+    }
+
+    /** An old anchor is found long before the void, so it pays its insights and no knowledge, which would fill a new player's pool many times over. */
+    private static void overworld(TestServerContext server)
+    {
+        double[] paid = server.computeOnServer(minecraft ->
+        {
+            var data = knowledge(minecraft);
+            double insights = data.getInsights();
+            double knowledge = data.getKnowledge();
+            var anchor = Discoveries.of(minecraft.registryAccess(), Discovery.Kind.VISIT, net.voxelindustry.voidheart.common.content.research.DiscoveryPlaces.OLD_ANCHOR)
+                    .orElseThrow();
+            Discoveries.credit(minecraft, player(minecraft).getUUID(), anchor.getKey(), anchor.getValue());
+            return new double[] { data.getInsights() - insights, data.getKnowledge() - knowledge, anchor.getValue().worth() };
+        });
+        expect(paid[0] == paid[2], "An old anchor should pay its " + paid[2] + " insights, paid " + paid[0]);
+        expect(Math.abs(paid[1]) < 1e-6, "An old anchor should pay no knowledge, paid " + paid[1]);
     }
 
     /** Reaching a dungeon, the Daedalus and one of its districts, an Underway temple bay and the atelier each remembers what kind of place it was. */

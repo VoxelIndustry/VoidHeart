@@ -136,6 +136,16 @@ class DiscoveryCoverageTest
     }
 
     @Test
+    void overworldDiscoveriesPayInsightsAlone()
+    {
+        var overworld = ALL.values().stream().filter(discovery -> discovery.where().equals(Discovery.OVERWORLD)).toList();
+        assertThat(overworld).as("old anchors and fissures are found in the overworld").hasSizeGreaterThanOrEqualTo(2);
+        overworld.forEach(discovery -> assertThat(discovery.knowledge(200)).as("knowledge of %s", discovery.target()).isZero());
+        ALL.values().stream().filter(discovery -> !discovery.where().equals(Discovery.OVERWORLD))
+                .forEach(discovery -> assertThat(discovery.knowledge(200)).as("knowledge of %s", discovery.target()).isEqualTo(discovery.worth() * 200D));
+    }
+
+    @Test
     void creaturesAreFoundUnderTheirOwnName()
     {
         ALL.forEach((name, discovery) ->
