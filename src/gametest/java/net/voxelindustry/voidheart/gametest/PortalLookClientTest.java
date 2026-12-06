@@ -1,6 +1,5 @@
 package net.voxelindustry.voidheart.gametest;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -55,8 +54,25 @@ public class PortalLookClientTest implements FabricClientGameTest
             server.runCommand("gamerule spawn_mobs false");
             server.runCommand("gamemode creative @a");
             context.waitTicks(10);
+            var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+            boolean hudHidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
             context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            context.getInput().pressKey(InputConstants.KEY_F1);
+            hideGui(context, true);
+            try
+            {
+                scenes(context, server);
+            }
+            finally
+            {
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+                hideGui(context, hudHidden);
+            }
+        }
+    }
+
+    private static void scenes(ClientGameTestContext context, TestServerContext server)
+    {
+        {
 
             build(server);
             aimFrom(context, server, MID_X, F, MID_Z - 6, MID_X, MID_Y, MID_Z, 10);
@@ -130,8 +146,6 @@ public class PortalLookClientTest implements FabricClientGameTest
             context.takeScreenshot("portal-look-torn");
 
             floorAndCeiling(context, server);
-
-            context.getInput().pressKey(InputConstants.KEY_F1);
         }
     }
 

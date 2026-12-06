@@ -3,8 +3,10 @@ package net.voxelindustry.voidheart.common.content.portalframe;
 import io.netty.buffer.ByteBuf;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -28,7 +30,7 @@ public final class PortalPayloads
     /** How soon a player may ask again for the same portal's far side, in ticks. Clients ask far less often; this only stops a flood. */
     private static final int ASK_AGAIN_TICKS = 20;
     /** When each player last asked for each portal, by its core. */
-    private static final Map<UUID, Map<BlockPos, Long>> ASKED = new HashMap<>();
+    private static final Map<UUID, Map<GlobalPos, Long>> ASKED = new HashMap<>();
     /** The largest grid sent, past which a sight is refused rather than sent. */
     private static final int MAX_CELLS = 64 * 64 * PortalSight.DEPTH;
 
@@ -121,6 +123,7 @@ public final class PortalPayloads
         PayloadTypeRegistry.clientboundPlay().register(Sight.TYPE, Sight.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Crossed.TYPE, Crossed.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(SightRequest.TYPE, PortalPayloads::handle);
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> ASKED.remove(handler.getPlayer().getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server ->
         {
             PortalSightSampler.clear();
@@ -134,15 +137,18 @@ public final class PortalPayloads
         var level = player.level();
         if (!request.core().closerToCenterThan(player.position(), SIGHT_RANGE) || !level.isLoaded(request.core()))
             return;
-        long now = level.getGameTime();
-        var asked = ASKED.computeIfAbsent(player.getUUID(), uuid -> new HashMap<>());
-        Long last = asked.get(request.core());
-        if (last != null && now >= last && now - last < ASK_AGAIN_TICKS)
-            return;
-        asked.put(request.core().immutable(), now);
         var near = level.getBlockEntity(request.core(), VoidHeartTiles.PORTAL_FRAME_CORE).orElse(null);
         if (near == null || !near.isLinked() || near.isDark())
             return;
+
+        // Only real portals are remembered, and only for as long as they throttle, so a client can't fill this with made up places
+        long now = level.getGameTime();
+        var asked = ASKED.computeIfAbsent(player.getUUID(), uuid -> new HashMap<>());
+        asked.values().removeIf(at -> now < at || now - at >= ASK_AGAIN_TICKS);
+        var key = GlobalPos.of(level.dimension(), request.core().immutable());
+        if (asked.containsKey(key))
+            return;
+        asked.put(key, now);
         PortalSightSampler.sightThrough(near).filter(sight -> sight.cells().length <= MAX_CELLS).ifPresent(sight ->
                 ServerPlayNetworking.send(player, new Sight(request.core(), sight.width(), sight.height(), sight.depth(), sight.cells())));
     }

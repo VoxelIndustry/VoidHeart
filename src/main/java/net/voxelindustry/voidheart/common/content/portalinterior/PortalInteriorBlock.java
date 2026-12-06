@@ -46,6 +46,9 @@ public class PortalInteriorBlock extends Block implements EntityBlock
     protected static final VoxelShape UP_SHAPE   = Block.box(0, 0, 0, 16, 9, 16);
     protected static final VoxelShape DOWN_SHAPE = Block.box(0, 7, 0, 16, 16, 16);
 
+    /** How often someone standing in a portal on cooldown has it checked for a vanished far side, in ticks. */
+    private static final int COOLDOWN_CHECK_TICKS = 20;
+
     public PortalInteriorBlock(Properties properties)
     {
         super(properties
@@ -125,6 +128,9 @@ public class PortalInteriorBlock extends Block implements EntityBlock
             if (collider.isOnPortalCooldown())
             {
                 collider.setPortalCooldown();
+                // Still checked now and then as a crossing would, so a far side that vanished is cut while they stand here
+                if (world.getGameTime() % COOLDOWN_CHECK_TICKS == 0)
+                    world.scheduleTick(pos, this, 1);
                 return;
             }
             if (world.getBlockEntity(pos) instanceof PortalInteriorTile tile)

@@ -20,8 +20,6 @@ final class PortalSightTexture
     private final Identifier id;
     private @org.jspecify.annotations.Nullable GridTexture texture;
     private @org.jspecify.annotations.Nullable RenderType renderType;
-    private int width;
-    private int height;
 
     PortalSightTexture(BlockPos core)
     {
@@ -48,23 +46,11 @@ final class PortalSightTexture
                 for (int x = 0; x < sight.width(); x++)
                     pixels.setPixel(z * sight.width() + x, y, sight.cells()[(z * sight.height() + y) * sight.width() + x]);
         texture.upload();
-        width = sight.width();
-        height = sight.height();
     }
 
     boolean ready()
     {
         return texture != null;
-    }
-
-    int width()
-    {
-        return width;
-    }
-
-    int height()
-    {
-        return height;
     }
 
     RenderType renderType()

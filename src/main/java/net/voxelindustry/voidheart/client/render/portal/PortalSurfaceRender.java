@@ -58,7 +58,7 @@ public final class PortalSurfaceRender
     private static final RenderType BLIND = surfaceType(NO_SIGHT);
     private static final RenderType VEIN_TYPE = VoidHeartRenderTypes.radiant(TextureAtlas.LOCATION_BLOCKS);
 
-    /** Its sizes go to the shader in 64ths of a block, the core's place in quarters. */
+    /** Its sizes go to the shader in 64ths of a block, the core's place in quarters from two blocks before the opening, each in a short. */
     private static final int SIZE_UNITS = 64;
     private static final int CORE_UNITS = 4;
 
@@ -111,7 +111,7 @@ public final class PortalSurfaceRender
         {
             for (var surface : PortalSurfaces.SURFACES.values())
             {
-                var look = PortalSurfaceTimeline.at(surface.phase, surface.age(partialTicks));
+                var look = surface.look(partialTicks);
                 var sight = surface.sight;
                 var type = sight.ready() ? sight.renderType() : BLIND;
                 collector.submitCustomGeometry(poseStack, type, (pose, buffer) -> surface(pose, buffer, surface, look, camera));
@@ -139,11 +139,9 @@ public final class PortalSurfaceRender
         // The rim traces and the void spreads from the core; a tear starts where the frame broke
         var origin = surface.phase == PortalSurfaceTimeline.Phase.TEARING ? surface.tearFrom : surface.core;
         var core = PortalSight.onPlane(shape, Vec3.atCenterOf(origin));
-        int coreU = Mth.clamp(Math.round((float) (core[0] + width / 2 + 2) * CORE_UNITS), 0, 127);
-        int coreV = Mth.clamp(Math.round((float) (core[1] + height / 2 + 2) * CORE_UNITS), 0, 127);
+        int coreU = Mth.clamp(Math.round((float) (core[0] + width / 2 + 2) * CORE_UNITS), 0, Short.MAX_VALUE);
+        int coreV = Mth.clamp(Math.round((float) (core[1] + height / 2 + 2) * CORE_UNITS), 0, Short.MAX_VALUE);
         boolean seen = surface.sight.ready();
-        int gridW = seen ? Math.min(surface.sight.width(), 127) : 0;
-        int gridH = seen ? Math.min(surface.sight.height(), 127) : 0;
         int size = Math.round(width * SIZE_UNITS) | Math.round(height * SIZE_UNITS) << 16;
         float sightShown = seen ? look.sight() : 0;
 
@@ -158,7 +156,7 @@ public final class PortalSurfaceRender
             buffer.addVertex(pose, (float) x, (float) y, (float) z)
                     .setColor(look.rim(), look.spread(), sightShown, look.tear())
                     .setUv(u, v)
-                    .setUv1(gridW | gridH << 7, coreU | coreV << 7)
+                    .setUv1(coreU, coreV)
                     .setLight(size)
                     .setNormal(pose, facing.getStepX(), facing.getStepY(), facing.getStepZ());
         }

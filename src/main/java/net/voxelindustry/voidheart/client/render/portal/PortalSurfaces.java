@@ -57,6 +57,8 @@ public final class PortalSurfaces
         long sightAsked = -PortalSightSampler.STALE_TICKS;
         /** Where a tear starts: the frame block that broke, or the core. */
         BlockPos tearFrom;
+        /** How it looked when it began closing, which closing never goes past, so an opening cut short doesn't jump open first. */
+        PortalSurfaceTimeline.@Nullable Look closingFrom;
         long humAt;
 
         Surface(BlockPos core, PortalFormerState shape, Phase phase)
@@ -70,8 +72,18 @@ public final class PortalSurfaces
 
         void enter(Phase phase)
         {
+            closingFrom = phase == Phase.DRAINING || phase == Phase.TEARING ? look(0) : null;
             this.phase = phase;
             this.phaseStart = ticks;
+        }
+
+        PortalSurfaceTimeline.Look look(float partialTicks)
+        {
+            var look = PortalSurfaceTimeline.at(phase, age(partialTicks));
+            if (closingFrom == null)
+                return look;
+            return new PortalSurfaceTimeline.Look(Math.min(look.rim(), closingFrom.rim()), Math.min(look.spread(), closingFrom.spread()),
+                    Math.min(look.sight(), closingFrom.sight()), look.tear());
         }
 
         float age(float partialTicks)
@@ -142,9 +154,13 @@ public final class PortalSurfaces
                 surface.enter(Phase.TEARING);
         }
 
+        for (var surface : SURFACES.values())
+            if (surface.phase == Phase.OPENING && PortalSurfaceTimeline.over(Phase.OPENING, surface.age(0)))
+                surface.enter(Phase.OPEN);
+
         SURFACES.values().removeIf(surface ->
         {
-            boolean gone = PortalSurfaceTimeline.over(surface.phase, surface.age(0)) || !level.isLoaded(surface.core) && !surface.showing();
+            boolean gone = !surface.showing() && (PortalSurfaceTimeline.over(surface.phase, surface.age(0)) || !level.isLoaded(surface.core));
             if (gone)
                 surface.sight.close();
             return gone;

@@ -8,7 +8,8 @@
 // Plane space, in blocks: x rightward across the opening from its left edge, y up from its foot, z into it away from whoever looks in from the front.
 // Vertex color: red how far the rim has traced round from the core, green how far the void has spread from the core's eye, blue how much of the far
 // side shows, alpha how far a torn surface has fallen apart.
-// Sampler0 is the far side, as PortalSight lays it out: DEPTH layers of gridSize cells side by side, each cell its block's colour, its alpha the light
+// Sampler0 is the far side, as PortalSight lays it out: DEPTH layers of the grid side by side, so its own size gives the grid's, each cell its block's
+// colour, its alpha the light
 // in front of it plus one over sixteen, clear where nothing is.
 
 #include <minecraft:globals.glsl>
@@ -21,7 +22,6 @@ layout(location = 0) in float sphericalVertexDistance;
 layout(location = 1) in float cylindricalVertexDistance;
 layout(location = 2) in vec4 vertexColor;
 layout(location = 6) in vec2 planePos;
-layout(location = 7) in vec2 gridSize;
 layout(location = 8) in vec2 corePos;
 layout(location = 9) in vec2 openSize;
 layout(location = 10) in vec3 viewPos;
@@ -34,7 +34,6 @@ const float PX = 16.0;
 
 // Matches PortalSight.DEPTH
 const int   DEPTH        = 10;
-const int   STEPS        = 64;
 
 const vec3  VOID         = vec3(0.010, 0.030, 0.030);
 const vec3  VOID_DEEP    = vec3(0.004, 0.014, 0.016);
@@ -113,14 +112,19 @@ float perimeter(vec2 q, vec2 s) {
 vec4 sight(vec2 p, vec3 rd) {
     if (rd.z < 0.05)
         return vec4(0.0);
-    int w = int(gridSize.x);
-    int h = int(gridSize.y);
+    ivec2 sheet = textureSize(Sampler0, 0);
+    int w = sheet.x / DEPTH;
+    int h = sheet.y;
     if (w <= 0 || h <= 0)
         return vec4(0.0);
+    // Enough steps to cross the whole grid on any ray
+    int steps = w + h + DEPTH + 2;
     // Grid space: cells are whole blocks, layer 0 starting half a block past the surface
-    vec3 ro = vec3(p.x - openSize.x * 0.5 + gridSize.x * 0.5, p.y - openSize.y * 0.5 + gridSize.y * 0.5, -0.5);
+    vec3 ro = vec3(p.x - openSize.x * 0.5 + float(w) * 0.5, p.y - openSize.y * 0.5 + float(h) * 0.5, -0.5);
     float t = 0.5 / rd.z;
     vec3 pos = ro + rd * t;
+    // Exactly on layer 0's face, whatever the rounding, so the first cell is never taken for one before the grid
+    pos.z = 0.0;
     ivec3 cell = ivec3(floor(pos));
     vec3 stepDir = sign(rd);
     vec3 inv = 1.0 / max(abs(rd), vec3(1e-4));
@@ -130,7 +134,7 @@ vec4 sight(vec2 p, vec3 rd) {
             (float(cell.z) + 1.0 - pos.z) * inv.z);
     float travelled = 0.0;
     int axis = 2;
-    for (int i = 0; i < STEPS; i++) {
+    for (int i = 0; i < steps; i++) {
         if (cell.x < 0 || cell.y < 0 || cell.x >= w || cell.y >= h || cell.z < 0 || cell.z >= DEPTH)
             return vec4(0.0);
         vec4 voxel = texelFetch(Sampler0, ivec2(cell.z * w + cell.x, cell.y), 0);

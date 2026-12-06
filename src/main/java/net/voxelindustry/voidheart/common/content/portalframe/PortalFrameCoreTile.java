@@ -408,7 +408,11 @@ public class PortalFrameCoreTile extends PortalFrameTile
         // Alone, a core can't reach the far side's field, so it holds as it is until that side loads, like any unloaded machine. This also keeps a
         // pocket side without a pylon from trapping whoever is in there.
         if (!paid && partner == null)
+        {
+            // Holds as it is, but a change of power only shows once it has held unbroken
+            pendingTicks = 0;
             return;
+        }
         int before = starvedTicks;
         // A dark pair waits only for power, so it has nothing left to count
         starvedTicks = paid || dark ? 0 : starvedTicks + 1;
