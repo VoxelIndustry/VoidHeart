@@ -1,5 +1,10 @@
 package net.voxelindustry.voidheart.common.content.rune.complex;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.voxelindustry.voidheart.common.content.rune.SlateSize;
 
 import java.util.ArrayList;
@@ -13,6 +18,15 @@ public record ComplexGraph(List<SlateSize> nodes, List<Edge> edges)
 {
     public record Edge(int from, int to)
     {
+        public static final Codec<Edge> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.intRange(0, 63).fieldOf("from").forGetter(Edge::from),
+                Codec.intRange(0, 63).fieldOf("to").forGetter(Edge::to)
+        ).apply(instance, Edge::new));
+
+        public static final StreamCodec<ByteBuf, Edge> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Edge::from,
+                ByteBufCodecs.VAR_INT, Edge::to,
+                Edge::new);
     }
 
     public ComplexGraph

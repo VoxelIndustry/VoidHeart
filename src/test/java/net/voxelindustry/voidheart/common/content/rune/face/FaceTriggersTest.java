@@ -96,4 +96,25 @@ class FaceTriggersTest
 
         assertThat(RuneGrammar.flaws(supreme, RuneCarrier.FACE)).contains(RuneGrammar.Flaw.SLATE_TOO_LARGE);
     }
+
+    @Test
+    void concordAnswersOnlyOnceEveryRuneUpstreamActedTogether()
+    {
+        var upstream = java.util.Set.of(0, 2);
+        long now = 1_000;
+        int window = RuneBalance.CONCORD_WINDOW;
+
+        assertThat(FaceTriggers.concord(upstream, java.util.Map.of(0, now), now, window)).isFalse();
+        assertThat(FaceTriggers.concord(upstream, java.util.Map.of(0, now - window, 2, now), now, window)).isTrue();
+        assertThat(FaceTriggers.concord(upstream, java.util.Map.of(0, now - window - 1, 2, now), now, window)).isFalse();
+        assertThat(FaceTriggers.concord(java.util.Set.of(), java.util.Map.of(), now, window)).isFalse();
+    }
+
+    @Test
+    void anItemRestsOnlyOnTheGroundAndStill()
+    {
+        assertThat(FaceTriggers.atRest(true, 0)).isTrue();
+        assertThat(FaceTriggers.atRest(false, 0)).isFalse();
+        assertThat(FaceTriggers.atRest(true, 0.01)).isFalse();
+    }
 }

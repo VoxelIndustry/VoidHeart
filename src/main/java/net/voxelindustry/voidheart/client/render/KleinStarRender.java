@@ -448,7 +448,7 @@ public final class KleinStarRender
         return drawn;
     }
 
-    /** Which arm someone raises to hold their staff out while a star grows on it: 0 for neither, 1 for the right, 2 for the left. */
+    /** Which arm someone raises to hold their staff out while a star grows on it, or while they cast any Rune Staff: 0 for neither, 1 for the right, 2 for the left. */
     public static final RenderStateDataKey<Integer> RAISED_ARM = RenderStateDataKey.create(() -> "voidheart:klein_staff_arm");
 
     /**
@@ -459,6 +459,14 @@ public final class KleinStarRender
         for (var fx : STARS.values())
             if (!fx.star.launched() && fx.star.bearerId() == entity.getId())
                 return fx.star.inRightHand() ? 1 : 2;
+        // A Rune Staff being cast is held out the same way, its glyph lighting on the raised end
+        if (entity instanceof net.minecraft.world.entity.LivingEntity living && living.isUsingItem()
+            && living.getUseItem().getItem() instanceof net.voxelindustry.voidheart.common.content.rune.RuneStaffItem)
+        {
+            boolean main = living.getUsedItemHand() == net.minecraft.world.InteractionHand.MAIN_HAND;
+            boolean right = (living.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT) == main;
+            return right ? 1 : 2;
+        }
         return 0;
     }
 

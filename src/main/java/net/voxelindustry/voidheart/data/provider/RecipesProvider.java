@@ -797,6 +797,10 @@ public class RecipesProvider extends FabricRecipeProvider
             offerAltarRecipe("supreme_slate", new ItemStack(RuneContent.SUPREME_SLATE), RuneContent.GREATER_SLATE,
                     VoidHeartBlocks.LARGE_MEMORIAM_BUNDLE, VoidHeartBlocks.SMALL_MEMORIAM_BUNDLE, VoidHeartBlocks.SMALL_MEMORIAM_BUNDLE,
                     VoidHeartItems.VOID_PEARL, VoidHeartBlocks.VOIDSTONE_POLISHED_SLAB, VoidHeartBlocks.VOIDSTONE_POLISHED_SLAB);
+            // A slate of slates: a Greater slate widened with memoriam enough to remember several runes at once
+            offerAltarRecipe("graven_tablet", new ItemStack(RuneContent.GRAVEN_TABLET), RuneContent.GREATER_SLATE,
+                    VoidHeartBlocks.SMALL_MEMORIAM_BUNDLE, VoidHeartBlocks.SMALL_MEMORIAM_BUNDLE, VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD,
+                    VoidHeartBlocks.VOIDSTONE_POLISHED_SLAB);
             // A rod to carry it and a memoriam core to hold the slate set in it
             offerAltarRecipe("rune_staff", new ItemStack(RuneContent.RUNE_STAFF), Items.BLAZE_ROD,
                     VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.ARROGANT_IRON_INGOT, VoidHeartItems.ARROGANT_IRON_INGOT,
