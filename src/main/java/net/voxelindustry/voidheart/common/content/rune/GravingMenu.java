@@ -398,16 +398,11 @@ public class GravingMenu extends AbstractContainerMenu
     }
 
     /**
-     * A short digest of a slate's glyphs, the same on both sides, so a lift aimed at one slate lifts nothing from another laid there since.
+     * The slate's digest, the same on both sides, so a lift aimed at one slate lifts nothing from another laid there since.
      */
     static int revision(@Nullable Rune rune)
     {
-        if (rune == null)
-            return 0;
-        int digest = rune.slate().ordinal();
-        for (var placement : rune.placements())
-            digest = digest * 31 + ((placement.glyph().ordinal() * 16 + placement.x()) * 16 + placement.y()) * 4 + placement.rotation();
-        return digest & REVISION_MASK;
+        return rune == null ? 0 : rune.digest() & REVISION_MASK;
     }
 
     public static int setSlateButton()
