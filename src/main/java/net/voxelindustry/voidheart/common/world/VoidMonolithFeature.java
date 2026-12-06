@@ -103,8 +103,8 @@ public record VoidMonolithFeature(int minHeight, int maxHeight) implements Featu
     }
 
     /**
-     * The broken top lies on its side beyond the stump, a piece at a time while the ground stays within a block of the foot's. Its pieces
-     * are broken monolith blocks like the stump, so whatever looks like a monolith can be broken for a tablet.
+     * The broken top lies in a row of single blocks beyond the stump, a piece at a time while the ground stays within a block of the foot's.
+     * Each is a lone broken monolith block, which has no axis to lie along, so whatever looks like a monolith can be broken for a tablet.
      */
     private void layFallen(WorldGenLevel level, BlockPos origin, MonolithRuin ruin)
     {

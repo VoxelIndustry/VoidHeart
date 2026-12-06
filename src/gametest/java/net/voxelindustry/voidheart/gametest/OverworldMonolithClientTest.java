@@ -17,6 +17,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.voxelindustry.voidheart.common.block.StateProperties;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.world.overworld.MonolithRuin;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -247,7 +248,8 @@ public class OverworldMonolithClientTest implements FabricClientGameTest
                             if (below.is(BlockTags.LEAVES) || below.is(BlockTags.LOGS) || !below.getFluidState().isEmpty()
                                 || !below.isFaceSturdy(level, pos.below(), Direction.UP))
                                 misplaced.add(pos.toShortString() + " on " + below.getBlock().getDescriptionId());
-                            else
+                            // A toppled monolith's fallen pieces stand on the ground as feet of their own, count each ruin once
+                            else if (standing.stream().noneMatch(other -> sameRuin(other, pos)))
                             {
                                 standing.add(pos);
                                 kinds.merge(kindOf(level, pos), 1, Integer::sum);
@@ -259,17 +261,29 @@ public class OverworldMonolithClientTest implements FabricClientGameTest
         return new Survey(standing, misplaced, kinds);
     }
 
+    private static final int RUIN_REACH = MonolithRuin.MAX_FALLEN + 2;
+
+    private static boolean sameRuin(BlockPos a, BlockPos b)
+    {
+        return Math.abs(a.getX() - b.getX()) <= RUIN_REACH && Math.abs(a.getZ() - b.getZ()) <= RUIN_REACH && Math.abs(a.getY() - b.getY()) <= 2;
+    }
+
     /**
-     * Toppled when a fallen piece of monolith lies beside it, buried when the ground round it stands above its foot.
+     * Toppled when its fallen piece lies beside it: at least two lone monolith blocks, touching nothing above or below. Only a toppled
+     * ruin leaves any, every other column is taller than a block or runs on underground. Buried when the ground round it stands above
+     * its foot.
      */
     private static String kindOf(net.minecraft.server.level.ServerLevel level, BlockPos foot)
     {
-        for (var pos : BlockPos.betweenClosed(foot.offset(-6, -1, -6), foot.offset(6, 1, 6)))
+        int lone = 0;
+        for (var pos : BlockPos.betweenClosed(foot.offset(-RUIN_REACH, -1, -RUIN_REACH), foot.offset(RUIN_REACH, 1, RUIN_REACH)))
         {
             var state = level.getBlockState(pos);
-            if (state.is(VoidHeartBlocks.VOID_MONOLITH) && (pos.getX() != foot.getX() || pos.getZ() != foot.getZ()))
-                return "toppled";
+            if (state.is(VoidHeartBlocks.VOID_MONOLITH) && !state.getValue(StateProperties.UP) && !state.getValue(StateProperties.DOWN))
+                lone++;
         }
+        if (lone >= 2)
+            return "toppled";
         int above = 0;
         for (var side : Direction.Plane.HORIZONTAL)
         {

@@ -37,16 +37,16 @@ public class StructureMonolithClientTest implements FabricClientGameTest
             context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
             context.getInput().pressKey(InputConstants.KEY_F1);
 
-            assertTemplate(context, server, "monolith_circle", new BlockPos(0, GROUND, 0), true);
-            assertTemplate(context, server, "empty_ritual1", new BlockPos(16, GROUND, 0), true);
-            assertTemplate(context, server, "empty_ritual2", new BlockPos(32, GROUND, 0), true);
-            assertTemplate(context, server, "void_lamp_ritual", new BlockPos(48, GROUND, 0), false);
-            assertTemplate(context, server, "void_pearl_ritual", new BlockPos(64, GROUND, 0), false);
+            assertTemplate(context, server, "monolith_circle", new BlockPos(0, GROUND, 0), 17);
+            assertTemplate(context, server, "empty_ritual1", new BlockPos(16, GROUND, 0), 12);
+            assertTemplate(context, server, "empty_ritual2", new BlockPos(32, GROUND, 0), 8);
+            assertTemplate(context, server, "void_lamp_ritual", new BlockPos(48, GROUND, 0), 0);
+            assertTemplate(context, server, "void_pearl_ritual", new BlockPos(64, GROUND, 0), 0);
 
             // Through the same structure pipeline as world generation, rather than a bare template
             server.runCommand("place structure " + MODID + ":monolith_circle " + STRUCTURE.getX() + " " + STRUCTURE.getY() + " " + STRUCTURE.getZ());
             context.waitTicks(5);
-            assertBroken(server, "the generated monolith_circle", STRUCTURE.offset(-20, -4, -20), STRUCTURE.offset(20, 16, 20), true);
+            assertBroken(server, "the generated monolith_circle", STRUCTURE.offset(-20, -4, -20), STRUCTURE.offset(20, 16, 20), SOME);
 
             server.runCommand("tp @a 4.5 " + (GROUND + 4) + " -7.5 facing 4.5 " + (GROUND + 1) + " 4.5");
             context.waitTicks(40);
@@ -82,33 +82,42 @@ public class StructureMonolithClientTest implements FabricClientGameTest
         context.takeScreenshot("monolith-capstone");
     }
 
-    private static void assertTemplate(ClientGameTestContext context, TestServerContext server, String template, BlockPos at, boolean holdsMonoliths)
+    private static void assertTemplate(ClientGameTestContext context, TestServerContext server, String template, BlockPos at, int monoliths)
     {
         var id = Identifier.fromNamespaceAndPath(MODID, template);
         var size = server.computeOnServer(minecraft -> minecraft.getStructureTemplateManager().get(id).orElseThrow().getSize());
 
         server.runCommand("place template " + id + " " + at.getX() + " " + at.getY() + " " + at.getZ());
         context.waitTicks(5);
-        assertBroken(server, template, at, at.offset(size), holdsMonoliths);
+        assertBroken(server, template, at, at.offset(size), monoliths);
     }
 
-    private static void assertBroken(TestServerContext server, String name, BlockPos from, BlockPos to, boolean holdsMonoliths)
+    /** For a structure the world generated, whose terrain may have taken some of its blocks. */
+    private static final int SOME = -1;
+
+    private static void assertBroken(TestServerContext server, String name, BlockPos from, BlockPos to, int monoliths)
     {
         int[] counts = server.computeOnServer(minecraft -> countMonoliths(minecraft, from, to));
 
         if (counts[1] != 0)
             throw new AssertionError("Expected only broken monoliths in " + name + ", found " + counts[1] + " intact out of " + counts[0]);
-        if (holdsMonoliths != counts[0] > 0)
-            throw new AssertionError("Expected " + name + (holdsMonoliths ? " to hold monoliths" : " to hold no monolith") + ", found " + counts[0]);
+        if (monoliths == SOME ? counts[0] == 0 : counts[0] != monoliths)
+            throw new AssertionError("Expected " + (monoliths == SOME ? "some" : monoliths) + " monoliths in " + name + ", found " + counts[0]);
+        // Weathered pillars in the overworld were taken for broken monoliths and gave nothing
+        if (counts[2] != 0)
+            throw new AssertionError("Expected no weathered pillar in " + name + ", found " + counts[2]);
     }
 
     private static int[] countMonoliths(MinecraftServer minecraft, BlockPos from, BlockPos to)
     {
         int total = 0;
         int intact = 0;
+        int weathered = 0;
         for (var pos : BlockPos.betweenClosed(from, to))
         {
             var state = minecraft.overworld().getBlockState(pos);
+            if (state.is(VoidHeartBlocks.VOIDSTONE_WEATHERED_PILLAR))
+                weathered++;
             if (!state.is(VoidHeartBlocks.VOID_MONOLITH))
                 continue;
 
@@ -116,6 +125,6 @@ public class StructureMonolithClientTest implements FabricClientGameTest
             if (!state.getValue(StateProperties.BROKEN))
                 intact++;
         }
-        return new int[] { total, intact };
+        return new int[] { total, intact, weathered };
     }
 }
