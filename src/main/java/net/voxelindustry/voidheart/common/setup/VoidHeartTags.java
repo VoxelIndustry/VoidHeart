@@ -86,6 +86,10 @@ public class VoidHeartTags
     public static final TagKey<Structure> LEY_MINOR_ANCHOR = TagKey.create(Registries.STRUCTURE, Identifier.fromNamespaceAndPath(MODID, "ley_minor_anchor"));
     public static final TagKey<Structure> LEY_ANCHOR = TagKey.create(Registries.STRUCTURE, Identifier.fromNamespaceAndPath(MODID, "ley_anchor"));
     public static final TagKey<Structure> LEY_MAJOR_ANCHOR = TagKey.create(Registries.STRUCTURE, Identifier.fromNamespaceAndPath(MODID, "ley_major_anchor"));
+    /**
+     * VoidHeart's own ruins in the overworld, a visit discovery once stood in.
+     */
+    public static final TagKey<Structure> OVERWORLD_RUINS = TagKey.create(Registries.STRUCTURE, Identifier.fromNamespaceAndPath(MODID, "overworld_ruins"));
 
     private static TagKey<EntityType<?>> mobTag(String path)
     {
