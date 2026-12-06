@@ -13,7 +13,11 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.voxelindustry.voidheart.common.content.portalframe.PortalFrameCoreTile;
+import net.voxelindustry.voidheart.common.content.portalframe.PortalPayloads;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 import org.jetbrains.annotations.Nullable;
 
@@ -69,9 +73,19 @@ public class PortalInteriorTile extends BlockEntity
 
         ServerLevel destination = (ServerLevel) linkedPortalOpt.get().getLevel();
         Vec3 destinationPos = linkedPortalOpt.get().getPortalMiddlePos(false);
+        var from = player.position();
+        var fromLevel = player.level();
         TeleportUtil.teleport(player, destination, destinationPos, collider.getYHeadRot(), collider.getViewXRot(0));
         player.setPortalCooldown();
+
+        // Heard by whoever stands on either side; the traveller hears the far one where they land
+        fromLevel.playSound(player, from.x, from.y, from.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, CROSS_VOLUME, CROSS_PITCH);
+        destination.playSound(null, destinationPos.x, destinationPos.y, destinationPos.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, CROSS_VOLUME, CROSS_PITCH);
+        ServerPlayNetworking.send(player, new PortalPayloads.Crossed());
     }
+
+    private static final float CROSS_VOLUME = 0.5F;
+    private static final float CROSS_PITCH  = 0.5F;
 
     public void setCore(BlockPos pos)
     {

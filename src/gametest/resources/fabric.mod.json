@@ -113,6 +113,7 @@
       "net.voxelindustry.voidheart.gametest.VoidDoorAndMendingAltarClientTest",
       "net.voxelindustry.voidheart.gametest.RiftKeyClientTest",
       "net.voxelindustry.voidheart.gametest.PortalFormationClientTest",
+      "net.voxelindustry.voidheart.gametest.PortalLookClientTest",
       "net.voxelindustry.voidheart.gametest.PortalRelinkClientTest",
       "net.voxelindustry.voidheart.gametest.DaedalusAccessClientTest",
       "net.voxelindustry.voidheart.gametest.DaedalusClientTest",

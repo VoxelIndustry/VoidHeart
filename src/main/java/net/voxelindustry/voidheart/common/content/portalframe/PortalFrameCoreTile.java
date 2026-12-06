@@ -82,10 +82,28 @@ public class PortalFrameCoreTile extends PortalFrameTile
      */
     @Getter
     private MachinePower power = MachinePower.IDLE;
+    /**
+     * How well the pair is powered, whichever core pays, kept on both and sent to clients for the frame's veins.
+     */
+    @Getter
+    private MachinePower pairPower = MachinePower.IDLE;
+    /**
+     * The game time it last opened, linked or lit again, so a client that sees it open can tell an opening still under way from one long done.
+     */
+    @Getter
+    private long openedAt = Long.MIN_VALUE;
 
     /**
      * Cores loaded on this client, for the ring of a Deep field reaching out of them.
      */
+    private static final float OPEN_VOLUME     = 0.7F;
+    private static final float OPEN_PITCH      = 0.6F;
+    private static final float OPEN_HUM_PITCH  = 0.8F;
+    private static final float DARK_PITCH      = 0.9F;
+    private static final float TEAR_VOLUME     = 0.8F;
+    private static final float TEAR_PITCH      = 0.5F;
+    private static final float TEAR_DEEP_PITCH = 0.7F;
+
     public static final java.util.Set<PortalFrameCoreTile> CLIENT_CORES = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
     @Override
@@ -132,6 +150,8 @@ public class PortalFrameCoreTile extends PortalFrameTile
         dark = tag.getBooleanOr("dark", false);
         deepReach = tag.getFloatOr("deep_reach", 0);
         starvedTicks = tag.getIntOr("starvedTicks", 0);
+        openedAt = tag.getLongOr("opened_at", Long.MIN_VALUE);
+        pairPower = MachinePower.values()[Math.floorMod(tag.getIntOr("pair_power", 0), MachinePower.values().length)];
     }
 
     @Override
@@ -171,6 +191,8 @@ public class PortalFrameCoreTile extends PortalFrameTile
         tag.putBoolean("dark", dark);
         tag.putFloat("deep_reach", deepReach);
         tag.putInt("starvedTicks", starvedTicks);
+        tag.putInt("pair_power", pairPower.ordinal());
+        tag.putLong("opened_at", openedAt);
 
         super.saveAdditional(tag);
     }
@@ -285,7 +307,16 @@ public class PortalFrameCoreTile extends PortalFrameTile
 
         placeInteriors();
         refreshFrames();
+        playOpening();
         setChanged();
+        sync();
+    }
+
+    private void playOpening()
+    {
+        openedAt = level.getGameTime();
+        level.playSound(null, worldPosition, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, OPEN_VOLUME, OPEN_PITCH);
+        level.playSound(null, worldPosition, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, OPEN_VOLUME, OPEN_HUM_PITCH);
     }
 
     private void placeInteriors()
@@ -351,6 +382,7 @@ public class PortalFrameCoreTile extends PortalFrameTile
         if (link == null || isBroken())
         {
             power = MachinePower.IDLE;
+            showPower(MachinePower.IDLE);
             return;
         }
 
@@ -366,6 +398,9 @@ public class PortalFrameCoreTile extends PortalFrameTile
         if (got < need && partner != null)
             got += VoidEnergy.draw((ServerLevel) partner.getLevel(), partner.getBlockPos(), need - got);
         power = MachinePower.of(need, got);
+        showPower(power);
+        if (partner != null)
+            partner.showPower(power);
 
         boolean paid = got >= need;
         // Alone, a core can't reach the far side's field, so it holds as it is until that side loads, like any unloaded machine. This also keeps a
@@ -388,6 +423,15 @@ public class PortalFrameCoreTile extends PortalFrameTile
         }
         else if (partner != null && partner.isDark() != dark)
             partner.setDark(dark);
+    }
+
+    private void showPower(MachinePower shown)
+    {
+        if (pairPower == shown)
+            return;
+        pairPower = shown;
+        setChanged();
+        sync();
     }
 
     private boolean paysBefore(PortalFrameCoreTile other)
@@ -426,8 +470,12 @@ public class PortalFrameCoreTile extends PortalFrameTile
             placeInteriors();
         level.setBlockAndUpdate(worldPosition, level.getBlockState(worldPosition).setValue(BlockStateProperties.LIT, !dark));
         refreshFrames();
-        level.playSound(null, worldPosition, dark ? SoundEvents.BEACON_DEACTIVATE : SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.6F, 1.4F);
+        if (dark)
+            level.playSound(null, worldPosition, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, OPEN_VOLUME, DARK_PITCH);
+        else
+            playOpening();
         setChanged();
+        sync();
     }
 
     public void cutLinkFromPortal(boolean breakCore)
@@ -435,6 +483,7 @@ public class PortalFrameCoreTile extends PortalFrameTile
         if (level == null || level.isClientSide())
             return;
 
+        boolean wasOpen = link != null && !dark;
         dark = false;
         starvedTicks = 0;
         if (link != null)
@@ -458,7 +507,14 @@ public class PortalFrameCoreTile extends PortalFrameTile
             }
         }
         destroyInteriors();
+        if (wasOpen)
+        {
+            level.playSound(null, worldPosition, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, TEAR_VOLUME, TEAR_PITCH);
+            level.playSound(null, worldPosition, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.BLOCKS, TEAR_VOLUME, TEAR_DEEP_PITCH);
+        }
         setChanged();
+        if (isStillInWorld())
+            sync();
 
         if (breakCore && isStillInWorld())
             level.setBlockAndUpdate(getBlockPos(), VoidHeartBlocks.VOIDSTONE_BRICKS.defaultBlockState());
@@ -471,8 +527,9 @@ public class PortalFrameCoreTile extends PortalFrameTile
     {
         for (BlockPos pos : List.copyOf(linkedInteriors))
         {
+            // Removed quietly: the surface drawn over them plays its own way out on clients
             if (level.getBlockEntity(pos) instanceof PortalInteriorTile interior && getBlockPos().equals(interior.getCorePos()))
-                level.destroyBlock(pos, false);
+                level.removeBlock(pos, false);
         }
         linkedInteriors.clear();
     }

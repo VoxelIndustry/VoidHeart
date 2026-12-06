@@ -39,6 +39,7 @@ public class VoidHeartMenus
         ARMILLARY = Registry.register(BuiltInRegistries.MENU, Identifier.fromNamespaceAndPath(MODID, "armillary"),
                 new ExtendedMenuType<>(ArmillaryMenu::new, BlockPos.STREAM_CODEC));
         ArmillaryPayloads.register();
+        net.voxelindustry.voidheart.common.content.portalframe.PortalPayloads.register();
 
         APPARATUS = Registry.register(BuiltInRegistries.MENU, Identifier.fromNamespaceAndPath(MODID, "shielding_apparatus"),
                 new ExtendedMenuType<>(ApparatusMenu::new, ApparatusHolder.STREAM_CODEC));

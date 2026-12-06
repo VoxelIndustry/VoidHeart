@@ -398,6 +398,14 @@ public class VoidHeartClient implements ClientModInitializer
             ArmorModulesRender.clear();
         });
         LevelRenderEvents.COLLECT_SUBMITS.register(OculusLeyLayer::collectSubmits);
+        ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.render.portal.PortalSurfaces::tick);
+        LevelRenderEvents.COLLECT_SUBMITS.register(net.voxelindustry.voidheart.client.render.portal.PortalSurfaceRender::collectSubmits);
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.portalframe.PortalPayloads.Sight.TYPE,
+                (payload, context) -> net.voxelindustry.voidheart.client.render.portal.PortalSurfaces.receive(payload));
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.portalframe.PortalPayloads.Crossed.TYPE,
+                (payload, context) -> net.voxelindustry.voidheart.client.render.portal.PortalCrossingHud.crossed());
+        HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath(VoidHeart.MODID, "portal_crossing"),
+                net.voxelindustry.voidheart.client.render.portal.PortalCrossingHud::extract);
         ClientPlayNetworking.registerGlobalReceiver(OculusLeyPayloads.Layer.TYPE, OculusLeyLayer::receive);
         LevelRenderEvents.COLLECT_SUBMITS.register(OculusControls::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(OculusMarkers::collectSubmits);
