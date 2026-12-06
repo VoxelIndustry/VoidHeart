@@ -23,7 +23,7 @@ public class PortalFrameBakedModel extends WrapperBlockStateModel
     @Override
     public void emitQuads(QuadEmitter emitter, BlockAndTintGetter blockView, BlockPos pos, BlockState state, RandomSource random, Predicate<@Nullable Direction> cullTest)
     {
-        var variant = random.nextInt(2);
+        var variant = PortalFrameVeinModel.variantAt(pos);
 
         emitter.pushTransform(quad ->
         {

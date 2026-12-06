@@ -4,12 +4,14 @@ import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 import net.voxelindustry.voidheart.common.block.PortalFrameStateProperties;
 import net.voxelindustry.voidheart.common.block.PortalFrameStateProperties.FrameConnection;
 
-public class PortalFrameVeinModel
+public final class PortalFrameVeinModel
 {
     static void createPortalVeinQuadsAllDirections(BlockState state, QuadEmitter emitter, int variant)
     {
@@ -46,7 +48,18 @@ public class PortalFrameVeinModel
                 .emit();
     }
 
-    static Material.Baked getSpriteForState(BlockState state, Direction direction, int variant)
+    /**
+     * Which of the two vein drawings a frame block shows, the same for its baked faces and the pulses drawn over them.
+     */
+    public static int variantAt(BlockPos pos)
+    {
+        return (int) (Mth.getSeed(pos) >>> 20 & 1);
+    }
+
+    /**
+     * The vein drawn on a face of a frame block, or null where it has none.
+     */
+    public static Material.Baked getSpriteForState(BlockState state, Direction direction, int variant)
     {
         // The quad is directly facing a portal interior
         if (PortalFrameStateProperties.getSideConnection(state, direction).isConnected())
