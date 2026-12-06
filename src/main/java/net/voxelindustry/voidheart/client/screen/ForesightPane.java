@@ -1,0 +1,337 @@
+package net.voxelindustry.voidheart.client.screen;
+
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Util;
+import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.client.render.ScenePictureRender;
+import net.voxelindustry.voidheart.client.scene.RuneForesight;
+import net.voxelindustry.voidheart.client.scene.Scene;
+import net.voxelindustry.voidheart.client.scene.SceneFrame;
+import net.voxelindustry.voidheart.client.scene.SceneTimeline;
+import net.voxelindustry.voidheart.client.screen.ResearchScreen.Bounds;
+import net.voxelindustry.voidheart.common.content.rune.Rune;
+import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
+import org.jspecify.annotations.Nullable;
+
+import java.util.List;
+
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+import static net.voxelindustry.voidheart.client.screen.ResearchScreen.KNOWN_COLOR;
+import static net.voxelindustry.voidheart.client.screen.ResearchScreen.MUTED_COLOR;
+
+/**
+ * The Graving Table's Foresight: a short film of the rune on the table at work, beside the table under the hoard, played from the start again whenever the
+ * rune, its carrier or the item change, and for a glyph held over the slate, what the rune would do with it. It opens wide over the screen with the
+ * foretelling beside it. A bare Lesser slate that could become an armor piece's rune or a Graven Mark is shown as whichever of the two its toggle names.
+ */
+final class ForesightPane
+{
+    static final int TITLE_H  = 18;
+    static final int INSET    = 7;
+    static final int ICON     = 9;
+    static final int TOGGLE   = 16;
+
+    private static final int   EXPAND_U        = 30;
+    private static final int   SHRINK_U        = 40;
+    private static final int   ICON_V          = 141;
+    private static final int   ICON_COLOR      = 0xFFA899BC;
+    private static final int   ICON_HOVER      = 0xFFEDE6FF;
+    private static final int   STAGE_COLOR     = 0xFF3F3A4A;
+    private static final int   STAGE_LIGHT     = 0xFF5A4E73;
+    private static final int   GLOW_RGB        = 0xB9A6D9;
+    private static final int   WHAT_IF_COLOR   = 0xFF7CE8D6;
+    private static final int   SHADE           = 0xC8050308;
+    private static final int   WIDE_W          = 460;
+    private static final int   WIDE_H          = 250;
+    private static final int   WIDE_MARGIN     = 16;
+    private static final float WIDE_STAGE      = 0.6F;
+    private static final float TICKS_PER_MILLI = 20 / 1000F;
+    private static final int   PICKED_EDGE     = 0xFF7CE8D6;
+    private static final int   TOGGLE_BACK     = 0xF40B0810;
+    private static final int   TOGGLE_ON       = 0xFF2A2038;
+
+    /** What a film was worked out for, so it is worked out again only when one of them changes. */
+    private record Shown(Rune rune, RuneCarrier carrier, ItemStack stack, boolean inVoid)
+    {
+        boolean same(Rune rune, RuneCarrier carrier, ItemStack stack, boolean inVoid)
+        {
+            return this.rune.equals(rune) && this.carrier == carrier && this.inVoid == inVoid && ItemStack.isSameItemSameComponents(this.stack, stack);
+        }
+    }
+
+    /**
+     * One way a bare slate can be read, as a button of the toggle.
+     */
+    record Choice(RuneCarrier carrier, ItemStack icon, Component name)
+    {
+    }
+
+    private final Font font;
+
+    private @Nullable Shown         shown;
+    private @Nullable Scene         scene;
+    private @Nullable SceneTimeline timeline;
+    private long                    startedAt;
+    private boolean                 wide;
+    private @Nullable RuneCarrier   chosen;
+    private boolean                 whatIf;
+    private @Nullable Component     flaw;
+
+    private Bounds          stage = new Bounds(0, 0, 0, 0);
+    private Bounds          icon  = new Bounds(0, 0, 0, 0);
+    private Bounds          wideBounds = new Bounds(0, 0, 0, 0);
+    private List<Choice>    choices = List.of();
+    private List<Bounds>    toggles = List.of();
+
+    ForesightPane(Font font)
+    {
+        this.font = font;
+    }
+
+    /**
+     * The rune to film this frame.
+     *
+     * @param whatIf whether it holds a glyph the player only holds over the slate
+     * @param flaw   why the rune does nothing yet, when it doesn't
+     */
+    void show(@Nullable Rune rune, RuneCarrier carrier, ItemStack stack, boolean inVoid, boolean whatIf, @Nullable Component flaw)
+    {
+        this.whatIf = whatIf;
+        this.flaw = flaw;
+        if (rune == null || rune.isEmpty())
+        {
+            shown = null;
+            scene = null;
+            return;
+        }
+        if (shown != null && shown.same(rune, carrier, stack, inVoid))
+            return;
+        shown = new Shown(rune, carrier, stack.copy(), inVoid);
+        scene = RuneForesight.scene(rune, carrier, stack, inVoid);
+        timeline = new SceneTimeline(new int[] { RuneForesight.FILM_TICKS });
+        startedAt = Util.getMillis();
+    }
+
+    /** The ways a bare slate may be read, or none when the item on the table decides. */
+    void choices(List<Choice> choices)
+    {
+        this.choices = choices;
+        if (chosen != null && choices.stream().noneMatch(choice -> choice.carrier() == chosen))
+            chosen = null;
+    }
+
+    /** The carrier the toggle names, or null to let the slate's own reading stand. */
+    @Nullable RuneCarrier chosen()
+    {
+        return choices.isEmpty() ? null : chosen;
+    }
+
+    boolean wide()
+    {
+        return wide;
+    }
+
+    void close()
+    {
+        wide = false;
+    }
+
+    private float ticks()
+    {
+        return (Util.getMillis() - startedAt) * TICKS_PER_MILLI % RuneForesight.FILM_TICKS;
+    }
+
+    void extract(GuiGraphicsExtractor graphics, Bounds panel, int mouseX, int mouseY)
+    {
+        graphics.text(font, Component.translatable(MODID + ".graving_screen.foresight"), panel.x() + INSET + 1, panel.y() + (TITLE_H - font.lineHeight) / 2 + 1,
+                KNOWN_COLOR, false);
+        icon = new Bounds(panel.x() + panel.width() - INSET - ICON, panel.y() + (TITLE_H - ICON) / 2, ICON, ICON);
+        if (scene != null)
+            icon(graphics, icon, wide ? SHRINK_U : EXPAND_U, mouseX, mouseY);
+
+        int togglesH = choices.isEmpty() ? 0 : TOGGLE + 3;
+        var tablet = new Bounds(panel.x() + INSET, panel.y() + TITLE_H, panel.width() - 2 * INSET, panel.height() - TITLE_H - INSET - togglesH);
+        ResearchScreen.tablet(graphics, tablet);
+        stage = new Bounds(tablet.x() + 1, tablet.y() + 1, tablet.width() - 2, tablet.height() - 2);
+        extractStage(graphics, stage, true);
+        extractToggles(graphics, panel, tablet.y() + tablet.height() + 3, mouseX, mouseY);
+    }
+
+    private void extractStage(GuiGraphicsExtractor graphics, Bounds at, boolean small)
+    {
+        graphics.fillGradient(at.x(), at.y(), at.x() + at.width(), at.y() + at.height(), STAGE_COLOR, STAGE_LIGHT);
+        if (scene == null || timeline == null)
+        {
+            lines(graphics, Component.translatable(MODID + ".graving_screen.foresight.empty"), at, MUTED_COLOR);
+            return;
+        }
+        float ticks = ticks();
+        var view = scene.steps().getFirst().view();
+        var frame = SceneFrame.of(scene, timeline, ticks);
+        graphics.guiRenderState.addPicturesInPictureState(new ScenePictureRender.State(scene, frame, view, view.blockSize(at.width(), at.height()), ticks,
+                GLOW_RGB, at.x(), at.y(), at.x() + at.width(), at.y() + at.height(), null));
+        if (whatIf)
+            graphics.text(font, Component.translatable(MODID + ".graving_screen.foresight.what_if"), at.x() + 3, at.y() + 3, WHAT_IF_COLOR, true);
+        if (flaw != null)
+            lines(graphics, flaw, small ? at : new Bounds(at.x(), at.y() + at.height() / 2, at.width(), at.height() / 2), MUTED_COLOR);
+    }
+
+    /** Words over the stage's lower part, wrapped to it. */
+    private void lines(GuiGraphicsExtractor graphics, Component text, Bounds at, int color)
+    {
+        var lines = font.split(text, at.width() - 6);
+        int y = at.y() + at.height() - 3 - lines.size() * font.lineHeight;
+        for (FormattedCharSequence line : lines)
+        {
+            graphics.text(font, line, at.x() + (at.width() - font.width(line)) / 2, y, color, true);
+            y += font.lineHeight;
+        }
+    }
+
+    /**
+     * Buttons set side by side with no gap, the chosen one sunk and outlined: one toggle, not separate switches.
+     */
+    private void extractToggles(GuiGraphicsExtractor graphics, Bounds panel, int y, int mouseX, int mouseY)
+    {
+        if (choices.isEmpty())
+        {
+            toggles = List.of();
+            return;
+        }
+        var current = chosen != null ? chosen : choices.getFirst().carrier();
+        int width = choices.size() * TOGGLE;
+        int x = panel.x() + INSET;
+        var bounds = new java.util.ArrayList<Bounds>();
+        graphics.fill(x - 1, y - 1, x + width + 1, y + TOGGLE + 1, ResearchScreen.RULE_COLOR);
+        for (int i = 0; i < choices.size(); i++)
+        {
+            var choice = choices.get(i);
+            var at = new Bounds(x + i * TOGGLE, y, TOGGLE, TOGGLE);
+            bounds.add(at);
+            boolean on = choice.carrier() == current;
+            graphics.fill(at.x(), at.y(), at.x() + TOGGLE, at.y() + TOGGLE, on ? TOGGLE_ON : TOGGLE_BACK);
+            if (on)
+                graphics.outline(at.x(), at.y(), TOGGLE, TOGGLE, PICKED_EDGE);
+            graphics.item(choice.icon(), at.x(), at.y());
+        }
+        toggles = List.copyOf(bounds);
+        var name = choices.stream().filter(choice -> choice.carrier() == current).findFirst().orElseThrow().name();
+        graphics.text(font, font.plainSubstrByWidth(name.getString(), panel.width() - 2 * INSET - width - 4), x + width + 4, y + (TOGGLE - font.lineHeight) / 2 + 1,
+                MUTED_COLOR, false);
+    }
+
+    private static void icon(GuiGraphicsExtractor graphics, Bounds at, int u, int mouseX, int mouseY)
+    {
+        int tint = at.contains(mouseX, mouseY) ? ICON_HOVER : ICON_COLOR;
+        graphics.blit(RenderPipelines.GUI_TEXTURED, ResearchMapView.SPRITES, at.x(), at.y(), u, ICON_V, ICON, ICON, ResearchMapView.ATLAS, ResearchMapView.ATLAS,
+                tint);
+    }
+
+    /**
+     * Opened wide: the film large in the middle of the screen, the foretelling beside it.
+     */
+    void extractWide(GuiGraphicsExtractor graphics, int screenWidth, int screenHeight, List<Component> card, int mouseX, int mouseY)
+    {
+        graphics.fill(0, 0, screenWidth, screenHeight, SHADE);
+        int width = Math.min(WIDE_W, screenWidth - 2 * WIDE_MARGIN);
+        int height = Math.min(WIDE_H, screenHeight - 2 * WIDE_MARGIN);
+        wideBounds = new Bounds((screenWidth - width) / 2, (screenHeight - height) / 2, width, height);
+        ResearchScreen.tablet(graphics, wideBounds);
+        graphics.text(font, Component.translatable(MODID + ".graving_screen.foresight"), wideBounds.x() + INSET, wideBounds.y() + (TITLE_H - font.lineHeight) / 2 + 1,
+                KNOWN_COLOR, false);
+        icon = new Bounds(wideBounds.x() + width - INSET - ICON, wideBounds.y() + (TITLE_H - ICON) / 2, ICON, ICON);
+        icon(graphics, icon, SHRINK_U, mouseX, mouseY);
+
+        int stageW = Math.round((width - 3 * INSET) * WIDE_STAGE);
+        var big = new Bounds(wideBounds.x() + INSET, wideBounds.y() + TITLE_H, stageW, height - TITLE_H - INSET);
+        extractStage(graphics, big, false);
+
+        int textX = big.x() + big.width() + INSET;
+        int textW = wideBounds.x() + width - INSET - textX;
+        int y = big.y();
+        for (var line : card)
+        {
+            for (var piece : font.split(line, textW))
+            {
+                if (y + font.lineHeight > big.y() + big.height())
+                    return;
+                graphics.text(font, piece, textX, y, y == big.y() ? KNOWN_COLOR : MUTED_COLOR, false);
+                y += font.lineHeight;
+            }
+        }
+    }
+
+    /**
+     * A click on the pane or, while it is wide, anywhere. Returns whether the pane took it.
+     */
+    boolean mouseClicked(double mouseX, double mouseY)
+    {
+        if (wide)
+        {
+            if (icon.contains(mouseX, mouseY) || !wideBounds.contains(mouseX, mouseY))
+                wide = false;
+            return true;
+        }
+        if (scene != null && icon.contains(mouseX, mouseY))
+        {
+            wide = true;
+            return true;
+        }
+        for (int i = 0; i < toggles.size(); i++)
+        {
+            if (toggles.get(i).contains(mouseX, mouseY))
+            {
+                chosen = choices.get(i).carrier();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    boolean overStage(double mouseX, double mouseY)
+    {
+        return scene != null && stage.contains(mouseX, mouseY);
+    }
+
+    /** The name of the toggle button under the pointer, or null. */
+    @Nullable Component toggleUnder(double mouseX, double mouseY)
+    {
+        for (int i = 0; i < toggles.size(); i++)
+            if (toggles.get(i).contains(mouseX, mouseY))
+                return choices.get(i).name();
+        return null;
+    }
+
+    // For tests
+
+    int[] iconCenter()
+    {
+        return new int[] { icon.x() + ICON / 2, icon.y() + ICON / 2 };
+    }
+
+    int[] stageCenter()
+    {
+        return new int[] { stage.x() + stage.width() / 2, stage.y() + stage.height() / 2 };
+    }
+
+    int[] toggleCenter(int index)
+    {
+        var at = toggles.get(index);
+        return new int[] { at.x() + TOGGLE / 2, at.y() + TOGGLE / 2 };
+    }
+
+    @Nullable Scene scene()
+    {
+        return scene;
+    }
+
+    boolean whatIf()
+    {
+        return whatIf;
+    }
+}

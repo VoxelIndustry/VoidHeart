@@ -33,6 +33,8 @@ import net.voxelindustry.voidheart.common.content.rune.RuneHolders;
 import net.voxelindustry.voidheart.common.content.rune.RuneText;
 import net.voxelindustry.voidheart.common.content.rune.Litanies;
 import net.voxelindustry.voidheart.common.content.rune.RuneForetelling;
+import net.voxelindustry.voidheart.common.content.rune.SlateSize;
+import net.minecraft.world.item.Items;
 import net.voxelindustry.voidheart.common.content.research.VoidGrafts;
 import org.jspecify.annotations.Nullable;
 
@@ -140,8 +142,6 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     static final int MEMORIAM_RGB  = 0xFFB433;
     static final int GROOVE_COLOR  = 0xF0050308;
     private static final int DIM_ALPHA     = 0x60;
-    /** The reading line, when hovering it foretells what the rune does. */
-    private static final int FORETOLD_COLOR = 0xFFB9A6D9;
 
     static final float CARVED_TINT  = 0.12F;
     static final float LIGHT_TINT   = 0.42F;
@@ -183,6 +183,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private static final Identifier PANEL       = Identifier.fromNamespaceAndPath(MODID, "dynamic/graving_panel");
     private static final Identifier SIDE        = Identifier.fromNamespaceAndPath(MODID, "dynamic/graving_hoard_panel");
     private static final Identifier GRAPH       = Identifier.fromNamespaceAndPath(MODID, "dynamic/graving_graph_panel");
+    private static final Identifier FORESIGHT   = Identifier.fromNamespaceAndPath(MODID, "dynamic/graving_foresight_panel");
     private static final Identifier SCRIPT      = Identifier.fromNamespaceAndPath(MODID, "textures/gui/kernacian_script.png");
     private static final int        SCRIPT_CELL = RuneCarving.SOURCE;
     private static final int        SCRIPT_W    = RuneScript.CHARACTERS * SCRIPT_CELL;
@@ -201,6 +202,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private int @Nullable [] whisperBounds;
     private @Nullable Foretold foretoldFor;
     private List<Component> foretold = List.of();
+    private @Nullable ForesightPane foresight;
 
     public GravingScreen(GravingMenu menu, Inventory inventory, Component title)
     {
@@ -213,6 +215,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         super.init();
         bakePanel();
         carvings = KernacianCarvings.get(minecraft);
+        if (foresight == null)
+            foresight = new ForesightPane(font);
     }
 
     @Override
@@ -221,6 +225,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         minecraft.getTextureManager().release(PANEL);
         minecraft.getTextureManager().release(SIDE);
         minecraft.getTextureManager().release(GRAPH);
+        minecraft.getTextureManager().release(FORESIGHT);
         super.removed();
     }
 
@@ -283,8 +288,14 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
                 int rim = Math.min(Math.min(x, y), Math.min(GRAPH_W - 1 - x, GRAPH_H - 1 - y));
                 graph.setPixel(x, y, rim == 0 ? OUTLINE_COLOR : ResearchVoid.stoneAt(stone, x + 7, y + PANEL_H / 3, rim, seed));
             }
+        // The Foresight's slab under the hoard's, as tall as the table; what the hoard leaves of it is drawn
+        var foreseen = new NativeImage(SIDE_W, PANEL_H, false);
+        for (int y = 0; y < PANEL_H; y++)
+            for (int x = 0; x < SIDE_W; x++)
+                foreseen.setPixel(x, y, ResearchVoid.stoneAt(stone, PANEL_W + x, SIDE_H + y, Math.max(1, Math.min(x, SIDE_W - 1 - x)), seed));
         if (stone != null)
             stone.close();
+        ResearchVoid.upload(minecraft, FORESIGHT, foreseen);
         ResearchVoid.upload(minecraft, SIDE, side);
         ResearchVoid.upload(minecraft, GRAPH, graph);
     }
@@ -433,6 +444,10 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick)
     {
         ownPress = true;
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && (foresight.wide() || showsForesight()) && foresight.mouseClicked(event.x(), event.y()))
+            return true;
+        if (foresight.wide())
+            return true;
         var chip = chipUnder(event.x(), event.y());
         if (chip != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT)
         {
@@ -510,6 +525,11 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     @Override
     public boolean keyPressed(KeyEvent event)
     {
+        if (event.key() == InputConstants.KEY_ESCAPE && foresight.wide())
+        {
+            foresight.close();
+            return true;
+        }
         if (event.key() == InputConstants.KEY_R && picked != null)
         {
             rotation = (rotation + 1) & 3;
@@ -528,7 +548,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     protected void containerTick()
     {
         super.containerTick();
-        int span = menu.linked() ? PANEL_W + SIDE_GAP + SIDE_W : PANEL_W;
+        // The right column always holds the Foresight, under the hoard when there is one
+        int span = PANEL_W + SIDE_GAP + SIDE_W;
         int before = menu.onTablet() ? GRAPH_W + SIDE_GAP : 0;
         graphInstead = menu.onTablet() && span + before > width;
         if (graphInstead)
@@ -551,6 +572,12 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             var side = sidePanel();
             graphics.blit(RenderPipelines.GUI_TEXTURED, SIDE, side.x(), side.y(), 0, 0, SIDE_W, SIDE_H, SIDE_W, SIDE_H);
             ResearchScreen.tablet(graphics, sideTablet());
+        }
+        if (showsForesight())
+        {
+            var pane = foresightPanel();
+            graphics.blit(RenderPipelines.GUI_TEXTURED, FORESIGHT, pane.x(), pane.y(), 0, 0, SIDE_W, pane.height(), SIDE_W, PANEL_H);
+            graphics.outline(pane.x(), pane.y(), pane.width(), pane.height(), OUTLINE_COLOR);
         }
         if (menu.onTablet())
         {
@@ -613,6 +640,13 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         extractWhisper(graphics, rune, mouseX, mouseY);
         if (showsHoard())
             extractHoardStock(graphics);
+        if (showsForesight())
+            extractForesight(graphics, rune, mouseX, mouseY);
+        if (foresight.wide())
+        {
+            foresight.extractWide(graphics, width, height, shownForetelling, mouseX, mouseY);
+            return;
+        }
         extractHovered(graphics, rune, mouseX, mouseY);
     }
 
@@ -622,6 +656,14 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     @Override
     protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top)
     {
+        if (foresight.wide())
+            return false;
+        if (showsForesight())
+        {
+            var pane = foresightPanel();
+            if (mouseX >= pane.x() && mouseX < pane.x() + pane.width() && mouseY >= pane.y() && mouseY < pane.y() + pane.height())
+                return false;
+        }
         if (menu.onTablet())
         {
             var graph = graphPanel();
@@ -1053,8 +1095,6 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         else if (!rune.isEmpty())
         {
             text = Component.translatable(MODID + ".graving_screen.whisper.reads", RuneText.describe(rune));
-            if (!foretelling().isEmpty())
-                color = overWhisper(mouseX, mouseY) ? PICKED_COLOR : FORETOLD_COLOR;
         }
         else
             text = Component.translatable(MODID + ".graving_screen.whisper.pick");
@@ -1062,42 +1102,104 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         int x = leftPos + (PANEL_W - font.width(line)) / 2;
         whisperBounds = new int[] { x, topPos + WHISPER_Y, font.width(line), font.lineHeight };
         graphics.text(font, line, x, topPos + WHISPER_Y, color, false);
-        if (color == PICKED_COLOR)
-            graphics.fill(x, topPos + WHISPER_Y + font.lineHeight - 1, x + font.width(line), topPos + WHISPER_Y + font.lineHeight, PICKED_COLOR);
-    }
-
-    private boolean overWhisper(double mouseX, double mouseY)
-    {
-        return whisperBounds != null && mouseX >= whisperBounds[0] && mouseX < whisperBounds[0] + whisperBounds[2]
-                && mouseY >= whisperBounds[1] && mouseY < whisperBounds[1] + whisperBounds[3];
     }
 
     /**
-     * What the rune on the table will do, from the same outcome the server lays down, for the item it is set in or the carrier a bare slate is read for.
+     * What the rune shown will do, from the same outcome the server lays down, for the item it is set in or the carrier a bare slate is read as.
      * Worked out again only when the rune, its carrier or the item change.
      */
-    private List<Component> foretelling()
+    private List<Component> foretelling(@Nullable Rune rune, RuneCarrier carrier)
     {
-        var rune = menu.rune();
         if (rune == null || rune.isEmpty())
             return List.of();
-        var carrier = menu.carrier();
         var stack = menu.workStack();
-        var key = new Foretold(rune, carrier, stack.copy());
         if (foretoldFor == null || !foretoldFor.rune().equals(rune) || foretoldFor.carrier() != carrier
                 || !ItemStack.isSameItemSameComponents(foretoldFor.stack(), stack))
         {
             var level = minecraft.level;
-            boolean inVoid = level != null && VoidGrafts.isVoid(level.dimension());
             var litany = level == null || carrier != RuneCarrier.STAFF ? null : Litanies.shown(level.registryAccess(), rune, carrier);
-            foretold = RuneForetelling.lines(rune, carrier, stack, inVoid, litany == null ? null : Litanies.name(litany.id()));
-            foretoldFor = key;
+            foretold = RuneForetelling.lines(rune, carrier, stack, inVoid(), litany == null ? null : Litanies.name(litany.id()));
+            foretoldFor = new Foretold(rune, carrier, stack.copy());
         }
         return foretold;
     }
 
     private record Foretold(Rune rune, RuneCarrier carrier, ItemStack stack)
     {
+    }
+
+    private boolean inVoid()
+    {
+        return minecraft.level != null && VoidGrafts.isVoid(minecraft.level.dimension());
+    }
+
+    // The Foresight
+
+    /** The card of what the Foresight shows this frame, the rune held over the slate included. */
+    private List<Component> shownForetelling = List.of();
+
+    /** Whether the right column has room for the Foresight: everywhere but where the tablet's graph has taken the column. */
+    private boolean showsForesight()
+    {
+        return !graphInstead;
+    }
+
+    private Bounds foresightPanel()
+    {
+        int y = showsHoard() ? topPos + SIDE_H + SIDE_GAP : topPos;
+        return new Bounds(leftPos + PANEL_W + SIDE_GAP, y, SIDE_W, topPos + PANEL_H - y);
+    }
+
+    /**
+     * The carrier the Foresight and its card read the rune for: the item's, or for a bare slate, what its toggle names.
+     */
+    private RuneCarrier shownCarrier()
+    {
+        var chosen = foresight == null ? null : foresight.chosen();
+        return chosen != null ? chosen : menu.carrier();
+    }
+
+    /**
+     * A bare Lesser slate whose trigger both an armor piece and the body answer may become either: the toggle shows it as one or the other.
+     */
+    private List<ForesightPane.Choice> bareChoices(@Nullable Rune rune)
+    {
+        if (rune == null || menu.onTablet() || RuneHolders.carrierOf(menu.workStack()) != null || rune.slate() != SlateSize.LESSER)
+            return List.of();
+        var trigger = rune.single(GlyphRole.TRIGGER).orElse(null);
+        if (trigger == null || !RuneCarrier.ARMOR.triggers().contains(trigger) || !RuneCarrier.BODY.triggers().contains(trigger))
+            return List.of();
+        return List.of(new ForesightPane.Choice(RuneCarrier.ARMOR, new ItemStack(Items.IRON_CHESTPLATE), Component.translatable(MODID + ".graving_screen.foresight.as.armor")),
+                new ForesightPane.Choice(RuneCarrier.BODY, new ItemStack(RuneContent.GRAVEN_MARK), Component.translatable(MODID + ".graving_screen.foresight.as.mark")));
+    }
+
+    /**
+     * The glyph held over the slate where it would fit, laid in a copy of the rune to show what it would do before it is paid for. Null when nothing is held
+     * there or it would not fit.
+     */
+    private @Nullable Rune whatIf(@Nullable Rune rune, int mouseX, int mouseY)
+    {
+        if (rune == null || picked == null || !overGrid(mouseX, mouseY))
+            return null;
+        int x = originX(picked, mouseX);
+        int y = originY(picked, mouseY);
+        if (rune.refusal(picked, x, y, rotation) != null)
+            return null;
+        return rune.with(new Rune.Placement(picked, x, y, rotation));
+    }
+
+    private void extractForesight(GuiGraphicsExtractor graphics, @Nullable Rune rune, int mouseX, int mouseY)
+    {
+        foresight.choices(bareChoices(rune));
+        var carrier = shownCarrier();
+        var held = whatIf(rune, mouseX, mouseY);
+        var shown = held != null ? held : rune;
+        Component flaw = null;
+        if (shown != null && !shown.isEmpty() && !RuneGrammar.reads(shown, carrier))
+            flaw = Component.translatable(MODID + ".graving_screen.flaw." + RuneGrammar.flaws(shown, carrier).iterator().next().name().toLowerCase(Locale.ROOT));
+        foresight.show(shown, carrier, menu.workStack(), inVoid(), held != null, flaw);
+        shownForetelling = flaw == null ? foretelling(shown, carrier) : List.of();
+        foresight.extract(graphics, foresightPanel(), mouseX, mouseY);
     }
 
     private void extractHovered(GuiGraphicsExtractor graphics, @Nullable Rune rune, int mouseX, int mouseY)
@@ -1111,8 +1213,10 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         }
         if (chip != null)
             graphics.setComponentTooltipForNextFrame(font, RuneText.glyphTooltip(chip), mouseX, mouseY);
-        else if (picked == null && overWhisper(mouseX, mouseY) && !foretelling().isEmpty())
-            graphics.setComponentTooltipForNextFrame(font, foretelling(), mouseX, mouseY);
+        else if (showsForesight() && foresight.overStage(mouseX, mouseY) && !shownForetelling.isEmpty())
+            graphics.setComponentTooltipForNextFrame(font, shownForetelling, mouseX, mouseY);
+        else if (showsForesight() && foresight.toggleUnder(mouseX, mouseY) != null)
+            graphics.setComponentTooltipForNextFrame(font, List.of(foresight.toggleUnder(mouseX, mouseY)), mouseX, mouseY);
         else if (stockUnder(mouseX, mouseY) != null)
             graphics.setComponentTooltipForNextFrame(font, List.of(stockUnder(mouseX, mouseY)), mouseX, mouseY);
         else if (overHoard(mouseX, mouseY))
@@ -1410,16 +1514,52 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         return new int[] { lift[0] + lift[2] / 2, lift[1] + lift[3] / 2 };
     }
 
-    /** The middle of the reading line, which foretells the rune when hovered. */
+    /** The middle of the reading line. */
     public int[] whisperCenter()
     {
         return whisperBounds == null ? new int[] { leftPos + PANEL_W / 2, topPos + WHISPER_Y + 4 }
                                      : new int[] { whisperBounds[0] + whisperBounds[2] / 2, whisperBounds[1] + whisperBounds[3] / 2 };
     }
 
-    /** The Foretelling card's lines for what lies on the table, empty while it doesn't read. */
+    /** The Foretelling card's lines for what the Foresight shows, empty while it doesn't read. */
     public List<Component> foretold()
     {
-        return foretelling();
+        return shownForetelling;
+    }
+
+    public int[] foresightStageCenter()
+    {
+        return foresight.stageCenter();
+    }
+
+    public int[] foresightExpandCenter()
+    {
+        return foresight.iconCenter();
+    }
+
+    public int[] foresightToggleCenter(int index)
+    {
+        return foresight.toggleCenter(index);
+    }
+
+    public boolean foresightWide()
+    {
+        return foresight.wide();
+    }
+
+    /** What the Foresight films just now, for tests: null while nothing reads. */
+    public net.voxelindustry.voidheart.client.scene.@Nullable Scene foreseen()
+    {
+        return foresight.scene();
+    }
+
+    public boolean foreseesWhatIf()
+    {
+        return foresight.whatIf();
+    }
+
+    public RuneCarrier foreseenCarrier()
+    {
+        return shownCarrier();
     }
 }

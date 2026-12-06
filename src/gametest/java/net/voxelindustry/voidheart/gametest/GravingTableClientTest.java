@@ -114,6 +114,8 @@ public class GravingTableClientTest implements FabricClientGameTest
             // Fiery, Touch and Searing weigh all ten a fresh heart bears, so Still is refused and costs nothing
             pick(context, scale, Glyph.STILL);
             aim(context, scale, screen -> screen.cellCenter(2, 3));
+            // A held glyph over the grid shows in the Foresight as if it were laid, strain or not
+            expect(context.computeOnClient(minecraft -> ((GravingScreen) minecraft.gui.screen()).foreseesWhatIf()), "A held glyph over the grid should be foreseen as laid");
             shot(context, "graving-strained");
             context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             context.waitTicks(5);
@@ -134,12 +136,25 @@ public class GravingTableClientTest implements FabricClientGameTest
             aim(context, scale, screen -> screen.cellCenter(3, 3));
             shot(context, "graving-slate");
 
-            // Hovering the reading line foretells what the rune will do, here a Fiery Touch cast from a staff
-            aim(context, scale, GravingScreen::whisperCenter);
+            // The Foresight plays the rune at work, and hovering its stage foretells it, here a Fiery Touch cast from a staff
+            expect(context.computeOnClient(minecraft -> ((GravingScreen) minecraft.gui.screen()).foreseen() != null), "A reading rune should be foreseen at work");
+            aim(context, scale, GravingScreen::foresightStageCenter);
             var foretold = context.computeOnClient(minecraft -> ((GravingScreen) minecraft.gui.screen()).foretold().stream().map(Component::getString).toList());
             expect(foretold.size() >= 4, "A reading rune should be foretold, got " + foretold);
             expect(foretold.stream().anyMatch(line -> line.contains("burning")), "A Fiery Touch should be foretold to burn, got " + foretold);
             shot(context, "graving-foretold");
+            context.waitTicks(40);
+            shot(context, "graving-foresight-late");
+
+            // The expand button opens the film wide over the table, and Escape folds it back without closing the table
+            click(context, scale, GravingScreen::foresightExpandCenter);
+            expect(context.computeOnClient(minecraft -> ((GravingScreen) minecraft.gui.screen()).foresightWide()), "The expand button should open the Foresight wide");
+            context.waitTicks(20);
+            shot(context, "graving-foresight-wide");
+            context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+            context.waitTicks(3);
+            expect(context.computeOnClient(minecraft -> minecraft.gui.screen() instanceof GravingScreen screen && !screen.foresightWide()),
+                    "Escape should fold the wide Foresight back and leave the table open");
 
             // The slate onto the cursor, swapped for the staff, the staff into the slot, then the slate set into its core
             click(context, scale, screen -> screen.slotCenter(WORK_SLOT));
