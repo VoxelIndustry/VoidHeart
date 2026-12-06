@@ -169,7 +169,7 @@ public final class DragoonBeamLitany implements LitanyCast
             var source = level.damageSources().source(VoidFireBeam.DAMAGE, null, caster);
             for (var living : level.getEntitiesOfClass(LivingEntity.class, new AABB(head, end).inflate(1), living -> living != caster && living.isAlive() && !living.isSpectator()))
             {
-                if (!RuneCasting.crosses(living.getBoundingBox(), HIT_RADIUS, head, end))
+                if (!RuneCasting.crosses(living.getBoundingBox(), HIT_RADIUS, head, end) || !RuneCasting.inSight(level, head, living.getBoundingBox()))
                     continue;
                 if (living.hurtServer(level, source, Elixirs.againstVoidFire(living, VoidFireBeam.againstFireProtection(living, HIT_DAMAGE))))
                     living.igniteForSeconds(BURN_SECONDS);
