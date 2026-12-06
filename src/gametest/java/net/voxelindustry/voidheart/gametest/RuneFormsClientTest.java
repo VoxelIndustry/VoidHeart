@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -17,11 +18,17 @@ import net.minecraft.world.item.component.ChargedProjectiles;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.repair.ExperienceSkullTile;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
+import net.voxelindustry.voidheart.common.content.rune.RuneAct;
 import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
 import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
+import net.voxelindustry.voidheart.common.content.rune.RuneCasting;
+import net.voxelindustry.voidheart.common.content.rune.RuneColour;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
+import net.voxelindustry.voidheart.common.content.rune.RuneEffects;
 import net.voxelindustry.voidheart.common.content.rune.RuneHolders;
 import net.voxelindustry.voidheart.common.content.rune.RunePayment;
 import net.voxelindustry.voidheart.common.content.rune.RuneWard;
@@ -39,7 +46,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * line and stops at a wall; a Chain leaps from zombie to zombie and leaves a cow be; a Burst pins its caster too unless Clear; a Ward lays embers and is
  * quenched by a Stillness Bolt; Suffering's Touch opens a wound, Contravoid's strips effects, Void's folds only where the void reaches, and Offering's mends
  * for the caster's experience. A Stillness Touch quenches a fire it meets, a Scoured rune cleanses rather than burns, and a Wrung bolt drinks back charge.
- * Last, a sword's Fiery Burst on Strike lights the foe beside the one struck.
+ * Then a sword's Fiery Burst on Strike lights the foe beside the one struck. Last, a Fiery Gullet keeps what it drags in, against its own blow's knockback
+ * and a creature already moving away.
  */
 public class RuneFormsClientTest implements FabricClientGameTest
 {
@@ -57,7 +65,7 @@ public class RuneFormsClientTest implements FabricClientGameTest
             context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
             freezeTime(server, "midnight");
             server.runCommand("gamerule spawn_mobs false");
-            server.runCommand("gamerule natural_regeneration false");
+            server.runCommand("gamerule natural_health_regeneration false");
             server.runCommand("gamemode survival @a");
             server.runCommand("clear @a");
             server.runOnServer(minecraft -> knowledge(minecraft).attune(4));
@@ -73,6 +81,7 @@ public class RuneFormsClientTest implements FabricClientGameTest
             offering(context, server);
             tempers(context, server);
             gearBurst(context, server);
+            gulletHolds(context, server);
         }
         finally
         {
@@ -311,7 +320,7 @@ public class RuneFormsClientTest implements FabricClientGameTest
         return server.computeOnServer(minecraft -> minecraft.overworld().getEntitiesOfClass(AbstractArrow.class, player(minecraft).getBoundingBox().inflate(30)).size());
     }
 
-    // (g) Offering's Touch mends for the caster's experience, and gives nothing from an empty one
+    // (g) Offering's Touch mends for the caster's experience, gives nothing from an empty one, and draws on a skull nearby first
 
     private static void offering(ClientGameTestContext context, TestServerContext server)
     {
@@ -335,6 +344,24 @@ public class RuneFormsClientTest implements FabricClientGameTest
         expect(health(server, hurt) > 100, "Offering's Touch should mend the zombie, health " + health(server, hurt));
         int left = server.computeOnServer(minecraft -> player(minecraft).totalExperience);
         expect(left == 10, "Offering's Touch should take " + price + " experience, left " + left);
+
+        // An Experience Skull nearby gives first, and the caster keeps their own
+        server.runCommand("setblock -2 " + Y + " -1 voidheart:experience_skull");
+        context.waitTicks(2);
+        server.runOnServer(minecraft ->
+        {
+            if (minecraft.overworld().getBlockEntity(new BlockPos(-2, Y, -1)) instanceof ExperienceSkullTile skull)
+                skull.setExperience(price + 5);
+        });
+        server.runOnServer(minecraft -> living(minecraft, hurt).setHealth(100));
+        castAt(context, server, 0.5, Y + 1.2, 3);
+        expect(health(server, hurt) > 100, "Offering's Touch should mend from the skull, health " + health(server, hurt));
+        int kept = server.computeOnServer(minecraft -> player(minecraft).totalExperience);
+        expect(kept == 10, "With a skull nearby, Offering should leave the caster's experience whole, left " + kept);
+        int inSkull = server.computeOnServer(minecraft -> minecraft.overworld().getBlockEntity(new BlockPos(-2, Y, -1)) instanceof ExperienceSkullTile skull
+                ? skull.getExperience() : -1);
+        expect(inSkull == 5, "Offering should take " + price + " experience from the skull, left in it " + inSkull);
+        server.runCommand("setblock -2 " + Y + " -1 minecraft:air");
         reset(context, server);
     }
 
@@ -389,6 +416,54 @@ public class RuneFormsClientTest implements FabricClientGameTest
         context.takeScreenshot("rune-forms-gear-burst");
         expect(burning(server, struck) && burning(server, beside), "A sword's Fiery Burst should light both the struck zombie and the one beside it");
         reset(context, server);
+    }
+
+    // (j) A Fiery Gullet keeps what it drags in: one zombie beyond the throat, where its blow knocks away from the caster, and one already moving out
+
+    private static void gulletHolds(ClientGameTestContext context, TestServerContext server)
+    {
+        var center = new Vec3(0.5, Y + 1, 8);
+        var beyond = loose(server, 0.5, 11);
+        var fleeing = loose(server, 3.5, 8);
+        context.waitTicks(5);
+        // Let go straight at the point in the same tick the zombie is sent outward, so its motion is still all its own when the throat opens
+        double[] before = server.computeOnServer(minecraft ->
+        {
+            double[] from = {flat(living(minecraft, beyond), center), flat(living(minecraft, fleeing), center)};
+            living(minecraft, fleeing).setDeltaMovement(1.5, 0, 0);
+            var player = player(minecraft);
+            var act = RuneAct.of(minecraft.overworld(), RuneEffects.Cast.of(FIERY, GULLET), player, null, RuneColour.PLAIN);
+            RuneCasting.release(act, new RuneCasting.Aim(player.getEyePosition(), player, null, center, player.getLookAngle()));
+            return from;
+        });
+        context.waitTicks(20);
+        double beyondAfter = server.computeOnServer(minecraft -> flat(living(minecraft, beyond), center));
+        double fleeingAfter = server.computeOnServer(minecraft -> flat(living(minecraft, fleeing), center));
+        expect(burning(server, beyond) && burning(server, fleeing), "A Fiery Gullet should light both zombies around its throat");
+        expect(beyondAfter <= before[0], "A zombie beyond the Gullet's throat should end no farther out, from " + before[0] + " to " + beyondAfter);
+        expect(fleeingAfter <= before[1], "A zombie moving away from the Gullet's throat should end no farther out, from " + before[1] + " to " + fleeingAfter);
+        reset(context, server);
+    }
+
+    /**
+     * A zombie that can be moved, unlike one without AI, though it never walks.
+     */
+    private static UUID loose(TestServerContext server, double x, double z)
+    {
+        return server.computeOnServer(minecraft ->
+        {
+            var zombie = spawn(minecraft, EntityTypes.ZOMBIE, x, Y, z);
+            zombie.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+            zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
+            zombie.setHealth(200);
+            zombie.setPersistenceRequired();
+            return zombie.getUUID();
+        });
+    }
+
+    private static double flat(LivingEntity living, Vec3 center)
+    {
+        return Math.hypot(living.getX() - center.x, living.getZ() - center.z);
     }
 
     // Scene

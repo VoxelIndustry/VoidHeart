@@ -2,8 +2,8 @@ package net.voxelindustry.voidheart.common.content.armor;
 
 /**
  * What wearing a frame costs. Standing in it and its running modules cost a steady amount each tick, walking and sprinting cost by the block so standing
- * still with sprint held costs nothing more, and powered jumps, powered hits and falls taken by the legs cost by the event. The socketed apparatus's
- * shield costs by the point refilled.
+ * still with sprint held costs nothing more, and powered jumps, powered hits, falls taken by the legs and the runes on its mounts cost by the event. The
+ * socketed apparatus's shield costs by the point refilled.
  */
 public final class ArmorDrain
 {
@@ -27,6 +27,14 @@ public final class ArmorDrain
         if (load.walkingPylon())
             drain += ArmorBalance.WALKING_PYLON_DRAIN;
         return drain;
+    }
+
+    /**
+     * The void energy a rune on one of the frame's mounts draws, for what a staff's charge would pay.
+     */
+    public static long runeCost(int castCost)
+    {
+        return Math.max(0, castCost) * ArmorBalance.RUNE_DRAIN_PER_CHARGE;
     }
 
     public static double walking(double blocks, boolean sprinting)

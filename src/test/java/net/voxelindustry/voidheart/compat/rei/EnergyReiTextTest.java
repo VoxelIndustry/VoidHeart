@@ -14,8 +14,8 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * REI only exists at compile time here, so the energy guide pages can't be opened in a game test. This reads each {@code line("key", args...)} call in
- * the energy REI classes instead, and checks that its text exists and takes exactly the arguments given.
+ * REI only exists at compile time here, so the energy and rune guide pages can't be opened in a game test. This reads each {@code line("key", args...)} call
+ * in those REI classes instead, and checks that its text exists and takes exactly the arguments given.
  */
 class EnergyReiTextTest
 {
@@ -49,6 +49,7 @@ class EnergyReiTextTest
         var found = new ArrayList<Line>();
         var files = new ArrayList<Path>();
         files.add(SOURCES.resolve("compat/rei/EnergyRei.java"));
+        files.add(SOURCES.resolve("common/content/rune/RuneRei.java"));
         try (var walk = Files.walk(SOURCES.resolve("common/energy")))
         {
             walk.filter(path -> path.getFileName().toString().endsWith("Rei.java")).forEach(files::add);

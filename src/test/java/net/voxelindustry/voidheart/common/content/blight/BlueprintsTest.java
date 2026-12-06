@@ -98,6 +98,44 @@ class BlueprintsTest
     }
 
     @Test
+    void draw_givenAFavouredDesign_thenAlwaysShowsItFirst()
+    {
+        for (int seed = 0; seed < 50; seed++)
+        {
+            var drawn = Blueprints.draw(POOL, Set.of(id("a")), id("d"), new Random(seed));
+            assertThat(drawn).hasSize(3).doesNotHaveDuplicates().doesNotContain(id("a"));
+            assertThat(drawn.getFirst()).isEqualTo(id("d"));
+        }
+    }
+
+    @Test
+    void draw_givenTheFavouredDesignKnownOrGone_thenDrawsAsUsual()
+    {
+        assertThat(Blueprints.draw(POOL, Set.of(id("d")), id("d"), new Random(5))).hasSize(3).doesNotContain(id("d"));
+        assertThat(Blueprints.draw(POOL, Set.of(), id("gone"), new Random(5))).hasSize(3).doesNotContain(id("gone"));
+    }
+
+    @Test
+    void offer_givenAFavouredDesign_thenKeepsWhatWasDrawnButDrawsAfreshWithIt()
+    {
+        var drawn = List.of(id("b"), id("e"));
+        assertThat(Blueprints.offer(drawn, POOL, Set.of(), id("e"), new Random(7))).isEqualTo(drawn);
+        assertThat(Blueprints.offer(drawn, POOL, Set.of(id("b"), id("e")), id("e"), new Random(7))).hasSize(3).doesNotContain(id("b"), id("e"));
+        assertThat(Blueprints.offer(List.of(id("b"), id("c")), POOL, Set.of(id("b"), id("c")), id("e"), new Random(7))).startsWith(id("e")).hasSize(3);
+    }
+
+    @Test
+    void offer_givenADrawThatLeftOutAFavouredDesignStillUnknown_thenTakesItFirstAndTheLastDrawnGivesWayWhenFull()
+    {
+        // Drawn by one who knew the favoured design, then opened by one who doesn't
+        assertThat(Blueprints.offer(List.of(id("b"), id("c")), POOL, Set.of(), id("e"), new Random(7))).containsExactly(id("e"), id("b"), id("c"));
+        // The one exception to drawn designs staying: in a full offer, the last drawn design gives way to the favourite
+        assertThat(Blueprints.offer(List.of(id("b"), id("c"), id("d")), POOL, Set.of(), id("e"), new Random(7))).containsExactly(id("e"), id("b"), id("c"));
+        // Known to this opener too, the draw stays as it was
+        assertThat(Blueprints.offer(List.of(id("b"), id("c")), POOL, Set.of(id("e")), id("e"), new Random(7))).containsExactly(id("b"), id("c"));
+    }
+
+    @Test
     void researchOf_findsTheResearchABlueprintBringsIntoSight()
     {
         assertThat(Blueprints.researchOf(id("c"), TREE)).map(Map.Entry::getKey).contains(id("c_research"));

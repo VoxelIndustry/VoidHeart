@@ -29,6 +29,8 @@ public final class ArmorBalance
     public static final long   ANCHOR_HOLD_DRAIN      = 300;
     /** Guess: what an arc costs, whatever it strikes. */
     public static final long   ARC_DRAIN              = 2_000;
+    /** Guess: void energy a rune on the frame's mounts draws for each point of essence a staff would spend, as the Rune Pedestal pours a Void rune. */
+    public static final long   RUNE_DRAIN_PER_CHARGE  = 24;
     /** Guess: what the walking pylon costs a tick while on, on top of whatever is drawn from its field. */
     public static final long   WALKING_PYLON_DRAIN    = 20;
     public static final long   POWERED_JUMP_DRAIN     = 300;

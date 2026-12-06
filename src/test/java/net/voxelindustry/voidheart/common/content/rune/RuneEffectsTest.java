@@ -85,13 +85,13 @@ class RuneEffectsTest
     }
 
     @Test
-    void onlyBoltsFlyAndOnlyBurstsAndWardsSpread()
+    void onlyBoltsFlyAndOnlyBurstsWardsAndGulletsSpread()
     {
         for (var form : Glyph.of(GlyphRole.FORM))
         {
             var cast = Cast.of(FIERY, form);
             assertThat(cast.flies()).isEqualTo(form == BOLT);
-            assertThat(cast.spreads()).isEqualTo(form == BURST || form == WARD);
+            assertThat(cast.spreads()).isEqualTo(form == BURST || form == WARD || form == GULLET);
         }
     }
 
@@ -103,12 +103,36 @@ class RuneEffectsTest
         assertThat(RuneEffects.opposed(CONTRAVOID)).isEqualTo(VOID);
         for (var element : Glyph.of(GlyphRole.ELEMENT))
         {
+            if (element.profane())
+                continue;
             assertThat(RuneEffects.opposed(RuneEffects.opposed(element))).isEqualTo(element);
             assertThat(RuneEffects.quenches(element, RuneEffects.opposed(element))).isTrue();
             assertThat(RuneEffects.quenches(element, element)).isFalse();
         }
         assertThat(RuneEffects.quenches(FIERY, SUFFERING)).isFalse();
         assertThat(RuneEffects.quenches(FIERY, TOUCH)).isFalse();
+    }
+
+    @Test
+    void hungerStandsOutsideTheOpposedPairs()
+    {
+        assertThat(RuneEffects.opposed(HUNGER)).isNull();
+        for (var element : Glyph.of(GlyphRole.ELEMENT))
+        {
+            assertThat(RuneEffects.quenches(HUNGER, element)).as("Hunger quenching %s", element).isFalse();
+            assertThat(RuneEffects.quenches(element, HUNGER)).as("%s quenching Hunger", element).isFalse();
+        }
+    }
+
+    @Test
+    void hungerNeverReachesBlocksOrItems()
+    {
+        var onCreatures = rune(SlateSize.GREATER, new Placement(HUNGER, 0, 0, 0), new Placement(TOUCH, 3, 0, 0), new Placement(TREAD, 3, 2, 0));
+        assertThat(RuneEffects.resolveLaid(onCreatures, RuneCarrier.FACE)).isEqualTo(Cast.of(HUNGER, TOUCH));
+        var onBlocks = rune(SlateSize.GREATER, new Placement(HUNGER, 0, 0, 0), new Placement(TOUCH, 3, 0, 0), new Placement(TREAD, 3, 2, 0),
+                new Placement(BLOCK, 0, 3, 0));
+        assertThat(RuneGrammar.reads(onBlocks, RuneCarrier.FACE)).isTrue();
+        assertThat(RuneEffects.resolveLaid(onBlocks, RuneCarrier.FACE)).isNull();
     }
 
     @Test

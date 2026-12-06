@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.data.AtlasIds;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
@@ -23,12 +24,14 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.screen.FaceRuneImage;
 import net.voxelindustry.voidheart.client.screen.GravingScreen;
+import net.voxelindustry.voidheart.common.content.essence.EssenceReceivers;
 import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexFiring;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexPayloads;
 import net.voxelindustry.voidheart.common.content.rune.complex.EdgeTracks;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
+import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplexes;
 import net.voxelindustry.voidheart.common.content.rune.complex.LinePath;
 import net.voxelindustry.voidheart.common.content.rune.complex.NodeSquare;
 import net.voxelindustry.voidheart.common.content.rune.complex.PieceOutline;
@@ -41,6 +44,7 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -139,8 +143,15 @@ public final class ComplexRender
     private static final float GHOST_WAVER       = 0.2F;
     private static final float GHOST_WAVER_SPEED = 0.25F;
     private static final int   REFUSED_RGB       = 0xFF5A4A;
+    /** A refused ghost glows red under each rune, wider than the rune, so it still reads on stone in daylight. */
+    private static final float REFUSED_GLOW_SCALE = 1.6F;
+    private static final float REFUSED_GLOW_ALPHA = 0.7F;
+    // A rune too spent to answer: sunk into its stone, its rims never glinting
+    private static final int   DARK_RGB          = 0x241F2E;
+    private static final float DARK_ALPHA        = 0.8F;
 
     private static List<LaidComplex> laid = List.of();
+    private static Set<Integer>      dark = Set.of();
     /** Complexes firing now, by id, with the tick each started at. */
     private static final Map<Integer, Firing> FIRINGS = new HashMap<>();
     /** Each complex's edge tracks, worked out once for the complex as it was sent. */
@@ -167,6 +178,26 @@ public final class ComplexRender
         ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> clear());
         // Disconnecting may be heard off the client thread, so the clearing waits for it
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(ComplexRender::clear));
+        EssenceReceivers.installClient(ComplexRender::fronts);
+    }
+
+    /**
+     * Where the runes sent to the client take essence, for a relay's link preview. The client doesn't know which complexes run on charge, so it takes the
+     * single runes players lay on faces.
+     */
+    private static List<BlockPos> fronts(BlockPos origin, int range)
+    {
+        var found = new ArrayList<BlockPos>();
+        var centre = Vec3.atCenterOf(origin);
+        for (var complex : laid)
+        {
+            if (complex.nodes().size() != 1)
+                continue;
+            var front = LaidComplexes.front(complex);
+            if (Vec3.atCenterOf(front).distanceTo(centre) <= range && !found.contains(front))
+                found.add(front);
+        }
+        return found;
     }
 
     private static void clear()
@@ -183,6 +214,12 @@ public final class ComplexRender
         // A firing outlives a resend only while its complex is sent unchanged, since it was worked out on that complex's nodes and edges
         FIRINGS.values().removeIf(firing -> !payload.complexes().contains(firing.complex()));
         laid = payload.complexes();
+        dark = Set.copyOf(payload.dark());
+    }
+
+    public static void receive(ComplexPayloads.Dark payload)
+    {
+        dark = Set.copyOf(payload.complexes());
     }
 
     public static void receive(ComplexPayloads.Fire payload)
@@ -221,8 +258,9 @@ public final class ComplexRender
             if (near(complex, camera))
             {
                 var firing = FIRINGS.get(complex.id());
-                frame.draw(complex, 1, -1, firing == null ? null : firing.firing(),
-                        firing == null ? 0 : levelState.gameTime - firing.since() + levelState.worldPartialTicks);
+                boolean spent = dark.contains(complex.id());
+                frame.draw(complex, spent ? DARK_ALPHA : 1, spent ? DARK_RGB : -1, firing == null ? null : firing.firing(),
+                        firing == null ? 0 : levelState.gameTime - firing.since() + levelState.worldPartialTicks, spent);
             }
 
         var shown = ghost;
@@ -237,7 +275,9 @@ public final class ComplexRender
             else
             {
                 float alpha = GHOST_ALPHA * (1 - GHOST_WAVER + GHOST_WAVER * Mth.sin(time * GHOST_WAVER_SPEED)) * Math.min(1, (GHOST_TICKS - age) / GHOST_FADE);
-                frame.draw(shown.complex(), alpha, shown.refused() ? REFUSED_RGB : -1, null, 0);
+                frame.draw(shown.complex(), alpha, shown.refused() ? REFUSED_RGB : -1, null, 0, false);
+                if (shown.refused())
+                    frame.glow(shown.complex(), alpha * REFUSED_GLOW_ALPHA, REFUSED_RGB);
             }
         }
         frame.knots.submit(collector, poseStack, VoidHeartRenderTypes.tint(KNOT_TEXTURE));
@@ -311,7 +351,7 @@ public final class ComplexRender
          * @param firing how the complex is firing, if it is
          * @param age    ticks since it started firing
          */
-        void draw(LaidComplex complex, float alpha, int tint, @Nullable ComplexFiring firing, float age)
+        void draw(LaidComplex complex, float alpha, int tint, @Nullable ComplexFiring firing, float age, boolean spent)
         {
             var squares = complex.nodes().stream().map(NodeSquare::of).toList();
             var tracks = TRACKS.computeIfAbsent(complex, EdgeTracks::of);
@@ -323,7 +363,20 @@ public final class ComplexRender
                             firing == null || Float.isNaN(firing.sent()[index]) ? Float.NaN : (age - firing.sent()[index]) * ComplexFiring.MESSAGE_SPEED);
             }
             for (int node = 0; node < complex.nodes().size(); node++)
-                rune(complex.nodes().get(node), squares.get(node), complex.id() * 131 + node, alpha, tint, firing == null ? null : firing.glyphs()[node], age);
+                rune(complex.nodes().get(node), squares.get(node), complex.id() * 131 + node, alpha, tint, firing == null ? null : firing.glyphs()[node], age, spent);
+        }
+
+        /** A soft glow of one colour under each rune of a complex, as a halo behind a lit glyph. */
+        void glow(LaidComplex complex, float alpha, int rgb)
+        {
+            for (var node : complex.nodes())
+            {
+                var square = NodeSquare.of(node);
+                double middle = node.rune().slate().grid() / 2.0;
+                float extent = (float) (node.span() * REFUSED_GLOW_SCALE / 2);
+                halos.sprite(relative(square.at(middle, middle).add(vector(square.normal(), HALO_LIFT))), relative(square.across(), Vec3.ZERO),
+                        relative(square.down(), Vec3.ZERO), extent, haloSprite(), ARGB.color(Mth.floor(255 * alpha), rgb));
+            }
         }
 
         /** How brightly a glyph that lit at {@code at} shows {@code age} ticks into the firing. */
@@ -339,7 +392,7 @@ public final class ComplexRender
             return Math.max(0, 1 - (t - LIGHT_RISE - LIGHT_HOLD) / LIGHT_FADE);
         }
 
-        private void rune(LaidComplex.Node node, NodeSquare square, int seed, float alpha, int tint, float @Nullable [] litAt, float age)
+        private void rune(LaidComplex.Node node, NodeSquare square, int seed, float alpha, int tint, float @Nullable [] litAt, float age, boolean spent)
         {
             var graved = FaceRuneTextures.of(node.rune(), node.span());
             int span = node.span();
@@ -371,7 +424,8 @@ public final class ComplexRender
                 float phase = ((time + rim.seed()) % GLINT_PERIOD) / GLINT_PERIOD;
                 double head = phase * rim.length();
                 double half = GLINT_SHARE * rim.length() / 2;
-                rimStrip(square, rim, head - half, head + half, normal, GLINT_HALF, GLINT_ALPHA * alpha, tint, true, GLINT_WHITEN);
+                if (!spent)
+                    rimStrip(square, rim, head - half, head + half, normal, GLINT_HALF, GLINT_ALPHA * alpha, tint, true, GLINT_WHITEN);
                 float flare = litAt == null ? 0 : lit(litAt[g], age);
                 if (flare > 0)
                     rimStrip(square, rim, 0, rim.length(), normal, FLARE_HALF, FLARE_ALPHA * flare * alpha, tint, false, FLARE_WHITEN);
@@ -429,7 +483,7 @@ public final class ComplexRender
             var strokes = graved.strokes();
             int step = Mth.floor(time / SPARKLE_STEP);
             int roll = hash(seed, step);
-            if (!strokes.isEmpty() && (roll & 0xFFFF) < SPARKLE_CHANCE * 0x10000)
+            if (!spent && !strokes.isEmpty() && (roll & 0xFFFF) < SPARKLE_CHANCE * 0x10000)
             {
                 var stroke = strokes.get(Math.floorMod(roll >>> 16, strokes.size()));
                 double u = (stroke.x() - FaceRuneImage.PAD) / (double) (FaceRuneImage.PIXELS * FaceRuneImage.FINE);

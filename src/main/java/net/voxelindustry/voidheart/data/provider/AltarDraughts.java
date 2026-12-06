@@ -31,12 +31,14 @@ final class AltarDraughts
                 "armor_night_vision", "void_key");
         stillness(1_500, "apparatus_pulse_core", "apparatus_blink_core", "apparatus_stasis_core", "apparatus_mending_core", "hoard_coffer", "fold", "aspect_fold", "void_door");
         stillness(3_000, "shoulder_eye", "azurium_spike", "fouled_azurium_spike", "armor_levitation",
-                "wrought_anchor");
+                "wrought_anchor", "armor_rune_mount");
         stillness(4_000, "deep_siphon", "rift_key", "boundless_vessel", "armor_inertial_anchor", "armor_walking_pylon");
         // A Greater slate remembers a heavier rune; a Supreme one is cut for what the reactor's research teaches
         stillness(2_000, "greater_slate");
 
         suffering(4_000, "void_marrow", "heart_cradle");
+        // A rune made ready for the flesh drinks what flesh is paid in
+        suffering(2_000, "graven_mark");
         suffering(8_000, "skin_of_the_void");
         suffering(3_000, "meat_proxy", "fissure_seed");
 

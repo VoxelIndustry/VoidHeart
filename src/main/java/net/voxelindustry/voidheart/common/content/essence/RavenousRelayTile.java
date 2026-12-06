@@ -117,6 +117,12 @@ public class RavenousRelayTile extends TileBase
 
             (hasLineOfSight(level, origin, tile.getBlockPos()) ? kind : links.blocked()).add(tile.getBlockPos().immutable());
         });
+        for (var pos : EssenceReceivers.unblockedWithin(level, origin, RANGE))
+            // A receiver standing in a rune's front block was linked as a tile already, and one that refuses links takes none through the rune either. A
+            // front in a chunk not loaded waits for a later scan rather than being loaded by this one
+            if (!pos.equals(origin) && level.isLoaded(pos) && !links.receivers().contains(pos) && !links.blocked().contains(pos)
+                    && !(EssenceReceivers.at(level, pos) instanceof IEssenceReceiver receiver && !receiver.linkable()))
+                (hasLineOfSight(level, origin, pos) ? links.receivers() : links.blocked()).add(pos);
         return links;
     }
 

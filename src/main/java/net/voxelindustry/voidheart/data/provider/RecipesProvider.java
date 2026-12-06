@@ -646,6 +646,10 @@ public class RecipesProvider extends FabricRecipeProvider
             armorModuleAround(ArmorModule.WALKING_PYLON, TesseractItem.full(),
                     VoidHeartBlocks.LARGE_AZURIUM_BUNDLE, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT,
                     VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT);
+            // Memoriam to remember the slate it will hold, as every rune store is made, clamped in steel and wired to the frame's charge
+            armorModule(ArmorModule.RUNE_MOUNT, VoidHeartBlocks.SMALL_MEMORIAM_BUNDLE,
+                    VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD,
+                    VoidHeartItems.RUBRUM_SHARD, RuneContent.GRAVING_INK);
         }
 
         private void armorModule(ArmorModule module, ItemLike catalyst, ItemLike... ingredients)
@@ -797,6 +801,10 @@ public class RecipesProvider extends FabricRecipeProvider
             offerAltarRecipe("rune_staff", new ItemStack(RuneContent.RUNE_STAFF), Items.BLAZE_ROD,
                     VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.ARROGANT_IRON_INGOT, VoidHeartItems.ARROGANT_IRON_INGOT,
                     VoidHeartItems.OBSIDIAN_SHARD);
+            // An inscribed Lesser slate made ready for the flesh, keeping its rune; the altar refuses a slate whose rune the body can't carry
+            saveAltarRecipe(new AltarRecipe(altarRecipeId("graven_mark"), ItemStackTransformIngredient.transmuting(RuneContent.GRAVEN_MARK),
+                    ingredient(RuneContent.LESSER_SLATE), ALTAR_TIME, ingredients(VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD,
+                    RuneContent.GRAVING_INK, RuneContent.GRAVING_INK, VoidHeartItems.VOID_AMALGAM)), RuneContent.LESSER_SLATE);
             offerAthanorRecipe("graving_ink", new ItemStack(RuneContent.GRAVING_INK, 4), Items.GLASS_BOTTLE, 200,
                     Map.of(EssenceRegistry.STILLNESS, 200, EssenceRegistry.SUFFERING, 100), Items.INK_SAC, VoidHeartItems.OBSIDIAN_SHARD);
         }
