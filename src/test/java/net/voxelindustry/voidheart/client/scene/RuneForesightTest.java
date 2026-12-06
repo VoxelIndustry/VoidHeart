@@ -160,8 +160,23 @@ class RuneForesightTest
             scene(RuneCarrier.FACE, SUFFERING, WARD, trigger);
         for (var target : List.of(BLOCK, ITEM))
             assertThat(spells(scene(RuneCarrier.FACE, FIERY, BEAM, TREAD, target), Shape.SEAL)).hasSize(2);
+        for (var trigger : List.of(KILL, GLUT))
+            assertThat(zombies(scene(RuneCarrier.WEAPON, SUFFERING, TOUCH, trigger))).as("%s leaves one to reach", trigger).isGreaterThanOrEqualTo(2);
         for (var trigger : List.of(ANSWER, CONCORD, TIDE, REST, CHANGE))
             scene(RuneCarrier.COMPLEX_NODE, VOID, CHAIN, trigger);
+    }
+
+    @Test
+    void scene_ofARuneOnTheWorld_bringsOnlyWhatWakesIt()
+    {
+        assertThat(zombies(scene(RuneCarrier.FACE, FIERY, BEAM, SIGNAL, BLOCK))).as("a signal needs no creature").isZero();
+        assertThat(zombies(scene(RuneCarrier.FACE, FIERY, BEAM, TREAD, BLOCK))).as("a tread needs one to tread").isEqualTo(1);
+        assertThat(zombies(scene(RuneCarrier.FACE, STILLNESS, TOUCH, APPROACH, ITEM))).isEqualTo(1);
+    }
+
+    private static long zombies(Scene scene)
+    {
+        return creatures(scene).stream().filter(creature -> creature.type() == EntityTypes.ZOMBIE).count();
     }
 
     @Test

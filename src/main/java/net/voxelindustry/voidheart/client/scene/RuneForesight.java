@@ -69,6 +69,8 @@ public final class RuneForesight
     private static final Vec3 ALLY  = new Vec3(2.6, 0, 4.4);
     private static final Vec3 NEAR  = new Vec3(2.9, 0, 2.5);
     private static final Vec3 SEAL  = new Vec3(4.5, 0, 2.5);
+    // Clear of the stone a rune on the world acts on, and of the way to the seal
+    private static final Vec3 WAKER = new Vec3(5.2, 0, 4.2);
 
     private RuneForesight()
     {
@@ -186,10 +188,13 @@ public final class RuneForesight
         var tempering = RuneTempering.of(cast, inVoid);
         var reach = RuneOutcome.reach(cast, tempering);
         boolean targetsWorld = !rune.of(GlyphRole.TARGET).isEmpty();
-        var foes = foes(cast, reach, carrier, figures);
+        // A rune on the world reaches no creature: only what wakes it stands on the stage
+        var foes = targetsWorld ? wakers(trigger, figures) : foes(cast, reach, carrier, figures);
 
         int wakes = WAKES;
         Vec3 source = wake(carrier, trigger, user, foes, figures, wakes);
+        if (!targetsWorld && foes.isEmpty())
+            foes.add(foe(spreadCenter(), figures));
         if (reach.waits() > 0)
         {
             builder.spell(wakes, new Moment(0, wakes + reach.waits()), Shape.MARK, source, Vec3.ZERO, 0, RuneCasting.rgb(cast.element()),
@@ -263,6 +268,18 @@ public final class RuneForesight
         return foes;
     }
 
+    /**
+     * Who wakes a rune that acts on the world: a creature only for a trigger that needs one, stood clear of the stone.
+     */
+    private static List<Figure> wakers(@Nullable Glyph trigger, List<Figure> figures)
+    {
+        var wakers = new ArrayList<Figure>();
+        if (trigger == Glyph.TREAD || trigger == Glyph.APPROACH || trigger == Glyph.GAZE || trigger == Glyph.HARM || trigger == Glyph.STRIKE
+                || trigger == Glyph.KILL || trigger == Glyph.GLUT)
+            wakers.add(foe(WAKER, figures));
+        return wakers;
+    }
+
     private static Vec3 spreadCenter()
     {
         return new Vec3(6.2, 0, 2.5);
@@ -278,9 +295,11 @@ public final class RuneForesight
      */
     private static Vec3 wake(RuneCarrier carrier, @Nullable Glyph trigger, @Nullable Figure user, List<Figure> foes, List<Figure> figures, int at)
     {
-        var first = foes.getFirst();
+        var first = foes.isEmpty() ? null : foes.getFirst();
         if (user == null)
         {
+            if (first == null)
+                return SEAL.add(0, 0.3, 0);
             // Something comes upon the face: onto it to tread it, near it to be seen or come close
             if (trigger == Glyph.TREAD || trigger == Glyph.APPROACH || trigger == Glyph.GAZE)
             {
@@ -294,7 +313,7 @@ public final class RuneForesight
             return SEAL.add(0, 0.3, 0);
         }
 
-        if (trigger == Glyph.STRIKE || trigger == Glyph.KILL || trigger == Glyph.GLUT)
+        if (first != null && (trigger == Glyph.STRIKE || trigger == Glyph.KILL || trigger == Glyph.GLUT))
         {
             first.start = NEAR;
             first.at = NEAR;
@@ -305,8 +324,6 @@ public final class RuneForesight
             // What dies wakes the rune, which leaves from it for the next
             first.falls = new Moment(0, at);
             foes.removeFirst();
-            if (foes.isEmpty())
-                foes.add(foe(new Vec3(6.2, 0, 2.5), figures));
             return first.chest();
         }
         if (trigger == Glyph.WOUND || trigger == Glyph.BRINK || trigger == Glyph.HEARTBREAK)

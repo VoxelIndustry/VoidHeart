@@ -34,10 +34,13 @@ public final class RehearsalRender
     private static final int   REACHED_LOW    = 120;
     private static final int   REACHED_HIGH   = 230;
     private static final float PULSE_RATE     = 0.2F;
-    private static final int   SHADE          = 0x90000000;
+    // A deep violet, not black, so the bands still read over dark ground as well as over grass and sky
+    private static final int   SHADE          = 0xC8140A20;
     private static final int   CAPTION_COLOR  = 0xFFE6DDF5;
     private static final int   HINT_COLOR     = 0xFFA899BC;
     private static final float SHADE_PART     = 0.18F;
+    // The edge of each band is solid before it fades, or it melts into whatever the world shows behind it
+    private static final float SHADE_SOLID    = 0.4F;
     private static final int   CAPTION_X      = 8;
     private static final int   CAPTION_LEAST  = 120;
     private static final int   CAPTION_CLEAR  = 64;
@@ -158,8 +161,11 @@ public final class RehearsalRender
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
         int band = Math.round(height * SHADE_PART);
-        graphics.fillGradient(0, 0, width, band, SHADE, 0);
-        graphics.fillGradient(0, height - band, width, height, 0, SHADE);
+        int solid = Math.round(band * SHADE_SOLID);
+        graphics.fill(0, 0, width, solid, SHADE);
+        graphics.fillGradient(0, solid, width, band, SHADE, 0);
+        graphics.fillGradient(0, height - band, width, height - solid, 0, SHADE);
+        graphics.fill(0, height - solid, width, height, SHADE);
 
         var font = minecraft.font;
         var caption = Component.translatable(MODID + (aimed ? ".rune_rehearsal.aimed" : ".rune_rehearsal.aim"));
