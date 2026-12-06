@@ -31,6 +31,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  */
 public class WraithVeilClientTest implements FabricClientGameTest
 {
+    private static final int SWEEP_FRAMES = 6;
     private static final int FEET = FLAT_FEET;
 
     @Override
@@ -125,11 +126,20 @@ public class WraithVeilClientTest implements FabricClientGameTest
                         minecraft -> minecraft.level.getEntitiesOfClass(Zombie.class, new AABB(3, FEET, 2, 6, FEET + 2, 4))
                                 .stream().anyMatch(zombie -> TunnelVision.silhouette(zombie, 0) > 0));
                 context.takeScreenshot("wraith-veil-inside-zombie-improved-transparency");
+                // Frozen and turned a little at a time, so the walls, wisps and silhouette would flicker between frames if their layers fought
+                server.runCommand("tick freeze");
+                for (int step = 0; step < SWEEP_FRAMES; step++)
+                {
+                    turn(context, -6 + step * 2.4F, -2 + step * 0.8F);
+                    context.takeScreenshot("wraith-veil-inside-zombie-improved-transparency-sweep-" + step);
+                }
+                server.runCommand("tick unfreeze");
                 turn(context, -90, 0);
                 context.takeScreenshot("wraith-veil-inside-ahead-improved-transparency");
             }
             finally
             {
+                server.runCommand("tick unfreeze");
                 context.runOnClient(minecraft -> minecraft.options.improvedTransparency().set(wasImproved));
             }
 
