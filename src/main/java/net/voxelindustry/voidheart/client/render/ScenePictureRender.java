@@ -136,7 +136,8 @@ public class ScenePictureRender extends PictureInPictureRenderer<ScenePictureRen
         SceneMarksRender.submit(poseStack, collector, state.frame(), state.view(), shadows(state, floor), state.glowRgb(), state.worldTime());
         submitItems(poseStack, collector, state);
         actors.submit(poseStack, collector, state.frame().actors(), toViewer(state.view()), state.worldTime());
-        creatures.submit(poseStack, collector, state.frame().creatures(), state.frame().keys());
+        creatures.submit(poseStack, collector, state.frame().creatures(), state.frame().keys(), toViewer(state.view()));
+        SceneRunesRender.submit(poseStack, collector, state.frame(), state.view());
         submitEffects(poseStack, collector, state);
         SceneParticlesRender.submit(poseStack, collector, state.frame().particles(), state.view(), state.glowRgb());
     }
