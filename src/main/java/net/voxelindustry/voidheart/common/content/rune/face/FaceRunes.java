@@ -668,8 +668,9 @@ public final class FaceRunes
                 Corruption.raise(owner, corruption);
         }
         watch.readyAt = now + FaceTriggers.rest(rune);
-        // Told now whether paying left it dark, so charge brought back before the next scan still wakes it aloud
-        watch.awake = power.canPay(rune);
+        // Told now whether paying left it dark, so charge brought back before the next scan still wakes it aloud; a rune still dark, recharged and answering
+        // before that scan, stays dark until the scan has played its cue
+        watch.awake = !Boolean.FALSE.equals(watch.awake) && power.canPay(rune);
         LaidComplexes.fire(level, complex, n, entry, false);
         level.playSound(null, place.out().x, place.out().y, place.out().z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.7F, 1.3F);
         passOn(level, complex, n, entry, touched, now);

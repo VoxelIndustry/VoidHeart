@@ -409,6 +409,7 @@ public final class GearRunes
         if (answer == null || !payWeapon(shooter, weapon, rune, answer))
             return;
         wearer.lastStrike = now;
+        SinRunes.answering(shooter, answer);
         release(level, shooter, weapon, cast, answer.colour(), aim);
         SinRunes.answered(shooter, answer, answered);
     }

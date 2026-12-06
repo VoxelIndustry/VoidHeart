@@ -127,26 +127,39 @@ public class FaceRuneClientTest implements FabricClientGameTest
         context.waitTicks(3);
         // Held still, so the rune can't answer its owner standing by before its first charge is read; the player's input still goes through
         server.runCommand("tick freeze");
-        context.getInput().holdKey(options -> options.keyShift);
-        context.waitTicks(3);
-        context.getInput().pressKey(options -> options.keyUse);
-        context.waitTicks(3);
-        context.getInput().releaseKey(options -> options.keyShift);
-        context.waitTicks(2);
-        server.runOnServer(minecraft ->
+        try
         {
-            var player = player(minecraft);
-            expect(laid(minecraft).complexes().size() == 1, "The rune should be graved on the face");
-            var graved = laid(minecraft).complexes().getFirst();
-            var face = graved.nodes().getFirst().faces().getFirst();
-            expect(face.block().equals(block) && face.facing() == Direction.UP, "It should lie on the face used, lies on " + face);
-            expect(player.getInventory().getItem(1).getCount() == 2, "Graving should take " + ink + " ink, left " + player.getInventory().getItem(1).getCount());
-            expect(player.experienceLevel == 2, "Graving an Offering should take its levels, left " + player.experienceLevel);
-            expect(player.getMainHandItem().is(RuneContent.slate(SlateSize.LESSER)), "The slate should stay in hand as a template");
-            expect(laid(minecraft).power(graved.id()).charge(Glyph.OFFERING) == RuneBalance.FACE_START_CHARGE,
-                    "A graved rune should hold its first charge, holds " + laid(minecraft).power(graved.id()).charge(Glyph.OFFERING));
-        });
-        server.runCommand("tick unfreeze");
+            context.getInput().holdKey(options -> options.keyShift);
+            try
+            {
+                context.waitTicks(3);
+                context.getInput().pressKey(options -> options.keyUse);
+                context.waitTicks(3);
+            }
+            finally
+            {
+                // Let go of sneak however it ends, so the tests after this one walk upright
+                context.getInput().releaseKey(options -> options.keyShift);
+            }
+            context.waitTicks(2);
+            server.runOnServer(minecraft ->
+            {
+                var player = player(minecraft);
+                expect(laid(minecraft).complexes().size() == 1, "The rune should be graved on the face");
+                var graved = laid(minecraft).complexes().getFirst();
+                var face = graved.nodes().getFirst().faces().getFirst();
+                expect(face.block().equals(block) && face.facing() == Direction.UP, "It should lie on the face used, lies on " + face);
+                expect(player.getInventory().getItem(1).getCount() == 2, "Graving should take " + ink + " ink, left " + player.getInventory().getItem(1).getCount());
+                expect(player.experienceLevel == 2, "Graving an Offering should take its levels, left " + player.experienceLevel);
+                expect(player.getMainHandItem().is(RuneContent.slate(SlateSize.LESSER)), "The slate should stay in hand as a template");
+                expect(laid(minecraft).power(graved.id()).charge(Glyph.OFFERING) == RuneBalance.FACE_START_CHARGE,
+                        "A graved rune should hold its first charge, holds " + laid(minecraft).power(graved.id()).charge(Glyph.OFFERING));
+            });
+        }
+        finally
+        {
+            server.runCommand("tick unfreeze");
+        }
         // The slate held in first person would hide the floor it looks down at
         server.runOnServer(minecraft -> player(minecraft).getInventory().setItem(0, ItemStack.EMPTY));
         aimFrom(context, server, 0.5, Y + 1.5, 2.5, 0.5, G + 1, 0.5, 10);
