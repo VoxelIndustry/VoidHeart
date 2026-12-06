@@ -100,6 +100,25 @@ public class RuneFormsClientTest implements FabricClientGameTest
         expect(!burning(server, hidden), "A Fiery Beam should stop at the wall and leave the zombie behind it be");
         server.runCommand("fill -2 " + Y + " 11 2 " + (Y + 3) + " 11 minecraft:air");
         reset(context, server);
+
+        // Its width never reaches round a thin wall close in front, head on or at a slant, though it reaches one hugging the caster in the open
+        server.runCommand("fill -2 " + Y + " 1 3 " + (Y + 2) + " 1 minecraft:iron_bars");
+        var behind = zombie(server, 0.5, 2);
+        giveStaff(server, staffRune(FIERY, BEAM));
+        castAt(context, server, 0.5, Y + 1.2, 2);
+        expect(!burning(server, behind), "A Fiery Beam stopped by bars should spare the zombie close behind them");
+        reset(context, server);
+        var slanted = zombie(server, 1.6, 1.95);
+        giveStaff(server, staffRune(FIERY, BEAM));
+        castAt(context, server, 1.6, Y + 1.2, 1.95);
+        expect(!burning(server, slanted), "A Fiery Beam meeting bars at a slant should spare the zombie behind them");
+        server.runCommand("fill -2 " + Y + " 1 3 " + (Y + 2) + " 1 minecraft:air");
+        reset(context, server);
+        var hugging = zombie(server, 0.5, 1.3);
+        giveStaff(server, staffRune(FIERY, BEAM));
+        castAt(context, server, 0.5, Y + 1.2, 1.3);
+        expect(burning(server, hugging), "A Fiery Beam in the open should reach a zombie hugging the caster");
+        reset(context, server);
     }
 
     // (b) A Fiery Chain leaps from zombie to zombie, never to a cow

@@ -14,7 +14,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -244,7 +246,8 @@ public final class RuneCasting
         {
             if (living == act.caster() || living == aim.leaving() && aim.target() != living)
                 continue;
-            if (crosses(living.getBoundingBox(), RuneBalance.BEAM_WIDTH, from, end))
+            // Only Void's line reaches through walls; any other strikes only what it has a clear line to, its width never reaching round a wall
+            if (crosses(living.getBoundingBox(), RuneBalance.BEAM_WIDTH, from, end) && (act.element() == Glyph.VOID || inSight(level, from, living.getBoundingBox())))
                 struck.add(living);
         }
         drawLine(level, act.element(), from, end);
@@ -743,6 +746,20 @@ public final class RuneCasting
         double nearest = (direction.x >= 0 ? box.minX : box.maxX) * direction.x + (direction.y >= 0 ? box.minY : box.maxY) * direction.y
                          + (direction.z >= 0 ? box.minZ : box.maxZ) * direction.z - from.dot(direction);
         return nearest <= length;
+    }
+
+    /**
+     * Whether nothing solid stands between where a beam began and the nearest point of a creature's own box. A beam's width only widens what it reaches in the
+     * open, so this keeps that width from reaching a creature behind the wall that stopped it, whatever the angle.
+     */
+    static boolean inSight(Level level, Vec3 from, AABB box)
+    {
+        if (box.contains(from))
+            return true;
+        var nearest = new Vec3(Mth.clamp(from.x, box.minX, box.maxX), Mth.clamp(from.y, box.minY, box.maxY), Mth.clamp(from.z, box.minZ, box.maxZ));
+        var hit = level.clip(new ClipContext(from, nearest, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+        // A block met only where the line ends, at the creature's own face, stands behind it rather than between
+        return hit.getType() == HitResult.Type.MISS || hit.getLocation().distanceToSqr(from) >= nearest.distanceToSqr(from) - 1.0E-4;
     }
 
     /**
