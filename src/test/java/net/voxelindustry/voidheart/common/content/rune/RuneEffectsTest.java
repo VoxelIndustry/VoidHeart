@@ -23,6 +23,22 @@ class RuneEffectsTest
     }
 
     @Test
+    void onlyFormsThatStrikeDealDamageOnLanding()
+    {
+        assertThat(Cast.of(FIERY, BOLT).damagesOnLanding()).isTrue();
+        assertThat(Cast.of(FIERY, BURST).damagesOnLanding()).isTrue();
+        assertThat(Cast.of(FIERY, CHAIN).damagesOnLanding()).isTrue();
+        assertThat(Cast.of(SUFFERING, BOLT).damagesOnLanding()).isTrue();
+        assertThat(Cast.of(SUFFERING, BEAM).damagesOnLanding()).isTrue();
+        assertThat(Cast.of(FIERY, TOUCH).damagesOnLanding()).as("a Fiery Touch only sets alight").isFalse();
+        assertThat(Cast.of(FIERY, WARD).damagesOnLanding()).as("a Fiery Ward's field burns later").isFalse();
+        assertThat(Cast.of(SUFFERING, BURST).damagesOnLanding()).as("a Suffering Burst bleeds and feeds").isFalse();
+        assertThat(Cast.of(SUFFERING, WARD).damagesOnLanding()).isFalse();
+        assertThat(Cast.of(STILLNESS, BOLT).damagesOnLanding()).isFalse();
+        assertThat(Cast.of(OFFERING, BURST).damagesOnLanding()).isFalse();
+    }
+
+    @Test
     void elementAndFormNameTheCast()
     {
         assertThat(RuneEffects.resolve(rune(new Placement(FIERY, 0, 0, 0), new Placement(TOUCH, 0, 2, 0)), RuneCarrier.STAFF)).isEqualTo(Cast.of(FIERY, TOUCH));
