@@ -132,6 +132,25 @@ public class VoidHeartRenderTypes
     }
 
     /**
+     * The same walls opaque. Improved Transparency blends {@link #shadowRealm} by depth, so a nearly opaque wall would cover an Insight silhouette behind
+     * it, where without it the silhouette is drawn over the wall afterwards. Fully shown walls use this instead: drawn in the solid pass, they write the
+     * depth the silhouette tests against and leave it in front of them in the blend.
+     */
+    private static final RenderPipeline SHADOW_REALM_SOLID_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_EMISSIVE_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/shadow_realm_solid"))
+            .withShaderDefine("ALPHA_CUTOUT", 0.1F)
+            .withShaderDefine("PER_FACE_LIGHTING")
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER1)
+            .withColorTargetState(ColorTargetState.DEFAULT)
+            .withCull(false)
+            .build();
+
+    public static RenderType shadowRealmSolid(Identifier texture)
+    {
+        return RenderType.create(MODID + "_shadow_realm_solid", RenderSetup.builder(SHADOW_REALM_SOLID_PIPELINE).withTexture("Sampler0", texture).useOverlay().createRenderSetup());
+    }
+
+    /**
      * Vanilla eyes, added rather than blended and drawn only where something nearer already covers it, so a mob shows through stone and nowhere else.
      * Depth is reversed in 26.3, so "behind" is LESS_THAN. The bias pulls the fragments toward the camera, so the mob's own body doesn't let its copy through.
      */

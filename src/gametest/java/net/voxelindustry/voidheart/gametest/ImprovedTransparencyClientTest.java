@@ -57,7 +57,7 @@ public class ImprovedTransparencyClientTest implements FabricClientGameTest
         scene.add(panel("fissure_light", fissure("LIGHT"), Format.POSITION_COLOR, 0xC0FF8020));
         // The three drawn past terrain stand in the middle, behind one wall
         scene.add(panel("glow_through", VoidHeartRenderTypes.GLOW_THROUGH, Format.POSITION_COLOR, 0xC040FFC0));
-        scene.add(panel("silhouette", VoidHeartRenderTypes.SILHOUETTE, Format.ENTITY, 0xFFFFFFFF));
+        scene.add(panel("silhouette", VoidHeartRenderTypes.SILHOUETTE, Format.ENTITY, 0x598A3DF0));
         scene.add(panel("radiant_through", VoidHeartRenderTypes.radiantThrough(texture), Format.ENTITY, 0xFFFFFFFF));
         scene.add(panel("shadow_realm", VoidHeartRenderTypes.shadowRealm(texture), Format.ENTITY, 0xF0FFFFFF));
         scene.add(panel("radiant", VoidHeartRenderTypes.radiant(texture), Format.ENTITY, 0xFFFFFFFF));
