@@ -54,12 +54,14 @@ public class PlayerKnowledge
             FIELDS.forGetter(data -> data),
             Identifier.CODEC.listOf().optionalFieldOf("blueprints", List.of()).forGetter(data -> List.copyOf(data.blueprints)),
             Identifier.CODEC.listOf().optionalFieldOf("discovered", List.of()).forGetter(data -> List.copyOf(data.discovered)),
-            Codec.INT.optionalFieldOf("boundless_columns", 0).forGetter(PlayerKnowledge::getBoundlessColumns)
-    ).apply(instance, (data, blueprints, discovered, boundless) ->
+            Codec.INT.optionalFieldOf("boundless_columns", 0).forGetter(PlayerKnowledge::getBoundlessColumns),
+            Identifier.CODEC.listOf().optionalFieldOf("migrations", List.of()).forGetter(data -> List.copyOf(data.migrations))
+    ).apply(instance, (data, blueprints, discovered, boundless, migrations) ->
     {
         data.blueprints.addAll(blueprints);
         data.discovered.addAll(discovered);
         data.boundlessColumns = boundless;
+        data.migrations.addAll(migrations);
         return data;
     }));
 
@@ -115,10 +117,14 @@ public class PlayerKnowledge
      */
     private       Set<Identifier>          mateKnown  = Set.of();
     private final Set<Identifier>          discovered = new HashSet<>();
+    /** One-time changes to saved research already made to this player's, see {@link ResearchMigration#grantMoved}. */
+    private final Set<Identifier>          migrations = new HashSet<>();
 
+    /** Knowledge begun now, which no earlier tree ever held, so no migration is owed it. */
     public PlayerKnowledge()
     {
         this(0, -1, STARTING_INSIGHTS, 0, Map.of(), List.of(), List.of(), Map.of(), Optional.empty(), Optional.empty(), 0, 0, 0, false, Map.of(), 0);
+        migrations.addAll(ResearchMigration.MOVED.keySet());
     }
 
     private PlayerKnowledge(double knowledge, long lastSettled, int insights, int insightsBought, Map<Identifier, Integer> fed, List<Identifier> revealed,
@@ -337,6 +343,17 @@ public class PlayerKnowledge
     public boolean discover(Identifier discovery)
     {
         return discovered.add(discovery);
+    }
+
+    /** @return whether it was not made yet, which is when it runs */
+    public boolean migrate(Identifier migration)
+    {
+        return migrations.add(migration);
+    }
+
+    public boolean hasMigrated(Identifier migration)
+    {
+        return migrations.contains(migration);
     }
 
     public Set<Identifier> getDiscovered()

@@ -105,6 +105,8 @@ public class EssenceNetworkClientTest implements FabricClientGameTest
      */
     private static void checkAltarCrafts(ClientGameTestContext context, TestServerContext server)
     {
+        // The Shatter Forge's research teaches all three
+        server.runCommand("execute as @a run voidheart research grant voidheart:shatter_forge");
         server.runOnServer(minecraft ->
         {
             var level = level(minecraft);

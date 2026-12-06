@@ -8,6 +8,9 @@
   "requires": [
     "voidheart:void_armor"
   ],
+  "hidden_until": [
+    "voidheart:superfluid_azurium"
+  ],
   "unlocks": [
     "voidheart:armor_arc_conductor",
     "voidheart:armor_walking_pylon"
