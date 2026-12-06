@@ -3,7 +3,7 @@
   "biomes": "#voidheart:overworld_ruins",
   "step": "surface_structures",
   "spawn_overrides": { },
-  "terrain_adaptation": "beard_thin",
+  "terrain_adaptation": "beard_box",
   "start_pool": "voidheart:ruined_ritual",
   "size": 1,
   "start_height": {

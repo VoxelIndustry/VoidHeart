@@ -30,7 +30,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  */
 public class OverworldMonolithClientTest implements FabricClientGameTest
 {
-    private static final int RADIUS_CHUNKS = 12;
+    private static final int RADIUS_CHUNKS = 16;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -49,7 +49,7 @@ public class OverworldMonolithClientTest implements FabricClientGameTest
             var found = server.computeOnServer(OverworldMonolithClientTest::survey);
             int chunks = (2 * RADIUS_CHUNKS) * (2 * RADIUS_CHUNKS);
             System.out.println("[OverworldMonolith] " + found.standing.size() + " monoliths in " + chunks + " chunks, "
-                               + found.misplaced.size() + " misplaced, at " + found.standing);
+                               + found.misplaced.size() + " misplaced, " + found.kinds + ", at " + found.standing);
             expect(found.misplaced.isEmpty(), "Monoliths stand on canopies, logs, fluids or loose ground: " + found.misplaced);
             expect(!found.standing.isEmpty(), "No monolith generated in " + chunks + " chunks");
             expect(found.standing.size() * 30 < chunks, found.standing.size() + " monoliths in " + chunks + " chunks, as common as before");
@@ -59,7 +59,7 @@ public class OverworldMonolithClientTest implements FabricClientGameTest
 
             context.getInput().pressKey(InputConstants.KEY_F1);
             // Low, under any canopy, to see what each column stands on
-            for (int i = 0; i < Math.min(3, found.standing.size()); i++)
+            for (int i = 0; i < Math.min(5, found.standing.size()); i++)
                 look(context, world, found.standing.get(i), 5, 1, "overworld-monolith-" + i);
             look(context, world, locate(server, "monolith_circle"), 12, 9, "overworld-monolith-circle");
             look(context, world, locate(server, "ruined_ritual"), 12, 9, "overworld-ruined-ritual");
@@ -67,7 +67,7 @@ public class OverworldMonolithClientTest implements FabricClientGameTest
         }
     }
 
-    private record Survey(List<BlockPos> standing, List<String> misplaced)
+    private record Survey(List<BlockPos> standing, List<String> misplaced, java.util.Map<String, Integer> kinds)
     {
     }
 
@@ -80,6 +80,7 @@ public class OverworldMonolithClientTest implements FabricClientGameTest
         var spawn = player(minecraft).blockPosition();
         var standing = new ArrayList<BlockPos>();
         var misplaced = new ArrayList<String>();
+        var kinds = new java.util.TreeMap<String, Integer>();
         int cx = spawn.getX() >> 4;
         int cz = spawn.getZ() >> 4;
         for (int x = cx - RADIUS_CHUNKS; x < cx + RADIUS_CHUNKS; x++)
@@ -103,12 +104,36 @@ public class OverworldMonolithClientTest implements FabricClientGameTest
                                 || !below.isFaceSturdy(level, pos.below(), Direction.UP))
                                 misplaced.add(pos.toShortString() + " on " + below.getBlock().getDescriptionId());
                             else
+                            {
                                 standing.add(pos);
+                                kinds.merge(kindOf(level, pos), 1, Integer::sum);
+                            }
                             break;
                         }
                     }
             }
-        return new Survey(standing, misplaced);
+        return new Survey(standing, misplaced, kinds);
+    }
+
+    /**
+     * Toppled when a fallen piece lies beside it, buried when the ground round it stands above its foot.
+     */
+    private static String kindOf(net.minecraft.server.level.ServerLevel level, BlockPos foot)
+    {
+        for (var pos : BlockPos.betweenClosed(foot.offset(-6, -1, -6), foot.offset(6, 1, 6)))
+        {
+            var state = level.getBlockState(pos);
+            if (state.is(VoidHeartBlocks.VOIDSTONE_WEATHERED_PILLAR) && state.getValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS).isHorizontal())
+                return "toppled";
+        }
+        int above = 0;
+        for (var side : Direction.Plane.HORIZONTAL)
+        {
+            var next = foot.relative(side, 2);
+            if (level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, next.getX(), next.getZ()) > foot.getY())
+                above++;
+        }
+        return above >= 3 ? "buried" : "standing";
     }
 
     /**

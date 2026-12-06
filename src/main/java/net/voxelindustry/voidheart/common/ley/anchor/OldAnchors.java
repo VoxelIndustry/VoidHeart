@@ -122,7 +122,9 @@ public class OldAnchors
     public void onChunkLoad(LevelChunk chunk)
     {
         var pos = chunk.getPos();
-        var missing = network.anchorsWithin(pos.getMinBlockX(), pos.getMinBlockZ(), pos.getMaxBlockX(), pos.getMaxBlockZ()).stream()
+        // A plaza can reach over into this chunk from an anchor next door that waited for it
+        int reach = AnchorPlaza.RADIUS;
+        var missing = network.anchorsWithin(pos.getMinBlockX() - reach, pos.getMinBlockZ() - reach, pos.getMaxBlockX() + reach, pos.getMaxBlockZ() + reach).stream()
                 .filter(anchor -> state.placedY(anchor.nodeId()).isEmpty())
                 .toList();
 
@@ -131,16 +133,21 @@ public class OldAnchors
             VoidHeartTicker.addDelayedTask(level.getServer(), 1, () -> missing.forEach(this::placeIfMissing));
     }
 
+    /**
+     * Builds the anchor on its plaza once every chunk the plaza touches is loaded, so it is laid whole.
+     */
     public void placeIfMissing(OldAnchor anchor)
     {
-        if (state.placedY(anchor.nodeId()).isPresent() || !level.hasChunk(anchor.x() >> 4, anchor.z() >> 4))
+        if (state.placedY(anchor.nodeId()).isPresent() || !AnchorPlazaWriter.loaded(level, anchor))
             return;
 
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, anchor.x(), anchor.z());
+        // Stands in any snow lying on the ground, not on it
+        int y = AnchorPlazaWriter.groundAt(level, anchor.x(), anchor.z()).getY() + 1;
         if (y + 1 >= level.getMaxY())
             return;
 
         var lower = new BlockPos(anchor.x(), y, anchor.z());
+        AnchorPlazaWriter.lay(level, anchor, lower.below());
         var blockState = VoidHeartBlocks.OLD_ANCHOR.defaultBlockState().setValue(OldAnchorBlock.ACTIVE, isActive(anchor));
         level.setBlock(lower, blockState.setValue(OldAnchorBlock.HALF, DoubleBlockHalf.LOWER), Block.UPDATE_ALL);
         level.setBlock(lower.above(), blockState.setValue(OldAnchorBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);

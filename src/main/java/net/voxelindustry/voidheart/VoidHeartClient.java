@@ -133,7 +133,9 @@ import net.voxelindustry.voidheart.client.particle.ShatterForgeRuneParticle;
 import net.voxelindustry.voidheart.client.render.ExperienceSkullRender;
 import net.voxelindustry.voidheart.client.render.EyeBottleRender;
 import net.voxelindustry.voidheart.client.render.FloatingItemRender;
+import net.voxelindustry.voidheart.client.render.AnchorGlintRender;
 import net.voxelindustry.voidheart.client.render.AnchorWaypointRender;
+import net.voxelindustry.voidheart.common.ley.anchor.AnchorGlints;
 import net.voxelindustry.voidheart.client.render.LeyDebugRender;
 import net.voxelindustry.voidheart.client.render.divining.LeyDiviningRender;
 import net.voxelindustry.voidheart.client.render.energy.EnergyClientSetup;
@@ -372,6 +374,7 @@ public class VoidHeartClient implements ClientModInitializer
         ClientPlayNetworking.registerGlobalReceiver(LeyDebugPayload.TYPE, LeyDebugRender::receive);
         ClientPlayNetworking.registerGlobalReceiver(LeySightPayload.TYPE, LeyDiviningRender::receive);
         ClientPlayNetworking.registerGlobalReceiver(AnchorPayloads.Waypoints.TYPE, AnchorWaypointRender::receive);
+        ClientPlayNetworking.registerGlobalReceiver(AnchorGlints.Payload.TYPE, AnchorGlintRender::receive);
         ClientPlayNetworking.registerGlobalReceiver(AnchorPayloads.TravelMap.TYPE,
                 (payload, context) -> context.client().setScreenAndShow(new TravelMapScreen(payload)));
         ClientPlayNetworking.registerGlobalReceiver(AnchorPayloads.Terrain.TYPE, (payload, context) ->
@@ -384,6 +387,7 @@ public class VoidHeartClient implements ClientModInitializer
             LeyDebugRender.clear();
             LeyDiviningRender.clear();
             AnchorWaypointRender.clear();
+            AnchorGlintRender.clear();
             ArmillaryTremor.clear();
             OculusRenderer.clear();
             OculusControls.clear();
@@ -427,6 +431,7 @@ public class VoidHeartClient implements ClientModInitializer
         LevelRenderEvents.COLLECT_SUBMITS.register(LeyDebugRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(LeyDiviningRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(AnchorWaypointRender::collectSubmits);
+        LevelRenderEvents.COLLECT_SUBMITS.register(AnchorGlintRender::collectSubmits);
 
         CurseDirector.register();
         TitheBearers.register();

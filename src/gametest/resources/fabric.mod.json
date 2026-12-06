@@ -89,6 +89,7 @@
       "net.voxelindustry.voidheart.gametest.MalignantTormenterClientTest",
       "net.voxelindustry.voidheart.gametest.StructureMonolithClientTest",
       "net.voxelindustry.voidheart.gametest.OverworldMonolithClientTest",
+      "net.voxelindustry.voidheart.gametest.OverworldTracesClientTest",
       "net.voxelindustry.voidheart.gametest.SinMetalsClientTest",
       "net.voxelindustry.voidheart.gametest.CrystalBundleClientTest",
       "net.voxelindustry.voidheart.gametest.PylonModelClientTest",

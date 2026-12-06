@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/ley_seared_soil_0",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/ley_seared_soil_1",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/ley_seared_soil_2",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/ley_seared_soil_3",
+        "weight": 2
+      }
+    ]
+  }
+}
