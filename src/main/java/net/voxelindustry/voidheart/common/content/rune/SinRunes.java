@@ -118,14 +118,21 @@ public final class SinRunes
     }
 
     /**
-     * The rune answered: a pride streak grows, and the sin learns from it as from a hit on the foe it answered, if it answered one.
+     * The rune is paid for and about to answer: a pride streak grows. Grown before it lands, so a hurt the answer deals its own wielder breaks it again.
+     */
+    public static void answering(ServerPlayer player, Answer answer)
+    {
+        if (answer.sin() == Sin.PRIDE)
+            wielder(player).prideStreak++;
+    }
+
+    /**
+     * The rune answered: the sin learns from it as from a hit on the foe it answered, if it answered one.
      */
     public static void answered(ServerPlayer player, Answer answer, @Nullable LivingEntity foe)
     {
         if (answer.sin() == null)
             return;
-        if (answer.sin() == Sin.PRIDE)
-            wielder(player).prideStreak++;
         // A rune that spread over a place or gave to an ally answered no one foe to learn from
         if (foe != null)
             SinCombat.teachFromRune(player, answer.sin(), foe, SinBalance.RUNE_POINTS);

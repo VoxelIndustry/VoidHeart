@@ -230,8 +230,7 @@ public final class RuneCasting
         {
             if (living == act.caster() || living == aim.leaving() && aim.target() != living)
                 continue;
-            var hit = living.getBoundingBox().inflate(RuneBalance.BEAM_WIDTH).clip(from, end);
-            if (hit.isPresent() || living.getBoundingBox().contains(from))
+            if (crosses(living.getBoundingBox(), RuneBalance.BEAM_WIDTH, from, end))
                 struck.add(living);
         }
         drawLine(level, act.element(), from, end);
@@ -645,6 +644,28 @@ public final class RuneCasting
         var at = hit.getLocation().add(face.getStepX() * 0.01, face.getStepY() * 0.01, face.getStepZ() * 0.01);
         var options = new RuneGlyphParticleOptions(character(element), rgb(element), MARK_SIZE, MARK_LIFETIME, face.ordinal());
         level.sendParticles(options, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+    }
+
+    /**
+     * Whether a beam as wide as {@code width} from {@code from} to {@code end} crosses the box. Its width reaches out across the line only, never on past its
+     * end, so what stands just behind the wall that stopped it is spared.
+     */
+    static boolean crosses(AABB box, double width, Vec3 from, Vec3 end)
+    {
+        var wide = box.inflate(width);
+        if (wide.contains(from))
+            return true;
+        if (wide.clip(from, end).isEmpty())
+            return false;
+        var line = end.subtract(from);
+        double length = line.length();
+        if (length < 1.0E-6)
+            return true;
+        var direction = line.scale(1 / length);
+        // How far along the line the box's nearest corner lies
+        double nearest = (direction.x >= 0 ? box.minX : box.maxX) * direction.x + (direction.y >= 0 ? box.minY : box.maxY) * direction.y
+                         + (direction.z >= 0 ? box.minZ : box.maxZ) * direction.z - from.dot(direction);
+        return nearest <= length;
     }
 
     /**
