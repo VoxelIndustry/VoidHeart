@@ -37,6 +37,7 @@ public final class LeyTaintRenderTypes
             .build();
 
     public static final RenderType GROUND = RenderType.create(MODID + "_ley_taint_ground", RenderSetup.builder(GROUND_PIPELINE)
+            .setOitPipelines(RenderPipelines.OIT_ENTITY)
             .withTexture("Sampler0", TEXTURE)
             .useLightmap()
             .useOverlay()
@@ -55,6 +56,7 @@ public final class LeyTaintRenderTypes
             .build();
 
     public static final RenderType OVERLAY_BLOCK = RenderType.create(MODID + "_ley_taint_overlay_block", RenderSetup.builder(OVERLAY_BLOCK_PIPELINE)
+            .setOitPipelines(RenderPipelines.OIT_TRANSLUCENT_BLOCK)
             .withTexture("Sampler0", TextureAtlas.LOCATION_BLOCKS)
             .useLightmap()
             .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING)
