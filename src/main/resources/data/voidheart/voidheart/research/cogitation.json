@@ -8,6 +8,9 @@
   "requires": [
     "voidheart:patient_study"
   ],
+  "hidden_until": [
+    "voidheart:altar_rite"
+  ],
   "cogitant_rate": 0.02,
   "unlocks": [
     "voidheart:cogitant"

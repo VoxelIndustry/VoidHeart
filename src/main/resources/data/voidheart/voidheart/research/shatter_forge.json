@@ -11,11 +11,23 @@
   "unlocks": [
     "voidheart:shatter_forge",
     "voidheart:void_monolith",
-    "voidheart:void_conduit"
+    "voidheart:void_conduit",
+    "voidheart:beam_focus",
+    "voidheart:ravenous_collector",
+    "voidheart:ravenous_relay",
+    "voidheart:ravenous_storage",
+    "voidheart:ravenous_storage_matrix",
+    "voidheart:great_ravenous_storage"
   ],
   "recipes": [
     "voidheart:altar/shatter_forge",
     "voidheart:void_monolith",
-    "voidheart:void_conduit"
+    "voidheart:void_conduit",
+    "voidheart:altar/beam_focus",
+    "voidheart:altar/ravenous_collector",
+    "voidheart:altar/ravenous_relay",
+    "voidheart:altar/ravenous_storage",
+    "voidheart:altar/ravenous_storage_matrix",
+    "voidheart:altar/great_ravenous_storage"
   ]
 }

@@ -8,6 +8,9 @@
   "requires": [
     "voidheart:archive_expansion"
   ],
+  "hidden_until": [
+    "voidheart:altar_rite"
+  ],
   "unlocks": [
     "voidheart:void_loom"
   ],

@@ -11,11 +11,13 @@
   "unlocks": [
     "voidheart:experience_skull",
     "voidheart:inventory_inserter",
-    "voidheart:mending_altar"
+    "voidheart:mending_altar",
+    "voidheart:malignant_tormenter"
   ],
   "recipes": [
     "voidheart:altar/experience_skull",
     "voidheart:altar/inventory_inserter",
-    "voidheart:altar/mending_altar"
+    "voidheart:altar/mending_altar",
+    "voidheart:altar/malignant_tormenter"
   ]
 }

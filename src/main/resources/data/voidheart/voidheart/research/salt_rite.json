@@ -12,6 +12,7 @@
     "voidheart:salt"
   ],
   "recipes": [
-    "voidheart:shatterforge/salt_from_abyssal_silt"
+    "voidheart:shatterforge/salt_from_abyssal_silt",
+    "voidheart:altar/sin_cleansing"
   ]
 }

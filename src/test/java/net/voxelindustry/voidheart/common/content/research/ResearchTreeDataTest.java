@@ -1,8 +1,11 @@
 package net.voxelindustry.voidheart.common.content.research;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.resources.Identifier;
+import net.voxelindustry.voidheart.common.content.blight.Blueprints;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -14,6 +17,8 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -32,6 +37,8 @@ class ResearchTreeDataTest
     private static final Identifier BOUNDLESS_ARCHIVE = Identifier.fromNamespaceAndPath("voidheart", "boundless_archive");
 
     private static final Identifier SEALED_MIND = Identifier.fromNamespaceAndPath("voidheart", "sealed_mind");
+
+    private static final Identifier DAEDALUS    = Identifier.fromNamespaceAndPath("voidheart", "daedalus");
 
     private static final Map<Identifier, Research> TREE = new HashMap<>();
 
@@ -217,6 +224,8 @@ class ResearchTreeDataTest
 
     /**
      * The price of insights outgrows the base cap at the 13th one, so every research must stay payable from the archives reachable at its tier, with a fair number of columns built by then.
+     * A tier-3 research whose way already leads past what hides the Boundless Archive counts that archive too. Each research on the way is priced as
+     * resonance leaves it, after the ones before it in the same constellation.
      */
     @Test
     void tree_everyResearchIsPayableWithinTheCapOfItsTier()
@@ -228,22 +237,48 @@ class ResearchTreeDataTest
                     .filter(entry -> entry.getValue().columnCapacity() > 0 && entry.getValue().tier() < Math.max(research.tier(), 2))
                     .map(Map.Entry::getKey)
                     .forEach(archive -> chainOf(archive).stream().filter(step -> !path.contains(step)).forEach(path::add));
+            if (research.tier() == 3 && !id.equals(BOUNDLESS_ARCHIVE) && path.containsAll(TREE.get(BOUNDLESS_ARCHIVE).hiddenUntil()))
+                chainOf(BOUNDLESS_ARCHIVE).stream().filter(step -> !path.contains(step)).forEach(path::add);
 
-            int insights = path.stream().mapToInt(step -> TREE.get(step).insightCost()).sum();
+            int insights = 0;
+            int price = 0;
+            var finished = new ArrayList<Identifier>();
+            for (var step : boughtInOrder(id, path))
+            {
+                var constellation = TREE.get(step).constellation();
+                int siblings = (int) finished.stream().filter(done -> TREE.get(done).constellation() == constellation).count();
+                price = KnowledgeMath.resonantPrice(TREE.get(step).insightCost(), siblings, RULES.resonancePerResearch(), RULES.resonanceFloor());
+                insights += price;
+                finished.add(step);
+            }
+
             double cap = RULES.baseCap() + path.stream().filter(step -> !step.equals(id))
                     .filter(step -> TREE.get(step).columnCapacity() > 0)
                     .mapToDouble(step -> TREE.get(step).columnCapacity() * COLUMNS_BUILT_BY_TIER[TREE.get(step).tier() - 1])
                     .max().orElse(0);
-            // Past the Boundless Archive, some of the tier-2 columns are boundless, each holding a plain one per insight spent before this research
+            int cuts = 0;
+            // Past the Boundless Archive, some of the tier-2 columns are boundless, each holding a plain one per insight spent before this research, and
+            // the archive takes its cut of the growth of prices for good
             if (path.contains(BOUNDLESS_ARCHIVE) && !id.equals(BOUNDLESS_ARCHIVE))
             {
                 double plain = plainColumnCapacity();
-                int spent = insights - research.insightCost();
+                int spent = insights - price;
                 cap = RULES.baseCap() + plain * (COLUMNS_BUILT_BY_TIER[1] - BOUNDLESS_COLUMNS_BUILT) + BOUNDLESS_COLUMNS_BUILT * plain * spent;
+                cuts = 1;
             }
 
-            assertThat(RULES.insightCost(insights - 1)).as("last insight towards %s, after %s", id, path).isLessThanOrEqualTo(cap);
+            assertThat(RULES.insightCost(insights - 1, cuts)).as("last insight towards %s, after %s", id, path).isLessThanOrEqualTo(cap);
         });
+    }
+
+    /** The way to a research in the order it is bought: shorter chains first, the research itself last. */
+    private static List<Identifier> boughtInOrder(Identifier id, List<Identifier> path)
+    {
+        return path.stream()
+                .sorted(java.util.Comparator.<Identifier, Boolean>comparing(step -> step.equals(id))
+                        .thenComparingInt(step -> chainOf(step).size())
+                        .thenComparing(Identifier::toString))
+                .toList();
     }
 
     /** What a plain column holds at best, from the archives below the boundless one. */
@@ -272,6 +307,152 @@ class ResearchTreeDataTest
         assertThat(key.unlocks()).contains(Identifier.fromNamespaceAndPath("voidheart", "underway_key"));
         assertThat(net.voxelindustry.voidheart.common.content.blight.Blueprints.pool(TREE))
                 .doesNotContain(net.voxelindustry.voidheart.common.content.blight.Blueprints.UNDERWAY_KEY);
+    }
+
+    /**
+     * Every rite of the altar is taught, so nothing built at it goes without a page or a place in the tree.
+     */
+    @Test
+    void tree_locksEveryAltarRite() throws IOException
+    {
+        var locked = TREE.values().stream().flatMap(research -> research.recipes().stream()).map(Identifier::toString).collect(Collectors.toSet());
+
+        for (var recipe : recipes().keySet())
+            if (recipe.startsWith("voidheart:altar/"))
+                assertThat(locked).as("research teaching %s", recipe).contains(recipe);
+    }
+
+    /**
+     * A recipe needing an ingredient that only another research teaches must wait for that research. Requirements are met by any one of them, so only
+     * what every way to a research passes through counts, and what is found in the world never waits.
+     */
+    @Test
+    void tree_neverTeachesARecipeBeforeItsIngredients() throws IOException
+    {
+        var recipes = recipes();
+        var lockOf = new HashMap<String, Set<Identifier>>();
+        TREE.forEach((id, research) -> research.recipes().forEach(recipe -> lockOf.computeIfAbsent(recipe.toString(), key -> new HashSet<>()).add(id)));
+
+        var madeBy = new HashMap<String, List<String>>();
+        recipes.forEach((id, json) -> outputsOf(json).forEach(item -> madeBy.computeIfAbsent(item, key -> new ArrayList<>()).add(id)));
+        var found = foundInWorld();
+
+        var problems = new ArrayList<String>();
+        TREE.forEach((id, research) ->
+        {
+            var before = alwaysBefore(id);
+            for (var recipe : research.recipes())
+            {
+                var json = recipes.get(recipe.toString());
+                if (json == null)
+                    continue;
+                for (var ingredient : inputsOf(json))
+                {
+                    var sources = madeBy.getOrDefault(ingredient, List.of());
+                    if (found.contains(ingredient) || sources.isEmpty() || sources.stream().anyMatch(source -> !lockOf.containsKey(source)))
+                        continue;
+                    if (sources.stream().flatMap(source -> lockOf.get(source).stream()).noneMatch(before::contains))
+                        problems.add(id + " teaches " + recipe + " before " + ingredient);
+                }
+            }
+        });
+        assertThat(problems).isEmpty();
+    }
+
+    /**
+     * Researches done before this one on every way to it: what hides it, and what all of its requirements have in common.
+     */
+    private static Set<Identifier> alwaysBefore(Identifier id)
+    {
+        var research = TREE.get(id);
+        var before = new HashSet<Identifier>();
+        before.add(id);
+        research.hiddenUntil().forEach(hider -> before.addAll(alwaysBefore(hider)));
+        // A design studied from a Kernacian Core waits for the Core, which only the Daedalus gives
+        if (research.blueprint().filter(Blueprints.STUDIED::contains).isPresent())
+            before.addAll(alwaysBefore(DAEDALUS));
+        Set<Identifier> shared = null;
+        for (var required : research.requires())
+        {
+            var chain = alwaysBefore(required);
+            if (shared == null)
+                shared = chain;
+            else
+                shared.retainAll(chain);
+        }
+        if (shared != null)
+            before.addAll(shared);
+        return before;
+    }
+
+    private static Map<String, JsonObject> recipes() throws IOException
+    {
+        var recipes = new HashMap<String, JsonObject>();
+        for (var root : List.of(DATA.resolve("recipe"), GENERATED.resolve("recipe")))
+        {
+            try (var files = Files.walk(root))
+            {
+                for (var file : files.filter(path -> path.toString().endsWith(".json")).toList())
+                {
+                    var name = root.relativize(file).toString().replace('\\', '/').replace(".json", "");
+                    recipes.put("voidheart:" + name, JsonParser.parseString(Files.readString(file)).getAsJsonObject());
+                }
+            }
+        }
+        return recipes;
+    }
+
+    /**
+     * Items dropped by mobs, chests or blocks other than their own.
+     */
+    private static Set<String> foundInWorld() throws IOException
+    {
+        var found = new HashSet<String>();
+        for (var root : List.of(DATA.resolve("loot_table"), GENERATED.resolve("loot_table")))
+        {
+            try (var files = Files.walk(root))
+            {
+                for (var file : files.filter(path -> path.toString().endsWith(".json")).toList())
+                {
+                    var name = root.relativize(file).toString().replace('\\', '/').replace(".json", "");
+                    var items = new HashSet<String>();
+                    collectItems(JsonParser.parseString(Files.readString(file)), items);
+                    if (name.startsWith("blocks/"))
+                        items.remove("voidheart:" + name.substring("blocks/".length()));
+                    found.addAll(items);
+                }
+            }
+        }
+        return found;
+    }
+
+    private static Set<String> outputsOf(JsonObject recipe)
+    {
+        var items = new HashSet<String>();
+        if (recipe.has("outputs"))
+            collectItems(recipe.get("outputs"), items);
+        else if (recipe.has("result"))
+            collectItems(recipe.get("result"), items);
+        return items;
+    }
+
+    private static Set<String> inputsOf(JsonObject recipe)
+    {
+        var items = new HashSet<String>();
+        for (var key : List.of("inputs", "key", "ingredients", "ingredient"))
+            if (recipe.has(key))
+                collectItems(recipe.get(key), items);
+        return items;
+    }
+
+    private static void collectItems(JsonElement element, Set<String> items)
+    {
+        if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isString() && element.getAsString().startsWith("voidheart:"))
+            items.add(element.getAsString());
+        else if (element.isJsonArray())
+            element.getAsJsonArray().forEach(child -> collectItems(child, items));
+        else if (element.isJsonObject())
+            element.getAsJsonObject().entrySet().stream().filter(entry -> !entry.getKey().equals("identifier")).forEach(entry -> collectItems(entry.getValue(), items));
     }
 
     private static List<Identifier> chainOf(Identifier id)

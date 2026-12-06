@@ -2,12 +2,15 @@
   "tier": 3,
   "constellation": "rites",
   "icon": "voidheart:skin_of_the_void",
-  "insight_cost": 18,
+  "insight_cost": 9,
   "knowledge_cost": 2500,
   "knowledge_per_second": 2,
   "strain": 90,
   "requires": [
     "voidheart:second_heart"
+  ],
+  "hidden_until": [
+    "voidheart:superfluid_azurium"
   ],
   "unlocks": [
     "voidheart:skin_of_the_void"
