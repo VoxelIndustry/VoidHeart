@@ -17,16 +17,20 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.UUID;
+import java.util.function.IntConsumer;
 
 /**
  * One rune acting: what it is, who let it go and from what, how its weapon's sin colours it and how its tempers change it. Everything a rune does to a creature
  * goes through here, so Scoured, Clear, Wrung, Deep and the sins are honoured the same way by every form.
  *
  * @param caster  who let it go, or null once they are gone
- * @param carrier the staff, weapon or armor piece it answered from, which Wrung and Suffering pour charge back into
+ * @param carrier the staff, weapon, armor piece or Rune Mount it answered from, which Wrung and Suffering pour charge back into, all but a Rune Mount
+ * @param owner   who a rune laid in the world belongs to, standing in for the caster when judging allies
+ * @param refill  where charge poured back goes when it answered from no item
  */
 public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable LivingEntity caster, @Nullable ItemStack carrier, RuneColour colour,
-                      RuneTempering tempering)
+                      RuneTempering tempering, @Nullable UUID owner, @Nullable IntConsumer refill)
 {
     /** Set while a rune's own damage lands, so the sin of the weapon in hand neither raises it again nor learns from it twice. */
     private static boolean landing;
@@ -53,7 +57,15 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
 
     public static RuneAct of(ServerLevel level, RuneEffects.Cast cast, @Nullable LivingEntity caster, @Nullable ItemStack carrier, RuneColour colour)
     {
-        return new RuneAct(level, cast, caster, carrier, colour, RuneTempering.of(cast, VoidGrafts.isVoid(level.dimension())));
+        return new RuneAct(level, cast, caster, carrier, colour, RuneTempering.of(cast, VoidGrafts.isVoid(level.dimension())), null, null);
+    }
+
+    /**
+     * A rune laid in the world, acting with no caster at hand for the one who laid it.
+     */
+    public static RuneAct laid(ServerLevel level, RuneEffects.Cast cast, UUID owner, IntConsumer refill)
+    {
+        return new RuneAct(level, cast, null, null, RuneColour.PLAIN, RuneTempering.of(cast, VoidGrafts.isVoid(level.dimension())), owner, refill);
     }
 
     public Glyph element()
@@ -77,7 +89,7 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
     public boolean allied(LivingEntity entity)
     {
         if (caster == null)
-            return false;
+            return owner != null && alliedToOwner(entity);
         if (entity == caster || entity.isAlliedTo(caster))
             return true;
         if (entity instanceof OwnableEntity pet && pet.getOwner() == caster)
@@ -86,12 +98,38 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
     }
 
     /**
+     * Judges allies as {@link #allied} does for a caster at hand, whether or not the owner is about: pets by the owner they keep, anything on the owner's team,
+     * and players when neither has a team.
+     */
+    private boolean alliedToOwner(LivingEntity entity)
+    {
+        if (owner.equals(entity.getUUID()))
+            return true;
+        // A pet keeps its owner's id even while the owner is away
+        if (entity instanceof OwnableEntity pet && pet.getOwnerReference() != null && owner.equals(pet.getOwnerReference().getUUID()))
+            return true;
+        var ownerPlayer = level.getServer().getPlayerList().getPlayer(owner);
+        if (ownerPlayer != null)
+            return entity.isAlliedTo(ownerPlayer) || entity instanceof Player && ownerPlayer.getTeam() == null && entity.getTeam() == null;
+        // With the owner away, their team is found by the name the server last knew them by
+        var ownerTeam = level.getServer().services().nameToIdCache().get(owner)
+                .map(known -> level.getScoreboard().getPlayersTeam(known.name()))
+                .orElse(null);
+        return ownerTeam == null ? entity instanceof Player && entity.getTeam() == null : entity.isAlliedTo(ownerTeam);
+    }
+
+    /**
      * Whether the creature is the caster's foe: anything hostile, or a mob hunting them.
      */
     public boolean foe(LivingEntity entity)
     {
         return entity != caster && entity.isAlive() && !entity.isSpectator() && !allied(entity)
-                && (entity instanceof Enemy || caster != null && entity instanceof Mob mob && mob.getTarget() == caster);
+                && (entity instanceof Enemy || entity instanceof Mob mob && mob.getTarget() != null && huntsUser(mob.getTarget()));
+    }
+
+    private boolean huntsUser(LivingEntity hunted)
+    {
+        return caster != null ? hunted == caster : owner != null && owner.equals(hunted.getUUID());
     }
 
     /**
@@ -102,9 +140,23 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         if (!entity.isAlive() || entity.isSpectator())
             return false;
         // Harm never reaches a player the caster may not harm, with PvP off or on a team sparing its own
-        if (tempering.harms() && !cast.gives() && entity != caster && entity instanceof Player struck && caster instanceof Player by && !by.canHarmPlayer(struck))
+        if (tempering.harms() && !cast.gives() && entity instanceof Player struck && !mayHarm(struck))
             return false;
         return RuneEffects.reaches(cast, tempering.spares(), entity == caster, entity != caster && allied(entity));
+    }
+
+    /**
+     * Whether the rune's user may harm this player: the caster by the game's own rule, and for a rune laid in the world its owner, or with the owner away
+     * whether the world allows players to harm each other at all.
+     */
+    private boolean mayHarm(Player struck)
+    {
+        if (caster instanceof Player by)
+            return by == struck || by.canHarmPlayer(struck);
+        if (caster != null || owner == null || owner.equals(struck.getUUID()))
+            return true;
+        var ownerPlayer = level.getServer().getPlayerList().getPlayer(owner);
+        return ownerPlayer != null ? ownerPlayer.canHarmPlayer(struck) : level.isPvpAllowed();
     }
 
     /**
@@ -159,8 +211,8 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
             if (followsBlow)
                 target.damageCooldownTime = 0;
             Runnable hit = () -> landed[0] = target.hurtServer(level, level.damageSources().indirectMagic(direct, caster), colour.damage(base) * tempering.strength());
-            // What a weapon or armor rune deals, however late it lands, sets off no gear in turn, so two runed players never trade answers
-            if (carrier != null && RuneHolders.carrierOf(carrier) != null && RuneHolders.carrierOf(carrier) != RuneCarrier.STAFF)
+            // What a weapon or armor rune or a Graven Mark deals, however late it lands, sets off no gear in turn, so two runed players never trade answers
+            if (answersForGear())
                 GearRunes.quietly(hit);
             else
                 hit.run();
@@ -177,7 +229,29 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         }
         float lost = Math.max(0, before - target.getHealth());
         drank(lost);
+        // Teeth leave every wound open
+        if (lost > 0 && tempering.bites() && target.isAlive())
+            target.addEffect(new MobEffectInstance(RuneContent.BLEEDING, tempering.ticks(RuneBalance.BLEED_TICKS), 0), caster);
         return lost;
+    }
+
+    /**
+     * Whether gear let this rune go in answer: a weapon's or armor's rune, a Wound mount on the Void Armor, or a Graven Mark, which answers from the body with
+     * no item to carry it. A Cast mount is let go by hand, as a staff is.
+     */
+    private boolean answersForGear()
+    {
+        if (caster == null || owner != null)
+            return false;
+        if (carrier == null)
+            return true;
+        var kind = RuneHolders.carrierOf(carrier);
+        if (kind == RuneCarrier.VOID_ARMOR)
+        {
+            var rune = RuneHolders.rune(carrier);
+            return rune != null && rune.single(GlyphRole.TRIGGER).orElse(null) == Glyph.WOUND;
+        }
+        return kind == RuneCarrier.WEAPON || kind == RuneCarrier.ARMOR;
     }
 
     /**
@@ -189,14 +263,31 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
             return;
         if (tempering.wrung() > 0)
             pourBack(Math.round(lost * tempering.wrung()));
-        if (colour.feed() > 0 && element() == Glyph.SUFFERING)
+        if (colour.feed() > 0 && element().ley() == Glyph.SUFFERING)
             feed(lost * colour.feed());
+    }
+
+    /**
+     * What Hunger keeps of the harm it did: its user's flesh knits from it, or a rune laid in the world, with no user at hand, drinks it back as charge.
+     */
+    public void devoured(float lost)
+    {
+        if (lost <= 0)
+            return;
+        if (caster != null && caster.isAlive())
+            caster.heal(lost * RuneBalance.HUNGER_MEND);
+        else
+            pourBack(Math.round(lost * RuneBalance.HUNGER_DRINK));
     }
 
     public void ignite(LivingEntity target, float seconds)
     {
-        if (tempering.harms())
-            target.igniteForSeconds(colour.burnSeconds(tempering.seconds(seconds)) * tempering.strength());
+        if (!tempering.harms())
+            return;
+        target.igniteForSeconds(colour.burnSeconds(tempering.seconds(seconds)) * tempering.strength());
+        // A toothed burn is a wound too
+        if (tempering.bites() && target.isAlive())
+            target.addEffect(new MobEffectInstance(RuneContent.BLEEDING, tempering.ticks(RuneBalance.BLEED_TICKS), 0), caster);
     }
 
     /**
@@ -277,6 +368,16 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
      */
     public void pull(LivingEntity target, Vec3 toward, double strength)
     {
+        pull(target, toward, strength, false);
+    }
+
+    /**
+     * Pulls the creature as {@link #pull(LivingEntity, Vec3, double)} does.
+     *
+     * @param holdIn whether what the creature keeps of its motion loses any part carrying it away from the point, as a Gullet's throat swallows
+     */
+    public void pull(LivingEntity target, Vec3 toward, double strength, boolean holdIn)
+    {
         if (boss(target))
             return;
         var offset = toward.subtract(target.getBoundingBox().getCenter());
@@ -285,7 +386,11 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
             return;
         double pull = Math.min(distance, strength * colour.fold() * tempering.strength());
         var motion = offset.scale(pull / distance * 0.5);
-        target.setDeltaMovement(target.getDeltaMovement().scale(0.3).add(motion.x, Math.max(motion.y, 0.1), motion.z));
+        var kept = target.getDeltaMovement().scale(0.3);
+        double inward = kept.dot(offset) / distance;
+        if (holdIn && inward < 0)
+            kept = kept.subtract(offset.scale(inward / distance));
+        target.setDeltaMovement(kept.add(motion.x, Math.max(motion.y, 0.1), motion.z));
         target.needsSync = true;
     }
 
@@ -306,7 +411,17 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
      */
     public void pourBack(int amount)
     {
-        if (amount <= 0 || carrier == null || carrier.isEmpty() || !RuneHolders.holdsCharge(element()) || RuneHolders.element(carrier) != element())
+        if (amount <= 0 || !RuneHolders.holdsCharge(element()))
+            return;
+        if (carrier == null && refill != null)
+        {
+            refill.accept(amount);
+            return;
+        }
+        if (carrier == null || carrier.isEmpty() || RuneHolders.element(carrier) != element())
+            return;
+        // A Rune Mount is paid from the frame's battery, which charges only on its base, so what a mounted rune drinks back goes nowhere
+        if (RuneHolders.carrierOf(carrier) == RuneCarrier.VOID_ARMOR)
             return;
         // Charge left above a lowered capacity is spent down, never cut off by a refund
         int held = RuneHolders.charge(carrier);

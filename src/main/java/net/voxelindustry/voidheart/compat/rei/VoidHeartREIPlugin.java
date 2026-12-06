@@ -17,6 +17,7 @@ import net.voxelindustry.voidheart.client.screen.ResearchScreen;
 import net.voxelindustry.voidheart.common.content.oil.Brew;
 import net.voxelindustry.voidheart.common.content.oil.Brews;
 import net.voxelindustry.voidheart.common.content.oil.SinVessel;
+import net.voxelindustry.voidheart.common.content.rune.RuneRei;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusProp;
@@ -68,6 +69,7 @@ public class VoidHeartREIPlugin implements REIClientPlugin
                     Component.translatable("voidheart.rei.refinement.holds_" + holds)));
         }
         EnergyRei.registerDisplays(registry);
+        RuneRei.registerDisplays();
     }
 
     private static List<Component> refinement(List<Component> lines, Component... text)

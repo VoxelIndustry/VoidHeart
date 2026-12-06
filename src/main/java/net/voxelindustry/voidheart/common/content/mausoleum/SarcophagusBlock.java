@@ -7,6 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.fight.RewardClaims;
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -133,8 +134,7 @@ public class SarcophagusBlock extends Block implements EntityBlock
             case GIVEN ->
             {
                 var share = shown.copy();
-                lay.accept(anyLeft ? BuiltInRegistries.ITEM.getRandomElementOf(VoidHeartTags.BLESSED_CONTRAPTIONS, level.getRandom()).map(ItemStack::new)
-                        .orElse(shown.copy()) : ItemStack.EMPTY);
+                lay.accept(anyLeft ? nextShare(level, shown) : ItemStack.EMPTY);
                 if (!player.getInventory().add(share))
                     Block.popResource(level, pos.above(), share);
                 level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1, 0.6F);
@@ -145,6 +145,15 @@ public class SarcophagusBlock extends Block implements EntityBlock
         }
     }
 
+    /** Rolls the next contraption, keeping the litany the boss's own reward favours so every participant's share leans to it. */
+    private static ItemStack nextShare(ServerLevel level, ItemStack shown)
+    {
+        var next = BuiltInRegistries.ITEM.getRandomElementOf(VoidHeartTags.BLESSED_CONTRAPTIONS, level.getRandom()).map(ItemStack::new).orElse(shown.copy());
+        var favour = shown.get(VoidHeartDataComponents.BLUEPRINT_FAVOUR);
+        if (favour != null)
+            next.set(VoidHeartDataComponents.BLUEPRINT_FAVOUR, favour);
+        return next;
+    }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context)

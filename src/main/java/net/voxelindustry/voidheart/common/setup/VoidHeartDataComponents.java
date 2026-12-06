@@ -104,6 +104,8 @@ public class VoidHeartDataComponents
     public static DataComponentType<GnawerLink>      GNAWER_LINK;
     /** The designs a blessed contraption drew, kept so that opening it again rerolls nothing. */
     public static DataComponentType<List<Identifier>> BLUEPRINT_DRAW;
+    /** The design a boss's contraption always shows until it is learned: that boss's own litany. */
+    public static DataComponentType<Identifier>      BLUEPRINT_FAVOUR;
     /** How a crystal grew. Absent on crystal as the world made it, and on shards grown without a habit. */
     public static DataComponentType<CrystalHabit>    CRYSTAL_HABIT;
     /** Taint a Scoured rubrum bundle has drawn off a node, kept while it is carried so it can't start over. */
@@ -142,6 +144,7 @@ public class VoidHeartDataComponents
         SIN = register("sin", Sin.CODEC);
         GNAWER_LINK = register("gnawer_link", GnawerLink.CODEC);
         BLUEPRINT_DRAW = register("blueprint_draw", Identifier.CODEC.listOf());
+        BLUEPRINT_FAVOUR = register("blueprint_favour", Identifier.CODEC);
         CRYSTAL_HABIT = register("crystal_habit", CrystalHabit.CODEC);
         CRYSTAL_SOAK = register("crystal_soak", Codec.intRange(0, ScouredSoak.MAX));
         CRYSTAL_IMPRINT = register("crystal_imprint", BuiltInRegistries.ENTITY_TYPE.byNameCodec());

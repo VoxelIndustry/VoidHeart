@@ -28,6 +28,14 @@ public record RuneColour(float strength, float burn, float hold, float feed, flo
         return new RuneColour(1, 1, 1, 0, seize, 1);
     }
 
+    /**
+     * The same colour, acting this much more strongly.
+     */
+    public RuneColour strengthened(float factor)
+    {
+        return new RuneColour(strength * factor, burn, hold, feed, seize, fold);
+    }
+
     public RuneColour folding(float fold)
     {
         return new RuneColour(strength, burn, hold, feed, seize, fold);

@@ -1,0 +1,175 @@
+package net.voxelindustry.voidheart.common.content.rune.mark;
+
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.voxelindustry.voidheart.common.content.altar.VoidAltarBlock;
+import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.voxelindustry.voidheart.common.content.research.VoidGrafts;
+import net.voxelindustry.voidheart.common.content.rune.Glyph;
+import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
+import net.voxelindustry.voidheart.common.content.rune.Rune;
+import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
+import net.voxelindustry.voidheart.common.content.rune.RunePayment;
+import net.voxelindustry.voidheart.common.content.rune.RuneSlateItem;
+import net.voxelindustry.voidheart.common.content.rune.RuneText;
+import net.voxelindustry.voidheart.common.content.salt.SaltWard;
+import net.voxelindustry.voidheart.common.recipe.AltarRecipe;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
+import org.jspecify.annotations.Nullable;
+
+import java.util.List;
+
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+
+/**
+ * Graven Marks: runes carried in a player's own flesh. One is taken by eating a mark made at the altar from an inscribed Lesser slate, one for each graft
+ * the player has taken. A mark is never empty and never left at home: it answers Wound, Brink, Fall or Heartbreak paid in hunger, or in experience for an
+ * Offering. Its weight is held back for good from the strain every other rune may use. Marks are kept through death; salt rubbed in at a Void Altar scours
+ * the newest away, with no refund.
+ */
+public final class GravenMarks
+{
+    /** Kept through death, and known to its own player, so a hand holding salt at the altar knows there is something to scour. */
+    public static final AttachmentType<BodyMarks> MARKS = AttachmentRegistry.create(
+            Identifier.fromNamespaceAndPath(MODID, "graven_marks"),
+            builder -> builder.persistent(BodyMarks.CODEC).copyOnDeath().syncWith(BodyMarks.STREAM_CODEC, AttachmentSyncPredicate.targetOnly()));
+
+    /** The altar rite that makes a mark from an inscribed Lesser slate. */
+    public static final Identifier RECIPE = Identifier.fromNamespaceAndPath(MODID, "altar/graven_mark");
+
+    private GravenMarks()
+    {
+    }
+
+    public static void register()
+    {
+        UseBlockCallback.EVENT.register(GravenMarks::scourAtAltar);
+        // The altar makes a mark only from a slate whose rune the body can carry
+        AltarRecipe.catalystRule(RECIPE, stack -> stack.getItem() instanceof RuneSlateItem slate && MarkRules.reads(slate.rune(stack)));
+    }
+
+    public static List<Rune> marks(Player player)
+    {
+        return player.getAttachedOrElse(MARKS, BodyMarks.NONE).marks();
+    }
+
+    /**
+     * The strain left for every other rune the player inscribes or uses: what they bear, less what their marks weigh. Only the server knows.
+     */
+    public static int bearable(Player player)
+    {
+        return Knowledge.of(player.level().getServer(), player.getUUID()).bearableStrain(Knowledge.rules()) - MarkRules.weight(marks(player));
+    }
+
+    /**
+     * Takes the rune into the player's flesh as a mark, unless it can't be.
+     *
+     * @return why it was refused, or null when it is now carried
+     */
+    public static MarkRules.@Nullable Refusal take(ServerPlayer player, Rune rune)
+    {
+        var refusal = MarkRules.refusal(rune, marks(player), VoidGrafts.attunementOf(player));
+        if (refusal == null)
+            player.setAttached(MARKS, player.getAttachedOrElse(MARKS, BodyMarks.NONE).with(rune));
+        return refusal;
+    }
+
+    /**
+     * Scours the newest mark away, for good.
+     *
+     * @return the mark scoured, or null when the player carries none
+     */
+    public static @Nullable Rune scourNewest(ServerPlayer player)
+    {
+        var marks = player.getAttachedOrElse(MARKS, BodyMarks.NONE);
+        if (marks.isEmpty())
+            return null;
+        var newest = marks.marks().getLast();
+        var left = marks.withoutNewest();
+        if (left.isEmpty())
+            player.removeAttached(MARKS);
+        else
+            player.setAttached(MARKS, left);
+        return newest;
+    }
+
+    /** For commands and tests. */
+    public static void clear(ServerPlayer player)
+    {
+        player.removeAttached(MARKS);
+    }
+
+    /**
+     * Pays a mark's answer: in experience for an Offering, otherwise in hunger, which a starved body can't give. A Void mark answers only where the void
+     * reaches, and a Fouled one corrupts its bearer each time. A body that no longer bears its marks gets no answer from them.
+     *
+     * @return whether it was paid; nothing is taken when it can't be
+     */
+    public static boolean pay(ServerPlayer player, Rune rune)
+    {
+        if (!MarkRules.borne(marks(player), VoidGrafts.attunementOf(player)))
+            return false;
+        var element = rune.single(GlyphRole.ELEMENT).orElse(null);
+        if (element == Glyph.VOID && !(player.level() instanceof ServerLevel level && RunePayment.voidReaches(level, player.blockPosition())))
+            return false;
+        if (!player.hasInfiniteMaterials())
+        {
+            if (element == Glyph.OFFERING)
+            {
+                int points = RunePayment.experience(RuneBalance.castCost(rune));
+                // Drawn from the skulls nearby before the body, as every Offering is
+                if (RunePayment.experienceGivable(player) < points)
+                    return false;
+                RunePayment.giveUp(player, points);
+            }
+            else
+            {
+                if (player.getFoodData().getFoodLevel() <= 0)
+                    return false;
+                player.causeFoodExhaustion(MarkRules.exhaustion(rune));
+            }
+        }
+        RunePayment.foul(player, rune);
+        return true;
+    }
+
+    /**
+     * Sneaking with salt in hand at a Void Altar rubs it into the newest mark and scours it away. The salt burns, and the rune is gone for good.
+     */
+    private static InteractionResult scourAtAltar(Player player, Level level, InteractionHand hand, BlockHitResult hit)
+    {
+        var salt = player.getItemInHand(hand);
+        if (!player.isShiftKeyDown() || player.isSpectator() || !salt.is(VoidHeartItems.SALT)
+                || !(level.getBlockState(hit.getBlockPos()).getBlock() instanceof VoidAltarBlock) || marks(player).isEmpty())
+            return InteractionResult.PASS;
+        if (!player.hasInfiniteMaterials() && salt.getCount() < MarkRules.SCOUR_SALT)
+        {
+            player.sendOverlayMessage(Component.translatable(MODID + ".graven_mark.scour_salt", MarkRules.SCOUR_SALT));
+            return InteractionResult.FAIL;
+        }
+        if (!(player instanceof ServerPlayer server) || !(level instanceof ServerLevel serverLevel))
+            return InteractionResult.SUCCESS;
+
+        var scoured = scourNewest(server);
+        if (scoured == null)
+            return InteractionResult.FAIL;
+        salt.consume(MarkRules.SCOUR_SALT, player);
+        player.hurtServer(serverLevel, serverLevel.damageSources().source(SaltWard.DAMAGE), MarkRules.SCOUR_BURN);
+        level.playSound(null, player.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 1, 0.7F);
+        player.sendSystemMessage(Component.translatable(MODID + ".graven_mark.scoured", RuneText.describe(scoured)));
+        return InteractionResult.SUCCESS;
+    }
+}

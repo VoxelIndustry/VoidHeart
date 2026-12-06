@@ -8,5 +8,8 @@
   "strain": 45,
   "requires": [
     "voidheart:litany_of_teeth"
+  ],
+  "glyphs": [
+    "gullet"
   ]
 }

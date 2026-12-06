@@ -26,6 +26,8 @@ import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.voxelindustry.voidheart.common.item.LoreBlockItem;
 import net.voxelindustry.voidheart.common.item.LoreItem;
+import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarkItem;
+import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
@@ -33,8 +35,8 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * Runes: the Graving Table, the slates and ink it works with, the Rune Staff, the Rune Pedestal that charges what carries a rune, what runes leave in the
- * world, and the carvings in ruins glyphs are read from, registered once at startup.
+ * Runes: the Graving Table, the slates and ink it works with, the Rune Staff, the Graven Mark a slate becomes for the flesh, the Rune Pedestal that
+ * charges what carries a rune, what runes leave in the world, and the carvings in ruins glyphs are read from, registered once at startup.
  */
 public final class RuneContent
 {
@@ -72,6 +74,7 @@ public final class RuneContent
     public static Item SUPREME_SLATE;
     public static Item GRAVING_INK;
     public static Item RUNE_STAFF;
+    public static Item GRAVEN_MARK;
 
     private RuneContent()
     {
@@ -101,6 +104,7 @@ public final class RuneContent
         SUPREME_SLATE = VoidHeartItems.registerItem("supreme_slate", properties -> new RuneSlateItem(properties.rarity(Rarity.RARE), SlateSize.SUPREME));
         GRAVING_INK = VoidHeartItems.registerItem("graving_ink", properties -> new LoreItem(properties, MODID + ".graving_ink.lore"));
         RUNE_STAFF = VoidHeartItems.registerItem("rune_staff", RuneStaffItem::new);
+        GRAVEN_MARK = VoidHeartItems.registerItem("graven_mark", GravenMarkItem::new);
 
         var boltKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "rune_bolt"));
         RUNE_BOLT = Registry.register(BuiltInRegistries.ENTITY_TYPE, boltKey, EntityType.Builder.<RuneBolt>of(RuneBolt::new, MobCategory.MISC)
@@ -146,6 +150,7 @@ public final class RuneContent
                 new ExtendedMenuType<>(GravingMenu::new, BlockPos.STREAM_CODEC));
 
         GlyphReading.register();
+        GravenMarks.register();
         BossLitanies.register();
     }
 

@@ -10,6 +10,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.voxelindustry.steamlayer.tile.TileBase;
+import net.voxelindustry.voidheart.common.content.blight.BlessedContraptionItem;
+import net.voxelindustry.voidheart.common.content.blight.Blueprints;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 
@@ -26,10 +28,11 @@ public class BlessedCradleTile extends TileBase
         super(VoidHeartTiles.BLESSED_CRADLE, pos, state);
     }
 
-    /** Lays one of the blessed contraptions in it, if any are known. */
+    /** Lays one of the blessed contraptions in it, if any are known, favouring the guardian's litany. */
     public void bless(RandomSource random)
     {
-        hold(BuiltInRegistries.ITEM.getRandomElementOf(VoidHeartTags.BLESSED_CONTRAPTIONS, random).map(ItemStack::new).orElse(ItemStack.EMPTY));
+        hold(BuiltInRegistries.ITEM.getRandomElementOf(VoidHeartTags.BLESSED_CONTRAPTIONS, random).map(ItemStack::new)
+                .map(stack -> BlessedContraptionItem.favouring(stack, Blueprints.BILE)).orElse(ItemStack.EMPTY));
     }
 
     public void hold(ItemStack stack)

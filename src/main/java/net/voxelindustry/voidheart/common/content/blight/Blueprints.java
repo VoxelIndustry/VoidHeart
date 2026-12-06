@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.content.blight;
 
 import net.minecraft.resources.Identifier;
 import net.voxelindustry.voidheart.common.content.research.Research;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -28,6 +29,13 @@ public final class Blueprints
     /** Learned on first holding a Kernacian Core, never from a contraption. */
     public static final Identifier UNDERWAY_KEY = Identifier.fromNamespaceAndPath(MODID, "underway_key");
     public static final Set<Identifier> STUDIED = Set.of(VOID_ARMOR, UNDERWAY_KEY);
+
+    /** The litany a mausoleum's sarcophagus favours. */
+    public static final Identifier FUNERARY_FLAME = Identifier.fromNamespaceAndPath(MODID, "funerary_flame");
+    /** The litany a sanctum's cradle favours. */
+    public static final Identifier BILE = Identifier.fromNamespaceAndPath(MODID, "bile");
+    /** The litany an atelier's vault favours. */
+    public static final Identifier DRAGOON_BEAM = Identifier.fromNamespaceAndPath(MODID, "dragoon_beam");
 
     private Blueprints()
     {
@@ -57,19 +65,50 @@ public final class Blueprints
     /** Up to {@link #OFFERED} designs the player does not know, at random. */
     public static List<Identifier> draw(List<Identifier> pool, Collection<Identifier> known, Random random)
     {
+        return draw(pool, known, null, random);
+    }
+
+    /**
+     * Up to {@link #OFFERED} designs the player does not know, at random. A favoured design, the litany of the boss whose hoard held the contraption, is always
+     * among them while it is in the pool and still unknown, and comes first.
+     */
+    public static List<Identifier> draw(List<Identifier> pool, Collection<Identifier> known, @Nullable Identifier favoured, Random random)
+    {
         var left = new ArrayList<>(unknown(pool, known));
         Collections.shuffle(left, random);
+        if (favoured != null && left.remove(favoured))
+            left.addFirst(favoured);
         return List.copyOf(left.subList(0, Math.min(OFFERED, left.size())));
     }
 
     /**
      * What a contraption shows now. The designs it already drew stay, so opening it again rerolls nothing, but those learned since or gone from the tree are
-     * dropped. It draws afresh only once none of them is left.
+     * dropped. It draws afresh only once none of them is left. A favoured contraption makes one exception, see
+     * {@link #offer(List, List, Collection, Identifier, Random)}.
      */
     public static List<Identifier> offer(List<Identifier> drawn, List<Identifier> pool, Collection<Identifier> known, Random random)
     {
-        var kept = drawn.stream().filter(pool::contains).filter(blueprint -> !known.contains(blueprint)).toList();
-        return kept.isEmpty() ? draw(pool, known, random) : kept;
+        return offer(drawn, pool, known, null, random);
+    }
+
+    /**
+     * As {@link #offer(List, List, Collection, Random)}, drawing afresh with the contraption's favoured design among the first. The one exception to drawn
+     * designs staying: a draw that left out a favoured design this player can still learn, made by one who knew it before the contraption changed hands,
+     * takes it first, and when that overfills the offer the last drawn design gives way, so the favoured contraption always offers its favourite.
+     */
+    public static List<Identifier> offer(List<Identifier> drawn, List<Identifier> pool, Collection<Identifier> known, @Nullable Identifier favoured,
+                                         Random random)
+    {
+        var kept = new ArrayList<>(drawn.stream().filter(pool::contains).filter(blueprint -> !known.contains(blueprint)).toList());
+        if (kept.isEmpty())
+            return draw(pool, known, favoured, random);
+        if (favoured != null && pool.contains(favoured) && !known.contains(favoured) && !kept.contains(favoured))
+        {
+            kept.addFirst(favoured);
+            if (kept.size() > OFFERED)
+                kept.removeLast();
+        }
+        return List.copyOf(kept);
     }
 
     /** The research a blueprint brings into sight. */

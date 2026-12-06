@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -70,7 +71,7 @@ class RuneResearchDataTest
     @Test
     void largerSlatesComeWithTheirResearch()
     {
-        assertThat(TREE.get(id("greater_glyphs")).recipes()).containsExactly(id("altar/greater_slate"));
+        assertThat(TREE.get(id("greater_glyphs")).recipes()).containsExactly(id("altar/greater_slate"), id("altar/armor_rune_mount"));
         assertThat(TREE.get(id("supreme_glyphs")).recipes()).containsExactly(id("altar/supreme_slate"));
         assertThat(TREE.get(id("supreme_glyphs")).requires()).contains(id("greater_glyphs"), id("contravoid_reactor"));
         assertThat(TREE.get(id("greater_glyphs")).strain()).isLessThan(TREE.get(id("supreme_glyphs")).strain());
@@ -93,6 +94,31 @@ class RuneResearchDataTest
             return true;
         var research = TREE.get(from);
         return research != null && research.requires().stream().anyMatch(parent -> leadsTo(parent, root));
+    }
+
+    @Test
+    void theDeitiesTeachTheProfaneGlyphsOneAtATime()
+    {
+        var taught = new LinkedHashMap<String, Glyph>();
+        taught.put("hunger_beneath", Glyph.HUNGER);
+        taught.put("litany_of_teeth", Glyph.TEETH);
+        taught.put("gullet", Glyph.GULLET);
+        taught.put("maw", Glyph.GLUT);
+        taught.forEach((name, glyph) ->
+        {
+            var research = TREE.get(id(name));
+            assertThat(research.constellation()).as(name).isEqualTo(Constellation.DEITIES);
+            assertThat(research.glyphs()).as(name).containsExactly(glyph);
+        });
+        // Every profane glyph is the Deities' to teach, and no carved wall holds one
+        for (var glyph : Glyph.values())
+            if (glyph.counterpart() != null)
+                assertThat(taught).as("%s is taught by the Deities", glyph).containsValue(glyph);
+        TREE.forEach((id, research) ->
+        {
+            if (research.constellation() != Constellation.DEITIES)
+                assertThat(research.glyphs()).as("%s teaches no profane glyph", id).noneMatch(glyph -> glyph.counterpart() != null);
+        });
     }
 
     @Test
@@ -128,5 +154,11 @@ class RuneResearchDataTest
             assertThat(research.constellation()).as(name).isEqualTo(Constellation.RUNES);
             assertThat(pool).contains(id(name));
         }
+    }
+
+    @Test
+    void eachBossFavoursALitanyInThePool()
+    {
+        assertThat(Blueprints.pool(TREE)).contains(Blueprints.FUNERARY_FLAME, Blueprints.BILE, Blueprints.DRAGOON_BEAM);
     }
 }

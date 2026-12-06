@@ -175,21 +175,21 @@ public class VoidArmorMenu extends AbstractContainerMenu
     private boolean place(Player player, ArmorGridKind kind, int x, int y, int rotation)
     {
         var carried = getCarried();
-        if (!(carried.getItem() instanceof ArmorModuleItem item) || !set(kind, item.module(), x, y, rotation))
+        if (!(carried.getItem() instanceof ArmorModuleItem item) || !set(kind, ArmorModuleItem.placement(carried, item.module(), x, y, rotation)))
             return false;
         carried.shrink(1);
         sound(player, true);
         return true;
     }
 
-    private boolean set(ArmorGridKind kind, ArmorModule module, int x, int y, int rotation)
+    private boolean set(ArmorGridKind kind, Placement placement)
     {
         if (base == null || !base.hasFrame())
             return false;
         var grids = base.grids();
-        if (!grids.canPlace(kind, module, x, y, rotation))
+        if (!grids.canPlace(kind, placement))
             return false;
-        base.setGrids(grids.with(kind, new Placement(module, x, y, rotation)));
+        base.setGrids(grids.with(kind, placement));
         return true;
     }
 
@@ -205,7 +205,7 @@ public class VoidArmorMenu extends AbstractContainerMenu
         if (placement == null || placement.module().ordinal() != expected)
             return false;
 
-        var returned = new ItemStack(VoidArmorContent.MODULES.get(placement.module()));
+        var returned = ArmorModuleItem.stackOf(placement);
         var carried = getCarried();
         if (!toInventory && carried.isEmpty())
             setCarried(returned);
@@ -270,7 +270,7 @@ public class VoidArmorMenu extends AbstractContainerMenu
         if (index < ALL_SLOTS && stack.getItem() instanceof ArmorModuleItem item)
         {
             var fit = firstFit(item.module());
-            if (fit != null && set(fit.kind(), item.module(), fit.x(), fit.y(), fit.rotation()))
+            if (fit != null && set(fit.kind(), ArmorModuleItem.placement(stack, item.module(), fit.x(), fit.y(), fit.rotation())))
             {
                 stack.shrink(1);
                 slot.setChanged();

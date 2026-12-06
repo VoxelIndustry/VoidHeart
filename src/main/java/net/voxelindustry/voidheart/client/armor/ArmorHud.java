@@ -12,10 +12,13 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.armor.ArmorHotbar;
+import net.voxelindustry.voidheart.common.content.armor.ArmorModuleItem;
 import net.voxelindustry.voidheart.common.content.armor.ArmorWear;
 import net.voxelindustry.voidheart.common.content.armor.VoidArmorContent;
 import net.voxelindustry.voidheart.common.content.armor.VoidArmorItem;
 import net.voxelindustry.voidheart.common.content.armor.WornArmor;
+import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
+import net.voxelindustry.voidheart.common.content.rune.RuneCasting;
 
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -126,11 +129,17 @@ public final class ArmorHud
                 plate(graphics, x, top + 1, SOCKET_LINE, SOCKET_BACK);
                 continue;
             }
-            var module = capabilities.get(j);
+            var capability = capabilities.get(j);
+            var module = capability.module();
             boolean shed = !stage.keeps(module);
             int rim = shed ? SHED_RIM : worn.on().contains(module) ? ON_RIM : READY_RIM;
             plate(graphics, x, top + 1, rim, PLATE_BACK);
-            graphics.item(new ItemStack(VoidArmorContent.MODULES.get(module)), x + 2, top + 3);
+            var mount = capability.mount();
+            graphics.item(mount != null ? ArmorModuleItem.stackOf(mount) : new ItemStack(VoidArmorContent.MODULES.get(module)), x + 2, top + 3);
+            // A mount's key is underlined in its rune's element, so two mounts tell apart
+            var element = mount == null || mount.rune() == null ? null : mount.rune().single(GlyphRole.ELEMENT).orElse(null);
+            if (element != null)
+                graphics.fill(x + 3, top + PLATE - 2, x + PLATE - 3, top + PLATE - 1, 0xFF000000 | RuneCasting.rgb(element));
             if (shed)
                 graphics.fill(x + 2, top + 3, x + PLATE - 2, top + PLATE, SHED_VEIL);
         }

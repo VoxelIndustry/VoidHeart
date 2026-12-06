@@ -10,10 +10,12 @@
   ],
   "strain": 25,
   "unlocks": [
-    "voidheart:greater_slate"
+    "voidheart:greater_slate",
+    "voidheart:armor_rune_mount"
   ],
   "recipes": [
-    "voidheart:altar/greater_slate"
+    "voidheart:altar/greater_slate",
+    "voidheart:altar/armor_rune_mount"
   ],
   "glyphs": [
     "suffering",
