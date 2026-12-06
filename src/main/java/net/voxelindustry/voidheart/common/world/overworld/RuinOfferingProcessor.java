@@ -56,7 +56,7 @@ public final class RuinOfferingProcessor implements StructureProcessor
         var processed = new ArrayList<StructureBlockInfo>(processedBlockInfoList.size());
         for (var info : processedBlockInfoList)
         {
-            if (!info.state().is(VoidHeartBlocks.VOID_PILLAR) || info.nbt() == null || info.nbt().contains("stack"))
+            if (!info.state().is(VoidHeartBlocks.VOID_PILLAR) || info.nbt() == null || holds(info.nbt(), ops))
             {
                 processed.add(info);
                 continue;
@@ -77,5 +77,14 @@ public final class RuinOfferingProcessor implements StructureProcessor
             processed.add(new StructureBlockInfo(info.pos(), info.state(), nbt));
         }
         return processed;
+    }
+
+    /**
+     * Whether the template furnished this pillar. A pillar saved from the world writes an empty stack too, which is no offering.
+     */
+    private static boolean holds(CompoundTag nbt, net.minecraft.resources.RegistryOps<net.minecraft.nbt.Tag> ops)
+    {
+        var stack = nbt.get("stack");
+        return stack != null && ItemStack.OPTIONAL_CODEC.parse(ops, stack).result().filter(item -> !item.isEmpty()).isPresent();
     }
 }

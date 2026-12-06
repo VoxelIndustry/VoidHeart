@@ -314,6 +314,11 @@ public class VoidHeart implements ModInitializer
         ServerTickEvents.END_SERVER_TICK.register(AnchorWaypoints::tickServer);
         AnchorGlints.register();
         ServerTickEvents.END_SERVER_TICK.register(AnchorGlints::tickServer);
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+        {
+            AnchorGlints.forget(handler.getPlayer().getUUID());
+            AnchorWaypoints.forget(handler.getPlayer().getUUID());
+        });
         ServerTickEvents.END_LEVEL_TICK.register(UnderwaySecurity::tickLevel);
         ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> UnderwaySecurity.chunkLoaded(level, chunk.getPos()));
 

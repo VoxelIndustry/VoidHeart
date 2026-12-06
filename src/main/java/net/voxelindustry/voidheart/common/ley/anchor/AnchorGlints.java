@@ -77,6 +77,14 @@ public final class AnchorGlints
     }
 
     /**
+     * A player gone from the server lost their glints with their connection, so the next set is sent whole.
+     */
+    public static void forget(UUID player)
+    {
+        SENT.remove(player);
+    }
+
+    /**
      * @param y the lower block of the anchor, as built or as the ground suggests until then
      */
     public record Glint(int x, int y, int z)

@@ -65,4 +65,12 @@ public class AnchorWaypoints
     {
         anchorByPlayer.clear();
     }
+
+    /**
+     * A player gone from the server lost their waypoints with their connection, so they are sent again where they stand.
+     */
+    public static void forget(UUID player)
+    {
+        anchorByPlayer.remove(player);
+    }
 }
