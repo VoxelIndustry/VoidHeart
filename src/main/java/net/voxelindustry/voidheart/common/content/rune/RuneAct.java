@@ -157,6 +157,8 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
             return -1;
         float before = target.getHealth();
         boolean[] landed = new boolean[1];
+        // An armor rune answering this very hit lands inside it, and must leave it still marked as a rune's own when it returns
+        boolean outer = landing;
         landing = true;
         try
         {
@@ -169,7 +171,7 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         }
         finally
         {
-            landing = false;
+            landing = outer;
         }
         if (!landed[0])
             return -1;
@@ -361,7 +363,10 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
                 ArmorWear.setCharge(wearer, ArmorWear.charge(wearer) + ArmorDrain.runeCost(amount));
             return;
         }
-        RuneHolders.setCharge(carrier, element(), RuneHolders.charge(carrier) + amount);
+        // Charge left above a lowered capacity is spent down, never cut off by a refund
+        int held = RuneHolders.charge(carrier);
+        if (held < RuneHolders.capacity(carrier))
+            RuneHolders.setCharge(carrier, element(), held + amount);
     }
 
     /**

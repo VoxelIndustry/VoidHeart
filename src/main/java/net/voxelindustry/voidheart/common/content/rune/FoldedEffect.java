@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.content.rune;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
@@ -36,6 +37,9 @@ public class FoldedEffect extends MobEffect
     {
         UseItemCallback.EVENT.register((player, level, hand) -> shoots(player.getItemInHand(hand)) && player.hasEffect(RuneContent.FOLDED)
                                                                 ? InteractionResult.FAIL : InteractionResult.PASS);
+        // The blow's modifier leaves an enchantment's bonus, so a folded player's attack is refused outright, before it can deal or set off anything
+        AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> player.hasEffect(RuneContent.FOLDED) ? InteractionResult.FAIL
+                                                                                                                       : InteractionResult.PASS);
         ServerTickEvents.END_LEVEL_TICK.register(FoldedEffect::afterAi);
     }
 
