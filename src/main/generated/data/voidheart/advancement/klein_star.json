@@ -3,13 +3,9 @@
   "criteria": {
     "klein_star": {
       "conditions": {
-        "items": [
-          {
-            "items": "voidheart:klein_star"
-          }
-        ]
+        "milestone": "klein_star"
       },
-      "trigger": "minecraft:inventory_changed"
+      "trigger": "voidheart:milestone"
     }
   },
   "display": {
@@ -18,7 +14,7 @@
     },
     "frame": "challenge",
     "icon": {
-      "id": "voidheart:klein_star"
+      "id": "voidheart:rune_staff"
     },
     "title": {
       "translate": "advancements.voidheart.klein_star.title"

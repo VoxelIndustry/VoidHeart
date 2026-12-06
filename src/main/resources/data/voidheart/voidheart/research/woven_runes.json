@@ -1,0 +1,24 @@
+{
+  "tier": 3,
+  "constellation": "runes",
+  "icon": "voidheart:graving_ink",
+  "insight_cost": 12,
+  "knowledge_cost": 2500,
+  "knowledge_per_second": 2,
+  "requires": [
+    "voidheart:graven_faces"
+  ],
+  "hidden_until": [
+    "voidheart:greater_glyphs"
+  ],
+  "strain": 25,
+  "glyphs": [
+    "answer",
+    "concord",
+    "tide",
+    "rest",
+    "change",
+    "block",
+    "item"
+  ]
+}

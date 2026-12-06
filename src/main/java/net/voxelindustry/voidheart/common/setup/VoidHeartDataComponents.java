@@ -100,8 +100,6 @@ public class VoidHeartDataComponents
     public static DataComponentType<ApparatusGrid>   APPARATUS_GRID;
     /** The sin fused into a weapon. It holds no level: the wielder's proficiency decides. */
     public static DataComponentType<Sin>             SIN;
-    /** Contravoid a Klein Star holds. */
-    public static DataComponentType<Integer>         CONTRAVOID_CHARGE;
     /** The Gnawer a stake is marking a box for, and the first corner once one is chosen. */
     public static DataComponentType<GnawerLink>      GNAWER_LINK;
     /** The designs a blessed contraption drew, kept so that opening it again rerolls nothing. */
@@ -120,6 +118,10 @@ public class VoidHeartDataComponents
     public static DataComponentType<Rune>            RUNE;
     /** The essence a Rune Staff holds for its rune's element. */
     public static DataComponentType<RuneCharge>      RUNE_CHARGE;
+    /** Contravoid the removed Klein Star item held. Still registered so saved stacks that carry it load; nothing reads it. */
+    public static DataComponentType<Integer>         CONTRAVOID_CHARGE;
+    /** The game time a Rune Staff answers again after its last cast, kept on the staff itself so no other staff waits with it. */
+    public static DataComponentType<Long>            RUNE_REST;
 
     public static void registerComponents()
     {
@@ -138,7 +140,6 @@ public class VoidHeartDataComponents
         PROXY_ENDURANCE = register("proxy_endurance", Codec.DOUBLE);
         APPARATUS_GRID = register("apparatus_grid", ApparatusGrid.CODEC);
         SIN = register("sin", Sin.CODEC);
-        CONTRAVOID_CHARGE = register("contravoid_charge", Codec.INT);
         GNAWER_LINK = register("gnawer_link", GnawerLink.CODEC);
         BLUEPRINT_DRAW = register("blueprint_draw", Identifier.CODEC.listOf());
         CRYSTAL_HABIT = register("crystal_habit", CrystalHabit.CODEC);
@@ -148,6 +149,8 @@ public class VoidHeartDataComponents
         CRYSTAL_RECORDING = register("crystal_recording", CrystalRecordings.Ref.CODEC);
         RUNE = register("rune", Rune.CODEC);
         RUNE_CHARGE = register("rune_charge", RuneCharge.CODEC);
+        RUNE_REST = register("rune_rest", Codec.LONG);
+        CONTRAVOID_CHARGE = register("contravoid_charge", Codec.INT);
     }
 
     private static <T> DataComponentType<T> register(String name, Codec<T> codec)

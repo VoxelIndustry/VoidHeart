@@ -33,6 +33,7 @@ import net.voxelindustry.voidheart.common.content.portalframe.PortalLinkCriterio
 import net.voxelindustry.voidheart.common.content.research.BoundlessContent;
 import net.voxelindustry.voidheart.common.content.secondheart.ventricle.TwinVentricleContent;
 import net.voxelindustry.voidheart.common.content.works.WorksContent;
+import net.voxelindustry.voidheart.common.content.rune.RuneContent;
 import net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceContent;
 import net.voxelindustry.voidheart.common.energy.gnawer.GnawerContent;
 import net.voxelindustry.voidheart.common.energy.pearl.PearlContent;
@@ -167,7 +168,7 @@ public class AdvancementsProvider extends FabricAdvancementProvider
     {
         var root = rootAnyOf("artifices", VoidHeartItems.WRAITH_VEIL, "block/voidstone_tile",
                 VoidHeartItems.WRAITH_VEIL, VoidHeartItems.LEY_DIVINING_ROD, VoidHeartItems.RIFT_KEY, VoidHeartItems.LESSER_SHIELDING_APPARATUS,
-                VoidHeartItems.LEVITATION_BELT, VoidArmorContent.VOID_ARMOR, VoidHeartItems.KLEIN_STAR);
+                VoidHeartItems.LEVITATION_BELT, VoidArmorContent.VOID_ARMOR);
 
         task(root, "wraith_veil", VoidHeartItems.WRAITH_VEIL, TASK, has(VoidHeartItems.WRAITH_VEIL));
         task(root, "ley_divining_rod", VoidHeartItems.LEY_DIVINING_ROD, TASK, has(VoidHeartItems.LEY_DIVINING_ROD));
@@ -180,7 +181,8 @@ public class AdvancementsProvider extends FabricAdvancementProvider
         var armor = task(root, "void_armor", VoidArmorContent.VOID_ARMOR, GOAL, has(VoidArmorContent.VOID_ARMOR));
         task(armor, "armor_flight", VoidHeartItems.LEVITATION_BELT, CHALLENGE, reached(Milestone.ARMOR_FLIGHT));
 
-        task(root, "klein_star", VoidHeartItems.KLEIN_STAR, CHALLENGE, has(VoidHeartItems.KLEIN_STAR));
+        // The Klein Star is a litany now, cast from a Rune Staff rather than held
+        task(root, "klein_star", RuneContent.RUNE_STAFF, CHALLENGE, reached(Milestone.KLEIN_STAR));
         anyOf(root, "warp_blight", VoidHeartItems.VOID_BLIGHT_RAPIER, GOAL,
                 VoidHeartItems.VOID_BLIGHT_RAPIER, VoidHeartItems.VOID_BLIGHT_SCYTHE, VoidHeartItems.VOID_BLIGHT_SPEAR, VoidHeartItems.VOID_BLIGHT_CROSSBOW);
     }

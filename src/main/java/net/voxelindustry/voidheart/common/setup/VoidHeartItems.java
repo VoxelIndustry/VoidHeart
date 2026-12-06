@@ -33,7 +33,6 @@ import net.voxelindustry.voidheart.common.content.permeablebarrier.PermeableBarr
 import net.voxelindustry.voidheart.common.content.research.KnowledgeTabletItem;
 import net.voxelindustry.voidheart.common.content.levitation.LevitationBeltItem;
 import net.voxelindustry.voidheart.common.content.shouldereye.ShoulderEyeItem;
-import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarItem;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayKeyItem;
 import net.voxelindustry.voidheart.common.content.wraithveil.WraithVeilItem;
 import net.voxelindustry.voidheart.common.item.LoreItem;
@@ -70,7 +69,6 @@ public class VoidHeartItems
     public static WraithVeilItem WRAITH_VEIL;
     public static LevitationBeltItem LEVITATION_BELT;
     public static LeyDiviningRodItem LEY_DIVINING_ROD;
-    public static KleinStarItem KLEIN_STAR;
     public static BlessedContraptionItem BLESSED_CONTRAPTION;
     public static BlightRapierItem VOID_BLIGHT_RAPIER;
     public static BlightScytheItem VOID_BLIGHT_SCYTHE;
@@ -150,7 +148,6 @@ public class VoidHeartItems
         WRAITH_VEIL = registerItem("wraith_veil", WraithVeilItem::new);
         LEVITATION_BELT = registerItem("levitation_belt", LevitationBeltItem::new);
         LEY_DIVINING_ROD = registerItem("ley_divining_rod", LeyDiviningRodItem::new);
-        KLEIN_STAR = registerItem("klein_star", KleinStarItem::new);
         KNOWLEDGE_TABLET = registerItem("knowledge_tablet", KnowledgeTabletItem::new);
         BLESSED_CONTRAPTION = registerItem("blessed_contraption", BlessedContraptionItem::new);
         VOID_BLIGHT_RAPIER = registerItem("void_blight_rapier", BlightRapierItem::new);

@@ -35,7 +35,8 @@ import net.voxelindustry.voidheart.client.particle.KleinStarDrawParticle;
 import net.voxelindustry.voidheart.common.content.kleinstar.KleinStar;
 import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarBalance;
 import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarBurstPayload;
-import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarItem;
+import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarLitany;
+import net.voxelindustry.voidheart.common.content.rune.RuneStaffItem;
 import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarPath;
 import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarPathPayload;
 import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarSettings;
@@ -632,7 +633,7 @@ public final class KleinStarRender
         for (var hand : InteractionHand.values())
         {
             var stack = player.getItemInHand(hand);
-            if (!(stack.getItem() instanceof KleinStarItem) || player.getCooldowns().isOnCooldown(stack) || KleinStarItem.charge(stack) < cost)
+            if (!KleinStarLitany.calls(player, stack, cost) || RuneStaffItem.resting(stack, level))
                 continue;
             boolean right = (hand == InteractionHand.MAIN_HAND) == (player.getMainArm() == HumanoidArm.RIGHT);
             var tip = KleinStar.tip(level, player, right, 1);

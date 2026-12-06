@@ -37,6 +37,11 @@ public class UnderwayPropBlock extends Block
         registerDefaultState(getStateDefinition().any().setValue(FACING, Direction.NORTH));
     }
 
+    public UnderwayProp prop()
+    {
+        return prop;
+    }
+
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random)
     {

@@ -2,44 +2,54 @@ package net.voxelindustry.voidheart.common.content.rune;
 
 import org.jspecify.annotations.Nullable;
 
+import java.util.EnumSet;
+import java.util.Set;
+
 /**
- * What a rune does, from its element and its form. Only the casts built so far are named; any other rune reads but does not yet answer.
+ * What a rune does, from its element, its form and its tempers. Every element answers in every form; a rune that names a target only answers once laid in the
+ * world, where blocks and items can be reached.
  */
 public final class RuneEffects
 {
-    public enum Cast
+    /**
+     * A rune ready to act: its element's verb, the form that carries it, and the tempers that change how it behaves.
+     */
+    public record Cast(Glyph element, Glyph form, Set<Glyph> tempers)
     {
-        /** Sets the creature touched alight. */
-        FIERY_TOUCH(Glyph.FIERY, Glyph.TOUCH),
-        /** A bolt that ignites and throws back what it strikes. */
-        FIERY_BOLT(Glyph.FIERY, Glyph.BOLT),
-        /** The creature touched can't jump or sprint for a while. */
-        STILLNESS_TOUCH(Glyph.STILLNESS, Glyph.TOUCH),
-        /** A bolt that pins what it strikes in place, briefly. */
-        STILLNESS_BOLT(Glyph.STILLNESS, Glyph.BOLT);
-
-        private final Glyph element;
-        private final Glyph form;
-
-        Cast(Glyph element, Glyph form)
+        public Cast
         {
-            this.element = element;
-            this.form = form;
+            tempers = Set.copyOf(tempers);
         }
 
-        public Glyph element()
+        public static Cast of(Glyph element, Glyph form, Glyph... tempers)
         {
-            return element;
-        }
-
-        public Glyph form()
-        {
-            return form;
+            return new Cast(element, form, tempers.length == 0 ? Set.of() : EnumSet.of(tempers[0], tempers));
         }
 
         public boolean flies()
         {
             return form == Glyph.BOLT;
+        }
+
+        public boolean tempered(Glyph temper)
+        {
+            return tempers.contains(temper);
+        }
+
+        /**
+         * Whether it acts around a point on everyone there, rather than on what it reaches.
+         */
+        public boolean spreads()
+        {
+            return form == Glyph.BURST || form == Glyph.WARD;
+        }
+
+        /**
+         * Offering gives, and it never gives to its own user.
+         */
+        public boolean gives()
+        {
+            return element == Glyph.OFFERING;
         }
     }
 
@@ -48,17 +58,55 @@ public final class RuneEffects
     }
 
     /**
-     * The cast a rune makes on a carrier, or null when it doesn't read there or its element and form have no effect yet.
+     * The cast a rune makes on a carrier, or null when it doesn't read there or names a target, which only a rune laid in the world can reach.
      */
     public static @Nullable Cast resolve(Rune rune, RuneCarrier carrier)
     {
-        if (!RuneGrammar.reads(rune, carrier))
+        if (!RuneGrammar.reads(rune, carrier) || !rune.of(GlyphRole.TARGET).isEmpty())
             return null;
-        var element = rune.single(GlyphRole.ELEMENT).orElse(null);
-        var form = rune.single(GlyphRole.FORM).orElse(null);
-        for (var cast : Cast.values())
-            if (cast.element == element && cast.form == form)
-                return cast;
-        return null;
+        var element = rune.single(GlyphRole.ELEMENT).orElseThrow();
+        var form = rune.single(GlyphRole.FORM).orElseThrow();
+        var tempers = EnumSet.noneOf(Glyph.class);
+        for (var temper : rune.of(GlyphRole.TEMPER))
+            tempers.add(temper.glyph());
+        return new Cast(element, form, tempers);
+    }
+
+    /**
+     * The element that undoes this one where their runes meet: Fiery and Stillness, Suffering and Offering, Contravoid and Void.
+     */
+    public static Glyph opposed(Glyph element)
+    {
+        return switch (element)
+        {
+            case FIERY -> Glyph.STILLNESS;
+            case STILLNESS -> Glyph.FIERY;
+            case SUFFERING -> Glyph.OFFERING;
+            case OFFERING -> Glyph.SUFFERING;
+            case CONTRAVOID -> Glyph.VOID;
+            case VOID -> Glyph.CONTRAVOID;
+            default -> throw new IllegalArgumentException(element + " is not an element");
+        };
+    }
+
+    /**
+     * Whether a rune acts on a creature it comes upon. Offering never gives to its own user. A rune that spreads over a place acts on everyone there, its user
+     * included, and one that reaches acts on what it reaches, unless it is Clear: then harm spares the user and their allies, and an Offering gives only to them.
+     *
+     * @param user   whether the creature is the rune's own user
+     * @param allied whether it stands with the user
+     */
+    public static boolean reaches(Cast cast, boolean clear, boolean user, boolean allied)
+    {
+        if (user)
+            return !cast.gives() && cast.spreads() && !clear;
+        if (!clear)
+            return true;
+        return cast.gives() == allied;
+    }
+
+    public static boolean quenches(Glyph one, Glyph other)
+    {
+        return one.role() == GlyphRole.ELEMENT && other.role() == GlyphRole.ELEMENT && opposed(one) == other;
     }
 }

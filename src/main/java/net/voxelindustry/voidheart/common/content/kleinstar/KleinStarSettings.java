@@ -16,8 +16,8 @@ import org.jspecify.annotations.Nullable;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * The Klein Star's settings that a client has to agree with its server on: what a star costs, which decides whether the staff answers a click and
- * what its tooltip says, and how far its blast reaches, which is the ring its bearer is shown. The server's own config decides both. It tells each
+ * The Klein Star's settings that a client has to agree with its server on: what a star costs, which decides whether the staff answers a click, and how
+ * far its blast reaches, which is the ring its bearer is shown. The server's own config decides both. It tells each
  * player on joining and everyone again when they change, and a client goes by what it was told for as long as it is connected.
  */
 public final class KleinStarSettings
@@ -60,7 +60,7 @@ public final class KleinStarSettings
 
     private static Told own()
     {
-        return new Told(VoidHeartConfig.get().kleinStarContravoidCost, VoidHeartConfig.get().kleinStarRadius);
+        return new Told(configuredCost(), VoidHeartConfig.get().kleinStarRadius);
     }
 
     /**
@@ -69,16 +69,21 @@ public final class KleinStarSettings
     public static int cost(Level level)
     {
         var known = told;
-        return level.isClientSide() && known != null ? known.cost() : VoidHeartConfig.get().kleinStarContravoidCost;
+        return level.isClientSide() && known != null ? known.cost() : configuredCost();
     }
 
     /**
-     * @return what a star costs as far as this side knows, where there is no level to ask: for a tooltip
+     * @return what a star costs as far as this side knows, where there is no level to ask
      */
     public static int shownCost()
     {
         var known = told;
-        return known != null ? known.cost() : VoidHeartConfig.get().kleinStarContravoidCost;
+        return known != null ? known.cost() : configuredCost();
+    }
+
+    private static int configuredCost()
+    {
+        return Math.max(0, VoidHeartConfig.get().kleinStarContravoidCost);
     }
 
     /**

@@ -15,6 +15,7 @@ import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeState;
 import net.voxelindustry.voidheart.common.content.research.PlayerKnowledge;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
+import net.voxelindustry.voidheart.common.content.rune.Litanies;
 
 import java.util.Arrays;
 import java.util.concurrent.CompletableFuture;
@@ -68,8 +69,10 @@ public class RuneCommands
     {
         var player = context.getSource().getPlayerOrException();
         var data = Knowledge.of(context.getSource().getServer(), player.getUUID());
+        var tree = Knowledge.tree(context.getSource().getServer().registryAccess());
+        // Learned glyphs are marked +, those only a finished research teaches *
         var glyphs = Arrays.stream(Glyph.values())
-                .map(glyph -> (data.knowsGlyph(glyph) ? "+ " : "- ") + glyph.getSerializedName())
+                .map(glyph -> (data.knowsGlyph(glyph) ? "+ " : data.knowsGlyph(glyph, tree) ? "* " : "- ") + glyph.getSerializedName())
                 .collect(Collectors.joining(", "));
         var litanies = data.getLitanies().stream().map(Object::toString).sorted().collect(Collectors.joining(", "));
         context.getSource().sendSuccess(() -> Component.literal(glyphs + (litanies.isEmpty() ? "" : "\nlitanies: " + litanies)), false);
@@ -89,6 +92,7 @@ public class RuneCommands
         {
             KnowledgeState.get(server).setDirty();
             Knowledge.sendSnapshot(player);
+            Litanies.tell(player);
         }
         context.getSource().sendSuccess(() -> Component.translatable("voidheart.research.command_done", player.getDisplayName()), true);
         return 1;

@@ -1,0 +1,29 @@
+{
+  "tier": 3,
+  "constellation": "runes",
+  "icon": "voidheart:supreme_slate",
+  "insight_cost": 16,
+  "knowledge_cost": 5000,
+  "knowledge_per_second": 2.5,
+  "requires": [
+    "voidheart:greater_glyphs",
+    "voidheart:contravoid_reactor"
+  ],
+  "hidden_until": [
+    "voidheart:greater_glyphs"
+  ],
+  "strain": 65,
+  "unlocks": [
+    "voidheart:supreme_slate"
+  ],
+  "recipes": [
+    "voidheart:altar/supreme_slate"
+  ],
+  "glyphs": [
+    "contravoid",
+    "void",
+    "burst",
+    "ward",
+    "clear"
+  ]
+}
