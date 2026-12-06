@@ -1,6 +1,8 @@
 package net.voxelindustry.voidheart.common.invasion;
 
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -41,6 +43,9 @@ public class FleshNexusBlock extends Block implements EntityBlock
     {
         super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
         if (!level.getBlockState(pos).is(this))
+        {
             Infestations.lost(level, pos);
+            Milestone.INFESTATION_CLEARED.reachNear(level, Vec3.atCenterOf(pos), 16);
+        }
     }
 }

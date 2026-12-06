@@ -1,0 +1,35 @@
+{
+  "parent": "voidheart:shroud_passage",
+  "criteria": {
+    "dullahan": {
+      "conditions": {
+        "entity": {
+          "type": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": {
+            "minecraft:entity_type": "voidheart:dullahan"
+          }
+        }
+      },
+      "trigger": "minecraft:player_killed_entity"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.dullahan.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "voidheart:sarcophagus"
+    },
+    "title": {
+      "translate": "advancements.voidheart.dullahan.title"
+    }
+  },
+  "requirements": [
+    [
+      "dullahan"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

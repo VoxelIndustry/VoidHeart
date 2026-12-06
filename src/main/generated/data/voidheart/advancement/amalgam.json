@@ -14,11 +14,15 @@
   },
   "display": {
     "announce_to_chat": false,
-    "description": "Eat it and offer the result to the altar",
+    "description": {
+      "translate": "advancements.voidheart.amalgam.description"
+    },
     "icon": {
       "id": "voidheart:void_amalgam"
     },
-    "title": "Ominous amalgam"
+    "title": {
+      "translate": "advancements.voidheart.amalgam.title"
+    }
   },
   "requirements": [
     [

@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:underway",
+  "criteria": {
+    "atelier": {
+      "conditions": {
+        "biome": "voidheart:atelier"
+      },
+      "trigger": "voidheart:biome_visit"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.atelier.description"
+    },
+    "icon": {
+      "id": "voidheart:atelier_ashlar"
+    },
+    "title": {
+      "translate": "advancements.voidheart.atelier.title"
+    }
+  },
+  "requirements": [
+    [
+      "atelier"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:atelier",
+  "criteria": {
+    "atelier_door": {
+      "conditions": {
+        "milestone": "atelier_door"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.atelier_door.description"
+    },
+    "icon": {
+      "id": "voidheart:kernacian_core"
+    },
+    "title": {
+      "translate": "advancements.voidheart.atelier_door.title"
+    }
+  },
+  "requirements": [
+    [
+      "atelier_door"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

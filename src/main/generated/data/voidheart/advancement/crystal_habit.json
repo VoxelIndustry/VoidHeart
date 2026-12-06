@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:research",
+  "criteria": {
+    "crystal_habit": {
+      "conditions": {
+        "milestone": "crystal_habit"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.crystal_habit.description"
+    },
+    "icon": {
+      "id": "voidheart:crystal_cradle"
+    },
+    "title": {
+      "translate": "advancements.voidheart.crystal_habit.title"
+    }
+  },
+  "requirements": [
+    [
+      "crystal_habit"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

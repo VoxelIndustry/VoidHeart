@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:ravenous_relay",
+  "criteria": {
+    "void_furnace": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:void_furnace"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.void_furnace.description"
+    },
+    "icon": {
+      "id": "voidheart:void_furnace"
+    },
+    "title": {
+      "translate": "advancements.voidheart.void_furnace.title"
+    }
+  },
+  "requirements": [
+    [
+      "void_furnace"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

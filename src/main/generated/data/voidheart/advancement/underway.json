@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:hatch_opened",
+  "criteria": {
+    "underway": {
+      "conditions": {
+        "biome": "voidheart:underway"
+      },
+      "trigger": "voidheart:biome_visit"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.underway.description"
+    },
+    "icon": {
+      "id": "voidheart:underway_hatch"
+    },
+    "title": {
+      "translate": "advancements.voidheart.underway.title"
+    }
+  },
+  "requirements": [
+    [
+      "underway"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

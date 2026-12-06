@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:ravenous_relay",
+  "criteria": {
+    "infestation_cleared": {
+      "conditions": {
+        "milestone": "infestation_cleared"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.infestation_cleared.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "voidheart:vile_flesh"
+    },
+    "title": {
+      "translate": "advancements.voidheart.infestation_cleared.title"
+    }
+  },
+  "requirements": [
+    [
+      "infestation_cleared"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

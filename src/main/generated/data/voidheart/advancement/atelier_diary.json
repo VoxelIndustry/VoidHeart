@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:kernacian_mess",
+  "criteria": {
+    "atelier_diary": {
+      "conditions": {
+        "milestone": "atelier_diary"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.atelier_diary.description"
+    },
+    "icon": {
+      "id": "voidheart:study_leaf"
+    },
+    "title": {
+      "translate": "advancements.voidheart.atelier_diary.title"
+    }
+  },
+  "requirements": [
+    [
+      "atelier_diary"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

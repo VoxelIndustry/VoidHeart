@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:research",
+  "criteria": {
+    "boundless_memoriam": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:boundless_memoriam"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.boundless_memoriam.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "voidheart:boundless_memoriam"
+    },
+    "title": {
+      "translate": "advancements.voidheart.boundless_memoriam.title"
+    }
+  },
+  "requirements": [
+    [
+      "boundless_memoriam"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

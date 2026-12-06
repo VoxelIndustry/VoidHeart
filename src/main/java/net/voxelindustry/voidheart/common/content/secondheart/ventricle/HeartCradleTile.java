@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.secondheart.ventricle;
 
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -214,6 +215,7 @@ public class HeartCradleTile extends TileBase
             return;
         Knowledge.attune(level.getServer(), celebrant.getUUID(), VoidGrafts.SECOND_HEART);
         SecondHeart.fireRite(celebrant);
+        Milestone.SECOND_HEART.reach(celebrant);
         celebrant.sendSystemMessage(Component.translatable("voidheart.heart_cradle.stopped"));
     }
 

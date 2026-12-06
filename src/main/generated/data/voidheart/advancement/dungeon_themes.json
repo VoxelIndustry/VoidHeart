@@ -1,0 +1,93 @@
+{
+  "parent": "voidheart:dungeons",
+  "criteria": {
+    "between": {
+      "conditions": {
+        "biome": "voidheart:dungeon_between"
+      },
+      "trigger": "voidheart:biome_visit"
+    },
+    "cathedral": {
+      "conditions": {
+        "biome": "voidheart:dungeon_cathedral"
+      },
+      "trigger": "voidheart:biome_visit"
+    },
+    "depths": {
+      "conditions": {
+        "biome": "voidheart:dungeon_depths"
+      },
+      "trigger": "voidheart:biome_visit"
+    },
+    "forest": {
+      "conditions": {
+        "biome": "voidheart:dungeon_forest"
+      },
+      "trigger": "voidheart:biome_visit"
+    },
+    "foundry": {
+      "conditions": {
+        "biome": "voidheart:dungeon_foundry"
+      },
+      "trigger": "voidheart:biome_visit"
+    },
+    "mycosis": {
+      "conditions": {
+        "biome": "voidheart:dungeon_mycosis"
+      },
+      "trigger": "voidheart:biome_visit"
+    },
+    "palace": {
+      "conditions": {
+        "biome": "voidheart:dungeon_palace"
+      },
+      "trigger": "voidheart:biome_visit"
+    },
+    "temple": {
+      "conditions": {
+        "biome": "voidheart:dungeon_temple"
+      },
+      "trigger": "voidheart:biome_visit"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.dungeon_themes.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "voidheart:voidstone_starred"
+    },
+    "title": {
+      "translate": "advancements.voidheart.dungeon_themes.title"
+    }
+  },
+  "requirements": [
+    [
+      "between"
+    ],
+    [
+      "cathedral"
+    ],
+    [
+      "depths"
+    ],
+    [
+      "forest"
+    ],
+    [
+      "foundry"
+    ],
+    [
+      "mycosis"
+    ],
+    [
+      "palace"
+    ],
+    [
+      "temple"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

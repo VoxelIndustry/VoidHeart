@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:beyond",
+  "criteria": {
+    "dungeons": {
+      "conditions": {
+        "to": "voidheart:dungeons"
+      },
+      "trigger": "minecraft:changed_dimension"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.dungeons.description"
+    },
+    "icon": {
+      "id": "voidheart:voidstone_engraved_eye"
+    },
+    "title": {
+      "translate": "advancements.voidheart.dungeons.title"
+    }
+  },
+  "requirements": [
+    [
+      "dungeons"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

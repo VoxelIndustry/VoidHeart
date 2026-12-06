@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.underway;
 
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -270,6 +271,7 @@ public class UnderwayKeyEntity extends Mob
         if (charge() >= HatchBalance.CHARGE_TICKS)
         {
             entityData.set(DATA_OPENING, true);
+            Milestone.HATCH_OPENED.reachNear(level, position(), HatchBalance.PLAYER_RANGE);
             level.playSound(null, spot.x, spot.y, spot.z, SoundEvents.BEACON_POWER_SELECT, getSoundSource(), 1.5F, 0.6F);
         }
     }

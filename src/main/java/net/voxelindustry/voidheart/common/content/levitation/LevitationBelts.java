@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.levitation;
 
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import eu.pb4.trinkets.api.TrinketsApi;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
@@ -136,6 +137,8 @@ public final class LevitationBelts
             granted = false;
         }
 
+        if (wings && granted && abilities.flying)
+            Milestone.ARMOR_FLIGHT.reach(player);
         var next = new BeltState(granted, granted && abilities.flying, fadeSince);
         if (!next.equals(state))
             player.setAttached(STATE, next);

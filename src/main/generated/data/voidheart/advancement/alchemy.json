@@ -1,0 +1,121 @@
+{
+  "parent": "voidheart:altar",
+  "criteria": {
+    "arcane_oil": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:arcane_oil"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "bulwark_elixir": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:bulwark_elixir"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "clarity_draught": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:clarity_draught"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "concussive_oil": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:concussive_oil"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "ember_draught": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:ember_draught"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "insight_elixir": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:insight_elixir"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "kernacian_oil": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:kernacian_oil"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "searing_oil": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:searing_oil"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "stillwater": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:stillwater"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.alchemy.description"
+    },
+    "icon": {
+      "id": "voidheart:athanor"
+    },
+    "title": {
+      "translate": "advancements.voidheart.alchemy.title"
+    }
+  },
+  "requirements": [
+    [
+      "searing_oil",
+      "concussive_oil",
+      "arcane_oil",
+      "kernacian_oil",
+      "ember_draught",
+      "stillwater",
+      "bulwark_elixir",
+      "insight_elixir",
+      "clarity_draught"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

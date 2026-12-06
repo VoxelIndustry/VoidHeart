@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:shielding_apparatus",
+  "criteria": {
+    "supreme_shielding_apparatus": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:supreme_shielding_apparatus"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.supreme_shielding_apparatus.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "voidheart:supreme_shielding_apparatus"
+    },
+    "title": {
+      "translate": "advancements.voidheart.supreme_shielding_apparatus.title"
+    }
+  },
+  "requirements": [
+    [
+      "supreme_shielding_apparatus"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

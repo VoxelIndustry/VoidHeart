@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:ravenous_relay",
+  "criteria": {
+    "contravoid_reactor": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:contravoid_reactor_core"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.contravoid_reactor.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "voidheart:contravoid_reactor_core"
+    },
+    "title": {
+      "translate": "advancements.voidheart.contravoid_reactor.title"
+    }
+  },
+  "requirements": [
+    [
+      "contravoid_reactor"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

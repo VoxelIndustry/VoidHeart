@@ -14,11 +14,15 @@
   },
   "display": {
     "announce_to_chat": false,
-    "description": "Bend the space between two dimensions",
+    "description": {
+      "translate": "advancements.voidheart.portal_core.description"
+    },
     "icon": {
       "id": "voidheart:portal_core"
     },
-    "title": "Portal Core"
+    "title": {
+      "translate": "advancements.voidheart.portal_core.title"
+    }
   },
   "requirements": [
     [

@@ -1,0 +1,35 @@
+{
+  "parent": "voidheart:dungeons",
+  "criteria": {
+    "arcane_eye": {
+      "conditions": {
+        "entity": {
+          "type": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": {
+            "minecraft:entity_type": "voidheart:arcane_eye"
+          }
+        }
+      },
+      "trigger": "minecraft:player_killed_entity"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.arcane_eye.description"
+    },
+    "icon": {
+      "id": "voidheart:arcane_eye_spawn_egg"
+    },
+    "title": {
+      "translate": "advancements.voidheart.arcane_eye.title"
+    }
+  },
+  "requirements": [
+    [
+      "arcane_eye"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

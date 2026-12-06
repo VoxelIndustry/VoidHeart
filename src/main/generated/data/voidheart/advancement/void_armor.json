@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:artifices",
+  "criteria": {
+    "void_armor": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:void_armor"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.void_armor.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "voidheart:void_armor"
+    },
+    "title": {
+      "translate": "advancements.voidheart.void_armor.title"
+    }
+  },
+  "requirements": [
+    [
+      "void_armor"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
