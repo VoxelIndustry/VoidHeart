@@ -10,8 +10,15 @@ import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.research.Constellation;
 import net.voxelindustry.voidheart.common.content.research.RecipeSheet;
 import net.voxelindustry.voidheart.common.content.research.Research;
+import net.voxelindustry.voidheart.common.content.rune.Glyph;
+import net.voxelindustry.voidheart.common.content.rune.Litany;
+import net.voxelindustry.voidheart.common.content.rune.Rune;
+import net.voxelindustry.voidheart.common.content.rune.RuneContent;
+import net.voxelindustry.voidheart.client.render.rune.SlateTextures;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
@@ -21,6 +28,7 @@ import java.util.function.Supplier;
 
 /**
  * What the repository knows about one thing: what it is for, how it is made, and what it goes into. Whatever else has a page is one click away from here.
+ * A litany has a page too, with a slate graved as it is laid out and the glyphs it asks, which touch which.
  */
 final class ResearchItemPage
 {
@@ -41,6 +49,7 @@ final class ResearchItemPage
     private static final int MARGIN      = 6;
     private static final int LINK_TINT   = 0x90;
     private static final int GRID        = 3;
+    private static final int LITANY_SIDE = 112;
     private static final int BARE_CELL   = 0xFF241E2C;
 
     private static final int ALTAR_U       = 70;
@@ -145,6 +154,10 @@ final class ResearchItemPage
     private final List<Slot>        slots    = new ArrayList<>();
     private final List<RiteIcon>    riteIcons = new ArrayList<>();
     private final Component         lockedNote;
+    private final Component         title;
+    private final boolean           litany;
+    private final @Nullable Rune    example;
+    private final List<Component>   shapeNotes;
 
     private Rect tablet = new Rect(0, 0, 0, 0);
     private Rect close  = new Rect(0, 0, 0, 0);
@@ -166,6 +179,10 @@ final class ResearchItemPage
         this.constellation = constellation;
         this.hasPage = hasPage;
         stack = new ItemStack(BuiltInRegistries.ITEM.getValue(item));
+        title = stack.getHoverName();
+        litany = false;
+        example = null;
+        shapeNotes = List.of();
 
         addMaking(RecipeSheet.making(sheets, item, completed));
 
@@ -176,6 +193,68 @@ final class ResearchItemPage
         lockedNote = RecipeSheet.hasLockedMaking(sheets, item, completed)
                 ? Component.translatable("voidheart.page.locked", Component.translatable(Research.nameKey(owner)))
                 : null;
+    }
+
+    private ResearchItemPage(Font font, Identifier litanyId, Component title, Constellation constellation, Litany shape, @Nullable Rune example, Supplier<Component> description)
+    {
+        this.font = font;
+        this.item = litanyId;
+        this.title = title;
+        this.constellation = constellation;
+        this.description = description;
+        this.example = example;
+        hasPage = id -> false;
+        concealedIn = id -> Optional.empty();
+        constellationShown = shown -> true;
+        stack = new ItemStack(RuneContent.RUNE_STAFF);
+        litany = true;
+        lockedNote = null;
+        shapeNotes = shapeNotes(shape);
+    }
+
+    /**
+     * The page of a litany a research teaches, opened from that research.
+     *
+     * @param example a slate graved with it, to show one way it is laid out
+     */
+    static ResearchItemPage litany(Font font, Identifier litany, Component title, Constellation constellation, Litany shape, @Nullable Rune example, Supplier<Component> description)
+    {
+        return new ResearchItemPage(font, litany, title, constellation, shape, example, description);
+    }
+
+    private static List<Component> shapeNotes(Litany shape)
+    {
+        var glyphs = shape.glyphs().stream().sorted().map(ResearchItemPage::glyphName).toList();
+        var touches = shape.touches().stream()
+                .sorted(Comparator.comparing(Litany.Touch::first).thenComparing(Litany.Touch::second))
+                .map(touch -> (Component) Component.translatable("voidheart.page.litany.touch", glyphName(touch.first()), glyphName(touch.second())))
+                .toList();
+        // Every glyph of a litany touches another, so naming the touches names them all
+        return List.of(touches.isEmpty()
+                ? Component.translatable("voidheart.page.litany.glyphs", joined(glyphs))
+                : Component.translatable("voidheart.page.litany.touches", joined(touches)));
+    }
+
+    private static Component glyphName(Glyph glyph)
+    {
+        return Component.translatable("voidheart.glyph." + glyph.getSerializedName());
+    }
+
+    private static Component joined(List<Component> parts)
+    {
+        var joined = Component.empty();
+        for (int index = 0; index < parts.size(); index++)
+        {
+            if (index > 0)
+                joined.append(", ");
+            joined.append(parts.get(index));
+        }
+        return joined;
+    }
+
+    boolean isLitany()
+    {
+        return litany;
     }
 
     /**
@@ -219,6 +298,12 @@ final class ResearchItemPage
     private int sectionsHeight(int width)
     {
         int total = lockedNote == null ? 0 : font.split(lockedNote, width).size() * LINE + SECTION_GAP;
+        if (example != null)
+            total += LABEL + Math.min(SlateImage.size(example), width) + SECTION_GAP;
+        for (var note : shapeNotes)
+            total += font.split(note, width).size() * LINE;
+        if (!shapeNotes.isEmpty())
+            total += SECTION_GAP;
         for (var section : sections)
         {
             total += LABEL + section.rows(width) * SLOT + SECTION_GAP;
@@ -246,8 +331,11 @@ final class ResearchItemPage
     Rect extract(GuiGraphicsExtractor graphics, int mouseX, int mouseY, int screenWidth, int left, int right, int windowBottom, boolean hasButton)
     {
         int width = Math.min(Math.min((int) (screenWidth * 0.86F), right - left), MAX_WIDTH);
-        boolean twoColumns = !sections.isEmpty() || lockedNote != null;
+        boolean twoColumns = !sections.isEmpty() || lockedNote != null || !shapeNotes.isEmpty();
         int sideWidth = twoColumns ? (width - PAD * 2 - COLUMN_GAP) * 9 / 20 : 0;
+        // A litany's side holds only its slate and touches, so its text takes the rest
+        if (litany)
+            sideWidth = Math.min(sideWidth, LITANY_SIDE);
         int textWidth = width - PAD * 2 - (twoColumns ? sideWidth + COLUMN_GAP : 0);
 
         var text = font.split(description.get(), textWidth);
@@ -261,7 +349,7 @@ final class ResearchItemPage
 
         graphics.fill(tablet.x() + PAD - 3, tablet.y() + 3, tablet.x() + PAD + 15, tablet.y() + 21, SLOT_PLATE);
         graphics.item(stack, tablet.x() + PAD - 2, tablet.y() + 4);
-        graphics.text(font, stack.getHoverName(), tablet.x() + PAD + 18, tablet.y() + 8, TEXT_COLOR);
+        graphics.text(font, title, tablet.x() + PAD + 18, tablet.y() + 8, TEXT_COLOR);
         int tint = close.contains(mouseX, mouseY) ? ICON_HOVER : ICON_COLOR;
         graphics.blit(RenderPipelines.GUI_TEXTURED, ResearchMapView.SPRITES, close.x() + (CLOSE_SIZE - ICON) / 2, close.y() + (CLOSE_SIZE - ICON) / 2, CLOSE_U, ICON_V, ICON, ICON, ResearchMapView.ATLAS, ResearchMapView.ATLAS, tint);
         graphics.fill(tablet.x() + 1, tablet.y() + HEADER - 1, tablet.x() + tablet.width() - 1, tablet.y() + HEADER, RULE_COLOR);
@@ -273,8 +361,12 @@ final class ResearchItemPage
         graphics.text(font, Component.translatable(constellation.nameKey()), x + ResearchMapView.SIGIL_SIZE + ResearchMapView.SIGIL_GAP, y, look);
         y += LINE + 4;
         placed.clear();
+        int textBottom = tablet.y() + tablet.height() - PAD - (hasButton ? BUTTON_H + SECTION_GAP : 0);
         for (var line : text)
         {
+            // On a window too short for all of it, the rest stays off rather than spilling past the tablet
+            if (y + LINE > textBottom)
+                break;
             graphics.text(font, line, x, y, TEXT_COLOR, false);
             placed.add(new ResearchText.Placed(line, x, y));
             y += LINE;
@@ -303,6 +395,28 @@ final class ResearchItemPage
             }
             y += SECTION_GAP;
         }
+
+        if (example != null)
+        {
+            graphics.text(font, Component.translatable("voidheart.page.litany.graven"), x, y, MUTED_COLOR);
+            y += LABEL;
+            int size = SlateImage.size(example);
+            int shown = Math.min(size, width);
+            var slate = SlateTextures.of(example);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, slate.stone(), x, y, 0, 0, shown, shown, size, size, size, size);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, slate.glow(), x, y, 0, 0, shown, shown, size, size, size, size);
+            y += shown + SECTION_GAP;
+        }
+        for (var note : shapeNotes)
+        {
+            for (var line : font.split(note, width))
+            {
+                graphics.text(font, line, x, y, MUTED_COLOR, false);
+                y += LINE;
+            }
+        }
+        if (!shapeNotes.isEmpty())
+            y += SECTION_GAP;
 
         for (var section : sections)
         {

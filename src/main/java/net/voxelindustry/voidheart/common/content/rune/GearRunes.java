@@ -2,11 +2,10 @@ package net.voxelindustry.voidheart.common.content.rune;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -14,7 +13,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
@@ -39,7 +40,9 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 /**
  * The game side of weapon and armor runes. A weapon's rune answers on Strike, a charged hit or a full draw landing, or on Kill, leaping from the slain to the
  * next foe. An armor piece's answers on Wound when its wearer is hurt by a creature, on Brink when they drop below a third of their health, or on Fall when a
- * landing hurts them. Each answer is paid from the item's own charge; a spent rune is dark and waits, and one heavier than its holder bears doesn't answer them.
+ * landing hurts them. Each answer is paid from the item's own charge, or for an Offering from the holder's experience; a spent rune is dark and waits, and one
+ * heavier than its holder bears doesn't answer them. Every form answers: a Touch lands on the foe, a Bolt, Beam or Chain goes to it, and a Burst or Ward
+ * spreads where the blow fell or around the wearer. An Offering answers the ally most in need instead of a foe.
  * <p>
  * The rune acts after the hit has landed, so it stacks with the weapon's sin and oil, each through its own hook.
  */
@@ -79,6 +82,8 @@ public final class GearRunes
         ServerLivingEntityEvents.AFTER_DAMAGE.register(GearRunes::onDamage);
         ServerLivingEntityEvents.AFTER_DEATH.register(GearRunes::onDeath);
         ServerPlayerEvents.LEAVE.register(player -> WEARERS.remove(player.getUUID()));
+        ServerPlayerEvents.LEAVE.register(SinRunes::onLeave);
+        ServerTickEvents.END_SERVER_TICK.register(SinRunes::tickServer);
     }
 
     private static Wearer wearer(ServerPlayer player)
@@ -104,7 +109,12 @@ public final class GearRunes
 
     private static void onDamage(LivingEntity entity, DamageSource source, float baseDamage, float damage, boolean blocked)
     {
-        if (acting || blocked || damage <= 0 || !(entity.level() instanceof ServerLevel level))
+        if (blocked || damage <= 0 || !(entity.level() instanceof ServerLevel level))
+            return;
+        // Any hurt taken breaks a pride streak, a rune's own answer included, though that answers no gear in turn
+        if (entity instanceof ServerPlayer hurt && !hurt.isSpectator())
+            SinRunes.onHurt(hurt);
+        if (acting)
             return;
         // The health this hit left, read before a Strike's answer can take more, so Brink judges the hit alone
         float after = entity.getHealth();
@@ -127,10 +137,19 @@ public final class GearRunes
             return;
         var rune = RuneHolders.rune(weapon);
         var cast = RuneEffects.resolve(rune, RuneCarrier.WEAPON);
-        var next = nearestFoe(level, killer, entity.getBoundingBox().getCenter(), RuneBalance.LEAP_REACH, entity);
-        if (next == null || !pay(killer, weapon, rune))
+        var center = entity.getBoundingBox().getCenter();
+        // It leaps from the slain to the next foe, or for an Offering to the ally most in need; a Burst or Ward spreads where the slain fell
+        var next = cast.gives() ? offeringAlly(level, killer, cast, center, entity.position()) : nearestFoe(level, killer, center, RuneBalance.LEAP_REACH, entity);
+        // An Offering never gives to its user, so with no ally around it has no one to answer
+        if (next == null && (!cast.spreads() || cast.gives()))
             return;
-        deliver(level, killer, cast, entity.getBoundingBox().getCenter(), entity, next);
+        var answer = SinRunes.prepare(killer, weapon, rune, cast);
+        if (answer == null || !payWeapon(killer, weapon, rune, answer))
+            return;
+        var heading = next == null ? killer.getLookAngle() : next.getBoundingBox().getCenter().subtract(center);
+        SinRunes.answering(killer, answer);
+        release(level, killer, weapon, cast, answer.colour(), new RuneCasting.Aim(center, entity, next, cast.form() == Glyph.WARD ? entity.position() : center, heading));
+        SinRunes.answered(killer, answer, cast.gives() ? null : next);
     }
 
     private static void strike(ServerLevel level, ServerPlayer striker, LivingEntity target, DamageSource source)
@@ -151,24 +170,57 @@ public final class GearRunes
             return;
         var rune = RuneHolders.rune(weapon);
         var cast = RuneEffects.resolve(rune, RuneCarrier.WEAPON);
-        // The bolt passes through what was struck and flies on to the next foe, or lands on the struck one when there is none
-        var next = cast.flies() ? nearestFoe(level, striker, target.getBoundingBox().getCenter(), RuneBalance.LEAP_REACH, target) : null;
-        // A blow that slew leaves nothing for a Touch to land on, only a next foe for a Bolt
-        if (next == null && !target.isAlive())
-            return;
-        if (!pay(striker, weapon, rune))
-            return;
-        wearer.lastStrike = now;
-        if (next == null)
+        var struck = target.getBoundingBox().getCenter();
+        var self = striker.getBoundingBox().getCenter();
+
+        RuneCasting.Aim aim;
+        @Nullable LivingEntity answered;
+        if (cast.gives())
         {
-            // The blow that set it off just armed the target's hurt cooldown, which would swallow a bolt's damage landing in the same tick; a bolt that only
-            // pins leaves it armed, so it opens no window for another blow
-            if (cast == RuneEffects.Cast.FIERY_BOLT)
-                target.damageCooldownTime = 0;
-            touch(level, striker, cast, target);
+            // An Offering gives what the blow took to the ally most in need, or spreads around the striker
+            var ally = offeringAlly(level, striker, cast, self, striker.position());
+            if (ally == null)
+                return;
+            aim = new RuneCasting.Aim(self, striker, ally, cast.form() == Glyph.WARD ? striker.position() : self, striker.getLookAngle());
+            answered = null;
+        }
+        else if (cast.flies())
+        {
+            // The bolt passes through what was struck and flies on to the next foe, or lands on the struck one when there is none
+            var next = nearestFoe(level, striker, struck, RuneBalance.LEAP_REACH, target);
+            if (next == null && !target.isAlive())
+                return;
+            aim = next == null ? null : new RuneCasting.Aim(struck, target, next, struck, next.getBoundingBox().getCenter().subtract(struck));
+            answered = next == null ? target : next;
+            if (aim == null)
+            {
+                var answer = SinRunes.prepare(striker, weapon, rune, cast);
+                if (answer == null || !payWeapon(striker, weapon, rune, answer))
+                    return;
+                wearer.lastStrike = now;
+                SinRunes.answering(striker, answer);
+                // The bolt follows the blow in, so the damage it lands ignores the cooldown that blow left
+                RuneAct.followingBlow(target, () -> landNow(level, striker, weapon, cast, answer.colour(), target, struck.subtract(self)));
+                SinRunes.answered(striker, answer, target);
+                return;
+            }
         }
         else
-            deliver(level, striker, cast, target.getBoundingBox().getCenter(), target, next);
+        {
+            // A blow that slew leaves nothing for a Touch to land on or a Chain to start from
+            if (!target.isAlive() && (cast.form() == Glyph.TOUCH || cast.form() == Glyph.CHAIN))
+                return;
+            aim = new RuneCasting.Aim(striker.getEyePosition(), striker, target, cast.form() == Glyph.WARD ? target.position() : struck, struck.subtract(self));
+            answered = target;
+        }
+        var answer = SinRunes.prepare(striker, weapon, rune, cast);
+        if (answer == null || !payWeapon(striker, weapon, rune, answer))
+            return;
+        wearer.lastStrike = now;
+        SinRunes.answering(striker, answer);
+        // What lands on the struck follows the blow in, so the damage it lands there ignores the cooldown that blow left
+        RuneAct.followingBlow(target, () -> release(level, striker, weapon, cast, answer.colour(), aim));
+        SinRunes.answered(striker, answer, answered);
     }
 
     private static void armor(ServerLevel level, ServerPlayer wearer, DamageSource source, float damage, float after)
@@ -198,47 +250,70 @@ public final class GearRunes
                 case FALL -> fall && answerFall(level, wearer, piece, rune, cast);
                 default -> false;
             };
+            // A Searing rune lets go all at once and rests the longer for it
             if (answered)
-                state.readyAt[i] = now + GearTriggers.rest(trigger);
+                state.readyAt[i] = now + (rune.has(Glyph.SEARING) ? Math.round(GearTriggers.rest(trigger) * RuneBalance.SEARING_REST) : GearTriggers.rest(trigger));
         }
     }
 
     /**
-     * A Touch lands on the foe only when it stands within reach; a Bolt flies to it from the wearer.
+     * Answers a foe for the wearer: a Touch lands on it only when it stands within reach, a Bolt, Beam or Chain goes to it from the wearer, and a Burst or Ward
+     * spreads around the wearer. An Offering answers the ally most in need instead, never the wearer.
      */
     private static boolean answerFoe(ServerLevel level, ServerPlayer wearer, ItemStack piece, Rune rune, RuneEffects.Cast cast, @Nullable LivingEntity foe)
     {
-        if (foe == null)
-            return false;
-        double reach = cast.flies() ? RuneBalance.BOLT_RANGE : RuneBalance.TOUCH_REACH + foe.getBbWidth() / 2;
-        if (foe.distanceTo(wearer) > reach || !pay(wearer, piece, rune))
-            return false;
-        if (cast.flies())
-            deliver(level, wearer, cast, wearer.getBoundingBox().getCenter(), wearer, foe);
+        var self = wearer.getBoundingBox().getCenter();
+        var target = cast.gives() ? offeringAlly(level, wearer, cast, self, wearer.position()) : foe;
+        if (cast.spreads())
+        {
+            if (cast.gives() ? target == null : foe == null)
+                return false;
+        }
         else
-            touch(level, wearer, cast, foe);
+        {
+            if (target == null)
+                return false;
+            double reach = cast.form() == Glyph.TOUCH && !cast.gives() ? RuneBalance.TOUCH_REACH + target.getBbWidth() / 2 : RuneBalance.BOLT_RANGE;
+            if (target.distanceTo(wearer) > reach)
+                return false;
+        }
+        if (!pay(wearer, piece, rune))
+            return false;
+        var heading = target == null ? wearer.getLookAngle() : target.getBoundingBox().getCenter().subtract(self);
+        release(level, wearer, piece, cast, RuneColour.PLAIN, new RuneCasting.Aim(self, wearer, target, cast.form() == Glyph.WARD ? wearer.position() : self, heading));
         return true;
     }
 
     /**
-     * A Touch lands on every foe around where the wearer came down; a Bolt flies to the nearest.
+     * Answers a landing: a Touch lands on every foe around where the wearer came down, a Burst or Ward spreads there, and the rest go to the nearest foe, or
+     * for an Offering to the ally most in need.
      */
     private static boolean answerFall(ServerLevel level, ServerPlayer wearer, ItemStack piece, Rune rune, RuneEffects.Cast cast)
     {
         var center = wearer.position();
-        if (cast.flies())
+        var self = wearer.getBoundingBox().getCenter();
+        if (cast.form() == Glyph.TOUCH && !cast.gives())
         {
-            var foe = nearestFoe(level, wearer, center, RuneBalance.LEAP_REACH, null);
-            if (foe == null || !pay(wearer, piece, rune))
+            var around = foes(level, wearer, center, RuneBalance.FALL_RADIUS, null);
+            if (around.isEmpty() || !pay(wearer, piece, rune))
                 return false;
-            deliver(level, wearer, cast, wearer.getBoundingBox().getCenter(), wearer, foe);
+            for (var foe : around)
+                landNow(level, wearer, piece, cast, RuneColour.PLAIN, foe, foe.position().subtract(center));
             return true;
         }
-        var around = foes(level, wearer, center, RuneBalance.FALL_RADIUS, null);
-        if (around.isEmpty() || !pay(wearer, piece, rune))
+        if (cast.spreads())
+        {
+            boolean anyone = cast.gives() ? offeringAlly(level, wearer, cast, self, center) != null
+                             : nearestFoe(level, wearer, center, RuneBalance.LEAP_REACH, null) != null;
+            if (!anyone || !pay(wearer, piece, rune))
+                return false;
+            release(level, wearer, piece, cast, RuneColour.PLAIN, new RuneCasting.Aim(self, wearer, null, cast.form() == Glyph.WARD ? center : self, wearer.getLookAngle()));
+            return true;
+        }
+        var target = cast.gives() ? offeringAlly(level, wearer, cast, self, center) : nearestFoe(level, wearer, center, RuneBalance.LEAP_REACH, null);
+        if (target == null || !pay(wearer, piece, rune))
             return false;
-        for (var foe : around)
-            touch(level, wearer, cast, foe);
+        release(level, wearer, piece, cast, RuneColour.PLAIN, new RuneCasting.Aim(self, wearer, target, self, target.getBoundingBox().getCenter().subtract(self)));
         return true;
     }
 
@@ -287,34 +362,53 @@ public final class GearRunes
     }
 
     /**
-     * Takes the answer's price from the item's charge, refusing a holder who can't bear the rune's weight or an item too spent to pay.
+     * Takes the answer's price, refusing a holder who can't bear the rune's weight or can't pay it: too spent, too poor in experience for an Offering, or
+     * standing where the void doesn't reach for a Void rune.
      */
     private static boolean pay(ServerPlayer holder, ItemStack stack, Rune rune)
     {
-        if (rune.weight() > Knowledge.of(holder.level().getServer(), holder.getUUID()).bearableStrain(Knowledge.rules()))
-        {
-            var told = wearer(holder);
-            long now = holder.level().getGameTime();
-            if (now - told.toldForeign >= FOREIGN_NOTICE_TICKS)
-            {
-                told.toldForeign = now;
-                holder.sendOverlayMessage(Component.translatable(MODID + ".rune_staff.foreign"));
-            }
+        if (!bears(holder, rune))
             return false;
-        }
-        if (holder.hasInfiniteMaterials())
-            return true;
-        int cost = RuneBalance.castCost(rune);
-        int charge = RuneHolders.charge(stack);
-        if (charge < cost)
+        return RunePayment.pay(holder, stack, rune, RuneHolders.element(stack), RuneBalance.castCost(rune));
+    }
+
+    /**
+     * Pays a weapon's answer at the cost its sin sets, and when it falls short, as its sin allows instead. No sin brings the void where it doesn't reach.
+     */
+    private static boolean payWeapon(ServerPlayer holder, ItemStack weapon, Rune rune, SinRunes.Answer answer)
+    {
+        if (!bears(holder, rune))
             return false;
-        RuneHolders.setCharge(stack, RuneHolders.element(stack), charge - cost);
+        var element = RuneHolders.element(weapon);
+        var shortfall = RunePayment.shortfall(holder, weapon, element, answer.cost());
+        if (shortfall == null)
+            return RunePayment.pay(holder, weapon, rune, element, answer.cost());
+        if (shortfall == RunePayment.Shortfall.UNFOLDED || !SinRunes.payShort(holder, answer))
+            return false;
+        RunePayment.foul(holder, rune);
         return true;
     }
 
-    private static void touch(ServerLevel level, ServerPlayer holder, RuneEffects.Cast cast, LivingEntity target)
+    private static boolean bears(ServerPlayer holder, Rune rune)
     {
-        quietly(() -> RuneCasting.land(level, cast, target, holder, holder, target.position().subtract(holder.position())));
+        if (rune.weight() <= Knowledge.of(holder.level().getServer(), holder.getUUID()).bearableStrain(Knowledge.rules()))
+            return true;
+        var told = wearer(holder);
+        long now = holder.level().getGameTime();
+        if (now - told.toldForeign >= FOREIGN_NOTICE_TICKS)
+        {
+            told.toldForeign = now;
+            holder.sendOverlayMessage(Component.translatable(MODID + ".rune_staff.foreign"));
+        }
+        return false;
+    }
+
+    /**
+     * Lets the rune go as its form carries it, while its own harm answers no other rune.
+     */
+    private static void release(ServerLevel level, ServerPlayer holder, ItemStack item, RuneEffects.Cast cast, RuneColour colour, RuneCasting.Aim aim)
+    {
+        quietly(() -> RuneCasting.release(RuneAct.of(level, cast, holder, item, colour), aim));
     }
 
     /**
@@ -335,26 +429,65 @@ public final class GearRunes
     }
 
     /**
-     * Lands a Touch on the target, or sends a Bolt to it from the edge of what it leaves, so the bolt doesn't strike that first.
+     * Lands the rune straight on the creature, whatever its form, as a bolt with nowhere further to fly does.
      */
-    private static void deliver(ServerLevel level, ServerPlayer holder, RuneEffects.Cast cast, Vec3 from, Entity leaving, LivingEntity target)
+    private static void landNow(ServerLevel level, ServerPlayer holder, ItemStack item, RuneEffects.Cast cast, RuneColour colour, LivingEntity target, Vec3 heading)
     {
-        if (!cast.flies())
+        acting = true;
+        try
         {
-            touch(level, holder, cast, target);
-            return;
+            RuneCasting.land(RuneAct.of(level, cast, holder, item, colour), target, holder, heading, 0);
         }
-        var heading = target.getBoundingBox().getCenter().subtract(from).normalize();
-        var start = from.add(heading.scale(leaving.getBbWidth() * 0.75 + 0.3));
-        // A wall between what it leaves and where it would start stops it there, as a staff's bolt is
-        var wall = level.clip(new ClipContext(from, start, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, leaving));
-        if (wall.getType() == HitResult.Type.BLOCK)
+        finally
         {
-            RuneCasting.markFace(level, cast.element(), wall);
-            return;
+            acting = false;
         }
-        level.addFreshEntity(new RuneBolt(level, holder, start, heading, cast, RuneCasting.character(cast.element())).answering());
-        level.playSound(null, start.x, start.y, start.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.8F, 1.5F);
+    }
+
+    /**
+     * How far an Offering looks for an ally: a Burst or Ward only as far as it spreads, since an ally beyond that would be paid for and given nothing, the
+     * rest as far as a leap.
+     */
+    private static double offeringReach(ServerLevel level, RuneEffects.Cast cast)
+    {
+        if (!cast.spreads())
+            return RuneBalance.LEAP_REACH;
+        var tempering = RuneAct.of(level, cast, null, null, RuneColour.PLAIN).tempering();
+        return tempering.reach(cast.form() == Glyph.WARD ? RuneBalance.WARD_RADIUS : RuneBalance.BURST_RADIUS);
+    }
+
+    /**
+     * The ally most in need of what an Offering gives: another player or the holder's pet, the lowest in health for their size, never the holder.
+     */
+    /**
+     * The ally an Offering answers. A Ward gives only to those standing in the field it lays at {@code wardAt}, so its ally is sought in that same footprint;
+     * any other form seeks within reach of {@code center}.
+     */
+    private static @Nullable LivingEntity offeringAlly(ServerLevel level, ServerPlayer holder, RuneEffects.Cast cast, Vec3 center, Vec3 wardAt)
+    {
+        double reach = offeringReach(level, cast);
+        if (cast.form() != Glyph.WARD)
+            return neediestAlly(level, holder, center, reach);
+        return RuneCasting.inside(level, wardAt, reach, RuneWard.HEIGHT).stream()
+                .filter(entity -> entity != holder && !entity.isSpectator() && isAlly(entity, holder))
+                .min(Comparator.comparingDouble(entity -> entity.getHealth() / entity.getMaxHealth()))
+                .orElse(null);
+    }
+
+    private static @Nullable LivingEntity neediestAlly(ServerLevel level, ServerPlayer holder, Vec3 center, double radius)
+    {
+        return level.getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(radius),
+                        entity -> entity != holder && entity.isAlive() && !entity.isSpectator() && isAlly(entity, holder)
+                                && entity.getBoundingBox().getCenter().distanceToSqr(center) <= radius * radius)
+                .stream()
+                .min(Comparator.comparingDouble(entity -> entity.getHealth() / entity.getMaxHealth()))
+                .orElse(null);
+    }
+
+    private static boolean isAlly(LivingEntity entity, ServerPlayer holder)
+    {
+        return entity.isAlliedTo(holder) || entity instanceof OwnableEntity pet && pet.getOwner() == holder
+                || entity instanceof Player && holder.getTeam() == null && entity.getTeam() == null;
     }
 
     /**
@@ -382,5 +515,6 @@ public final class GearRunes
     public static void clear()
     {
         WEARERS.clear();
+        SinRunes.clear();
     }
 }

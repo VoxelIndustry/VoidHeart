@@ -24,10 +24,7 @@ import net.voxelindustry.voidheart.common.content.armor.ArmorWear;
 import net.voxelindustry.voidheart.common.content.armor.VoidArmorContent;
 import net.voxelindustry.voidheart.common.content.armor.WornArmor;
 import net.voxelindustry.voidheart.common.content.blight.RapierStrikes;
-import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarBalance;
-import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarItem;
 import net.voxelindustry.voidheart.common.energy.storage.RubrumContent;
-import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 
 import java.util.UUID;
@@ -43,7 +40,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.rightClick;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.spawn;
 
 /**
- * The Void Armor out on a sortie. It walks a corridor three blocks high and stops at a gap two high, the mace, crossbow, rapier and Klein Star all work from
+ * The Void Armor out on a sortie. It walks a corridor three blocks high and stops at a gap two high, the mace, crossbow and rapier all work from
  * its racks, a trip to the Nether and back leaves it on with its hotbar, and so does saving and reopening the world, after which stepping out still gives
  * the wearer their own hotbar back.
  */
@@ -81,7 +78,6 @@ public class VoidArmorTripsClientTest implements FabricClientGameTest
             mace(context, server);
             crossbow(context, server);
             rapier(context, server);
-            kleinStar(context, server);
             nether(context, server);
         }
 
@@ -102,13 +98,10 @@ public class VoidArmorTripsClientTest implements FabricClientGameTest
         var frame = new ItemStack(VoidArmorContent.VOID_ARMOR);
         frame.set(VoidArmorContent.ARMOR_GRIDS, grids);
         frame.set(RubrumContent.VOID_CHARGE, grids.stats().capacity());
-        var star = new ItemStack(VoidHeartItems.KLEIN_STAR);
-        KleinStarItem.setCharge(star, KleinStarBalance.CAPACITY);
         var slots = NonNullList.withSize(ArmorBalance.FRAME_SLOTS, ItemStack.EMPTY);
         slots.set(0, new ItemStack(Items.MACE));
         slots.set(1, new ItemStack(Items.CROSSBOW));
         slots.set(2, new ItemStack(VoidHeartItems.VOID_BLIGHT_RAPIER));
-        slots.set(3, star);
         frame.set(VoidArmorContent.ARMOR_SLOTS, ItemContainerContents.fromItems(slots));
         return frame;
     }
@@ -238,24 +231,6 @@ public class VoidArmorTripsClientTest implements FabricClientGameTest
         server.runOnServer(minecraft -> living(minecraft, target).discard());
         server.runCommand("execute as @a run tp @s 0.5 " + FLAT_FEET + " 0.5 0 -10");
         context.waitTicks(5);
-    }
-
-    /**
-     * The Klein Star in the fourth rack opens a star and burns its Contravoid.
-     */
-    private static void kleinStar(ClientGameTestContext context, TestServerContext server)
-    {
-        select(context, 3);
-        rightClick(context);
-        context.waitTicks(5);
-        int stars = server.computeOnServer(minecraft -> minecraft.overworld().getEntities(VoidHeartEntities.KLEIN_STAR, star -> true).size());
-        int charge = server.computeOnServer(minecraft -> KleinStarItem.charge(player(minecraft).getMainHandItem()));
-        expect(stars == 1 && charge < KleinStarBalance.CAPACITY, "Expected the racked Klein Star to open a star, stars " + stars + ", Contravoid " + charge);
-        // Let it burst and settle before moving on
-        context.waitTicks(120);
-        server.runCommand("kill @e[type=!player]");
-        server.runOnServer(GameTestKit::heal);
-        select(context, 0);
     }
 
     private static void nether(ClientGameTestContext context, TestServerContext server)

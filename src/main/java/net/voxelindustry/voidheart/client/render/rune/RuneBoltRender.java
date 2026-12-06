@@ -61,7 +61,7 @@ public class RuneBoltRender extends EntityRenderer<RuneBolt, RuneBoltRender.Stat
     {
         super.extractRenderState(bolt, state, partialTicks);
         state.character = bolt.character();
-        state.rgb = RuneCasting.rgb(bolt.cast().element());
+        state.rgb = RuneCasting.rgb(bolt.element());
     }
 
     @Override

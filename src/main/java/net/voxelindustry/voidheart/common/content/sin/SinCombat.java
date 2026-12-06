@@ -13,6 +13,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.rune.RuneCasting;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
 
@@ -69,6 +70,9 @@ public final class SinCombat
      */
     private static ServerPlayer striker(DamageSource source)
     {
+        // A rune's own hurt was already coloured by the sin, and teaches it through teachFromRune
+        if (RuneCasting.isLanding())
+            return null;
         if (source.getEntity() instanceof ServerPlayer player && !player.isSpectator())
             return player;
         return null;
@@ -148,6 +152,14 @@ public final class SinCombat
             }
             case GREED -> steal(player, target, devotion, weight);
         }
+    }
+
+    /**
+     * A rune on a sin weapon answered on a foe, which teaches the sin as a hit on that foe would.
+     */
+    public static void teachFromRune(ServerPlayer player, Sin sin, LivingEntity foe, float points)
+    {
+        teach(player, sin, points * teachingWeight(foe, player));
     }
 
     private static void teach(ServerPlayer player, Sin sin, float points)

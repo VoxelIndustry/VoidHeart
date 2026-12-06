@@ -11,7 +11,7 @@ public record RuneCharge(Glyph element, int amount)
 {
     public static final Codec<RuneCharge> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Glyph.CODEC.fieldOf("element").forGetter(RuneCharge::element),
-            Codec.intRange(0, Math.max(RuneBalance.STAFF_CHARGE, Math.max(RuneBalance.WEAPON_CHARGE, RuneBalance.ARMOR_CHARGE))).fieldOf("amount").forGetter(RuneCharge::amount)
+            Codec.intRange(0, Integer.MAX_VALUE).fieldOf("amount").forGetter(RuneCharge::amount)
     ).apply(instance, RuneCharge::new));
 
     public int amountFor(Glyph element)

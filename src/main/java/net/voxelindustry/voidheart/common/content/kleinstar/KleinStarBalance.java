@@ -31,9 +31,6 @@ public final class KleinStarBalance
     /** Share of the damage dealt at the very edge of the blast. */
     public static final float  EDGE_DAMAGE      = 0.5F;
 
-    /** Contravoid a Klein Star holds. */
-    public static final int    CAPACITY         = 4000;
-
     public static final int    RADIANT_TICKS    = 8 * 20;
     public static final int    RADIANT_INTERVAL = 20;
     public static final float  RADIANT_DAMAGE   = 2;

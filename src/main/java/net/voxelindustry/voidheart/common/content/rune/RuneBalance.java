@@ -14,8 +14,9 @@ public final class RuneBalance
     /** Essence each aspect's tank in the Graving Table holds. */
     public static final int TABLE_TANK         = 1_000;
 
-    /** Essence of its rune's element a Rune Staff holds. */
+    /** Essence of its rune's element a Rune Staff holds at least, and how many casts it holds once its rune asks more than that allows. */
     public static final int    STAFF_CHARGE          = 1_000;
+    public static final int    STAFF_CASTS           = 8;
     /** Essence a cast draws: a base, and more the heavier the rune. */
     public static final int    CAST_BASE             = 10;
     public static final int    CAST_PER_WEIGHT       = 3;
@@ -59,14 +60,104 @@ public final class RuneBalance
     public static final int    ARMOR_REST_TICKS      = 30;
     public static final int    BRINK_REST_TICKS      = 600;
 
+    // Forms: how far each reaches and how wide it spreads, before Deep
+    /** How far a staff's Beam runs, and how far a staff looks for the first creature of a Chain, the point of a Burst or the ground of a Ward. */
+    public static final double BEAM_RANGE            = 16;
+    public static final double CHAIN_REACH           = 12;
+    public static final double BURST_REACH           = 12;
+    public static final double WARD_REACH            = 8;
+    /** A Beam strikes what passes within this of its line. */
+    public static final double BEAM_WIDTH            = 0.4;
+    /** How far a Chain leaps from one creature to the next, and how many it links. */
+    public static final double CHAIN_LEAP            = 6;
+    public static final int    CHAIN_LINKS           = 4;
+    public static final double BURST_RADIUS          = 3.5;
+    public static final double WARD_RADIUS           = 3;
+    /** How long a Ward lingers, and how often it acts on those inside. */
+    public static final int    WARD_TICKS            = 200;
+    public static final int    WARD_PULSE            = 20;
+
+    // Fiery releases
+    public static final float  FIERY_LINE_DAMAGE     = 2;
+    public static final float  FIERY_BURST_DAMAGE    = 4;
+    public static final double FIERY_BURST_PUSH      = 0.9;
+    public static final int    EMBER_SECONDS         = 2;
+
+    // Stillness holds
+    /** Ticks a Beam slows what it crosses, and how much shorter each link of a Chain holds than the one before. */
+    public static final int    STILLNESS_SLOW_TICKS  = 60;
+    public static final float  STILLNESS_CHAIN_FADE  = 0.8F;
+    public static final int    STILL_AIR_TICKS       = 30;
+
+    // Suffering takes from one and gives to another
+    /** Ticks an open wound bleeds, and the harm it does each second the wounded moves. */
+    public static final int    BLEED_TICKS           = 100;
+    public static final float  BLEED_DAMAGE          = 1;
+    public static final float  SUFFERING_DAMAGE      = 3;
+    public static final float  SUFFERING_LINE_DAMAGE = 2;
+    /** Food the caster of a Suffering Bolt gains for each point of harm it does. */
+    public static final float  SUFFERING_FEED        = 0.5F;
+    /** Charge a Suffering Beam drains into its carrier for each point of harm, a Burst for each creature it wounds, and a Ward for each death inside. */
+    public static final int    SUFFERING_DRAIN       = 5;
+    public static final int    SUFFERING_BURST_FEED  = 15;
+    public static final int    SUFFERING_DEATH_FEED  = 60;
+
+    // Contravoid unmakes
+    public static final int    RADIANT_TICKS         = 60;
+
+    // Void folds
+    /** Ticks a creature folded out of step can't act, and a Beam's shorter fold. */
+    public static final int    FOLD_TICKS            = 40;
+    public static final int    FOLD_LINE_TICKS       = 20;
+    /** How far a Void Bolt or Chain pulls from, and how hard. */
+    public static final double VOID_PULL_RADIUS      = 4;
+    public static final double VOID_PULL             = 0.8;
+    /** Ticks a Void Burst's hole stays open, pulling inward. */
+    public static final int    HOLE_TICKS            = 60;
+
+    // Offering gives, never to its user
+    public static final float  OFFERING_HEAL         = 4;
+    public static final float  OFFERING_LINE_HEAL    = 3;
+    public static final int    OFFERING_SHIELD_TICKS = 200;
+    public static final int    QUICKEN_TICKS         = 200;
+    public static final int    SHRINE_TICKS          = 60;
+    /** Experience points an Offering answer costs for each point of charge another element would draw. */
+    public static final float  OFFERING_POINTS_PER_CHARGE = 0.5F;
+
+    // Tempers
+    public static final float  SEARING_STRENGTH      = 1.5F;
+    public static final float  SEARING_DURATION      = 0.6F;
+    public static final float  SEARING_REST          = 2;
+    public static final float  STILL_DURATION        = 1.6F;
+    public static final float  STILL_SPEED           = 0.6F;
+    /** Charge a Wrung rune drinks back for each point of harm it does. */
+    public static final float  WRUNG_CHARGE_PER_HARM = 4;
+    public static final float  DEEP_RANGE            = 1.5F;
+    public static final float  DEEP_IN_VOID          = 1.25F;
+    public static final float  DEEP_OUT_OF_VOID      = 0.75F;
+    public static final float  FOULED_STRENGTH       = 1.4F;
+    public static final int    FOULED_CORRUPTION     = 2;
+
     public static int castCost(Rune rune)
     {
         return CAST_BASE + CAST_PER_WEIGHT * rune.weight();
     }
 
+    /**
+     * Essence a Rune Staff holds for a rune whose cast draws this much: enough for {@link #STAFF_CASTS} casts, and never less than {@link #STAFF_CHARGE}.
+     */
+    public static int staffCapacity(int demand)
+    {
+        return Math.max(STAFF_CHARGE, STAFF_CASTS * demand);
+    }
+
+    /**
+     * Ticks a staff rests after a cast, longer for a Searing rune.
+     */
     public static int cooldown(Rune rune)
     {
-        return COOLDOWN_BASE + COOLDOWN_PER_WEIGHT * rune.weight();
+        int ticks = COOLDOWN_BASE + COOLDOWN_PER_WEIGHT * rune.weight();
+        return rune.has(Glyph.SEARING) ? Math.round(ticks * SEARING_REST) : ticks;
     }
 
     /**

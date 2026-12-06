@@ -178,6 +178,25 @@ class PlayerKnowledgeTest
     }
 
     @Test
+    void knowsGlyph_taughtByFinishedResearchWithoutLearningIt()
+    {
+        var script = Identifier.fromNamespaceAndPath("voidheart", "script");
+        var tree = Map.of(script, research(1, 10, List.of(), 0, 0).teaching(List.of(Glyph.FIERY, Glyph.TOUCH)));
+        data.learnGlyph(Glyph.FALL);
+
+        assertThat(data.knowsGlyph(Glyph.FIERY, tree)).isFalse();
+        assertThat(data.knownGlyphs(tree)).containsExactly(Glyph.FALL);
+
+        data.grant(script);
+
+        assertThat(data.knowsGlyph(Glyph.FIERY, tree)).isTrue();
+        assertThat(data.knowsGlyph(Glyph.FALL, tree)).isTrue();
+        assertThat(data.knowsGlyph(Glyph.CHAIN, tree)).isFalse();
+        assertThat(data.knownGlyphs(tree)).containsExactlyInAnyOrder(Glyph.FIERY, Glyph.TOUCH, Glyph.FALL);
+        assertThat(data.getGlyphs()).containsExactly(Glyph.FALL);
+    }
+
+    @Test
     void codec_dropsGlyphsItNoLongerKnows()
     {
         data.learnGlyph(Glyph.FIERY);

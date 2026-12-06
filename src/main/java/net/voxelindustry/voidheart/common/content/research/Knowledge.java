@@ -20,6 +20,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.common.content.rune.Litanies;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.config.VoidHeartConfig;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
@@ -123,6 +124,8 @@ public class Knowledge
     private static void announceFinished(ServerPlayer player, Identifier research)
     {
         Milestone.RESEARCH.reach(player);
+        // A research may teach litanies, which the player's client should know at once
+        Litanies.tell(player);
         player.sendSystemMessage(Component.translatable(MODID + ".research.finished", Component.translatable(Research.nameKey(research))));
         player.level().playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.5F, 1.2F);
     }
@@ -198,6 +201,7 @@ public class Knowledge
                         data.getCogitants(), rules.cogitants(), data.cogitantRate(tree), data.hasLoom(), rules.proxies(), rules.proxyInsightsPerHour()),
                 List.copyOf(data.getBlueprints()),
                 List.copyOf(data.getDiscovered())));
+        ServerPlayNetworking.send(player, new KnowledgePayloads.LearnedGlyphs(List.copyOf(data.getGlyphs())));
     }
 
     /**
