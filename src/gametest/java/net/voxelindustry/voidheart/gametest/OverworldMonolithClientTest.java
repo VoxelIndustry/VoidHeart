@@ -148,9 +148,10 @@ public class OverworldMonolithClientTest implements FabricClientGameTest
                     {
                         if (x >= box.minX() && x <= box.maxX() && z >= box.minZ() && z <= box.maxZ())
                             continue;
-                        // The ground itself, under any trunk standing there
+                        // The ground itself, under any tree standing there, whose leaves the heightmap may still count
                         int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-                        while (level.getBlockState(new BlockPos(x, top - 1, z)).is(BlockTags.LOGS))
+                        while (level.getBlockState(new BlockPos(x, top - 1, z)).is(BlockTags.LOGS)
+                               || level.getBlockState(new BlockPos(x, top - 1, z)).is(BlockTags.LEAVES))
                             top--;
                         if (top > highest)
                             tallest = level.getBlockState(new BlockPos(x, top - 1, z)).getBlock().getDescriptionId() + " at " + x + ", " + (top - 1) + ", " + z;
