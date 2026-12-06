@@ -9,6 +9,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.function.IntSupplier;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -76,7 +77,37 @@ public final class RuneText
     }
 
     /**
-     * The tooltip lines of a slate or what carries one: what the rune says, or that it says nothing yet.
+     * The strain the local player bears, for tooltips, or 0 when it isn't known yet. Set by the client, which hears it with the research snapshot.
+     */
+    public static IntSupplier bearable = () -> 0;
+
+    /**
+     * How a rune's weight reads, in words: against what its holder bears when that is known, otherwise by how heavy it is alone.
+     *
+     * @return the last part of a {@code voidheart.rune.heft.} or {@code voidheart.rune.weight.} key, the former starting with "bear_"
+     */
+    public static String heft(int weight, int bearable)
+    {
+        if (weight <= 0)
+            return "none";
+        if (bearable > 0)
+        {
+            if (weight > bearable)
+                return "bear_beyond";
+            return weight * RuneBalance.HEFT_ON_YOU_DIVISOR >= bearable * RuneBalance.HEFT_ON_YOU_SHARE ? "bear_on_you" : "bear_easily";
+        }
+        return weight <= RuneBalance.HEFT_LIGHT ? "light" : weight <= RuneBalance.HEFT_HEAVY ? "heavy" : "grave";
+    }
+
+    private static Component heftLine(Rune rune)
+    {
+        var word = heft(rune.weight(), bearable.getAsInt());
+        var key = word.startsWith("bear_") ? MODID + ".rune.heft." + word.substring(5) : MODID + ".rune.weight." + word;
+        return Component.translatable(key).withStyle(word.equals("bear_beyond") ? ChatFormatting.DARK_RED : ChatFormatting.GRAY);
+    }
+
+    /**
+     * The tooltip lines of a slate or what carries one: what the rune says, or that it says nothing yet, and how it weighs on whoever holds it.
      */
     public static void tooltip(Rune rune, RuneCarrier carrier, Consumer<Component> tooltip)
     {
@@ -86,6 +117,7 @@ public final class RuneText
             return;
         }
         tooltip.accept(describe(rune).copy().withStyle(ChatFormatting.GRAY));
+        tooltip.accept(heftLine(rune));
         if (RuneBalance.corruption(rune) > 0)
             tooltip.accept(Component.translatable(MODID + ".rune.corrupts").withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC));
         if (!RuneGrammar.reads(rune, carrier))

@@ -65,4 +65,12 @@ class GearTriggersTest
     {
         return new Rune(SlateSize.LESSER, List.of(placements));
     }
+
+    @Test
+    void aLandingAnswersFallFromHighEnoughHurtOrNot()
+    {
+        assertThat(GearTriggers.landsHard(RuneBalance.FALL_MIN_DISTANCE)).isTrue();
+        assertThat(GearTriggers.landsHard(RuneBalance.FALL_MIN_DISTANCE - 0.5)).isFalse();
+        assertThat(GearTriggers.landsHard(20)).isTrue();
+    }
 }

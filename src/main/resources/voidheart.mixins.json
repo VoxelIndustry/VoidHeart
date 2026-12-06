@@ -6,6 +6,11 @@
   "mixins": [
     "MixinAbstractArrowVoidArmor",
     "MixinAbstractContainerMenuVoidArmor",
+    "MixinBlockStateRuneSignal",
+    "MixinPlayerRuneFall",
+    "MixinAbstractArrowRuneStrike",
+    "MixinFallingBlockRuneHold",
+    "MixinPlayerChunkSenderRunes",
     "MixinCrafterBlockResearch",
     "MixinCrossbowItemCharge",
     "MixinRangedAttributeMaxHealth",

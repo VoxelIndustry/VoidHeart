@@ -79,7 +79,7 @@ public final class SinRunes
                           : new Answer(sin, devotion, new RuneColour(RuneTemperament.prideStrength(wielder.prideStreak, devotion), 1, 1)
                                   .folding(kindred ? RuneTemperament.prideKindredFold(devotion) : 1), cost);
             case WRATH -> new Answer(sin, devotion, new RuneColour(RuneTemperament.wrathStrength(player.getHealth(), player.getMaxHealth(), devotion),
-                    kindred ? RuneTemperament.wrathKindredBurn(devotion) : 1, 1), cost);
+                    kindred ? RuneTemperament.wrathKindredBurn(devotion) : 1, 1).mending(RuneTemperament.wrathMending(devotion)), cost);
             case SLOTH -> new Answer(sin, devotion, new RuneColour(1, 1, kindred ? RuneTemperament.slothKindredHold(devotion) : 1),
                     RuneTemperament.slothCost(cost, player.isSprinting(), devotion));
             case GLUTTONY -> new Answer(sin, devotion, kindred ? RuneColour.feeding(RuneTemperament.gluttonyKindredFeed(devotion)) : RuneColour.PLAIN, cost);

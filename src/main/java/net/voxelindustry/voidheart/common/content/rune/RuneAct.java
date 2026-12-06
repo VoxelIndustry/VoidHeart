@@ -7,7 +7,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -84,38 +83,14 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
     // Who it reaches
 
     /**
-     * Whether the creature stands with the caster: the caster's team, their pets, or another player when they have no team.
+     * Whether the creature stands with the caster, or with whoever laid the rune: themselves, their covenant and the pets of either.
      */
     public boolean allied(LivingEntity entity)
     {
-        if (caster == null)
-            return owner != null && alliedToOwner(entity);
-        if (entity == caster || entity.isAlliedTo(caster))
+        if (entity == caster)
             return true;
-        if (entity instanceof OwnableEntity pet && pet.getOwner() == caster)
-            return true;
-        return entity instanceof Player && caster instanceof Player && caster.getTeam() == null && entity.getTeam() == null;
-    }
-
-    /**
-     * Judges allies as {@link #allied} does for a caster at hand, whether or not the owner is about: pets by the owner they keep, anything on the owner's team,
-     * and players when neither has a team.
-     */
-    private boolean alliedToOwner(LivingEntity entity)
-    {
-        if (owner.equals(entity.getUUID()))
-            return true;
-        // A pet keeps its owner's id even while the owner is away
-        if (entity instanceof OwnableEntity pet && pet.getOwnerReference() != null && owner.equals(pet.getOwnerReference().getUUID()))
-            return true;
-        var ownerPlayer = level.getServer().getPlayerList().getPlayer(owner);
-        if (ownerPlayer != null)
-            return entity.isAlliedTo(ownerPlayer) || entity instanceof Player && ownerPlayer.getTeam() == null && entity.getTeam() == null;
-        // With the owner away, their team is found by the name the server last knew them by
-        var ownerTeam = level.getServer().services().nameToIdCache().get(owner)
-                .map(known -> level.getScoreboard().getPlayersTeam(known.name()))
-                .orElse(null);
-        return ownerTeam == null ? entity instanceof Player && entity.getTeam() == null : entity.isAlliedTo(ownerTeam);
+        var user = caster != null ? caster.getUUID() : owner;
+        return user != null && RuneAllies.allied(level, user, entity);
     }
 
     /**
@@ -275,7 +250,7 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         if (lost <= 0)
             return;
         if (caster != null && caster.isAlive())
-            caster.heal(lost * RuneBalance.HUNGER_MEND);
+            caster.heal(colour.heal(lost * RuneBalance.HUNGER_MEND));
         else
             pourBack(Math.round(lost * RuneBalance.HUNGER_DRINK));
     }
@@ -343,11 +318,13 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
     }
 
     /**
-     * What a Scoured rune does instead of harm: puts out fire and takes away every harmful effect.
+     * What a Scoured rune does instead of harm: puts out fire, takes away every harmful effect and, on a player, slows the taint rising in them for a while.
      */
     public void cleanse(LivingEntity target)
     {
         target.clearFire();
+        if (target instanceof ServerPlayer player)
+            ScouredTaint.slow(player, tempering.ticks(RuneBalance.SCOUR_TAINT_TICKS));
         for (var effect : new ArrayList<>(target.getActiveEffects()))
             if (effect.getEffect().value().getCategory() == MobEffectCategory.HARMFUL)
                 target.removeEffect(effect.getEffect());
@@ -355,7 +332,7 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
 
     public void heal(LivingEntity target, float base)
     {
-        target.heal(base * colour.strength() * tempering.strength());
+        target.heal(colour.heal(base) * tempering.strength());
     }
 
     public void bless(LivingEntity target, MobEffectInstance effect)
@@ -445,7 +422,7 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
 
     public static boolean boss(LivingEntity entity)
     {
-        return entity.getType().builtInRegistryHolder().is(VoidHeartTags.MOBS_BOSSES);
+        return entity.getType().builtInRegistryHolder().is(VoidHeartTags.RUNE_BOSSES);
     }
 
     public static boolean voidCreature(LivingEntity entity)
