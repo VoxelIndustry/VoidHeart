@@ -7,11 +7,13 @@
   "knowledge_per_second": 0.25,
   "unlocks": [
     "voidheart:void_altar",
-    "voidheart:ley_divining_rod"
+    "voidheart:ley_divining_rod",
+    "voidheart:ender_shard"
   ],
   "recipes": [
     "voidheart:void_altar",
-    "voidheart:ley_divining_rod"
+    "voidheart:ley_divining_rod",
+    "voidheart:altar/ender_shard"
   ],
   "golden": 1
 }

@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.setup;
 
 import net.fabricmc.fabric.api.registry.LandPathTypeRegistry;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalBundleBlock;
+import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.voxelindustry.voidheart.common.content.sanctum.BlessedCradleBlock;
 import net.voxelindustry.voidheart.common.content.shroud.ShroudAltarBlock;
@@ -39,6 +40,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.AmethystClusterBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.CarpetBlock;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
@@ -309,6 +311,7 @@ public class VoidHeartBlocks
     /** Overworld ground at the foot of a ley menhir, seared by the current running under it. */
     public static Block LEY_SEARED_SOIL;
     public static Block LEY_SEARED_STONE;
+    public static Block LEY_VEINED_STONE;
     public static Block LEY_SEARED_SAND;
     public static Block LEY_MENHIR;
     public static Block SMOKER_VENT;
@@ -1125,6 +1128,12 @@ public class VoidHeartBlocks
                 .instrument(NoteBlockInstrument.BASEDRUM)
                 .requiresCorrectToolForDrops()
                 .strength(1.5F, 6.0F), true);
+        // Buried near ley nodes (LeyVeinFeature): ender shards for those who dig rather than hunt
+        LEY_VEINED_STONE = registerBlock("ley_veined_stone", properties -> new DropExperienceBlock(UniformInt.of(1, 3), properties), BlockBehaviour.Properties.of()
+                .mapColor(MapColor.STONE)
+                .instrument(NoteBlockInstrument.BASEDRUM)
+                .requiresCorrectToolForDrops()
+                .strength(3.0F, 3.0F), true);
         LEY_SEARED_SAND = registerBlock("ley_seared_sand", Block::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.SAND)
                 .sound(SoundType.SAND)

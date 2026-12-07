@@ -88,7 +88,8 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
                 InvasionContent.BREACH_MEMBRANE, InvasionContent.RIB_SINEW, InvasionContent.RIB_BONE, InvasionContent.BREACH_TENTACLE))
             motion.add(block.builtInRegistryHolder().key());
         // Seared ground is the overworld's surface, so rain, snow and spawning should stand on it as on the soil it replaced
-        for (var block : java.util.List.of(VoidHeartBlocks.LEY_SEARED_SOIL, VoidHeartBlocks.LEY_SEARED_STONE, VoidHeartBlocks.LEY_SEARED_SAND))
+        for (var block : java.util.List.of(VoidHeartBlocks.LEY_SEARED_SOIL, VoidHeartBlocks.LEY_SEARED_STONE, VoidHeartBlocks.LEY_SEARED_SAND,
+                VoidHeartBlocks.LEY_VEINED_STONE))
             motion.add(block.builtInRegistryHolder().key());
         var hoe = builder(BlockTags.MINEABLE_WITH_HOE).setReplace(false);
         for (var block : java.util.List.of(InvasionContent.BREACH_FLESH, InvasionContent.BREACH_MEMBRANE, InvasionContent.RIB_SINEW, InvasionContent.BREACH_TENTACLE,
