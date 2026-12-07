@@ -144,6 +144,20 @@ public final class LeyDiviningRender
      */
     private static final float NODE_FULL_FLOW     = LeyLook.FULL_FLOW * 3;
 
+    // Veins: ley-veined stone buried around a node, a soft upright glint through the ground at each block, breathing slowly
+    private static final int   VEIN_RGB           = 0xD08CFF;
+    private static final float VEIN_HEIGHT        = 0.9F;
+    private static final float VEIN_HALO_HALF     = 0.5F;
+    private static final float VEIN_CORE_HALF     = 0.07F;
+    /**
+     * Veins are always buried, so what shows through the ground is most of their look, unlike a line's faint trace behind a hill.
+     */
+    private static final float VEIN_THROUGH_ALPHA = 0.55F;
+    private static final float VEIN_HALO_ALPHA    = 0.5F;
+    private static final float VEIN_CORE_ALPHA    = 0.85F;
+    private static final float VEIN_BREATH        = 0.3F;
+    private static final float VEIN_BREATH_SPEED  = 0.08F;
+
     // Spurs: a line's look at this share of its widths, fading less toward the stone since they are short
     private static final float SPUR_WIDTH           = 0.5F;
     private static final float SPUR_DOWNSTREAM_FADE = 0.25F;
@@ -227,16 +241,20 @@ public final class LeyDiviningRender
     {
     }
 
+    private record ShownVein(double x, double y, double z, float distance, long seed)
+    {
+    }
+
     /**
      * @param level   the world it was raised in: a reveal never follows its bearer into another dimension
      * @param terrain terrain tops sampled a block apart outward from the rod in each border direction, or null when the rod was raised underground
      */
     private record Sight(ClientLevel level, long startTick, double originX, double originY, double originZ, List<ShownLine> lines, List<ShownNode> nodes,
-                         int spurs, float @Nullable [][] terrain, long seed)
+                         List<ShownVein> veins, int spurs, float @Nullable [][] terrain, long seed)
     {
         boolean revealsAnything()
         {
-            return !lines.isEmpty() || !nodes.isEmpty();
+            return !lines.isEmpty() || !nodes.isEmpty() || !veins.isEmpty();
         }
     }
 
@@ -304,8 +322,15 @@ public final class LeyDiviningRender
             nodes.add(new ShownNode(x, node.y() + 0.5, z, distance, NODE_RGB[node.kind().ordinal()], level01, node.taint(), seed(node.x(), node.z(), 0, 0)));
         }
 
+        var veins = new ArrayList<ShownVein>();
+        for (var vein : payload.veins())
+        {
+            double x = vein.getX() + 0.5, z = vein.getZ() + 0.5;
+            veins.add(new ShownVein(x, vein.getY() + 0.5, z, (float) Math.hypot(x - payload.originX(), z - payload.originZ()), seed(vein.getX(), vein.getY(), vein.getZ(), 1)));
+        }
+
         // Kept even when nothing was found, so the searching shell still grows out
-        sight = new Sight(level, level.getGameTime(), payload.originX(), payload.originY(), payload.originZ(), lines, nodes, spurs,
+        sight = new Sight(level, level.getGameTime(), payload.originX(), payload.originY(), payload.originZ(), lines, nodes, veins, spurs,
                 terrain(level, payload.originX(), payload.originY(), payload.originZ()),
                 seed(Mth.floor(payload.originX()), Mth.floor(payload.originY()), Mth.floor(payload.originZ()), (int) level.getGameTime()));
     }
@@ -376,6 +401,15 @@ public final class LeyDiviningRender
     /**
      * Lines, nodes and spurs shown by the current reveal, for tests. Spurs are not counted among the lines.
      */
+    /**
+     * Vein blocks shown by the current reveal, for tests.
+     */
+    public static int shownVeins()
+    {
+        var current = sight;
+        return current == null ? 0 : current.veins().size();
+    }
+
     public static int[] shownCounts()
     {
         var current = sight;
@@ -409,6 +443,8 @@ public final class LeyDiviningRender
             drawLine(frame, line, camera, age, time);
         for (var node : current.nodes())
             drawNode(frame, node, camera, age, time);
+        for (var vein : current.veins())
+            drawVein(frame, vein, camera, age, time);
 
         var collector = context.submitNodeCollector();
         var poseStack = context.poseStack();
@@ -582,6 +618,34 @@ public final class LeyDiviningRender
             }
             return new Sample(point, side, Mth.lerp(f, bright[i], bright[i + 1]), inside);
         }
+    }
+
+    /**
+     * A vein block's glint: an upright soft glow facing the camera around its axis, with a thin bright core, both seen through the ground. Being buried,
+     * the plain layers only show where the block lies open in a cave or a dug face.
+     */
+    private static void drawVein(Frame frame, ShownVein vein, Vec3 camera, float age, float time)
+    {
+        float shown = LeySightPlan.reveal(age, vein.distance(), LeySight.RADIUS) + LeySightPlan.frontFlash(age, vein.distance(), LeySight.RADIUS);
+        if (shown <= 0.004F)
+            return;
+        float phase = LeySightPlan.hashUnit(vein.seed(), 3) * (float) (2 * Math.PI);
+        float bright = shown * (1 - VEIN_BREATH * 0.5F * (1 + Mth.sin(time * VEIN_BREATH_SPEED + phase)));
+
+        var center = new Vector3f((float) (vein.x() - camera.x), (float) (vein.y() - camera.y), (float) (vein.z() - camera.z));
+        var toCamera = new Vector3f(-center.x, 0, -center.z);
+        var side = toCamera.lengthSquared() < 1.0E-6F ? new Vector3f(1, 0, 0) : new Vector3f(toCamera.z, 0, -toCamera.x).normalize();
+        var from = new Vector3f(center.x, center.y - VEIN_HEIGHT / 2, center.z);
+        var to = new Vector3f(center.x, center.y + VEIN_HEIGHT / 2, center.z);
+
+        int halo = color(VEIN_RGB, VEIN_HALO_ALPHA * bright);
+        int haloThrough = color(VEIN_RGB, VEIN_HALO_ALPHA * VEIN_THROUGH_ALPHA * bright);
+        int core = color(VEIN_RGB, VEIN_CORE_ALPHA * bright);
+        int coreThrough = color(VEIN_RGB, VEIN_CORE_ALPHA * VEIN_THROUGH_ALPHA * bright);
+        frame.halo.ribbon(from, to, side, side, VEIN_HALO_HALF, VEIN_HALO_HALF, 0, 1, halo, halo);
+        frame.haloThrough.ribbon(from, to, side, side, VEIN_HALO_HALF, VEIN_HALO_HALF, 0, 1, haloThrough, haloThrough);
+        frame.core.ribbon(from, to, side, side, VEIN_CORE_HALF, VEIN_CORE_HALF, 0, 1F / CORE_TILE_STEPS, core, core);
+        frame.through.ribbon(from, to, side, side, VEIN_CORE_HALF, VEIN_CORE_HALF, 0, 1F / CORE_TILE_STEPS, coreThrough, coreThrough);
     }
 
     private static void drawNode(Frame frame, ShownNode node, Vec3 camera, float age, float time)

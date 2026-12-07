@@ -6,9 +6,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -28,7 +28,8 @@ public class LeyLatticeState extends SavedData implements LeyLattice.RegionStore
             CODEC,
             null);
 
-    private final Map<Long, LeyRegion> regionsByKey = new HashMap<>();
+    // Worldgen threads freeze regions while the server saves them
+    private final Map<Long, LeyRegion> regionsByKey = new ConcurrentHashMap<>();
 
     public LeyLatticeState()
     {

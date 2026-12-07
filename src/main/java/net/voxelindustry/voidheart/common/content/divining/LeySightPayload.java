@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.divining;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -12,10 +13,10 @@ import java.util.List;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * What a Ley Divining Rod reveals around where it was raised: the lines near it with the flow they carry, the nodes among them, and the spurs standing
- * stones bend off them. Empty where no lattice runs, outside the overworld.
+ * What a Ley Divining Rod reveals around where it was raised: the lines near it with the flow they carry, the nodes among them, the spurs standing
+ * stones bend off them, and the ley-veined stone still buried around those nodes. Empty where no lattice runs, outside the overworld.
  */
-public record LeySightPayload(double originX, double originY, double originZ, List<Line> lines, List<Node> nodes, List<Spur> spurs)
+public record LeySightPayload(double originX, double originY, double originZ, List<Line> lines, List<Node> nodes, List<Spur> spurs, List<BlockPos> veins)
         implements CustomPacketPayload
 {
     public static final Type<LeySightPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "ley_sight"));
@@ -27,6 +28,7 @@ public record LeySightPayload(double originX, double originY, double originZ, Li
             Line.CODEC.apply(ByteBufCodecs.list()), LeySightPayload::lines,
             Node.CODEC.apply(ByteBufCodecs.list()), LeySightPayload::nodes,
             Spur.CODEC.apply(ByteBufCodecs.list()), LeySightPayload::spurs,
+            BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list()), LeySightPayload::veins,
             LeySightPayload::new);
 
     @Override

@@ -81,6 +81,21 @@ repositories {
         }
     }
 
+    // DejaVuThisChunk is on no public Maven yet: mavenLocal above wins after a local publishToMavenLocal, and CI reads the jar from its GitHub release
+    ivy {
+        name = "DejaVuThisChunk releases"
+        url = "https://github.com/VoxelIndustry/DejaVuThisChunk/releases/download/"
+        patternLayout {
+            artifact "v[revision]/[artifact]-[revision](-[classifier]).[ext]"
+        }
+        metadataSources {
+            artifact()
+        }
+        content {
+            includeGroup "dev.dejavuthischunk"
+        }
+    }
+
     mavenCentral()
 }
 
@@ -101,6 +116,9 @@ dependencies {
     compileOnly "dev.architectury:architectury-fabric:22.0.3"
     compileOnly "maven.modrinth:iris:${project.iris_version}"
     implementation "maven.modrinth:jade:${project.jade_version}"
+    // Soft: lays ley veins in chunks made before them when installed (compat/dejavu), and runs in dev
+    compileOnly "dev.dejavuthischunk:dejavuthischunk:${project.dejavuthischunk_version}"
+    runtimeOnly "dev.dejavuthischunk:dejavuthischunk:${project.dejavuthischunk_version}"
 
     compileOnly "org.projectlombok:lombok:${project.lombok_version}"
     annotationProcessor "org.projectlombok:lombok:${project.lombok_version}"

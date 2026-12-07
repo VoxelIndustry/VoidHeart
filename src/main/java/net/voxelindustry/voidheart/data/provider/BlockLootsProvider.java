@@ -9,6 +9,10 @@ import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.functions.ApplyBonusCount;
+import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -37,6 +41,10 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         this.dropSelf(VoidHeartBlocks.VOID_SKELETON_HEAD);
         this.dropSelf(VoidHeartBlocks.LEY_SEARED_SOIL);
         this.dropSelf(VoidHeartBlocks.LEY_SEARED_STONE);
+        this.add(VoidHeartBlocks.LEY_VEINED_STONE, block -> createSilkTouchDispatchTable(block, applyExplosionDecay(block,
+                LootItem.lootTableItem(VoidHeartItems.ENDER_SHARD)
+                        .apply(SetItemCountFunction.setCount(ContextIntProviders.between(1, 2)))
+                        .apply(ApplyBonusCount.addOreBonusCount(enchantments.getOrThrow(Enchantments.FORTUNE))))));
         this.dropSelf(VoidHeartBlocks.LEY_SEARED_SAND);
         this.dropSelf(VoidHeartBlocks.LEY_MENHIR);
         this.dropSelf(VoidHeartBlocks.ARMILLARY_CORE);
