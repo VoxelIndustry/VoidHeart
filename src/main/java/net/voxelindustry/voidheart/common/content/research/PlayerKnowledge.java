@@ -29,6 +29,10 @@ public class PlayerKnowledge
 
     /** Whose owner takes a cut from the growth of insight prices for good, beside the Void Loom's. */
     public static final Identifier BOUNDLESS_ARCHIVE = Identifier.fromNamespaceAndPath("voidheart", "boundless_archive");
+    /** Whose owner gathers more for every research finished. */
+    public static final Identifier STEADY_MIND       = Identifier.fromNamespaceAndPath("voidheart", "steady_mind");
+    /** Whose owner gathers more for every discovery made. */
+    public static final Identifier OUTSIDE_THOUGHT   = Identifier.fromNamespaceAndPath("voidheart", "outside_thought");
 
     private static final double FINISHED = 1E-6;
 
@@ -38,7 +42,8 @@ public class PlayerKnowledge
             Codec.LONG.optionalFieldOf("last_settled", -1L).forGetter(data -> data.lastSettled),
             Codec.INT.optionalFieldOf("insights", 0).forGetter(PlayerKnowledge::getInsights),
             Codec.INT.optionalFieldOf("insights_bought", 0).forGetter(PlayerKnowledge::getInsightsBought),
-            Codec.unboundedMap(Identifier.CODEC, Codec.INT).optionalFieldOf("fed", Map.of()).forGetter(data -> data.fed),
+            // Counts were whole before feeding recovered; a whole number reads as a double just as well
+            Codec.unboundedMap(Identifier.CODEC, Codec.DOUBLE).optionalFieldOf("fed", Map.of()).forGetter(data -> data.fed),
             Identifier.CODEC.listOf().optionalFieldOf("revealed", List.of()).forGetter(data -> List.copyOf(data.revealed)),
             Identifier.CODEC.listOf().optionalFieldOf("completed", List.of()).forGetter(data -> List.copyOf(data.completed)),
             Codec.unboundedMap(Identifier.CODEC, Codec.DOUBLE).optionalFieldOf("progress", Map.of()).forGetter(data -> data.progress),
@@ -59,9 +64,21 @@ public class PlayerKnowledge
             Codec.INT.optionalFieldOf("boundless_columns", 0).forGetter(PlayerKnowledge::getBoundlessColumns),
             Codec.STRING.listOf().optionalFieldOf("glyphs", List.of()).forGetter(data -> data.glyphs.stream().map(Glyph::getSerializedName).toList()),
             Identifier.CODEC.listOf().optionalFieldOf("litanies", List.of()).forGetter(data -> List.copyOf(data.litanies)),
-            Identifier.CODEC.listOf().optionalFieldOf("migrations", List.of()).forGetter(data -> List.copyOf(data.migrations))
-    ).apply(instance, (data, blueprints, discovered, boundless, glyphs, litanies, migrations) ->
+            Identifier.CODEC.listOf().optionalFieldOf("migrations", List.of()).forGetter(data -> List.copyOf(data.migrations)),
+            Codec.DOUBLE.optionalFieldOf("insight_progress", 0D).forGetter(PlayerKnowledge::getInsightProgress),
+            Identifier.CODEC.listOf().optionalFieldOf("noticed", List.of()).forGetter(data -> List.copyOf(data.noticed)),
+            Codec.unboundedMap(Identifier.CODEC, Codec.LONG).optionalFieldOf("fed_at", Map.of()).forGetter(data -> data.fedAt),
+            Codec.LONG.optionalFieldOf("momentum_since", -1L).forGetter(data -> data.momentumSince),
+            Codec.LONG.optionalFieldOf("idle_since", -1L).forGetter(data -> data.idleSince),
+            Codec.LONG.optionalFieldOf("held_momentum", 0L).forGetter(data -> data.heldMomentum)
+    ).apply(instance, (data, blueprints, discovered, boundless, glyphs, litanies, migrations, insightProgress, noticed, fedAt, momentumSince, idleSince, heldMomentum) ->
     {
+        data.momentumSince = momentumSince;
+        data.idleSince = idleSince;
+        data.heldMomentum = heldMomentum;
+        data.fedAt.putAll(fedAt);
+        data.noticed.addAll(noticed);
+        data.insightProgress = Math.max(0, insightProgress);
         data.blueprints.addAll(blueprints);
         data.discovered.addAll(discovered);
         data.boundlessColumns = boundless;
@@ -89,7 +106,10 @@ public class PlayerKnowledge
     @Getter
     private       int                      insightsBought;
     @Getter
-    private final Map<Identifier, Integer> fed;
+    /** How many of each item were fed, falling back as the repository recovers from it, so what it gives returns in time. */
+    private final Map<Identifier, Double>  fed;
+    /** When each item was last fed, in game ticks, which tells what was fed lately for the Cogitants' variety. */
+    private final Map<Identifier, Long>    fedAt      = new HashMap<>();
     @Getter
     private final Set<Identifier>          revealed;
     @Getter
@@ -117,6 +137,8 @@ public class PlayerKnowledge
     private       Map<UUID, Double>        proxies;
     /** The part of an insight the proxies have made so far. */
     private       double                   insightTrickle;
+    /** Knowledge already poured into the next insight, by the player or by what the repository could not hold. */
+    private       double                   insightProgress;
     /** Learned from what the void's bosses leave behind, each one bringing its research into sight. */
     @Getter
     private final Set<Identifier>          blueprints = new HashSet<>();
@@ -126,6 +148,14 @@ public class PlayerKnowledge
      */
     private       Set<Identifier>          mateKnown  = Set.of();
     private final Set<Identifier>          discovered = new HashSet<>();
+    /** When the running research's momentum began to build, in game ticks, or -1 while none runs. */
+    private       long                     momentumSince = -1;
+    /** When the slot fell empty with momentum still in it, or -1. */
+    private       long                     idleSince     = -1;
+    /** Ticks of momentum the slot held when it fell empty, fading as long again. */
+    private       long                     heldMomentum;
+    /** The mod's items the player has held at some point, which bring research waiting on them into reach and mark ingredients as found. */
+    private final Set<Identifier>          noticed    = new HashSet<>();
     /** Glyphs the player can lay on a slate, learned through research or from carved surfaces. */
     private final Set<Glyph>               glyphs     = EnumSet.noneOf(Glyph.class);
     @Getter
@@ -140,7 +170,7 @@ public class PlayerKnowledge
         migrations.addAll(ResearchMigration.MOVED.keySet());
     }
 
-    private PlayerKnowledge(double knowledge, long lastSettled, int insights, int insightsBought, Map<Identifier, Integer> fed, List<Identifier> revealed,
+    private PlayerKnowledge(double knowledge, long lastSettled, int insights, int insightsBought, Map<Identifier, Double> fed, List<Identifier> revealed,
                             List<Identifier> completed, Map<Identifier, Double> progress, Optional<Identifier> active, Optional<GlobalPos> repository, int columns,
                             int attunement, int cogitants, boolean loom, Map<UUID, Double> proxies, double insightTrickle)
     {
@@ -169,7 +199,31 @@ public class PlayerKnowledge
     {
         if (repository.isEmpty())
             return 0;
-        return rules.baseRate() + completedOf(tree).stream().mapToDouble(Research::passiveBonus).sum() + countedCogitants(rules) * cogitantRate(tree);
+        double gathered = rules.baseRate() + completedOf(tree).stream().mapToDouble(Research::passiveBonus).sum()
+                          + countedCogitants(rules) * cogitantRate(tree) * varietyFactor(rules);
+        return gathered * steadyFactor(rules, tree) * outsideFactor(rules);
+    }
+
+    /** What the different things fed lately make each Cogitant think, as a multiple of its rate. */
+    public double varietyFactor(KnowledgeRules rules)
+    {
+        return 1 + Math.min(rules.pace().cogitantVarietyMax(), rules.pace().cogitantVarietyStep() * variety(rules));
+    }
+
+    /** What Steady Mind multiplies all gathering by, growing with every research finished. */
+    public double steadyFactor(KnowledgeRules rules, Map<Identifier, Research> tree)
+    {
+        if (!completed.contains(STEADY_MIND))
+            return 1;
+        return 1 + rules.pace().steadyPerResearch() * completedOf(tree).size();
+    }
+
+    /** What Thought from Outside multiplies all gathering by, growing with every discovery made. */
+    public double outsideFactor(KnowledgeRules rules)
+    {
+        if (!completed.contains(OUTSIDE_THOUGHT))
+            return 1;
+        return 1 + rules.pace().outsidePerDiscovery() * discovered.size();
     }
 
     public int countedCogitants(KnowledgeRules rules)
@@ -223,7 +277,25 @@ public class PlayerKnowledge
 
     public double cap(KnowledgeRules rules, Map<Identifier, Research> tree)
     {
-        return rules.baseCap() + columns * columnCapacity(tree) + countedBoundless(rules) * boundlessCapacity(tree);
+        return rules.baseCap() + countedColumns(rules, tree) * columnCapacity(tree) + countedBoundless(rules) * boundlessCapacity(tree);
+    }
+
+    /** The plain columns that count, no more than the limit. */
+    public int countedColumns(KnowledgeRules rules, Map<Identifier, Research> tree)
+    {
+        return Math.min(columns, columnLimit(rules, tree));
+    }
+
+    /**
+     * How many plain columns count: what the deepest archive finished allows, each raising it as it raises what a column holds. The config replaces it when
+     * set, and no finished research naming a limit lets all of them count.
+     */
+    public int columnLimit(KnowledgeRules rules, Map<Identifier, Research> tree)
+    {
+        if (rules.columns() > 0)
+            return rules.columns();
+        int limit = completedOf(tree).stream().mapToInt(Research::columnLimit).max().orElse(0);
+        return limit > 0 ? limit : Integer.MAX_VALUE;
     }
 
     public int countedBoundless(KnowledgeRules rules)
@@ -262,17 +334,64 @@ public class PlayerKnowledge
      */
     public Optional<Identifier> settle(long gameTime, KnowledgeRules rules, Map<Identifier, Research> tree)
     {
-        double seconds = lastSettled < 0 ? 0 : (gameTime - lastSettled) / 20D;
-        lastSettled = gameTime;
-        if (seconds <= 0)
+        if (lastSettled < 0 || gameTime <= lastSettled)
+        {
+            lastSettled = gameTime;
             return Optional.empty();
+        }
+        // What is gathered and how fast research runs change when something fed falls out of the variety window or momentum takes a step, so the time is
+        // settled in pieces between those moments, each at its own pace, and any split of it comes out the same
+        Optional<Identifier> finished = Optional.empty();
+        while (lastSettled < gameTime)
+        {
+            long end = Math.min(gameTime, nextChange(rules));
+            // A change already passed can never be settled up to again: the rest of the time goes in one piece rather than looping on it
+            var done = settleSpan(end > lastSettled ? end : gameTime, rules, tree);
+            if (done.isPresent())
+                finished = done;
+        }
+        return finished;
+    }
+
+    /** The next moment after the last settle when the pace changes: something fed leaving the variety window, or momentum taking a step. */
+    private long nextChange(KnowledgeRules rules)
+    {
+        long next = Long.MAX_VALUE;
+        long window = (long) (rules.pace().varietyWindowMinutes() * 60 * 20);
+        for (long at : fedAt.values())
+            if (at + window > lastSettled)
+                next = Math.min(next, at + window);
+        long step = momentumStepTicks(rules);
+        if (momentumSince >= 0 && active.isPresent() && step > 0 && momentumSteps(rules) < rules.pace().momentumSteps())
+            next = Math.min(next, momentumSince + (momentumSteps(rules) + 1L) * step);
+        return next;
+    }
+
+    private Optional<Identifier> settleSpan(long end, KnowledgeRules rules, Map<Identifier, Research> tree)
+    {
+        long start = lastSettled;
+        double seconds = (end - start) / 20D;
+        try
+        {
+            return settleFor(seconds, start, rules, tree);
+        }
+        finally
+        {
+            lastSettled = end;
+        }
+    }
+
+    private Optional<Identifier> settleFor(double seconds, long start, KnowledgeRules rules, Map<Identifier, Research> tree)
+    {
         trickleInsights(rules, seconds);
+        recoverFed(rules, seconds);
 
         var research = active.filter(id -> !completed.contains(id)).map(tree::get);
         if (research.isEmpty())
         {
             active = Optional.empty();
-            knowledge = KnowledgeMath.accrue(knowledge, cap(rules, tree), rate(rules, tree), seconds);
+            momentumSince = -1;
+            gather(rules, tree, seconds);
             return Optional.empty();
         }
 
@@ -281,24 +400,33 @@ public class PlayerKnowledge
         if (cost - progress.getOrDefault(id, 0D) <= FINISHED)
         {
             progress.put(id, cost);
+            finishedAt(start, rules);
             grant(id);
-            knowledge = KnowledgeMath.accrue(knowledge, cap(rules, tree), rate(rules, tree), seconds);
+            gather(rules, tree, seconds);
             return Optional.of(id);
         }
         // Strain beyond what the player bears lets the research run only as long as proxies carry it, knowledge still gathers for the rest
         int needed = Strain.proxiesNeeded(research.get().strain(), tolerance(), rules.proxyStrain());
         double covered = Strain.cover(proxies, needed, seconds).seconds();
+        // Held back for want of someone to bear its strain, the research is not running, and its momentum does not build meanwhile
+        if (momentumSince >= 0 && covered < seconds)
+            momentumSince += Math.round((seconds - covered) * 20);
         double rate = rate(rules, tree);
-        var flow = KnowledgeMath.research(knowledge, cap(rules, tree), rate, cost - progress.getOrDefault(id, 0D), research.get().speed(rate), covered);
+        // Momentum speeds all progress alike without drawing more from the pool, so the research runs as if it had that much less left
+        double boost = momentumFactor(rules);
+        var flow = KnowledgeMath.research(knowledge, cap(rules, tree), rate, (cost - progress.getOrDefault(id, 0D)) / boost, research.get().speed(rate), covered);
 
         knowledge = flow.knowledge();
-        progress.put(id, cost - flow.remaining());
+        progress.put(id, cost - flow.remaining() * boost);
         proxies = new HashMap<>(Strain.cover(proxies, needed, flow.seconds()).proxies());
 
         boolean finished = flow.remaining() <= FINISHED;
         if (finished)
+        {
+            finishedAt(start + Math.round(flow.seconds() * 20), rules);
             grant(id);
-        knowledge = KnowledgeMath.accrue(knowledge, cap(rules, tree), rate(rules, tree), seconds - flow.seconds());
+        }
+        gather(rules, tree, seconds - flow.seconds());
         return finished ? Optional.of(id) : Optional.empty();
     }
 
@@ -321,15 +449,77 @@ public class PlayerKnowledge
         return insightTrickle;
     }
 
+    /** Knowledge flows in up to the cap, and what the repository cannot hold distils into the next insight instead of being lost. */
+    private void gather(KnowledgeRules rules, Map<Identifier, Research> tree, double seconds)
+    {
+        double cap = cap(rules, tree);
+        double rate = rate(rules, tree);
+        distil(KnowledgeMath.overflow(knowledge, cap, rate, seconds), rules);
+        knowledge = KnowledgeMath.accrue(knowledge, cap, rate, seconds);
+    }
+
+    /** Pours knowledge into the next insight, making each one whose price it reaches and carrying what is left into the one after. */
+    public void distil(double amount, KnowledgeRules rules)
+    {
+        if (amount <= 0)
+            return;
+        insightProgress += amount;
+        double cost = insightCost(rules);
+        // Paying exactly what is left must make the insight, whatever rounding the subtraction left behind
+        while (insightProgress >= cost - FINISHED && cost > 0)
+        {
+            insightProgress = Math.max(0, insightProgress - cost);
+            insights++;
+            insightsBought++;
+            cost = insightCost(rules);
+        }
+    }
+
+    public double getInsightProgress()
+    {
+        return insightProgress;
+    }
+
+    /** What the next insight still asks once what was poured into it is counted. */
+    public double insightRemaining(KnowledgeRules rules)
+    {
+        return Math.max(0, insightCost(rules) - insightProgress);
+    }
+
+    /**
+     * Pours what the next insight still asks from what is held. When that is more than the repository could ever hold, all that is held is poured, so a
+     * price beyond the cap is paid in parts.
+     *
+     * @return whether anything was poured
+     */
+    public boolean pourInsight(KnowledgeRules rules, double cap)
+    {
+        double remaining = insightRemaining(rules);
+        if (knowledge >= remaining)
+        {
+            knowledge -= remaining;
+            distil(remaining, rules);
+            return true;
+        }
+        if (remaining > cap && knowledge > 0)
+        {
+            double poured = knowledge;
+            knowledge = 0;
+            distil(poured, rules);
+            return true;
+        }
+        return false;
+    }
+
+    /** Pays what the next insight still asks, and only when that much is held. */
     public boolean buyInsight(KnowledgeRules rules)
     {
-        double cost = insightCost(rules);
-        if (knowledge < cost)
+        double remaining = insightRemaining(rules);
+        if (knowledge < remaining)
             return false;
 
-        knowledge -= cost;
-        insights++;
-        insightsBought++;
+        knowledge -= remaining;
+        distil(remaining, rules);
         return true;
     }
 
@@ -338,7 +528,18 @@ public class PlayerKnowledge
      */
     public boolean isDiscoverable(Research research)
     {
-        return research.isDiscoverable(completed, blueprints);
+        return research.isDiscoverable(completed, blueprints, noticed);
+    }
+
+    /** @return whether it was not held before */
+    public boolean notice(Identifier item)
+    {
+        return noticed.add(item);
+    }
+
+    public Set<Identifier> getNoticed()
+    {
+        return Collections.unmodifiableSet(noticed);
     }
 
     public boolean knowsBlueprint(Identifier blueprint)
@@ -498,13 +699,96 @@ public class PlayerKnowledge
         if (!revealed.contains(id) || completed.contains(id))
             return false;
 
-        active = active.filter(id::equals).isPresent() ? Optional.empty() : Optional.of(id);
+        if (breaksOff(id))
+            loseMomentum();
+        boolean pausing = active.filter(id::equals).isPresent();
+        active = pausing ? Optional.empty() : Optional.of(id);
+        if (!pausing)
+            startMomentum();
         return true;
+    }
+
+    /** Whether pressing this research now would break off one still running: pausing it, or starting another in its place. */
+    public boolean breaksOff(Identifier id)
+    {
+        return active.filter(running -> !completed.contains(running)).isPresent();
+    }
+
+    /** How many steps of momentum stand now: built while research runs, fading as long again while the slot is empty. */
+    public int momentumSteps(KnowledgeRules rules)
+    {
+        long step = momentumStepTicks(rules);
+        if (step <= 0)
+            return 0;
+        return (int) Math.min(rules.pace().momentumSteps(), momentumTicks(Math.max(0, lastSettled)) / step);
+    }
+
+    /** What momentum multiplies research progress by now. */
+    public double momentumFactor(KnowledgeRules rules)
+    {
+        return 1 + rules.pace().momentumPerStep() * momentumSteps(rules);
+    }
+
+    private long momentumTicks(long now)
+    {
+        if (momentumSince >= 0 && active.isPresent())
+            return Math.max(0, now - momentumSince);
+        if (idleSince >= 0)
+            return Math.max(0, heldMomentum - (now - idleSince));
+        return 0;
+    }
+
+    private static long momentumStepTicks(KnowledgeRules rules)
+    {
+        return Math.round(rules.pace().momentumStepMinutes() * 60 * 20);
+    }
+
+    /** A research started now takes up what momentum the empty slot still holds. */
+    private void startMomentum()
+    {
+        long now = Math.max(0, lastSettled);
+        momentumSince = now - momentumTicks(now);
+        idleSince = -1;
+        heldMomentum = 0;
+    }
+
+    private void loseMomentum()
+    {
+        momentumSince = -1;
+        idleSince = -1;
+        heldMomentum = 0;
+    }
+
+    /** A research finishing leaves its momentum in the slot, no more than the most it counts for, to fade while nothing runs. */
+    private void finishedAt(long tick, KnowledgeRules rules)
+    {
+        heldMomentum = Math.min(momentumTicks(tick), rules.pace().momentumSteps() * momentumStepTicks(rules));
+        idleSince = tick;
+        momentumSince = -1;
     }
 
     public double yieldOf(Identifier item, double value)
     {
-        return value * KnowledgeMath.feedMultiplier(fed.getOrDefault(item, 0));
+        return value * KnowledgeMath.feedMultiplier(KnowledgeMath.feedSteps(fed.getOrDefault(item, 0D)));
+    }
+
+    /** Each item fed recovers one step of what it gives every so often, falling back steadily so that any split of the time recovers the same. */
+    private void recoverFed(KnowledgeRules rules, double seconds)
+    {
+        double recovered = seconds / (rules.pace().feedRecoveryMinutes() * 60);
+        fed.replaceAll((item, count) -> Math.max(0, count - recovered));
+    }
+
+    /** How many different items were fed within the variety window, as of the last settle. */
+    public int variety(KnowledgeRules rules)
+    {
+        long window = (long) (rules.pace().varietyWindowMinutes() * 60 * 20);
+        return (int) fedAt.values().stream().filter(at -> lastSettled - at < window).count();
+    }
+
+    public Map<Identifier, Long> getFedAt()
+    {
+        return Collections.unmodifiableMap(fedAt);
     }
 
     public Feed feed(Identifier item, double value, double cap)
@@ -516,7 +800,8 @@ public class PlayerKnowledge
             return Feed.FULL;
 
         knowledge = Math.min(cap, knowledge + gain);
-        fed.merge(item, 1, Integer::sum);
+        fed.merge(item, 1D, Double::sum);
+        fedAt.put(item, Math.max(0, lastSettled));
         return Feed.ACCEPTED;
     }
 
@@ -597,6 +882,9 @@ public class PlayerKnowledge
         revealed.add(id);
         completed.add(id);
         progress.remove(id);
+        // Granted while it ran, by a command or a migration rather than by finishing, it leaves no momentum running behind it
+        if (active.filter(id::equals).isPresent())
+            momentumSince = -1;
         active = active.filter(running -> !running.equals(id));
     }
 }

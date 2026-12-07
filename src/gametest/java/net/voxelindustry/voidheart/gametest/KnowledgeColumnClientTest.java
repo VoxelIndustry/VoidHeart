@@ -52,6 +52,10 @@ public class KnowledgeColumnClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        // The cluster's wave needs all its columns lit, so the limit on counted columns is lifted until the cap is checked at the end
+        var config = net.voxelindustry.voidheart.common.config.VoidHeartConfig.get();
+        int limit = config.knowledgeColumnLimit;
+        config.knowledgeColumnLimit = 256;
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
@@ -218,9 +222,43 @@ public class KnowledgeColumnClientTest implements FabricClientGameTest
             server.runCommand("tick unfreeze");
 
             selectAndBreakSingleColumns(context, server);
+            capsCountedColumns(context, server, config, limit);
 
             context.getInput().pressKey(InputConstants.KEY_F1);
         }
+        finally
+        {
+            config.knowledgeColumnLimit = limit;
+        }
+    }
+
+    /** Past the limit, a repository counts no more plain columns and leaves the blocks beyond it idle, free for another repository. */
+    private static void capsCountedColumns(ClientGameTestContext context, TestServerContext server, net.voxelindustry.voidheart.common.config.VoidHeartConfig config, int limit)
+    {
+        config.knowledgeColumnLimit = limit;
+        // Deeper Archives alone lets 8 count
+        int allowed = server.computeOnServer(minecraft -> Knowledge.of(minecraft, player(minecraft).getUUID())
+                .columnLimit(Knowledge.rules(), Knowledge.tree(minecraft.registryAccess())));
+        if (allowed != 8)
+            throw new AssertionError("Deeper Archives should let 8 columns count, it lets " + allowed);
+        waitFor(context, server, 200, () -> "The cluster should count no more than " + allowed + " columns, counts " + server.computeOnServer(minecraft ->
+                        Knowledge.of(minecraft, player(minecraft).getUUID()).getColumns()),
+                minecraft -> Knowledge.of(minecraft, player(minecraft).getUUID()).getColumns() <= allowed + 3);
+        server.runOnServer(minecraft ->
+        {
+            var data = Knowledge.of(minecraft, player(minecraft).getUUID());
+            int counted = data.countedColumns(Knowledge.rules(), Knowledge.tree(minecraft.registryAccess()));
+            if (counted != allowed)
+                throw new AssertionError("Expected " + allowed + " columns counted, got " + counted + " of " + data.getColumns());
+            var level = player(minecraft).level();
+            long idle = BlockPos.betweenClosedStream(CLUSTER, CLUSTER.offset(3, 1, 3))
+                    .filter(pos -> level.getBlockEntity(pos) instanceof KnowledgeColumnTile column && !column.isActive()).count();
+            if (idle < 10)
+                throw new AssertionError("The columns past the limit should be left idle, only " + idle + " are");
+        });
+        aimFrom(context, server, 7.5, GROUND + 0.2, 14, 14, GROUND + 1.8, 14, 3);
+        context.waitTicks(30);
+        context.takeScreenshot("column-cluster-capped");
     }
 
     /**

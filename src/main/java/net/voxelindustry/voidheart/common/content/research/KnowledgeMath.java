@@ -40,6 +40,12 @@ public final class KnowledgeMath
         return Exhaustion.SPENT;
     }
 
+    /** The step of exhaustion a falling count of feeds stands at: any part of a feed left still counts as one. */
+    public static int feedSteps(double count)
+    {
+        return (int) Math.ceil(count - 1E-9);
+    }
+
     public static double feedMultiplier(int alreadyFed)
     {
         return exhaustion(alreadyFed).multiplier;
@@ -74,6 +80,14 @@ public final class KnowledgeMath
     public static int columnHeightLevel(int halfBlockX, int halfBlockZ)
     {
         return COLUMN_HEIGHT_LEVELS[Math.floorMod(halfBlockX + 2 * halfBlockZ, COLUMN_HEIGHT_LEVELS.length)];
+    }
+
+    /** What would flow in past the cap over that time: all of it once the store is full, and none while it stays below. */
+    public static double overflow(double knowledge, double cap, double rate, double seconds)
+    {
+        if (rate <= 0 || seconds <= 0)
+            return 0;
+        return Math.max(0, knowledge + rate * seconds - Math.max(cap, knowledge));
     }
 
     public static double accrue(double knowledge, double cap, double rate, double seconds)
@@ -127,18 +141,22 @@ public final class KnowledgeMath
         return change > 0 ? (target - knowledge) / change : Double.POSITIVE_INFINITY;
     }
 
-    /** How many insights in a row this much knowledge pays for, each dearer than the last, counting no further than max. */
-    public static int affordableInsights(double knowledge, double nextCost, double growth, int max)
+    /**
+     * How many insights in a row this much knowledge pays for, counting no further than max: what is left of the next one first, then each one after it
+     * dearer by the same increment.
+     */
+    public static int affordableInsights(double knowledge, double remaining, double nextCost, double increment, int max)
     {
-        if (nextCost <= 0)
+        if (nextCost <= 0 || max <= 0 || knowledge < remaining)
             return 0;
 
-        int count = 0;
-        double cost = nextCost;
+        knowledge -= remaining;
+        int count = 1;
+        double cost = nextCost + increment;
         while (count < max && knowledge >= cost)
         {
             knowledge -= cost;
-            cost *= growth;
+            cost += increment;
             count++;
         }
         return count;

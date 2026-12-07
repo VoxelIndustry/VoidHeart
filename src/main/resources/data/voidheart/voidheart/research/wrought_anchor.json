@@ -2,8 +2,8 @@
   "tier": 3,
   "constellation": "travel",
   "icon": "voidheart:wrought_anchor",
-  "insight_cost": 9,
-  "knowledge_cost": 1500,
+  "insight_cost": 27,
+  "knowledge_cost": 3000,
   "knowledge_per_second": 1.5,
   "requires": [
     "voidheart:portal_flexion"

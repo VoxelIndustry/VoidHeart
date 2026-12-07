@@ -2,8 +2,8 @@
   "tier": 3,
   "constellation": "rites",
   "icon": "voidheart:seething_steel_ingot",
-  "insight_cost": 12,
-  "knowledge_cost": 1200,
+  "insight_cost": 36,
+  "knowledge_cost": 2400,
   "knowledge_per_second": 1.5,
   "requires": [
     "voidheart:refinement"

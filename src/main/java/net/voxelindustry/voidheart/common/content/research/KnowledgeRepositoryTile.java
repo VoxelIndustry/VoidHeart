@@ -118,6 +118,7 @@ public class KnowledgeRepositoryTile extends TileBase
         boolean thinking = data.cogitantRate(tree) > 0;
         int cogitantLimit = Knowledge.rules().cogitants();
         int proxyLimit = Knowledge.rules().proxies();
+        int columnLimit = data.columnLimit(Knowledge.rules(), tree);
 
         int columns = 0;
         int boundless = 0;
@@ -128,11 +129,18 @@ public class KnowledgeRepositoryTile extends TileBase
         for (var scanned : BlockPos.betweenClosed(from, to))
         {
             var scannedState = level.getBlockState(scanned);
-            if (scannedState.is(VoidHeartBlocks.KNOWLEDGE_COLUMN) && level.getBlockEntity(scanned) instanceof KnowledgeColumnTile column && column.claim(pos, owner, usable))
+            if (scannedState.is(VoidHeartBlocks.KNOWLEDGE_COLUMN) && level.getBlockEntity(scanned) instanceof KnowledgeColumnTile column)
             {
                 int boundlessMask = KnowledgeColumnBlock.boundlessMaskOf(scannedState);
-                columns += Integer.bitCount(KnowledgeColumnBlock.maskOf(scannedState) & ~boundlessMask);
-                boundless += Integer.bitCount(boundlessMask);
+                // Plain columns past the limit are left free, so that they show as idle and can serve another repository; a block with a boundless one
+                // is always kept, since those have their own limit
+                if (columns >= columnLimit && boundlessMask == 0)
+                    column.release(pos);
+                else if (column.claim(pos, owner, usable))
+                {
+                    columns += Integer.bitCount(KnowledgeColumnBlock.maskOf(scannedState) & ~boundlessMask);
+                    boundless += Integer.bitCount(boundlessMask);
+                }
             }
             else if (scannedState.is(VoidHeartBlocks.COGITANT) && level.getBlockEntity(scanned) instanceof CogitantTile cogitant)
             {

@@ -13,11 +13,39 @@ import java.util.Optional;
 /** A node of the tree, from data/voidheart/voidheart/research, on the island of its constellation. Where it shows on the map is worked out from its requirements, see the client's ResearchMapPlan. Its recipes are the crafting and altar recipes refused until it is done, and unlocks is what they make, since a client is never told the recipes.
  * Strain is what running it weighs on the player, see {@link Strain}. Hidden until keeps it out of sight until all of those researches are done, without
  * hanging it from them on the map. A blueprint keeps it out of sight until the player has learned that blueprint, see {@link Blueprints}.
- * Its litanies and glyphs are known to whoever finished it, see the rune system's Litanies and {@link PlayerKnowledge#knowsGlyph(Glyph, java.util.Map)}. */
+ * Its litanies and glyphs are known to whoever finished it, see the rune system's Litanies and {@link PlayerKnowledge#knowsGlyph(Glyph, java.util.Map)}.
+ * Its guide says how the map leads to it, see {@link Guide}. A research raising what each Knowledge Column holds also says how many count, the deepest one
+ * finished setting the limit, see {@link PlayerKnowledge#columnLimit}. */
 public record Research(int tier, Constellation constellation, Identifier icon, int insightCost, double knowledgeCost, double knowledgePerSecond,
                        List<Identifier> requires, double passiveBonus, double columnCapacity, double cogitantRate, int strain, List<Identifier> unlocks,
-                       List<Identifier> recipes, List<Identifier> hiddenUntil, Optional<Identifier> blueprint, List<Identifier> litanies, List<Glyph> glyphs)
+                       List<Identifier> recipes, List<Identifier> hiddenUntil, Optional<Identifier> blueprint, List<Identifier> litanies, List<Glyph> glyphs,
+                       Guide guide, int columnLimit)
 {
+    /**
+     * How the map leads a player to a research.
+     *
+     * @param beacon shown as a shadow before it can be reached, once every beacon before it on the golden path is done, so the player sees where the tree leads
+     * @param golden its place on the golden path, the mod's main line, which a gilded seam marks on the map, counting from 1; 0 when off it
+     * @param clues  items found below, any one of which must have been held before the research comes into reach, since what it makes needs them
+     */
+    public record Guide(boolean beacon, int golden, List<Identifier> clues)
+    {
+        public static final Guide NONE = new Guide(false, 0, List.of());
+
+        public boolean isGolden()
+        {
+            return golden > 0;
+        }
+    }
+
+    public Research(int tier, Constellation constellation, Identifier icon, int insightCost, double knowledgeCost, double knowledgePerSecond,
+                    List<Identifier> requires, double passiveBonus, double columnCapacity, double cogitantRate, int strain, List<Identifier> unlocks,
+                    List<Identifier> recipes, List<Identifier> hiddenUntil, Optional<Identifier> blueprint, List<Identifier> litanies, List<Glyph> glyphs)
+    {
+        this(tier, constellation, icon, insightCost, knowledgeCost, knowledgePerSecond, requires, passiveBonus, columnCapacity, cogitantRate, strain, unlocks, recipes, hiddenUntil,
+                blueprint, litanies, glyphs, Guide.NONE, 0);
+    }
+
     public Research(int tier, Constellation constellation, Identifier icon, int insightCost, double knowledgeCost, double knowledgePerSecond,
                     List<Identifier> requires, double passiveBonus, double columnCapacity, double cogitantRate, int strain, List<Identifier> unlocks,
                     List<Identifier> recipes, List<Identifier> hiddenUntil, Optional<Identifier> blueprint, List<Identifier> litanies)
@@ -71,27 +99,61 @@ public record Research(int tier, Constellation constellation, Identifier icon, i
 
     public static final Codec<Research> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             FIELDS.forGetter(research -> research),
-            Glyph.CODEC.listOf().optionalFieldOf("glyphs", List.of()).forGetter(Research::glyphs)
-    ).apply(instance, Research::teaching));
+            Glyph.CODEC.listOf().optionalFieldOf("glyphs", List.of()).forGetter(Research::glyphs),
+            Codec.BOOL.optionalFieldOf("beacon", false).forGetter(research -> research.guide().beacon()),
+            Codec.intRange(0, 1000).optionalFieldOf("golden", 0).forGetter(research -> research.guide().golden()),
+            Identifier.CODEC.listOf().optionalFieldOf("clues", List.of()).forGetter(research -> research.guide().clues()),
+            Codec.intRange(0, 1024).optionalFieldOf("column_limit", 0).forGetter(Research::columnLimit)
+    ).apply(instance, (research, glyphs, beacon, golden, clues, columnLimit) -> research.teaching(glyphs).guided(new Guide(beacon, golden, List.copyOf(clues)))
+            .limitingColumns(columnLimit)));
 
     /** The same research, teaching these glyphs. */
     public Research teaching(List<Glyph> glyphs)
     {
         return new Research(tier, constellation, icon, insightCost, knowledgeCost, knowledgePerSecond, requires, passiveBonus, columnCapacity, cogitantRate, strain, unlocks,
-                recipes, hiddenUntil, blueprint, litanies, List.copyOf(glyphs));
+                recipes, hiddenUntil, blueprint, litanies, List.copyOf(glyphs), guide, columnLimit);
     }
 
-    /** Whether it can be seen and revealed: from the roots of the tree or next to what is done, once whatever hides it is done too. */
-    public boolean isDiscoverable(Collection<Identifier> completed, Collection<Identifier> blueprints)
+    /** The same research, led to by this guide. */
+    public Research guided(Guide guide)
+    {
+        return new Research(tier, constellation, icon, insightCost, knowledgeCost, knowledgePerSecond, requires, passiveBonus, columnCapacity, cogitantRate, strain, unlocks,
+                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit);
+    }
+
+    /** The same research, letting that many Knowledge Columns count. */
+    public Research limitingColumns(int columnLimit)
+    {
+        return new Research(tier, constellation, icon, insightCost, knowledgeCost, knowledgePerSecond, requires, passiveBonus, columnCapacity, cogitantRate, strain, unlocks,
+                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit);
+    }
+
+    /**
+     * Whether it is in sight: from the roots of the tree or next to what is done, once whatever hides it is done too. A research in sight whose clue has not
+     * been found yet shows only as a shadow, see {@link #isDiscoverable(Collection, Collection, Collection)}.
+     */
+    public boolean isInSight(Collection<Identifier> completed, Collection<Identifier> blueprints)
     {
         return (requires.isEmpty() || requires.stream().anyMatch(completed::contains)) && completed.containsAll(hiddenUntil)
                && blueprint.map(blueprints::contains).orElse(true);
     }
 
-    /** As {@link #isDiscoverable(Collection, Collection)} for a player who knows no blueprint. */
+    /** Whether it can be revealed: in sight, and with one of its clues held at some point, when it has any. */
+    public boolean isDiscoverable(Collection<Identifier> completed, Collection<Identifier> blueprints, Collection<Identifier> noticed)
+    {
+        return isInSight(completed, blueprints) && cluesFound(noticed);
+    }
+
+    /** Whether one of its clues has been held, or it needs none. */
+    public boolean cluesFound(Collection<Identifier> noticed)
+    {
+        return guide.clues().isEmpty() || guide.clues().stream().anyMatch(noticed::contains);
+    }
+
+    /** As {@link #isDiscoverable(Collection, Collection, Collection)} for a player who knows no blueprint and has found nothing. */
     public boolean isDiscoverable(Collection<Identifier> completed)
     {
-        return isDiscoverable(completed, List.of());
+        return isDiscoverable(completed, List.of(), List.of());
     }
 
     /** How fast it progresses while stored knowledge lasts: its own burn from the store, and everything gathered meanwhile on top. */

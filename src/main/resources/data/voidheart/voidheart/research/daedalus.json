@@ -8,5 +8,7 @@
   "strain": 45,
   "requires": [
     "voidheart:armillary"
-  ]
+  ],
+  "golden": 8,
+  "beacon": true
 }

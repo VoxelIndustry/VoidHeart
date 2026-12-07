@@ -28,7 +28,7 @@ import static org.assertj.core.api.Assertions.within;
 
 class PlayerKnowledgeTest
 {
-    private static final KnowledgeRules RULES = new KnowledgeRules(0.1, 30, 10, 1.2);
+    private static final KnowledgeRules RULES = new KnowledgeRules(0.1, 30, 10, 0.2);
 
     private static final Identifier ROOT  = Identifier.fromNamespaceAndPath("voidheart", "root");
     private static final Identifier CHILD = Identifier.fromNamespaceAndPath("voidheart", "child");
@@ -61,6 +61,12 @@ class PlayerKnowledgeTest
         data.bind(Optional.of(GlobalPos.of(ResourceKey.create(Registries.DIMENSION, Identifier.withDefaultNamespace("overworld")), BlockPos.ZERO)));
         data.setColumns(1);
         data.settle(0, RULES, TREE);
+    }
+
+    /** Insights the proxies made, apart from those bought or distilled from what the store could not hold. */
+    private int thought()
+    {
+        return data.getInsights() - data.getInsightsBought();
     }
 
     private static long seconds(double seconds)
@@ -138,18 +144,18 @@ class PlayerKnowledgeTest
             data.addKnowledge(1000);
             data.buyInsight(RULES);
         }
-        double growth = 1.2;
-        assertThat(data.insightCost(RULES)).isCloseTo(10 * Math.pow(growth, 3), within(1E-9));
+        double step = 0.2;
+        assertThat(data.insightCost(RULES)).isCloseTo(10 * (1 + step * 3), within(1E-9));
 
         data.grant(PlayerKnowledge.BOUNDLESS_ARCHIVE);
-        double cut = 1 + (growth - 1) * (1 - RULES.loomCut());
+        double cut = step * (1 - RULES.loomCut());
         assertThat(data.insightCuts()).isEqualTo(1);
-        assertThat(data.insightCost(RULES)).isCloseTo(10 * Math.pow(cut, 3), within(1E-9));
+        assertThat(data.insightCost(RULES)).isCloseTo(10 * (1 + cut * 3), within(1E-9));
 
         data.setUpgrades(0, true);
-        double twoCuts = 1 + (growth - 1) * (1 - 2 * RULES.loomCut());
+        double twoCuts = step * (1 - 2 * RULES.loomCut());
         assertThat(data.insightCuts()).isEqualTo(2);
-        assertThat(data.insightCost(RULES)).isCloseTo(10 * Math.pow(twoCuts, 3), within(1E-9));
+        assertThat(data.insightCost(RULES)).isCloseTo(10 * (1 + twoCuts * 3), within(1E-9));
     }
 
     @Test
@@ -250,9 +256,9 @@ class PlayerKnowledgeTest
     }
 
     @Test
-    void buyInsight_eachOneIsTwentyPercentPricier()
+    void buyInsight_eachOneDearerByAFifthOfTheFirst()
     {
-        data.addKnowledge(10 + 12 + 14.4);
+        data.addKnowledge(10 + 12 + 14);
 
         assertThat(data.buyInsight(RULES)).isTrue();
         assertThat(data.buyInsight(RULES)).isTrue();
@@ -260,6 +266,92 @@ class PlayerKnowledgeTest
 
         assertThat(data.getInsights()).isEqualTo(3);
         assertThat(data.getKnowledge()).isCloseTo(0, within(1E-9));
+    }
+
+    @Test
+    void settle_givenFullStore_thenWhatSpillsOverDistilsIntoInsights()
+    {
+        // 90 knowledge flow in, 30 fill the store and 60 spill over: insights at 10, 12, 14 and 16, with 8 left toward the next
+        data.settle(seconds(900), RULES, TREE);
+
+        assertThat(data.getKnowledge()).isEqualTo(30);
+        assertThat(data.getInsights()).isEqualTo(4);
+        assertThat(data.getInsightsBought()).isEqualTo(4);
+        assertThat(data.getInsightProgress()).isCloseTo(8, within(1E-9));
+    }
+
+    @Test
+    void settle_cutIntoPieces_thenDistilsTheSame()
+    {
+        for (int second = 1; second <= 900; second++)
+            data.settle(seconds(second), RULES, TREE);
+
+        assertThat(data.getKnowledge()).isCloseTo(30, within(1E-9));
+        assertThat(data.getInsights()).isEqualTo(4);
+        assertThat(data.getInsightProgress()).isCloseTo(8, within(1E-6));
+    }
+
+    @Test
+    void settle_givenKnowledgeAboveTheCap_thenAllThatFlowsInDistils()
+    {
+        data.addKnowledge(50);
+
+        data.settle(seconds(50), RULES, TREE);
+
+        assertThat(data.getKnowledge()).isEqualTo(50);
+        assertThat(data.getInsightProgress()).isCloseTo(5, within(1E-9));
+    }
+
+    @Test
+    void buyInsight_givenPartPoured_thenPaysOnlyTheRest()
+    {
+        data.distil(4, RULES);
+        data.addKnowledge(6);
+
+        assertThat(data.buyInsight(RULES)).isTrue();
+
+        assertThat(data.getInsights()).isEqualTo(1);
+        assertThat(data.getKnowledge()).isCloseTo(0, within(1E-9));
+        assertThat(data.getInsightProgress()).isZero();
+    }
+
+    @Test
+    void pourInsight_givenAPriceBeyondTheCap_thenPaysItInParts()
+    {
+        var dear = new KnowledgeRules(0.1, 30, 50, 1.2);
+        data.addKnowledge(30);
+
+        assertThat(data.pourInsight(dear, 30)).isTrue();
+        assertThat(data.getKnowledge()).isZero();
+        assertThat(data.getInsightProgress()).isEqualTo(30);
+        assertThat(data.getInsights()).isZero();
+
+        data.addKnowledge(25);
+        assertThat(data.pourInsight(dear, 30)).isTrue();
+        assertThat(data.getInsights()).isEqualTo(1);
+        assertThat(data.getKnowledge()).isCloseTo(5, within(1E-9));
+        assertThat(data.getInsightProgress()).isZero();
+    }
+
+    @Test
+    void pourInsight_givenAPriceWithinTheCapAndTooLittleHeld_thenPoursNothing()
+    {
+        data.addKnowledge(9);
+
+        assertThat(data.pourInsight(RULES, 30)).isFalse();
+
+        assertThat(data.getKnowledge()).isEqualTo(9);
+        assertThat(data.getInsightProgress()).isZero();
+    }
+
+    @Test
+    void codec_keepsWhatWasPouredIntoTheNextInsight()
+    {
+        data.distil(7.5, RULES);
+
+        var saved = PlayerKnowledge.CODEC.encodeStart(NbtOps.INSTANCE, data).getOrThrow();
+
+        assertThat(PlayerKnowledge.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow().getInsightProgress()).isEqualTo(7.5);
     }
 
     @Test
@@ -297,7 +389,7 @@ class PlayerKnowledgeTest
         var second = Identifier.fromNamespaceAndPath("voidheart", "second");
         var third = Identifier.fromNamespaceAndPath("voidheart", "third");
         var elsewhere = Identifier.fromNamespaceAndPath("voidheart", "elsewhere");
-        var rules = new KnowledgeRules(0.1, 30, 10, 1.2, 0.25, 12, 10, 3, 2, 0.1, 0.5, 4);
+        var rules = new KnowledgeRules(0.1, 30, 10, 0.2, 0.25, 12, 10, 3, 2, 0.1, 0.5, 4, KnowledgeRules.Pace.DEFAULT, 16);
         var tree = Map.of(
                 ROOT, TREE.get(ROOT),
                 first, new Research(1, Constellation.RITES, ITEM, 1, 10, 1, List.of(ROOT), 0, 0, 0, 0, List.of(), List.of()),
@@ -494,6 +586,315 @@ class PlayerKnowledgeTest
     }
 
     @Test
+    void settle_givenTimePassing_thenWhatWasFedRecoversAStepEveryFortyMinutes()
+    {
+        for (int fed = 0; fed < 8; fed++)
+            data.feed(ITEM, 10, 1000);
+        assertThat(data.yieldOf(ITEM, 10)).isZero();
+
+        data.settle(seconds(40 * 60), RULES, TREE);
+        assertThat(data.yieldOf(ITEM, 10)).as("one step back, fading").isCloseTo(1, within(1E-9));
+
+        data.settle(seconds(40 * 60 * 4), RULES, TREE);
+        assertThat(data.yieldOf(ITEM, 10)).as("four steps back, drained").isCloseTo(3, within(1E-9));
+
+        data.settle(seconds(40 * 60 * 8), RULES, TREE);
+        assertThat(data.yieldOf(ITEM, 10)).as("fully recovered").isEqualTo(10);
+    }
+
+    @Test
+    void settle_cutIntoPieces_thenRecoversTheSame()
+    {
+        data.feed(ITEM, 10, 1000);
+        data.feed(ITEM, 10, 1000);
+        for (int minute = 1; minute <= 60; minute++)
+            data.settle(seconds(minute * 60), RULES, TREE);
+
+        // Two feeds, an hour and a half of a step back: still one part fed, so still drained
+        assertThat(data.getFed().get(ITEM)).isCloseTo(0.5, within(1E-9));
+        assertThat(data.yieldOf(ITEM, 10)).isCloseTo(3, within(1E-9));
+    }
+
+    @Test
+    void feed_givenOneFedEveryFortyMinutes_thenAlwaysGivesInFull()
+    {
+        for (int round = 1; round <= 5; round++)
+        {
+            assertThat(data.yieldOf(ITEM, 10)).isEqualTo(10);
+            data.feed(ITEM, 10, 1000);
+            data.settle(seconds(round * 40 * 60), RULES, TREE);
+        }
+    }
+
+    @Test
+    void variety_countsOnlyWhatWasFedWithinTheWindow()
+    {
+        var other = Identifier.fromNamespaceAndPath("minecraft", "echo_shard");
+        data.feed(ITEM, 10, 1000);
+        data.settle(seconds(60 * 60), RULES, TREE);
+        data.feed(other, 10, 1000);
+        assertThat(data.variety(RULES)).isEqualTo(2);
+
+        data.settle(seconds(6 * 60 * 60 + 60), RULES, TREE);
+        assertThat(data.variety(RULES)).as("the first fell out of the six hours").isEqualTo(1);
+    }
+
+    @Test
+    void codec_keepsWhenEachWasFed()
+    {
+        data.settle(seconds(100), RULES, TREE);
+        data.feed(ITEM, 10, 1000);
+
+        var saved = PlayerKnowledge.CODEC.encodeStart(NbtOps.INSTANCE, data).getOrThrow();
+        var loaded = PlayerKnowledge.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
+
+        assertThat(loaded.getFedAt()).containsEntry(ITEM, seconds(100));
+        assertThat(loaded.getFed()).containsEntry(ITEM, 1D);
+    }
+
+    private static Identifier item(String path)
+    {
+        return Identifier.fromNamespaceAndPath("minecraft", path);
+    }
+
+    private static Map<Identifier, Research> cogitantTree()
+    {
+        return Map.of(ROOT, new Research(1, Constellation.ARCHIVE, ITEM, 1, 10, 1, List.of(), 0, 70, 0.05, 0, List.of(), List.of()),
+                PlayerKnowledge.STEADY_MIND, research(1, 10, List.of(), 0, 0),
+                PlayerKnowledge.OUTSIDE_THOUGHT, research(1, 10, List.of(), 0, 0));
+    }
+
+    @Test
+    void rate_givenVariety_thenCogitantsThinkFaster()
+    {
+        var tree = cogitantTree();
+        data.grant(ROOT);
+        data.setUpgrades(12, false);
+        assertThat(data.rate(RULES, tree)).isCloseTo(0.1 + 12 * 0.05, within(1E-9));
+
+        for (var fed : List.of("echo_shard", "amethyst_shard", "ender_pearl", "ghast_tear", "nether_star"))
+            data.feed(item(fed), 10, 1000);
+
+        assertThat(data.variety(RULES)).isEqualTo(5);
+        assertThat(data.rate(RULES, tree)).isCloseTo(0.1 + 12 * 0.05 * 1.5, within(1E-9));
+    }
+
+    @Test
+    void rate_givenVarietyBeyondItsCap_thenStopsAtThreeTimes()
+    {
+        var tree = cogitantTree();
+        data.grant(ROOT);
+        data.setUpgrades(12, false);
+        for (int fed = 0; fed < 30; fed++)
+            data.feed(item("thing_" + fed), 10, 100000);
+
+        assertThat(data.varietyFactor(RULES)).isEqualTo(3);
+    }
+
+    @Test
+    void rate_givenSteadyMindAndOutsideThought_thenEachMultipliesAllThatIsGathered()
+    {
+        var tree = cogitantTree();
+        data.grant(PlayerKnowledge.STEADY_MIND);
+        assertThat(data.rate(RULES, tree)).isCloseTo(0.1 * (1 + 0.015), within(1E-9));
+
+        data.grant(ROOT);
+        data.grant(PlayerKnowledge.OUTSIDE_THOUGHT);
+        for (int found = 0; found < 10; found++)
+            data.discover(Identifier.fromNamespaceAndPath("voidheart", "place_" + found));
+
+        assertThat(data.rate(RULES, tree)).isCloseTo(0.1 * (1 + 0.015 * 3) * (1 + 0.01 * 10), within(1E-9));
+    }
+
+    @Test
+    void settle_givenVarietyRunningOutMidway_thenGathersAsIfSettledAtThatMoment()
+    {
+        var tree = cogitantTree();
+        var whole = new PlayerKnowledge();
+        var pieces = new PlayerKnowledge();
+        for (var knowledge : List.of(whole, pieces))
+        {
+            knowledge.bind(data.getRepository());
+            knowledge.setColumns(1);
+            knowledge.grant(ROOT);
+            knowledge.setUpgrades(12, false);
+            knowledge.settle(0, RULES, tree);
+            knowledge.feed(ITEM, 10, 1000);
+            knowledge.addKnowledge(-knowledge.getKnowledge());
+        }
+
+        // The feed leaves the six-hour window halfway through the next twelve hours
+        whole.settle(seconds(12 * 3600), RULES, tree);
+        for (int hour = 1; hour <= 12; hour++)
+            pieces.settle(seconds(hour * 3600), RULES, tree);
+
+        assertThat(pieces.getInsightsBought()).isEqualTo(whole.getInsightsBought());
+        assertThat(pieces.getInsightProgress()).isCloseTo(whole.getInsightProgress(), within(1E-6));
+        // Six hours at 0.1 + 0.6 * 1.1 and six at 0.1 + 0.6, of which all past the cap of 100 distils into insights at 10, 12, 14...
+        double gathered = 6 * 3600 * (0.1 + 0.6 * 1.1) + 6 * 3600 * (0.1 + 0.6);
+        int bought = whole.getInsightsBought();
+        assertThat(whole.getKnowledge()).isCloseTo(100, within(1E-9));
+        assertThat(10D * bought + bought * (bought - 1D) + whole.getInsightProgress()).isCloseTo(gathered - 100, within(1E-6));
+    }
+
+    private static Map<Identifier, Research> longTree()
+    {
+        return Map.of(ROOT, new Research(1, Constellation.ARCHIVE, ITEM, 0, 100000, 1, List.of(), 0, 0, 0, 0, List.of(), List.of()),
+                CHILD, new Research(1, Constellation.ARCHIVE, ITEM, 0, 100000, 1, List.of(), 0, 0, 0, 0, List.of(), List.of()));
+    }
+
+    @Test
+    void momentum_buildsAStepEveryFifteenMinutesUpToThree()
+    {
+        var tree = longTree();
+        data.reveal(ROOT, RULES, tree);
+        data.toggleActive(ROOT);
+
+        data.settle(seconds(14 * 60), RULES, tree);
+        assertThat(data.momentumSteps(RULES)).isZero();
+        data.settle(seconds(15 * 60), RULES, tree);
+        assertThat(data.momentumSteps(RULES)).isEqualTo(1);
+        data.settle(seconds(60 * 60), RULES, tree);
+        assertThat(data.momentumSteps(RULES)).isEqualTo(3);
+        assertThat(data.momentumFactor(RULES)).isCloseTo(1.3, within(1E-9));
+    }
+
+    @Test
+    void momentum_speedsProgressWithoutDrawingMoreFromThePool()
+    {
+        var tree = longTree();
+        data.reveal(ROOT, RULES, tree);
+        data.toggleActive(ROOT);
+
+        // Nothing held, so the research trickles at the base rate of 0.1: 15 minutes at 1, 15 at 1.1, 15 at 1.2, then 15 at 1.3
+        data.settle(seconds(60 * 60), RULES, tree);
+
+        assertThat(data.getProgress().get(ROOT)).isCloseTo(0.1 * 15 * 60 * (1 + 1.1 + 1.2 + 1.3), within(1E-6));
+        assertThat(data.getKnowledge()).isZero();
+    }
+
+    @Test
+    void momentum_settledInPieces_thenProgressesTheSame()
+    {
+        var tree = longTree();
+        data.reveal(ROOT, RULES, tree);
+        data.toggleActive(ROOT);
+        for (int minute = 1; minute <= 77; minute++)
+            data.settle(seconds(minute * 60), RULES, tree);
+
+        double expected = 0.1 * 60 * (15 * 1 + 15 * 1.1 + 15 * 1.2 + 32 * 1.3);
+        assertThat(data.getProgress().get(ROOT)).isCloseTo(expected, within(1E-6));
+    }
+
+    @Test
+    void momentum_givenTheResearchBrokenOff_thenIsLost()
+    {
+        var tree = longTree();
+        data.addInsights(10);
+        data.reveal(ROOT, RULES, tree);
+        data.reveal(CHILD, RULES, tree);
+        data.toggleActive(ROOT);
+        data.settle(seconds(31 * 60), RULES, tree);
+        assertThat(data.momentumSteps(RULES)).isEqualTo(2);
+        assertThat(data.breaksOff(CHILD)).isTrue();
+
+        data.toggleActive(CHILD);
+
+        assertThat(data.momentumSteps(RULES)).isZero();
+    }
+
+    @Test
+    void momentum_givenAFinish_thenTheNextResearchTakesItUpAndAnEmptySlotLetsItFade()
+    {
+        var tree = Map.of(ROOT, new Research(1, Constellation.ARCHIVE, ITEM, 0, 0.1 * 60 * (15 + 15 * 1.1 + 15 * 1.2), 1, List.of(), 0, 0, 0, 0, List.of(), List.of()),
+                CHILD, research(0, 100000, List.of(), 0, 0));
+        data.reveal(ROOT, RULES, tree);
+        data.reveal(CHILD, RULES, tree);
+        data.toggleActive(ROOT);
+
+        data.settle(seconds(45 * 60), RULES, tree);
+        assertThat(data.getCompleted()).contains(ROOT);
+        assertThat(data.momentumSteps(RULES)).as("held in the empty slot").isEqualTo(3);
+
+        data.settle(seconds(60 * 60), RULES, tree);
+        assertThat(data.momentumSteps(RULES)).as("faded a step in fifteen minutes").isEqualTo(2);
+
+        assertThat(data.breaksOff(CHILD)).as("nothing runs, so nothing is broken off").isFalse();
+        data.toggleActive(CHILD);
+        assertThat(data.momentumSteps(RULES)).isEqualTo(2);
+    }
+
+    @Test
+    @org.junit.jupiter.api.Timeout(5)
+    void settle_givenTheRunningResearchGrantedWithMomentum_thenStillSettles()
+    {
+        var tree = longTree();
+        data.reveal(ROOT, RULES, tree);
+        data.toggleActive(ROOT);
+        data.settle(seconds(20 * 60), RULES, tree);
+        data.grant(ROOT);
+
+        data.settle(seconds(60 * 60), RULES, tree);
+
+        assertThat(data.getCompleted()).contains(ROOT);
+        assertThat(data.momentumSteps(RULES)).isZero();
+    }
+
+    @Test
+    void momentum_givenTheResearchHeldBackByStrain_thenDoesNotBuild()
+    {
+        var tree = Map.of(ROOT, new Research(1, Constellation.ARCHIVE, ITEM, 0, 100000, 1, List.of(), 0, 0, 0, 20, List.of(), List.of()));
+        data.reveal(ROOT, RULES, tree);
+        data.toggleActive(ROOT);
+
+        data.settle(seconds(60 * 60), RULES, tree);
+
+        assertThat(data.momentumSteps(RULES)).as("nobody bears its strain, so it never ran").isZero();
+    }
+
+    @Test
+    void codec_keepsMomentum()
+    {
+        var tree = longTree();
+        data.reveal(ROOT, RULES, tree);
+        data.toggleActive(ROOT);
+        data.settle(seconds(20 * 60), RULES, tree);
+
+        var saved = PlayerKnowledge.CODEC.encodeStart(NbtOps.INSTANCE, data).getOrThrow();
+        var loaded = PlayerKnowledge.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
+
+        assertThat(loaded.momentumSteps(RULES)).isEqualTo(1);
+    }
+
+    @Test
+    void cap_givenMoreColumnsThanTheArchivesAllow_thenCountsOnlyTheLimitTheDeepestSets()
+    {
+        var deeper = Identifier.fromNamespaceAndPath("voidheart", "deeper");
+        var tree = Map.of(ROOT, research(1, 10, List.of(), 0, 40).limitingColumns(8),
+                deeper, research(1, 10, List.of(ROOT), 0, 70).limitingColumns(16));
+        data.setColumns(40);
+
+        data.grant(ROOT);
+        assertThat(data.countedColumns(RULES, tree)).isEqualTo(8);
+        assertThat(data.cap(RULES, tree)).isEqualTo(30 + 8 * 40);
+
+        data.grant(deeper);
+        assertThat(data.countedColumns(RULES, tree)).isEqualTo(16);
+        assertThat(data.cap(RULES, tree)).isEqualTo(30 + 16 * 70);
+    }
+
+    @Test
+    void cap_givenTheConfigSetsALimit_thenItReplacesTheArchives()
+    {
+        var rules = new KnowledgeRules(0.1, 30, 10, 0.2, 0.25, 12, 10, 3, 2, 0.1, 0.5, 4, KnowledgeRules.Pace.DEFAULT, 20);
+        var tree = Map.of(ROOT, research(1, 10, List.of(), 0, 40).limitingColumns(8));
+        data.grant(ROOT);
+        data.setColumns(40);
+
+        assertThat(data.countedColumns(rules, tree)).isEqualTo(20);
+    }
+
+    @Test
     void feed_givenFullPool_thenRefusesWithoutSpendingTheItem()
     {
         data.addKnowledge(30);
@@ -632,14 +1033,14 @@ class PlayerKnowledgeTest
     }
 
     @Test
-    void insightCost_givenLoom_thenGrowsAQuarterSlower()
+    void insightCost_givenLoom_thenClimbsAQuarterSlower()
     {
         data.addKnowledge(10 + 12);
         data.buyInsight(RULES);
         data.buyInsight(RULES);
         data.setUpgrades(0, true);
 
-        assertThat(data.insightCost(RULES)).isCloseTo(10 * 1.15 * 1.15, within(1E-9));
+        assertThat(data.insightCost(RULES)).isCloseTo(10 * (1 + 0.15 * 2), within(1E-9));
     }
 
     @Test
@@ -722,33 +1123,33 @@ class PlayerKnowledgeTest
     void settle_givenThreeProxies_thenTheyMakeNineInsightsInTwoHours()
     {
         data.reportProxies(Map.of(new UUID(0, 1), 100D, new UUID(0, 2), 100D, new UUID(0, 3), 100D));
-        int before = data.getInsights();
+        int before = thought();
 
         data.settle(seconds(7200), RULES, TREE);
 
-        assertThat(data.getInsights() - before).isEqualTo(9);
+        assertThat(thought() - before).isEqualTo(9);
     }
 
     @Test
     void settle_givenMoreProxiesThanCount_thenOnlyThreeThink()
     {
         data.reportProxies(Map.of(new UUID(0, 1), 100D, new UUID(0, 2), 100D, new UUID(0, 3), 100D, new UUID(0, 4), 100D));
-        int before = data.getInsights();
+        int before = thought();
 
         data.settle(seconds(7200), RULES, TREE);
 
-        assertThat(data.getInsights() - before).isEqualTo(9);
+        assertThat(thought() - before).isEqualTo(9);
     }
 
     @Test
     void settle_cutIntoPieces_thenProxiesKeepTheirPartialInsight()
     {
         data.reportProxies(Map.of(PROXY, 100D));
-        int before = data.getInsights();
+        int before = thought();
         for (int minute = 1; minute <= 60; minute++)
             data.settle(seconds(minute * 60), RULES, TREE);
 
-        assertThat(data.getInsights() - before).isEqualTo(1);
+        assertThat(thought() - before).isEqualTo(1);
         assertThat(data.getInsightTrickle()).isCloseTo(0.5, within(1E-9));
     }
 
@@ -756,10 +1157,10 @@ class PlayerKnowledgeTest
     void settle_givenWornOutProxy_thenItThinksNoMore()
     {
         data.reportProxies(Map.of(PROXY, 0D));
-        int before = data.getInsights();
+        int before = thought();
 
         data.settle(seconds(3600), RULES, TREE);
 
-        assertThat(data.getInsights()).isEqualTo(before);
+        assertThat(thought()).isEqualTo(before);
     }
 }

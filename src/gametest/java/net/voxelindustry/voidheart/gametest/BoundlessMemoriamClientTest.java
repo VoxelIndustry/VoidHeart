@@ -92,8 +92,8 @@ public class BoundlessMemoriamClientTest implements FabricClientGameTest
         {
             var knowledge = knowledge(minecraft);
             expect(knowledge.insightCuts() == 1, "The Boundless Archive alone should take one cut, got " + knowledge.insightCuts());
-            double growth = Knowledge.rules().insightGrowth(knowledge.insightCuts());
-            expect(growth < Knowledge.rules().insightGrowth(0), "The cut should lower the growth of insight prices, got " + growth);
+            double step = Knowledge.rules().insightStep(knowledge.insightCuts());
+            expect(step < Knowledge.rules().insightStep(0), "The cut should lower the step between insight prices, got " + step);
         });
     }
 

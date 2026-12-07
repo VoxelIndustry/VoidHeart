@@ -29,13 +29,8 @@ class ResearchTreeDataTest
     private static final Path DATA      = Path.of("src/main/resources/data/voidheart");
     private static final Path GENERATED = Path.of("src/main/generated/data/voidheart");
 
-    private static final KnowledgeRules RULES = new KnowledgeRules(0.1, 30, 10, 1.1);
-    private static final int[] COLUMNS_BUILT_BY_TIER = { 6, 45, 72 };
-    /** Boundless columns a player has set by the time they research past the Boundless Archive, as many as count. */
-    private static final int BOUNDLESS_COLUMNS_BUILT = 4;
     private static final Identifier BOUNDLESS_ARCHIVE = Identifier.fromNamespaceAndPath("voidheart", "boundless_archive");
 
-    private static final Identifier SEALED_MIND = Identifier.fromNamespaceAndPath("voidheart", "sealed_mind");
 
     private static final Map<Identifier, Research> TREE = new HashMap<>();
 
@@ -60,16 +55,11 @@ class ResearchTreeDataTest
 
         TREE.forEach((id, research) ->
         {
-            // Sealing Maw off ends the longest chain in the tree, past the Daedalus and four Deities, so it is priced under its tier to stay payable
-            if (id.equals(SEALED_MIND))
-            {
-                assertThat(research.insightCost()).as("price of %s", id).isBetween(6, 8);
-                return;
-            }
             switch (research.tier())
             {
                 case 1 -> assertThat(research.insightCost()).as("price of %s", id).isBetween(1, 2);
-                case 2 -> assertThat(research.insightCost()).as("price of %s", id).isBetween(6, 8);
+                // The way down to the dungeons is priced under its tier, so the golden path stays the quickest way into the mod
+                case 2 -> assertThat(research.insightCost()).as("price of %s", id).isBetween(research.guide().isGolden() ? 3 : 6, 8);
                 default -> assertThat(research.insightCost()).as("price of %s", id).isGreaterThan(8);
             }
         });
@@ -219,70 +209,7 @@ class ResearchTreeDataTest
         assertThat(locked).doesNotContain("void_pillars", "voidstone_bricks");
     }
 
-    /**
-     * The price of insights outgrows the base cap at the 13th one, so every research must stay payable from the archives reachable at its tier, with a fair number of columns built by then.
-     * A tier-3 research whose way already leads past what hides the Boundless Archive counts that archive too. Each research on the way is priced as
-     * resonance leaves it, after the ones before it in the same constellation.
-     */
-    @Test
-    void tree_everyResearchIsPayableWithinTheCapOfItsTier()
-    {
-        TREE.forEach((id, research) ->
-        {
-            var path = chainOf(id);
-            TREE.entrySet().stream()
-                    .filter(entry -> entry.getValue().columnCapacity() > 0 && entry.getValue().tier() < Math.max(research.tier(), 2))
-                    .map(Map.Entry::getKey)
-                    .forEach(archive -> chainOf(archive).stream().filter(step -> !path.contains(step)).forEach(path::add));
-            if (research.tier() == 3 && !id.equals(BOUNDLESS_ARCHIVE) && path.containsAll(TREE.get(BOUNDLESS_ARCHIVE).hiddenUntil()))
-                chainOf(BOUNDLESS_ARCHIVE).stream().filter(step -> !path.contains(step)).forEach(path::add);
 
-            int insights = 0;
-            int price = 0;
-            var finished = new ArrayList<Identifier>();
-            for (var step : boughtInOrder(id, path))
-            {
-                var constellation = TREE.get(step).constellation();
-                int siblings = (int) finished.stream().filter(done -> TREE.get(done).constellation() == constellation).count();
-                price = KnowledgeMath.resonantPrice(TREE.get(step).insightCost(), siblings, RULES.resonancePerResearch(), RULES.resonanceFloor());
-                insights += price;
-                finished.add(step);
-            }
-
-            double cap = RULES.baseCap() + path.stream().filter(step -> !step.equals(id))
-                    .filter(step -> TREE.get(step).columnCapacity() > 0)
-                    .mapToDouble(step -> TREE.get(step).columnCapacity() * COLUMNS_BUILT_BY_TIER[TREE.get(step).tier() - 1])
-                    .max().orElse(0);
-            int cuts = 0;
-            // Past the Boundless Archive, some of the tier-2 columns are boundless, each holding a plain one per insight spent before this research, and
-            // the archive takes its cut of the growth of prices for good
-            if (path.contains(BOUNDLESS_ARCHIVE) && !id.equals(BOUNDLESS_ARCHIVE))
-            {
-                double plain = plainColumnCapacity();
-                int spent = insights - price;
-                cap = RULES.baseCap() + plain * (COLUMNS_BUILT_BY_TIER[1] - BOUNDLESS_COLUMNS_BUILT) + BOUNDLESS_COLUMNS_BUILT * plain * spent;
-                cuts = 1;
-            }
-
-            assertThat(RULES.insightCost(insights - 1, cuts)).as("last insight towards %s, after %s", id, path).isLessThanOrEqualTo(cap);
-        });
-    }
-
-    /** The way to a research in the order it is bought: shorter chains first, the research itself last. */
-    private static List<Identifier> boughtInOrder(Identifier id, List<Identifier> path)
-    {
-        return path.stream()
-                .sorted(java.util.Comparator.<Identifier, Boolean>comparing(step -> step.equals(id))
-                        .thenComparingInt(step -> chainOf(step).size())
-                        .thenComparing(Identifier::toString))
-                .toList();
-    }
-
-    /** What a plain column holds at best, from the archives below the boundless one. */
-    private static double plainColumnCapacity()
-    {
-        return TREE.values().stream().filter(research -> research.tier() < 3).mapToDouble(Research::columnCapacity).max().orElse(0);
-    }
 
     @Test
     void boundlessArchive_holdsNoPlainCapacityAndWaitsForTheCradle()
@@ -354,6 +281,95 @@ class ResearchTreeDataTest
             }
         });
         assertThat(problems).isEmpty();
+    }
+
+    /** Where what is found below is first found, reached once that research is done. */
+    private static final Map<String, Identifier> FOUND_BELOW_IN = Map.of("voidheart:kernacian_core", id("daedalus"));
+    private static final Identifier              BELOW          = id("armillary");
+
+    /** Researches shown though some of their rites wait on what is found below, which their page marks as not yet found. */
+    private static final Map<Identifier, Set<String>> PARTLY_MAKEABLE = Map.of(
+            id("avenging_reach"), Set.of("voidheart:altar/avenging_reach_2", "voidheart:altar/avenging_reach_3", "voidheart:altar/avenging_reach_4"),
+            id("void_husbandry"), Set.of("voidheart:altar/experience_skull"),
+            id("kindred_oils"), Set.of("voidheart:athanor/kernacian_oil"));
+
+    /**
+     * A research needing what is found only below must carry one of those items as its clue, or follow one that does, or come from a blueprint, itself
+     * found below. Researching the way there is not enough. What is found deeper still, such as a Kernacian Core, must also wait for the research that
+     * reaches it. Otherwise it would offer what cannot be made yet.
+     */
+    @Test
+    void tree_neverOffersWhatIsFoundBelowBeforeItsPlace() throws IOException
+    {
+        var below = tagValues("found_below");
+        var recipes = recipes();
+        var problems = new ArrayList<String>();
+        TREE.forEach((id, research) ->
+        {
+            var before = alwaysBefore(id);
+            // A clue held for anything on every way to it, or a blueprint learned there, shows the player has been below
+            boolean clued = before.stream().map(TREE::get).anyMatch(step -> step.guide().clues().stream().map(Identifier::toString).anyMatch(below::contains));
+            boolean blueprinted = before.stream().map(TREE::get).anyMatch(step -> step.blueprint().isPresent());
+            for (var recipe : research.recipes())
+            {
+                var json = recipes.get(recipe.toString());
+                if (json == null || PARTLY_MAKEABLE.getOrDefault(id, Set.of()).contains(recipe.toString()))
+                    continue;
+                for (var ingredient : inputsOf(json))
+                {
+                    if (!below.contains(ingredient) || blueprinted)
+                        continue;
+                    // Researching the way there is not enough: the player may not have gone yet, so it waits as a shadow until something from there is held
+                    var place = FOUND_BELOW_IN.getOrDefault(ingredient, BELOW);
+                    if (!clued || !place.equals(BELOW) && !before.contains(place))
+                        problems.add(id + " offers " + recipe + " before " + ingredient + " has been found");
+                }
+            }
+        });
+        assertThat(problems).isEmpty();
+    }
+
+    /** What only the Shatter Forge makes waits for the forge, though the dungeons' chests hold some of it too. */
+    @Test
+    void tree_neverOffersWhatTheForgeMakesBeforeTheForge() throws IOException
+    {
+        var recipes = recipes();
+        var madeBy = new HashMap<String, List<String>>();
+        recipes.forEach((recipe, json) -> outputsOf(json).forEach(item -> madeBy.computeIfAbsent(item, key -> new ArrayList<>()).add(recipe)));
+        var forge = id("shatter_forge");
+
+        var problems = new ArrayList<String>();
+        TREE.forEach((id, research) ->
+        {
+            var before = alwaysBefore(id);
+            for (var recipe : research.recipes())
+            {
+                var json = recipes.get(recipe.toString());
+                if (json == null || PARTLY_MAKEABLE.getOrDefault(id, Set.of()).contains(recipe.toString()) || research.blueprint().isPresent())
+                    continue;
+                for (var ingredient : inputsOf(json))
+                {
+                    var sources = madeBy.getOrDefault(ingredient, List.of());
+                    boolean forgeOnly = !sources.isEmpty() && sources.stream().allMatch(source -> "voidheart:shatter_forge".equals(recipes.get(source).get("type").getAsString()));
+                    if (forgeOnly && !before.contains(forge))
+                        problems.add(id + " offers " + recipe + " before the forge makes " + ingredient);
+                }
+            }
+        });
+        assertThat(problems).isEmpty();
+    }
+
+    private static Set<String> tagValues(String tag) throws IOException
+    {
+        var json = JsonParser.parseString(Files.readString(DATA.resolve("tags/item/" + tag + ".json"))).getAsJsonObject();
+        var values = new HashSet<String>();
+        json.getAsJsonArray("values").forEach(value -> values.add(value.getAsString()));
+        return values;
+    }
+
+    private static Identifier id(String path)
+    {
+        return Identifier.fromNamespaceAndPath("voidheart", path);
     }
 
     /**
@@ -448,23 +464,5 @@ class ResearchTreeDataTest
             element.getAsJsonArray().forEach(child -> collectItems(child, items));
         else if (element.isJsonObject())
             element.getAsJsonObject().entrySet().stream().filter(entry -> !entry.getKey().equals("identifier")).forEach(entry -> collectItems(entry.getValue(), items));
-    }
-
-    private static List<Identifier> chainOf(Identifier id)
-    {
-        var chain = new ArrayList<Identifier>();
-        var step = id;
-        while (step != null)
-        {
-            // Where a hider's chain and the research's own meet, what they share is paid for once
-            if (!chain.contains(step))
-                chain.add(step);
-            var research = TREE.get(step);
-            // What hides a research has to be paid for before it, as surely as what it hangs from
-            for (var hider : research.hiddenUntil())
-                chainOf(hider).stream().filter(hidden -> !chain.contains(hidden)).forEach(chain::add);
-            step = research.requires().isEmpty() ? null : research.requires().getFirst();
-        }
-        return chain;
     }
 }

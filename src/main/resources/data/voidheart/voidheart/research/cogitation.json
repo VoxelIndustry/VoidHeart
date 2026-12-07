@@ -9,7 +9,8 @@
     "voidheart:patient_study"
   ],
   "hidden_until": [
-    "voidheart:altar_rite"
+    "voidheart:altar_rite",
+    "voidheart:shatter_forge"
   ],
   "cogitant_rate": 0.02,
   "unlocks": [
@@ -17,5 +18,8 @@
   ],
   "recipes": [
     "voidheart:altar/cogitant"
+  ],
+  "clues": [
+    "voidheart:wriggling_brain"
   ]
 }

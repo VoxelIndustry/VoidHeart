@@ -92,7 +92,7 @@ public class VoidArmorResearchClientTest implements FabricClientGameTest
         {
             var completed = new java.util.HashSet<>(knowledge(minecraft).getCompleted());
             completed.add(VOID_ENERGY);
-            return Knowledge.tree(minecraft.registryAccess()).get(VOID_ARMOR).isDiscoverable(completed, java.util.List.of());
+            return Knowledge.tree(minecraft.registryAccess()).get(VOID_ARMOR).isInSight(completed, java.util.List.of());
         });
         expect(!withoutCore, "Expected the Void Armor's research hidden with Void Energy done but no Core studied");
         boolean offered = server.computeOnServer(minecraft -> Blueprints.pool(Knowledge.tree(minecraft.registryAccess())).contains(Blueprints.VOID_ARMOR));

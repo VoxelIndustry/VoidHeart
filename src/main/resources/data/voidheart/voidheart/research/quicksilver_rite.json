@@ -2,8 +2,8 @@
   "tier": 3,
   "constellation": "rites",
   "icon": "voidheart:quicksilver",
-  "insight_cost": 10,
-  "knowledge_cost": 750,
+  "insight_cost": 30,
+  "knowledge_cost": 1500,
   "knowledge_per_second": 1.25,
   "requires": [
     "voidheart:tria_prima"
@@ -21,5 +21,12 @@
     "voidheart:athanor/bulwark_elixir",
     "voidheart:athanor/insight_elixir",
     "voidheart:athanor/clarity_draught"
+  ],
+  "clues": [
+    "voidheart:sulfide_crust",
+    "voidheart:still_kelp",
+    "voidheart:still_anemone",
+    "voidheart:glow_algae",
+    "voidheart:lumen_coral"
   ]
 }

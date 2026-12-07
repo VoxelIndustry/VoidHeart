@@ -63,6 +63,8 @@ public class VoidHeartTags
      * Items a player can come across in the world, so the research that also makes them never hides them.
      */
     public static final TagKey<Item> FOUND_IN_WORLD = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MODID, "found_in_world"));
+    /** Found only below, in the dungeons, the Daedalus and what guards them: research pages show them dark until the player has held one. */
+    public static final TagKey<Item> FOUND_BELOW    = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MODID, "found_below"));
 
     public static final TagKey<Item> KNOWLEDGE_FAINT = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MODID, "knowledge/faint"));
     public static final TagKey<Item> KNOWLEDGE_LUCID = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MODID, "knowledge/lucid"));

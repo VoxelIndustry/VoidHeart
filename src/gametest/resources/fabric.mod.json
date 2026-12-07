@@ -57,6 +57,8 @@
       "net.voxelindustry.voidheart.gametest.RuneResearchClientTest",
       "net.voxelindustry.voidheart.gametest.ResearchScreenClientTest",
       "net.voxelindustry.voidheart.gametest.ResonanceClientTest",
+      "net.voxelindustry.voidheart.gametest.ResearchEconomyClientTest",
+      "net.voxelindustry.voidheart.gametest.ResearchReachClientTest",
       "net.voxelindustry.voidheart.gametest.DiscoveryClientTest",
       "net.voxelindustry.voidheart.gametest.CovenantClientTest",
       "net.voxelindustry.voidheart.gametest.RepositoryVisitClientTest",
