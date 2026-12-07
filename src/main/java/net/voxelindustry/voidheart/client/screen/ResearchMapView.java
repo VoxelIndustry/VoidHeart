@@ -11,6 +11,7 @@ import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen.NodeState;
 import net.voxelindustry.voidheart.common.content.research.Constellation;
+import net.voxelindustry.voidheart.common.content.research.GoldenPath;
 import net.voxelindustry.voidheart.common.content.research.Research;
 
 import java.util.ArrayList;
@@ -36,6 +37,41 @@ final class ResearchMapView
     static final int        ATLAS   = 256;
 
     static final int NODE_SIZE = 24;
+    // The golden path, in brass set into the slab. Where its branch is drawn the branch itself is gilded; where it runs through what is still hidden, a
+    // seam of its own carries it on to the beacon ahead, with a pinpoint at each hidden step so every bend has a reason
+    private static final int    GILT_WALKED_ALPHA    = 120;
+    private static final int    GILT_AHEAD_ALPHA     = 70;
+    private static final float  GILT_HALF_WIDTH      = 1.8F;
+    private static final int    SEAM_AHEAD_RGB       = 0x8A7A4A;
+    private static final int    SEAM_AHEAD_ALPHA     = 140;
+    /** Share of the hidden seam's light that is gone by the farthest step shown. */
+    private static final float  SEAM_AHEAD_FADE      = 0.35F;
+    /** The dark lip along one side of the hidden seam, which makes it read as metal set into the stone rather than paint on it. */
+    private static final int    SEAM_EDGE_RGB        = 0x1A120A;
+    private static final int    SEAM_EDGE_ALPHA      = 150;
+    /** About one piece of a link in this many runs two pixels wide. */
+    private static final int    SEAM_WIDE_EVERY      = 7;
+    private static final int    PINPOINT_ALPHA       = 190;
+    // A golden research wears a short arc of brass along the top of its frame, the next step's pulsing between two strengths
+    private static final int    ARC_HALF_WIDTH       = 3;
+    private static final int    ARC_ALPHA            = 170;
+    private static final int    ARC_NEXT_RGB         = 0xF0DC9A;
+    private static final long   ARC_PULSE_MILLIS     = 700;
+    // While nothing runs, a glint runs from the last step walked to the next one; finishing the path sends one down its whole length
+    private static final int    GLINT_RGB            = 0xFFF1C8;
+    private static final int    GLINT_LENGTH         = 11;
+    private static final int    GLINT_HALO_ALPHA     = 60;
+    private static final long   GLINT_PERIOD_MILLIS  = 6_000;
+    private static final long   GLINT_RUN_MILLIS     = 1_400;
+    private static final long   SWEEP_MILLIS         = 3_000;
+    // What is out of reach yet still shows is the unread node dimmed: a beacon's tinted brass, a clue's marked with a small chevron pointing below
+    private static final int    SHADOW_ALPHA         = 120;
+    private static final int    BEACON_ALPHA         = 210;
+    private static final int    BELOW_MARK_RGB       = 0x9A8AB4;
+    private static final int    BELOW_MARK_ALPHA     = 210;
+    /** Halo alpha the running research gains per step of momentum. */
+    private static final int    MOMENTUM_HALO        = 22;
+
     /** A mate's research past the reader's reach: a black node, a faint frame, and vapour off it. */
     private static final int    VEIL_FRAME_RGB   = 0x3A2D4D;
     private static final int    VEIL_FRAME_ALPHA = 190;
@@ -431,14 +467,18 @@ final class ResearchMapView
 
         extractWatchers(graphics, mouseX, mouseY, now);
         extractEmbers(graphics, now);
+        extractSeam(graphics, now);
         links.forEach(link -> extractLink(graphics, link, lineage, running, flowing, now));
         extractEye(graphics, running, mouseX, mouseY, background, fullness, canRefine, now);
         extractInsights(graphics, now);
         extractNames(graphics, selected, hovered);
         tree.forEach((id, research) -> extractNode(graphics, id, research, now));
+        extractShadows(graphics);
+        extractArcs(graphics, now);
         extractVeiled(graphics, now);
         extractMarks(graphics, selected, hovered);
         tree.forEach((id, research) -> extractLabel(graphics, id, research, selected, hovered, screenH));
+        shadowAt(mouseX, mouseY).ifPresent(id -> extractShadowLabel(graphics, id, screenH));
         extractBlooms(graphics, screenH, now);
     }
 
@@ -470,9 +510,13 @@ final class ResearchMapView
 
     private void extractEmbers(GuiGraphicsExtractor graphics, long now)
     {
+        var steps = GoldenPath.steps(tree);
+        int shown = shownSteps(steps);
         tree.forEach((id, research) ->
         {
-            if (ResearchScreen.stateOf(id, research) != NodeState.HIDDEN || ResearchScreen.veiled(id))
+            // A hidden golden step on the shown part of the path shows as the seam's pinpoint instead
+            if (ResearchScreen.stateOf(id, research) != NodeState.HIDDEN || ResearchScreen.veiled(id) || ResearchScreen.shadowed(id, research, tree)
+                || research.guide().isGolden() && !ResearchScreen.visiting() && steps.indexOf(id) <= shown)
                 return;
 
             float wave = 0.5F + 0.5F * (float) Math.sin(now / 1900D + id.hashCode() * 0.7);
@@ -483,6 +527,306 @@ final class ResearchMapView
             graphics.fill(x, y - 3, x + 1, y + 3, ARGB.color((int) (18 + 26 * wave), ResearchScreen.REVEALED_RGB));
         });
     }
+
+    /**
+     * The golden links as far as the path shows: up to the farthest golden research that is known, in reach or a shadow, so the way runs on through what
+     * is still hidden and ends at the beacon ahead.
+     */
+    private List<Link> goldenLinks(List<Identifier> steps)
+    {
+        int shown = shownSteps(steps);
+        var golden = new ArrayList<Link>();
+        for (int index = 0; index <= shown; index++)
+        {
+            var step = steps.get(index);
+            links.stream().filter(link -> link.child().equals(step) && GoldenPath.onPath(link.parent(), link.child(), tree)).findFirst().ifPresent(golden::add);
+        }
+        return golden;
+    }
+
+    /** The index of the farthest golden research that shows, or -1. */
+    private int shownSteps(List<Identifier> steps)
+    {
+        int shown = -1;
+        for (int index = 0; index < steps.size(); index++)
+        {
+            var id = steps.get(index);
+            if (ResearchScreen.stateOf(id, tree.get(id)) != NodeState.HIDDEN || ResearchScreen.shadowed(id, tree.get(id), tree))
+                shown = index;
+        }
+        return shown;
+    }
+
+    /** Whether a link is drawn as a branch, which leaves the gilding to the branch, or runs through what is hidden, where the seam carries it. */
+    private boolean drawnAsBranch(Link link)
+    {
+        return ResearchScreen.stateOf(link.child(), tree.get(link.child())) != NodeState.HIDDEN
+               && (link.parent() == null || ResearchScreen.stateOf(link.parent(), tree.get(link.parent())) != NodeState.HIDDEN);
+    }
+
+    /** The brass under a golden branch: a wider soft line beneath its core, strong where walked and faint ahead. */
+    private void gild(GuiGraphicsExtractor graphics, Link link, NodeState state, float fadeStart, float fadeEnd)
+    {
+        if (ResearchScreen.visiting() || !GoldenPath.onPath(link.parent(), link.child(), tree))
+            return;
+        int alpha = state == NodeState.DONE ? GILT_WALKED_ALPHA : GILT_AHEAD_ALPHA;
+        for (int i = 0; i < ResearchMapPlan.LINK_PIECES; i++)
+        {
+            float fade = fadeStart + (fadeEnd - fadeStart) * (i + 1) / ResearchMapPlan.LINK_PIECES;
+            TravelMapScreen.line(graphics, link.xs()[i], link.ys()[i], link.xs()[i + 1], link.ys()[i + 1], GILT_HALF_WIDTH, ARGB.color((int) (alpha * fade), ResearchScreen.GOLDEN_RGB));
+        }
+    }
+
+    /**
+     * The golden path where no branch is drawn yet: a seam of brass with a dark lip, fading toward the beacon, and a pinpoint at each hidden step. A glint
+     * runs to the next step while nothing is running, and once the whole path is walked a single one runs its full length.
+     */
+    private void extractSeam(GuiGraphicsExtractor graphics, long now)
+    {
+        if (ResearchScreen.visiting())
+            return;
+        var steps = GoldenPath.steps(tree);
+        var golden = goldenLinks(steps);
+        var completed = ResearchScreen.snapshot.completed();
+        var next = GoldenPath.nextStep(tree, completed);
+        boolean done = next.isEmpty() && !steps.isEmpty();
+        if (pathDone != null && !pathDone && done)
+            sweepAt = now;
+        pathDone = done;
+        if (golden.isEmpty())
+            return;
+
+        int from = next.map(steps::indexOf).orElse(steps.size());
+        int last = golden.stream().mapToInt(link -> steps.indexOf(link.child())).max().orElse(0);
+        for (var link : golden)
+        {
+            if (drawnAsBranch(link))
+                continue;
+            float ahead = last <= from ? 0 : Math.max(0, steps.indexOf(link.child()) - from) / (float) (last - from);
+            seamLink(graphics, link, ARGB.color((int) (SEAM_AHEAD_ALPHA * (1 - SEAM_AHEAD_FADE * ahead)), SEAM_AHEAD_RGB));
+        }
+        for (var link : golden)
+        {
+            var step = link.child();
+            if (ResearchScreen.stateOf(step, tree.get(step)) == NodeState.HIDDEN && !ResearchScreen.shadowed(step, tree.get(step), tree))
+                graphics.fill(nodeX(step) - 1, nodeY(step) - 1, nodeX(step) + 1, nodeY(step) + 1, ARGB.color(PINPOINT_ALPHA, ResearchScreen.GOLDEN_RGB));
+        }
+
+        if (sweepAt >= 0 && now - sweepAt < SWEEP_MILLIS)
+        {
+            for (var branch : branches(golden))
+                glint(graphics, branch, totalLength(branch) * (now - sweepAt) / (float) SWEEP_MILLIS, 1);
+        }
+        else if (next.isPresent() && ResearchScreen.snapshot.active().isEmpty())
+        {
+            var step = next.get();
+            golden.stream().filter(link -> link.child().equals(step)).findFirst().ifPresent(link ->
+            {
+                long since = now % GLINT_PERIOD_MILLIS;
+                if (since < GLINT_RUN_MILLIS)
+                    glint(graphics, List.of(link), link.length() * since / (float) GLINT_RUN_MILLIS, 1);
+            });
+        }
+    }
+
+    /** Whether the whole golden path was walked as of the last frame, null before the first; turning true while the map is open sends the sweep. */
+    private @org.jspecify.annotations.Nullable Boolean pathDone;
+    private long                                       sweepAt = -1;
+
+    /** The golden links from the eye out to the end of each of their branches, so a fork carries the sweep down both ways. */
+    private static List<List<Link>> branches(List<Link> golden)
+    {
+        var byChild = new HashMap<Identifier, Link>();
+        golden.forEach(link -> byChild.put(link.child(), link));
+        var parents = new HashSet<Identifier>();
+        golden.forEach(link -> { if (link.parent() != null) parents.add(link.parent()); });
+
+        var branches = new ArrayList<List<Link>>();
+        for (var leaf : golden)
+        {
+            if (parents.contains(leaf.child()))
+                continue;
+            var branch = new ArrayList<Link>();
+            var link = leaf;
+            while (link != null)
+            {
+                branch.addFirst(link);
+                link = link.parent() == null ? null : byChild.get(link.parent());
+            }
+            branches.add(branch);
+        }
+        return branches;
+    }
+
+    private static float totalLength(List<Link> branch)
+    {
+        float total = 0;
+        for (var link : branch)
+            total += link.length();
+        return total;
+    }
+
+    /** One pixel of brass along each piece, now and then two wide across it, with a dark lip below so it sits in the stone. */
+    private static void seamLink(GuiGraphicsExtractor graphics, Link link, int color)
+    {
+        int seed = link.child().hashCode();
+        int edge = ARGB.color(SEAM_EDGE_ALPHA * ARGB.alpha(color) / 255, SEAM_EDGE_RGB);
+        int lastX = Integer.MIN_VALUE;
+        int lastY = Integer.MIN_VALUE;
+        for (int piece = 0; piece < ResearchMapPlan.LINK_PIECES; piece++)
+        {
+            boolean wide = Math.floorMod(seed * 31 + piece * 17, SEAM_WIDE_EVERY) == 0;
+            float x0 = link.xs()[piece];
+            float y0 = link.ys()[piece];
+            float dx = link.xs()[piece + 1] - x0;
+            float dy = link.ys()[piece + 1] - y0;
+            boolean flat = Math.abs(dx) >= Math.abs(dy);
+            int steps = Math.max(1, Math.round(Math.max(Math.abs(dx), Math.abs(dy))));
+            for (int step = 0; step <= steps; step++)
+            {
+                int x = Math.round(x0 + dx * step / steps);
+                int y = Math.round(y0 + dy * step / steps);
+                if (x == lastX && y == lastY)
+                    continue;
+                lastX = x;
+                lastY = y;
+                // The lip lies across the seam, below a flat run and to the right of a steep one
+                int lipX = flat ? x : x + (wide ? 2 : 1);
+                int lipY = flat ? y + (wide ? 2 : 1) : y;
+                graphics.fill(lipX, lipY, lipX + 1, lipY + 1, edge);
+                graphics.fill(x, y, x + 1, y + 1, color);
+                if (wide)
+                {
+                    if (flat)
+                        graphics.fill(x, y + 1, x + 1, y + 2, color);
+                    else
+                        graphics.fill(x + 1, y, x + 2, y + 1, color);
+                }
+            }
+        }
+    }
+
+    /** A pale light with a soft halo, its head this far along the links and its tail behind it. */
+    private static void glint(GuiGraphicsExtractor graphics, List<Link> links, float along, float strength)
+    {
+        for (int back = 0; back < GLINT_LENGTH; back++)
+        {
+            var point = pointAlong(links, along - back);
+            if (point == null)
+                continue;
+            float tail = 1 - back / (float) GLINT_LENGTH;
+            int x = Math.round(point[0]);
+            int y = Math.round(point[1]);
+            graphics.fill(x - 1, y - 1, x + 2, y + 2, ARGB.color((int) (GLINT_HALO_ALPHA * strength * tail), GLINT_RGB));
+            graphics.fill(x, y, x + 1, y + 1, ARGB.color((int) (255 * strength * tail), GLINT_RGB));
+        }
+    }
+
+    private static float[] pointAlong(List<Link> links, float along)
+    {
+        if (along < 0)
+            return null;
+        for (var link : links)
+        {
+            if (along > link.length())
+            {
+                along -= link.length();
+                continue;
+            }
+            float t = along / Math.max(1E-3F, link.length()) * ResearchMapPlan.LINK_PIECES;
+            int piece = Math.min(ResearchMapPlan.LINK_PIECES - 1, (int) t);
+            float within = t - piece;
+            return new float[] { link.xs()[piece] + (link.xs()[piece + 1] - link.xs()[piece]) * within,
+                                 link.ys()[piece] + (link.ys()[piece + 1] - link.ys()[piece]) * within };
+        }
+        return null;
+    }
+
+    /** A short arc of brass along the top of each golden research's frame, the next step's pulsing between two strengths so it can't be missed. */
+    private void extractArcs(GuiGraphicsExtractor graphics, long now)
+    {
+        if (ResearchScreen.visiting())
+            return;
+        var next = GoldenPath.nextStep(tree, ResearchScreen.snapshot.completed()).orElse(null);
+        tree.forEach((id, research) ->
+        {
+            if (!research.guide().isGolden())
+                return;
+            if (ResearchScreen.stateOf(id, research) == NodeState.HIDDEN && !ResearchScreen.shadowed(id, research, tree))
+                return;
+            int x = nodeX(id);
+            int y = nodeY(id) - NODE_SIZE / 2 - 1;
+            int color = !id.equals(next) ? ARGB.color(ARC_ALPHA, ResearchScreen.GOLDEN_RGB)
+                    : ARGB.color((now / ARC_PULSE_MILLIS) % 2 == 0 ? 255 : ARC_ALPHA, ARC_NEXT_RGB);
+            graphics.fill(x - ARC_HALF_WIDTH, y, x + ARC_HALF_WIDTH + 1, y + 1, color);
+            graphics.fill(x - ARC_HALF_WIDTH - 1, y + 1, x - ARC_HALF_WIDTH, y + 2, color);
+            graphics.fill(x + ARC_HALF_WIDTH + 1, y + 1, x + ARC_HALF_WIDTH + 2, y + 2, color);
+        });
+    }
+
+    /**
+     * What is out of reach yet still shows: the unread node dimmed, the same look it takes once in reach. A beacon's is tinted brass; one waiting on
+     * something found below carries a small chevron pointing down.
+     */
+    private void extractShadows(GuiGraphicsExtractor graphics)
+    {
+        tree.forEach((id, research) ->
+        {
+            if (!ResearchScreen.shadowed(id, research, tree))
+                return;
+            int x = nodeX(id) - NODE_SIZE / 2;
+            int y = nodeY(id) - NODE_SIZE / 2;
+            boolean clue = ResearchScreen.waitsOnClue(research);
+            sprite(graphics, 3, x, y, clue ? ARGB.color(SHADOW_ALPHA, 0xFFFFFF) : ARGB.color(BEACON_ALPHA, ResearchScreen.GOLDEN_RGB));
+            if (clue)
+            {
+                int markX = nodeX(id);
+                int markY = y + NODE_SIZE + 1;
+                int color = ARGB.color(BELOW_MARK_ALPHA, BELOW_MARK_RGB);
+                for (int side = -2; side <= 2; side++)
+                    graphics.fill(markX + side, markY + 2 - Math.abs(side), markX + side + 1, markY + 3 - Math.abs(side), color);
+            }
+        });
+    }
+
+    Optional<Identifier> shadowAt(double mouseX, double mouseY)
+    {
+        if (mouseX < left || mouseX >= right)
+            return Optional.empty();
+        return tree.entrySet().stream()
+                .filter(entry -> ResearchScreen.shadowed(entry.getKey(), entry.getValue(), tree))
+                .filter(entry -> Math.abs(mouseX - nodeX(entry.getKey())) <= NODE_SIZE / 2D && Math.abs(mouseY - nodeY(entry.getKey())) <= NODE_SIZE / 2D)
+                .map(Map.Entry::getKey)
+                .findFirst();
+    }
+
+    /** A shadow's name, and only that something it needs is found below, or that it is the way down; above the node when the bottom is near. */
+    private void extractShadowLabel(GuiGraphicsExtractor graphics, Identifier id, int screenH)
+    {
+        var research = tree.get(id);
+        var lines = new ArrayList<net.minecraft.util.FormattedCharSequence>();
+        lines.addAll(font.split(Component.translatable(Research.nameKey(id)), SHADOW_LABEL_WIDTH));
+        var why = ResearchScreen.waitsOnClue(research) ? Component.translatable("voidheart.research.shadow.found_below") : Component.translatable("voidheart.research.beacon");
+        lines.addAll(font.split(why, SHADOW_LABEL_WIDTH));
+        if (research.strain() > 0)
+            lines.addAll(font.split(Component.translatable("voidheart.research.shadow.strain", research.strain()), SHADOW_LABEL_WIDTH));
+
+        int widest = lines.stream().mapToInt(font::width).max().orElse(0);
+        int centerX = Math.clamp(nodeX(id), left + TEAR_CLEARANCE + widest / 2, Math.max(left + TEAR_CLEARANCE + widest / 2, right - TEAR_CLEARANCE - widest / 2));
+        int height = lines.size() * font.lineHeight;
+        int top = nodeY(id) + NODE_SIZE / 2 + LABEL_DROP;
+        if (top + height > screenH - BOTTOM_BAND)
+            top = nodeY(id) - NODE_SIZE / 2 - LABEL_DROP - height;
+        for (int line = 0; line < lines.size(); line++)
+        {
+            int textY = top + line * font.lineHeight;
+            int halfWidth = font.width(lines.get(line)) / 2 + 2;
+            graphics.fill(centerX - halfWidth, textY - 1, centerX + halfWidth, textY + font.lineHeight - 1, LABEL_BACK_COLOR);
+            graphics.centeredText(font, lines.get(line), centerX, textY, line == 0 ? ResearchScreen.MUTED_COLOR : ResearchScreen.READOUT_COLOR);
+        }
+    }
+
+    private static final int SHADOW_LABEL_WIDTH = LABEL_WIDTH * 3;
 
     /**
      * In a mate's repository, what they know past the reader's reach: the node blacked out, its frame barely there, and vapour rising off it, so the
@@ -534,6 +878,8 @@ final class ResearchMapView
         int rgb = burning ? ResearchScreen.ACTIVE_RGB : state == NodeState.DONE ? ResearchScreen.KNOWN_RGB : walked ? ResearchScreen.FRONTIER_RGB : ResearchScreen.REVEALED_RGB;
         float strength = traced || burning ? 1 : (state == NodeState.DONE ? 0.62F : walked ? 0.78F : 0.3F) * (link.bridge() ? BRIDGE_STRENGTH : 1);
 
+        // The golden path's branches are gilded beneath, whole even where they cross to another constellation
+        gild(graphics, link, state, 1, state == NodeState.UNKNOWN ? 0.38F : 1);
         for (int i = 0; i < ResearchMapPlan.LINK_PIECES; i++)
         {
             // Within a constellation its figure is drawn whole, and what crosses to another is only a thread of dashes
@@ -711,6 +1057,9 @@ final class ResearchMapView
 
             var state = ResearchScreen.stateOf(link.child(), tree.get(link.child()));
             int rgb = running.contains(link.child()) ? ResearchScreen.ACTIVE_RGB : state == NodeState.DONE ? ResearchScreen.KNOWN_RGB : ResearchScreen.FRONTIER_RGB;
+            if (!ResearchScreen.visiting() && GoldenPath.onPath(null, link.child(), tree))
+                TravelMapScreen.line(graphics, x, y, link.xs()[0], link.ys()[0], GILT_HALF_WIDTH,
+                        ARGB.color(state == NodeState.DONE ? GILT_WALKED_ALPHA : GILT_AHEAD_ALPHA, ResearchScreen.GOLDEN_RGB));
             TravelMapScreen.line(graphics, x, y, link.xs()[0], link.ys()[0], GLOW_HALF_WIDTH, ARGB.color(40, rgb));
             TravelMapScreen.line(graphics, x, y, link.xs()[0], link.ys()[0], CORE_HALF_WIDTH, ARGB.color(190, rgb));
         }
@@ -733,7 +1082,10 @@ final class ResearchMapView
         if (state == NodeState.ACTIVE || state == NodeState.REVEALED || ready)
         {
             float breath = 0.5F + 0.5F * (float) Math.sin(now * Math.PI * 2 / BREATH_MILLIS + id.hashCode());
-            sprite(graphics, 6, x, y, ARGB.color((int) (presence * (40 + 150 * breath)), state == NodeState.ACTIVE ? ResearchScreen.ACTIVE_RGB : ResearchScreen.FRONTIER_RGB));
+            // The running research's halo burns brighter with each step of momentum it has built
+            int momentum = state == NodeState.ACTIVE ? ResearchScreen.snapshot.upgrades().pace().momentum() : 0;
+            sprite(graphics, 6, x, y, ARGB.color(Math.min(255, (int) (presence * (40 + 150 * breath + MOMENTUM_HALO * momentum))),
+                    state == NodeState.ACTIVE ? ResearchScreen.ACTIVE_RGB : ResearchScreen.FRONTIER_RGB));
         }
 
         int cell = switch (state)
@@ -801,7 +1153,8 @@ final class ResearchMapView
         if (state == NodeState.HIDDEN || id.equals(selected) || !isHovered && state != NodeState.ACTIVE)
             return;
 
-        var lines = font.split(state == NodeState.UNKNOWN ? Component.translatable("voidheart.research.unread") : Component.translatable(Research.nameKey(id)), LABEL_WIDTH);
+        var lines = font.split(state == NodeState.UNKNOWN && !ResearchScreen.named(research) ? Component.translatable("voidheart.research.unread")
+                : Component.translatable(Research.nameKey(id)), LABEL_WIDTH);
         int shown = Math.min(2, lines.size());
         int color = state == NodeState.UNKNOWN ? ResearchScreen.MUTED_COLOR : state == NodeState.DONE ? ResearchScreen.KNOWN_COLOR : state == NodeState.ACTIVE ? ResearchScreen.ACTIVE_COLOR : ResearchScreen.FRONTIER_COLOR;
         int widest = lines.stream().limit(shown).mapToInt(font::width).max().orElse(0);

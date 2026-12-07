@@ -13,5 +13,9 @@
   ],
   "recipes": [
     "voidheart:altar/void_marrow"
+  ],
+  "golden": 7,
+  "clues": [
+    "voidheart:wriggling_brain"
   ]
 }

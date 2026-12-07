@@ -2,8 +2,8 @@
   "tier": 3,
   "constellation": "rites",
   "icon": "voidheart:fissure_seed",
-  "insight_cost": 10,
-  "knowledge_cost": 1200,
+  "insight_cost": 30,
+  "knowledge_cost": 2400,
   "knowledge_per_second": 1.5,
   "requires": [
     "voidheart:void_energy"
@@ -13,5 +13,8 @@
   ],
   "recipes": [
     "voidheart:altar/fissure_seed"
+  ],
+  "clues": [
+    "voidheart:eldritch_voidstone"
   ]
 }

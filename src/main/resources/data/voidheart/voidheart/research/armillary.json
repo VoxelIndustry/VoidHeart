@@ -2,7 +2,7 @@
   "tier": 2,
   "constellation": "travel",
   "icon": "voidheart:armillary_core",
-  "insight_cost": 6,
+  "insight_cost": 3,
   "knowledge_cost": 150,
   "knowledge_per_second": 0.75,
   "requires": [
@@ -13,5 +13,7 @@
   ],
   "recipes": [
     "voidheart:altar/armillary_core"
-  ]
+  ],
+  "golden": 5,
+  "beacon": true
 }

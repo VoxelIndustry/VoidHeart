@@ -17,6 +17,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
+import net.voxelindustry.voidheart.common.util.VoidVoice;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonAddress;
 import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
 import org.jspecify.annotations.Nullable;
@@ -163,11 +164,11 @@ public final class ArmillaryConnections extends SavedData
         {
             if (warning != null)
             {
-                player.sendOverlayMessage(Component.translatable(warning.key()));
+                VoidVoice.sendUrgent(player, Component.translatable(warning.key()));
                 rumble(player, warning.near() ? VoidHeartSounds.CONNECTION_RUMBLE_NEAR : VoidHeartSounds.CONNECTION_RUMBLE_FAR, RUMBLE_FAR_VOLUME);
             }
             if (countdown > 0)
-                player.sendOverlayMessage(Component.translatable("voidheart.connection.countdown", countdown));
+                VoidVoice.sendUrgent(player, Component.translatable("voidheart.connection.countdown", countdown));
             if (nearRumble && warning == null)
                 rumble(player, VoidHeartSounds.CONNECTION_RUMBLE_NEAR, 1 + tremor);
             if (tremor > 0 && remaining % ConnectionTimeline.TREMOR_INTERVAL == 0)
@@ -224,6 +225,6 @@ public final class ArmillaryConnections extends SavedData
         TeleportUtil.teleport(player, level, landing, player.getYHeadRot(), player.getViewXRot(0));
         level.playSound(null, landing.x, landing.y, landing.z, VoidHeartSounds.CONNECTION_TRAVEL, SoundSource.PLAYERS, 1, 1);
         if (message != null)
-            player.sendOverlayMessage(Component.translatable(message));
+            VoidVoice.sendUrgent(player, Component.translatable(message));
     }
 }

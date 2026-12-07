@@ -27,9 +27,9 @@ public class KnowledgePayloads
      * @param boundless         the boundless columns that count, past those standing beyond the limit
      * @param boundlessCapacity what each of them holds, which grows with every insight spent on finished research
      */
-    public record ColumnInfo(int count, double capacity, int radius, int boundless, double boundlessCapacity, int boundlessLimit)
+    public record ColumnInfo(int count, double capacity, int radius, int boundless, double boundlessCapacity, int boundlessLimit, int limit)
     {
-        public static final ColumnInfo NONE = new ColumnInfo(0, 0, 0, 0, 0, 0);
+        public static final ColumnInfo NONE = new ColumnInfo(0, 0, 0, 0, 0, 0, 0);
 
         public static final StreamCodec<RegistryFriendlyByteBuf, ColumnInfo> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, ColumnInfo::count,
@@ -38,19 +38,57 @@ public class KnowledgePayloads
                 ByteBufCodecs.VAR_INT, ColumnInfo::boundless,
                 ByteBufCodecs.DOUBLE, ColumnInfo::boundlessCapacity,
                 ByteBufCodecs.VAR_INT, ColumnInfo::boundlessLimit,
+                ByteBufCodecs.VAR_INT, ColumnInfo::limit,
                 ColumnInfo::new);
+
+        /** Whether some finished archive limits how many columns count. */
+        public boolean limited()
+        {
+            return limit < Integer.MAX_VALUE;
+        }
+
+        /** The plain columns that count, no more than the limit. */
+        public int counted()
+        {
+            return Math.min(count, limit);
+        }
 
         public double total()
         {
-            return count * capacity + boundless * boundlessCapacity;
+            return counted() * capacity + boundless * boundlessCapacity;
         }
     }
 
-    /** What attunement, Meat Proxies, Cogitants and the Void Loom come to around a repository. */
-    public record UpgradeInfo(int attunement, int tolerance, int proxies, int proxyStrain, int cogitants, int cogitantLimit, double cogitantRate, boolean loom,
-                              int proxyLimit, double proxyInsightsPerHour)
+    /**
+     * How fast the repository works now: the steps of momentum the slot holds, how many different things were fed lately, and what each of the three
+     * engines multiplies gathering by.
+     */
+    public record PaceInfo(int momentum, int momentumMax, int variety, double varietyFactor, double steadyFactor, double outsideFactor, double momentumFactor)
     {
-        public static final UpgradeInfo NONE = new UpgradeInfo(0, 0, 0, 0, 0, 0, 0, false, 0, 0);
+        public static final PaceInfo NONE = new PaceInfo(0, 0, 0, 1, 1, 1, 1);
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, PaceInfo> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, PaceInfo::momentum,
+                ByteBufCodecs.VAR_INT, PaceInfo::momentumMax,
+                ByteBufCodecs.VAR_INT, PaceInfo::variety,
+                ByteBufCodecs.DOUBLE, PaceInfo::varietyFactor,
+                ByteBufCodecs.DOUBLE, PaceInfo::steadyFactor,
+                ByteBufCodecs.DOUBLE, PaceInfo::outsideFactor,
+                ByteBufCodecs.DOUBLE, PaceInfo::momentumFactor,
+                PaceInfo::new);
+
+        public static PaceInfo of(PlayerKnowledge data, KnowledgeRules rules, java.util.Map<Identifier, Research> tree)
+        {
+            return new PaceInfo(data.momentumSteps(rules), rules.pace().momentumSteps(), data.variety(rules), data.varietyFactor(rules), data.steadyFactor(rules, tree),
+                    data.outsideFactor(rules), data.momentumFactor(rules));
+        }
+    }
+
+    /** What attunement, Meat Proxies, Cogitants and the Void Loom come to around a repository, and the pace they set. */
+    public record UpgradeInfo(int attunement, int tolerance, int proxies, int proxyStrain, int cogitants, int cogitantLimit, double cogitantRate, boolean loom,
+                              int proxyLimit, double proxyInsightsPerHour, PaceInfo pace)
+    {
+        public static final UpgradeInfo NONE = new UpgradeInfo(0, 0, 0, 0, 0, 0, 0, false, 0, 0, PaceInfo.NONE);
 
         public static final StreamCodec<RegistryFriendlyByteBuf, UpgradeInfo> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, UpgradeInfo::attunement,
@@ -63,6 +101,7 @@ public class KnowledgePayloads
                 ByteBufCodecs.BOOL, UpgradeInfo::loom,
                 ByteBufCodecs.VAR_INT, UpgradeInfo::proxyLimit,
                 ByteBufCodecs.DOUBLE, UpgradeInfo::proxyInsightsPerHour,
+                PaceInfo.STREAM_CODEC, UpgradeInfo::pace,
                 UpgradeInfo::new);
 
         public int bearable()
@@ -86,26 +125,41 @@ public class KnowledgePayloads
      * What the next insight costs and how prices climb, with how finished research lowers what revealing costs. Told by the server since config decides it.
      *
      * @param mateKnown what covenant mates have finished, which costs less to reveal and to finish
+     * @param progress  knowledge already poured into the next insight
      */
-    public record InsightInfo(double nextCost, double growth, double resonancePerResearch, double resonanceFloor, List<Identifier> mateKnown)
+    public record InsightInfo(double nextCost, double increment, double resonancePerResearch, double resonanceFloor, List<Identifier> mateKnown, double progress)
     {
-        public static final InsightInfo NONE = new InsightInfo(0, 1, 0, 1, List.of());
+        public static final InsightInfo NONE = new InsightInfo(0, 0, 0, 1, List.of(), 0);
 
         public static final StreamCodec<RegistryFriendlyByteBuf, InsightInfo> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.DOUBLE, InsightInfo::nextCost,
-                ByteBufCodecs.DOUBLE, InsightInfo::growth,
+                ByteBufCodecs.DOUBLE, InsightInfo::increment,
                 ByteBufCodecs.DOUBLE, InsightInfo::resonancePerResearch,
                 ByteBufCodecs.DOUBLE, InsightInfo::resonanceFloor,
                 Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()), InsightInfo::mateKnown,
+                ByteBufCodecs.DOUBLE, InsightInfo::progress,
                 InsightInfo::new);
     }
 
+    /**
+     * What the player has found below: the discoveries made, and the mod's items held at some point.
+     */
+    public record FoundInfo(List<Identifier> discovered, List<Identifier> noticed)
+    {
+        public static final FoundInfo NONE = new FoundInfo(List.of(), List.of());
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, FoundInfo> STREAM_CODEC = StreamCodec.composite(
+                Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()), FoundInfo::discovered,
+                Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()), FoundInfo::noticed,
+                FoundInfo::new);
+    }
+
     public record Snapshot(double knowledge, double cap, double rate, int insights, InsightInfo insight, Optional<Identifier> active,
-                           Map<Identifier, Double> progress, List<Identifier> revealed, List<Identifier> completed, Map<Identifier, Integer> fed, ColumnInfo columns,
-                           UpgradeInfo upgrades, List<Identifier> blueprints, List<Identifier> discovered) implements CustomPacketPayload
+                           Map<Identifier, Double> progress, List<Identifier> revealed, List<Identifier> completed, Map<Identifier, Double> fed, ColumnInfo columns,
+                           UpgradeInfo upgrades, List<Identifier> blueprints, FoundInfo found) implements CustomPacketPayload
     {
         public static final Snapshot EMPTY = new Snapshot(0, 0, 0, 0, InsightInfo.NONE, Optional.empty(), Map.of(), List.of(), List.of(), Map.of(), ColumnInfo.NONE, UpgradeInfo.NONE,
-                List.of(), List.of());
+                List.of(), FoundInfo.NONE);
 
         public static final Type<Snapshot> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "knowledge_snapshot"));
 
@@ -119,21 +173,38 @@ public class KnowledgePayloads
                 ByteBufCodecs.<RegistryFriendlyByteBuf, Identifier, Double, Map<Identifier, Double>>map(HashMap::new, Identifier.STREAM_CODEC, ByteBufCodecs.DOUBLE), Snapshot::progress,
                 Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()), Snapshot::revealed,
                 Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()), Snapshot::completed,
-                ByteBufCodecs.<RegistryFriendlyByteBuf, Identifier, Integer, Map<Identifier, Integer>>map(HashMap::new, Identifier.STREAM_CODEC, ByteBufCodecs.VAR_INT), Snapshot::fed,
+                ByteBufCodecs.<RegistryFriendlyByteBuf, Identifier, Double, Map<Identifier, Double>>map(HashMap::new, Identifier.STREAM_CODEC, ByteBufCodecs.DOUBLE), Snapshot::fed,
                 ColumnInfo.STREAM_CODEC, Snapshot::columns,
                 UpgradeInfo.STREAM_CODEC, Snapshot::upgrades,
                 Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()), Snapshot::blueprints,
-                Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()), Snapshot::discovered,
+                FoundInfo.STREAM_CODEC, Snapshot::found,
                 Snapshot::new);
+
+        public List<Identifier> discovered()
+        {
+            return found.discovered();
+        }
+
+        public List<Identifier> noticed()
+        {
+            return found.noticed();
+        }
 
         public double nextInsightCost()
         {
             return insight.nextCost();
         }
 
-        public double insightCostGrowth()
+        /** What the next insight still asks once what was poured into it is counted. */
+        public double remainingInsightCost()
         {
-            return insight.growth();
+            return Math.max(0, insight.nextCost() - insight.progress());
+        }
+
+        /** How much each insight bought adds to the price of the next. */
+        public double insightIncrement()
+        {
+            return insight.increment();
         }
 
         /** What revealing a research costs this player, lowered by what they already finished in its constellation, as the server works it out. */
@@ -255,14 +326,21 @@ public class KnowledgePayloads
     /**
      * Sent when a player presses something on the repository screen.
      */
-    public record Action(Kind kind, Optional<Identifier> research) implements CustomPacketPayload
+    /** @param confirmed whether the player was warned that breaking off a running research loses its momentum, and pressed again */
+    public record Action(Kind kind, Optional<Identifier> research, boolean confirmed) implements CustomPacketPayload
     {
         public static final Type<Action> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "knowledge_action"));
 
         public static final StreamCodec<RegistryFriendlyByteBuf, Action> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.idMapper(index -> Kind.values()[index], Kind::ordinal), Action::kind,
                 ByteBufCodecs.optional(Identifier.STREAM_CODEC), Action::research,
+                ByteBufCodecs.BOOL, Action::confirmed,
                 Action::new);
+
+        public Action(Kind kind, Optional<Identifier> research)
+        {
+            this(kind, research, false);
+        }
 
         public enum Kind
         {
@@ -276,6 +354,12 @@ public class KnowledgePayloads
         {
             return TYPE;
         }
+    }
+
+    /** Breaking off a research with momentum built must be confirmed, so a stray click never throws it away. */
+    private static boolean losesMomentum(PlayerKnowledge data, Identifier id)
+    {
+        return data.breaksOff(id) && data.momentumSteps(Knowledge.rules()) > 0;
     }
 
     /** Pausing is always allowed, starting only with the strain borne. */
@@ -309,9 +393,9 @@ public class KnowledgePayloads
 
         boolean changed = switch (action.kind())
         {
-            case BUY_INSIGHT -> data.buyInsight(Knowledge.rules());
+            case BUY_INSIGHT -> data.pourInsight(Knowledge.rules(), data.cap(Knowledge.rules(), tree));
             case REVEAL -> action.research().filter(id -> data.reveal(id, Knowledge.rules(), tree)).isPresent();
-            case TOGGLE -> action.research().filter(id -> mayToggle(data, tree, id) && data.toggleActive(id)).isPresent();
+            case TOGGLE -> action.research().filter(id -> mayToggle(data, tree, id) && (action.confirmed() || !losesMomentum(data, id)) && data.toggleActive(id)).isPresent();
         };
 
         if (changed)

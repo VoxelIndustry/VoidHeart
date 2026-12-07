@@ -7,6 +7,9 @@ public final class InvasionBalance
 {
     // Breaking: no chance at BREACHED_FROM, rising to this many breaks per minute at full taint
     public static final double BREAK_PER_MINUTE_AT_FULL = 1D / 30;
+    // How near a node that may break, and a tear that has just opened, the void tells players of it; a tear's reaches at least the simulation distance
+    public static final int STIRRING_WARN_RADIUS = 48;
+    public static final int OPENED_WARN_RADIUS   = 96;
 
     // Mass a breach takes per minute while nothing near loads it, as if its gorgers grazed unseen
     public static final double UNLOADED_MASS_PER_MINUTE = 4;

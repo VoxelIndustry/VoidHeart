@@ -8,6 +8,9 @@
   "requires": [
     "voidheart:void_flesh"
   ],
+  "hidden_until": [
+    "voidheart:shatter_forge"
+  ],
   "unlocks": [
     "voidheart:lesser_shielding_apparatus",
     "voidheart:apparatus_cell",

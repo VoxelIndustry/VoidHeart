@@ -2,8 +2,8 @@
   "tier": 3,
   "constellation": "travel",
   "icon": "voidheart:officiant",
-  "insight_cost": 10,
-  "knowledge_cost": 1500,
+  "insight_cost": 30,
+  "knowledge_cost": 3000,
   "knowledge_per_second": 1.5,
   "requires": [
     "voidheart:pocket_hoard"
@@ -15,5 +15,8 @@
   "recipes": [
     "voidheart:altar/officiant",
     "voidheart:altar/memoriam_lens"
+  ],
+  "clues": [
+    "voidheart:memoriam_shard"
   ]
 }

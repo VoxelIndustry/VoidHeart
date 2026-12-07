@@ -150,9 +150,12 @@ class ResearchMigrationTest
 
         assertThat(conversion.isDiscoverable(Set.of(VOID_ENERGY))).isFalse();
         assertThat(conversion.isDiscoverable(Set.of(LEY_SENSE))).isFalse();
-        assertThat(conversion.isDiscoverable(Set.of(VOID_ENERGY, LEY_SENSE))).isTrue();
+        assertThat(conversion.isDiscoverable(Set.of(VOID_ENERGY, LEY_SENSE))).as("the large bundle it needs waits for the cradle").isFalse();
+        assertThat(conversion.isDiscoverable(Set.of(VOID_ENERGY, LEY_SENSE, id("crystal_cradle")))).isTrue();
         assertThat(TREE.get(id("contravoid_reactor")).requires()).containsExactly(id("ley_conversion"));
-        assertThat(TREE.get(id("void_fissure")).isDiscoverable(Set.of(VOID_ENERGY))).isTrue();
+        // A fissure is seeded with eldritch voidstone, so it waits for some to be held
+        assertThat(TREE.get(id("void_fissure")).isInSight(Set.of(VOID_ENERGY), List.of())).isTrue();
+        assertThat(TREE.get(id("void_fissure")).isDiscoverable(Set.of(VOID_ENERGY), List.of(), List.of(id("eldritch_voidstone")))).isTrue();
     }
 
     /** Knowledge saved before any migration ran, as a world from before the moves holds it. */

@@ -39,6 +39,11 @@ public final class CorruptionBalance
     /** How far from its grade a curse can still be picked, fading out linearly. */
     public static final int   GRADE_BAND = 25;
 
+    /** How close under what the player bears corruption must come before the void whispers that it nears. */
+    public static final int STRAIN_NEAR_MARGIN = 8;
+    /** How far back under a line corruption must fall before crossing it again whispers again. */
+    public static final int STRAIN_SLACK       = 2;
+
     private CorruptionBalance()
     {
     }

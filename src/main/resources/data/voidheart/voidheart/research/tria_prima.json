@@ -2,8 +2,8 @@
   "tier": 3,
   "constellation": "rites",
   "icon": "voidheart:athanor",
-  "insight_cost": 10,
-  "knowledge_cost": 700,
+  "insight_cost": 30,
+  "knowledge_cost": 1400,
   "knowledge_per_second": 1.25,
   "requires": [
     "voidheart:void_energy"

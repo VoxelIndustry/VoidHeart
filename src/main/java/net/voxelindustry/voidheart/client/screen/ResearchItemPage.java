@@ -51,6 +51,7 @@ final class ResearchItemPage
     private static final int GRID        = 3;
     private static final int LITANY_SIDE = 112;
     private static final int BARE_CELL   = 0xFF241E2C;
+    private static final int NOT_FOUND_SHADE = 0xC8050308;
 
     private static final int ALTAR_U       = 70;
     private static final int ALTAR_WIDTH   = 13;
@@ -146,6 +147,8 @@ final class ResearchItemPage
     private final ItemStack         stack;
     private final Constellation     constellation;
     private final Predicate<Identifier> hasPage;
+    /** Ingredients found only below that the player has never held, drawn dark. */
+    private Predicate<Identifier>       notYetFound = item -> false;
     private final Supplier<Component> description;
     private final Function<Identifier, Optional<Constellation>> concealedIn;
     private final Predicate<Constellation> constellationShown;
@@ -169,8 +172,9 @@ final class ResearchItemPage
      * @param concealedIn the constellation hiding an item the player is not to see yet
      */
     ResearchItemPage(Font font, Identifier item, Identifier owner, Constellation constellation, List<RecipeSheet> sheets, List<Identifier> completed, Predicate<Identifier> hasPage, Supplier<Component> description,
-                     Function<Identifier, Optional<Constellation>> concealedIn, Predicate<Constellation> constellationShown)
+                     Function<Identifier, Optional<Constellation>> concealedIn, Predicate<Constellation> constellationShown, Predicate<Identifier> notYetFound)
     {
+        this.notYetFound = notYetFound;
         this.description = description;
         this.concealedIn = concealedIn;
         this.constellationShown = constellationShown;
@@ -456,6 +460,8 @@ final class ResearchItemPage
                     graphics.item(shown, bounds.x(), bounds.y());
                     if (part.count() > 1)
                         graphics.itemDecorations(font, shown, bounds.x(), bounds.y());
+                    if (notYetFound.test(part.item()))
+                        graphics.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), NOT_FOUND_SHADE);
                 }
                 slots.add(new Slot(part.item(), bounds));
             }
@@ -537,6 +543,8 @@ final class ResearchItemPage
                 return List.of(Component.translatable("voidheart.research.link.unknown"));
 
             var name = new ItemStack(BuiltInRegistries.ITEM.getValue(slot.item())).getHoverName();
+            if (notYetFound.test(slot.item()))
+                return List.of(name, Component.translatable("voidheart.research.not_found").withColor(MUTED_COLOR));
             return hasPage.test(slot.item()) ? List.of(name, Component.translatable("voidheart.page.read").withColor(MUTED_COLOR)) : List.of(name);
         }
         return List.of();

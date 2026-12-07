@@ -2,8 +2,8 @@
   "tier": 3,
   "constellation": "runes",
   "icon": "voidheart:supreme_slate",
-  "insight_cost": 16,
-  "knowledge_cost": 5000,
+  "insight_cost": 48,
+  "knowledge_cost": 10000,
   "knowledge_per_second": 2.5,
   "requires": [
     "voidheart:greater_glyphs",

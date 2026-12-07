@@ -2,8 +2,8 @@
   "tier": 3,
   "constellation": "artifices",
   "icon": "voidheart:void_armor",
-  "insight_cost": 17,
-  "knowledge_cost": 5000,
+  "insight_cost": 51,
+  "knowledge_cost": 10000,
   "knowledge_per_second": 2.5,
   "requires": [
     "voidheart:warding_lattice"

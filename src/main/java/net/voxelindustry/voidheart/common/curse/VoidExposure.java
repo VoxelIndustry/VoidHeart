@@ -36,7 +36,11 @@ public final class VoidExposure
     public static void register()
     {
         ServerTickEvents.END_SERVER_TICK.register(VoidExposure::tickServer);
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> CARRY.clear());
+        ServerLifecycleEvents.SERVER_STOPPED.register(server ->
+        {
+            CARRY.clear();
+            StrainWhispers.clear();
+        });
     }
 
     private static void tickServer(MinecraftServer server)
@@ -44,7 +48,10 @@ public final class VoidExposure
         if (server.getTickCount() % TICK_INTERVAL != 0 || !server.tickRateManager().runsNormally())
             return;
         for (var player : server.getPlayerList().getPlayers())
+        {
             gather(player, TICK_INTERVAL / 20F);
+            StrainWhispers.sense(player);
+        }
     }
 
     /**
@@ -105,5 +112,6 @@ public final class VoidExposure
     public static void onLeave(ServerPlayer player)
     {
         CARRY.remove(player.getUUID());
+        StrainWhispers.onLeave(player);
     }
 }

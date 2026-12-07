@@ -2,8 +2,8 @@
   "tier": 3,
   "constellation": "artifices",
   "icon": "voidheart:rune_staff",
-  "insight_cost": 16,
-  "knowledge_cost": 4500,
+  "insight_cost": 48,
+  "knowledge_cost": 9000,
   "knowledge_per_second": 2.5,
   "requires": [
     "voidheart:contravoid_reactor",
