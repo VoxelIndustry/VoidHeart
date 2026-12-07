@@ -1912,6 +1912,8 @@
   "voidheart.rei.memoriam_lens": "Set in an Oculus Table, it makes a Reckoning: your hoard, what your Officiants' stations can make, the plan for each, and the orders running, laid out on the table.",
   "voidheart.rei.aspect_fold": "A store on the relays opening onto your pocket's essence reserve, which Ravenous Storages set in the pocket hold. Each %s essence let in costs 1 void energy, Contravoid %s each. Drawing out is free.",
   "voidheart.research.finished": "Research finished: %s",
+  "voidheart.research.toast.title": "Research finished",
+  "voidheart.research.toast.idle": "Your repository stands idle",
   "voidheart.covenant": "Covenant",
   "voidheart.covenant.name": "Covenant name",
   "voidheart.covenant.unnamed": "Unnamed covenant",

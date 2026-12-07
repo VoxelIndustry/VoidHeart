@@ -50,6 +50,8 @@ public class Knowledge
     );
 
     private static final int SETTLE_INTERVAL = 20;
+    /** How near the repository a player sees its ring flare when a research finishes, and so needs no toast. */
+    private static final double REPOSITORY_SIGHT = 16;
 
     public static void register()
     {
@@ -107,7 +109,7 @@ public class Knowledge
         if (online != null)
         {
             inherited.forEach(id -> online.sendSystemMessage(Component.translatable(MODID + ".research.inherited", Component.translatable(Research.nameKey(id)))));
-            finished.ifPresent(id -> announceFinished(online, id));
+            finished.ifPresent(id -> announceFinished(online, data, tree, id));
         }
         return data;
     }
@@ -121,13 +123,37 @@ public class Knowledge
             data.attune(1);
     }
 
-    private static void announceFinished(ServerPlayer player, Identifier research)
+    /**
+     * At the repository its own ring flares and the screen blooms the research, so a line and a sound are enough. Away from it the player gets a toast,
+     * which brings its own sound.
+     */
+    private static void announceFinished(ServerPlayer player, PlayerKnowledge data, Map<Identifier, Research> tree, Identifier research)
     {
         Milestone.RESEARCH.reach(player);
         // A research may teach litanies, which the player's client should know at once
         Litanies.tell(player);
         player.sendSystemMessage(Component.translatable(MODID + ".research.finished", Component.translatable(Research.nameKey(research))));
-        player.level().playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.5F, 1.2F);
+        if (isAtRepository(player, data))
+        {
+            player.level().playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.5F, 1.2F);
+            return;
+        }
+
+        boolean more = tree.entrySet().stream()
+                .anyMatch(entry -> !data.getCompleted().contains(entry.getKey()) && entry.getValue().isDiscoverable(data.getCompleted(), data.getBlueprints()));
+        if (ServerPlayNetworking.canSend(player, KnowledgePayloads.Finished.TYPE))
+            ServerPlayNetworking.send(player, new KnowledgePayloads.Finished(research, more));
+    }
+
+    /** Reading their own repository, or close enough to its block to see it flare. */
+    static boolean isAtRepository(ServerPlayer player, PlayerKnowledge data)
+    {
+        if (player.containerMenu instanceof KnowledgeRepositoryMenu menu && menu.getVisiting() == null)
+            return true;
+        return data.getRepository()
+                .filter(repository -> repository.dimension().equals(player.level().dimension()))
+                .filter(repository -> repository.pos().closerToCenterThan(player.position(), REPOSITORY_SIGHT))
+                .isPresent();
     }
 
     public static void tickServer(MinecraftServer server)
