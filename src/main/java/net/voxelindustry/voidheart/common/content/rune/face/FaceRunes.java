@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -103,7 +104,7 @@ public final class FaceRunes
         /** Whether the signal was read once, so one already on when the rune is first watched isn't taken for a rising one. */
         boolean primed;
         boolean signalled;
-        /** Whether the signal rose since the rune last looked. */
+        /** Whether the signal rose since the rune last answered it. */
         boolean rose;
         final Map<UUID, Integer> gazes = new HashMap<>();
         /** Whether the rune could pay when last scanned, unknown until its first scan so a rune found charged on load doesn't wake aloud. */
@@ -123,8 +124,11 @@ public final class FaceRunes
     {
     }
 
-    /** Where a rune lies: its middle on the face, the point half a block out from it, and the room just in front of its faces. */
-    record Place(BlockPos block, Direction facing, Vec3 middle, Vec3 out, AABB front)
+    /**
+     * Where a rune lies: its middle on the face, the point half a block out from it, the room just in front of its faces, the blocks there, and the kind it
+     * is keyed to.
+     */
+    record Place(BlockPos block, Direction facing, Vec3 middle, Vec3 out, AABB front, List<BlockPos> fronts, @Nullable Identifier key)
     {
         static Place of(LaidComplex.Node node)
         {
@@ -134,12 +138,15 @@ public final class FaceRunes
             var facing = square.normal();
             var normal = unit(facing);
             AABB front = null;
+            var fronts = new ArrayList<BlockPos>();
             for (var face : node.faces())
             {
-                var room = new AABB(face.block().relative(face.facing()));
+                var ahead = face.block().relative(face.facing());
+                fronts.add(ahead);
+                var room = new AABB(ahead);
                 front = front == null ? room : front.minmax(room);
             }
-            return new Place(node.faces().getFirst().block(), facing, middle, middle.add(normal.scale(0.5)), front);
+            return new Place(node.faces().getFirst().block(), facing, middle, middle.add(normal.scale(0.5)), front, List.copyOf(fronts), node.key());
         }
 
         Vec3 normal()
@@ -149,7 +156,7 @@ public final class FaceRunes
 
         Carrying.Place carrying()
         {
-            return new Carrying.Place(block, facing);
+            return new Carrying.Place(block, facing, key);
         }
 
         private static Vec3 unit(Direction direction)
@@ -279,7 +286,7 @@ public final class FaceRunes
                 if (refill)
                     charged |= refill(level, complex, node, power, place);
                 charged |= drinkOrbs(level, complex, node, power, place);
-                wake(level, complex, n, power, place);
+                charged |= wake(level, complex, n, power, place);
                 charged |= look(level, complex, n, power, place, now);
             }
             if (charged)
@@ -347,11 +354,8 @@ public final class FaceRunes
         boolean answered = false;
         switch (trigger)
         {
-            case SIGNAL ->
-            {
-                answered = watch.rose && rested;
-                watch.rose = false;
-            }
+            // A signal that rose while the rune rested is held until it can answer, so a clock quicker than its rest still drives it
+            case SIGNAL -> answered = watch.rose && rested;
             case TREAD ->
             {
                 if (rested && place.facing() == Direction.UP)
@@ -394,6 +398,8 @@ public final class FaceRunes
             target = nearest(level, act, cast, false, place, RuneBalance.FACE_SIGNAL_REACH, true);
         if (!answered || !spend(RuneBalance.COMPLEX_ACT_COST))
             return false;
+        if (trigger == Glyph.SIGNAL)
+            watch.rose = false;
         boolean acted = answer(level, complex, n, power, place, act, target, null, -1, watch, now) != null;
         // An item the rune couldn't pay to answer stays to be answered once it can
         if (acted && restingItem != null)
@@ -692,7 +698,7 @@ public final class FaceRunes
         watch.readyAt = now + FaceTriggers.rest(rune);
         // Told now whether paying left it dark, so charge brought back before the next scan still wakes it aloud; a rune still dark, recharged and answering
         // before that scan, stays dark until the scan has played its cue
-        watch.awake = !Boolean.FALSE.equals(watch.awake) && power.canPay(rune);
+        watch.awake = !Boolean.FALSE.equals(watch.awake) && canPay(level, power, node);
         LaidComplexes.fire(level, complex, n, entry, false);
         level.playSound(null, place.out().x, place.out().y, place.out().z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.7F, 1.3F);
         passOn(level, complex, n, entry, touched, now);
@@ -711,7 +717,7 @@ public final class FaceRunes
         var node = complex.nodes().get(n);
         var own = new HashSet<BlockPos>();
         node.faces().forEach(face -> own.add(face.block()));
-        var front = place.block().relative(place.facing());
+        var key = place.key();
         if (ComplexRules.carries(node.rune()))
         {
             var to = destinations(complex, n);
@@ -738,7 +744,8 @@ public final class FaceRunes
                     {
                         boolean fold = cast.element() == Glyph.VOID;
                         var passed = delivered.isEmpty() ? null : Carrying.passStored(level, delivered, here, to, fold);
-                        var left = Carrying.stillLying(level, laidHere);
+                        // Only what this rune is keyed to goes on: a kind it turned away and that was laid before it stays
+                        var left = Carrying.stillLying(level, laidHere).stream().filter(item -> RuneKeys.admits(key, item.getItem())).toList();
                         var onward = to.stream().filter(other -> !other.equals(here)).toList();
                         var moved = left.isEmpty() || onward.isEmpty() ? null
                                     : fold ? Carrying.foldItems(level, left, onward) : Carrying.takeItems(level, left, null, onward);
@@ -748,31 +755,37 @@ public final class FaceRunes
                     if (aimedAt.carried())
                         return null;
                 }
-                var items = aimedAt == null ? WorldVerbs.reachedItems(level, cast, place.front(), place.out(), place.facing()) : itemsNear(level, aimedAt);
+                var items = aimedAt == null ? WorldVerbs.reachedItems(level, cast, place.front(), place.out(), place.facing(), key)
+                                             : itemsNear(level, aimedAt).stream().filter(item -> RuneKeys.admits(key, item.getItem())).toList();
                 return cast.element() == Glyph.SUFFERING ? Carrying.takeItems(level, items, null, to) : Carrying.foldItems(level, items, to);
             }
             // Never the blocks the rune itself lies on, wherever the rune upstream touched
-            var blocks = aimedAt == null ? WorldVerbs.reachedBlocks(level, cast, front, place.facing(), own)
-                                         : blocksOf(aimedAt).stream().filter(pos -> !own.contains(pos)).toList();
-            return cast.element() == Glyph.SUFFERING ? Carrying.harvest(level, blocks, to) : Carrying.foldBlock(level, blocks, to);
+            var blocks = aimedAt == null ? WorldVerbs.reachedBlocks(level, cast, place.fronts(), place.facing(), own, key)
+                                         : WorldVerbs.reachedFrom(level, cast, blocksOf(aimedAt), place.facing(), own, key);
+            return cast.element() == Glyph.SUFFERING ? Carrying.harvest(level, blocks, to, place.carrying()) : Carrying.foldBlock(level, blocks, to);
         }
         if (aimsAt == Glyph.ITEM)
         {
             List<ItemEntity> items;
             if (aimedAt == null)
-                items = WorldVerbs.onItems(level, cast, place.front(), place.out(), place.facing());
+                items = WorldVerbs.onItems(level, cast, place.front(), place.out(), place.facing(), key);
             else if (aimedAt.carried())
             {
                 // A delivery is answered only in what of it was laid before this rune and lies there still, never in other items it merged with
                 var here = place.carrying();
                 var laidHere = aimedAt.dropped().stream().filter(dropped -> dropped.place().equals(here)).toList();
-                items = laidHere.isEmpty() ? List.of() : WorldVerbs.onItemsIn(level, cast, Carrying.stillLying(level, laidHere));
+                items = laidHere.isEmpty() ? List.of() : WorldVerbs.onItemsIn(level, cast, Carrying.stillLying(level, laidHere), key);
             }
             else
-                items = WorldVerbs.onItemsIn(level, cast, itemsNear(level, aimedAt));
+                items = WorldVerbs.onItemsIn(level, cast, itemsNear(level, aimedAt), key);
             return items.isEmpty() ? null : new Touched(null, List.of(), items, items.getFirst().position());
         }
-        var blocks = aimedAt == null ? WorldVerbs.onBlocks(level, cast, front, place.facing(), own) : WorldVerbs.onBlocksAt(level, cast, blocksOf(aimedAt), own);
+        List<BlockPos> blocks;
+        if (Tending.paidInItems(node.rune()))
+            blocks = Tending.tend(level, cast, aimedAt == null ? null : blocksOf(aimedAt), place.fronts(), place.facing(), own, place.carrying());
+        else
+            blocks = aimedAt == null ? WorldVerbs.onBlocks(level, cast, place.fronts(), place.facing(), own, key)
+                                     : WorldVerbs.onBlocksFrom(level, cast, blocksOf(aimedAt), place.facing(), own, key);
         return blocks.isEmpty() ? null : new Touched(null, blocks, List.of(), Vec3.atCenterOf(blocks.getFirst()));
     }
 
@@ -963,14 +976,36 @@ public final class FaceRunes
         return power.fill(element, (int) (drawn / RuneBalance.PEDESTAL_VOID_PER_CHARGE), capacity) > 0;
     }
 
-    /** A dark rune that can pay again lights with a beacon's hum. */
-    private static void wake(ServerLevel level, LaidComplex complex, int n, FacePower power, Place place)
+    /**
+     * A dark rune that can pay again lights with a beacon's hum.
+     *
+     * @return whether a rune paid from its container went dark or lit, which no change of charge would tell the players
+     */
+    private static boolean wake(ServerLevel level, LaidComplex complex, int n, FacePower power, Place place)
     {
         var watch = watch(level, complex.id(), n);
-        boolean awake = power.canPay(complex.nodes().get(n).rune());
+        var node = complex.nodes().get(n);
+        boolean awake = canPay(level, power, node);
         if (Boolean.FALSE.equals(watch.awake) && awake)
             level.playSound(null, place.out().x, place.out().y, place.out().z, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.5F, 1.6F);
+        // Its first look counts too, since it was published by what it held when laid and may have been filled since
+        boolean flipped = Tending.paidInItems(node.rune()) && (watch.awake == null || watch.awake != awake);
         watch.awake = awake;
+        return flipped;
+    }
+
+    /**
+     * Whether a laid rune can pay to act: from its complex's charge, or for one paid in what it takes from its container, only while a container stands at
+     * its place with something in it.
+     */
+    public static boolean canPay(ServerLevel level, FacePower power, LaidComplex.Node node)
+    {
+        if (!power.canPay(node.rune()))
+            return false;
+        if (!Tending.paidInItems(node.rune()))
+            return true;
+        var store = Carrying.storage(level, Place.of(node).carrying());
+        return store != null && store.nonEmptyViews().iterator().hasNext();
     }
 
     /** An Offering rune drinks the experience orbs that come to rest before it, whole or not at all. */

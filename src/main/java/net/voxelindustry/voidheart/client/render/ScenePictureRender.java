@@ -24,6 +24,7 @@ import net.voxelindustry.voidheart.client.render.state.ShatterForgeRenderState;
 import net.voxelindustry.voidheart.client.render.altar.AltarRiftRender;
 import net.voxelindustry.voidheart.client.render.altar.RiftTimeline;
 import net.voxelindustry.voidheart.client.render.state.VoidAltarRenderState;
+import net.voxelindustry.voidheart.client.render.rune.ComplexRender;
 import net.voxelindustry.voidheart.client.scene.Scene;
 import net.voxelindustry.voidheart.client.scene.SceneFrame;
 import net.voxelindustry.voidheart.client.scene.SceneView;
@@ -58,6 +59,10 @@ public class ScenePictureRender extends PictureInPictureRenderer<ScenePictureRen
     private static final float DEPTH_BLOCKS   = 22;
     // How far above what is under it an item still throws a shadow
     private static final float SHADOW_REACH   = 4;
+    // A see-through cone leaves blocks this faint, starts this far before its point, and widens this much for each block nearer the viewer
+    private static final float SEE_THROUGH_FADE  = 0.82F;
+    private static final float SEE_THROUGH_AHEAD = 0.6F;
+    private static final float SEE_THROUGH_SLOPE = 0.35F;
 
     private static final float SHADE_UP    = 1;
     private static final float SHADE_DOWN  = 0.5F;
@@ -122,15 +127,16 @@ public class ScenePictureRender extends PictureInPictureRenderer<ScenePictureRen
         poseStack.mulPose(state.view().matrix());
 
         var floor = state.scene().floor().stream().map(place -> new SceneFrame.ShownBlock(place.pos(), place.state(), 1)).toList();
+        var faded = faded(state, List.of(floor, state.frame().blocks()));
         var solid = new HashSet<BlockPos>();
         for (var block : floor)
         {
-            if (block.state().isSolidRender())
+            if (block.state().isSolidRender() && !faded.containsKey(block.pos()))
                 solid.add(block.pos());
         }
         for (var block : state.frame().blocks())
         {
-            if (block.appear() >= 1 && block.state().isSolidRender())
+            if (block.appear() >= 1 && block.state().isSolidRender() && !faded.containsKey(block.pos()))
                 solid.add(block.pos());
         }
 
@@ -145,8 +151,8 @@ public class ScenePictureRender extends PictureInPictureRenderer<ScenePictureRen
             }
         }
 
-        submitBlocks(poseStack, collector, floor, solid);
-        submitBlocks(poseStack, collector, state.frame().blocks(), solid);
+        submitBlocks(poseStack, collector, floor, solid, faded);
+        submitBlocks(poseStack, collector, state.frame().blocks(), solid, faded);
         SceneFluidRender.submit(poseStack, collector, floor, solid, fluids);
         SceneFluidRender.submit(poseStack, collector, state.frame().blocks(), solid, fluids);
         submitGhosts(poseStack, collector, state.frame().ghosts(), state.glowRgb());
@@ -155,9 +161,54 @@ public class ScenePictureRender extends PictureInPictureRenderer<ScenePictureRen
         submitItems(poseStack, collector, state);
         actors.submit(poseStack, collector, state.frame().actors(), toViewer(state.view()), state.worldTime());
         creatures.submit(poseStack, collector, state.frame().creatures(), state.frame().keys(), toViewer(state.view()));
+        ComplexRender.submitStaged(poseStack, collector, state.frame().complexes(), state.worldTime());
         SceneRunesRender.submit(poseStack, collector, state.frame(), state.view());
         submitEffects(poseStack, collector, state);
         SceneParticlesRender.submit(poseStack, collector, state.frame().particles(), state.view(), state.glowRgb());
+    }
+
+    /**
+     * How far each settled block between the viewer and a see-through point has faded: those whose middle lies in the cone that opens from the point
+     * towards the viewer, starting a little before the point so that the face it sits on stays.
+     */
+    static Map<BlockPos, Float> faded(State state, List<List<SceneFrame.ShownBlock>> stages)
+    {
+        var faded = new HashMap<BlockPos, Float>();
+        if (state.frame().seeThroughs().isEmpty())
+            return faded;
+        var viewer = toViewer(state.view());
+        for (var blocks : stages)
+        {
+            for (var block : blocks)
+            {
+                if (block.appear() < 1)
+                    continue;
+                float most = 0;
+                for (var through : state.frame().seeThroughs())
+                {
+                    if (inCone(block.pos(), through.focus(), through.radius(), viewer))
+                        most = Math.max(most, through.amount());
+                }
+                if (most > 0)
+                    faded.merge(block.pos(), most, Math::max);
+            }
+        }
+        return faded;
+    }
+
+    static boolean inCone(BlockPos pos, Vec3 focus, float radius, Vector3f viewer)
+    {
+        double rx = pos.getX() + 0.5 - focus.x;
+        double ry = pos.getY() + 0.5 - focus.y;
+        double rz = pos.getZ() + 0.5 - focus.z;
+        double along = rx * viewer.x() + ry * viewer.y() + rz * viewer.z();
+        if (along < SEE_THROUGH_AHEAD)
+            return false;
+        double px = rx - viewer.x() * along;
+        double py = ry - viewer.y() * along;
+        double pz = rz - viewer.z() * along;
+        double width = radius + along * SEE_THROUGH_SLOPE;
+        return px * px + py * py + pz * pz < width * width;
     }
 
     /**
@@ -233,9 +284,18 @@ public class ScenePictureRender extends PictureInPictureRenderer<ScenePictureRen
         {
             if ((hidden & 1 << quad.direction().ordinal()) != 0)
                 continue;
-            instance.setColor(shaded(quad.direction(), alpha));
+            instance.setColor(ARGB.multiply(shaded(quad.direction(), alpha), tint(state, quad)));
             buffer.putBakedQuad(pose, quad, instance);
         }
+    }
+
+    /** The colour a tinted face takes away from any biome, such as a spruce's evergreen leaves; white for the rest. */
+    private static int tint(BlockState state, net.minecraft.client.resources.model.geometry.BakedQuad quad)
+    {
+        if (!quad.materialInfo().isTinted())
+            return -1;
+        var source = net.minecraft.client.Minecraft.getInstance().getBlockColors().getTintSource(state, quad.materialInfo().tintIndex());
+        return source == null ? -1 : ARGB.opaque(source.color(state));
     }
 
     private static int hiddenSides(SceneFrame.ShownBlock block, Set<BlockPos> solid)
@@ -260,16 +320,24 @@ public class ScenePictureRender extends PictureInPictureRenderer<ScenePictureRen
         return instance;
     }
 
-    private static void submitBlocks(PoseStack poseStack, SubmitNodeCollector collector, List<SceneFrame.ShownBlock> blocks, Set<BlockPos> solid)
+    private static void submitBlocks(PoseStack poseStack, SubmitNodeCollector collector, List<SceneFrame.ShownBlock> blocks, Set<BlockPos> solid,
+                                     Map<BlockPos, Float> faded)
     {
         var instance = instance();
+        // Faded blocks hide the faces they share with each other, so a faded wall reads as one pane rather than a stack of glass cubes
+        var fadedSolid = new HashSet<BlockPos>();
+        for (var block : blocks)
+        {
+            if (faded.containsKey(block.pos()) && block.state().isSolidRender())
+                fadedSolid.add(block.pos());
+        }
         collector.submitCustomGeometry(poseStack, RenderTypes.cutoutMovingBlock(), (pose, buffer) ->
         {
             var local = new PoseStack();
             local.last().set(pose);
             for (var block : blocks)
             {
-                if (block.appear() < 1)
+                if (block.appear() < 1 || faded.containsKey(block.pos()))
                     continue;
                 local.pushPose();
                 local.translate(block.pos().getX(), block.pos().getY(), block.pos().getZ());
@@ -283,6 +351,15 @@ public class ScenePictureRender extends PictureInPictureRenderer<ScenePictureRen
             local.last().set(pose);
             for (var block : blocks)
             {
+                var fade = faded.get(block.pos());
+                if (fade != null)
+                {
+                    local.pushPose();
+                    local.translate(block.pos().getX(), block.pos().getY(), block.pos().getZ());
+                    putModel(local.last(), buffer, block.state(), instance, (int) (255 * (1 - SEE_THROUGH_FADE * fade)), hiddenSides(block, fadedSolid));
+                    local.popPose();
+                    continue;
+                }
                 if (block.appear() >= 1)
                     continue;
                 float eased = 1 - (1 - block.appear()) * (1 - block.appear()) * (1 - block.appear());

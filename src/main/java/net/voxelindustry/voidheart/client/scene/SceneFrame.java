@@ -9,6 +9,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryMotion;
+import net.voxelindustry.voidheart.common.content.rune.complex.GravingSpread;
+import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
 import net.voxelindustry.voidheart.common.content.underway.KeyDefence;
 import net.voxelindustry.voidheart.common.content.underway.KeyMotion;
 import org.jspecify.annotations.Nullable;
@@ -31,6 +33,8 @@ import java.util.Map;
  * @param creatures creatures of the game, drawn by their own renderers
  * @param spells   runes at work, drawn in glyphs of the script
  * @param particles every particle alive just now
+ * @param complexes rune complexes lying on the scene's faces, or shown by a tablet
+ * @param seeThroughs points the blocks before them fade to show
  * @param beam     how formed the beam is, 0 when there is none to draw
  * @param forming  whether the beam is coming or going, which it draws differently
  * @param warm     ticks since the altar's void began warming, 0 when it does not show
@@ -40,7 +44,7 @@ import java.util.Map;
 public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<Lit> highlights, List<ShownItem> items,
                          List<ShownReach> reaches, List<ShownLink> links, List<ShownOutline> outlines, List<ShownLabel> labels, List<ShownClick> clicks, List<ShownActor> actors,
                          List<ShownKey> keys, List<ShownCreature> creatures, List<ShownSpell> spells, List<ShownParticle> particles,
-                         float beam, boolean forming, int warm, int cool, @Nullable ShownRings rings)
+                         List<ShownComplex> complexes, List<ShownSeeThrough> seeThroughs, float beam, boolean forming, int warm, int cool, @Nullable ShownRings rings)
 {
     private static final float APPEAR_TICKS    = 10;
     private static final float GHOST_FADE      = 12;
@@ -64,6 +68,12 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
     private static final float FIELD_OPEN_TICKS  = 10;
     // A line's glyphs light from its start to its end in this long, as a beam's leap does
     private static final float LINE_RUN_TICKS    = 3;
+    // As ComplexRender's ghost: mostly there, wavering a little
+    private static final float GHOST_COMPLEX_ALPHA = 0.85F;
+    private static final float GHOST_WAVER         = 0.2F;
+    private static final float GHOST_WAVER_SPEED   = 0.25F;
+    // Longer than a message takes along the longest edge of a scene, and its glyphs' light after
+    private static final float FIRING_SHOWN_TICKS  = 100;
 
     /**
      * @param appear how far along its arrival it is, 1 when it has settled. For a ghost, how visible it is
@@ -170,6 +180,28 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
     }
 
     /**
+     * @param amount how far the blocks before it have faded, 1 when fully
+     */
+    public record ShownSeeThrough(Vec3 focus, float radius, float amount)
+    {
+    }
+
+    /**
+     * A complex as it stands at this tick.
+     *
+     * @param alpha   how visible it is, a ghost's wavering as the game's does
+     * @param spread  how far each rune has spread since it was laid, null once all have
+     * @param firings each act still lighting it, with ticks since it began
+     */
+    public record ShownComplex(LaidComplex complex, float alpha, boolean ghost, float @Nullable [] spread, List<ShownFiring> firings)
+    {
+    }
+
+    public record ShownFiring(int node, float age)
+    {
+    }
+
+    /**
      * @param frame which of the sprite's pictures it shows: a frame of the atlas, or a slice of an item's picture, counted on past the last for what the item becomes
      * @param size  half the side of its square, in blocks
      */
@@ -214,6 +246,8 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
         var creatures = new ArrayList<ShownCreature>();
         var spells = new ArrayList<ShownSpell>();
         var particles = new ArrayList<ShownParticle>();
+        var complexes = new ArrayList<ShownComplex>();
+        var seeThroughs = new ArrayList<ShownSeeThrough>();
 
         for (int index = 0; index < scene.cues().size(); index++)
         {
@@ -321,6 +355,22 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
                     if (since >= 0 && since < CLICK_TICKS)
                         clicks.add(new ShownClick(click.pos(), click.sneak(), since / CLICK_TICKS));
                 }
+                case Scene.Complex complex ->
+                {
+                    int ends = complex.to().resolve(timeline);
+                    // A laid complex followed at once by another, as when a rune is keyed, stays whole to the end rather than fade out and back
+                    boolean replaced = !complex.ghost() && scene.cues().stream().anyMatch(other -> other != complex && other instanceof Scene.Complex next
+                            && !next.ghost() && next.from().resolve(timeline) == ends);
+                    var shown = complex(complex, timeline, ticks, replaced);
+                    if (shown != null)
+                        complexes.add(shown);
+                }
+                case Scene.SeeThrough through ->
+                {
+                    float amount = presence(ticks - through.from().resolve(timeline), through.to().resolve(timeline) - ticks);
+                    if (amount > 0)
+                        seeThroughs.add(new ShownSeeThrough(through.focus(), through.radius(), amount));
+                }
             }
         }
 
@@ -349,7 +399,7 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
         }
 
         var rings = scene.rings() == null ? null : rings(scene.rings(), timeline, ticks);
-        return new SceneFrame(List.copyOf(blocks.values()), ghosts, highlights, items, reaches, links, outlines, labels, clicks, actors, keys, creatures, spells, particles, beam, forming, warm, cool, rings);
+        return new SceneFrame(List.copyOf(blocks.values()), ghosts, highlights, items, reaches, links, outlines, labels, clicks, actors, keys, creatures, spells, particles, complexes, seeThroughs, beam, forming, warm, cool, rings);
     }
 
     /** Played from the moment the key is set in, as the rings are, since the key carries its turn, posts and panes from tick to tick. */
@@ -518,6 +568,37 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
             default -> throw new IllegalStateException();
         }
         return new ShownSpell(script.shape(), script.start(), script.end(), progress, alpha, since, script.size(), script.rgb(), script.glyph());
+    }
+
+    /**
+     * A complex at this tick, null outside of its time: a ghost wavers, a laid one spreads out from its first rune, and each act lights it for a while.
+     */
+    static @Nullable ShownComplex complex(Scene.Complex script, SceneTimeline timeline, float ticks, boolean replaced)
+    {
+        float since = ticks - script.from().resolve(timeline);
+        float left = script.to().resolve(timeline) - ticks;
+        if (since < 0 || left <= 0)
+            return null;
+
+        float alpha = script.ghost() ? GHOST_COMPLEX_ALPHA * (1 - GHOST_WAVER + GHOST_WAVER * Mth.sin(ticks * GHOST_WAVER_SPEED)) * presence(since, left)
+                                     : replaced ? 1 : Math.min(1, left / FADE_TICKS);
+        float[] spread = null;
+        int laid = script.laid().resolve(timeline);
+        int nodes = script.complex().nodes().size();
+        if (!script.ghost() && laid != Integer.MAX_VALUE && ticks - laid < GravingSpread.done(nodes))
+        {
+            spread = new float[nodes];
+            for (int node = 0; node < nodes; node++)
+                spread[node] = GravingSpread.progress(node, Math.max(0, ticks - laid));
+        }
+        var firings = new ArrayList<ShownFiring>();
+        for (var firing : script.firings())
+        {
+            float age = ticks - firing.at().resolve(timeline);
+            if (age >= 0 && age < FIRING_SHOWN_TICKS && firing.node() < nodes)
+                firings.add(new ShownFiring(firing.node(), age));
+        }
+        return new ShownComplex(script.complex(), alpha, script.ghost(), spread, List.copyOf(firings));
     }
 
     /** The game's yaw: 0 looks south, 90 west. */

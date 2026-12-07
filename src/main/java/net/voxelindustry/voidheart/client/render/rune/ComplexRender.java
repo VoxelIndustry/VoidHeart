@@ -2,6 +2,13 @@ package net.voxelindustry.voidheart.client.render.rune;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents;
@@ -37,6 +44,7 @@ import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplexes;
 import net.voxelindustry.voidheart.common.content.rune.complex.LinePath;
 import net.voxelindustry.voidheart.common.content.rune.complex.NodeSquare;
+import net.voxelindustry.voidheart.client.scene.SceneFrame;
 import net.voxelindustry.voidheart.common.content.rune.complex.PieceOutline;
 import net.voxelindustry.voidheart.common.content.rune.complex.RuneFace;
 import org.joml.Vector3f;
@@ -138,6 +146,11 @@ public final class ComplexRender
     private static final float MESSAGE_LIFT   = 0.0032F;
     /** An edge whose runes have no element shades from and to this. */
     private static final int   EDGE_RGB       = 0x8A5CFF;
+
+    // A keyed rune's item, in the far corner of its square
+    private static final float  KEY_SCALE = 0.28F;
+    private static final double KEY_INSET = 0.2;
+    private static final double KEY_LIFT  = 0.01;
 
     // Ghosts
     private static final int   GHOST_TICKS       = 200;
@@ -404,13 +417,79 @@ public final class ComplexRender
                     frame.glow(shown.complex(), alpha * REFUSED_GLOW_ALPHA, REFUSED_RGB);
             }
         }
-        frame.knots.submit(collector, poseStack, VoidHeartRenderTypes.tint(KNOT_TEXTURE));
-        frame.lines.submit(collector, poseStack, VoidHeartRenderTypes.tint(FaceRuneTextures.softLine()));
-        frame.corners.submit(collector, poseStack, VoidHeartRenderTypes.tint(CORNER_TEXTURE));
-        frame.light.submit(collector, poseStack, VoidHeartRenderTypes.radiant(FaceRuneTextures.white()));
-        frame.messages.submit(collector, poseStack, VoidHeartRenderTypes.radiant(KNOT_TEXTURE));
-        frame.halos.submit(collector, poseStack, VoidHeartRenderTypes.radiant(TextureAtlas.LOCATION_PARTICLES));
-        frame.messageCorners.submit(collector, poseStack, VoidHeartRenderTypes.radiant(CORNER_TEXTURE));
+        var items = minecraft.getItemModelResolver();
+        for (var complex : laid)
+            if (near(complex, camera))
+                keys(complex, collector, poseStack, camera, minecraft.level, items);
+        frame.submit();
+    }
+
+    /**
+     * Draws the complexes of a research scene, whose pose already stands in the scene's blocks, just as the world draws laid ones: the scene's ghosts
+     * waver as a tablet's do, a complex being laid spreads, and each act it is shown making lights it.
+     */
+    public static void submitStaged(PoseStack poseStack, SubmitNodeCollector collector, List<SceneFrame.ShownComplex> shown, float time)
+    {
+        if (shown.isEmpty())
+            return;
+        var minecraft = Minecraft.getInstance();
+        var frame = new Frame(collector, poseStack, Vec3.ZERO, time, 0);
+        for (var staged : shown)
+        {
+            var complex = staged.complex();
+            ComplexFiring firing = null;
+            float age = 0;
+            if (!staged.firings().isEmpty())
+            {
+                var tracks = TRACKS.computeIfAbsent(complex, EdgeTracks::of);
+                var acts = staged.firings();
+                age = (float) acts.stream().mapToDouble(SceneFrame.ShownFiring::age).max().orElse(0);
+                var each = acts.stream().map(act -> ComplexFiring.of(complex, tracks, act.node(), -1, true)).toList();
+                if (each.size() == 1)
+                    firing = each.getFirst();
+                else
+                {
+                    var starts = new float[each.size()];
+                    for (int i = 0; i < starts.length; i++)
+                        starts[i] = age - acts.get(i).age();
+                    firing = ComplexFiring.merge(each, starts, age);
+                }
+            }
+            frame.draw(complex, staged.alpha(), -1, firing, age, false, staged.spread());
+            if (!staged.ghost() && staged.spread() == null)
+                keys(complex, collector, poseStack, Vec3.ZERO, minecraft.level, minecraft.getItemModelResolver());
+        }
+        frame.submit();
+    }
+
+    /**
+     * The item each keyed rune is keyed to, small and flat in the far corner of its square so the glyphs stay clear.
+     */
+    private static void keys(LaidComplex complex, SubmitNodeCollector collector, PoseStack poseStack, Vec3 camera, ClientLevel level, ItemModelResolver items)
+    {
+        for (var node : complex.nodes())
+        {
+            var key = node.key();
+            if (key == null)
+                continue;
+            var item = BuiltInRegistries.ITEM.getValue(key);
+            if (item == Items.AIR)
+                continue;
+            var square = NodeSquare.of(node);
+            var facing = square.normal();
+            double reach = node.span() - KEY_INSET;
+            var at = square.corner().add(square.across().add(square.down()).scale(reach)).add(vector(facing, KEY_LIFT));
+            var shown = new ItemStackRenderState();
+            items.updateForTopItem(shown, new ItemStack(item), ItemDisplayContext.FIXED, level, null, key.hashCode());
+            poseStack.pushPose();
+            poseStack.translate(at.x - camera.x, at.y - camera.y, at.z - camera.z);
+            // The item lies in its own plane facing south; turned to face out of the rune's face
+            poseStack.rotate(facing.getRotation());
+            poseStack.rotateDegrees(Axis.XP, -90);
+            poseStack.scale(KEY_SCALE, KEY_SCALE, KEY_SCALE);
+            shown.submit(poseStack, collector, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
+            poseStack.popPose();
+        }
     }
 
     /**
@@ -485,12 +564,37 @@ public final class ComplexRender
 
         Frame(SubmitNodeCollector collector, PoseStack poseStack, Vec3 camera, float time)
         {
-            var minecraft = Minecraft.getInstance();
-            pixelAngle = (float) (2 * Math.tan(Math.toRadians(minecraft.options.fov().get()) / 2) / Math.max(1, minecraft.getWindow().getHeight()));
+            this(collector, poseStack, camera, time, worldPixelAngle());
+        }
+
+        /**
+         * @param pixelAngle blocks a screen pixel spans at one block from the camera, 0 where nothing is far enough away to thin out, as in a scene
+         */
+        Frame(SubmitNodeCollector collector, PoseStack poseStack, Vec3 camera, float time, float pixelAngle)
+        {
+            this.pixelAngle = pixelAngle;
             this.collector = collector;
             this.poseStack = poseStack;
             this.camera = camera;
             this.time = time;
+        }
+
+        private static float worldPixelAngle()
+        {
+            var minecraft = Minecraft.getInstance();
+            return (float) (2 * Math.tan(Math.toRadians(minecraft.options.fov().get()) / 2) / Math.max(1, minecraft.getWindow().getHeight()));
+        }
+
+        /** Hands everything gathered over to the collector, each kind under its own texture. */
+        void submit()
+        {
+            knots.submit(collector, poseStack, VoidHeartRenderTypes.tint(KNOT_TEXTURE));
+            lines.submit(collector, poseStack, VoidHeartRenderTypes.tint(FaceRuneTextures.softLine()));
+            corners.submit(collector, poseStack, VoidHeartRenderTypes.tint(CORNER_TEXTURE));
+            light.submit(collector, poseStack, VoidHeartRenderTypes.radiant(FaceRuneTextures.white()));
+            messages.submit(collector, poseStack, VoidHeartRenderTypes.radiant(KNOT_TEXTURE));
+            halos.submit(collector, poseStack, VoidHeartRenderTypes.radiant(TextureAtlas.LOCATION_PARTICLES));
+            messageCorners.submit(collector, poseStack, VoidHeartRenderTypes.radiant(CORNER_TEXTURE));
         }
 
         /**

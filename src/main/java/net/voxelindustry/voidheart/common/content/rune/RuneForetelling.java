@@ -7,6 +7,8 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.rune.RuneOutcome.Effect;
 import net.voxelindustry.voidheart.common.content.rune.face.FaceTriggers;
+import net.voxelindustry.voidheart.common.content.rune.face.Tending;
+import net.voxelindustry.voidheart.common.content.rune.face.WorldVerbs;
 import net.voxelindustry.voidheart.common.content.rune.mark.MarkRules;
 import net.voxelindustry.voidheart.common.content.sin.RuneTemperament;
 import net.voxelindustry.voidheart.common.content.sin.SinProficiencies;
@@ -114,7 +116,7 @@ public final class RuneForetelling
         var form = cast.form();
         MutableComponent text;
         if (target != null)
-            text = targetForm(form, target);
+            text = targetForm(cast, target);
         // Scoured, a Void Bolt only cleanses what it strikes, and its hole cleanses rather than pulls
         else if (cast.element() == Glyph.VOID && form == Glyph.BOLT && tempering.harms())
             text = Component.translatable(KEY + "form.void_bolt", number(reach.reach()), number(reach.radius()));
@@ -142,23 +144,26 @@ public final class RuneForetelling
         return line(text, ChatFormatting.GRAY);
     }
 
-    private static MutableComponent targetForm(Glyph form, Glyph target)
+    private static MutableComponent targetForm(RuneEffects.Cast cast, Glyph target)
     {
+        var form = cast.form();
+        // A Deep rune's lanes run further and its burst digs deeper, as WorldVerbs.reach has them
+        int lane = WorldVerbs.reach(cast);
         String key = KEY + "form.target." + target.getSerializedName() + ".";
         if (target == Glyph.ITEM)
             return switch (form)
             {
                 case TOUCH -> Component.translatable(key + "touch");
                 case BOLT, BEAM -> Component.translatable(key + form.getSerializedName(), RuneBalance.TARGET_LINE_BLOCKS);
-                default -> Component.translatable(key + "around", number(RuneBalance.TARGET_ITEM_RADIUS));
+                default -> Component.translatable(key + "around", RuneBalance.TARGET_ITEM_BURST_BLOCKS);
             };
         return switch (form)
         {
             case TOUCH -> Component.translatable(key + "touch");
-            case BOLT -> Component.translatable(key + "bolt", RuneBalance.TARGET_LINE_BLOCKS);
-            case BEAM -> Component.translatable(key + "beam", RuneBalance.TARGET_BEAM_BLOCKS, RuneBalance.TARGET_LINE_BLOCKS);
+            case BOLT -> Component.translatable(key + "bolt", lane);
+            case BEAM -> Component.translatable(key + "beam", RuneBalance.TARGET_BEAM_BLOCKS, lane);
             case CHAIN -> Component.translatable(key + "chain", RuneBalance.TARGET_CHAIN_BLOCKS);
-            default -> Component.translatable(key + "around", RuneBalance.TARGET_BURST_RADIUS);
+            default -> Component.translatable(key + "around", RuneBalance.TARGET_BURST_RADIUS, lane);
         };
     }
 
@@ -272,7 +277,9 @@ public final class RuneForetelling
             case BODY -> Component.translatable(KEY + "cost.body", number(MarkRules.exhaustion(rune) / 4F),
                     seconds(rest(trigger == null ? GearTriggers.rest(Glyph.WOUND) : GearTriggers.rest(trigger), searing)));
             case VOID_ARMOR -> Component.translatable(KEY + "cost.void_armor", cost);
-            case FACE, COMPLEX_NODE -> Component.translatable(KEY + "cost.face", cost, seconds(FaceTriggers.rest(rune)));
+            // Planting and growing draw no charge: they spend what is planted and the bone meal from the container the rune lies on
+            case FACE, COMPLEX_NODE -> Tending.paidInItems(rune) ? Component.translatable(KEY + "cost.face.items", seconds(FaceTriggers.rest(rune)))
+                                                                 : Component.translatable(KEY + "cost.face", cost, seconds(FaceTriggers.rest(rune)));
         };
         return line(text, ChatFormatting.DARK_GRAY);
     }

@@ -20,6 +20,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.rune.face.FacePower;
+import net.voxelindustry.voidheart.common.content.rune.face.FaceRunes;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -366,6 +367,40 @@ public class LaidComplexes extends SavedData
                 .anyMatch(node -> node.faces().stream().anyMatch(face -> face.block().distSqr(centre) <= range)));
     }
 
+    /**
+     * The complex and node graved on this face, or null.
+     */
+    public @Nullable Graved gravedOn(RuneFace face)
+    {
+        for (var complex : on(face.block()))
+            for (int node = 0; node < complex.nodes().size(); node++)
+                if (complex.nodes().get(node).faces().contains(face))
+                    return new Graved(complex, node);
+        return null;
+    }
+
+    public record Graved(LaidComplex complex, int node)
+    {
+    }
+
+    /**
+     * Keys one node of a complex to an item, or clears its key with null, and tells the players who see it.
+     */
+    public void rekey(ServerLevel level, int id, int node, @Nullable Identifier key)
+    {
+        for (int i = 0; i < complexes.size(); i++)
+        {
+            var complex = complexes.get(i);
+            if (complex.id() != id)
+                continue;
+            var nodes = new ArrayList<>(complex.nodes());
+            nodes.set(node, nodes.get(node).keyed(key));
+            complexes.set(i, new LaidComplex(id, nodes, complex.lines()));
+            changed(level, Set.of(complex.home()));
+            return;
+        }
+    }
+
     private int erase(ServerLevel level, Predicate<LaidComplex> doomed)
     {
         // A copy the level still keeps for a loaded chunk must not bring an erased complex back
@@ -415,7 +450,7 @@ public class LaidComplexes extends SavedData
 
     private void updateDark(ServerLevel level)
     {
-        var now = darkNow();
+        var now = darkNow(level);
         if (now.equals(dark))
             return;
         dark = now;
@@ -424,13 +459,13 @@ public class LaidComplexes extends SavedData
             ServerPlayNetworking.send(player, payload);
     }
 
-    private Set<Integer> darkNow()
+    private Set<Integer> darkNow(ServerLevel level)
     {
         var found = new HashSet<Integer>();
         for (var complex : complexes)
         {
             var power = powers.get(complex.id());
-            if (power != null && complex.nodes().stream().noneMatch(node -> power.canPay(node.rune())))
+            if (power != null && complex.nodes().stream().noneMatch(node -> FaceRunes.canPay(level, power, node)))
                 found.add(complex.id());
         }
         return Set.copyOf(found);

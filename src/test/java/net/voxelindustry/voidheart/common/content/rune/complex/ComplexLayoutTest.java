@@ -50,6 +50,35 @@ class ComplexLayoutTest
     }
 
     @Test
+    void aPinnedRuneCoversTheFaceItWasPinnedTo()
+    {
+        var graph = ComplexGraph.chain(LESSER, GREATER, LESSER);
+        var surface = ComplexWorlds.surface(ComplexWorlds.floor(15, 15));
+        var start = RuneFace.of(7, 0, 7, Direction.UP);
+        var pin = RuneFace.of(12, 0, 3, Direction.UP);
+        var free = ComplexLayout.solve(graph, surface, start);
+        var layout = ComplexLayout.solve(graph, surface, start, ComplexLayout.Reach.DEFAULT, java.util.Map.of(1, pin));
+
+        assertFalse(free.nodes().get(1).contains(pin), "left to itself the layout keeps the rune close by");
+        assertValid(graph, surface, layout);
+        assertTrue(layout.nodes().get(1).contains(pin));
+        assertEquals(List.of(start), layout.nodes().getFirst());
+    }
+
+    @Test
+    void aPinOutOfReachRefusesTheLayout()
+    {
+        var graph = ComplexGraph.chain(LESSER, LESSER);
+        var surface = ComplexWorlds.surface(ComplexWorlds.floor(15, 15));
+        var start = RuneFace.of(7, 0, 7, Direction.UP);
+
+        var off = ComplexLayout.solve(graph, surface, start, ComplexLayout.Reach.DEFAULT, java.util.Map.of(1, RuneFace.of(30, 0, 30, Direction.UP)));
+        assertEquals(ComplexLayout.Refusal.ROOM, off.refusal());
+        var onTheFirst = ComplexLayout.solve(graph, surface, start, ComplexLayout.Reach.DEFAULT, java.util.Map.of(1, start));
+        assertFalse(onTheFirst.complete(), "a rune can't be pinned under another");
+    }
+
+    @Test
     void joinedNodesLieCloseTogether()
     {
         var graph = ComplexGraph.chain(LESSER, LESSER, LESSER, LESSER);

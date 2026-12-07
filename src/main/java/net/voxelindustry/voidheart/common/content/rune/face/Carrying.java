@@ -6,8 +6,10 @@ import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -33,6 +35,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * Suffering and Void acting on blocks and items inside a complex, where an edge is a path things travel along. Suffering takes: it breaks blocks for their
@@ -71,10 +74,39 @@ public final class Carrying
     }
 
     /**
-     * Where a rune of a complex gives what it carries: the block it lies on and the way its face looks.
+     * Where a rune of a complex gives what it carries: the block it lies on and the way its face looks. A place is told apart by those alone.
+     *
+     * @param key what the rune there is keyed to, the only kind its place takes, or null for any
      */
-    public record Place(BlockPos on, Direction facing)
+    public record Place(BlockPos on, Direction facing, @Nullable Identifier key)
     {
+        public Place(BlockPos on, Direction facing)
+        {
+            this(on, facing, null);
+        }
+
+        public boolean takes(ItemStack stack)
+        {
+            return RuneKeys.admits(key, stack);
+        }
+
+        public boolean takes(ItemVariant kind)
+        {
+            return RuneKeys.admits(key, kind.getItem());
+        }
+
+        @Override
+        public boolean equals(Object other)
+        {
+            return other instanceof Place place && on.equals(place.on) && facing == place.facing;
+        }
+
+        @Override
+        public int hashCode()
+        {
+            return 31 * on.hashCode() + facing.hashCode();
+        }
+
         public BlockPos front()
         {
             return on.relative(facing);
@@ -127,17 +159,40 @@ public final class Carrying
      */
     public static @Nullable Touched harvest(ServerLevel level, List<BlockPos> blocks, List<Place> to)
     {
+        return harvest(level, blocks, to, null);
+    }
+
+    /**
+     * Suffering on blocks, breaking with the tool the container at the rune's own place holds, if any: the drops are the tool's, Fortune and Silk Touch
+     * included, the tool wears as it would in a hand, and what a block gives besides its drops, an ore's experience, is let out where it stood.
+     *
+     * @param source the rune's own place, whose container lends the tool, or null for none
+     */
+    public static @Nullable Touched harvest(ServerLevel level, List<BlockPos> blocks, List<Place> to, @Nullable Place source)
+    {
         var taken = new ArrayList<BlockPos>();
         var dropped = new ArrayList<Touched.Dropped>();
         var received = new ArrayList<Place>();
         var stored = new ArrayList<Touched.Stored>();
+        var tools = source == null ? null : storage(level, source);
         for (var pos : blocks)
         {
             var state = level.getBlockState(pos);
             if (!movable(level, pos, state))
                 continue;
-            var drops = Block.getDrops(state, level, pos, null);
+            var tool = tools == null ? null : tool(tools, state);
+            // A tool the container shows but won't give, as an unpowered Fold, is not lent, so its enchantments never work unworn
+            if (tool != null && StorageUtil.simulateExtract(tools, tool, 1, null) != 1)
+                tool = null;
+            var held = tool == null ? ItemStack.EMPTY : tool.toStack();
+            var drops = Block.getDrops(state, level, pos, null, null, held);
+            // With every place's container full, the block stays where it is rather than being laid on the floor to rot
+            if (!room(level, drops, to))
+                break;
             level.destroyBlock(pos, false);
+            state.spawnAfterBreak(level, pos, held, true);
+            if (tool != null)
+                wear(level, pos, state, tools, tool);
             taken.add(pos);
             for (var stack : drops)
                 give(level, stack, to, received, stored, dropped);
@@ -176,7 +231,11 @@ public final class Carrying
                 {
                     // One kind at a time, so the rune there is told what it was given
                     var kinds = new LinkedHashSet<ItemVariant>();
-                    from.nonEmptyViews().forEach(view -> kinds.add(view.getResource()));
+                    from.nonEmptyViews().forEach(view ->
+                    {
+                        if (source.takes(view.getResource()) && place.takes(view.getResource()))
+                            kinds.add(view.getResource());
+                    });
                     for (var kind : kinds)
                     {
                         if (gone >= left)
@@ -201,7 +260,7 @@ public final class Carrying
                 }
                 else
                 {
-                    var stack = extract(from, left);
+                    var stack = extract(from, left, kind -> source.takes(kind) && place.takes(kind));
                     gone = stack.getCount();
                     if (!stack.isEmpty())
                         dropped.add(new Touched.Dropped(place, lay(level, stack, place)));
@@ -252,6 +311,8 @@ public final class Carrying
         for (var given : byKind(inserts))
         {
             var kind = given.kind();
+            if (!source.takes(kind))
+                continue;
             long still = still(given, held(from, kind));
             if (still <= 0)
                 continue;
@@ -533,7 +594,7 @@ public final class Carrying
             if (left.isEmpty())
                 return;
             var into = storage(level, place);
-            if (into == null || !into.supportsInsertion())
+            if (into == null || !into.supportsInsertion() || !place.takes(left))
                 continue;
             var kind = ItemVariant.of(left);
             long before = held(into, kind);
@@ -556,8 +617,47 @@ public final class Carrying
         }
         if (left.isEmpty() || to.isEmpty())
             return;
-        received.add(to.getFirst());
-        dropped.add(new Touched.Dropped(to.getFirst(), lay(level, left, to.getFirst())));
+        // Laid where it is welcome and lies open first, rather than before a full container that takes it too
+        var at = to.stream().filter(place -> place.takes(left) && storage(level, place) == null).findFirst()
+                .or(() -> to.stream().filter(place -> place.takes(left)).findFirst()).orElse(to.getFirst());
+        received.add(at);
+        dropped.add(new Touched.Dropped(at, lay(level, left, at)));
+    }
+
+    /**
+     * Whether the places can take all of a block's drops. A drop fits when a place without a container takes it, since it is laid down there, or when no
+     * place takes it at all, since it is laid down too and must not hold the block back; else only when the containers that take it hold it all.
+     */
+    static boolean room(ServerLevel level, List<ItemStack> drops, List<Place> to)
+    {
+        var stores = new ArrayList<@Nullable Storage<ItemVariant>>();
+        for (var place : to)
+            stores.add(storage(level, place));
+        try (var transaction = Transaction.openOuter())
+        {
+            for (var stack : drops)
+            {
+                boolean taken = false;
+                boolean open = false;
+                for (int i = 0; i < to.size(); i++)
+                    if (to.get(i).takes(stack))
+                    {
+                        taken = true;
+                        open |= stores.get(i) == null;
+                    }
+                if (!taken || open)
+                    continue;
+                long left = stack.getCount();
+                var kind = ItemVariant.of(stack);
+                for (int i = 0; i < to.size() && left > 0; i++)
+                    if (to.get(i).takes(stack) && stores.get(i) != null && stores.get(i).supportsInsertion())
+                        left -= stores.get(i).insert(kind, left, transaction);
+                if (left > 0)
+                    return false;
+            }
+            // Only asked: closing the transaction unasked gives everything back
+            return true;
+        }
     }
 
     /**
@@ -595,12 +695,51 @@ public final class Carrying
         return item;
     }
 
-    /** Takes up to this many of whatever the storage gives first. */
-    private static ItemStack extract(Storage<ItemVariant> from, long most)
+    /** The tool a container lends for breaking a block: one right for the block's drops first, else any that wears. */
+    static @Nullable ItemVariant tool(Storage<ItemVariant> tools, BlockState state)
+    {
+        ItemVariant any = null;
+        for (var view : tools.nonEmptyViews())
+        {
+            var kind = view.getResource();
+            var stack = kind.toStack();
+            if (!stack.isDamageableItem() || !stack.has(DataComponents.TOOL))
+                continue;
+            if (stack.isCorrectToolForDrops(state))
+                return kind;
+            if (any == null)
+                any = kind;
+        }
+        return any;
+    }
+
+    /**
+     * Wears a lent tool as breaking the block by hand would: not at all for a block that breaks at once, else by what the tool loses per block. It goes back
+     * unless it broke.
+     */
+    private static void wear(ServerLevel level, BlockPos pos, BlockState state, Storage<ItemVariant> tools, ItemVariant tool)
+    {
+        var rule = tool.toStack().get(DataComponents.TOOL);
+        if (rule == null || rule.damagePerBlock() <= 0 || state.getDestroySpeed(level, pos) == 0)
+            return;
+        try (var transaction = Transaction.openOuter())
+        {
+            if (tools.extract(tool, 1, transaction) != 1)
+                return;
+            var worn = tool.toStack();
+            worn.hurtAndBreak(rule.damagePerBlock(), level, null, item -> { });
+            if (!worn.isEmpty() && tools.insert(ItemVariant.of(worn), 1, transaction) != 1)
+                return;
+            transaction.commit();
+        }
+    }
+
+    /** Takes up to this many of whatever the storage gives first of the kinds wanted. */
+    private static ItemStack extract(Storage<ItemVariant> from, long most, Predicate<ItemVariant> wanted)
     {
         try (var transaction = Transaction.openOuter())
         {
-            var resource = StorageUtil.findExtractableResource(from, transaction);
+            var resource = StorageUtil.findExtractableResource(from, wanted, transaction);
             if (resource == null)
                 return ItemStack.EMPTY;
             long taken = from.extract(resource, Math.min(most, resource.toStack().getMaxStackSize()), transaction);

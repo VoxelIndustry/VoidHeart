@@ -21,6 +21,7 @@ import net.voxelindustry.voidheart.client.scene.SceneView;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -43,6 +44,8 @@ final class ResearchSceneView
     private static final int SHRINK_U    = 40;
     private static final int CLOSE_U     = 50;
     private static final int MOUSE_U     = 60;
+    private static final int TAB_PAD     = 4;
+    private static final int TAB_GAP     = 3;
     private static final int NOTE_MIN    = 96;
     private static final int NOTE_MAX    = 176;
     private static final int LINE        = 10;
@@ -100,10 +103,12 @@ final class ResearchSceneView
     }
 
     private final Font              font;
-    private final Scene             scene;
-    private final SceneTimeline     timeline;
+    private final List<Scene>       scenes;
     private final ConstellationLook look;
-    private final Component         title;
+    private Scene                   scene;
+    private SceneTimeline           timeline;
+    private Component               title;
+    private int                     shown;
 
     private boolean fullScreen;
     private boolean paused;
@@ -123,14 +128,50 @@ final class ResearchSceneView
     private Rect play   = new Rect(0, 0, 0, 0);
     private Rect close  = new Rect(0, 0, 0, 0);
     private Rect expand = new Rect(0, 0, 0, 0);
+    // One for each scene of a research shown in several, else none: the title stands alone
+    private List<Rect> tabs = List.of();
 
     ResearchSceneView(Font font, Scene scene, ConstellationLook look)
     {
+        this(font, List.of(scene), look);
+    }
+
+    ResearchSceneView(Font font, List<Scene> scenes, ConstellationLook look)
+    {
         this.font = font;
-        this.scene = scene;
+        this.scenes = List.copyOf(scenes);
         this.look = look;
+        show(0);
+    }
+
+    private void show(int index)
+    {
+        shown = index;
+        scene = scenes.get(index);
         title = Component.translatable(scene.titleKey());
         timeline = scene.timeline(key -> I18n.get(key).length());
+        ticks = 0;
+        paused = false;
+        heldView = null;
+    }
+
+    /** Opens another of the research's scenes from its start, as its tab does. */
+    void showScene(int index)
+    {
+        if (index == shown || index < 0 || index >= scenes.size())
+            return;
+        show(index);
+        pageTurn();
+    }
+
+    int shownScene()
+    {
+        return shown;
+    }
+
+    int scenes()
+    {
+        return scenes.size();
     }
 
     private void layout(int screenWidth, int screenHeight, int left, int right, int windowBottom)
@@ -156,6 +197,44 @@ final class ResearchSceneView
 
         close = new Rect(tablet.right() - ICON_PITCH - 2, tablet.y() + 2, ICON_PITCH, ICON_PITCH);
         expand = new Rect(close.x() - ICON_PITCH, tablet.y() + 2, ICON_PITCH, ICON_PITCH);
+
+        if (scenes.size() < 2)
+            tabs = List.of();
+        else
+        {
+            var laid = new ArrayList<Rect>();
+            int x = tablet.x() + PAD - TAB_PAD;
+            // The tabs share what room the header has before its icons, each cut down alike when their titles are too long for it
+            int room = expand.x() - TAB_GAP - x - TAB_GAP * (scenes.size() - 1);
+            int natural = scenes.stream().mapToInt(each -> font.width(Component.translatable(each.titleKey())) + 2 * TAB_PAD).sum();
+            int most = natural <= room ? Integer.MAX_VALUE : Math.max(2 * TAB_PAD + 1, room / scenes.size());
+            for (var each : scenes)
+            {
+                int width = Math.min(most, font.width(Component.translatable(each.titleKey())) + 2 * TAB_PAD);
+                laid.add(new Rect(x, tablet.y() + 2, width, HEADER - 3));
+                x += width + TAB_GAP;
+            }
+            tabs = List.copyOf(laid);
+        }
+    }
+
+    /** The middle of a scene's tab as last laid out, for a test to click; null with no tabs. */
+    int @Nullable [] tabCentre(int index)
+    {
+        if (index < 0 || index >= tabs.size())
+            return null;
+        var tab = tabs.get(index);
+        return new int[] { tab.x() + tab.width() / 2, tab.y() + tab.height() / 2 };
+    }
+
+    private int tabAt(double mouseX, double mouseY)
+    {
+        for (int index = 0; index < tabs.size(); index++)
+        {
+            if (tabs.get(index).contains(mouseX, mouseY))
+                return index;
+        }
+        return -1;
     }
 
     private boolean ended()
@@ -220,7 +299,27 @@ final class ResearchSceneView
 
     private void extractHeader(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
     {
-        graphics.text(font, title, tablet.x() + PAD, tablet.y() + (HEADER - font.lineHeight) / 2 + 1, TEXT_COLOR);
+        int textY = tablet.y() + (HEADER - font.lineHeight) / 2 + 1;
+        if (tabs.isEmpty())
+            graphics.text(font, title, tablet.x() + PAD, textY, TEXT_COLOR);
+        else
+        {
+            for (int index = 0; index < tabs.size(); index++)
+            {
+                var tab = tabs.get(index);
+                boolean current = index == shown;
+                if (current)
+                {
+                    graphics.fill(tab.x(), tab.y(), tab.right(), tab.bottom(), STAGE_COLOR);
+                    graphics.fill(tab.x(), tab.bottom() - 1, tab.right(), tab.bottom(), 0xFF000000 | look.rgb());
+                }
+                else
+                    graphics.outline(tab.x(), tab.y(), tab.width(), tab.height(), RULE_COLOR);
+                int color = current || tab.contains(mouseX, mouseY) ? TEXT_COLOR : MUTED_COLOR;
+                var name = Component.translatable(scenes.get(index).titleKey()).getString();
+                graphics.text(font, font.plainSubstrByWidth(name, tab.width() - 2 * TAB_PAD), tab.x() + TAB_PAD, textY, color, false);
+            }
+        }
         icon(graphics, expand, fullScreen ? SHRINK_U : EXPAND_U, mouseX, mouseY);
         icon(graphics, close, CLOSE_U, mouseX, mouseY);
     }
@@ -475,6 +574,8 @@ final class ResearchSceneView
 
         if (expand.contains(mouseX, mouseY))
             toggleFullScreen();
+        else if (tabAt(mouseX, mouseY) >= 0)
+            showScene(tabAt(mouseX, mouseY));
         else if (play.contains(mouseX, mouseY))
             togglePlay();
         else if (markAt(mouseX, mouseY) >= 0)
@@ -490,6 +591,12 @@ final class ResearchSceneView
             case InputConstants.KEY_LEFT -> jumpTo(timeline.stepAt(ticks) - 1);
             case InputConstants.KEY_RIGHT -> jumpTo(timeline.stepAt(ticks) + 1);
             case InputConstants.KEY_F -> toggleFullScreen();
+            case InputConstants.KEY_TAB ->
+            {
+                if (scenes.size() < 2)
+                    return false;
+                showScene((shown + 1) % scenes.size());
+            }
             default ->
             {
                 return false;
@@ -506,6 +613,8 @@ final class ResearchSceneView
             return Component.translatable(fullScreen ? "voidheart.scene.shrink" : "voidheart.scene.expand");
         if (play.contains(mouseX, mouseY))
             return Component.translatable(ended() ? "voidheart.scene.replay" : paused ? "voidheart.scene.play" : "voidheart.scene.pause");
+        if (tabAt(mouseX, mouseY) >= 0 && tabAt(mouseX, mouseY) != shown)
+            return Component.translatable("voidheart.scene.other");
         return nameAt(mouseX, mouseY);
     }
 
