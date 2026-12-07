@@ -232,6 +232,27 @@ public class KnowledgePayloads
     }
 
     /**
+     * A research finished while its player was away from the repository, shown to them as a toast.
+     *
+     * @param more whether something is left to start, so the repository standing idle is worth telling
+     */
+    public record Finished(Identifier research, boolean more) implements CustomPacketPayload
+    {
+        public static final Type<Finished> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "knowledge_finished"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, Finished> STREAM_CODEC = StreamCodec.composite(
+                Identifier.STREAM_CODEC, Finished::research,
+                ByteBufCodecs.BOOL, Finished::more,
+                Finished::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type()
+        {
+            return TYPE;
+        }
+    }
+
+    /**
      * Sent when a player presses something on the repository screen.
      */
     public record Action(Kind kind, Optional<Identifier> research) implements CustomPacketPayload
@@ -270,6 +291,7 @@ public class KnowledgePayloads
         PayloadTypeRegistry.clientboundPlay().register(Recipes.TYPE, Recipes.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(LearnedGlyphs.TYPE, LearnedGlyphs.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Visit.TYPE, Visit.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Finished.TYPE, Finished.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Action.TYPE, Action.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Action.TYPE, KnowledgePayloads::handle);
     }
