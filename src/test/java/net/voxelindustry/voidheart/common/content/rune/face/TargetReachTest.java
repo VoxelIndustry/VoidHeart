@@ -100,4 +100,21 @@ class TargetReachTest
         assertThat(TargetReach.blocks(BOLT, List.of(FRONT), Direction.UP, far, NO_WALLS, ANY, Set.of(), RuneBalance.TARGET_LINE_BLOCKS)).isEmpty();
         assertThat(TargetReach.blocks(BOLT, List.of(FRONT), Direction.UP, far, NO_WALLS, ANY, Set.of(), deep)).hasSize(1);
     }
+    @Test
+    void anAnsweringRuneSpreadsItsOwnFormFromWhatWasTouched()
+    {
+        var touched = new BlockPos(5, 1, 5);
+        // A Touch takes only what was touched
+        assertThat(TargetReach.from(TOUCH, List.of(touched, touched), Direction.UP, pos -> true, NO_WALLS, ANY, Set.of(), RuneBalance.TARGET_LINE_BLOCKS))
+                .containsExactly(touched);
+        // A Chain climbs the column above a block the rune upstream already emptied
+        Predicate<BlockPos> column = pos -> pos.getX() == 5 && pos.getZ() == 5 && pos.getY() > 1 && pos.getY() <= 5;
+        BiPredicate<BlockPos, BlockPos> sameColumn = (from, to) -> from.getX() == to.getX() && from.getZ() == to.getZ();
+        assertThat(TargetReach.from(CHAIN, List.of(touched), Direction.UP, column, NO_WALLS, sameColumn, Set.of(), RuneBalance.TARGET_LINE_BLOCKS))
+                .containsExactly(touched.above(), touched.above(2), touched.above(3), touched.above(4));
+        // A Beam runs on from it the way the rune faces
+        assertThat(TargetReach.from(BEAM, List.of(touched), Direction.EAST, pos -> true, NO_WALLS, ANY, Set.of(), RuneBalance.TARGET_LINE_BLOCKS))
+                .hasSize(RuneBalance.TARGET_BEAM_BLOCKS).startsWith(touched).allMatch(pos -> pos.getY() == 1 && pos.getZ() == 5);
+        assertThat(TargetReach.from(CHAIN, List.of(), Direction.UP, pos -> true, NO_WALLS, ANY, Set.of(), RuneBalance.TARGET_LINE_BLOCKS)).isEmpty();
+    }
 }

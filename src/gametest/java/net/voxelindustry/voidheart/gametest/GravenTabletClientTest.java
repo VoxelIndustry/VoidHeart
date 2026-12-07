@@ -88,6 +88,7 @@ public class GravenTabletClientTest implements FabricClientGameTest
                 hideGui(context, true);
                 carry(context, server, tablet);
                 tide(context, server);
+                pinned(context, server);
                 relaid(context, server);
             }
             finally
@@ -369,6 +370,48 @@ public class GravenTabletClientTest implements FabricClientGameTest
         context.waitTicks(2);
         expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(before).is(Blocks.COBBLESTONE)), "The next beat should wait");
         waitFor(context, server, 80, "The next beat should break it again", minecraft -> minecraft.overworld().getBlockState(before).isAir());
+        reset(server);
+    }
+
+    /**
+     * While the ghost shows, sneak-using the tablet on another face pins the second rune there, and the complex is laid with it there; sneaking on the first
+     * rune's face lets the pin go.
+     */
+    private static void pinned(ClientGameTestContext context, TestServerContext server)
+    {
+        var start = new BlockPos(100, G, -4);
+        var pin = new BlockPos(105, G, 2);
+        tp(server, 102.5, Y, 6.5);
+        var signalled = GearRuneClientTest.rune(RuneCarrier.COMPLEX_NODE, Glyph.CONTRAVOID, Glyph.TOUCH, Glyph.BLOCK, Glyph.SIGNAL);
+        var answering = GearRuneClientTest.rune(RuneCarrier.COMPLEX_NODE, Glyph.CONTRAVOID, Glyph.TOUCH, Glyph.BLOCK, Glyph.ANSWER);
+        var tablet = new ItemStack(RuneContent.GRAVEN_TABLET);
+        tablet.set(VoidHeartDataComponents.RUNE_COMPLEX, new ComplexDesign(List.of(signalled, answering), List.of(new ComplexGraph.Edge(0, 1))));
+        creative(server, true);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            expect(ComplexInscribing.use(player, tablet, start, Direction.UP) == InteractionResult.SUCCESS, "The ghost should show");
+            player.setShiftKeyDown(true);
+            expect(ComplexInscribing.use(player, tablet, start, Direction.UP) == InteractionResult.SUCCESS, "Sneaking on the first rune's face should let pins go");
+            expect(ComplexInscribing.use(player, tablet, pin, Direction.UP) == InteractionResult.SUCCESS, "Sneaking on another face should pin the second rune");
+            player.setShiftKeyDown(false);
+            expect(laid(minecraft).complexes().isEmpty(), "Pinning should lay nothing yet");
+        });
+        context.waitTicks(2);
+        expect(overlay(context).contains("pinned"), "Pinning should say so, got " + overlay(context));
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            expect(ComplexInscribing.use(player, tablet, start, Direction.UP) == InteractionResult.SUCCESS, "Using the first rune's face again should lay it");
+            expect(laid(minecraft).complexes().size() == 1, "The complex should be laid");
+            var complex = laid(minecraft).complexes().getFirst();
+            expect(complex.nodes().getFirst().faces().contains(new RuneFace(start, Direction.UP)), "The first rune should lie where the tablet was first used");
+            expect(complex.nodes().get(1).faces().contains(new RuneFace(pin, Direction.UP)), "The second rune should lie on the face it was pinned to, lies on "
+                                                                                              + complex.nodes().get(1).faces());
+        });
+        creative(server, false);
+        aimFrom(context, server, 102.5, Y + 2, 6.5, 102.5, G + 1, -1, 5);
+        context.takeScreenshot("graven-tablet-pinned");
         reset(server);
     }
 

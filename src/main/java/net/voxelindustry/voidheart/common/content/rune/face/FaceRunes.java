@@ -760,8 +760,8 @@ public final class FaceRunes
             }
             // Never the blocks the rune itself lies on, wherever the rune upstream touched
             var blocks = aimedAt == null ? WorldVerbs.reachedBlocks(level, cast, place.fronts(), place.facing(), own, key)
-                                         : blocksOf(aimedAt).stream().filter(pos -> !own.contains(pos) && WorldVerbs.keyed(level, key, pos)).toList();
-            return cast.element() == Glyph.SUFFERING ? Carrying.harvest(level, blocks, to) : Carrying.foldBlock(level, blocks, to);
+                                         : WorldVerbs.reachedFrom(level, cast, blocksOf(aimedAt), place.facing(), own, key);
+            return cast.element() == Glyph.SUFFERING ? Carrying.harvest(level, blocks, to, place.carrying()) : Carrying.foldBlock(level, blocks, to);
         }
         if (aimsAt == Glyph.ITEM)
         {
@@ -784,7 +784,7 @@ public final class FaceRunes
             blocks = Tending.tend(level, cast, aimedAt == null ? null : blocksOf(aimedAt), place.fronts(), place.facing(), own, place.carrying());
         else
             blocks = aimedAt == null ? WorldVerbs.onBlocks(level, cast, place.fronts(), place.facing(), own, key)
-                                     : WorldVerbs.onBlocksAt(level, cast, blocksOf(aimedAt), own, key);
+                                     : WorldVerbs.onBlocksFrom(level, cast, blocksOf(aimedAt), place.facing(), own, key);
         return blocks.isEmpty() ? null : new Touched(null, blocks, List.of(), Vec3.atCenterOf(blocks.getFirst()));
     }
 

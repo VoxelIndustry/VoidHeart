@@ -62,6 +62,38 @@ public final class TargetReach
         };
     }
 
+    /**
+     * Which blocks a rune answering one upstream reaches from what that one touched, its own form spreading from there as from its own faces: a Touch
+     * takes the touched blocks, a Chain the like blocks joined to them, a Bolt, Beam, Burst or Ward runs out from them the way the rune faces. From a block
+     * the rune upstream emptied, a Chain starts at what lies beside it.
+     */
+    public static List<BlockPos> from(Glyph form, List<BlockPos> touched, Direction out, Predicate<BlockPos> acts, Predicate<BlockPos> walls,
+                                      BiPredicate<BlockPos, BlockPos> alike, Set<BlockPos> own, int length)
+    {
+        if (touched.isEmpty())
+            return List.of();
+        Predicate<BlockPos> reachable = pos -> !own.contains(pos) && acts.test(pos);
+        return switch (form)
+        {
+            case TOUCH -> touched.stream().distinct().filter(reachable).toList();
+            case CHAIN ->
+            {
+                var starts = new LinkedHashSet<BlockPos>();
+                for (var pos : touched)
+                {
+                    if (reachable.test(pos))
+                        starts.add(pos);
+                    else
+                        for (var side : Direction.values())
+                            if (reachable.test(pos.relative(side)))
+                                starts.add(pos.relative(side));
+                }
+                yield chain(List.copyOf(starts), reachable, alike);
+            }
+            default -> blocks(form, touched.stream().distinct().toList(), out, acts, walls, alike, own, length);
+        };
+    }
+
     /** The nearest block any lane meets, the first face's on a tie. */
     private static List<BlockPos> bolt(List<BlockPos> fronts, Direction out, Predicate<BlockPos> reachable, Predicate<BlockPos> walls, int length)
     {

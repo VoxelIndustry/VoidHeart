@@ -2,6 +2,13 @@ package net.voxelindustry.voidheart.client.render.rune;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents;
@@ -138,6 +145,11 @@ public final class ComplexRender
     private static final float MESSAGE_LIFT   = 0.0032F;
     /** An edge whose runes have no element shades from and to this. */
     private static final int   EDGE_RGB       = 0x8A5CFF;
+
+    // A keyed rune's item, in the far corner of its square
+    private static final float  KEY_SCALE = 0.28F;
+    private static final double KEY_INSET = 0.2;
+    private static final double KEY_LIFT  = 0.01;
 
     // Ghosts
     private static final int   GHOST_TICKS       = 200;
@@ -404,6 +416,10 @@ public final class ComplexRender
                     frame.glow(shown.complex(), alpha * REFUSED_GLOW_ALPHA, REFUSED_RGB);
             }
         }
+        var items = minecraft.getItemModelResolver();
+        for (var complex : laid)
+            if (near(complex, camera))
+                keys(complex, collector, poseStack, camera, minecraft.level, items);
         frame.knots.submit(collector, poseStack, VoidHeartRenderTypes.tint(KNOT_TEXTURE));
         frame.lines.submit(collector, poseStack, VoidHeartRenderTypes.tint(FaceRuneTextures.softLine()));
         frame.corners.submit(collector, poseStack, VoidHeartRenderTypes.tint(CORNER_TEXTURE));
@@ -411,6 +427,36 @@ public final class ComplexRender
         frame.messages.submit(collector, poseStack, VoidHeartRenderTypes.radiant(KNOT_TEXTURE));
         frame.halos.submit(collector, poseStack, VoidHeartRenderTypes.radiant(TextureAtlas.LOCATION_PARTICLES));
         frame.messageCorners.submit(collector, poseStack, VoidHeartRenderTypes.radiant(CORNER_TEXTURE));
+    }
+
+    /**
+     * The item each keyed rune is keyed to, small and flat in the far corner of its square so the glyphs stay clear.
+     */
+    private static void keys(LaidComplex complex, SubmitNodeCollector collector, PoseStack poseStack, Vec3 camera, ClientLevel level, ItemModelResolver items)
+    {
+        for (var node : complex.nodes())
+        {
+            var key = node.key();
+            if (key == null)
+                continue;
+            var item = BuiltInRegistries.ITEM.getValue(key);
+            if (item == Items.AIR)
+                continue;
+            var square = NodeSquare.of(node);
+            var facing = square.normal();
+            double reach = node.span() - KEY_INSET;
+            var at = square.corner().add(square.across().add(square.down()).scale(reach)).add(vector(facing, KEY_LIFT));
+            var shown = new ItemStackRenderState();
+            items.updateForTopItem(shown, new ItemStack(item), ItemDisplayContext.FIXED, level, null, key.hashCode());
+            poseStack.pushPose();
+            poseStack.translate(at.x - camera.x, at.y - camera.y, at.z - camera.z);
+            // The item lies in its own plane facing south; turned to face out of the rune's face
+            poseStack.rotate(facing.getRotation());
+            poseStack.rotateDegrees(Axis.XP, -90);
+            poseStack.scale(KEY_SCALE, KEY_SCALE, KEY_SCALE);
+            shown.submit(poseStack, collector, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
+            poseStack.popPose();
+        }
     }
 
     /**

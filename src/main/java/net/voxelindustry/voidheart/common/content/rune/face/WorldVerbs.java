@@ -135,6 +135,28 @@ public final class WorldVerbs
         return acted;
     }
 
+    /**
+     * Acts on what a rune answering one upstream reaches from the blocks that one touched, its own form spreading from them, of the kind it is keyed to.
+     *
+     * @return the blocks it acted on
+     */
+    public static List<BlockPos> onBlocksFrom(ServerLevel level, RuneEffects.Cast cast, List<BlockPos> touched, Direction out, Set<BlockPos> own,
+                                              @Nullable Identifier key)
+    {
+        var reached = reachedFrom(level, cast, touched, out, own, key);
+        for (var pos : reached)
+            onBlock(level, cast, pos);
+        return reached;
+    }
+
+    /** The blocks a rune answering one upstream reaches from the blocks that one touched, as {@link TargetReach#from} spreads its form. */
+    public static List<BlockPos> reachedFrom(ServerLevel level, RuneEffects.Cast cast, List<BlockPos> touched, Direction out, Set<BlockPos> own,
+                                             @Nullable Identifier key)
+    {
+        return TargetReach.from(cast.form(), touched, out, pos -> level.isLoaded(pos) && keyed(level, key, pos) && acts(level, cast, pos),
+                pos -> wall(level, pos), (from, to) -> level.getBlockState(from).getBlock() == level.getBlockState(to).getBlock(), own, reach(cast));
+    }
+
     static boolean wall(ServerLevel level, BlockPos pos)
     {
         return !level.isLoaded(pos) || !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
@@ -162,13 +184,29 @@ public final class WorldVerbs
     {
         return switch (element)
         {
-            case SUFFERING, VOID -> Carrying.movable(level, pos, state);
+            case SUFFERING, VOID -> Carrying.movable(level, pos, state) && !holdsBack(level, pos);
             case FIERY -> melts(state) || !state.isAir() && !state.hasBlockEntity() && smelted(level, state) != null || lights(level, pos, state);
             case STILLNESS -> freezes(level, pos) != null || state.getBlock() instanceof FallingBlock && !HeldFalls.held(level, pos);
-            case CONTRAVOID -> !state.isAir() && state.getFluidState().isEmpty() && state.getDestroySpeed(level, pos) >= 0 && !state.hasBlockEntity();
+            case CONTRAVOID -> !state.isAir() && state.getFluidState().isEmpty() && state.getDestroySpeed(level, pos) >= 0 && !state.hasBlockEntity()
+                               && !holdsBack(level, pos);
             case OFFERING -> state.getBlock() instanceof BonemealableBlock grows && grows.isValidBonemealTarget(level, pos, state, BonemealSource.INTERACTION);
             default -> false;
         };
+    }
+
+    /**
+     * Whether a block holds back water or lava beside it, which a rune taking blocks away leaves standing rather than let the fluid in, so a quarry stops
+     * short of it.
+     */
+    static boolean holdsBack(ServerLevel level, BlockPos pos)
+    {
+        for (var side : Direction.values())
+        {
+            var beside = pos.relative(side);
+            if (level.isLoaded(beside) && !level.getFluidState(beside).isEmpty())
+                return true;
+        }
+        return false;
     }
 
     private static void onBlock(ServerLevel level, RuneEffects.Cast cast, BlockPos pos)

@@ -158,20 +158,37 @@ public final class Carrying
      */
     public static @Nullable Touched harvest(ServerLevel level, List<BlockPos> blocks, List<Place> to)
     {
+        return harvest(level, blocks, to, null);
+    }
+
+    /**
+     * Suffering on blocks, breaking with the tool the container at the rune's own place holds, if any: the drops are the tool's, Fortune and Silk Touch
+     * included, the tool wears as it would in a hand, and what a block gives besides its drops, an ore's experience, is let out where it stood.
+     *
+     * @param source the rune's own place, whose container lends the tool, or null for none
+     */
+    public static @Nullable Touched harvest(ServerLevel level, List<BlockPos> blocks, List<Place> to, @Nullable Place source)
+    {
         var taken = new ArrayList<BlockPos>();
         var dropped = new ArrayList<Touched.Dropped>();
         var received = new ArrayList<Place>();
         var stored = new ArrayList<Touched.Stored>();
+        var tools = source == null ? null : storage(level, source);
         for (var pos : blocks)
         {
             var state = level.getBlockState(pos);
             if (!movable(level, pos, state))
                 continue;
-            var drops = Block.getDrops(state, level, pos, null);
+            var tool = tools == null ? null : tool(tools, state);
+            var held = tool == null ? ItemStack.EMPTY : tool.toStack();
+            var drops = Block.getDrops(state, level, pos, null, null, held);
             // With every place's container full, the block stays where it is rather than being laid on the floor to rot
             if (!room(level, drops, to))
                 break;
             level.destroyBlock(pos, false);
+            state.spawnAfterBreak(level, pos, held, true);
+            if (tool != null)
+                wear(level, tools, tool);
             taken.add(pos);
             for (var stack : drops)
                 give(level, stack, to, received, stored, dropped);
@@ -668,6 +685,39 @@ public final class Carrying
     }
 
     /** Takes up to this many of whatever the storage gives first of the kinds wanted. */
+    /** The tool a container lends for breaking a block: one right for the block's drops first, else any that wears. */
+    static @Nullable ItemVariant tool(Storage<ItemVariant> tools, BlockState state)
+    {
+        ItemVariant any = null;
+        for (var view : tools.nonEmptyViews())
+        {
+            var kind = view.getResource();
+            var stack = kind.toStack();
+            if (!stack.isDamageableItem())
+                continue;
+            if (stack.isCorrectToolForDrops(state))
+                return kind;
+            if (any == null)
+                any = kind;
+        }
+        return any;
+    }
+
+    /** Wears a lent tool by one use, as breaking a block by hand would, and puts it back unless it broke. */
+    private static void wear(ServerLevel level, Storage<ItemVariant> tools, ItemVariant tool)
+    {
+        try (var transaction = Transaction.openOuter())
+        {
+            if (tools.extract(tool, 1, transaction) != 1)
+                return;
+            var worn = tool.toStack();
+            worn.hurtAndBreak(1, level, null, item -> { });
+            if (!worn.isEmpty() && tools.insert(ItemVariant.of(worn), 1, transaction) != 1)
+                return;
+            transaction.commit();
+        }
+    }
+
     private static ItemStack extract(Storage<ItemVariant> from, long most, Predicate<ItemVariant> wanted)
     {
         try (var transaction = Transaction.openOuter())

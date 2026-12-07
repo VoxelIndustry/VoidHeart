@@ -445,22 +445,32 @@ public final class RuneRehearsals
                 waiting.add(index);
                 continue;
             }
-            var place = FaceRunes.Place.of(node);
-            var own = new HashSet<BlockPos>();
-            node.faces().forEach(covered -> own.add(covered.block()));
-            hits.put(index, WorldVerbs.reachedBlocks(level, cast, place.fronts(), place.facing(), own, place.key()));
+            hits.put(index, reached(level, node, cast, null));
         }
-        // Handed on down the lines, a pass per rune at most
+        // Handed on down the lines, a pass per rune at most, each spreading its own form from what the one feeding it reached
         for (int pass = 0; pass < complex.nodes().size() && !waiting.isEmpty(); pass++)
             for (var node : List.copyOf(waiting))
                 for (var line : complex.lines())
                     if (line.to() == node && hits.containsKey(line.from()))
                     {
-                        hits.put(node, hits.get(line.from()));
+                        var laid = complex.nodes().get(node);
+                        hits.put(node, reached(level, laid, RuneEffects.resolveLaid(laid.rune(), carrier), hits.get(line.from())));
                         waiting.remove(node);
                         break;
                     }
         return hits;
+    }
+
+    /** The blocks one rune naming blocks reaches, from its faces or from what a rune upstream reached; for a tending rune, where it would plant too. */
+    private static List<BlockPos> reached(ServerLevel level, LaidComplex.Node node, RuneEffects.Cast cast, @Nullable List<BlockPos> aimed)
+    {
+        var place = FaceRunes.Place.of(node);
+        var own = new HashSet<BlockPos>();
+        node.faces().forEach(covered -> own.add(covered.block()));
+        if (Tending.paidInItems(node.rune()))
+            return Tending.reached(level, cast, aimed, place.fronts(), place.facing(), own, place.carrying());
+        return aimed == null ? WorldVerbs.reachedBlocks(level, cast, place.fronts(), place.facing(), own, place.key())
+                             : WorldVerbs.reachedFrom(level, cast, aimed, place.facing(), own, place.key());
     }
 
     /** Out from the face, so what leaves it isn't hidden in the stone. */

@@ -26,6 +26,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 
 /**
@@ -55,10 +56,7 @@ public final class Tending
         if (store == null)
             return List.of();
         Predicate<BlockPos> tends = pos -> level.isLoaded(pos) && (grows(level, cast, place, pos) || seed(level, store, place, pos) != null);
-        var reached = aimed == null
-                      ? TargetReach.blocks(cast.form(), fronts, out, tends, pos -> WorldVerbs.wall(level, pos),
-                              (from, to) -> level.getBlockState(from).getBlock() == level.getBlockState(to).getBlock(), own, WorldVerbs.reach(cast))
-                      : aimed.stream().filter(pos -> !own.contains(pos) && tends.test(pos)).toList();
+        var reached = reached(level, cast, aimed, fronts, out, own, tends);
         var tended = new ArrayList<BlockPos>();
         for (var pos : reached)
         {
@@ -85,6 +83,27 @@ public final class Tending
             tended.add(pos);
         }
         return tended;
+    }
+
+    /**
+     * The blocks a tending rune would plant on or grow, without spending anything: what its container would let it plant, and the plants it reaches.
+     */
+    public static List<BlockPos> reached(ServerLevel level, RuneEffects.Cast cast, @Nullable List<BlockPos> aimed, List<BlockPos> fronts, Direction out,
+                                         Set<BlockPos> own, Carrying.Place place)
+    {
+        var store = Carrying.storage(level, place);
+        if (store == null)
+            return List.of();
+        return reached(level, cast, aimed, fronts, out, own, pos -> level.isLoaded(pos) && (grows(level, cast, place, pos) || seed(level, store, place, pos) != null));
+    }
+
+    private static List<BlockPos> reached(ServerLevel level, RuneEffects.Cast cast, @Nullable List<BlockPos> aimed, List<BlockPos> fronts, Direction out,
+                                          Set<BlockPos> own, Predicate<BlockPos> tends)
+    {
+        Predicate<BlockPos> walls = pos -> WorldVerbs.wall(level, pos);
+        BiPredicate<BlockPos, BlockPos> alike = (from, to) -> level.getBlockState(from).getBlock() == level.getBlockState(to).getBlock();
+        return aimed == null ? TargetReach.blocks(cast.form(), fronts, out, tends, walls, alike, own, WorldVerbs.reach(cast))
+                             : TargetReach.from(cast.form(), aimed, out, tends, walls, alike, own, WorldVerbs.reach(cast));
     }
 
     private static boolean grows(ServerLevel level, RuneEffects.Cast cast, Carrying.Place place, BlockPos pos)

@@ -79,8 +79,10 @@ public final class RuneForesight
     // Clear of the stone a rune on the world acts on, and of the way to the seal
     private static final Vec3 WAKER = new Vec3(5.2, 0, 4.2);
     // Bone meal grows a crop two to five stages
-    private static final int  CROP_SOWN  = 1;
+    private static final int  CROP_SOWN  = 0;
     private static final int  CROP_GROWN = 4;
+    // How long after planting the rune is shown acting again to grow what it planted
+    private static final int  REGROW_TICKS = 25;
 
     private RuneForesight()
     {
@@ -510,7 +512,7 @@ public final class RuneForesight
 
     /**
      * The block a rune on the world reaches, as {@code WorldVerbs} acts on it: Fiery melts ice into water, or Scoured puts a fire out; Stillness freezes water
-     * into ice and, beside it, lava into obsidian; Contravoid breaks stone, though not Scoured; Offering grows a crop a few stages, as bone meal does. Suffering and
+     * into ice and, beside it, lava into obsidian; Contravoid breaks stone, though not Scoured; Offering plants a crop on open ground and grows it with bone meal. Suffering and
      * Void only carry blocks along a complex's edges, and the rest do nothing to a block alone, so their stone is only marked.
      */
     static void acted(Scene.Builder builder, Glyph element, boolean scoured, BlockPos pos, int arrives)
@@ -543,8 +545,9 @@ public final class RuneForesight
             }
             case OFFERING ->
             {
-                builder.place(0, pos, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, CROP_SOWN));
-                builder.place(arrives, pos, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, CROP_GROWN));
+                // Planted from what its container holds on the open ground, then grown with the container's bone meal on its next act
+                builder.place(arrives, pos, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, CROP_SOWN));
+                builder.place(Math.min(FILM_TICKS - 1, arrives + REGROW_TICKS), pos, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, CROP_GROWN));
             }
             default -> builder.place(0, pos, Blocks.STONE.defaultBlockState());
         }

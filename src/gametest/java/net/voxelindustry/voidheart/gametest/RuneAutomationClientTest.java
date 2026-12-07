@@ -6,14 +6,17 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -48,6 +51,9 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * barrel and everything else to the output barrel, and the farm goes round again unattended.
  * <p>
  * Sorting: a rune keyed by sneak-using an item on it carries only that kind on, and once keyed by an empty hand, anything again.
+ * <p>
+ * Answering: a rune answering a sensor spreads its own form from what the sensor touched. Tools: a breaker breaks with the tool its barrel holds, and ores
+ * let their experience out. Fluids: a breaker leaves the block holding water back.
  */
 public class RuneAutomationClientTest implements FabricClientGameTest
 {
@@ -80,6 +86,9 @@ public class RuneAutomationClientTest implements FabricClientGameTest
                 backpressure(context, server);
                 treeFarm(context, server);
                 sorting(context, server);
+                answering(context, server);
+                tools(context, server);
+                fluids(context, server);
             }
             finally
             {
@@ -380,6 +389,8 @@ public class RuneAutomationClientTest implements FabricClientGameTest
         context.waitTicks(2);
         expect(overlay(context).contains("keyed"), "Keying should say so, got " + overlay(context));
         expect(server.computeOnServer(minecraft -> held(minecraft, from, Items.SPRUCE_SAPLING)) == 3, "Keying should neither place nor spend the sapling");
+        aimFrom(context, server, from.getX() + 0.5, Y + 1, from.getZ() + 2.5, from.getX() + 0.5, G + 1, from.getZ() + 0.5, 5);
+        context.takeScreenshot("rune-automation-keyed");
 
         context.waitTicks(10);
         var signal = (from.getX() - 1) + " " + G + " " + from.getZ();
@@ -398,6 +409,127 @@ public class RuneAutomationClientTest implements FabricClientGameTest
         waitFor(context, server, RuneBalance.FACE_REST_TICKS + 60, "With its key cleared the feeder should carry the sticks on too, the signal held through its rest",
                 minecraft -> held(minecraft, to, Items.STICK) == 5);
         reset(server, from);
+    }
+
+    /**
+     * A sensor and an actor: a signalled Contravoid rune breaks the foot of a log column, and the Chain rune answering it, keyed to oak logs, spreads its own
+     * form from that emptied block and carries the whole column off, where before it could act only on the block the sensor touched.
+     */
+    private static void answering(ClientGameTestContext context, TestServerContext server)
+    {
+        clearArea(server, 260);
+        var foot = new BlockPos(260, Y, 0);
+        var barrel = new BlockPos(262, G, 3);
+        server.runCommand("fill 260 " + Y + " 0 260 " + (Y + 4) + " 0 oak_log");
+        server.runCommand("setblock 259 " + Y + " 0 stone");
+        server.runCommand("setblock 262 " + G + " 3 barrel[facing=up]");
+        tp(server, 256.5, Y, 6.5);
+        var sensor = GearRuneClientTest.rune(RuneCarrier.COMPLEX_NODE, Glyph.CONTRAVOID, Glyph.TOUCH, Glyph.BLOCK, Glyph.SIGNAL);
+        var feller = GearRuneClientTest.rune(SlateSize.GREATER, RuneCarrier.COMPLEX_NODE, Glyph.SUFFERING, Glyph.CHAIN, Glyph.BLOCK, Glyph.ANSWER);
+        var sink = GearRuneClientTest.rune(RuneCarrier.COMPLEX_NODE, Glyph.SUFFERING, Glyph.TOUCH, Glyph.ITEM, Glyph.ANSWER);
+        server.runOnServer(minecraft -> laid(minecraft).lay(minecraft.overworld(), id -> new LaidComplex(id, List.of(
+                        new LaidComplex.Node(sensor, List.of(new RuneFace(foot.west(), Direction.EAST))),
+                        // Keyed, or from the emptied foot it would spread into the ground as readily as up the column
+                        new LaidComplex.Node(feller, square(new RuneFace(new BlockPos(257, G, 2), Direction.UP), 2)).keyed(RuneKeys.of(Items.OAK_LOG)),
+                        new LaidComplex.Node(sink, List.of(new RuneFace(barrel, Direction.UP)))),
+                List.of(new LaidComplex.Line(0, 1, up(List.of(new BlockPos(258, G, 0), new BlockPos(258, G, 1)))),
+                        new LaidComplex.Line(1, 2, up(List.of(new BlockPos(259, G, 3), new BlockPos(260, G, 3), new BlockPos(261, G, 3)))))),
+                new FacePower(-1, player(minecraft).getUUID(), Map.of(Glyph.CONTRAVOID, FacePower.capacity(1), Glyph.SUFFERING, FacePower.capacity(2)))));
+        context.waitTicks(10);
+        server.runCommand("setblock 258 " + Y + " 0 redstone_block");
+        waitFor(context, server, 100, () -> "The answering Chain rune should carry the column above the broken foot, " + server.computeOnServer(
+                minecraft -> held(minecraft, barrel, Items.OAK_LOG)) + " logs stored", minecraft -> held(minecraft, barrel, Items.OAK_LOG) == 4);
+        server.runOnServer(minecraft ->
+        {
+            for (int y = Y; y <= Y + 4; y++)
+                expect(minecraft.overworld().getBlockState(new BlockPos(260, y, 0)).isAir(), "The whole column should be gone, " + y + " stands");
+            expect(minecraft.overworld().getBlockState(new BlockPos(260, G, 0)).is(Blocks.GRASS_BLOCK), "The keyed Chain should leave the ground under the foot");
+        });
+        reset(server, foot);
+    }
+
+    /**
+     * A breaker on a barrel breaks with the tool the barrel holds, Silk Touch keeping an ore whole and the tool wearing by one use; one with no tool gives the
+     * plain drop. Both let the ore's experience out.
+     */
+    private static void tools(ClientGameTestContext context, TestServerContext server)
+    {
+        var lent = new BlockPos(270, Y, 0);
+        var bare = new BlockPos(270, Y, 4);
+        server.runCommand("fill 270 " + Y + " 0 270 " + Y + " 6 stone");
+        server.runCommand("setblock 270 " + Y + " 0 barrel[facing=east]");
+        server.runCommand("setblock 270 " + Y + " 2 barrel[facing=east]");
+        server.runCommand("setblock 270 " + Y + " 4 barrel[facing=east]");
+        server.runCommand("setblock 270 " + Y + " 6 barrel[facing=east]");
+        server.runCommand("setblock 271 " + Y + " 0 iron_ore");
+        server.runCommand("setblock 271 " + Y + " 4 diamond_ore");
+        tp(server, 280.5, Y, 3.5);
+        var breaker = GearRuneClientTest.rune(RuneCarrier.COMPLEX_NODE, Glyph.SUFFERING, Glyph.TOUCH, Glyph.BLOCK, Glyph.SIGNAL);
+        var sink = GearRuneClientTest.rune(RuneCarrier.COMPLEX_NODE, Glyph.SUFFERING, Glyph.TOUCH, Glyph.ITEM, Glyph.ANSWER);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
+            pickaxe.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH), 1);
+            ((Container) level.getBlockEntity(lent)).setItem(0, pickaxe);
+            for (var at : List.of(lent, bare))
+                laid(minecraft).lay(level, id -> new LaidComplex(id, List.of(new LaidComplex.Node(breaker, List.of(new RuneFace(at, Direction.EAST))),
+                                new LaidComplex.Node(sink, List.of(new RuneFace(at.south(2), Direction.EAST)))),
+                        List.of(new LaidComplex.Line(0, 1, List.of(new RuneFace(at.south(), Direction.EAST))))),
+                        new FacePower(-1, player(minecraft).getUUID(), Map.of(Glyph.SUFFERING, FacePower.capacity(2))));
+        });
+        context.waitTicks(10);
+        server.runCommand("setblock 269 " + Y + " 0 redstone_block");
+        server.runCommand("setblock 269 " + Y + " 4 redstone_block");
+        waitFor(context, server, 60, "Both breakers should break their ore", minecraft ->
+                minecraft.overworld().getBlockState(lent.east()).isAir() && minecraft.overworld().getBlockState(bare.east()).isAir());
+        context.waitTicks(5);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            expect(held(minecraft, lent.south(2), Items.IRON_ORE) == 1 && held(minecraft, lent.south(2), Items.RAW_IRON) == 0,
+                    "The Silk Touch pickaxe should keep the iron ore whole, got " + contents(minecraft, lent.south(2)));
+            var worn = ((Container) level.getBlockEntity(lent)).getItem(0);
+            expect(worn.is(Items.DIAMOND_PICKAXE) && worn.getDamageValue() == 1, "The pickaxe should wear by one use, " + worn.getDamageValue() + " worn");
+            expect(held(minecraft, bare.south(2), Items.DIAMOND) == 1, "With no tool the diamond ore should give a diamond, got " + contents(minecraft, bare.south(2)));
+            int orbs = level.getEntitiesOfClass(ExperienceOrb.class, new AABB(bare.east()).inflate(2)).size();
+            expect(orbs > 0, "Breaking the diamond ore should let its experience out");
+        });
+        reset(server, lent);
+    }
+
+    /**
+     * A breaker leaves the block that holds water back, so its dig stops short of the water rather than letting it in, and takes the rest.
+     */
+    private static void fluids(ClientGameTestContext context, TestServerContext server)
+    {
+        clearArea(server, 290);
+        var anchor = new BlockPos(290, G, 0);
+        var barrel = new BlockPos(294, G, 3);
+        server.runCommand("fill 290 " + Y + " 0 291 " + Y + " 1 stone");
+        server.runCommand("fill 292 " + Y + " -1 293 " + (Y + 1) + " 1 glass");
+        server.runCommand("setblock 292 " + Y + " 0 water");
+        server.runCommand("setblock 294 " + G + " 3 barrel[facing=up]");
+        tp(server, 290.5, Y, 7.5);
+        var breaker = GearRuneClientTest.rune(SlateSize.GREATER, RuneCarrier.COMPLEX_NODE, Glyph.SUFFERING, Glyph.TOUCH, Glyph.BLOCK, Glyph.SIGNAL);
+        var sink = GearRuneClientTest.rune(RuneCarrier.COMPLEX_NODE, Glyph.SUFFERING, Glyph.TOUCH, Glyph.ITEM, Glyph.ANSWER);
+        server.runOnServer(minecraft -> laid(minecraft).lay(minecraft.overworld(), id -> new LaidComplex(id, List.of(
+                        new LaidComplex.Node(breaker, square(new RuneFace(anchor, Direction.UP), 2)),
+                        new LaidComplex.Node(sink, List.of(new RuneFace(barrel, Direction.UP)))),
+                List.of(new LaidComplex.Line(0, 1, up(List.of(new BlockPos(291, G, 3), new BlockPos(292, G, 3), new BlockPos(293, G, 3)))))),
+                new FacePower(-1, player(minecraft).getUUID(), Map.of(Glyph.SUFFERING, FacePower.capacity(2)))));
+        context.waitTicks(10);
+        server.runCommand("setblock 289 " + G + " 0 redstone_block");
+        waitFor(context, server, 60, "The breaker should take the stone away from the water", minecraft -> held(minecraft, barrel, Items.COBBLESTONE) == 3);
+        context.waitTicks(10);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            expect(level.getBlockState(new BlockPos(291, Y, 0)).is(Blocks.STONE), "The stone holding the water back should stay");
+            expect(level.getFluidState(new BlockPos(291, Y, 1)).isEmpty() && level.getFluidState(new BlockPos(290, Y, 0)).isEmpty(),
+                    "No water should come in where the stone was taken");
+        });
+        reset(server, anchor);
     }
 
     /** Sneak-uses a stack, or an empty hand, on the top of a block, as the player keying the rune there. */
