@@ -187,11 +187,11 @@ public final class WorldVerbs
     {
         return switch (element)
         {
-            case SUFFERING, VOID -> Carrying.movable(level, pos, state) && !holdsBack(level, pos) && !unripe(state);
+            case SUFFERING, VOID -> Carrying.movable(level, pos, state) && !holdsBack(level, pos) && !unripe(level, pos, state);
             case FIERY -> melts(state) || !state.isAir() && !state.hasBlockEntity() && smelted(level, state) != null || lights(level, pos, state);
             case STILLNESS -> freezes(level, pos) != null || state.getBlock() instanceof FallingBlock && !HeldFalls.held(level, pos);
             case CONTRAVOID -> !state.isAir() && state.getFluidState().isEmpty() && state.getDestroySpeed(level, pos) >= 0 && !state.hasBlockEntity()
-                               && !holdsBack(level, pos) && !unripe(state);
+                               && !holdsBack(level, pos) && !unripe(level, pos, state);
             case OFFERING -> state.getBlock() instanceof BonemealableBlock grows && grows.isValidBonemealTarget(level, pos, state, BonemealSource.INTERACTION);
             default -> false;
         };
@@ -210,6 +210,14 @@ public final class WorldVerbs
         if (block instanceof NetherWartBlock)
             return state.getValue(NetherWartBlock.AGE) < NetherWartBlock.MAX_AGE;
         return false;
+    }
+
+    /**
+     * Whether a block is an unripe crop, or the ground one stands on, which runes taking blocks away leave alone: taking the farmland would pop the crop.
+     */
+    static boolean unripe(ServerLevel level, BlockPos pos, BlockState state)
+    {
+        return unripe(state) || level.isLoaded(pos.above()) && unripe(level.getBlockState(pos.above()));
     }
 
     /**
@@ -426,12 +434,30 @@ public final class WorldVerbs
         }
         else
         {
-            var reach = cast.form() == Glyph.TOUCH ? front : front.inflate(RuneBalance.TARGET_ITEM_BURST_BLOCKS);
+            var reach = cast.form() == Glyph.TOUCH ? front : burstItemReach(front, facing);
             items = level.getEntitiesOfClass(ItemEntity.class, reach, takes);
         }
         if (cast.form() == Glyph.BOLT && items.size() > 1)
             items = List.of(items.stream().min((a, b) -> Double.compare(a.distanceToSqr(out), b.distanceToSqr(out))).orElseThrow());
         return items;
+    }
+
+    /**
+     * Where a rune that is neither a line nor a Touch gathers items: its front widened on every side across the face and outward along it, never back behind
+     * the face into the rune's own block.
+     */
+    public static AABB burstItemReach(AABB front, Direction facing)
+    {
+        var box = front.inflate(RuneBalance.TARGET_ITEM_BURST_BLOCKS);
+        return switch (facing)
+        {
+            case UP -> box.setMinY(front.minY);
+            case DOWN -> box.setMaxY(front.maxY);
+            case EAST -> box.setMinX(front.minX);
+            case WEST -> box.setMaxX(front.maxX);
+            case SOUTH -> box.setMinZ(front.minZ);
+            case NORTH -> box.setMaxZ(front.maxZ);
+        };
     }
 
     /** How many blocks past the first in front a line runs before a wall, none when the first is one. */

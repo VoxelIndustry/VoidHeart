@@ -204,9 +204,13 @@ final class ResearchSceneView
         {
             var laid = new ArrayList<Rect>();
             int x = tablet.x() + PAD - TAB_PAD;
+            // The tabs share what room the header has before its icons, each cut down alike when their titles are too long for it
+            int room = expand.x() - TAB_GAP - x - TAB_GAP * (scenes.size() - 1);
+            int natural = scenes.stream().mapToInt(each -> font.width(Component.translatable(each.titleKey())) + 2 * TAB_PAD).sum();
+            int most = natural <= room ? Integer.MAX_VALUE : Math.max(2 * TAB_PAD + 1, room / scenes.size());
             for (var each : scenes)
             {
-                int width = font.width(Component.translatable(each.titleKey())) + 2 * TAB_PAD;
+                int width = Math.min(most, font.width(Component.translatable(each.titleKey())) + 2 * TAB_PAD);
                 laid.add(new Rect(x, tablet.y() + 2, width, HEADER - 3));
                 x += width + TAB_GAP;
             }
@@ -303,7 +307,8 @@ final class ResearchSceneView
                 else
                     graphics.outline(tab.x(), tab.y(), tab.width(), tab.height(), RULE_COLOR);
                 int color = current || tab.contains(mouseX, mouseY) ? TEXT_COLOR : MUTED_COLOR;
-                graphics.text(font, Component.translatable(scenes.get(index).titleKey()), tab.x() + TAB_PAD, textY, color, false);
+                var name = Component.translatable(scenes.get(index).titleKey()).getString();
+                graphics.text(font, font.plainSubstrByWidth(name, tab.width() - 2 * TAB_PAD), tab.x() + TAB_PAD, textY, color, false);
             }
         }
         icon(graphics, expand, fullScreen ? SHRINK_U : EXPAND_U, mouseX, mouseY);
@@ -558,10 +563,10 @@ final class ResearchSceneView
         if (close.contains(mouseX, mouseY))
             return true;
 
-        if (tabAt(mouseX, mouseY) >= 0)
-            showScene(tabAt(mouseX, mouseY));
-        else if (expand.contains(mouseX, mouseY))
+        if (expand.contains(mouseX, mouseY))
             toggleFullScreen();
+        else if (tabAt(mouseX, mouseY) >= 0)
+            showScene(tabAt(mouseX, mouseY));
         else if (play.contains(mouseX, mouseY))
             togglePlay();
         else if (markAt(mouseX, mouseY) >= 0)

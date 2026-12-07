@@ -159,7 +159,7 @@ public final class ComplexInscribing
 
     /**
      * Pins the next unpinned rune of the ghost to a face, or on the first rune's own face lets every pin go, and shows the ghost laid out again. A pin the
-     * complex can't be laid around is refused and the ghost stays as it was.
+     * complex can't be laid around is refused and the ghost stays as it was, shown again so it is what a confirming use would lay.
      */
     private static InteractionResult pin(ServerPlayer graver, ServerLevel level, ComplexDesign design, Pending pending, RuneFace face, long now)
     {
@@ -188,7 +188,7 @@ public final class ComplexInscribing
         var layout = ComplexLayout.solve(graph, surface, start, ComplexLayout.Reach.DEFAULT, pinned(pins));
         if (!layout.complete())
         {
-            ServerPlayNetworking.send(graver, new ComplexPayloads.Ghost(LaidComplex.of(-1, design.nodes(), graph, layout), true));
+            ServerPlayNetworking.send(graver, new ComplexPayloads.Ghost(LaidComplex.of(-1, design.nodes(), graph, pending.layout()), false));
             graver.sendOverlayMessage(Component.translatable(MODID + ".rune_complex.pin_refused", pins.size() + 1));
             return InteractionResult.FAIL;
         }

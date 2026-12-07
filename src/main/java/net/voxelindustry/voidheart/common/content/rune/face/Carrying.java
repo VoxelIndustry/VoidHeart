@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
@@ -188,7 +189,7 @@ public final class Carrying
             level.destroyBlock(pos, false);
             state.spawnAfterBreak(level, pos, held, true);
             if (tool != null)
-                wear(level, tools, tool);
+                wear(level, pos, state, tools, tool);
             taken.add(pos);
             for (var stack : drops)
                 give(level, stack, to, received, stored, dropped);
@@ -620,7 +621,7 @@ public final class Carrying
 
     /**
      * Whether the places can take all of a block's drops: always when one of them has no container, since what it gives there is laid down, else only when
-     * their containers, each taking only its kind, hold it all.
+     * their containers, each taking only its kind, hold it all. A drop no place takes is laid down too, so it never holds the block back.
      */
     static boolean room(ServerLevel level, List<ItemStack> drops, List<Place> to)
     {
@@ -636,6 +637,8 @@ public final class Carrying
         {
             for (var stack : drops)
             {
+                if (to.stream().noneMatch(place -> place.takes(stack)))
+                    continue;
                 long left = stack.getCount();
                 var kind = ItemVariant.of(stack);
                 for (int i = 0; i < to.size() && left > 0; i++)
@@ -684,7 +687,6 @@ public final class Carrying
         return item;
     }
 
-    /** Takes up to this many of whatever the storage gives first of the kinds wanted. */
     /** The tool a container lends for breaking a block: one right for the block's drops first, else any that wears. */
     static @Nullable ItemVariant tool(Storage<ItemVariant> tools, BlockState state)
     {
@@ -693,7 +695,7 @@ public final class Carrying
         {
             var kind = view.getResource();
             var stack = kind.toStack();
-            if (!stack.isDamageableItem())
+            if (!stack.isDamageableItem() || !stack.has(DataComponents.TOOL))
                 continue;
             if (stack.isCorrectToolForDrops(state))
                 return kind;
@@ -703,21 +705,28 @@ public final class Carrying
         return any;
     }
 
-    /** Wears a lent tool by one use, as breaking a block by hand would, and puts it back unless it broke. */
-    private static void wear(ServerLevel level, Storage<ItemVariant> tools, ItemVariant tool)
+    /**
+     * Wears a lent tool as breaking the block by hand would: not at all for a block that breaks at once, else by what the tool loses per block. It goes back
+     * unless it broke.
+     */
+    private static void wear(ServerLevel level, BlockPos pos, BlockState state, Storage<ItemVariant> tools, ItemVariant tool)
     {
+        var rule = tool.toStack().get(DataComponents.TOOL);
+        if (rule == null || rule.damagePerBlock() <= 0 || state.getDestroySpeed(level, pos) == 0)
+            return;
         try (var transaction = Transaction.openOuter())
         {
             if (tools.extract(tool, 1, transaction) != 1)
                 return;
             var worn = tool.toStack();
-            worn.hurtAndBreak(1, level, null, item -> { });
+            worn.hurtAndBreak(rule.damagePerBlock(), level, null, item -> { });
             if (!worn.isEmpty() && tools.insert(ItemVariant.of(worn), 1, transaction) != 1)
                 return;
             transaction.commit();
         }
     }
 
+    /** Takes up to this many of whatever the storage gives first of the kinds wanted. */
     private static ItemStack extract(Storage<ItemVariant> from, long most, Predicate<ItemVariant> wanted)
     {
         try (var transaction = Transaction.openOuter())

@@ -406,7 +406,7 @@ public final class RuneRehearsals
 
     /**
      * Where a rune naming items gathers them, as {@link WorldVerbs#reachedItems} looks: in front of it for a Touch, along the open line ahead for a Bolt or a
-     * Beam, and all around its front for the rest.
+     * Beam, and around its front on every side but behind its face for the rest.
      */
     private static AABB itemRoom(ServerLevel level, RuneEffects.Cast cast, FaceRunes.Place place)
     {
@@ -416,7 +416,7 @@ public final class RuneRehearsals
         {
             case TOUCH -> front;
             case BOLT, BEAM -> front.expandTowards(place.normal().scale(WorldVerbs.openAhead(level, BlockPos.containing(front.getCenter()), facing)));
-            default -> front.inflate(RuneBalance.TARGET_ITEM_BURST_BLOCKS);
+            default -> WorldVerbs.burstItemReach(front, facing);
         };
     }
 
@@ -602,7 +602,7 @@ public final class RuneRehearsals
         {
             var form = cast.form();
             boolean line = form == Glyph.TOUCH || form == Glyph.BOLT || form == Glyph.BEAM;
-            if (room != null && line)
+            if (room != null)
                 marks.add(Mark.room(room, rgb));
             else
                 marks.add(new Mark(ACTS, out, line ? (float) RuneBalance.TARGET_ITEM_RADIUS : RuneBalance.TARGET_ITEM_BURST_BLOCKS + 0.5F, rgb));

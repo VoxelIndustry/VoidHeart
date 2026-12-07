@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -13,8 +14,10 @@ import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
@@ -22,6 +25,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.render.rune.ComplexRender;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
@@ -60,6 +64,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * let their experience out. Fluids: a breaker leaves the block holding water back.
  * <p>
  * Crop farms, wheat then carrots: a planter and a harvester keyed to the seed tend one row of farmland, the harvester taking only ripe crops.
+ * <p>
+ * Then a breaker whose store won't take a drop keeps breaking, a planter lays only plain blocks, and keying a rune with a pearl throws nothing.
  */
 public class RuneAutomationClientTest implements FabricClientGameTest
 {
@@ -97,6 +103,9 @@ public class RuneAutomationClientTest implements FabricClientGameTest
                 fluids(context, server);
                 cropFarm(context, server, 330, "wheat", Items.WHEAT_SEEDS, Blocks.WHEAT, Items.WHEAT);
                 cropFarm(context, server, 380, "carrot", Items.CARROT, Blocks.CARROTS, Items.CARROT);
+                keyedStore(context, server);
+                plainPlanting(context, server);
+                keyingOnTheClient(context, server);
             }
             finally
             {
@@ -630,6 +639,117 @@ public class RuneAutomationClientTest implements FabricClientGameTest
         aimFrom(context, server, x0 + 4.5, Y + 2, 6.5, x0 + 4.5, Y, 0.5, 10);
         context.takeScreenshot("rune-automation-" + name + "-farm");
         reset(server, input);
+    }
+
+    /**
+     * A breaker whose only store is keyed to cobblestone lays a diamond before it, which the store won't take, and keeps breaking rather than stall on the
+     * diamond ore.
+     */
+    private static void keyedStore(ClientGameTestContext context, TestServerContext server)
+    {
+        clearArea(server, 420);
+        tp(server, 424.5, Y, 7.5);
+        waitFor(context, server, 200, "The store's chunks should load", minecraft -> minecraft.overworld().isLoaded(new BlockPos(430, Y, 4)));
+        var breakerAt = new BlockPos(420, Y, 0);
+        var store = new BlockPos(420, Y, 2);
+        server.runCommand("fill 420 " + Y + " 0 420 " + Y + " 2 stone");
+        server.runCommand("setblock 420 " + Y + " 2 barrel[facing=east]");
+        server.runCommand("setblock 421 " + Y + " 0 stone");
+        server.runCommand("setblock 422 " + Y + " 0 diamond_ore");
+        server.runCommand("setblock 423 " + Y + " 0 stone");
+        var breaker = GearRuneClientTest.rune(RuneCarrier.COMPLEX_NODE, Glyph.SUFFERING, Glyph.BOLT, Glyph.BLOCK, Glyph.TIDE);
+        var sink = GearRuneClientTest.rune(RuneCarrier.COMPLEX_NODE, Glyph.SUFFERING, Glyph.TOUCH, Glyph.ITEM, Glyph.ANSWER);
+        int id = server.computeOnServer(minecraft -> laid(minecraft).lay(minecraft.overworld(), laidId -> new LaidComplex(laidId, List.of(
+                        new LaidComplex.Node(breaker, List.of(new RuneFace(breakerAt, Direction.EAST))),
+                        new LaidComplex.Node(sink, List.of(new RuneFace(store, Direction.EAST))).keyed(RuneKeys.of(Items.COBBLESTONE))),
+                List.of(new LaidComplex.Line(0, 1, List.of(new RuneFace(breakerAt.south(), Direction.EAST))))),
+                new FacePower(-1, player(minecraft).getUUID(), Map.of(Glyph.SUFFERING, FacePower.capacity(2)))).id());
+        waitFor(context, server, RuneBalance.TIDE_TICKS * 8, "The breaker should break past the diamond ore its store won't take", minecraft ->
+        {
+            laid(minecraft).power(id).set(Glyph.SUFFERING, FacePower.capacity(2));
+            return minecraft.overworld().getBlockState(new BlockPos(423, Y, 0)).isAir();
+        });
+        context.waitTicks(10);
+        server.runOnServer(minecraft ->
+        {
+            expect(held(minecraft, store, Items.COBBLESTONE) == 2, "Both stones should be stored, store " + contents(minecraft, store));
+            expect(held(minecraft, store, Items.DIAMOND) == 0, "The store keyed to cobblestone should take no diamond");
+            var diamonds = minecraft.overworld().getEntitiesOfClass(ItemEntity.class, new AABB(store).inflate(3), item -> item.getItem().is(Items.DIAMOND));
+            expect(diamonds.size() == 1, "The diamond should be laid before the store, " + diamonds.size() + " lie there");
+        });
+        reset(server, breakerAt);
+    }
+
+    /**
+     * A planter lays only plain blocks: a shulker box holding things and a bed stay in its barrel, and a plain block put in beside them is planted.
+     */
+    private static void plainPlanting(ClientGameTestContext context, TestServerContext server)
+    {
+        clearArea(server, 440);
+        tp(server, 444.5, Y, 7.5);
+        waitFor(context, server, 200, "The planter's chunks should load", minecraft -> minecraft.overworld().isLoaded(new BlockPos(450, Y, 4)));
+        var barrel = new BlockPos(440, Y, 0);
+        var front = barrel.east();
+        server.runCommand("fill 440 " + Y + " -1 440 " + Y + " 1 stone");
+        server.runCommand("setblock 440 " + Y + " 0 barrel[facing=east]");
+        var planter = GearRuneClientTest.rune(RuneCarrier.COMPLEX_NODE, Glyph.OFFERING, Glyph.TOUCH, Glyph.BLOCK, Glyph.TIDE);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var shulker = new ItemStack(Items.SHULKER_BOX);
+            shulker.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(new ItemStack(Items.DIAMOND, 3))));
+            var container = (Container) level.getBlockEntity(barrel);
+            container.setItem(0, shulker);
+            container.setItem(1, new ItemStack(Items.STRAW_BED));
+            laid(minecraft).lay(level, id -> new LaidComplex(id, List.of(new LaidComplex.Node(planter, List.of(new RuneFace(barrel, Direction.EAST)))), List.of()),
+                    new FacePower(-1, player(minecraft).getUUID(), Map.of()));
+        });
+        context.waitTicks(RuneBalance.TIDE_TICKS * 3);
+        server.runOnServer(minecraft ->
+        {
+            expect(minecraft.overworld().getBlockState(front).isAir(), "Neither the filled shulker box nor the bed should be planted, "
+                    + minecraft.overworld().getBlockState(front) + " stands");
+            expect(held(minecraft, barrel, Items.SHULKER_BOX) == 1 && held(minecraft, barrel, Items.STRAW_BED) == 1, "Both should stay in the barrel");
+            ((Container) minecraft.overworld().getBlockEntity(barrel)).setItem(2, new ItemStack(Items.COBBLESTONE, 4));
+        });
+        waitFor(context, server, RuneBalance.TIDE_TICKS * 3, "A plain block put in should be planted", minecraft ->
+                minecraft.overworld().getBlockState(front).is(Blocks.COBBLESTONE));
+        reset(server, barrel);
+    }
+
+    /**
+     * Sneak-using an ender pearl on a rune keys it and throws nothing, the client leaving the use to the server rather than also using the item.
+     */
+    private static void keyingOnTheClient(ClientGameTestContext context, TestServerContext server)
+    {
+        clearArea(server, 460);
+        tp(server, 460.5, Y, 2.5);
+        waitFor(context, server, 200, "The rune's chunks should load", minecraft -> minecraft.overworld().isLoaded(new BlockPos(460, Y, 0)));
+        var block = new BlockPos(460, G, 0);
+        var face = new RuneFace(block, Direction.UP);
+        var rune = GearRuneClientTest.rune(RuneCarrier.COMPLEX_NODE, Glyph.SUFFERING, Glyph.TOUCH, Glyph.BLOCK, Glyph.SIGNAL);
+        server.runOnServer(minecraft ->
+        {
+            laid(minecraft).lay(minecraft.overworld(), id -> new LaidComplex(id, List.of(new LaidComplex.Node(rune, List.of(face))), List.of()),
+                    new FacePower(-1, player(minecraft).getUUID(), Map.of()));
+            player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.ENDER_PEARL, 4));
+        });
+        aimCamera(server, 460.5, Y, 2.5, 460.5, G + 1, 0.5);
+        waitForClient(context, 40, "The client should know the rune and hold the pearls", minecraft -> minecraft.player.getMainHandItem().is(Items.ENDER_PEARL)
+                && ComplexRender.shown().stream().anyMatch(complex -> complex.nodes().stream().anyMatch(node -> node.faces().contains(face))));
+        context.getInput().holdKey(options -> options.keyShift);
+        context.waitTicks(3);
+        rightClick(context);
+        context.getInput().releaseKey(options -> options.keyShift);
+        context.waitTicks(5);
+        server.runOnServer(minecraft ->
+        {
+            expect(RuneKeys.of(Items.ENDER_PEARL).equals(keyOn(minecraft, block)), "The rune should be keyed to the pearl, keyed " + keyOn(minecraft, block));
+            var thrown = minecraft.overworld().getEntitiesOfClass(ThrownEnderpearl.class, new AABB(block).inflate(40));
+            expect(thrown.isEmpty(), "Keying should throw no pearl, " + thrown.size() + " thrown");
+            player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        });
+        reset(server, block);
     }
 
     /** How much of the produce the farm has made: all of it in both barrels and on the row, less the seeds it started with when the produce is the seed. */

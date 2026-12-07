@@ -180,9 +180,12 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
     }
 
     /**
-     * @param frame which of the sprite's pictures it shows: a frame of the atlas, or a slice of an item's picture, counted on past the last for what the item becomes
-     * @param size  half the side of its square, in blocks
+     * @param amount how far the blocks before it have faded, 1 when fully
      */
+    public record ShownSeeThrough(Vec3 focus, float radius, float amount)
+    {
+    }
+
     /**
      * A complex as it stands at this tick.
      *
@@ -190,13 +193,6 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
      * @param spread  how far each rune has spread since it was laid, null once all have
      * @param firings each act still lighting it, with ticks since it began
      */
-    /**
-     * @param amount how far the blocks before it have faded, 1 when fully
-     */
-    public record ShownSeeThrough(Vec3 focus, float radius, float amount)
-    {
-    }
-
     public record ShownComplex(LaidComplex complex, float alpha, boolean ghost, float @Nullable [] spread, List<ShownFiring> firings)
     {
     }
@@ -205,6 +201,10 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
     {
     }
 
+    /**
+     * @param frame which of the sprite's pictures it shows: a frame of the atlas, or a slice of an item's picture, counted on past the last for what the item becomes
+     * @param size  half the side of its square, in blocks
+     */
     public record ShownParticle(SceneEmitter.Sprite sprite, int frame, double x, double y, double z, float size, float alpha, int rgb)
     {
     }

@@ -209,7 +209,7 @@ public class ComplexScenesClientTest implements FabricClientGameTest
         return new AABB(FARM).inflate(10, 16, 10);
     }
 
-    /** What a Burst gleaner on items reaches: the blocks in front of its faces, and as many again as a Burst on items gathers past them on every side. */
+    /** What a Burst gleaner on items reaches: the blocks in front of its faces, and as far as a Burst on items gathers past them on every side but below. */
     private static AABB gleanerReach(LaidComplex complex)
     {
         AABB front = null;
@@ -218,7 +218,7 @@ public class ComplexScenesClientTest implements FabricClientGameTest
             var block = new AABB(FARM.offset(face.block().relative(face.facing())));
             front = front == null ? block : front.minmax(block);
         }
-        return front.inflate(net.voxelindustry.voidheart.common.content.rune.RuneBalance.TARGET_ITEM_BURST_BLOCKS);
+        return net.voxelindustry.voidheart.common.content.rune.face.WorldVerbs.burstItemReach(front, net.minecraft.core.Direction.UP);
     }
 
     /**

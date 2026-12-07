@@ -16,6 +16,8 @@ import net.voxelindustry.voidheart.common.content.rune.RuneSlateItem;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplexes;
 import net.voxelindustry.voidheart.common.content.rune.complex.RuneFace;
 
+import java.util.function.Predicate;
+
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
@@ -24,6 +26,9 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  */
 public final class RuneKeying
 {
+    /** Whether the client's own copy of the laid complexes has a rune on this face, set by the client so it doesn't foresee a block placed there. */
+    public static Predicate<RuneFace> gravedOnClient = face -> false;
+
     private RuneKeying()
     {
     }
@@ -35,11 +40,15 @@ public final class RuneKeying
 
     private static InteractionResult use(Player player, Level level, InteractionHand hand, BlockHitResult hit)
     {
-        if (hand != InteractionHand.MAIN_HAND || player.isSpectator() || !player.isSecondaryUseActive() || !(level instanceof ServerLevel server)
-            || !(player instanceof ServerPlayer keyer))
+        if (hand != InteractionHand.MAIN_HAND || player.isSpectator() || !player.isSecondaryUseActive())
             return InteractionResult.PASS;
-        var held = keyer.getMainHandItem();
+        var held = player.getMainHandItem();
         if (held.getItem() instanceof RuneSlateItem || held.getItem() instanceof GravenTabletItem)
+            return InteractionResult.PASS;
+        // The client keys nothing, but on a rune it leaves the use to the server rather than foresee the held block placed against it
+        if (level.isClientSide())
+            return gravedOnClient.test(new RuneFace(hit.getBlockPos(), hit.getDirection())) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+        if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer keyer))
             return InteractionResult.PASS;
         var laid = LaidComplexes.get(server);
         var graved = laid.gravedOn(new RuneFace(hit.getBlockPos(), hit.getDirection()));

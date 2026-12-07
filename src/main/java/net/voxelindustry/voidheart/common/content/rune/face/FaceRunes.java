@@ -286,7 +286,7 @@ public final class FaceRunes
                 if (refill)
                     charged |= refill(level, complex, node, power, place);
                 charged |= drinkOrbs(level, complex, node, power, place);
-                wake(level, complex, n, power, place);
+                charged |= wake(level, complex, n, power, place);
                 charged |= look(level, complex, n, power, place, now);
             }
             if (charged)
@@ -698,7 +698,7 @@ public final class FaceRunes
         watch.readyAt = now + FaceTriggers.rest(rune);
         // Told now whether paying left it dark, so charge brought back before the next scan still wakes it aloud; a rune still dark, recharged and answering
         // before that scan, stays dark until the scan has played its cue
-        watch.awake = !Boolean.FALSE.equals(watch.awake) && power.canPay(rune);
+        watch.awake = !Boolean.FALSE.equals(watch.awake) && canPay(level, power, node);
         LaidComplexes.fire(level, complex, n, entry, false);
         level.playSound(null, place.out().x, place.out().y, place.out().z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.7F, 1.3F);
         passOn(level, complex, n, entry, touched, now);
@@ -975,14 +975,35 @@ public final class FaceRunes
         return power.fill(element, (int) (drawn / RuneBalance.PEDESTAL_VOID_PER_CHARGE), capacity) > 0;
     }
 
-    /** A dark rune that can pay again lights with a beacon's hum. */
-    private static void wake(ServerLevel level, LaidComplex complex, int n, FacePower power, Place place)
+    /**
+     * A dark rune that can pay again lights with a beacon's hum.
+     *
+     * @return whether a rune paid from its container went dark or lit, which no change of charge would tell the players
+     */
+    private static boolean wake(ServerLevel level, LaidComplex complex, int n, FacePower power, Place place)
     {
         var watch = watch(level, complex.id(), n);
-        boolean awake = power.canPay(complex.nodes().get(n).rune());
+        var node = complex.nodes().get(n);
+        boolean awake = canPay(level, power, node);
         if (Boolean.FALSE.equals(watch.awake) && awake)
             level.playSound(null, place.out().x, place.out().y, place.out().z, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.5F, 1.6F);
+        boolean flipped = watch.awake != null && watch.awake != awake && Tending.paidInItems(node.rune());
         watch.awake = awake;
+        return flipped;
+    }
+
+    /**
+     * Whether a laid rune can pay to act: from its complex's charge, or for one paid in what it takes from its container, only while a container stands at
+     * its place with something in it.
+     */
+    public static boolean canPay(ServerLevel level, FacePower power, LaidComplex.Node node)
+    {
+        if (!power.canPay(node.rune()))
+            return false;
+        if (!Tending.paidInItems(node.rune()))
+            return true;
+        var store = Carrying.storage(level, Place.of(node).carrying());
+        return store != null && store.nonEmptyViews().iterator().hasNext();
     }
 
     /** An Offering rune drinks the experience orbs that come to rest before it, whole or not at all. */

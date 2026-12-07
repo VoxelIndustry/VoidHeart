@@ -20,6 +20,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.rune.face.FacePower;
+import net.voxelindustry.voidheart.common.content.rune.face.FaceRunes;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -449,7 +450,7 @@ public class LaidComplexes extends SavedData
 
     private void updateDark(ServerLevel level)
     {
-        var now = darkNow();
+        var now = darkNow(level);
         if (now.equals(dark))
             return;
         dark = now;
@@ -458,13 +459,13 @@ public class LaidComplexes extends SavedData
             ServerPlayNetworking.send(player, payload);
     }
 
-    private Set<Integer> darkNow()
+    private Set<Integer> darkNow(ServerLevel level)
     {
         var found = new HashSet<Integer>();
         for (var complex : complexes)
         {
             var power = powers.get(complex.id());
-            if (power != null && complex.nodes().stream().noneMatch(node -> power.canPay(node.rune())))
+            if (power != null && complex.nodes().stream().noneMatch(node -> FaceRunes.canPay(level, power, node)))
                 found.add(complex.id());
         }
         return Set.copyOf(found);

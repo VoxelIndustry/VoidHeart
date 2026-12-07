@@ -136,11 +136,12 @@ public final class Tending
 
     private static boolean stands(ServerLevel level, BlockPos pos, ItemVariant kind)
     {
-        if (!(kind.getItem() instanceof BlockItem))
+        // Only a plain block is laid by its default state: a stack carrying more, as a filled shulker box, would lose it
+        if (!(kind.getItem() instanceof BlockItem) || kind.hasComponents())
             return false;
         var state = planted(kind);
-        // A block of two halves would be laid as one
-        return !state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) && state.canSurvive(level, pos)
+        // A block of two halves or a bed would be laid as one
+        return !state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) && !state.hasProperty(BlockStateProperties.BED_PART) && state.canSurvive(level, pos)
                && level.isUnobstructed(state, pos, CollisionContext.empty());
     }
 
