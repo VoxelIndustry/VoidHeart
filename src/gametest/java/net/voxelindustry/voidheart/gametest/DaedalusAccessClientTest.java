@@ -392,9 +392,13 @@ public class DaedalusAccessClientTest implements FabricClientGameTest
         expect(context.computeOnClient(minecraft -> screen(minecraft).quietLabel()).equals("Sever the way"), "The strata's tablet should offer to sever the way");
         var quiet = context.computeOnClient(minecraft -> screen(minecraft).quietCenter());
         click(context, quiet[0], quiet[1], 5);
+        context.waitTicks(10);
+        int id = onServer(server, minecraft -> armillary(minecraft).getDaedalusConnection());
+        expect(!onServer(server, minecraft -> DaedalusConnections.get(minecraft).get(id).isSevered()), "A single press should not sever the way");
+        expect(context.computeOnClient(minecraft -> screen(minecraft).quietLabel()).equals("Sever? Press again"), "The first press should ask for a second");
+        click(context, quiet[0], quiet[1], 5);
         context.waitTicks(VIEW_TICKS);
 
-        int id = onServer(server, minecraft -> armillary(minecraft).getDaedalusConnection());
         expect(onServer(server, minecraft -> DaedalusConnections.get(minecraft).get(id).isSevered()), "The quiet plate should sever the way");
         expect(tablet(context).stream().anyMatch(line -> line.endsWith(" left")), "A severed way should say how long it has left, the tablet says " + tablet(context));
         context.getInput().setCursorPos(2, 2);

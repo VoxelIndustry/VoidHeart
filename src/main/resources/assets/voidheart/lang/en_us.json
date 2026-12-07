@@ -278,6 +278,7 @@
   "voidheart.armillary.strata.shallow": "The rings must feel deeper before it can be studied.",
   "voidheart.armillary.strata.holds": "Holds until it is severed",
   "voidheart.armillary.strata.sever": "Sever the way",
+  "voidheart.armillary.strata.sever_confirm": "Sever? Press again",
   "voidheart.armillary.strata.sever_refused": "Only its owner's covenant may sever this way.",
   "voidheart.armillary.screen.covenant_only": "Only its owner's covenant may work this armillary.",
   "voidheart.armillary.strata.starved": "Short of void energy, the hold will break",
