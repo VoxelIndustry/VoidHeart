@@ -54,13 +54,50 @@ class TargetReachTest
     }
 
     @Test
-    void aBurstTakesWhatIsAroundButNeverTheRunesOwnBlock()
+    void aBurstWorksTheLayerBeforeItsSquareWidenedButNeverTheRunesOwnBlock()
     {
         var own = new BlockPos(0, 0, 0);
         var reached = TargetReach.blocks(BURST, FRONT, Direction.UP, pos -> true, NO_WALLS, ANY, Set.of(own));
-        assertThat(reached).doesNotContain(own).hasSize(18).first().isEqualTo(FRONT);
-        assertThat(reached).noneMatch(pos -> Math.abs(pos.getX()) + Math.abs(pos.getY() - 1) + Math.abs(pos.getZ()) == 3);
-        assertThat(TargetReach.blocks(WARD, FRONT, Direction.UP, pos -> true, NO_WALLS, ANY, Set.of())).hasSize(19);
+        int side = 1 + 2 * RuneBalance.TARGET_BURST_RADIUS;
+        assertThat(reached).doesNotContain(own).hasSize(side * side).allMatch(pos -> pos.getY() == 1).first().isEqualTo(FRONT);
+        assertThat(TargetReach.blocks(WARD, FRONT, Direction.UP, pos -> true, NO_WALLS, ANY, Set.of())).hasSize(side * side);
         assertThat(List.copyOf(reached)).isEqualTo(TargetReach.blocks(BURST, FRONT, Direction.UP, pos -> true, NO_WALLS, ANY, Set.of(own)));
+    }
+
+    @Test
+    void aBurstReachesOnIntoTheNextLayerOnceTheNearerOnesAreEmpty()
+    {
+        // As a quarry digs: the two nearest layers are already open air
+        var reached = TargetReach.blocks(BURST, FRONT, Direction.DOWN, pos -> pos.getY() <= -1, NO_WALLS, ANY, Set.of());
+        assertThat(reached).isNotEmpty().allMatch(pos -> pos.getY() == -1).first().isEqualTo(new BlockPos(0, -1, 0));
+        // Nothing past its length, and nothing past a layer that is wall all across
+        assertThat(TargetReach.blocks(BURST, FRONT, Direction.DOWN, pos -> pos.getY() <= 1 - RuneBalance.TARGET_LINE_BLOCKS, NO_WALLS, ANY, Set.of()))
+                .isEmpty();
+        assertThat(TargetReach.blocks(BURST, FRONT, Direction.DOWN, pos -> pos.getY() <= -2, pos -> pos.getY() == 0, ANY, Set.of())).isEmpty();
+    }
+
+    @Test
+    void aGreaterRuneReachesFromEveryFaceOfItsSquare()
+    {
+        var fronts = List.of(FRONT, FRONT.east(), FRONT.south(), FRONT.south().east());
+        assertThat(TargetReach.blocks(TOUCH, fronts, Direction.UP, pos -> true, NO_WALLS, ANY, Set.of(), RuneBalance.TARGET_LINE_BLOCKS))
+                .containsExactlyElementsOf(fronts);
+        assertThat(TargetReach.blocks(BEAM, fronts, Direction.UP, pos -> true, NO_WALLS, ANY, Set.of(), RuneBalance.TARGET_LINE_BLOCKS))
+                .hasSize(4 * RuneBalance.TARGET_BEAM_BLOCKS);
+        int side = 2 + 2 * RuneBalance.TARGET_BURST_RADIUS;
+        assertThat(TargetReach.blocks(BURST, fronts, Direction.UP, pos -> true, NO_WALLS, ANY, Set.of(), RuneBalance.TARGET_LINE_BLOCKS))
+                .hasSize(side * side);
+        // The nearest of the lanes' hits, wherever on the square it lies
+        assertThat(TargetReach.blocks(BOLT, fronts, Direction.UP, pos -> pos.equals(FRONT.south().east().above(2)) || pos.getY() >= 6, NO_WALLS, ANY,
+                Set.of(), RuneBalance.TARGET_LINE_BLOCKS)).containsExactly(FRONT.south().east().above(2));
+    }
+
+    @Test
+    void aLongerReachRunsFurther()
+    {
+        int deep = Math.round(RuneBalance.TARGET_LINE_BLOCKS * RuneBalance.DEEP_RANGE);
+        Predicate<BlockPos> far = pos -> pos.getY() == RuneBalance.TARGET_LINE_BLOCKS + 2;
+        assertThat(TargetReach.blocks(BOLT, List.of(FRONT), Direction.UP, far, NO_WALLS, ANY, Set.of(), RuneBalance.TARGET_LINE_BLOCKS)).isEmpty();
+        assertThat(TargetReach.blocks(BOLT, List.of(FRONT), Direction.UP, far, NO_WALLS, ANY, Set.of(), deep)).hasSize(1);
     }
 }

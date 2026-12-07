@@ -366,6 +366,40 @@ public class LaidComplexes extends SavedData
                 .anyMatch(node -> node.faces().stream().anyMatch(face -> face.block().distSqr(centre) <= range)));
     }
 
+    /**
+     * The complex and node graved on this face, or null.
+     */
+    public @Nullable Graved gravedOn(RuneFace face)
+    {
+        for (var complex : on(face.block()))
+            for (int node = 0; node < complex.nodes().size(); node++)
+                if (complex.nodes().get(node).faces().contains(face))
+                    return new Graved(complex, node);
+        return null;
+    }
+
+    public record Graved(LaidComplex complex, int node)
+    {
+    }
+
+    /**
+     * Keys one node of a complex to an item, or clears its key with null, and tells the players who see it.
+     */
+    public void rekey(ServerLevel level, int id, int node, @Nullable Identifier key)
+    {
+        for (int i = 0; i < complexes.size(); i++)
+        {
+            var complex = complexes.get(i);
+            if (complex.id() != id)
+                continue;
+            var nodes = new ArrayList<>(complex.nodes());
+            nodes.set(node, nodes.get(node).keyed(key));
+            complexes.set(i, new LaidComplex(id, nodes, complex.lines()));
+            changed(level, Set.of(complex.home()));
+            return;
+        }
+    }
+
     private int erase(ServerLevel level, Predicate<LaidComplex> doomed)
     {
         // A copy the level still keeps for a loaded chunk must not bring an erased complex back

@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -123,8 +124,11 @@ public final class FaceRunes
     {
     }
 
-    /** Where a rune lies: its middle on the face, the point half a block out from it, and the room just in front of its faces. */
-    record Place(BlockPos block, Direction facing, Vec3 middle, Vec3 out, AABB front)
+    /**
+     * Where a rune lies: its middle on the face, the point half a block out from it, the room just in front of its faces, the blocks there, and the kind it
+     * is keyed to.
+     */
+    record Place(BlockPos block, Direction facing, Vec3 middle, Vec3 out, AABB front, List<BlockPos> fronts, @Nullable Identifier key)
     {
         static Place of(LaidComplex.Node node)
         {
@@ -134,12 +138,15 @@ public final class FaceRunes
             var facing = square.normal();
             var normal = unit(facing);
             AABB front = null;
+            var fronts = new ArrayList<BlockPos>();
             for (var face : node.faces())
             {
-                var room = new AABB(face.block().relative(face.facing()));
+                var ahead = face.block().relative(face.facing());
+                fronts.add(ahead);
+                var room = new AABB(ahead);
                 front = front == null ? room : front.minmax(room);
             }
-            return new Place(node.faces().getFirst().block(), facing, middle, middle.add(normal.scale(0.5)), front);
+            return new Place(node.faces().getFirst().block(), facing, middle, middle.add(normal.scale(0.5)), front, List.copyOf(fronts), node.key());
         }
 
         Vec3 normal()
@@ -149,7 +156,7 @@ public final class FaceRunes
 
         Carrying.Place carrying()
         {
-            return new Carrying.Place(block, facing);
+            return new Carrying.Place(block, facing, key);
         }
 
         private static Vec3 unit(Direction direction)
@@ -711,7 +718,7 @@ public final class FaceRunes
         var node = complex.nodes().get(n);
         var own = new HashSet<BlockPos>();
         node.faces().forEach(face -> own.add(face.block()));
-        var front = place.block().relative(place.facing());
+        var key = place.key();
         if (ComplexRules.carries(node.rune()))
         {
             var to = destinations(complex, n);
@@ -748,31 +755,37 @@ public final class FaceRunes
                     if (aimedAt.carried())
                         return null;
                 }
-                var items = aimedAt == null ? WorldVerbs.reachedItems(level, cast, place.front(), place.out(), place.facing()) : itemsNear(level, aimedAt);
+                var items = aimedAt == null ? WorldVerbs.reachedItems(level, cast, place.front(), place.out(), place.facing(), key)
+                                             : itemsNear(level, aimedAt).stream().filter(item -> RuneKeys.admits(key, item.getItem())).toList();
                 return cast.element() == Glyph.SUFFERING ? Carrying.takeItems(level, items, null, to) : Carrying.foldItems(level, items, to);
             }
             // Never the blocks the rune itself lies on, wherever the rune upstream touched
-            var blocks = aimedAt == null ? WorldVerbs.reachedBlocks(level, cast, front, place.facing(), own)
-                                         : blocksOf(aimedAt).stream().filter(pos -> !own.contains(pos)).toList();
+            var blocks = aimedAt == null ? WorldVerbs.reachedBlocks(level, cast, place.fronts(), place.facing(), own, key)
+                                         : blocksOf(aimedAt).stream().filter(pos -> !own.contains(pos) && WorldVerbs.keyed(level, key, pos)).toList();
             return cast.element() == Glyph.SUFFERING ? Carrying.harvest(level, blocks, to) : Carrying.foldBlock(level, blocks, to);
         }
         if (aimsAt == Glyph.ITEM)
         {
             List<ItemEntity> items;
             if (aimedAt == null)
-                items = WorldVerbs.onItems(level, cast, place.front(), place.out(), place.facing());
+                items = WorldVerbs.onItems(level, cast, place.front(), place.out(), place.facing(), key);
             else if (aimedAt.carried())
             {
                 // A delivery is answered only in what of it was laid before this rune and lies there still, never in other items it merged with
                 var here = place.carrying();
                 var laidHere = aimedAt.dropped().stream().filter(dropped -> dropped.place().equals(here)).toList();
-                items = laidHere.isEmpty() ? List.of() : WorldVerbs.onItemsIn(level, cast, Carrying.stillLying(level, laidHere));
+                items = laidHere.isEmpty() ? List.of() : WorldVerbs.onItemsIn(level, cast, Carrying.stillLying(level, laidHere), key);
             }
             else
-                items = WorldVerbs.onItemsIn(level, cast, itemsNear(level, aimedAt));
+                items = WorldVerbs.onItemsIn(level, cast, itemsNear(level, aimedAt), key);
             return items.isEmpty() ? null : new Touched(null, List.of(), items, items.getFirst().position());
         }
-        var blocks = aimedAt == null ? WorldVerbs.onBlocks(level, cast, front, place.facing(), own) : WorldVerbs.onBlocksAt(level, cast, blocksOf(aimedAt), own);
+        List<BlockPos> blocks;
+        if (Tending.paidInItems(node.rune()))
+            blocks = Tending.tend(level, cast, aimedAt == null ? null : blocksOf(aimedAt), place.fronts(), place.facing(), own, place.carrying());
+        else
+            blocks = aimedAt == null ? WorldVerbs.onBlocks(level, cast, place.fronts(), place.facing(), own, key)
+                                     : WorldVerbs.onBlocksAt(level, cast, blocksOf(aimedAt), own, key);
         return blocks.isEmpty() ? null : new Touched(null, blocks, List.of(), Vec3.atCenterOf(blocks.getFirst()));
     }
 

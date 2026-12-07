@@ -474,8 +474,12 @@ public class FaceRuneClientTest implements FabricClientGameTest
         int breakerId = grave(server, breaker, new BlockPos(80, Y, 0), Direction.EAST);
         var smelter = GearRuneClientTest.rune(RuneCarrier.FACE, Glyph.FIERY, Glyph.TOUCH, Glyph.BLOCK, Glyph.SIGNAL);
         grave(server, smelter, new BlockPos(80, Y, 2), Direction.EAST);
+        // Offering on plants spends bone meal from the container it lies on
         var grower = GearRuneClientTest.rune(RuneCarrier.FACE, Glyph.OFFERING, Glyph.TOUCH, Glyph.BLOCK, Glyph.SIGNAL);
-        grave(server, grower, new BlockPos(80, Y, 4), Direction.EAST);
+        var growerBarrel = new BlockPos(80, Y, 4);
+        server.runCommand("setblock 80 " + Y + " 4 barrel[facing=east]");
+        server.runOnServer(minecraft -> ((Container) minecraft.overworld().getBlockEntity(growerBarrel)).setItem(0, new ItemStack(Items.BONE_MEAL, 3)));
+        grave(server, grower, growerBarrel, Direction.EAST);
         server.runCommand("setblock 81 " + Y + " 0 cobblestone");
         server.runCommand("setblock 81 " + Y + " 2 sand");
         server.runCommand("setblock 81 " + G + " 4 farmland");
@@ -488,6 +492,8 @@ public class FaceRuneClientTest implements FabricClientGameTest
         waitFor(context, server, 20, "Fiery on blocks should smelt the sand to glass", minecraft -> minecraft.overworld().getBlockState(new BlockPos(81, Y, 2)).is(Blocks.GLASS));
         waitFor(context, server, 20, "Offering on blocks should grow the wheat",
                 minecraft -> minecraft.overworld().getBlockState(new BlockPos(81, Y, 4)).getValue(CropBlock.AGE) > 0);
+        expect(server.computeOnServer(minecraft -> ((Container) minecraft.overworld().getBlockEntity(growerBarrel)).getItem(0).getCount()) < 3,
+                "Growing the wheat should spend the barrel's bone meal");
         expect(charge(server, breakerId, Glyph.CONTRAVOID) == RuneBalance.FACE_START_CHARGE - RuneBalance.castCost(breaker), "Breaking should draw the cost");
         aimFrom(context, server, 83.5, Y + 1, 2.5, 80.9, Y + 0.5, 2.5, 5);
         context.takeScreenshot("face-rune-blocks");

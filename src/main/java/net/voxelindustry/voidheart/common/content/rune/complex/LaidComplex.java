@@ -6,10 +6,13 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.Identifier;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * A complex as it lies in the world: each node's rune and the faces it covers, and each line's faces between the nodes it joins. Also what a ghost shows, where
@@ -19,18 +22,31 @@ public record LaidComplex(int id, List<Node> nodes, List<Line> lines)
 {
     /**
      * @param faces in rows along {@link RuneFace#down()} from the corner the rune's top left sits on, as {@link ComplexLayout} lays them
+     * @param key   the item the rune is keyed to, so it acts only on that kind and its place takes only that kind, or null for any
      */
-    public record Node(Rune rune, List<RuneFace> faces)
+    public record Node(Rune rune, List<RuneFace> faces, @Nullable Identifier key)
     {
         public static final Codec<Node> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Rune.CODEC.fieldOf("rune").forGetter(Node::rune),
-                RuneFace.CODEC.listOf().fieldOf("faces").forGetter(Node::faces)
-        ).apply(instance, Node::new));
+                RuneFace.CODEC.listOf().fieldOf("faces").forGetter(Node::faces),
+                Identifier.CODEC.optionalFieldOf("key").forGetter(node -> Optional.ofNullable(node.key()))
+        ).apply(instance, (rune, faces, key) -> new Node(rune, faces, key.orElse(null))));
 
         public static final StreamCodec<RegistryFriendlyByteBuf, Node> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.fromCodecWithRegistries(Rune.CODEC), Node::rune,
                 RuneFace.STREAM_CODEC.apply(ByteBufCodecs.list()), Node::faces,
-                Node::new);
+                ByteBufCodecs.optional(Identifier.STREAM_CODEC), node -> Optional.ofNullable(node.key()),
+                (rune, faces, key) -> new Node(rune, faces, key.orElse(null)));
+
+        public Node(Rune rune, List<RuneFace> faces)
+        {
+            this(rune, faces, null);
+        }
+
+        public Node keyed(@Nullable Identifier key)
+        {
+            return new Node(rune, faces, key);
+        }
 
         public int span()
         {

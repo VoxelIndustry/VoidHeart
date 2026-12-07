@@ -448,7 +448,7 @@ public final class RuneRehearsals
             var place = FaceRunes.Place.of(node);
             var own = new HashSet<BlockPos>();
             node.faces().forEach(covered -> own.add(covered.block()));
-            hits.put(index, WorldVerbs.reachedBlocks(level, cast, place.block().relative(place.facing()), place.facing(), own));
+            hits.put(index, WorldVerbs.reachedBlocks(level, cast, place.fronts(), place.facing(), own, place.key()));
         }
         // Handed on down the lines, a pass per rune at most
         for (int pass = 0; pass < complex.nodes().size() && !waiting.isEmpty(); pass++)

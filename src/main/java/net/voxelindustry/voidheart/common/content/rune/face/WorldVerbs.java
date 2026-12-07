@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -72,7 +73,16 @@ public final class WorldVerbs
      */
     public static List<BlockPos> onBlocks(ServerLevel level, RuneEffects.Cast cast, BlockPos front, Direction out, Set<BlockPos> own)
     {
-        var reached = reachedBlocks(level, cast, front, out, own);
+        return onBlocks(level, cast, List.of(front), out, own, null);
+    }
+
+    /**
+     * Acts on every block the rune's form reaches from the blocks in front of its faces, of the kind it is keyed to.
+     */
+    public static List<BlockPos> onBlocks(ServerLevel level, RuneEffects.Cast cast, List<BlockPos> fronts, Direction out, Set<BlockPos> own,
+                                          @Nullable Identifier key)
+    {
+        var reached = reachedBlocks(level, cast, fronts, out, own, key);
         for (var pos : reached)
             onBlock(level, cast, pos);
         return reached;
@@ -83,8 +93,28 @@ public final class WorldVerbs
      */
     public static List<BlockPos> reachedBlocks(ServerLevel level, RuneEffects.Cast cast, BlockPos front, Direction out, Set<BlockPos> own)
     {
-        return TargetReach.blocks(cast.form(), front, out, pos -> level.isLoaded(pos) && acts(level, cast, pos), pos -> wall(level, pos),
-                (from, to) -> level.getBlockState(from).getBlock() == level.getBlockState(to).getBlock(), own);
+        return reachedBlocks(level, cast, List.of(front), out, own, null);
+    }
+
+    /**
+     * The blocks a rune's form reaches from the blocks in front of its faces that its element can act on, of the kind it is keyed to.
+     */
+    public static List<BlockPos> reachedBlocks(ServerLevel level, RuneEffects.Cast cast, List<BlockPos> fronts, Direction out, Set<BlockPos> own,
+                                               @Nullable Identifier key)
+    {
+        return TargetReach.blocks(cast.form(), fronts, out, pos -> level.isLoaded(pos) && keyed(level, key, pos) && acts(level, cast, pos),
+                pos -> wall(level, pos), (from, to) -> level.getBlockState(from).getBlock() == level.getBlockState(to).getBlock(), own, reach(cast));
+    }
+
+    /** How far a rune's lanes run out from its faces, and how many layers deep a Burst works: further for a Deep rune. */
+    public static int reach(RuneEffects.Cast cast)
+    {
+        return cast.tempers().contains(Glyph.DEEP) ? Math.round(RuneBalance.TARGET_LINE_BLOCKS * RuneBalance.DEEP_RANGE) : RuneBalance.TARGET_LINE_BLOCKS;
+    }
+
+    static boolean keyed(ServerLevel level, @Nullable Identifier key, BlockPos pos)
+    {
+        return RuneKeys.admits(key, level.getBlockState(pos));
     }
 
     /**
@@ -94,13 +124,18 @@ public final class WorldVerbs
      */
     public static List<BlockPos> onBlocksAt(ServerLevel level, RuneEffects.Cast cast, List<BlockPos> aimed, Set<BlockPos> own)
     {
-        var acted = aimed.stream().filter(pos -> !own.contains(pos) && level.isLoaded(pos) && acts(level, cast, pos)).toList();
+        return onBlocksAt(level, cast, aimed, own, null);
+    }
+
+    public static List<BlockPos> onBlocksAt(ServerLevel level, RuneEffects.Cast cast, List<BlockPos> aimed, Set<BlockPos> own, @Nullable Identifier key)
+    {
+        var acted = aimed.stream().filter(pos -> !own.contains(pos) && level.isLoaded(pos) && keyed(level, key, pos) && acts(level, cast, pos)).toList();
         for (var pos : acted)
             onBlock(level, cast, pos);
         return acted;
     }
 
-    private static boolean wall(ServerLevel level, BlockPos pos)
+    static boolean wall(ServerLevel level, BlockPos pos)
     {
         return !level.isLoaded(pos) || !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
     }
@@ -277,7 +312,12 @@ public final class WorldVerbs
      */
     public static List<ItemEntity> onItems(ServerLevel level, RuneEffects.Cast cast, AABB front, Vec3 out, Direction facing)
     {
-        var items = reachedItems(level, cast, front, out, facing);
+        return onItems(level, cast, front, out, facing, null);
+    }
+
+    public static List<ItemEntity> onItems(ServerLevel level, RuneEffects.Cast cast, AABB front, Vec3 out, Direction facing, @Nullable Identifier key)
+    {
+        var items = reachedItems(level, cast, front, out, facing, key);
         var touched = new ArrayList<>(items);
         for (var item : items)
             touched.addAll(onItem(level, cast.element(), item));
@@ -291,7 +331,12 @@ public final class WorldVerbs
      */
     public static List<ItemEntity> onItemsIn(ServerLevel level, RuneEffects.Cast cast, List<ItemEntity> aimed)
     {
-        var acted = aimed.stream().filter(item -> item.isAlive() && acts(level, cast, item.getItem())).toList();
+        return onItemsIn(level, cast, aimed, null);
+    }
+
+    public static List<ItemEntity> onItemsIn(ServerLevel level, RuneEffects.Cast cast, List<ItemEntity> aimed, @Nullable Identifier key)
+    {
+        var acted = aimed.stream().filter(item -> item.isAlive() && RuneKeys.admits(key, item.getItem()) && acts(level, cast, item.getItem())).toList();
         var touched = new ArrayList<>(acted);
         for (var item : acted)
             touched.addAll(onItem(level, cast.element(), item));
@@ -303,8 +348,16 @@ public final class WorldVerbs
      */
     public static List<ItemEntity> reachedItems(ServerLevel level, RuneEffects.Cast cast, AABB front, Vec3 out, Direction facing)
     {
+        return reachedItems(level, cast, front, out, facing, null);
+    }
+
+    /**
+     * The items of the kind a rune is keyed to lying where its form reaches that its element can act on.
+     */
+    public static List<ItemEntity> reachedItems(ServerLevel level, RuneEffects.Cast cast, AABB front, Vec3 out, Direction facing, @Nullable Identifier key)
+    {
         var normal = new Vec3(facing.getStepX(), facing.getStepY(), facing.getStepZ());
-        Predicate<ItemEntity> takes = item -> item.isAlive() && acts(level, cast, item.getItem());
+        Predicate<ItemEntity> takes = item -> item.isAlive() && RuneKeys.admits(key, item.getItem()) && acts(level, cast, item.getItem());
         List<ItemEntity> items;
         if (cast.form() == Glyph.BOLT || cast.form() == Glyph.BEAM)
         {

@@ -192,7 +192,7 @@ public final class GameTestKit
         int from = (int) x - 20;
         int to = (int) x + 20;
         server.runCommand("fill " + from + " " + FLAT_FEET + " -20 " + to + " " + (FLAT_FEET + 8) + " 20 air");
-        server.runCommand("fill " + from + " " + FLAT_GROUND + " -20 " + to + " " + FLAT_GROUND + " grass_block");
+        server.runCommand("fill " + from + " " + FLAT_GROUND + " -20 " + to + " " + FLAT_GROUND + " 20 grass_block");
     }
 
     public static <T extends Mob> T spawn(MinecraftServer minecraft, EntityType<T> type, double x, double y, double z)

@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -33,6 +34,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * Suffering and Void acting on blocks and items inside a complex, where an edge is a path things travel along. Suffering takes: it breaks blocks for their
@@ -71,10 +73,39 @@ public final class Carrying
     }
 
     /**
-     * Where a rune of a complex gives what it carries: the block it lies on and the way its face looks.
+     * Where a rune of a complex gives what it carries: the block it lies on and the way its face looks. A place is told apart by those alone.
+     *
+     * @param key what the rune there is keyed to, the only kind its place takes, or null for any
      */
-    public record Place(BlockPos on, Direction facing)
+    public record Place(BlockPos on, Direction facing, @Nullable Identifier key)
     {
+        public Place(BlockPos on, Direction facing)
+        {
+            this(on, facing, null);
+        }
+
+        public boolean takes(ItemStack stack)
+        {
+            return RuneKeys.admits(key, stack);
+        }
+
+        public boolean takes(ItemVariant kind)
+        {
+            return RuneKeys.admits(key, kind.getItem());
+        }
+
+        @Override
+        public boolean equals(Object other)
+        {
+            return other instanceof Place place && on.equals(place.on) && facing == place.facing;
+        }
+
+        @Override
+        public int hashCode()
+        {
+            return 31 * on.hashCode() + facing.hashCode();
+        }
+
         public BlockPos front()
         {
             return on.relative(facing);
@@ -137,6 +168,9 @@ public final class Carrying
             if (!movable(level, pos, state))
                 continue;
             var drops = Block.getDrops(state, level, pos, null);
+            // With every place's container full, the block stays where it is rather than being laid on the floor to rot
+            if (!room(level, drops, to))
+                break;
             level.destroyBlock(pos, false);
             taken.add(pos);
             for (var stack : drops)
@@ -176,7 +210,11 @@ public final class Carrying
                 {
                     // One kind at a time, so the rune there is told what it was given
                     var kinds = new LinkedHashSet<ItemVariant>();
-                    from.nonEmptyViews().forEach(view -> kinds.add(view.getResource()));
+                    from.nonEmptyViews().forEach(view ->
+                    {
+                        if (source.takes(view.getResource()) && place.takes(view.getResource()))
+                            kinds.add(view.getResource());
+                    });
                     for (var kind : kinds)
                     {
                         if (gone >= left)
@@ -201,7 +239,7 @@ public final class Carrying
                 }
                 else
                 {
-                    var stack = extract(from, left);
+                    var stack = extract(from, left, kind -> source.takes(kind) && place.takes(kind));
                     gone = stack.getCount();
                     if (!stack.isEmpty())
                         dropped.add(new Touched.Dropped(place, lay(level, stack, place)));
@@ -252,6 +290,8 @@ public final class Carrying
         for (var given : byKind(inserts))
         {
             var kind = given.kind();
+            if (!source.takes(kind))
+                continue;
             long still = still(given, held(from, kind));
             if (still <= 0)
                 continue;
@@ -533,7 +573,7 @@ public final class Carrying
             if (left.isEmpty())
                 return;
             var into = storage(level, place);
-            if (into == null || !into.supportsInsertion())
+            if (into == null || !into.supportsInsertion() || !place.takes(left))
                 continue;
             var kind = ItemVariant.of(left);
             long before = held(into, kind);
@@ -556,8 +596,40 @@ public final class Carrying
         }
         if (left.isEmpty() || to.isEmpty())
             return;
-        received.add(to.getFirst());
-        dropped.add(new Touched.Dropped(to.getFirst(), lay(level, left, to.getFirst())));
+        var at = to.stream().filter(place -> place.takes(left)).findFirst().orElse(to.getFirst());
+        received.add(at);
+        dropped.add(new Touched.Dropped(at, lay(level, left, at)));
+    }
+
+    /**
+     * Whether the places can take all of a block's drops: always when one of them has no container, since what it gives there is laid down, else only when
+     * their containers, each taking only its kind, hold it all.
+     */
+    static boolean room(ServerLevel level, List<ItemStack> drops, List<Place> to)
+    {
+        var stores = new ArrayList<Storage<ItemVariant>>();
+        for (var place : to)
+        {
+            var into = storage(level, place);
+            if (into == null)
+                return true;
+            stores.add(into);
+        }
+        try (var transaction = Transaction.openOuter())
+        {
+            for (var stack : drops)
+            {
+                long left = stack.getCount();
+                var kind = ItemVariant.of(stack);
+                for (int i = 0; i < to.size() && left > 0; i++)
+                    if (to.get(i).takes(stack) && stores.get(i).supportsInsertion())
+                        left -= stores.get(i).insert(kind, left, transaction);
+                if (left > 0)
+                    return false;
+            }
+            // Only asked: closing the transaction unasked gives everything back
+            return true;
+        }
     }
 
     /**
@@ -595,12 +667,12 @@ public final class Carrying
         return item;
     }
 
-    /** Takes up to this many of whatever the storage gives first. */
-    private static ItemStack extract(Storage<ItemVariant> from, long most)
+    /** Takes up to this many of whatever the storage gives first of the kinds wanted. */
+    private static ItemStack extract(Storage<ItemVariant> from, long most, Predicate<ItemVariant> wanted)
     {
         try (var transaction = Transaction.openOuter())
         {
-            var resource = StorageUtil.findExtractableResource(from, transaction);
+            var resource = StorageUtil.findExtractableResource(from, wanted, transaction);
             if (resource == null)
                 return ItemStack.EMPTY;
             long taken = from.extract(resource, Math.min(most, resource.toStack().getMaxStackSize()), transaction);

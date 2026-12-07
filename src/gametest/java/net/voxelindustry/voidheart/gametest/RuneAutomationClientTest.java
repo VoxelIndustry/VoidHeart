@@ -1,0 +1,502 @@
+package net.voxelindustry.voidheart.gametest;
+
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.minecraft.client.CameraType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.Container;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.rune.Glyph;
+import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
+import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
+import net.voxelindustry.voidheart.common.content.rune.SlateSize;
+import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
+import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplexes;
+import net.voxelindustry.voidheart.common.content.rune.complex.RuneFace;
+import net.voxelindustry.voidheart.common.content.rune.face.FacePower;
+import net.voxelindustry.voidheart.common.content.rune.face.RuneKeys;
+import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
+
+/**
+ * Rune complexes running a quarry and a tree farm on their own.
+ * <p>
+ * Quarry: two Greater Tide runes of Suffering, Burst and Block on a ceiling dig out the whole area under them a layer at a time, as deep as they reach, and
+ * carry every drop to two chests, the first filling before the second takes the rest. A breaker whose chest is full breaks nothing until there is room.
+ * <p>
+ * Tree farm: a planter keyed to spruce saplings, on the input barrel, plants a sapling from it and grows it with the barrel's bone meal. A feller keyed to
+ * spruce logs leaves the sapling be and carries the grown trunk to the log barrel. Four gleaners carry the leaves' drops on, saplings back into the input
+ * barrel and everything else to the output barrel, and the farm goes round again unattended.
+ * <p>
+ * Sorting: a rune keyed by sneak-using an item on it carries only that kind on, and once keyed by an empty hand, anything again.
+ */
+public class RuneAutomationClientTest implements FabricClientGameTest
+{
+    private static final int G = FLAT_GROUND;
+    private static final int Y = FLAT_FEET;
+    /** The quarry's ceiling, its runes facing down onto an open row and the stone under it. */
+    private static final int C = G + 12;
+    /** How many layers of stone a breaker digs: as far as it reaches, less the open row under the ceiling. */
+    private static final int QUARRY_DEPTH = 7;
+    private static final int CHEST_A_COBBLESTONE = 60;
+
+    @Override
+    public void runTest(ClientGameTestContext context)
+    {
+        try (var world = context.worldBuilder().create())
+        {
+            var server = world.getServer();
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
+            {
+                world.getConnection().waitForChunksRender();
+                freezeTime(server, "noon");
+                server.runCommand("gamerule spawn_mobs false");
+                server.runCommand("gamerule random_tick_speed 0");
+                server.runCommand("gamemode creative @a");
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                hideGui(context, true);
+
+                quarry(context, server);
+                backpressure(context, server);
+                treeFarm(context, server);
+                sorting(context, server);
+            }
+            finally
+            {
+                server.runCommand("gamerule random_tick_speed 3");
+                restoreClient(context, server, saved);
+            }
+        }
+    }
+
+    private static void quarry(ClientGameTestContext context, TestServerContext server)
+    {
+        // Built only once the chunks it stands in are loaded, else the fills land nowhere
+        tp(server, 203.5, Y, 10.5);
+        waitFor(context, server, 200, "The quarry's chunks should load", minecraft ->
+                minecraft.overworld().isLoaded(new BlockPos(184, Y, -20)) && minecraft.overworld().isLoaded(new BlockPos(224, Y, 20)));
+        clearArea(server, 204);
+        server.runCommand("fill 197 " + C + " -4 209 " + C + " 3 stone");
+        server.runCommand("fill 197 " + (C - 1) + " -4 209 " + (C - 1) + " 3 air");
+        server.runCommand("fill 198 " + (C - 2 - QUARRY_DEPTH) + " -2 207 " + (C - 2) + " 3 stone");
+        server.runCommand("setblock 200 " + (C - 3) + " 0 iron_ore");
+        server.runCommand("setblock 204 " + (C - 5) + " 1 diamond_ore");
+        server.runCommand("setblock 206 " + (C - 1 - QUARRY_DEPTH) + " 2 gold_ore");
+        context.waitTicks(10);
+
+        var breaker = GearRuneClientTest.rune(SlateSize.GREATER, RuneCarrier.COMPLEX_NODE, Glyph.SUFFERING, Glyph.BURST, Glyph.BLOCK, Glyph.TIDE);
+        var sink = GearRuneClientTest.rune(RuneCarrier.COMPLEX_NODE, Glyph.SUFFERING, Glyph.TOUCH, Glyph.ITEM, Glyph.ANSWER);
+        int[] anchors = {200, 204};
+        var sinkA = new BlockPos(201, C, -3);
+        var sinkB = new BlockPos(205, C, -3);
+        int id = server.computeOnServer(minecraft ->
+        {
+            var nodes = new ArrayList<LaidComplex.Node>();
+            for (int x : anchors)
+                nodes.add(new LaidComplex.Node(breaker, square(new RuneFace(new BlockPos(x, C, 0), Direction.DOWN), 2)));
+            nodes.add(new LaidComplex.Node(sink, List.of(new RuneFace(sinkA, Direction.DOWN))));
+            nodes.add(new LaidComplex.Node(sink, List.of(new RuneFace(sinkB, Direction.DOWN))));
+            var lines = new ArrayList<LaidComplex.Line>();
+            for (int b = 0; b < anchors.length; b++)
+            {
+                lines.add(new LaidComplex.Line(b, 2, row(anchors[b], sinkA.getX(), C, -2, Direction.DOWN)));
+                lines.add(new LaidComplex.Line(b, 3, row(anchors[b], sinkB.getX(), C, -2, Direction.DOWN)));
+            }
+            return laid(minecraft).lay(minecraft.overworld(), complex -> new LaidComplex(complex, List.copyOf(nodes), List.copyOf(lines)),
+                    new FacePower(-1, player(minecraft).getUUID(), Map.of(Glyph.SUFFERING, FacePower.capacity(4)))).id();
+        });
+        // Laid while their fronts were open, as a player must, the chests set in after
+        server.runCommand("setblock 201 " + (C - 1) + " -3 chest");
+        server.runCommand("setblock 205 " + (C - 1) + " -3 chest");
+        server.runOnServer(minecraft ->
+        {
+            var chest = (Container) minecraft.overworld().getBlockEntity(sinkA.below());
+            for (int slot = 0; slot < chest.getContainerSize() - 1; slot++)
+                chest.setItem(slot, new ItemStack(Items.DIRT, 64));
+            chest.setItem(chest.getContainerSize() - 1, new ItemStack(Items.COBBLESTONE, CHEST_A_COBBLESTONE));
+        });
+
+        // Charge kept full, as a player feeding the complex would
+        waitFor(context, server, 1200, () -> "The breakers should dig out the whole area " + QUARRY_DEPTH + " layers deep, "
+                + server.computeOnServer(RuneAutomationClientTest::quarryLeft) + " blocks left", minecraft ->
+        {
+            laid(minecraft).power(id).set(Glyph.SUFFERING, FacePower.capacity(4));
+            return quarryLeft(minecraft) == 0;
+        });
+        context.waitTicks(20);
+        server.runOnServer(minecraft ->
+        {
+            var a = sinkA.below();
+            var b = sinkB.below();
+            int dug = 8 * 4 * QUARRY_DEPTH;
+            int cobblestone = held(minecraft, a, Items.COBBLESTONE) + held(minecraft, b, Items.COBBLESTONE);
+            System.out.println("[rune-automation] quarry dug " + dug + " blocks; chest A " + contents(minecraft, a) + "; chest B " + contents(minecraft, b));
+            expect(held(minecraft, a, Items.COBBLESTONE) == 64, "The first chest should fill its last stack first, holds " + held(minecraft, a, Items.COBBLESTONE));
+            expect(cobblestone == CHEST_A_COBBLESTONE + dug - 3, "Every stone broken should be stored as cobblestone, " + cobblestone + " stored");
+            expect(held(minecraft, b, Items.RAW_IRON) == 1 && held(minecraft, b, Items.DIAMOND) == 1 && held(minecraft, b, Items.RAW_GOLD) == 1,
+                    "Each ore's drop should go to the second chest once the first is full");
+            int lying = lying(minecraft, new AABB(195, C - 14, -6, 212, C, 6));
+            expect(lying == 0, "No drop should be left lying, " + lying + " are");
+
+            var level = minecraft.overworld();
+            expect(level.getBlockState(new BlockPos(202, C - 2 - QUARRY_DEPTH, 0)).is(Blocks.STONE), "The dig should stop as deep as the breakers reach");
+            expect(level.getBlockState(new BlockPos(198, C - 2, 0)).is(Blocks.STONE) && level.getBlockState(new BlockPos(207, C - 2, 0)).is(Blocks.STONE)
+                   && level.getBlockState(new BlockPos(202, C - 2, -2)).is(Blocks.STONE) && level.getBlockState(new BlockPos(202, C - 2, 3)).is(Blocks.STONE),
+                    "The stone past the breakers' widened squares should stay");
+        });
+        aimFrom(context, server, 203.5, C - 4, 9.5, 203.5, C - 6, 0.5, 10);
+        context.takeScreenshot("rune-automation-quarry");
+        reset(server, new BlockPos(204, C, 0));
+    }
+
+    /** Blocks still standing in the area the two breakers work, down to the depth they reach. */
+    private static int quarryLeft(MinecraftServer minecraft)
+    {
+        int left = 0;
+        for (var pos : BlockPos.betweenClosed(199, C - 1 - QUARRY_DEPTH, -1, 206, C - 2, 2))
+            if (!minecraft.overworld().getBlockState(pos).isAir())
+                left++;
+        return left;
+    }
+
+    /**
+     * A breaker whose only chest is full breaks nothing, and leaves nothing lying, until the chest has room again.
+     */
+    private static void backpressure(ClientGameTestContext context, TestServerContext server)
+    {
+        var anchor = new BlockPos(220, G, 10);
+        var barrel = new BlockPos(223, G, 10);
+        server.runCommand("fill 220 " + Y + " 10 221 " + Y + " 11 stone");
+        server.runCommand("setblock 223 " + G + " 10 barrel[facing=up]");
+        tp(server, 221.5, Y, 15.5);
+        var breaker = GearRuneClientTest.rune(SlateSize.GREATER, RuneCarrier.COMPLEX_NODE, Glyph.SUFFERING, Glyph.TOUCH, Glyph.BLOCK, Glyph.TIDE);
+        var sink = GearRuneClientTest.rune(RuneCarrier.COMPLEX_NODE, Glyph.SUFFERING, Glyph.TOUCH, Glyph.ITEM, Glyph.ANSWER);
+        int id = server.computeOnServer(minecraft ->
+        {
+            var full = (Container) minecraft.overworld().getBlockEntity(barrel);
+            for (int slot = 0; slot < full.getContainerSize(); slot++)
+                full.setItem(slot, new ItemStack(Items.DIRT, 64));
+            return laid(minecraft).lay(minecraft.overworld(), complex -> new LaidComplex(complex, List.of(
+                            new LaidComplex.Node(breaker, square(new RuneFace(anchor, Direction.UP), 2)),
+                            new LaidComplex.Node(sink, List.of(new RuneFace(barrel, Direction.UP)))),
+                    List.of(new LaidComplex.Line(0, 1, List.of(new RuneFace(new BlockPos(222, G, 10), Direction.UP))))),
+                    new FacePower(-1, player(minecraft).getUUID(), Map.of(Glyph.SUFFERING, FacePower.capacity(2)))).id();
+        });
+        context.waitTicks(130);
+        server.runOnServer(minecraft ->
+        {
+            int standing = 0;
+            for (var pos : BlockPos.betweenClosed(220, Y, 10, 221, Y, 11))
+                if (minecraft.overworld().getBlockState(pos).is(Blocks.STONE))
+                    standing++;
+            expect(standing == 4, "A breaker whose chest is full should break nothing, " + (4 - standing) + " broken");
+            expect(lying(minecraft, new AABB(217, G, 7, 226, Y + 3, 14)) == 0, "A breaker whose chest is full should leave nothing lying");
+            laid(minecraft).power(id).set(Glyph.SUFFERING, FacePower.capacity(2));
+            ((Container) minecraft.overworld().getBlockEntity(barrel)).setItem(0, ItemStack.EMPTY);
+        });
+        waitFor(context, server, 100, "Once the chest has room the breaker should break and store again", minecraft -> held(minecraft, barrel, Items.COBBLESTONE) == 4);
+        expect(server.computeOnServer(minecraft -> lying(minecraft, new AABB(217, G, 7, 226, Y + 3, 14))) == 0, "Nothing broken should be left lying");
+        reset(server, anchor);
+    }
+
+    /**
+     * A tree farm that runs on its own: planted from the input barrel, grown with its bone meal, felled to the log barrel, its leaves' drops sorted back.
+     * The leaves are decayed here as random ticks would decay them, since random ticks would grow the sapling too and hide whether the bone meal did.
+     */
+    private static void treeFarm(ClientGameTestContext context, TestServerContext server)
+    {
+        clearArea(server, 240);
+        var spot = new BlockPos(240, Y, 0);
+        var input = new BlockPos(239, Y, 0);
+        var logBarrel = new BlockPos(241, Y, -2);
+        var output = new BlockPos(244, G, 3);
+        server.runCommand("setblock 240 " + G + " 0 dirt");
+        server.runCommand("fill 241 " + Y + " -2 241 " + (Y + 1) + " 1 stone");
+        server.runCommand("setblock 239 " + Y + " 0 barrel[facing=east]");
+        server.runCommand("setblock 241 " + Y + " -2 barrel[facing=west]");
+        server.runCommand("setblock 244 " + G + " 3 barrel[facing=up]");
+        tp(server, 234.5, Y, 8.5);
+        context.waitTicks(10);
+
+        var planter = GearRuneClientTest.rune(RuneCarrier.COMPLEX_NODE, Glyph.OFFERING, Glyph.TOUCH, Glyph.BLOCK, Glyph.TIDE);
+        var feller = GearRuneClientTest.rune(SlateSize.GREATER, RuneCarrier.COMPLEX_NODE, Glyph.SUFFERING, Glyph.CHAIN, Glyph.BLOCK, Glyph.TIDE);
+        var gleaner = GearRuneClientTest.rune(SlateSize.GREATER, RuneCarrier.COMPLEX_NODE, Glyph.SUFFERING, Glyph.BURST, Glyph.ITEM, Glyph.TIDE);
+        var sink = GearRuneClientTest.rune(RuneCarrier.COMPLEX_NODE, Glyph.SUFFERING, Glyph.TOUCH, Glyph.ITEM, Glyph.ANSWER);
+        int[] ids = server.computeOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var owner = player(minecraft).getUUID();
+            var laid = laid(minecraft);
+            var barrel = (Container) level.getBlockEntity(input);
+            barrel.setItem(0, new ItemStack(Items.SPRUCE_SAPLING, 1));
+            barrel.setItem(1, new ItemStack(Items.BONE_MEAL, 64));
+            int fellId = laid.lay(level, id -> new LaidComplex(id, List.of(
+                            new LaidComplex.Node(feller, square(new RuneFace(spot.east(), Direction.WEST), 2)).keyed(RuneKeys.of(Items.SPRUCE_LOG)),
+                            new LaidComplex.Node(sink, List.of(new RuneFace(logBarrel, Direction.WEST)))),
+                    List.of(new LaidComplex.Line(0, 1, List.of(new RuneFace(new BlockPos(241, Y, -1), Direction.WEST))))),
+                    new FacePower(-1, owner, Map.of(Glyph.SUFFERING, FacePower.capacity(2)))).id();
+            // The gleaners and the planter share a complex, so the gleaners can hand saplings to the planter's barrel before the output's
+            var gleaners = List.of(new BlockPos(237, G, -1), new BlockPos(242, G, -1), new BlockPos(239, G, -4), new BlockPos(239, G, 3));
+            var nodes = new ArrayList<LaidComplex.Node>();
+            for (var anchor : gleaners)
+                nodes.add(new LaidComplex.Node(gleaner, square(new RuneFace(anchor, Direction.UP), 2)));
+            nodes.add(new LaidComplex.Node(planter, List.of(new RuneFace(input, Direction.EAST))).keyed(RuneKeys.of(Items.SPRUCE_SAPLING)));
+            nodes.add(new LaidComplex.Node(sink, List.of(new RuneFace(output, Direction.UP))));
+            var lines = List.of(
+                    new LaidComplex.Line(0, 4, up(List.of(new BlockPos(238, G, 1), new BlockPos(239, G, 1)))),
+                    new LaidComplex.Line(0, 5, up(List.of(new BlockPos(238, G, 1), new BlockPos(238, G, 2), new BlockPos(238, G, 3), new BlockPos(238, G, 4),
+                            new BlockPos(238, G, 5), new BlockPos(239, G, 5), new BlockPos(240, G, 5), new BlockPos(241, G, 5), new BlockPos(242, G, 5),
+                            new BlockPos(243, G, 5), new BlockPos(244, G, 5), new BlockPos(244, G, 4)))),
+                    new LaidComplex.Line(1, 4, up(List.of(new BlockPos(242, G, 1), new BlockPos(242, G, 2), new BlockPos(241, G, 2), new BlockPos(240, G, 2),
+                            new BlockPos(239, G, 2), new BlockPos(239, G, 1)))),
+                    new LaidComplex.Line(1, 5, up(List.of(new BlockPos(243, G, 1), new BlockPos(243, G, 2), new BlockPos(244, G, 2)))),
+                    new LaidComplex.Line(2, 4, up(List.of(new BlockPos(239, G, -2), new BlockPos(239, G, -1)))),
+                    new LaidComplex.Line(2, 5, up(List.of(new BlockPos(241, G, -3), new BlockPos(242, G, -3), new BlockPos(243, G, -3), new BlockPos(244, G, -3),
+                            new BlockPos(244, G, -2), new BlockPos(244, G, -1), new BlockPos(244, G, 0), new BlockPos(244, G, 1), new BlockPos(244, G, 2)))),
+                    new LaidComplex.Line(3, 4, up(List.of(new BlockPos(239, G, 2), new BlockPos(239, G, 1)))),
+                    new LaidComplex.Line(3, 5, up(List.of(new BlockPos(241, G, 3), new BlockPos(242, G, 3), new BlockPos(243, G, 3)))));
+            int farmId = laid.lay(level, id -> new LaidComplex(id, List.copyOf(nodes), lines),
+                    new FacePower(-1, owner, Map.of(Glyph.SUFFERING, FacePower.capacity(5)))).id();
+            return new int[] {fellId, farmId};
+        });
+
+        waitFor(context, server, 120, "The planter should set the input barrel's sapling on the spot", minecraft ->
+                minecraft.overworld().getBlockState(spot).is(Blocks.SPRUCE_SAPLING) || minecraft.overworld().getBlockState(spot).is(Blocks.SPRUCE_LOG)
+                || held(minecraft, logBarrel, Items.SPRUCE_LOG) > 0);
+        expect(server.computeOnServer(minecraft -> held(minecraft, input, Items.SPRUCE_SAPLING)) == 0, "Planting should spend the barrel's sapling");
+
+        // Charge kept full, as a player feeding the complexes would
+        waitFor(context, server, 1600, () -> "The planter should grow the sapling with bone meal and the feller carry the whole trunk off, "
+                + server.computeOnServer(minecraft -> held(minecraft, logBarrel, Items.SPRUCE_LOG)) + " logs stored", minecraft ->
+        {
+            keepCharged(minecraft, ids);
+            return held(minecraft, logBarrel, Items.SPRUCE_LOG) >= 4 && count(minecraft, Blocks.SPRUCE_LOG) == 0;
+        });
+        int firstLogs = server.computeOnServer(minecraft -> held(minecraft, logBarrel, Items.SPRUCE_LOG));
+        int boneMeal = server.computeOnServer(minecraft -> held(minecraft, input, Items.BONE_MEAL));
+        expect(boneMeal <= 62, "Growing the spruce should spend bone meal, " + (64 - boneMeal) + " spent");
+        expect(server.computeOnServer(RuneAutomationClientTest::lyingAroundTree) == 0, "Felling should leave nothing lying");
+        aimFrom(context, server, 234.5, Y + 2, 8.5, 240.5, Y + 4, 0.5, 10);
+        context.takeScreenshot("rune-automation-tree-felled");
+
+        // The leaves decay, and a few drops more are thrown in so both kinds surely fall
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            for (var pos : BlockPos.betweenClosed(234, Y, -6, 246, Y + 14, 6))
+            {
+                var state = level.getBlockState(pos);
+                if (state.is(Blocks.SPRUCE_LEAVES))
+                {
+                    Block.dropResources(state, level, pos);
+                    level.removeBlock(pos, false);
+                }
+            }
+            level.addFreshEntity(new ItemEntity(level, 238.5, Y + 0.2, 1.5, new ItemStack(Items.SPRUCE_SAPLING)));
+            level.addFreshEntity(new ItemEntity(level, 242.5, Y + 0.2, -0.5, new ItemStack(Items.STICK, 3)));
+        });
+        waitFor(context, server, 400, () -> "The gleaners should carry every leaf drop off, " + server.computeOnServer(RuneAutomationClientTest::lyingAroundTree)
+                + " lie about", minecraft ->
+        {
+            keepCharged(minecraft, ids);
+            return lyingAroundTree(minecraft) == 0;
+        });
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            System.out.println("[rune-automation] first spruce " + firstLogs + " logs, " + (64 - boneMeal) + " bone meal; input " + contents(minecraft, input)
+                               + "; output " + contents(minecraft, output) + "; spot " + level.getBlockState(spot));
+            expect(held(minecraft, output, Items.SPRUCE_SAPLING) == 0, "No sapling should reach the output barrel");
+            expect(held(minecraft, output, Items.STICK) >= 3, "The sticks should go to the output barrel, " + held(minecraft, output, Items.STICK) + " there");
+            expect(held(minecraft, input, Items.STICK) == 0, "No stick should reach the input barrel");
+            boolean replanted = level.getBlockState(spot).is(Blocks.SPRUCE_SAPLING) || level.getBlockState(spot).is(Blocks.SPRUCE_LOG)
+                                || held(minecraft, logBarrel, Items.SPRUCE_LOG) > firstLogs;
+            expect(held(minecraft, input, Items.SPRUCE_SAPLING) >= 1 || replanted, "The saplings should go back to the input barrel");
+        });
+
+        waitFor(context, server, 1600, () -> "The farm should go round again on its own, replanting, growing and felling, "
+                + server.computeOnServer(minecraft -> held(minecraft, logBarrel, Items.SPRUCE_LOG)) + " logs stored", minecraft ->
+        {
+            keepCharged(minecraft, ids);
+            return held(minecraft, logBarrel, Items.SPRUCE_LOG) > firstLogs && count(minecraft, Blocks.SPRUCE_LOG) == 0;
+        });
+        aimFrom(context, server, 234.5, Y + 2, 8.5, 240.5, Y + 2, 0.5, 10);
+        context.takeScreenshot("rune-automation-tree-farm");
+        reset(server, spot);
+    }
+
+    private static void keepCharged(MinecraftServer minecraft, int[] ids)
+    {
+        laid(minecraft).power(ids[0]).set(Glyph.SUFFERING, FacePower.capacity(2));
+        laid(minecraft).power(ids[1]).set(Glyph.SUFFERING, FacePower.capacity(5));
+    }
+
+    /**
+     * A feeder keyed by sneak-using a sapling on it carries only the barrel's saplings on, and once its key is cleared with an empty hand, the sticks too.
+     */
+    private static void sorting(ClientGameTestContext context, TestServerContext server)
+    {
+        var from = new BlockPos(250, G, -10);
+        var to = from.east(2);
+        server.runCommand("setblock " + from.getX() + " " + G + " " + from.getZ() + " barrel[facing=up]");
+        server.runCommand("setblock " + to.getX() + " " + G + " " + to.getZ() + " barrel[facing=up]");
+        tp(server, 251.5, Y, -6.5);
+        var feeder = GearRuneClientTest.rune(RuneCarrier.COMPLEX_NODE, Glyph.SUFFERING, Glyph.TOUCH, Glyph.ITEM, Glyph.SIGNAL);
+        var sink = GearRuneClientTest.rune(RuneCarrier.COMPLEX_NODE, Glyph.SUFFERING, Glyph.TOUCH, Glyph.ITEM, Glyph.ANSWER);
+        server.runOnServer(minecraft ->
+        {
+            var barrel = (Container) minecraft.overworld().getBlockEntity(from);
+            barrel.setItem(0, new ItemStack(Items.STICK, 5));
+            barrel.setItem(1, new ItemStack(Items.SPRUCE_SAPLING, 3));
+            laid(minecraft).lay(minecraft.overworld(), id -> new LaidComplex(id, List.of(new LaidComplex.Node(feeder, List.of(new RuneFace(from, Direction.UP))),
+                            new LaidComplex.Node(sink, List.of(new RuneFace(to, Direction.UP)))),
+                    List.of(new LaidComplex.Line(0, 1, List.of(new RuneFace(from.east(), Direction.UP))))),
+                    new FacePower(-1, player(minecraft).getUUID(), Map.of(Glyph.SUFFERING, FacePower.capacity(2))));
+        });
+        key(server, from, new ItemStack(Items.SPRUCE_SAPLING));
+        expect(server.computeOnServer(minecraft -> RuneKeys.of(Items.SPRUCE_SAPLING).equals(keyOn(minecraft, from))), "Sneak-using a sapling should key the feeder");
+        context.waitTicks(2);
+        expect(overlay(context).contains("keyed"), "Keying should say so, got " + overlay(context));
+        expect(server.computeOnServer(minecraft -> held(minecraft, from, Items.SPRUCE_SAPLING)) == 3, "Keying should neither place nor spend the sapling");
+
+        context.waitTicks(10);
+        var signal = (from.getX() - 1) + " " + G + " " + from.getZ();
+        server.runCommand("setblock " + signal + " redstone_block");
+        waitFor(context, server, 60, "The keyed feeder should carry the barrel's saplings on", minecraft -> held(minecraft, to, Items.SPRUCE_SAPLING) == 3);
+        context.waitTicks(10);
+        expect(server.computeOnServer(minecraft -> held(minecraft, to, Items.STICK)) == 0, "The keyed feeder should leave the sticks be");
+        expect(server.computeOnServer(minecraft -> held(minecraft, from, Items.STICK)) == 5, "The sticks should stay in their barrel");
+
+        key(server, from, ItemStack.EMPTY);
+        expect(server.computeOnServer(minecraft -> keyOn(minecraft, from) == null), "Sneak-using an empty hand should clear the key");
+        server.runCommand("setblock " + signal + " air");
+        // A signal rising while the rune still rests from carrying the saplings goes unanswered
+        context.waitTicks(RuneBalance.FACE_REST_TICKS);
+        server.runCommand("setblock " + signal + " redstone_block");
+        waitFor(context, server, 60, "With its key cleared the feeder should carry the sticks on too", minecraft -> held(minecraft, to, Items.STICK) == 5);
+        reset(server, from);
+    }
+
+    /** Sneak-uses a stack, or an empty hand, on the top of a block, as the player keying the rune there. */
+    private static void key(TestServerContext server, BlockPos block, ItemStack held)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var before = player.getMainHandItem().copy();
+            player.setItemInHand(InteractionHand.MAIN_HAND, held.copy());
+            player.setShiftKeyDown(true);
+            var hit = new BlockHitResult(Vec3.atCenterOf(block).add(0, 0.5, 0), Direction.UP, block, false);
+            player.gameMode.useItemOn(player, player.level(), player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+            player.setShiftKeyDown(false);
+            player.setItemInHand(InteractionHand.MAIN_HAND, before);
+        });
+    }
+
+    private static @Nullable Identifier keyOn(MinecraftServer minecraft, BlockPos block)
+    {
+        var graved = laid(minecraft).gravedOn(new RuneFace(block, Direction.UP));
+        return graved == null ? null : graved.complex().nodes().get(graved.node()).key();
+    }
+
+    /** The square of faces a node of this span takes from its anchor, in rows as a laid complex keeps them. */
+    private static List<RuneFace> square(RuneFace anchor, int span)
+    {
+        var faces = new ArrayList<RuneFace>();
+        for (int row = 0; row < span; row++)
+            for (int column = 0; column < span; column++)
+                faces.add(anchor.shifted(column, row));
+        return faces;
+    }
+
+    /** The faces along x between two nodes in a row at {@code z}, ending beside the second. */
+    private static List<RuneFace> row(int fromX, int toX, int y, int z, Direction facing)
+    {
+        var faces = new ArrayList<RuneFace>();
+        int step = Integer.signum(toX - fromX);
+        for (int x = fromX; ; x += step)
+        {
+            faces.add(new RuneFace(new BlockPos(x, y, z), facing));
+            if (x == toX)
+                return faces;
+        }
+    }
+
+    private static List<RuneFace> up(List<BlockPos> blocks)
+    {
+        return blocks.stream().map(pos -> new RuneFace(pos, Direction.UP)).toList();
+    }
+
+    private static int count(MinecraftServer minecraft, Block block)
+    {
+        int found = 0;
+        for (var pos : BlockPos.betweenClosed(234, Y, -6, 246, Y + 14, 6))
+            if (minecraft.overworld().getBlockState(pos).is(block))
+                found++;
+        return found;
+    }
+
+    private static int lyingAroundTree(MinecraftServer minecraft)
+    {
+        return lying(minecraft, new AABB(233, G, -7, 248, Y + 15, 7));
+    }
+
+    private static int lying(MinecraftServer minecraft, AABB box)
+    {
+        return minecraft.overworld().getEntitiesOfClass(ItemEntity.class, box, ItemEntity::isAlive).stream().mapToInt(item -> item.getItem().getCount()).sum();
+    }
+
+    private static int held(MinecraftServer minecraft, BlockPos pos, Item item)
+    {
+        var container = (Container) minecraft.overworld().getBlockEntity(pos);
+        int count = 0;
+        for (int slot = 0; slot < container.getContainerSize(); slot++)
+            if (container.getItem(slot).is(item))
+                count += container.getItem(slot).getCount();
+        return count;
+    }
+
+    private static String contents(MinecraftServer minecraft, BlockPos pos)
+    {
+        var container = (Container) minecraft.overworld().getBlockEntity(pos);
+        var kinds = new LinkedHashMap<String, Integer>();
+        for (int slot = 0; slot < container.getContainerSize(); slot++)
+        {
+            var stack = container.getItem(slot);
+            if (!stack.isEmpty())
+                kinds.merge(RuneKeys.of(stack.getItem()).getPath(), stack.getCount(), Integer::sum);
+        }
+        return kinds.toString();
+    }
+
+    private static void reset(TestServerContext server, BlockPos around)
+    {
+        clearScene(server);
+        server.runOnServer(minecraft -> laid(minecraft).lift(minecraft.overworld(), around, 32));
+    }
+
+    private static LaidComplexes laid(MinecraftServer minecraft)
+    {
+        return LaidComplexes.get(minecraft.overworld());
+    }
+}

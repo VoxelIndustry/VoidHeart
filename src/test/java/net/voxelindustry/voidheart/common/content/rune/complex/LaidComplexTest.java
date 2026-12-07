@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.content.rune.complex;
 
 import com.mojang.serialization.JsonOps;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
 import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
 import org.junit.jupiter.api.Test;
 
@@ -39,6 +40,21 @@ class LaidComplexTest
         assertEquals(2, laid.nodes().get(1).span());
         assertEquals(List.of(new LaidComplex.Line(0, 1, layout.lines().get(0)), new LaidComplex.Line(1, 2, layout.lines().get(1))), laid.lines());
         assertEquals(laid, LaidComplex.CODEC.parse(JsonOps.INSTANCE, LaidComplex.CODEC.encodeStart(JsonOps.INSTANCE, laid).getOrThrow()).getOrThrow());
+    }
+
+    @Test
+    void aRunesKeyIsKeptWithTheComplex()
+    {
+        var graph = ComplexGraph.chain(LESSER, LESSER);
+        var layout = ComplexLayout.solve(graph, ComplexWorlds.surface(ComplexWorlds.floor(7, 7)), RuneFace.of(3, 0, 3, Direction.UP));
+        var laid = LaidComplex.of(3, SampleRunes.forNodes(graph.nodes()), graph, layout);
+        var sapling = Identifier.withDefaultNamespace("spruce_sapling");
+        var keyed = new LaidComplex(laid.id(), List.of(laid.nodes().get(0).keyed(sapling), laid.nodes().get(1)), laid.lines());
+
+        assertNull(laid.nodes().get(0).key());
+        assertEquals(sapling, keyed.nodes().get(0).key());
+        assertEquals(keyed, LaidComplex.CODEC.parse(JsonOps.INSTANCE, LaidComplex.CODEC.encodeStart(JsonOps.INSTANCE, keyed).getOrThrow()).getOrThrow());
+        assertNotEquals(laid, keyed);
     }
 
     @Test
