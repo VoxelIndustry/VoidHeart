@@ -1,6 +1,9 @@
 package net.voxelindustry.voidheart.common.content.rune.face;
 
 import net.minecraft.SharedConstants;
+import net.minecraft.core.component.DataComponentInitializers;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.Bootstrap;
@@ -19,6 +22,9 @@ class RuneKeysTest
     {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        // Stacks need the items' components bound, whatever ran before
+        if (!Items.STICK.builtInRegistryHolder().areComponentsBound())
+            BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(VanillaRegistries.createWorldLookup()).forEach(DataComponentInitializers.PendingComponents::apply);
     }
 
     @Test

@@ -104,7 +104,7 @@ public final class FaceRunes
         /** Whether the signal was read once, so one already on when the rune is first watched isn't taken for a rising one. */
         boolean primed;
         boolean signalled;
-        /** Whether the signal rose since the rune last looked. */
+        /** Whether the signal rose since the rune last answered it. */
         boolean rose;
         final Map<UUID, Integer> gazes = new HashMap<>();
         /** Whether the rune could pay when last scanned, unknown until its first scan so a rune found charged on load doesn't wake aloud. */
@@ -354,11 +354,8 @@ public final class FaceRunes
         boolean answered = false;
         switch (trigger)
         {
-            case SIGNAL ->
-            {
-                answered = watch.rose && rested;
-                watch.rose = false;
-            }
+            // A signal that rose while the rune rested is held until it can answer, so a clock quicker than its rest still drives it
+            case SIGNAL -> answered = watch.rose && rested;
             case TREAD ->
             {
                 if (rested && place.facing() == Direction.UP)
@@ -401,6 +398,8 @@ public final class FaceRunes
             target = nearest(level, act, cast, false, place, RuneBalance.FACE_SIGNAL_REACH, true);
         if (!answered || !spend(RuneBalance.COMPLEX_ACT_COST))
             return false;
+        if (trigger == Glyph.SIGNAL)
+            watch.rose = false;
         boolean acted = answer(level, complex, n, power, place, act, target, null, -1, watch, now) != null;
         // An item the rune couldn't pay to answer stays to be answered once it can
         if (acted && restingItem != null)

@@ -164,7 +164,9 @@ public class RuneAutomationClientTest implements FabricClientGameTest
                    && level.getBlockState(new BlockPos(202, C - 2, -2)).is(Blocks.STONE) && level.getBlockState(new BlockPos(202, C - 2, 3)).is(Blocks.STONE),
                     "The stone past the breakers' widened squares should stay");
         });
-        aimFrom(context, server, 203.5, C - 4, 9.5, 203.5, C - 6, 0.5, 10);
+        // The near wall the breakers leave is cut away once checked, so the screenshot looks into the dug pit
+        server.runCommand("fill 198 " + (C - 2 - QUARRY_DEPTH) + " 3 207 " + (C - 2) + " 3 air");
+        aimFrom(context, server, 202.5, C - 2, 9.5, 202.5, C - 7, 0.5, 10);
         context.takeScreenshot("rune-automation-quarry");
         reset(server, new BlockPos(204, C, 0));
     }
@@ -390,10 +392,11 @@ public class RuneAutomationClientTest implements FabricClientGameTest
         key(server, from, ItemStack.EMPTY);
         expect(server.computeOnServer(minecraft -> keyOn(minecraft, from) == null), "Sneak-using an empty hand should clear the key");
         server.runCommand("setblock " + signal + " air");
-        // A signal rising while the rune still rests from carrying the saplings goes unanswered
-        context.waitTicks(RuneBalance.FACE_REST_TICKS);
+        context.waitTicks(10);
+        // Rising while the rune still rests from carrying the saplings, the signal is held until the rest is over
         server.runCommand("setblock " + signal + " redstone_block");
-        waitFor(context, server, 60, "With its key cleared the feeder should carry the sticks on too", minecraft -> held(minecraft, to, Items.STICK) == 5);
+        waitFor(context, server, RuneBalance.FACE_REST_TICKS + 60, "With its key cleared the feeder should carry the sticks on too, the signal held through its rest",
+                minecraft -> held(minecraft, to, Items.STICK) == 5);
         reset(server, from);
     }
 
