@@ -338,11 +338,11 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu>
     }
 
     /**
-     * @return the works tab's line under the controls, for tests
+     * @return the works tab's line under the controls, for tests, without its warning mark
      */
     public String worksWhisper()
     {
-        return works == null ? "" : works.whisper(query()).getString();
+        return works == null ? "" : works.whisper(query()).getString().replace(ResearchScreen.WARN_MARK, "");
     }
 
     /**
@@ -612,7 +612,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu>
             var lacking = works.lackingRows();
             if (!lacking.isEmpty() && mouseX >= lineX && mouseX < lineX + font.width(line) && mouseY >= lineY - 1 && mouseY < lineY + font.lineHeight)
             {
-                var header = Component.translatable(MODID + ".works.whisper.lacking").withColor(ResearchScreen.LACK_COLOR);
+                var header = ResearchScreen.warned(Component.translatable(MODID + ".works.whisper.lacking"));
                 net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner above = (screenWidth, screenHeight, x, y, tooltipWidth, tooltipHeight) ->
                         new org.joml.Vector2i(Math.clamp(x - tooltipWidth / 2, 4, Math.max(4, screenWidth - tooltipWidth - 4)), Math.max(4, lineY - tooltipHeight - 8));
                 graphics.setTooltipForNextFrame(font, List.of(header.getVisualOrderText()), java.util.Optional.of(new ItemRowsTooltip(lacking)), above, mouseX, mouseY,
@@ -684,9 +684,9 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu>
         boolean over = total > capacity;
         graphics.fill(x, y, x + WELL_W, y + GAUGE_H, GAUGE_BACK);
         int filled = capacity <= 0 ? (total > 0 ? WELL_W : 0) : (int) Math.min(WELL_W, WELL_W * total / capacity);
-        graphics.fill(x, y, x + filled, y + GAUGE_H, over ? LACK_COLOR : FRONTIER_COLOR);
+        ResearchScreen.warnedFill(graphics, x, y, x + filled, y + GAUGE_H, over ? LACK_COLOR : FRONTIER_COLOR);
 
-        var count = Component.translatable(MODID + ".hoard.held", countText(total), countText(capacity)).getString();
+        var count = (over ? ResearchScreen.WARN_MARK : "") + Component.translatable(MODID + ".hoard.held", countText(total), countText(capacity)).getString();
         graphics.text(font, count, x + (WELL_W - font.width(count)) / 2, topPos + COUNT_Y, over ? LACK_COLOR : MUTED_COLOR, false);
     }
 
@@ -708,7 +708,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu>
         else
             text = Component.translatable(MODID + ".hoard.whisper.shift");
 
-        var line = font.plainSubstrByWidth(text.getString(), PANEL_W - 2 * PAD);
+        var line = font.plainSubstrByWidth(ResearchScreen.marked(text, color).getString(), PANEL_W - 2 * PAD);
         graphics.text(font, line, leftPos + (PANEL_W - font.width(line)) / 2, topPos + WHISPER_Y, color, false);
     }
 
