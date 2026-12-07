@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.client.render;
 
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import com.mojang.blaze3d.vertex.QuadInstance;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
@@ -20,6 +21,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.state.ShatterForgeRenderState;
+import net.voxelindustry.voidheart.client.render.altar.AltarRiftRender;
+import net.voxelindustry.voidheart.client.render.altar.RiftTimeline;
 import net.voxelindustry.voidheart.client.render.state.VoidAltarRenderState;
 import net.voxelindustry.voidheart.client.scene.Scene;
 import net.voxelindustry.voidheart.client.scene.SceneFrame;
@@ -87,6 +90,7 @@ public class ScenePictureRender extends PictureInPictureRenderer<ScenePictureRen
     private final SceneCreaturesRender    creatures = new SceneCreaturesRender();
     private final ShatterForgeRenderState beam   = new ShatterForgeRenderState();
     private final VoidAltarRenderState    altar  = new VoidAltarRenderState();
+    private static final long             SCENE_RIFT_SEED = 31100L;
 
     @Override
     public Class<State> getRenderStateClass()
@@ -394,13 +398,14 @@ public class ScenePictureRender extends PictureInPictureRenderer<ScenePictureRen
             VoidBeamRender.submit(beam, poseStack, collector);
         }
 
-        if (frame.warm() > 0)
+        if (frame.warm() > 0 || frame.cool() > 0)
         {
-            altar.worldTime = state.worldTime();
-            altar.warmProgress = frame.warm();
-            altar.coolProgress = frame.cool();
-            altar.cameraDistanceSqr = 0;
-            CraftingVoidRender.submitVoidCube(altar, poseStack, collector);
+            // A scene's rite never swallows or closes on a finished craft, so its rift only opens, breathes and closes
+            var pose = RiftTimeline.pose(frame.warm(), frame.cool(), frame.cool() == 0, state.worldTime(), -1, -1);
+            AltarRiftRender.extractRift(altar, pose, SCENE_RIFT_SEED, state.worldTime(),
+                    AltarRiftRender.RIFT_COLOR);
+            var facing = Axis.YP.rotationDegrees(-state.view().yaw()).mul(Axis.XP.rotationDegrees(state.view().pitch()));
+            AltarRiftRender.submitRift(altar, poseStack, collector, facing);
         }
 
         var rings = frame.rings();

@@ -31,9 +31,8 @@ public class CraftingOverlayRender
         poseStack.pushPose();
         poseStack.translate(0.5, 1.75, 0.5);
         poseStack.scale(2 / 16F, 2 / 16F, 2 / 16F);
-        // Since 26.1 the camera orientation faces the other way than the old entity dispatcher rotation
+        // Items face the camera through its orientation alone, as vanilla's thrown items do; turning them further shows their back
         poseStack.rotate(camera.orientation);
-        poseStack.rotate(MathUtil.quatFromAngleDegrees(180, MathUtil.POSITIVE_Y));
 
         if (!state.output.isEmpty())
         {
