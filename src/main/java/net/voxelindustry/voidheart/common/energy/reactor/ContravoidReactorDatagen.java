@@ -62,33 +62,33 @@ public final class ContravoidReactorDatagen
 
     /**
      * The core is an altar recipe around a large azurium bundle, so a reactor costs more than a row of engines. The containment comes eight at a time
-     * from voidstone and gold, the intakes from a relay's parts around an ender shard.
+     * from voidstone, obsidian and a Void-Hardened Plate, the intakes from plated voidstone around an ender shard.
      */
     public static void recipes(EnergyRecipes recipes)
     {
         var provider = recipes.provider();
         var output = recipes.output();
         var voidstone = VoidHeartBlocks.VOIDSTONE_POLISHED;
-        var gold = VoidHeartItems.RAVENOUS_GOLD_INGOT;
+        var plate = VoidHeartItems.VOID_HARDENED_PLATE;
 
         provider.shaped(RecipeCategory.MISC, ContravoidReactorContent.REACTOR_CONTAINMENT, 8)
-                .pattern("VVV").pattern("GOG").pattern("VVV")
+                .pattern("VVV").pattern("OPO").pattern("VVV")
                 .define('V', voidstone)
-                .define('G', gold)
+                .define('P', plate)
                 .define('O', net.minecraft.world.level.block.Blocks.OBSIDIAN)
-                .unlockedBy(provider.getHasName(gold), provider.has(gold))
+                .unlockedBy(provider.getHasName(plate), provider.has(plate))
                 .save(output);
 
         provider.shaped(RecipeCategory.MISC, ContravoidReactorContent.REACTOR_INTAKE)
-                .pattern("VGV").pattern("GEG").pattern("VGV")
+                .pattern("VPV").pattern("VEV").pattern("VPV")
                 .define('V', voidstone)
-                .define('G', gold)
+                .define('P', plate)
                 .define('E', VoidHeartItems.ENDER_SHARD)
-                .unlockedBy(provider.getHasName(gold), provider.has(gold))
+                .unlockedBy(provider.getHasName(plate), provider.has(plate))
                 .save(output);
 
-        recipes.altar("contravoid_reactor_core", ContravoidReactorContent.CONTRAVOID_REACTOR_CORE, gold,
-                VoidHeartBlocks.LARGE_AZURIUM_BUNDLE, gold, gold, gold,
+        recipes.altar("contravoid_reactor_core", ContravoidReactorContent.CONTRAVOID_REACTOR_CORE, VoidHeartItems.RAVENOUS_GOLD_INGOT,
+                VoidHeartBlocks.LARGE_AZURIUM_BUNDLE, plate, plate,
                 VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD,
                 VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.AZURIUM_SHARD);
     }

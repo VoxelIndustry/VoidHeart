@@ -157,8 +157,8 @@ public class VoidArmorResearchClientTest implements FabricClientGameTest
 
     private static void lay(MinecraftServer minecraft)
     {
-        Item[] items = { Items.NETHERITE_INGOT, Items.NETHERITE_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT,
-                VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.RUBRUM_SHARD };
+        Item[] items = { Items.NETHERITE_INGOT, Items.NETHERITE_INGOT, VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE,
+                VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.RUBRUM_SHARD };
         var level = minecraft.overworld();
         for (int index = 0; index < PILLARS.size(); index++)
             ((VoidPillarTile) level.getBlockEntity(ALTAR.offset(PILLARS.get(index)))).setStack(new ItemStack(items[index]));

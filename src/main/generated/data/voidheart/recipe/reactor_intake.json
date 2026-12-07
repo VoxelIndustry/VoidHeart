@@ -2,13 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "key": {
     "E": "voidheart:ender_shard",
-    "G": "voidheart:ravenous_gold_ingot",
+    "P": "voidheart:void_hardened_plate",
     "V": "voidheart:voidstone_polished"
   },
   "pattern": [
-    "VGV",
-    "GEG",
-    "VGV"
+    "VPV",
+    "VEV",
+    "VPV"
   ],
   "result": {
     "id": "voidheart:reactor_intake"

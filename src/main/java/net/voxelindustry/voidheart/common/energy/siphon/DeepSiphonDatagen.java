@@ -40,7 +40,7 @@ public final class DeepSiphonDatagen
     public static void recipes(EnergyRecipes recipes)
     {
         recipes.altar("deep_siphon", DeepSiphonContent.DEEP_SIPHON, VoidHeartBlocks.VOIDSTONE_POLISHED,
-                VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT,
+                VoidHeartItems.VOID_HARDENED_PLATE,
                 VoidHeartBlocks.LARGE_AZURIUM_BUNDLE, VoidHeartBlocks.VOIDSTONE_POLISHED,
                 VoidHeartItems.VOID_PEARL, VoidHeartItems.VOID_PEARL,
                 VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD);

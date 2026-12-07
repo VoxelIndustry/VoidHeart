@@ -27,11 +27,7 @@
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:seething_steel_ingot"
-      },
-      {
-        "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:seething_steel_ingot"
+        "item": "voidheart:void_hardened_plate"
       }
     ]
   },
