@@ -22,6 +22,7 @@ import net.voxelindustry.voidheart.client.ArmillaryTremor;
 import net.voxelindustry.voidheart.client.screen.ArmillaryScreen;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryChart;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryConnections;
+import net.voxelindustry.voidheart.common.content.armillary.DaedalusConnections;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryCoreBlock;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryHubBlock;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryLayout;
@@ -632,6 +633,32 @@ public class ArmillaryClientTest implements FabricClientGameTest
     }
 
     /**
+     * A bubble explored early, or not wanted after all, can be cut short to the last two minutes of warnings, once. The connection is put back afterwards
+     * for the rest of the test.
+     */
+    private static void checkSevering(ClientGameTestContext context, TestServerContext server)
+    {
+        expect(context.computeOnClient(minecraft -> screen(minecraft).quietLabel()).equals("Sever the way"), "An open bubble's tablet should offer to sever the way");
+        var quiet = context.computeOnClient(minecraft -> screen(minecraft).quietCenter());
+        click(context, quiet[0], quiet[1], 5);
+        context.waitTicks(10);
+
+        long left = onServer(server, minecraft -> ArmillaryConnections.get(minecraft).get(armillary(minecraft).getConnection()).decayAt() - ArmillaryConnections.now(minecraft));
+        expect(left > DaedalusConnections.SEVER_TICKS - 40 && left <= DaedalusConnections.SEVER_TICKS,
+                "Severing should leave the way its last two minutes, " + left + " ticks are left");
+        context.waitTicks(25);
+        expect(context.computeOnClient(minecraft -> screen(minecraft).quietLabel()).isEmpty(), "A way already severed has nothing more to sever");
+        expect(tablet(context).stream().anyMatch(line -> line.endsWith(" left")), "A severed way should still say how long it has left, the tablet says " + tablet(context));
+        context.getInput().setCursorPos(2, 2);
+        context.waitTicks(2);
+        context.takeScreenshot("armillary-map-severed");
+
+        int duration = onServer(server, minecraft -> (int) ArmillaryConnections.get(minecraft).get(armillary(minecraft).getConnection()).duration());
+        act(server, armillary -> armillary.decayIn(duration / 20));
+        context.waitTicks(25);
+    }
+
+    /**
      * A bubble at that depth, the same one on every run.
      */
     private static VoidBubble findAt(ArmillaryChart chart, int difficulty)
@@ -696,6 +723,7 @@ public class ArmillaryClientTest implements FabricClientGameTest
         context.getInput().setCursorPos(2, 2);
         context.waitTicks(2);
         captureSizes(context, "armillary-map-connected");
+        checkSevering(context, server);
 
         context.runOnClient(minecraft -> minecraft.player.closeContainer());
         context.waitTicks(10);
