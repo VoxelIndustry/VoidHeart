@@ -53,7 +53,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  *     <li>Shards used on a cradle fill it up to a large bundle's worth, and another crystal or habit is refused.</li>
  *     <li>A cradle near a creative ley stone draws ley and grows Clear for an owner who studied it, and plain for one who didn't.</li>
  *     <li>The review command finishes it, and an empty hand takes out the bundle with its habit, or the bundle so far and the shards not yet grown.</li>
- *     <li>A grown bundle breaks into exactly the shards that grew it, whatever the fortune, and the drops keep the habit. Silk touch keeps it whole.</li>
+ *     <li>A grown bundle comes away whole under any pickaxe, keeping its habit and its cradle-grown mark.</li>
  *     <li>A Clear bundle stays Clear when placed and when a pylon lets it go.</li>
  *     <li>Two Clear pylons arc through a wall that stops two plain ones, and a Clear pylon goes dark in a wound's seep while a plain one stays.</li>
  *     <li>Tooltips name the habit and its changes plainly.</li>
@@ -271,26 +271,18 @@ public class CrystalCradleClientTest implements FabricClientGameTest
             var clear = habit(VoidHeartBlocks.LARGE_AZURIUM_BUNDLE, CrystalHabit.CLEAR);
             level.setBlockAndUpdate(DROP_TEST, clear);
 
-            for (var tool : List.of(new ItemStack(Items.IRON_PICKAXE), enchanted(level, Enchantments.FORTUNE, 3)))
+            for (var tool : List.of(new ItemStack(Items.IRON_PICKAXE), enchanted(level, Enchantments.FORTUNE, 3), enchanted(level, Enchantments.SILK_TOUCH, 1)))
             {
-                for (int roll = 0; roll < 20; roll++)
-                {
-                    var drops = Block.getDrops(clear, level, DROP_TEST, null, null, tool);
-                    expect(drops.size() == 1 && drops.getFirst().is(VoidHeartItems.AZURIUM_SHARD) && drops.getFirst().getCount() == 4,
-                            "A grown large bundle should break into exactly 4 shards, got " + drops);
-                    expect(CrystalBundles.habitOf(drops.getFirst()) == CrystalHabit.CLEAR, "Its shards should stay Clear");
-                }
+                var drops = Block.getDrops(clear, level, DROP_TEST, null, null, tool);
+                expect(drops.size() == 1 && drops.getFirst().is(VoidHeartBlocks.LARGE_AZURIUM_BUNDLE.asItem())
+                        && CrystalBundles.habitOf(drops.getFirst()) == CrystalHabit.CLEAR, "A grown large bundle should come away whole and Clear, got " + drops);
             }
-
-            var whole = Block.getDrops(clear, level, DROP_TEST, null, null, enchanted(level, Enchantments.SILK_TOUCH, 1));
-            expect(whole.size() == 1 && whole.getFirst().is(VoidHeartBlocks.LARGE_AZURIUM_BUNDLE.asItem())
-                    && CrystalBundles.habitOf(whole.getFirst()) == CrystalHabit.CLEAR, "Silk touch should keep it whole and Clear, got " + whole);
 
             var plain = habit(VoidHeartBlocks.MEDIUM_RUBRUM_BUNDLE, CrystalHabit.PLAIN);
             var plainDrops = Block.getDrops(plain, level, DROP_TEST, null, null, enchanted(level, Enchantments.FORTUNE, 3));
-            expect(plainDrops.size() == 1 && plainDrops.getFirst().getCount() == 2
-                    && !plainDrops.getFirst().has(net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents.CRYSTAL_HABIT),
-                    "A plain grown medium bundle should break into 2 bare shards, got " + plainDrops);
+            expect(plainDrops.size() == 1 && plainDrops.getFirst().is(VoidHeartBlocks.MEDIUM_RUBRUM_BUNDLE.asItem())
+                    && CrystalBundles.habitOf(plainDrops.getFirst()) == CrystalHabit.PLAIN,
+                    "A plain grown medium bundle should come away whole and cradle-grown, got " + plainDrops);
             level.removeBlock(DROP_TEST, false);
         });
     }

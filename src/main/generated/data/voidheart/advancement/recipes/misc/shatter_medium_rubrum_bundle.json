@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_medium_rubrum_bundle": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:medium_rubrum_bundle"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:shatter_medium_rubrum_bundle"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_medium_rubrum_bundle"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:shatter_medium_rubrum_bundle"
+    ]
+  }
+}

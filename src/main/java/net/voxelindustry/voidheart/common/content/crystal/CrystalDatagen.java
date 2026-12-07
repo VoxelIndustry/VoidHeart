@@ -20,6 +20,9 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.data.energy.EnergyRecipes;
 
 import java.util.ArrayList;
+import java.util.Locale;
+
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 import static net.minecraft.client.data.models.BlockModelGenerators.plainVariant;
 
@@ -131,6 +134,33 @@ public final class CrystalDatagen
                 .define('V', VoidHeartBlocks.VOIDSTONE_POLISHED)
                 .unlockedBy(provider.getHasName(VoidHeartItems.AZURIUM_SHARD), provider.has(VoidHeartItems.AZURIUM_SHARD))
                 .save(recipes.output());
+
+        for (var kind : CrystalKind.values())
+        {
+            var shard = CrystalBundles.shard(kind);
+            for (var size : BundleSize.values())
+            {
+                var bundle = CrystalBundles.bundle(kind, size);
+                var name = size.name().toLowerCase(Locale.ROOT) + "_" + kind.name().toLowerCase(Locale.ROOT) + "_bundle";
+
+                // Any bundle breaks in the grid into exactly its worth, from the first day
+                provider.shapeless(RecipeCategory.MISC, shard, size.worth())
+                        .requires(bundle)
+                        .unlockedBy(provider.getHasName(bundle), provider.has(bundle))
+                        .save(BundleShatteringRecipe.writing(recipes.output()), MODID + ":shatter_" + name);
+
+                // Bound by hand onto the size below, at a loss; Void Current teaches it, ids listed in its research
+                if (!ShardBindingRecipe.BINDS.contains(kind))
+                    continue;
+                var binding = provider.shapeless(RecipeCategory.MISC, bundle)
+                        .requires(shard, size.bindingShards())
+                        .unlockedBy(provider.getHasName(shard), provider.has(shard));
+                var onto = size.boundOnto();
+                if (onto != null)
+                    binding.requires(CrystalBundles.bundle(kind, onto));
+                binding.save(ShardBindingRecipe.writing(recipes.output()), MODID + ":bind_" + name);
+            }
+        }
     }
 
     public static void loot(BlockLootSubProvider loot)
