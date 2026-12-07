@@ -35,6 +35,7 @@ import com.geckolib.renderer.internal.GeckolibItemSpecialRenderer;
 import net.voxelindustry.voidheart.common.content.depths.StrandPlantBlock;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryCoreBlock;
 import net.voxelindustry.voidheart.common.content.mausoleum.SarcophagusBlock;
+import net.voxelindustry.voidheart.common.content.rune.RuneContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.client.render.tormenter.MalignantTormenterItemRender;
 import net.voxelindustry.voidheart.client.render.blight.BlightEdgeRender;
@@ -65,7 +66,7 @@ public class ModelsProvider extends FabricModelProvider
             "void_monolith", "void_monolith_cap", "void_pearl", "void_pillar", "voidstone_writhing",
             "voidstone_writhing_blossom", "voidstone_writhing_maw", "void_key", "permeable_barrier_item", "knowledge_tablet", "knowledge_repository", "knowledge_column", "boundless_knowledge_column", "boundless_vessel", "coalesced_stillness", "coalesced_fiery", "coalesced_suffering", "coalesced_contravoid", "shoulder_eye", "permeable_barrier", "beam_focus",
             "ravenous_relay", "ravenous_storage", "ravenous_storage_matrix", "cogitant", "meat_proxy", "void_loom",
-            "athanor", "alembic", "crucible", "mending_altar", "dormant_treant", "blessed_cradle"
+            "athanor", "alembic", "crucible", "mending_altar", "dormant_treant", "blessed_cradle", "rune_pedestal"
     );
 
     /**
@@ -109,6 +110,7 @@ public class ModelsProvider extends FabricModelProvider
         registerPillarStairs(VoidHeartBlocks.VOIDSTONE_PILLAR, VoidHeartBlocks.VOIDSTONE_PILLAR_STAIRS);
 
         registerPillar(VoidHeartBlocks.VOIDSTONE_WEATHERED_PILLAR);
+        registerPillar(VoidHeartBlocks.LEY_MENHIR);
         registerShroudGate();
         registerMausoleum();
 
@@ -213,6 +215,13 @@ public class ModelsProvider extends FabricModelProvider
                 .put(TextureSlot.TOP, TextureMapping.getBlockTexture(VoidHeartBlocks.ASPECT_INTAKE, "_top"));
         generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(VoidHeartBlocks.ASPECT_INTAKE,
                 plainVariant(ModelTemplates.CUBE_BOTTOM_TOP.create(VoidHeartBlocks.ASPECT_INTAKE, intakeTextures, generator.modelOutput))));
+
+        var gravingTextures = new TextureMapping()
+                .put(TextureSlot.SIDE, TextureMapping.getBlockTexture(RuneContent.GRAVING_TABLE, "_side"))
+                .put(TextureSlot.BOTTOM, TextureMapping.getBlockTexture(VoidHeartBlocks.VOIDSTONE_BRICKS))
+                .put(TextureSlot.TOP, TextureMapping.getBlockTexture(RuneContent.GRAVING_TABLE, "_top"));
+        generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(RuneContent.GRAVING_TABLE,
+                plainVariant(ModelTemplates.CUBE_BOTTOM_TOP.create(RuneContent.GRAVING_TABLE, gravingTextures, generator.modelOutput))));
     }
 
     /**
@@ -347,6 +356,13 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(VoidHeartItems.UNDERWAY_KEY, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.WRAITH_VEIL, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.LEVITATION_BELT, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(RuneContent.LESSER_SLATE, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(RuneContent.GREATER_SLATE, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(RuneContent.GRAVEN_TABLET, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(RuneContent.SUPREME_SLATE, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(RuneContent.GRAVING_INK, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(RuneContent.RUNE_STAFF, ModelTemplates.FLAT_HANDHELD_ITEM);
+        generator.generateFlatItem(RuneContent.GRAVEN_MARK, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.LEY_DIVINING_ROD, ModelTemplates.FLAT_HANDHELD_ITEM);
         generator.generateFlatItem(VoidHeartItems.BLESSED_CONTRAPTION, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.DARK_AMALGAM, ModelTemplates.FLAT_ITEM);
@@ -381,10 +397,6 @@ public class ModelsProvider extends FabricModelProvider
                                 ItemModelUtils.override(ItemModelUtils.plainModel(generator.createFlatItemModel(crossbow, "_pulling_2", ModelTemplates.CROSSBOW)), 1.0F)),
                         crossbowIdle),
                 ItemModelUtils.when(CrossbowItem.ChargeType.ARROW, ItemModelUtils.plainModel(generator.createFlatItemModel(crossbow, "_arrow", ModelTemplates.CROSSBOW)))));
-        // A staff in the hand and in the world, from the hand-written model, and its flat picture in screens
-        generator.itemModelOutput.accept(VoidHeartItems.KLEIN_STAR, ItemModelUtils.select(new DisplayContext(),
-                ItemModelUtils.plainModel(itemModel("klein_star_staff")),
-                ItemModelUtils.when(ItemDisplayContext.GUI, ItemModelUtils.plainModel(generator.createFlatItemModel(VoidHeartItems.KLEIN_STAR, ModelTemplates.FLAT_ITEM)))));
         generateFlask(generator, VoidHeartItems.SEARING_OIL, "oil");
         generateFlask(generator, VoidHeartItems.CONCUSSIVE_OIL, "oil");
         generateFlask(generator, VoidHeartItems.ARCANE_OIL, "oil");

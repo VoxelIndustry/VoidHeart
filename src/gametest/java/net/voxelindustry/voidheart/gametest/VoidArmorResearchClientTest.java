@@ -32,14 +32,16 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.rightClick;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
 
 /**
- * How the Void Armor is reached. Its research stays out of sight until the player studies a Kernacian Core, which teaches its blueprint and is kept, and a
+ * How the Void Armor is reached. Its research stays out of sight until the player studies a Kernacian Core, which teaches its blueprint and is kept, and
+ * has researched Void Energy, and a
  * blessed contraption never offers it. Its frame is built on the altar around the Core only once the research is done. The spectral lens's research waits
  * for the Beholder's as well.
  */
 public class VoidArmorResearchClientTest implements FabricClientGameTest
 {
     private static final Identifier VOID_ARMOR    = Identifier.fromNamespaceAndPath("voidheart", "void_armor");
-    private static final Identifier SPECTRAL_LENS = Identifier.fromNamespaceAndPath("voidheart", "spectral_lens");
+    private static final Identifier VOID_ENERGY   = Identifier.fromNamespaceAndPath("voidheart", "void_energy");
+    private static final Identifier SPECTRAL_LENS =Identifier.fromNamespaceAndPath("voidheart", "spectral_lens");
 
     private static final BlockPos       ALTAR   = new BlockPos(40, FLAT_FEET, 0);
     private static final BlockPos       SKULL   = ALTAR.offset(2, 0, 2);
@@ -85,6 +87,14 @@ public class VoidArmorResearchClientTest implements FabricClientGameTest
     private static void studyTheCore(ClientGameTestContext context, TestServerContext server)
     {
         expect(server.computeOnServer(minecraft -> !discoverable(minecraft, VOID_ARMOR)), "Expected the Void Armor's research hidden before the Core is studied");
+        // The Core gate alone: with Void Energy done too, the research still waits for the design
+        boolean withoutCore = server.computeOnServer(minecraft ->
+        {
+            var completed = new java.util.HashSet<>(knowledge(minecraft).getCompleted());
+            completed.add(VOID_ENERGY);
+            return Knowledge.tree(minecraft.registryAccess()).get(VOID_ARMOR).isDiscoverable(completed, java.util.List.of());
+        });
+        expect(!withoutCore, "Expected the Void Armor's research hidden with Void Energy done but no Core studied");
         boolean offered = server.computeOnServer(minecraft -> Blueprints.pool(Knowledge.tree(minecraft.registryAccess())).contains(Blueprints.VOID_ARMOR));
         expect(!offered, "Expected a blessed contraption never to offer the Void Armor");
 
@@ -95,6 +105,10 @@ public class VoidArmorResearchClientTest implements FabricClientGameTest
         boolean known = server.computeOnServer(minecraft -> knowledge(minecraft).knowsBlueprint(Blueprints.VOID_ARMOR));
         int cores = server.computeOnServer(minecraft -> player(minecraft).getMainHandItem().is(VoidHeartItems.KERNACIAN_CORE) ? player(minecraft).getMainHandItem().getCount() : 0);
         expect(known && cores == 1, "Expected studying the Core to teach the frame and keep the Core, known " + known + ", cores " + cores);
+        // A Core handed over by a mate skips the Daedalus, so the research also waits for Void Energy, which teaches the rubrum cell its battery cell needs
+        expect(server.computeOnServer(minecraft -> !discoverable(minecraft, VOID_ARMOR)), "Expected the Void Armor's research hidden until Void Energy is done");
+        server.runCommand("execute as @a run voidheart research grant voidheart:void_energy");
+        context.waitTicks(3);
         expect(server.computeOnServer(minecraft -> discoverable(minecraft, VOID_ARMOR)), "Expected the Void Armor's research in sight once the Core is studied");
         context.takeScreenshot("void-armor-core-studied");
 

@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "voidheart:voidstone_tile_small_stairs",
+  "result": {
+    "id": "voidheart:voidstone"
+  }
+}

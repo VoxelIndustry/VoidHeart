@@ -26,6 +26,7 @@ import net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer;
 import net.minecraft.world.level.storage.loot.functions.ApplyBonusCount;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
+import net.voxelindustry.voidheart.common.content.rune.RuneContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.data.energy.EnergyDatagen;
@@ -46,6 +47,7 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         this.dropSelf(VoidHeartBlocks.LEY_SEARED_SOIL);
         this.dropSelf(VoidHeartBlocks.LEY_SEARED_STONE);
         this.dropSelf(VoidHeartBlocks.LEY_SEARED_SAND);
+        this.dropSelf(VoidHeartBlocks.LEY_MENHIR);
         this.dropSelf(VoidHeartBlocks.ARMILLARY_CORE);
         this.dropSelf(VoidHeartBlocks.CUT_RAVENOUS_GOLD);
         this.dropSelf(VoidHeartBlocks.RAVENOUS_GOLD_BLOCK);
@@ -58,6 +60,8 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         this.dropSelf(VoidHeartBlocks.ALEMBIC);
         this.dropSelf(VoidHeartBlocks.CRUCIBLE);
         this.dropSelf(VoidHeartBlocks.ASPECT_INTAKE);
+        this.dropSelf(RuneContent.GRAVING_TABLE);
+        this.dropSelf(RuneContent.RUNE_PEDESTAL);
         this.dropSelf(VoidHeartBlocks.COGITANT);
         this.dropSelf(VoidHeartBlocks.VOID_LOOM);
         this.dropSelf(VoidHeartBlocks.MENDING_ALTAR);

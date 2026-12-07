@@ -4,6 +4,8 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.Event;
+import net.fabricmc.fabric.api.event.EventFactory;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
@@ -72,6 +74,19 @@ public final class SecondHeart
     private static final float  READY_VOLUME       = 0.45F;
 
     private static final Map<UUID, Vec3> LAST_SAFE = new HashMap<>();
+
+    /** Called as a broken heart's body bursts back, once the player stands again, so what answers Heartbreak lets go with it. */
+    public static final Event<Broken> BROKEN = EventFactory.createArrayBacked(Broken.class, listeners -> player ->
+    {
+        for (var listener : listeners)
+            listener.broken(player);
+    });
+
+    @FunctionalInterface
+    public interface Broken
+    {
+        void broken(ServerPlayer player);
+    }
 
     private SecondHeart()
     {
@@ -340,6 +355,7 @@ public final class SecondHeart
                 SinStagger.stagger(entity, HeartRules.BURST_STAGGER);
         }
         level.playSound(null, center.x, center.y, center.z, VoidHeartSounds.SECOND_HEART_BURST, SoundSource.PLAYERS, 1.5F, 1);
+        BROKEN.invoker().broken(player);
     }
 
     private static void rememberSafe(ServerPlayer player)

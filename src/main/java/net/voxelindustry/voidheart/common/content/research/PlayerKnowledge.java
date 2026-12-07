@@ -7,8 +7,10 @@ import lombok.Getter;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.resources.Identifier;
+import net.voxelindustry.voidheart.common.content.rune.Glyph;
 
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -55,12 +57,19 @@ public class PlayerKnowledge
             Identifier.CODEC.listOf().optionalFieldOf("blueprints", List.of()).forGetter(data -> List.copyOf(data.blueprints)),
             Identifier.CODEC.listOf().optionalFieldOf("discovered", List.of()).forGetter(data -> List.copyOf(data.discovered)),
             Codec.INT.optionalFieldOf("boundless_columns", 0).forGetter(PlayerKnowledge::getBoundlessColumns),
+            Codec.STRING.listOf().optionalFieldOf("glyphs", List.of()).forGetter(data -> data.glyphs.stream().map(Glyph::getSerializedName).toList()),
+            Identifier.CODEC.listOf().optionalFieldOf("litanies", List.of()).forGetter(data -> List.copyOf(data.litanies)),
             Identifier.CODEC.listOf().optionalFieldOf("migrations", List.of()).forGetter(data -> List.copyOf(data.migrations))
-    ).apply(instance, (data, blueprints, discovered, boundless, migrations) ->
+    ).apply(instance, (data, blueprints, discovered, boundless, glyphs, litanies, migrations) ->
     {
         data.blueprints.addAll(blueprints);
         data.discovered.addAll(discovered);
         data.boundlessColumns = boundless;
+        // A glyph renamed or removed since is dropped rather than failing the whole save
+        for (var glyph : Glyph.values())
+            if (glyphs.contains(glyph.getSerializedName()))
+                data.glyphs.add(glyph);
+        data.litanies.addAll(litanies);
         data.migrations.addAll(migrations);
         return data;
     }));
@@ -117,6 +126,10 @@ public class PlayerKnowledge
      */
     private       Set<Identifier>          mateKnown  = Set.of();
     private final Set<Identifier>          discovered = new HashSet<>();
+    /** Glyphs the player can lay on a slate, learned through research or from carved surfaces. */
+    private final Set<Glyph>               glyphs     = EnumSet.noneOf(Glyph.class);
+    @Getter
+    private final Set<Identifier>          litanies   = new HashSet<>();
     /** One-time changes to saved research already made to this player's, see {@link ResearchMigration#grantMoved}. */
     private final Set<Identifier>          migrations = new HashSet<>();
 
@@ -364,6 +377,74 @@ public class PlayerKnowledge
     public void forgetDiscoveries()
     {
         discovered.clear();
+    }
+
+    public boolean knowsGlyph(Glyph glyph)
+    {
+        return glyphs.contains(glyph);
+    }
+
+    public Set<Glyph> getGlyphs()
+    {
+        return Collections.unmodifiableSet(glyphs);
+    }
+
+    /** Whether it was learned, or a finished research teaches it. */
+    public boolean knowsGlyph(Glyph glyph, Map<Identifier, Research> tree)
+    {
+        return glyphs.contains(glyph) || completedOf(tree).stream().anyMatch(research -> research.glyphs().contains(glyph));
+    }
+
+    /** Every glyph the player can lay: those learned, and those their finished research teaches. */
+    public Set<Glyph> knownGlyphs(Map<Identifier, Research> tree)
+    {
+        var known = EnumSet.noneOf(Glyph.class);
+        known.addAll(glyphs);
+        completedOf(tree).forEach(research -> known.addAll(research.glyphs()));
+        return known;
+    }
+
+    /** @return whether it was not known yet */
+    public boolean learnGlyph(Glyph glyph)
+    {
+        return glyphs.add(glyph);
+    }
+
+    /** @return whether it was known */
+    public boolean forgetGlyph(Glyph glyph)
+    {
+        return glyphs.remove(glyph);
+    }
+
+    public boolean knowsLitany(Identifier litany)
+    {
+        return litanies.contains(litany);
+    }
+
+    /** Whether it was taught, or a finished research teaches it. */
+    public boolean knowsLitany(Identifier litany, Map<Identifier, Research> tree)
+    {
+        if (litanies.contains(litany))
+            return true;
+        for (var done : completed)
+        {
+            var research = tree.get(done);
+            if (research != null && research.litanies().contains(litany))
+                return true;
+        }
+        return false;
+    }
+
+    /** @return whether it was not known yet */
+    public boolean learnLitany(Identifier litany)
+    {
+        return litanies.add(litany);
+    }
+
+    /** @return whether it was known */
+    public boolean forgetLitany(Identifier litany)
+    {
+        return litanies.remove(litany);
     }
 
     /** @return whether it was known */

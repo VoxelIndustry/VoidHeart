@@ -13,7 +13,7 @@ import java.util.Set;
  * A piece set in one of the frame's grids. Batteries fit any grid, so every cell given to one is a cell taken from a capability.
  *
  * @param restsOn the module this one must touch along an edge to be set, and to work
- * @param unique  whether a frame takes only one
+ * @param limit   how many a frame takes; one for a unique module
  */
 public enum ArmorModule implements StringRepresentable
 {
@@ -29,22 +29,29 @@ public enum ArmorModule implements StringRepresentable
     // A zigzag down the arm, as the arc runs
     ARC_CONDUCTOR(ComponentShape.of("#.", "##", ".#"), EnumSet.of(ArmorGridKind.LIMBS), null, true, 0xC9B2FF),
     // A pylon's bundle in miniature: a crown of three over its stem
-    WALKING_PYLON(ComponentShape.of("###", ".#."), EnumSet.of(ArmorGridKind.CORE), null, true, 0x9EECFF);
+    WALKING_PYLON(ComponentShape.of("###", ".#."), EnumSet.of(ArmorGridKind.CORE), null, true, 0x9EECFF),
+    // A slate clamped to the chest, as wide as a battery, so every rune is uptime given up
+    RUNE_MOUNT(ComponentShape.of("##", "##"), EnumSet.of(ArmorGridKind.CORE), null, 2, 0xE27FB5);
 
     public static final Codec<ArmorModule> CODEC = StringRepresentable.fromEnum(ArmorModule::values);
 
     private final ComponentShape     shape;
     private final Set<ArmorGridKind> grids;
     private final @Nullable String   restsOn;
-    private final boolean            unique;
+    private final int                limit;
     private final int                rgb;
 
     ArmorModule(ComponentShape shape, Set<ArmorGridKind> grids, @Nullable String restsOn, boolean unique, int rgb)
     {
+        this(shape, grids, restsOn, unique ? 1 : Integer.MAX_VALUE, rgb);
+    }
+
+    ArmorModule(ComponentShape shape, Set<ArmorGridKind> grids, @Nullable String restsOn, int limit, int rgb)
+    {
         this.shape = shape;
         this.grids = grids;
         this.restsOn = restsOn;
-        this.unique = unique;
+        this.limit = limit;
         this.rgb = rgb;
     }
 
@@ -73,7 +80,23 @@ public enum ArmorModule implements StringRepresentable
 
     public boolean unique()
     {
-        return unique;
+        return limit == 1;
+    }
+
+    /**
+     * How many a frame takes at most.
+     */
+    public int limit()
+    {
+        return limit;
+    }
+
+    /**
+     * Whether a frame takes more than one, but not without end.
+     */
+    public boolean limited()
+    {
+        return limit > 1 && limit < Integer.MAX_VALUE;
     }
 
     /**

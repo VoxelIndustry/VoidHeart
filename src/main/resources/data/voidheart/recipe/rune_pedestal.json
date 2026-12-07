@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " S ",
+    " P ",
+    "VVV"
+  ],
+  "key": {
+    "S": "voidheart:obsidian_shard",
+    "P": "voidheart:voidstone_polished",
+    "V": "voidheart:voidstone_bricks"
+  },
+  "result": {
+    "id": "voidheart:rune_pedestal"
+  }
+}

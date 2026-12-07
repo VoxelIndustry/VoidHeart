@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "voidheart:voidstone_tile_small_wall",
+  "result": {
+    "id": "voidheart:voidstone"
+  }
+}

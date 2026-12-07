@@ -199,8 +199,11 @@ public class CovenantClientTest implements FabricClientGameTest
                 expect(back.get(press).equals(expected), "Up should retrace Down's words, press " + press + " lit " + back.get(press) + " not " + expected);
             }
 
-            context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+            // A click on the bare map puts the plate away, as it does the other tablets
+            click(context, context.computeOnClient(client -> screen(client).bareMapPosition()));
             context.waitTicks(3);
+            expectClient(context, "A click outside the covenant plate should close it", client -> !screen(client).covenantOpen());
+
             context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         }
     }

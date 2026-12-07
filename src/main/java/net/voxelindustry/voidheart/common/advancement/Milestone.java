@@ -33,7 +33,8 @@ public enum Milestone implements StringRepresentable
     INFESTATION_CLEARED,
     ARMOR_FLIGHT,
     SUPERFLUID_DRAWN,
-    ARMILLARY_ASSEMBLED;
+    ARMILLARY_ASSEMBLED,
+    KLEIN_STAR;
 
     public static final Codec<Milestone> CODEC = StringRepresentable.fromEnum(Milestone::values);
 

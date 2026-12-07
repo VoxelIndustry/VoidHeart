@@ -1,15 +1,5 @@
 {
   "criteria": {
-    "klein_star": {
-      "conditions": {
-        "items": [
-          {
-            "items": "voidheart:klein_star"
-          }
-        ]
-      },
-      "trigger": "minecraft:inventory_changed"
-    },
     "lesser_shielding_apparatus": {
       "conditions": {
         "items": [
@@ -90,8 +80,7 @@
       "rift_key",
       "lesser_shielding_apparatus",
       "levitation_belt",
-      "void_armor",
-      "klein_star"
+      "void_armor"
     ]
   ],
   "sends_telemetry_event": true

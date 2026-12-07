@@ -29,6 +29,15 @@ public record Discovery(Kind kind, Identifier target, int worth, String where)
             Codec.STRING.fieldOf("where").forGetter(Discovery::where)
     ).apply(instance, Discovery::new));
 
+    /** Found before the void is reached, so early that knowledge on top would fill a new player's pool many times over. */
+    public static final String OVERWORLD = "overworld";
+
+    /** The knowledge this pays beside its insights: none for what lies in the overworld, which pays insights alone. */
+    public double knowledge(int perWorth)
+    {
+        return where.equals(OVERWORLD) ? 0 : worth * (double) perWorth;
+    }
+
     public enum Kind implements StringRepresentable
     {
         SLAY,

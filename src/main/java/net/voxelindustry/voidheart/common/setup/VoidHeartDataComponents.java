@@ -24,6 +24,9 @@ import net.voxelindustry.voidheart.common.content.essence.EssenceStorage;
 import net.voxelindustry.voidheart.common.content.essence.MultiEssenceStorage;
 import net.voxelindustry.voidheart.common.content.oil.Brew;
 import net.voxelindustry.voidheart.common.content.oil.WeaponOil;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexDesign;
+import net.voxelindustry.voidheart.common.content.rune.Rune;
+import net.voxelindustry.voidheart.common.content.rune.RuneCharge;
 import net.voxelindustry.voidheart.common.content.tormenter.TormenterSouls;
 
 import java.util.List;
@@ -98,12 +101,12 @@ public class VoidHeartDataComponents
     public static DataComponentType<ApparatusGrid>   APPARATUS_GRID;
     /** The sin fused into a weapon. It holds no level: the wielder's proficiency decides. */
     public static DataComponentType<Sin>             SIN;
-    /** Contravoid a Klein Star holds. */
-    public static DataComponentType<Integer>         CONTRAVOID_CHARGE;
     /** The Gnawer a stake is marking a box for, and the first corner once one is chosen. */
     public static DataComponentType<GnawerLink>      GNAWER_LINK;
     /** The designs a blessed contraption drew, kept so that opening it again rerolls nothing. */
     public static DataComponentType<List<Identifier>> BLUEPRINT_DRAW;
+    /** The design a boss's contraption always shows until it is learned: that boss's own litany. */
+    public static DataComponentType<Identifier>      BLUEPRINT_FAVOUR;
     /** How a crystal grew. Absent on crystal as the world made it, and on shards grown without a habit. */
     public static DataComponentType<CrystalHabit>    CRYSTAL_HABIT;
     /** Taint a Scoured rubrum bundle has drawn off a node, kept while it is carried so it can't start over. */
@@ -114,6 +117,16 @@ public class VoidHeartDataComponents
     public static DataComponentType<DragoonAdaptation.Kind> APPARATUS_GRUDGE;
     /** The place a Deep memoriam recorded when it finished growing, which an Oculus Table can show. */
     public static DataComponentType<CrystalRecordings.Ref> CRYSTAL_RECORDING;
+    /** The glyphs inscribed on a slate, or copied from one onto what carries the rune. */
+    public static DataComponentType<Rune>            RUNE;
+    /** The essence a Rune Staff holds for its rune's element. */
+    public static DataComponentType<RuneCharge>      RUNE_CHARGE;
+    /** The complex a Graven Tablet holds: the rune of each slate set into it and the edges between them. */
+    public static DataComponentType<ComplexDesign>   RUNE_COMPLEX;
+    /** Contravoid the removed Klein Star item held. Still registered so saved stacks that carry it load; nothing reads it. */
+    public static DataComponentType<Integer>         CONTRAVOID_CHARGE;
+    /** The game time a Rune Staff answers again after its last cast, kept on the staff itself so no other staff waits with it. */
+    public static DataComponentType<Long>            RUNE_REST;
 
     public static void registerComponents()
     {
@@ -132,14 +145,19 @@ public class VoidHeartDataComponents
         PROXY_ENDURANCE = register("proxy_endurance", Codec.DOUBLE);
         APPARATUS_GRID = register("apparatus_grid", ApparatusGrid.CODEC);
         SIN = register("sin", Sin.CODEC);
-        CONTRAVOID_CHARGE = register("contravoid_charge", Codec.INT);
         GNAWER_LINK = register("gnawer_link", GnawerLink.CODEC);
         BLUEPRINT_DRAW = register("blueprint_draw", Identifier.CODEC.listOf());
+        BLUEPRINT_FAVOUR = register("blueprint_favour", Identifier.CODEC);
         CRYSTAL_HABIT = register("crystal_habit", CrystalHabit.CODEC);
         CRYSTAL_SOAK = register("crystal_soak", Codec.intRange(0, ScouredSoak.MAX));
         CRYSTAL_IMPRINT = register("crystal_imprint", BuiltInRegistries.ENTITY_TYPE.byNameCodec());
         APPARATUS_GRUDGE = register("apparatus_grudge", GrudgeWard.KIND_CODEC);
         CRYSTAL_RECORDING = register("crystal_recording", CrystalRecordings.Ref.CODEC);
+        RUNE = register("rune", Rune.CODEC);
+        RUNE_CHARGE = register("rune_charge", RuneCharge.CODEC);
+        RUNE_COMPLEX = register("rune_complex", ComplexDesign.CODEC);
+        RUNE_REST = register("rune_rest", Codec.LONG);
+        CONTRAVOID_CHARGE = register("contravoid_charge", Codec.INT);
     }
 
     private static <T> DataComponentType<T> register(String name, Codec<T> codec)

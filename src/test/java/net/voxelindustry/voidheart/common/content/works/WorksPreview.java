@@ -41,7 +41,6 @@ class WorksPreview
 
         draw(works, "voidheart:void_armor", 1, new File(folder, "void_armor.png"));
         draw(works, "voidheart:supreme_shielding_apparatus", 1, new File(folder, "supreme_apparatus.png"));
-        draw(works, "voidheart:klein_star", 1, new File(folder, "klein_star.png"));
         draw(works, "voidheart:ravenous_storage_matrix", 2, new File(folder, "storage_matrix.png"));
     }
 

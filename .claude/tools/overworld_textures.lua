@@ -67,6 +67,49 @@ sear("ley_seared_soil", "dirt.png", 0.28, { 11, 12, 13 })
 sear("ley_seared_stone", "stone.png", 0.32, { 21, 22, 23 })
 sear("ley_seared_sand", "sand.png", 0.22, { 31, 32, 33 })
 
+-- The ley menhir: grey seared stone, nothing like a black monolith, dressed into a column with a teal vein running its whole height.
+-- The vein leaves the top where it enters the bottom, so a stack reads as one stone and a fallen piece points along its line.
+local function menhir()
+  local base = load(vanilla .. "/stone.png")
+  for px in base:pixels() do
+    px(mix(px(), SEAR_DARK, 0.18))
+  end
+  local EDGE = pc.rgba(62, 58, 66, 255)
+
+  local side = Image(base)
+  for y = 0, 15 do
+    side:drawPixel(0, y, mix(side:getPixel(0, y), EDGE, 0.6))
+    side:drawPixel(15, y, mix(side:getPixel(15, y), EDGE, 0.6))
+  end
+  -- Wanders a pixel either side of the middle and comes back to it at both ends
+  local path = { 7, 7, 7, 8, 8, 8, 7, 7, 6, 6, 7, 7, 8, 8, 7, 7 }
+  for y = 0, 15 do
+    local x = path[y + 1]
+    side:drawPixel(x, y, VEIN)
+    side:drawPixel(x + 1, y, mix(side:getPixel(x + 1, y), VEIN_DEEP, 0.7))
+    if y > 0 and path[y] ~= x then
+      side:drawPixel(path[y], y, mix(side:getPixel(path[y], y), VEIN, 0.6))
+    end
+  end
+  side:saveAs(out .. "/block/ley_menhir_side.png")
+
+  local top = Image(base)
+  for i = 0, 15 do
+    for _, p in ipairs({ { i, 0 }, { i, 15 }, { 0, i }, { 15, i } }) do
+      top:drawPixel(p[1], p[2], mix(top:getPixel(p[1], p[2]), EDGE, 0.6))
+    end
+  end
+  for _, p in ipairs({ { 7, 7 }, { 8, 7 }, { 7, 8 }, { 8, 8 } }) do
+    top:drawPixel(p[1], p[2], VEIN)
+  end
+  for _, p in ipairs({ { 6, 7 }, { 9, 8 }, { 7, 6 }, { 8, 9 } }) do
+    top:drawPixel(p[1], p[2], mix(top:getPixel(p[1], p[2]), VEIN_DEEP, 0.7))
+  end
+  top:saveAs(out .. "/block/ley_menhir_top.png")
+end
+
+menhir()
+
 -- The glint: a small point, a cross flare it throws now and then, and a dark tint under both so it keeps its hue by day.
 -- Few flat alpha steps, sized in block pixels.
 local function sprite(name, paint)

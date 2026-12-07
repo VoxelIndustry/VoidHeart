@@ -1,0 +1,13 @@
+{
+  "glyphs": [
+    "contravoid",
+    "burst",
+    "deep",
+    "still"
+  ],
+  "touches": [
+    ["contravoid", "deep"],
+    ["contravoid", "burst"],
+    ["burst", "still"]
+  ]
+}

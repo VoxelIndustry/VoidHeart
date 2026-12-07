@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " M ",
+    "PSP",
+    "VVV"
+  ],
+  "key": {
+    "M": "voidheart:memoriam_shard",
+    "P": "voidheart:voidstone_polished",
+    "S": "voidheart:obsidian_shard",
+    "V": "voidheart:voidstone_bricks"
+  },
+  "result": {
+    "id": "voidheart:graving_table"
+  }
+}

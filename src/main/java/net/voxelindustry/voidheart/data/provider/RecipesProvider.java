@@ -37,6 +37,7 @@ import net.minecraft.core.component.DataComponentPatch;
 import net.voxelindustry.voidheart.common.recipe.AltarRecipe;
 import net.voxelindustry.voidheart.common.recipe.AthanorRecipe;
 import net.voxelindustry.voidheart.common.recipe.ShatterForgeRecipe;
+import net.voxelindustry.voidheart.common.content.rune.RuneContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.content.apparatus.ApparatusComponent;
 import net.voxelindustry.voidheart.common.content.armor.ArmorModule;
@@ -56,6 +57,7 @@ import net.voxelindustry.voidheart.data.VoidHeartDataGenerator;
 import net.voxelindustry.voidheart.data.energy.EnergyDatagen;
 import net.voxelindustry.voidheart.data.energy.EnergyRecipes;
 
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
@@ -198,8 +200,21 @@ public class RecipesProvider extends FabricRecipeProvider
             offerReversibleStoneCuttingRecipe(VoidHeartBlocks.VOIDSTONE_CHISELED, VoidHeartBlocks.VOIDSTONE_POLISHED);
 
             offerReversibleStoneCuttingRecipe(VoidHeartBlocks.VOIDSTONE_PILLAR, VoidHeartBlocks.VOIDSTONE);
-            offerReversibleStoneCuttingRecipe(VoidHeartBlocks.VOIDSTONE_PILLAR_SLAB, VoidHeartBlocks.VOIDSTONE_PILLAR, 2);
+            // One way only: a slab is half a pillar, cutting it back would double it
+            stonecutterResultFromBase(RecipeCategory.BUILDING_BLOCKS, VoidHeartBlocks.VOIDSTONE_PILLAR_SLAB, VoidHeartBlocks.VOIDSTONE_PILLAR, 2);
             offerReversibleStoneCuttingRecipe(VoidHeartBlocks.VOIDSTONE_PILLAR, VoidHeartBlocks.VOIDSTONE_PILLAR_STAIRS);
+
+            // Voidstone is dear early on, so whatever was cut or crafted from it one for one cuts back into it. Slabs stay out, two
+            // of them come from a single block.
+            for (var block : List.of(VoidHeartBlocks.VOIDSTONE_STAIRS, VoidHeartBlocks.VOIDSTONE_WALL, VoidHeartBlocks.VOIDSTONE_CHISELED,
+                    VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED_STAIRS, VoidHeartBlocks.VOIDSTONE_POLISHED_WALL,
+                    VoidHeartBlocks.VOIDSTONE_BRICKS, VoidHeartBlocks.VOIDSTONE_BRICKS_STAIRS, VoidHeartBlocks.VOIDSTONE_BRICKS_WALL,
+                    VoidHeartBlocks.VOIDSTONE_BRICKS_VERTICAL, VoidHeartBlocks.VOIDSTONE_BRICKS_CRACKED, VoidHeartBlocks.VOIDSTONE_BRICKS_CRACKED_STAIRS,
+                    VoidHeartBlocks.VOIDSTONE_BRICKS_CRACKED_WALL, VoidHeartBlocks.VOIDSTONE_TILE_SMALL, VoidHeartBlocks.VOIDSTONE_TILE_SMALL_STAIRS,
+                    VoidHeartBlocks.VOIDSTONE_TILE_SMALL_WALL, VoidHeartBlocks.VOIDSTONE_TILE_SMALL_CARVED, VoidHeartBlocks.VOIDSTONE_TILE_SMALL_CHISELED,
+                    VoidHeartBlocks.VOIDSTONE_GLYPHS, VoidHeartBlocks.VOIDSTONE_STARRED, VoidHeartBlocks.VOIDSTONE_ENGRAVED_GEAR,
+                    VoidHeartBlocks.VOIDSTONE_ENGRAVED_EYE, VoidHeartBlocks.VOIDSTONE_PILLAR_STAIRS, VoidHeartBlocks.VOIDSTONE_WEATHERED_PILLAR))
+                stonecutterResultFromBase(RecipeCategory.BUILDING_BLOCKS, VoidHeartBlocks.VOIDSTONE, block);
 
             slab(RecipeCategory.BUILDING_BLOCKS, VoidHeartBlocks.VOIDSTONE_PILLAR_SLAB, VoidHeartBlocks.VOIDSTONE_PILLAR);
             stairBuilder(VoidHeartBlocks.VOIDSTONE_PILLAR_STAIRS, Ingredient.of(VoidHeartBlocks.VOIDSTONE_PILLAR))
@@ -404,12 +419,6 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED,
                     VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT);
 
-            // A star to fold, rubrum to hold what it drinks and azurium to let it out
-            offerAltarRecipe("klein_star", new ItemStack(VoidHeartItems.KLEIN_STAR), Items.NETHER_STAR,
-                    VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.RUBRUM_SHARD,
-                    VoidHeartItems.AZURIUM_SHARD, VoidHeartItems.AZURIUM_SHARD,
-                    VoidHeartItems.VOID_PEARL, Blocks.GLOWSTONE);
-
             // The void blights, drawn from a contraption's design onto a blade the wielder already trusts, around a collapsing pearl's pull
             offerAltarRecipe("void_blight_rapier", VoidHeartItems.VOID_BLIGHT_RAPIER, Items.NETHERITE_SWORD,
                     VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK,
@@ -470,6 +479,8 @@ public class RecipesProvider extends FabricRecipeProvider
 
             // The heart binding is done by an onCraft callback registered on this id, see VoidHeartRecipes
             saveAltarRecipe(new AltarRecipe(altarRecipeId("voidheart"), ingredient(VoidHeartItems.VOID_HEART), ALTAR_TIME), VoidHeartItems.VOID_HEART);
+
+            runeRecipes();
 
             EnergyDatagen.recipes(energyRecipes());
             draughts.checkAllUsed();
@@ -635,6 +646,10 @@ public class RecipesProvider extends FabricRecipeProvider
             armorModuleAround(ArmorModule.WALKING_PYLON, TesseractItem.full(),
                     VoidHeartBlocks.LARGE_AZURIUM_BUNDLE, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT,
                     VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT);
+            // Memoriam to remember the slate it will hold, as every rune store is made, clamped in steel and wired to the frame's charge
+            armorModule(ArmorModule.RUNE_MOUNT, VoidHeartBlocks.SMALL_MEMORIAM_BUNDLE,
+                    VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD,
+                    VoidHeartItems.RUBRUM_SHARD, RuneContent.GRAVING_INK);
         }
 
         private void armorModule(ArmorModule module, ItemLike catalyst, ItemLike... ingredients)
@@ -767,6 +782,35 @@ public class RecipesProvider extends FabricRecipeProvider
                 ingredientList[i] = ingredient(ingredients[i]);
 
             saveAltarRecipe(new AltarRecipe(altarRecipeId(name), new ItemStackRecipeIngredient(output, false), ingredient(catalyst), time, ingredientList), catalyst);
+        }
+
+        /**
+         * Memoriam remembers, so whatever keeps a rune is made with it: shards for a Lesser slate, a bundle for a Greater, a large bundle for a Supreme.
+         */
+        private void runeRecipes()
+        {
+            offerAltarRecipe("lesser_slate", new ItemStack(RuneContent.LESSER_SLATE), VoidHeartBlocks.VOIDSTONE_POLISHED_SLAB,
+                    VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD);
+            offerAltarRecipe("greater_slate", new ItemStack(RuneContent.GREATER_SLATE), RuneContent.LESSER_SLATE,
+                    VoidHeartBlocks.SMALL_MEMORIAM_BUNDLE, VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD,
+                    VoidHeartBlocks.VOIDSTONE_POLISHED_SLAB, VoidHeartBlocks.VOIDSTONE_POLISHED_SLAB);
+            offerAltarRecipe("supreme_slate", new ItemStack(RuneContent.SUPREME_SLATE), RuneContent.GREATER_SLATE,
+                    VoidHeartBlocks.LARGE_MEMORIAM_BUNDLE, VoidHeartBlocks.SMALL_MEMORIAM_BUNDLE, VoidHeartBlocks.SMALL_MEMORIAM_BUNDLE,
+                    VoidHeartItems.VOID_PEARL, VoidHeartBlocks.VOIDSTONE_POLISHED_SLAB, VoidHeartBlocks.VOIDSTONE_POLISHED_SLAB);
+            // A slate of slates: a Greater slate widened with memoriam enough to remember several runes at once
+            offerAltarRecipe("graven_tablet", new ItemStack(RuneContent.GRAVEN_TABLET), RuneContent.GREATER_SLATE,
+                    VoidHeartBlocks.SMALL_MEMORIAM_BUNDLE, VoidHeartBlocks.SMALL_MEMORIAM_BUNDLE, VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD,
+                    VoidHeartBlocks.VOIDSTONE_POLISHED_SLAB);
+            // A rod to carry it and a memoriam core to hold the slate set in it
+            offerAltarRecipe("rune_staff", new ItemStack(RuneContent.RUNE_STAFF), Items.BLAZE_ROD,
+                    VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.ARROGANT_IRON_INGOT, VoidHeartItems.ARROGANT_IRON_INGOT,
+                    VoidHeartItems.OBSIDIAN_SHARD);
+            // An inscribed Lesser slate made ready for the flesh, keeping its rune; the altar refuses a slate whose rune the body can't carry
+            saveAltarRecipe(new AltarRecipe(altarRecipeId("graven_mark"), ItemStackTransformIngredient.transmuting(RuneContent.GRAVEN_MARK),
+                    ingredient(RuneContent.LESSER_SLATE), ALTAR_TIME, ingredients(VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD,
+                    RuneContent.GRAVING_INK, RuneContent.GRAVING_INK, VoidHeartItems.VOID_AMALGAM)), RuneContent.LESSER_SLATE);
+            offerAthanorRecipe("graving_ink", new ItemStack(RuneContent.GRAVING_INK, 4), Items.GLASS_BOTTLE, 200,
+                    Map.of(EssenceRegistry.STILLNESS, 200, EssenceRegistry.SUFFERING, 100), Items.INK_SAC, VoidHeartItems.OBSIDIAN_SHARD);
         }
 
         private void offerAthanorRecipe(String name, ItemStack output, ItemLike base, int time, Map<EssenceType, Integer> aspects, ItemLike... reagents)
