@@ -1,13 +1,13 @@
 {
   "type": "minecraft:crafting_shaped",
   "key": {
-    "G": "voidheart:ravenous_gold_ingot",
     "O": "minecraft:obsidian",
+    "P": "voidheart:void_hardened_plate",
     "V": "voidheart:voidstone_polished"
   },
   "pattern": [
     "VVV",
-    "GOG",
+    "OPO",
     "VVV"
   ],
   "result": {

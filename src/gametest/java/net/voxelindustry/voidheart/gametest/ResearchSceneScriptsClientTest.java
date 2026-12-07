@@ -89,6 +89,7 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
             context.waitTicks(5);
 
             server.runOnServer(ResearchSceneScriptsClientTest::assertEveryStepHasItsText);
+            server.runOnServer(ResearchSceneScriptsClientTest::assertEveryScenePlaysThrough);
             server.runOnServer(ResearchSceneScriptsClientTest::assertStonesStandInReach);
             server.runOnServer(ResearchSceneScriptsClientTest::assertPortalFrameForms);
 
@@ -537,6 +538,29 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
                 expect(language.has(scene.titleKey()), "The scene of " + research + " has no title, " + scene.titleKey());
                 for (int step = 0; step < scene.steps().size(); step++)
                     expect(language.has(scene.textKey(step)), "A step has no text, " + scene.textKey(step));
+            }
+        }
+    }
+
+    /**
+     * Every moment a cue waits for must fall on the scene's timeline, or drawing it crashes the screen.
+     */
+    private static void assertEveryScenePlaysThrough(MinecraftServer minecraft)
+    {
+        for (var research : ResearchScenes.researches())
+        {
+            var scene = scene(research);
+            var timeline = scene.timeline(key -> 0);
+            for (int tick = 0; tick <= timeline.total() + 1; tick++)
+            {
+                try
+                {
+                    net.voxelindustry.voidheart.client.scene.SceneFrame.of(scene, timeline, tick);
+                }
+                catch (RuntimeException e)
+                {
+                    throw new AssertionError("The scene of " + research + " fails to draw at tick " + tick, e);
+                }
             }
         }
     }

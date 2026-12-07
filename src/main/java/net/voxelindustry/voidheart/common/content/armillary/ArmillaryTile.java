@@ -759,10 +759,15 @@ public class ArmillaryTile extends TileBase
      */
     private boolean sever()
     {
-        if (daedalus == ArmillaryRiftTile.NONE)
-            return false;
-
         var server = level.getServer();
+        if (daedalus == ArmillaryRiftTile.NONE)
+        {
+            if (connection == null || !ArmillaryConnections.get(server).sever(connection, ArmillaryConnections.now(server)))
+                return false;
+            followConnection((ServerLevel) level);
+            return true;
+        }
+
         if (!DaedalusConnections.get(server).sever(daedalus, ArmillaryConnections.now(server)))
             return false;
         followDaedalus((ServerLevel) level);

@@ -254,6 +254,9 @@ public class RecipesProvider extends FabricRecipeProvider
             // Tier 2: mixed aspects, requires a Beam Focus
             offerShatterForgeRecipe(Items.DIAMOND, Items.ECHO_SHARD, 1, 100, 5, 3000, Map.of(EssenceRegistry.STILLNESS, 2, EssenceRegistry.FIERY, 2));
             offerShatterForgeRecipe(Blocks.OBSIDIAN, Blocks.CRYING_OBSIDIAN, 1, 100, 5, 2500, Map.of(EssenceRegistry.STILLNESS, 3, EssenceRegistry.FIERY, 2));
+            // Quenched between heat and stillness, a whole block of steel hammers down into one plate, for what must bear weight or hold a charge
+            offerShatterForgeRecipe(VoidHeartBlocks.SEETHING_STEEL_BLOCK, VoidHeartItems.VOID_HARDENED_PLATE, 1, 100, 5, 3000,
+                    Map.of(EssenceRegistry.STILLNESS, 3, EssenceRegistry.FIERY, 3));
 
             // Tier 3: prestige transmutations, large structures
             offerShatterForgeRecipe(Items.DIAMOND_BLOCK, Items.HEAVY_CORE, 1, 200, 7, 6000, Map.of(EssenceRegistry.STILLNESS, 6, EssenceRegistry.FIERY, 4));
@@ -272,7 +275,7 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED,
                     VoidHeartItems.AZURIUM_SHARD, VoidHeartItems.AZURIUM_SHARD,
                     VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD,
-                    VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT);
+                    VoidHeartItems.VOID_HARDENED_PLATE);
             // A door for the pockets, and the key that links a door of the world to it
             offerAltarRecipe("void_door", VoidHeartBlocks.VOID_DOOR, Items.IRON_DOOR,
                     VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED,
@@ -547,8 +550,7 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD,
                     VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD);
             offerTierRecipe("greater_shielding_apparatus", VoidHeartItems.GREATER_SHIELDING_APPARATUS, VoidHeartItems.LESSER_SHIELDING_APPARATUS,
-                    VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT,
-                    VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT,
+                    VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE,
                     VoidHeartItems.VOID_PEARL, VoidHeartItems.VOID_PEARL,
                     VoidHeartItems.AZURIUM_SHARD);
             offerTierRecipe("supreme_shielding_apparatus", VoidHeartItems.SUPREME_SHIELDING_APPARATUS, VoidHeartItems.GREATER_SHIELDING_APPARATUS,
@@ -586,14 +588,14 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.VOID_PEARL, VoidHeartItems.VOID_PEARL,
                     Items.LAPIS_LAZULI, Items.LAPIS_LAZULI);
             component(ApparatusComponent.PULSE_CORE, Items.FIRE_CHARGE,
-                    VoidHeartItems.VOID_PEARL, VoidHeartItems.VOID_PEARL, VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT,
+                    VoidHeartItems.VOID_PEARL, VoidHeartItems.VOID_PEARL, VoidHeartItems.VOID_HARDENED_PLATE,
                     VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD);
             component(ApparatusComponent.BLINK_CORE, Items.CHORUS_FRUIT,
                     VoidHeartItems.VOID_PEARL, VoidHeartItems.VOID_PEARL, VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD);
             component(ApparatusComponent.STASIS_CORE, Items.BLUE_ICE,
                     VoidHeartItems.VOID_PEARL, VoidHeartItems.VOID_PEARL, VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.LISTLESS_LEAD_INGOT);
             component(ApparatusComponent.MENDING_CORE, Items.GLISTERING_MELON_SLICE,
-                    VoidHeartItems.VOID_PEARL, VoidHeartItems.VOID_PEARL, VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT);
+                    VoidHeartItems.VOID_PEARL, VoidHeartItems.VOID_PEARL, VoidHeartItems.VOID_HARDENED_PLATE);
             // Made around Wrung memoriam, which remembers harm: only that habit will do
             componentAround(ApparatusComponent.GRUDGE_WARD, CrystalBundles.bundleItem(CrystalKind.MEMORIAM, BundleSize.SMALL, CrystalHabit.WRUNG),
                     VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT,
@@ -601,15 +603,16 @@ public class RecipesProvider extends FabricRecipeProvider
         }
 
         /**
-         * The frame is built around a Dragoon's Core, in void metal trimmed with Ravenous Gold, with rubrum to hold its charge. Its base, a stand that charges
-         * it, and its modules each have a catalyst of their own, as the apparatus components do.
+         * The frame is built around a Dragoon's Core, in Void-Hardened Plates, with rubrum to hold its charge. Its base, a stand that charges it, and its
+         * modules each have a catalyst of their own, as the apparatus components do. Every module that bears weight takes a plate for each pair of steel or
+         * gold ingots it would otherwise need, save the Rune Mount: Greater Glyphs teaches it to players who may not have the forge.
          */
         private void voidArmor()
         {
             offerAltarRecipe("void_armor", VoidArmorContent.VOID_ARMOR, VoidHeartItems.KERNACIAN_CORE,
                     Items.NETHERITE_INGOT, Items.NETHERITE_INGOT,
-                    VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT,
-                    VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT,
+                    VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE,
+                    VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE,
                     VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.RUBRUM_SHARD);
             offerAltarRecipe("void_armor_base", VoidArmorContent.VOID_ARMOR_BASE, Items.ARMOR_STAND,
                     VoidHeartItems.ARROGANT_IRON_INGOT, VoidHeartItems.ARROGANT_IRON_INGOT,
@@ -626,24 +629,22 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK, Items.AMETHYST_SHARD, Items.AMETHYST_SHARD,
                     VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.VOID_PEARL);
             armorModule(ArmorModule.EXOSKELETON_POWER, Items.PISTON,
-                    VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT,
-                    Items.REDSTONE, Items.REDSTONE, VoidHeartItems.RUBRUM_SHARD);
+                    VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE, Items.REDSTONE, Items.REDSTONE, VoidHeartItems.RUBRUM_SHARD);
             // The belt's membrane, unpicked into the frame's lacing so the frame can carry itself, around superfluid azurium that weighs nothing
             armorModuleWith(ArmorModule.LEVITATION, VoidHeartItems.LEVITATION_BELT, TesseractItem.full(),
                     Items.PHANTOM_MEMBRANE, Items.PHANTOM_MEMBRANE,
-                    VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.VOID_PEARL);
+                    VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.VOID_PEARL);
             // A collapsing pearl's pull set in the soles, weighted with Stillness pressed into matter
             armorModule(ArmorModule.INERTIAL_ANCHOR, CoalescenceContent.coalesced(VesselFill.STILLNESS),
                     PearlContent.COLLAPSING_RUBRUM_PEARL, VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.LISTLESS_LEAD_INGOT,
-                    VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT);
+                    VoidHeartItems.VOID_HARDENED_PLATE);
             // Superfluid run down the arm to carry the arc, around Fiery pressed into matter
             armorModuleWith(ArmorModule.ARC_CONDUCTOR, CoalescenceContent.coalesced(VesselFill.FIERY), TesseractItem.full(),
                     VoidHeartItems.AZURIUM_SHARD, VoidHeartItems.AZURIUM_SHARD,
-                    VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT);
+                    VoidHeartItems.VOID_HARDENED_PLATE);
             // A pylon's bundle carried in the frame's core around a rod to hold its field, fed from superfluid
             armorModuleWith(ArmorModule.WALKING_PYLON, Blocks.END_ROD, TesseractItem.full(),
-                    VoidHeartBlocks.LARGE_AZURIUM_BUNDLE, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT,
-                    VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT);
+                    VoidHeartBlocks.LARGE_AZURIUM_BUNDLE, VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE);
             // Memoriam to remember the slate it will hold, as every rune store is made, clamped in steel and wired to the frame's charge
             armorModule(ArmorModule.RUNE_MOUNT, VoidHeartBlocks.SMALL_MEMORIAM_BUNDLE,
                     VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD,

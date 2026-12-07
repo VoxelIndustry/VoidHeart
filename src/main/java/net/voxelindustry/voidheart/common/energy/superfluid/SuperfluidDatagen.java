@@ -34,9 +34,9 @@ public final class SuperfluidDatagen
      */
     public static void recipes(EnergyRecipes recipes)
     {
-        var steel = VoidHeartItems.SEETHING_STEEL_INGOT;
+        var plate = VoidHeartItems.VOID_HARDENED_PLATE;
         recipes.altar("tesseract", SuperfluidContent.TESSERACT, VoidHeartItems.VOID_PEARL,
-                steel, steel, steel, steel,
+                plate, plate,
                 VoidHeartBlocks.VOIDSTONE, VoidHeartBlocks.VOIDSTONE,
                 VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD);
     }

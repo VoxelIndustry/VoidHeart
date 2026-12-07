@@ -917,8 +917,7 @@ public class OfficiantClientTest implements FabricClientGameTest
             Knowledge.lockOf(minecraft.registryAccess(), id("altar/greater_shielding_apparatus")).ifPresent(knowledge(minecraft)::grant);
             var hoard = hoard(minecraft);
             hoard.insert(ItemVariant.of(VoidHeartItems.LESSER_SHIELDING_APPARATUS), 1);
-            hoard.insert(ItemVariant.of(VoidHeartItems.RAVENOUS_GOLD_INGOT), 3);
-            hoard.insert(ItemVariant.of(VoidHeartItems.SEETHING_STEEL_INGOT), 2);
+            hoard.insert(ItemVariant.of(VoidHeartItems.VOID_HARDENED_PLATE), 2);
             hoard.insert(ItemVariant.of(VoidHeartItems.VOID_PEARL), 2);
             hoard.insert(ItemVariant.of(CrystalBundles.shard(CrystalKind.AZURIUM)), 1);
             // Stillness for the rite, in the reserve, through a Fold beside the altar's relay

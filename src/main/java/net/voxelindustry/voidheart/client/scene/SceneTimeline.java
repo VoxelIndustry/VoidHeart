@@ -49,9 +49,10 @@ public final class SceneTimeline
         return starts[step];
     }
 
+    /** The step after the last one starts where the scene ends, so that what lasts until the next step can be written in the last one too. */
     public int at(int step, int offset)
     {
-        return starts[step] + offset;
+        return (step == starts.length ? total : starts[step]) + offset;
     }
 
     public int stepAt(float ticks)
