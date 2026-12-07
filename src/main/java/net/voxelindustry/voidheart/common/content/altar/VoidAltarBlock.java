@@ -76,6 +76,12 @@ public class VoidAltarBlock extends Block implements EntityBlock
         if (altar == null)
             return InteractionResult.SUCCESS;
 
+        // Sneaking with empty hands turns the altar to the next rite its item could become, the server alone deciding which; with nothing to choose
+        // between, the item is taken back as without sneaking
+        boolean choosing = player.isSecondaryUseActive() && !altar.getStack().isEmpty() && player.getItemInHand(hand).isEmpty();
+        if (choosing && (world.isClientSide() || altar.chooseNext(player)))
+            return InteractionResult.SUCCESS;
+
         if (altar.getStack().isEmpty())
         {
             var stackInHand = player.getItemInHand(hand);

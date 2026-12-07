@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_iron_ingot": {
+    "has_small_rubrum_bundle": {
       "conditions": {
         "items": [
           {
-            "items": "minecraft:iron_ingot"
+            "items": "voidheart:small_rubrum_bundle"
           }
         ]
       },
@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipes": "voidheart:shatterforge/listless_lead_ingot_from_iron_ingot"
+        "recipes": "voidheart:shatter_small_rubrum_bundle"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
@@ -21,12 +21,12 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_iron_ingot"
+      "has_small_rubrum_bundle"
     ]
   ],
   "rewards": {
     "recipes": [
-      "voidheart:shatterforge/listless_lead_ingot_from_iron_ingot"
+      "voidheart:shatter_small_rubrum_bundle"
     ]
   }
 }

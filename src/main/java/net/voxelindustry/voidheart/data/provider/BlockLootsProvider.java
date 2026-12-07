@@ -8,23 +8,14 @@ import java.util.List;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import net.minecraft.advancements.predicates.StatePropertiesPredicate;
-import net.minecraft.world.level.storage.loot.entries.AlternativesEntry;
-import net.minecraft.world.level.storage.loot.entries.LootItem;
-import net.minecraft.world.level.storage.loot.predicates.MatchBlock;
 import net.voxelindustry.voidheart.common.content.crystal.BundleSize;
 import net.voxelindustry.voidheart.common.content.crystal.CopyCrystalHabitFunction;
-import net.voxelindustry.voidheart.common.content.crystal.CrystalBundleBlock;
-import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
-import net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer;
-import net.minecraft.world.level.storage.loot.functions.ApplyBonusCount;
-import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
@@ -91,9 +82,7 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         dropDaedalusDecor();
         EnergyDatagen.loot(this);
 
-        dropBundles(VoidHeartItems.AZURIUM_SHARD, VoidHeartBlocks.SMALL_AZURIUM_BUNDLE, VoidHeartBlocks.MEDIUM_AZURIUM_BUNDLE, VoidHeartBlocks.LARGE_AZURIUM_BUNDLE);
-        dropBundles(VoidHeartItems.RUBRUM_SHARD, VoidHeartBlocks.SMALL_RUBRUM_BUNDLE, VoidHeartBlocks.MEDIUM_RUBRUM_BUNDLE, VoidHeartBlocks.LARGE_RUBRUM_BUNDLE);
-        dropBundles(VoidHeartItems.MEMORIAM_SHARD, VoidHeartBlocks.SMALL_MEMORIAM_BUNDLE, VoidHeartBlocks.MEDIUM_MEMORIAM_BUNDLE, VoidHeartBlocks.LARGE_MEMORIAM_BUNDLE);
+        dropBundles();
     }
 
     private void dropDepths()
@@ -139,29 +128,20 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         add(VoidHeartBlocks.RUINED_VOIDSTONE_BOOKSHELF, block -> createSingleItemTableWithSilkTouch(block, Items.BOOK, ContextIntProviders.exactly(1)));
     }
 
-    private void dropBundles(Item shard, Block small, Block medium, Block large)
-    {
-        dropBundle(small, shard, 1, 1, BundleSize.SMALL);
-        dropBundle(medium, shard, 1, 2, BundleSize.MEDIUM);
-        dropBundle(large, shard, 2, 4, BundleSize.LARGE);
-    }
-
     /**
-     * Silk touch keeps the bundle whole. Anything else breaks a world bundle into shards that fortune multiplies, and a bundle grown in a cradle into
-     * exactly the shards that grew it, so regrowing never makes crystal. Either way the drops keep its habit.
+     * A bundle always comes away whole under a pickaxe, keeping its habit and what it soaked. Shards come only from breaking it in the grid, into exactly
+     * its worth, so neither a slip of the pickaxe nor fortune ever changes how much crystal there is.
      */
-    private void dropBundle(Block bundle, Item shard, int min, int max, BundleSize size)
+    private void dropBundles()
     {
-        var fromTheWorld = MatchBlock.blockMatches(blocks, bundle,
-                StatePropertiesPredicate.Builder.properties().hasProperty(CrystalBundleBlock.HABIT, CrystalHabit.NONE));
-        var worldShards = applyExplosionDecay(bundle, LootItem.lootTableItem(shard)
-                .when(fromTheWorld)
-                .apply(SetItemCountFunction.setCount(ContextIntProviders.between(min, max)))
-                .apply(ApplyBonusCount.addOreBonusCount(enchantments.getOrThrow(Enchantments.FORTUNE))));
-        var grownShards = applyExplosionDecay(bundle, LootItem.lootTableItem(shard)
-                .apply(SetItemCountFunction.setCount(ContextIntProviders.exactly(size.worth()))));
-        LootPoolEntryContainer.Builder<?> entry = AlternativesEntry.alternatives(worldShards, grownShards);
-        add(bundle, createSilkTouchDispatchTable(bundle, entry).apply(CopyCrystalHabitFunction.copy()));
+        for (var kind : CrystalKind.values())
+        {
+            for (var size : BundleSize.values())
+            {
+                var bundle = CrystalBundles.bundle(kind, size);
+                add(bundle, createSingleItemTable(bundle).apply(CopyCrystalHabitFunction.copy()));
+            }
+        }
     }
 
     private void dropMetalFamily(Block block, Block cut, Block stairs, Block slab, Block wall)

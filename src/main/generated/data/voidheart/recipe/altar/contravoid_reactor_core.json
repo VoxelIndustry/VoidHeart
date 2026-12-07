@@ -7,11 +7,11 @@
     "minecraft:itemstack": [
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:large_azurium_bundle"
+        "item": "voidheart:ravenous_gold_ingot"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:ravenous_gold_ingot"
+        "item": "voidheart:large_azurium_bundle"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",

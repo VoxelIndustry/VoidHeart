@@ -312,6 +312,7 @@ public class VoidHeartClient implements ClientModInitializer
         ItemTooltipCallback.EVENT.register(BrewTooltip::append);
         ClientTickEvents.END_CLIENT_TICK.register(OilEmbers::tick);
         LevitationClient.register();
+        net.voxelindustry.voidheart.client.render.altar.AltarChoiceHint.register();
         SkinGlints.register();
         ClientTickEvents.END_CLIENT_TICK.register(ClarityFog::tick);
         ClientTickEvents.END_CLIENT_TICK.register(InsightMemory::tick);

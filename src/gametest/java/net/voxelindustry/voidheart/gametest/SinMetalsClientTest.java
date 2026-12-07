@@ -112,10 +112,12 @@ public class SinMetalsClientTest implements FabricClientGameTest
 
     private static void assertRecipes(MinecraftServer minecraft)
     {
+        // Each forge input makes one thing: iron becomes Arrogant Iron, which heats into Seething Steel, and a block of iron stills into Listless Lead
         var fromIron = VoidHeartRecipes.SHATTER_FORGE_CATEGORY.findRecipes(new ItemStack(Items.IRON_INGOT)).toList();
+        expect(fromIron.size() == 1, "Expected iron to have one forge recipe, got " + fromIron.size());
         assertRecipe(fromIron, VoidHeartItems.ARROGANT_IRON_INGOT, 0, 0);
-        assertRecipe(fromIron, VoidHeartItems.SEETHING_STEEL_INGOT, 2, 0);
-        assertRecipe(fromIron, VoidHeartItems.LISTLESS_LEAD_INGOT, 0, 2);
+        assertRecipe(VoidHeartRecipes.SHATTER_FORGE_CATEGORY.findRecipes(new ItemStack(VoidHeartItems.ARROGANT_IRON_INGOT)).toList(), VoidHeartItems.SEETHING_STEEL_INGOT, 2, 0);
+        assertRecipe(VoidHeartRecipes.SHATTER_FORGE_CATEGORY.findRecipes(new ItemStack(Items.IRON_BLOCK)).toList(), VoidHeartItems.LISTLESS_LEAD_INGOT, 0, 2);
 
         var fromCopper = VoidHeartRecipes.SHATTER_FORGE_CATEGORY.findRecipes(new ItemStack(Items.COPPER_INGOT)).toList();
         assertRecipe(fromCopper, VoidHeartItems.COVETOUS_COPPER_INGOT, 0, 0);

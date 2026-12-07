@@ -54,7 +54,7 @@ public final class HoardDatagen
         recipes.altar("hoard_coffer", HoardContent.HOARD_COFFER, Blocks.BARREL,
                 VoidHeartItems.COVETOUS_COPPER_INGOT, VoidHeartItems.COVETOUS_COPPER_INGOT, VoidHeartItems.COVETOUS_COPPER_INGOT, VoidHeartItems.COVETOUS_COPPER_INGOT,
                 VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD);
-        recipes.altar("fold", HoardContent.FOLD, Blocks.HOPPER,
+        recipes.altar("fold", HoardContent.FOLD, net.minecraft.world.item.Items.BUNDLE,
                 VoidHeartItems.COVETOUS_COPPER_INGOT, VoidHeartItems.COVETOUS_COPPER_INGOT, VoidHeartItems.COVETOUS_COPPER_INGOT, VoidHeartItems.COVETOUS_COPPER_INGOT,
                 VoidHeartItems.VOID_PEARL, VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD, CrystalBundles.shard(CrystalKind.AZURIUM));
         // Essence is gluttony's, so the Fold is recast in Ravenous Gold

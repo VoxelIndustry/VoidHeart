@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_lesser_slate": {
+    "has_memoriam_shard": {
       "conditions": {
         "items": [
           {
-            "items": "voidheart:lesser_slate"
+            "items": "voidheart:memoriam_shard"
           }
         ]
       },
@@ -21,7 +21,7 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_lesser_slate"
+      "has_memoriam_shard"
     ]
   ],
   "rewards": {

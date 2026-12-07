@@ -7,11 +7,11 @@
       },
       "trigger": "minecraft:recipe_unlocked"
     },
-    "has_void_pearl": {
+    "has_voidstone_chiseled": {
       "conditions": {
         "items": [
           {
-            "items": "voidheart:void_pearl"
+            "items": "voidheart:voidstone_chiseled"
           }
         ]
       },
@@ -21,7 +21,7 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_void_pearl"
+      "has_voidstone_chiseled"
     ]
   ],
   "rewards": {

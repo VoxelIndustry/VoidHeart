@@ -1,0 +1,14 @@
+{
+  "type": "voidheart:shard_binding",
+  "ingredients": [
+    "voidheart:rubrum_shard",
+    "voidheart:rubrum_shard",
+    "voidheart:rubrum_shard",
+    "voidheart:rubrum_shard",
+    "voidheart:rubrum_shard",
+    "voidheart:small_rubrum_bundle"
+  ],
+  "result": {
+    "id": "voidheart:medium_rubrum_bundle"
+  }
+}

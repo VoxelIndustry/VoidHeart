@@ -7,11 +7,11 @@
     "minecraft:itemstack": [
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:greater_slate"
+        "item": "voidheart:large_memoriam_bundle"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:large_memoriam_bundle"
+        "item": "voidheart:greater_slate"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",

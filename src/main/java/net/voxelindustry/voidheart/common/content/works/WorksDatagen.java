@@ -52,8 +52,8 @@ public final class WorksDatagen
      */
     public static void recipes(EnergyRecipes recipes)
     {
-        recipes.altar("officiant", WorksContent.OFFICIANT, VoidHeartItems.VOID_PEARL,
-                VoidHeartBlocks.VOIDSTONE_CHISELED, VoidHeartBlocks.VOIDSTONE_CHISELED, VoidHeartItems.COVETOUS_COPPER_INGOT, VoidHeartItems.COVETOUS_COPPER_INGOT,
+        recipes.altar("officiant", WorksContent.OFFICIANT, VoidHeartBlocks.VOIDSTONE_CHISELED,
+                VoidHeartItems.VOID_PEARL, VoidHeartBlocks.VOIDSTONE_CHISELED, VoidHeartItems.COVETOUS_COPPER_INGOT, VoidHeartItems.COVETOUS_COPPER_INGOT,
                 VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD, CrystalBundles.shard(CrystalKind.MEMORIAM), CrystalBundles.shard(CrystalKind.AZURIUM));
         // Memoriam remembers what it saw and works things out, framed in greed's copper
         recipes.altar("memoriam_lens", WorksContent.MEMORIAM_LENS, net.minecraft.world.item.Items.GLASS_PANE,

@@ -3,12 +3,12 @@
   "aspects": {
     "voidheart:fiery": 2
   },
-  "draw": 500,
+  "draw": 1000,
   "inputs": {
     "minecraft:itemstack": [
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:cobblestone"
+        "item": "voidheart:arrogant_iron_ingot"
       }
     ]
   },
@@ -17,7 +17,7 @@
     "minecraft:itemstack": [
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:magma_block"
+        "item": "voidheart:seething_steel_ingot"
       }
     ]
   },

@@ -431,7 +431,11 @@ class ResearchTreeDataTest
      */
     private static Set<String> foundInWorld() throws IOException
     {
+        // Crystal bundles grow in every pocket and dungeon and come away whole, though no loot table names them
         var found = new HashSet<String>();
+        for (var kind : List.of("azurium", "rubrum", "memoriam"))
+            for (var size : List.of("small", "medium", "large"))
+                found.add("voidheart:" + size + "_" + kind + "_bundle");
         for (var root : List.of(DATA.resolve("loot_table"), GENERATED.resolve("loot_table")))
         {
             try (var files = Files.walk(root))

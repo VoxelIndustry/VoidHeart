@@ -13,8 +13,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * The crystals' shards and bundle blocks, and the habit they carry: a block state on a placed bundle, a component on an item.
  * <p>
- * A bundle item keeps {@link CrystalHabit#PLAIN} to say it grew in a cradle, so it breaks into exactly what grew it rather than what fortune makes of a
- * world bundle. A shard only keeps a real habit, so plain shards stack with those mined in the world.
+ * A bundle item keeps {@link CrystalHabit#PLAIN} to say it grew in a cradle. A shard only keeps a real habit, so plain shards stack with those broken
+ * from world bundles.
  */
 public final class CrystalBundles
 {

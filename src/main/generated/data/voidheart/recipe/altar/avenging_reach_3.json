@@ -4,10 +4,6 @@
     "minecraft:itemstack": [
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:iron_sword"
-      },
-      {
-        "identifier": "steamlayer:itemstack_ingredient",
         "item": "voidheart:wraith_ink"
       },
       {

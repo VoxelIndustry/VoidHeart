@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_tesseract": {
+    "has_coalesced_fiery": {
       "conditions": {
         "items": [
           {
-            "items": "voidheart:tesseract"
+            "items": "voidheart:coalesced_fiery"
           }
         ]
       },
@@ -21,7 +21,7 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_tesseract"
+      "has_coalesced_fiery"
     ]
   ],
   "rewards": {

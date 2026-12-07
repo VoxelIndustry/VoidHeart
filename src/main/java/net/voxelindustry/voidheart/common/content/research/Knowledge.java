@@ -224,6 +224,29 @@ public class Knowledge
     }
 
     /**
+     * Remembers a sign that is no item, such as the strata an armillary feels under its deepest bubbles, for a player who may be away. Told, when online,
+     * once it brings research into reach.
+     */
+    public static void noticeSign(MinecraftServer server, UUID player, Identifier sign, Component where)
+    {
+        var state = KnowledgeState.get(server);
+        var data = state.of(player);
+        if (data.getNoticed().contains(sign))
+            return;
+
+        var tree = tree(server.registryAccess());
+        var before = tree.values().stream().filter(data::isDiscoverable).count();
+        data.notice(sign);
+        state.setDirty();
+        var online = server.getPlayerList().getPlayer(player);
+        if (online != null && tree.values().stream().filter(data::isDiscoverable).count() > before)
+        {
+            online.sendOverlayMessage(Component.translatable(MODID + ".research.clue_noticed", where));
+            online.level().playSound(null, online.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.6F, 0.8F);
+        }
+    }
+
+    /**
      * What a player's mates already know, which costs them less, read again from the covenant and the mates' own research. Settles nothing, so it may be
      * called for an absent player.
      */

@@ -71,13 +71,14 @@ public final class ArmillaryPayloads
     /**
      * The Daedalus as this viewer's chart shows it: only a shadow until they have studied it. Where the root comes down and the district it opens on stay unknown until the root gets there.
      */
-    public record StrataView(boolean known, boolean reveal, float x, long seed, int theme, Optional<Component> district, int searchDuration, int cost)
+    public record StrataView(boolean known, boolean reveal, boolean deep, float x, long seed, int theme, Optional<Component> district, int searchDuration, int cost)
     {
-        public static final StrataView NONE = new StrataView(false, false, 0, 0, HIDDEN_THEME, Optional.empty(), 0, 0);
+        public static final StrataView NONE = new StrataView(false, false, false, 0, 0, HIDDEN_THEME, Optional.empty(), 0, 0);
 
         private static final StreamCodec<RegistryFriendlyByteBuf, StrataView> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.BOOL, StrataView::known,
                 ByteBufCodecs.BOOL, StrataView::reveal,
+                ByteBufCodecs.BOOL, StrataView::deep,
                 ByteBufCodecs.FLOAT, StrataView::x,
                 ByteBufCodecs.LONG, StrataView::seed,
                 ByteBufCodecs.VAR_INT, StrataView::theme,
@@ -88,16 +89,17 @@ public final class ArmillaryPayloads
 
         /**
          * @param reveal whether this viewer is seeing it come into focus, the first time they look after studying it
+         * (deep, sent alongside, is whether the chart reaches its deepest bubbles, which brings the study into reach)
          */
         static StrataView of(ArmillaryChart chart, ArmillaryChart.Rules rules, boolean known, boolean reveal, int cost, long worldSeed)
         {
             var point = chart.getStrata();
             if (point == null)
-                return new StrataView(known, reveal, 0, 0, HIDDEN_THEME, Optional.empty(), rules.strataSearchTicks(), cost);
+                return new StrataView(known, reveal, chart.reachesStrata(), 0, 0, HIDDEN_THEME, Optional.empty(), rules.strataSearchTicks(), cost);
 
             boolean revealed = chart.getPhase().ordinal() >= ArmillaryChart.Phase.REACHED.ordinal();
             var district = new DistrictPos(point.districtX(), point.districtZ());
-            return new StrataView(known, reveal, point.x(), point.seed(), revealed && known ? DaedalusTheme.at(district).ordinal() : HIDDEN_THEME,
+            return new StrataView(known, reveal, chart.reachesStrata(), point.x(), point.seed(), revealed && known ? DaedalusTheme.at(district).ordinal() : HIDDEN_THEME,
                     revealed && known ? Optional.of(VoidDaedalus.nameOf(worldSeed, district)) : Optional.empty(), rules.strataSearchTicks(), cost);
         }
     }

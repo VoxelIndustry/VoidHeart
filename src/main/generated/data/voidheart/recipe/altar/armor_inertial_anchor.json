@@ -7,11 +7,11 @@
     "minecraft:itemstack": [
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:collapsing_rubrum_pearl"
+        "item": "voidheart:coalesced_stillness"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:coalesced_stillness"
+        "item": "voidheart:collapsing_rubrum_pearl"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",

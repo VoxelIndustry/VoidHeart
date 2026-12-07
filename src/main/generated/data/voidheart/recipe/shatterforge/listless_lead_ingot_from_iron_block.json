@@ -1,14 +1,14 @@
 {
   "type": "voidheart:shatter_forge",
   "aspects": {
-    "voidheart:fiery": 2
+    "voidheart:stillness": 2
   },
-  "draw": 1000,
+  "draw": 9000,
   "inputs": {
     "minecraft:itemstack": [
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:iron_ingot"
+        "item": "minecraft:iron_block"
       }
     ]
   },
@@ -17,9 +17,10 @@
     "minecraft:itemstack": [
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:seething_steel_ingot"
+        "item": "voidheart:listless_lead_ingot",
+        "quantity": 9
       }
     ]
   },
-  "time": 60
+  "time": 540
 }

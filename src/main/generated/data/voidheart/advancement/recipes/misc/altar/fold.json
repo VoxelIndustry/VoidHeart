@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_hopper": {
+    "has_bundle": {
       "conditions": {
         "items": [
           {
-            "items": "minecraft:hopper"
+            "items": "minecraft:bundle"
           }
         ]
       },
@@ -21,7 +21,7 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_hopper"
+      "has_bundle"
     ]
   ],
   "rewards": {
