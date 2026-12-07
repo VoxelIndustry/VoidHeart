@@ -513,7 +513,7 @@ public class ArmillaryClientTest implements FabricClientGameTest
         click(context, center[0], center[1], 5);
         expect(onServer(server, minecraft -> armillary(minecraft).getChart().getTargetId()) == -1, "A click should only look at a bubble");
         expect(selected(context) == deepest.id(), "A click should select the bubble");
-        expect(tablet(context).contains("5 void pearls"), "The price should show from the first look, the tablet says " + tablet(context));
+        expect(tablet(context).stream().anyMatch(line -> line.endsWith("5 void pearls")), "The price should show from the first look, the tablet says " + tablet(context));
         expect(String.join(" ", tablet(context)).contains("Nothing comes back from here whole."), "The depth should say how dangerous it is, the tablet says " + tablet(context));
         expect(String.join(" ", tablet(context)).contains("8m 00s to search"), "The search time should show before committing to it, the tablet says " + tablet(context));
         expect(primaryLabel(context).equals("Search for a path"), "A bubble on its own should offer a search, not " + primaryLabel(context));
@@ -812,6 +812,13 @@ public class ArmillaryClientTest implements FabricClientGameTest
         click(context, plate[0], plate[1], 5);
         context.waitTicks(30);
         expect(onServer(server, minecraft -> armillary(minecraft).getChart().getPhase()) == ArmillaryChart.Phase.CONNECTED, "The plate should open the bubble");
+
+        // A failing connection must read as failing without its red: the warning mark on the tablet, its bar and gauge broken
+        act(server, armillary -> armillary.decayIn(40));
+        context.getInput().setCursorPos(2, 2);
+        context.waitTicks(30);
+        expect(tablet(context).stream().anyMatch(line -> line.startsWith("\uE10A") && line.endsWith(" left")), "A failing connection's time left should carry the warning mark, the tablet says " + tablet(context));
+        context.takeScreenshot("armillary-map-failing");
 
         act(server, armillary -> armillary.decayIn(1));
         context.getInput().setCursorPos(2, 2);

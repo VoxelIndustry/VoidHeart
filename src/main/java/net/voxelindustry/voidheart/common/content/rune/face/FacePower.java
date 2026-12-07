@@ -68,6 +68,9 @@ public final class FacePower
 
     public boolean canPay(Rune rune)
     {
+        // A rune paid in what it takes from its container draws no charge
+        if (Tending.paidInItems(rune))
+            return true;
         var element = rune.single(GlyphRole.ELEMENT);
         return element.isPresent() && charge(element.get()) >= RuneBalance.castCost(rune);
     }
@@ -76,6 +79,8 @@ public final class FacePower
     {
         if (!canPay(rune))
             return false;
+        if (Tending.paidInItems(rune))
+            return true;
         var element = rune.single(GlyphRole.ELEMENT).orElseThrow();
         charge.put(element, charge(element) - RuneBalance.castCost(rune));
         return true;

@@ -261,7 +261,7 @@ public class VoidFurnaceScreen extends AbstractContainerScreen<VoidFurnaceMenu>
             key = "void";
 
         var text = Component.translatable(MODID + ".void_furnace.whisper." + key);
-        var line = font.plainSubstrByWidth(text.getString(), PANEL_W - 2 * PAD);
+        var line = font.plainSubstrByWidth(ResearchScreen.marked(text, color).getString(), PANEL_W - 2 * PAD);
         graphics.text(font, line, leftPos + (PANEL_W - font.width(line)) / 2, topPos + WHISPER_Y, color, false);
     }
 }

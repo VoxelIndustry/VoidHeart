@@ -39,6 +39,6 @@ public record WroughtAnchor(long id, String name, int x, int y, int z)
 
     public AnchorView view()
     {
-        return new AnchorView(id, name, x, y, z, true, true);
+        return new AnchorView(id, name, x, y, z, true, true, true);
     }
 }

@@ -82,6 +82,11 @@ public class AnchorTravel
             player.sendOverlayMessage(Component.translatable("voidheart.anchor.dormant", destination.get().name()));
             return;
         }
+        if (!anchors.hasReached(player.getUUID(), destination.get()))
+        {
+            player.sendOverlayMessage(Component.translatable("voidheart.anchor.unreached", destination.get().name()));
+            return;
+        }
 
         arrive(player, anchors, sourcePos, request.destination());
     }

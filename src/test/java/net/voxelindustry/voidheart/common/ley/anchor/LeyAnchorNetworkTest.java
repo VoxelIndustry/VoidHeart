@@ -57,7 +57,9 @@ class LeyAnchorNetworkTest
             assertThat(lattice.node(anchor.nodeId()).orElseThrow().lines()).isGreaterThanOrEqualTo(LeyAnchorNetwork.MIN_LINES);
 
         long inactive = anchors.stream().filter(anchor -> !anchor.initiallyActive()).count();
-        assertThat(inactive).isBetween(anchors.size() / 5L, anchors.size() * 4L / 5);
+        double expected = anchors.size() * LeyAnchorNetwork.DEFAULT_INACTIVE_CHANCE;
+        assertThat((double) inactive).isBetween(expected - anchors.size() * 0.2, expected + anchors.size() * 0.15);
+        assertThat(inactive).isLessThan(anchors.size());
     }
 
     @Test

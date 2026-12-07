@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.beam.BeamResolver;
 import net.voxelindustry.voidheart.common.content.beam.BeamSegment;
+import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -51,7 +52,8 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
     /** In place of a color: the one of the research's constellation. */
     public static final int THEME = -1;
 
-    public sealed interface Cue permits Place, Clear, Ghost, Highlight, Flight, Reach, Link, Outline, Label, Click, Actor, Particles, Key, Creature, Spell
+    public sealed interface Cue permits Place, Clear, Ghost, Highlight, Flight, Reach, Link, Outline, Label, Click, Actor, Particles, Key, Creature, Spell,
+            Complex, SeeThrough
     {
     }
 
@@ -177,6 +179,33 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
      * @param glyph the character of the script for its element, as RuneCasting picks it
      */
     public record Spell(Moment from, Moment to, Shape shape, Vec3 start, Vec3 end, float size, int rgb, int glyph) implements Cue
+    {
+    }
+
+    /**
+     * A rune complex lying on faces of the scene, drawn as the game draws one: the ghost a Graven Tablet shows before it is laid, or graved, spreading out
+     * from its first rune as it is laid and lit as each of its runes acts.
+     *
+     * @param complex in scene blocks, keys and all
+     * @param ghost   whether it is only the tablet's ghost of where it would lie
+     * @param laid    when it is graved and starts spreading, never for a ghost
+     * @param firings each act of one of its runes, a message running on from it along its edges
+     */
+    public record Complex(Moment from, Moment to, LaidComplex complex, boolean ghost, Moment laid, List<Firing> firings) implements Cue
+    {
+    }
+
+    public record Firing(Moment at, int node)
+    {
+    }
+
+    /**
+     * Blocks between the viewer and a point fade while it lasts, so that what lies behind a wall or under a roof shows through it. They are those within a
+     * cone that opens towards the viewer from the point, whichever way the view turns.
+     *
+     * @param radius in blocks around the point, the cone's width where it starts
+     */
+    public record SeeThrough(Moment from, Moment to, Vec3 focus, float radius) implements Cue
     {
     }
 
@@ -430,6 +459,12 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
             return this;
         }
 
+        public Builder seeThrough(int offset, Moment to, Vec3 focus, float radius)
+        {
+            cues.add(new SeeThrough(at(offset), to, focus, radius));
+            return this;
+        }
+
         public Builder reach(int offset, Moment to, Vec3 center, float radius, int rgb)
         {
             cues.add(new Reach(at(offset), to, center, radius, rgb));
@@ -505,6 +540,13 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
         public Builder bolt(int offset, int travel, Vec3 start, Vec3 end, int rgb, int glyph)
         {
             return spell(offset, at(offset + Math.max(1, travel)), Shape.BOLT, start, end, 0, rgb, glyph);
+        }
+
+        /** From a moment of its own, since its firings are known only once what it does has been written. */
+        public Builder complex(Moment from, Moment to, LaidComplex complex, boolean ghost, Moment laid, List<Firing> firings)
+        {
+            cues.add(new Complex(from, to, complex, ghost, laid, List.copyOf(firings)));
+            return this;
         }
 
         public Builder particles(int offset, Moment to, SceneEmitter emitter)

@@ -1164,7 +1164,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         int weightEnd = barX + Math.min(barW, barW * weight / bearable);
         graphics.fill(barX, barY, weightEnd, barY + BAR_H, WEIGHT_COLOR);
         if (added > 0)
-            graphics.fill(weightEnd, barY, barX + Math.min(barW, barW * (weight + added) / bearable), barY + BAR_H, over ? LACK_COLOR : ADDED_COLOR);
+            ResearchScreen.warnedFill(graphics, weightEnd, barY, barX + Math.min(barW, barW * (weight + added) / bearable), barY + BAR_H, over ? LACK_COLOR : ADDED_COLOR);
         for (int notch = NOTCH; notch < bearable; notch += NOTCH)
         {
             int x = barX + barW * notch / bearable;
@@ -1172,7 +1172,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         }
         // Past the end the bar has no room left to show it, so the whole bar is rimmed red instead
         if (over)
-            graphics.outline(barX - 1, barY - 1, barW + 2, BAR_H + 2, LACK_COLOR);
+            ResearchScreen.warnedOutline(graphics, barX - 1, barY - 1, barW + 2, BAR_H + 2, LACK_COLOR);
 
         for (int i = 0; i < VIALS.length; i++)
         {
@@ -1271,7 +1271,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         }
         else
             text = Component.translatable(MODID + ".graving_screen.whisper.pick");
-        var line = font.plainSubstrByWidth(text.getString(), PANEL_W - 2 * PAD);
+        var line = font.plainSubstrByWidth(ResearchScreen.marked(text, color).getString(), PANEL_W - 2 * PAD);
         int x = leftPos + (PANEL_W - font.width(line)) / 2;
         whisperBounds = new int[] { x, topPos + WHISPER_Y, font.width(line), font.lineHeight };
         graphics.text(font, line, x, topPos + WHISPER_Y, color, false);

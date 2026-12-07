@@ -58,7 +58,7 @@ public class AnchorWaypointRender
             poseStack.pushPose();
             poseStack.translate(marker.x, marker.y, marker.z);
 
-            int color = anchor.active() ? ACTIVE_COLOR : DORMANT_COLOR;
+            int color = anchor.travelable() ? ACTIVE_COLOR : DORMANT_COLOR;
             collector.submitCustomGeometry(poseStack, VoidHeartRenderTypes.GLOW, (pose, buffer) -> drawDiamond(pose, buffer, marker, color));
 
             poseStack.translate(0, 0.45, 0);
@@ -70,10 +70,12 @@ public class AnchorWaypointRender
 
     private static Component label(AnchorView anchor, double distance)
     {
-        var label = Component.literal(anchor.name()).withStyle(anchor.active() ? ChatFormatting.AQUA : ChatFormatting.GRAY);
+        var label = Component.literal(anchor.name()).withStyle(anchor.travelable() ? ChatFormatting.AQUA : ChatFormatting.GRAY);
         label.append(Component.literal("  ").append(Component.translatable("voidheart.anchor.distance", (int) distance)).withStyle(ChatFormatting.WHITE));
         if (!anchor.active())
             label.append(Component.literal("  ").append(Component.translatable("voidheart.anchor.dormant_tag")).withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC));
+        else if (!anchor.reached())
+            label.append(Component.literal("  ").append(Component.translatable("voidheart.anchor.unreached_tag")).withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC));
         return label;
     }
 

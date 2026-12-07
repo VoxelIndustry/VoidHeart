@@ -39,8 +39,8 @@ final class ResearchMapView
     static final int NODE_SIZE = 24;
     // The golden path, in brass set into the slab. Where its branch is drawn the branch itself is gilded; where it runs through what is still hidden, a
     // seam of its own carries it on to the beacon ahead, with a pinpoint at each hidden step so every bend has a reason
-    private static final int    GILT_WALKED_ALPHA    = 120;
-    private static final int    GILT_AHEAD_ALPHA     = 70;
+    private static final int    GILT_WALKED_ALPHA    = 150;
+    private static final int    GILT_AHEAD_ALPHA     = 90;
     private static final float  GILT_HALF_WIDTH      = 1.8F;
     private static final int    SEAM_AHEAD_RGB       = 0x8A7A4A;
     private static final int    SEAM_AHEAD_ALPHA     = 140;
@@ -55,7 +55,7 @@ final class ResearchMapView
     // A golden research wears a short arc of brass along the top of its frame, the next step's pulsing between two strengths
     private static final int    ARC_HALF_WIDTH       = 3;
     private static final int    ARC_ALPHA            = 170;
-    private static final int    ARC_NEXT_RGB         = 0xF0DC9A;
+    private static final int    ARC_NEXT_RGB         = 0xCDC5A0;
     private static final long   ARC_PULSE_MILLIS     = 700;
     // While nothing runs, a glint runs from the last step walked to the next one; finishing the path sends one down its whole length
     private static final int    GLINT_RGB            = 0xFFF1C8;
