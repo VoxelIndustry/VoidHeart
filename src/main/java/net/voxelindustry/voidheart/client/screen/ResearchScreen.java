@@ -105,7 +105,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     static final int GOLDEN_COLOR = 0xFF000000 | GOLDEN_RGB;
 
     static final int KNOWN_COLOR    = 0xFF000000 | KNOWN_RGB;
-    static final int FRONTIER_COLOR = 0xFF7CE8D6;
+    // A little toward mint, so it stays apart from the text around it where red and green blur
+    static final int FRONTIER_COLOR = 0xFF7AF3BB;
     static final int ACTIVE_COLOR   = 0xFF000000 | ACTIVE_RGB;
     static final int TEXT_COLOR     = 0xFFEDE6FF;
     static final int MUTED_COLOR    = 0xFFA899BC;
