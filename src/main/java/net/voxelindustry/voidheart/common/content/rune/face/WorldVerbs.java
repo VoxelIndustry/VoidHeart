@@ -5,6 +5,9 @@ import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.CandleCakeBlock;
 import net.minecraft.world.level.block.CandleBlock;
 import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.CocoaBlock;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.NetherWartBlock;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.AbstractCandleBlock;
 import net.minecraft.tags.BlockTags;
@@ -184,14 +187,29 @@ public final class WorldVerbs
     {
         return switch (element)
         {
-            case SUFFERING, VOID -> Carrying.movable(level, pos, state) && !holdsBack(level, pos);
+            case SUFFERING, VOID -> Carrying.movable(level, pos, state) && !holdsBack(level, pos) && !unripe(state);
             case FIERY -> melts(state) || !state.isAir() && !state.hasBlockEntity() && smelted(level, state) != null || lights(level, pos, state);
             case STILLNESS -> freezes(level, pos) != null || state.getBlock() instanceof FallingBlock && !HeldFalls.held(level, pos);
             case CONTRAVOID -> !state.isAir() && state.getFluidState().isEmpty() && state.getDestroySpeed(level, pos) >= 0 && !state.hasBlockEntity()
-                               && !holdsBack(level, pos);
+                               && !holdsBack(level, pos) && !unripe(state);
             case OFFERING -> state.getBlock() instanceof BonemealableBlock grows && grows.isValidBonemealTarget(level, pos, state, BonemealSource.INTERACTION);
             default -> false;
         };
+    }
+
+    /**
+     * Whether a crop, cocoa or nether wart is still growing. Runes taking blocks away leave it standing, so a farm harvests only what is ripe.
+     */
+    static boolean unripe(BlockState state)
+    {
+        var block = state.getBlock();
+        if (block instanceof CropBlock crop)
+            return !crop.isMaxAge(state);
+        if (block instanceof CocoaBlock)
+            return state.getValue(CocoaBlock.AGE) < CocoaBlock.MAX_AGE;
+        if (block instanceof NetherWartBlock)
+            return state.getValue(NetherWartBlock.AGE) < NetherWartBlock.MAX_AGE;
+        return false;
     }
 
     /**

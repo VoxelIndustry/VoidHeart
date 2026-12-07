@@ -62,4 +62,16 @@ class RuneKeysTest
         assertThat(place.takes(new ItemStack(Items.STICK))).isFalse();
         assertThat(place).isEqualTo(new Carrying.Place(BlockPos.ZERO, Direction.UP));
     }
+
+    @Test
+    void runesTakingBlocksLeaveUnripeCropsStanding()
+    {
+        assertThat(WorldVerbs.unripe(Blocks.WHEAT.defaultBlockState())).isTrue();
+        assertThat(WorldVerbs.unripe(((net.minecraft.world.level.block.CropBlock) Blocks.WHEAT).getStateForAge(7))).isFalse();
+        assertThat(WorldVerbs.unripe(Blocks.CARROTS.defaultBlockState())).isTrue();
+        assertThat(WorldVerbs.unripe(((net.minecraft.world.level.block.CropBlock) Blocks.CARROTS).getStateForAge(7))).isFalse();
+        assertThat(WorldVerbs.unripe(Blocks.NETHER_WART.defaultBlockState())).isTrue();
+        assertThat(WorldVerbs.unripe(Blocks.SPRUCE_SAPLING.defaultBlockState())).isFalse();
+        assertThat(WorldVerbs.unripe(Blocks.STONE.defaultBlockState())).isFalse();
+    }
 }

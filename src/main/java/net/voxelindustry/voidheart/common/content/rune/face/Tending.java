@@ -55,12 +55,13 @@ public final class Tending
         var store = Carrying.storage(level, place);
         if (store == null)
             return List.of();
-        Predicate<BlockPos> tends = pos -> level.isLoaded(pos) && (grows(level, cast, place, pos) || seed(level, store, place, pos) != null);
+        boolean meal = holdsBoneMeal(store);
+        Predicate<BlockPos> tends = pos -> level.isLoaded(pos) && (meal && grows(level, cast, place, pos) || seed(level, store, place, pos) != null);
         var reached = reached(level, cast, aimed, fronts, out, own, tends);
         var tended = new ArrayList<BlockPos>();
         for (var pos : reached)
         {
-            if (grows(level, cast, place, pos))
+            if (meal && grows(level, cast, place, pos))
             {
                 // Bone meal is spent whether or not the plant takes, as it is from a hand
                 if (!spend(store, ItemVariant.of(Items.BONE_MEAL)))
@@ -94,7 +95,17 @@ public final class Tending
         var store = Carrying.storage(level, place);
         if (store == null)
             return List.of();
-        return reached(level, cast, aimed, fronts, out, own, pos -> level.isLoaded(pos) && (grows(level, cast, place, pos) || seed(level, store, place, pos) != null));
+        boolean meal = holdsBoneMeal(store);
+        return reached(level, cast, aimed, fronts, out, own, pos -> level.isLoaded(pos) && (meal && grows(level, cast, place, pos) || seed(level, store, place, pos) != null));
+    }
+
+    /**
+     * Whether the container has bone meal to grow with. With none, the plants it would grow are passed over, so a line or a burst reaches on to open ground
+     * to plant rather than stop on plants it can do nothing for.
+     */
+    private static boolean holdsBoneMeal(Storage<ItemVariant> store)
+    {
+        return StorageUtil.simulateExtract(store, ItemVariant.of(Items.BONE_MEAL), 1, null) == 1;
     }
 
     private static List<BlockPos> reached(ServerLevel level, RuneEffects.Cast cast, @Nullable List<BlockPos> aimed, List<BlockPos> fronts, Direction out,

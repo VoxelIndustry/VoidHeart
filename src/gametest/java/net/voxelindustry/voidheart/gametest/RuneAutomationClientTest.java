@@ -23,9 +23,13 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
+import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
 import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
 import net.voxelindustry.voidheart.common.content.rune.SlateSize;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexGraph;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexLayout;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexSurfaces;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplexes;
 import net.voxelindustry.voidheart.common.content.rune.complex.RuneFace;
@@ -54,6 +58,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * <p>
  * Answering: a rune answering a sensor spreads its own form from what the sensor touched. Tools: a breaker breaks with the tool its barrel holds, and ores
  * let their experience out. Fluids: a breaker leaves the block holding water back.
+ * <p>
+ * Crop farms, wheat then carrots: a planter and a harvester keyed to the seed tend one row of farmland, the harvester taking only ripe crops.
  */
 public class RuneAutomationClientTest implements FabricClientGameTest
 {
@@ -89,6 +95,8 @@ public class RuneAutomationClientTest implements FabricClientGameTest
                 answering(context, server);
                 tools(context, server);
                 fluids(context, server);
+                cropFarm(context, server, 330, "wheat", Items.WHEAT_SEEDS, Blocks.WHEAT, Items.WHEAT);
+                cropFarm(context, server, 380, "carrot", Items.CARROT, Blocks.CARROTS, Items.CARROT);
             }
             finally
             {
@@ -530,6 +538,114 @@ public class RuneAutomationClientTest implements FabricClientGameTest
                     "No water should come in where the stone was taken");
         });
         reset(server, anchor);
+    }
+
+    /**
+     * A crop farm in one row of eight farmland, run by Lesser runes: a Bolt planter keyed to the seed, on the seed barrel at the row's west end, plants the
+     * nearest open farmland or grows the nearest crop with the barrel's bone meal; a Bolt harvester keyed to the same seed, on a wall at the east end, breaks
+     * the nearest ripe crop along the row and carries its
+     * drops back, seeds to the seed barrel first, the rest to a store. Without bone meal the crops never ripen, and the harvester leaves them standing.
+     *
+     * @param seed    what is planted, also the key of both runes
+     * @param produce what the farm is for, counted wherever it ends up
+     */
+    private static void cropFarm(ClientGameTestContext context, TestServerContext server, int x0, String name, Item seed, Block crop, Item produce)
+    {
+        clearArea(server, x0 + 4);
+        tp(server, x0 + 4.5, Y, 7.5);
+        waitFor(context, server, 200, "The farm's chunks should load", minecraft ->
+                minecraft.overworld().isLoaded(new BlockPos(x0 - 2, Y, -4)) && minecraft.overworld().isLoaded(new BlockPos(x0 + 12, Y, 4)));
+        var input = new BlockPos(x0, Y, 0);
+        var wall = new BlockPos(x0 + 9, Y, 0);
+        var store = new BlockPos(x0 + 9, Y, 2);
+        server.runCommand("fill " + (x0 + 1) + " " + G + " 0 " + (x0 + 8) + " " + G + " 0 farmland[moisture=7]");
+        server.runCommand("setblock " + (x0 + 4) + " " + G + " -1 water");
+        // The seed barrel set in a short wall: a lone block's faces join no others, so a tablet could lay nothing from it
+        server.runCommand("fill " + x0 + " " + Y + " -1 " + x0 + " " + Y + " 2 stone");
+        server.runCommand("setblock " + x0 + " " + Y + " 0 barrel[facing=east]");
+        server.runCommand("fill " + (x0 + 9) + " " + Y + " 0 " + (x0 + 9) + " " + Y + " 1 stone");
+        server.runCommand("setblock " + (x0 + 9) + " " + Y + " 2 barrel[facing=west]");
+        context.waitTicks(10);
+
+        // Lesser slates hold a Bolt but not a Beam: each beat the planter plants or grows the nearest crop it can, the harvester takes the nearest ripe one
+        var planter = GearRuneClientTest.rune(RuneCarrier.COMPLEX_NODE, Glyph.OFFERING, Glyph.BOLT, Glyph.BLOCK, Glyph.TIDE);
+        var harvester = GearRuneClientTest.rune(RuneCarrier.COMPLEX_NODE, Glyph.SUFFERING, Glyph.BOLT, Glyph.BLOCK, Glyph.TIDE);
+        var sink = GearRuneClientTest.rune(RuneCarrier.COMPLEX_NODE, Glyph.SUFFERING, Glyph.TOUCH, Glyph.ITEM, Glyph.ANSWER);
+        int seeds = 8;
+        int id = server.computeOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            ((Container) level.getBlockEntity(input)).setItem(0, new ItemStack(seed, seeds));
+            // Laid as a Graven Tablet lays it, from the planter's face with the harvester and the store pinned
+            List<Rune> runes = List.of(planter, harvester, sink);
+            var graph = new ComplexGraph(runes.stream().map(Rune::slate).toList(), List.of(new ComplexGraph.Edge(1, 0), new ComplexGraph.Edge(1, 2)));
+            var layout = ComplexLayout.solve(graph, ComplexSurfaces.around(level, input, ComplexLayout.Reach.DEFAULT.steps()),
+                    new RuneFace(input, Direction.EAST), ComplexLayout.Reach.DEFAULT,
+                    Map.of(1, new RuneFace(wall, Direction.WEST), 2, new RuneFace(store, Direction.WEST)));
+            expect(layout.complete(), "A tablet should lay the " + name + " farm, refused " + layout.refusal() + " at " + layout.stuck());
+            return laid(minecraft).lay(level, laidId ->
+                    {
+                        var complex = LaidComplex.of(laidId, runes, graph, layout);
+                        var nodes = new ArrayList<>(complex.nodes());
+                        nodes.set(0, nodes.get(0).keyed(RuneKeys.of(seed)));
+                        nodes.set(1, nodes.get(1).keyed(RuneKeys.of(seed)));
+                        return new LaidComplex(laidId, List.copyOf(nodes), complex.lines());
+                    },
+                    new FacePower(-1, player(minecraft).getUUID(), Map.of(Glyph.SUFFERING, FacePower.capacity(2)))).id();
+        });
+        int[] ids = {id};
+
+        // No bone meal and no random ticks: planted crops never ripen, and the harvester must leave them be
+        waitFor(context, server, 800, () -> "The planter should plant the whole row with the barrel's " + name + ", "
+                + server.computeOnServer(minecraft -> count(minecraft, crop, x0)) + " planted", minecraft ->
+        {
+            laid(minecraft).power(ids[0]).set(Glyph.SUFFERING, FacePower.capacity(2));
+            return count(minecraft, crop, x0) == seeds;
+        });
+        context.waitTicks(RuneBalance.TIDE_TICKS * 4);
+        server.runOnServer(minecraft ->
+        {
+            expect(count(minecraft, crop, x0) == seeds, "The harvester should leave the unripe " + name + " standing, " + count(minecraft, crop, x0) + " stand");
+            expect(contents(minecraft, store).equals("{}"), "Nothing should be harvested while the " + name + " is unripe, store " + contents(minecraft, store));
+            ((Container) minecraft.overworld().getBlockEntity(input)).setItem(1, new ItemStack(Items.BONE_MEAL, 64));
+            ((Container) minecraft.overworld().getBlockEntity(input)).setItem(2, new ItemStack(Items.BONE_MEAL, 64));
+        });
+
+        int wanted = 12;
+        waitFor(context, server, 3200, () -> "The farm should go round, growing, harvesting and replanting, "
+                + server.computeOnServer(minecraft -> harvested(minecraft, input, store, crop, x0, seed, produce, seeds)) + " " + name + " harvested", minecraft ->
+        {
+            laid(minecraft).power(ids[0]).set(Glyph.SUFFERING, FacePower.capacity(2));
+            return harvested(minecraft, input, store, crop, x0, seed, produce, seeds) >= wanted;
+        });
+        server.runOnServer(minecraft ->
+        {
+            System.out.println("[rune-automation] " + name + " farm: seed barrel " + contents(minecraft, input) + "; store " + contents(minecraft, store)
+                               + "; standing " + count(minecraft, crop, x0) + "; harvested " + harvested(minecraft, input, store, crop, x0, seed, produce, seeds));
+            expect(held(minecraft, store, seed) == 0 || held(minecraft, input, seed) > 0, "Seeds should go back to the seed barrel before the store");
+            expect(held(minecraft, input, Items.BONE_MEAL) < 128, "Growing should spend bone meal");
+            expect(lying(minecraft, new AABB(x0 - 2, G, -3, x0 + 12, Y + 4, 4)) == 0, "Every drop should go into a barrel");
+            expect(minecraft.overworld().getBlockState(new BlockPos(x0 + 1, G, 0)).is(Blocks.FARMLAND), "The farmland should stay");
+        });
+        aimFrom(context, server, x0 + 4.5, Y + 2, 6.5, x0 + 4.5, Y, 0.5, 10);
+        context.takeScreenshot("rune-automation-" + name + "-farm");
+        reset(server, input);
+    }
+
+    /** How much of the produce the farm has made: all of it in both barrels and on the row, less the seeds it started with when the produce is the seed. */
+    private static int harvested(MinecraftServer minecraft, BlockPos input, BlockPos store, Block crop, int x0, Item seed, Item produce, int seeds)
+    {
+        int all = held(minecraft, input, produce) + held(minecraft, store, produce);
+        return produce == seed ? all + count(minecraft, crop, x0) - seeds : all;
+    }
+
+    private static int count(MinecraftServer minecraft, Block block, int x0)
+    {
+        int found = 0;
+        for (var pos : BlockPos.betweenClosed(x0 + 1, Y, 0, x0 + 8, Y, 0))
+            if (minecraft.overworld().getBlockState(pos).is(block))
+                found++;
+        return found;
     }
 
     /** Sneak-uses a stack, or an empty hand, on the top of a block, as the player keying the rune there. */
