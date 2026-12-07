@@ -817,7 +817,7 @@ public class ArmillaryClientTest implements FabricClientGameTest
         act(server, armillary -> armillary.decayIn(40));
         context.getInput().setCursorPos(2, 2);
         context.waitTicks(30);
-        expect(tablet(context).stream().anyMatch(line -> line.startsWith("") && line.endsWith(" left")), "A failing connection's time left should carry the warning mark, the tablet says " + tablet(context));
+        expect(tablet(context).stream().anyMatch(line -> line.startsWith("\uE10A") && line.endsWith(" left")), "A failing connection's time left should carry the warning mark, the tablet says " + tablet(context));
         context.takeScreenshot("armillary-map-failing");
 
         act(server, armillary -> armillary.decayIn(1));

@@ -56,7 +56,7 @@ final class ArmillaryMapView
 
     private static final int   CORE_ALPHA     = 225;
     private static final int   IDLE_CORE_RGB  = 0x3A3046;
-    // A known theme shows its glyph on the bubble, in the order of DungeonTheme, so it is told apart by more than its tint
+    // A known theme shows its glyph on the bubble, by its DungeonTheme id, so it is told apart by more than its tint
     private static final int   THEME_GLYPH_V    = 104;
     private static final int   THEME_GLYPH_SIZE = 16;
     private static final float THEME_GLYPH_PALE = 0.7F;
@@ -878,7 +878,7 @@ final class ArmillaryMapView
         {
             int glyphRgb = ARGB.srgbLerp(THEME_GLYPH_PALE, ARGB.opaque(themeRgb(theme)), 0xFFFFFFFF) & 0xFFFFFF;
             int shownGlyph = THEME_GLYPH_SIZE * scale;
-            graphics.blit(RenderPipelines.GUI_TEXTURED, SPRITES, bubbleX(bubble) - shownGlyph / 2, bubbleY(bubble) - shownGlyph / 2, theme.ordinal() * THEME_GLYPH_SIZE, THEME_GLYPH_V,
+            graphics.blit(RenderPipelines.GUI_TEXTURED, SPRITES, bubbleX(bubble) - shownGlyph / 2, bubbleY(bubble) - shownGlyph / 2, theme.id() * THEME_GLYPH_SIZE, THEME_GLYPH_V,
                     shownGlyph, shownGlyph, THEME_GLYPH_SIZE, THEME_GLYPH_SIZE, ATLAS, ATLAS, ARGB.color((int) (fade * 255), glyphRgb));
         }
     }

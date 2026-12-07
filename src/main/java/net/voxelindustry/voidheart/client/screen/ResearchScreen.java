@@ -99,8 +99,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     static final int FRONTIER_RGB = 0x36C5B0;
     static final int ACTIVE_RGB   = 0xF4D670;
     static final int REVEALED_RGB = 0x8E6BE8;
-    /** Old gold, darker and duller than the running research's, so the golden path never reads as something burning. */
-    // An older, darker brass than the running research's yellow, so the two part by lightness for every eye
+    /** Old gold, darker and duller than the running research's yellow, so the two part by lightness for every eye and the golden path never reads as burning. */
     static final int GOLDEN_RGB   = 0xAB9E61;
     static final int GOLDEN_COLOR = 0xFF000000 | GOLDEN_RGB;
 
@@ -1204,10 +1203,6 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return Component.literal(WARN_MARK).append(text).withColor(LACK_COLOR);
     }
 
-    /**
-     * A filled run of a bar or outline, cut into dashes when it is drawn in LACK_COLOR so it reads as wrong without its red. The dashes run along
-     * its longer side, counted from its start, so neighbouring runs of the same outline keep in step.
-     */
     /** An outline one pixel wide, dashed like {@link #warnedFill} when it is drawn in LACK_COLOR. */
     static void warnedOutline(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int color)
     {
@@ -1217,6 +1212,10 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         warnedFill(graphics, x + width - 1, y + 1, x + width, y + height - 1, color);
     }
 
+    /**
+     * A filled run of a bar or outline, cut into dashes when it is drawn in LACK_COLOR so it reads as wrong without its red. The dashes run along
+     * its longer side, counted from its start, so neighbouring runs of the same outline keep in step.
+     */
     static void warnedFill(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1, int color)
     {
         if (color != LACK_COLOR)
