@@ -482,9 +482,9 @@ public class CrystalScouringClientTest implements FabricClientGameTest
             var soaked = CrystalBundles.bundle(CrystalKind.RUBRUM, BundleSize.SMALL).defaultBlockState()
                     .setValue(CrystalBundleBlock.HABIT, CrystalHabit.SCOURED).setValue(CrystalBundleBlock.SOAKED, 1);
             level.setBlockAndUpdate(holding, soaked);
-            var shards = Block.getDrops(soaked, level, holding, null, null, new ItemStack(Items.IRON_PICKAXE));
-            expect(shards.size() == 1 && shards.getFirst().is(VoidHeartItems.RUBRUM_SHARD) && CrystalBundles.habitOf(shards.getFirst()) == CrystalHabit.FOULED,
-                    "Scoured rubrum broken while holding taint should give Fouled shards, got " + shards);
+            var mined = Block.getDrops(soaked, level, holding, null, null, new ItemStack(Items.IRON_PICKAXE));
+            expect(mined.size() == 1 && CrystalBundles.soakOf(mined.getFirst()) == 1 && CrystalBundles.habitOf(mined.getFirst()) == CrystalHabit.SCOURED,
+                    "Mined, Scoured rubrum should come away whole keeping what it holds, got " + mined);
             var whole = CrystalBundles.itemOf(soaked);
             expect(CrystalBundles.soakOf(whole) == 1 && CrystalBundles.habitOf(whole) == CrystalHabit.SCOURED, "Taken whole it should keep what it holds");
             level.removeBlock(holding, false);

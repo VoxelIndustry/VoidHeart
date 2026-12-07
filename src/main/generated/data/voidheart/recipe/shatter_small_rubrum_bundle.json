@@ -1,0 +1,9 @@
+{
+  "type": "voidheart:bundle_shattering",
+  "ingredients": [
+    "voidheart:small_rubrum_bundle"
+  ],
+  "result": {
+    "id": "voidheart:rubrum_shard"
+  }
+}

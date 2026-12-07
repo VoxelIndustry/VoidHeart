@@ -60,6 +60,8 @@ public final class CrystalContent
 
         Registry.register(BuiltInRegistries.LOOT_FUNCTION_TYPE, Identifier.fromNamespaceAndPath(MODID, "copy_crystal_habit"), CopyCrystalHabitFunction.MAP_CODEC);
         Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, Identifier.fromNamespaceAndPath(MODID, "habit_shaped"), HabitShapedRecipe.SERIALIZER);
+        Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, Identifier.fromNamespaceAndPath(MODID, "bundle_shattering"), BundleShatteringRecipe.SERIALIZER);
+        Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, Identifier.fromNamespaceAndPath(MODID, "shard_binding"), ShardBindingRecipe.SERIALIZER);
 
         addHabitVariants();
         CrystalImprint.register();
