@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_greater_slate": {
+    "has_large_memoriam_bundle": {
       "conditions": {
         "items": [
           {
-            "items": "voidheart:greater_slate"
+            "items": "voidheart:large_memoriam_bundle"
           }
         ]
       },
@@ -21,7 +21,7 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_greater_slate"
+      "has_large_memoriam_bundle"
     ]
   ],
   "rewards": {

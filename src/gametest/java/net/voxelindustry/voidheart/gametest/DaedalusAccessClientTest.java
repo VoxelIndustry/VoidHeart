@@ -25,6 +25,9 @@ import net.voxelindustry.voidheart.common.content.armillary.ArmillaryPayloads;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryRiftTile;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryTile;
 import net.voxelindustry.voidheart.common.content.armillary.DaedalusConnections;
+import net.voxelindustry.voidheart.common.content.covenant.Covenants;
+import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.voxelindustry.voidheart.common.content.research.KnowledgeState;
 import net.voxelindustry.voidheart.common.energy.creative.CreativeEnergyContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
@@ -47,6 +50,9 @@ public class DaedalusAccessClientTest implements FabricClientGameTest
     private static final String DAEDALUS = VoidDaedalus.WORLD_KEY.identifier().toString();
     private static final String OVERWORLD = Level.OVERWORLD.identifier().toString();
     private static final String DUNGEONS  = VoidDungeons.WORLD_KEY.identifier().toString();
+
+    private static final java.util.UUID AWAY_OWNER = java.util.UUID.fromString("5a1d0e4c-0000-4000-8000-000000000001");
+    private static final java.util.UUID AWAY_MATE  = java.util.UUID.fromString("5a1d0e4c-0000-4000-8000-000000000002");
 
     private static final int FORMED_TICKS   = 30;
     private static final int VIEW_TICKS     = 25;
@@ -74,6 +80,7 @@ public class DaedalusAccessClientTest implements FabricClientGameTest
             expect(onServer(server, minecraft -> armillary(minecraft).isFormed()), "The armillary should form");
 
             checkShadow(context, server);
+            checkFeltDeep(context, server);
             checkStudied(context, server);
             checkOpening(context, server);
             arrival = checkCrossing(context, server);
@@ -124,7 +131,7 @@ public class DaedalusAccessClientTest implements FabricClientGameTest
         clickStrata(context);
         var text = String.join(" ", tablet(context));
         expect(text.contains("A shadow below"), "An unstudied strata should only show as a shadow, the tablet says " + text);
-        expect(text.contains("The Floor of the Void would bring it into focus."), "The tablet should say what to study, it says " + text);
+        expect(text.contains("The rings must feel deeper before it can be studied."), "A shallow chart's tablet should say the rings must reach deeper, it says " + text);
         expect(!context.computeOnClient(minecraft -> screen(minecraft).primaryVisible()), "Nothing should be on offer before it is studied");
         context.getInput().setCursorPos(2, 2);
         context.waitTicks(2);
@@ -135,6 +142,69 @@ public class DaedalusAccessClientTest implements FabricClientGameTest
         expect(!onServer(server, minecraft -> armillary(minecraft).getChart().targetsStrata()), "The server should refuse a search for the strata from someone who has not studied it");
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         context.waitTicks(2);
+    }
+
+    /**
+     * The Floor of the Void stays a shadow on the research map until an armillary of the player's covenant has felt down to its deepest bubbles. Its owner
+     * and their mates notice the strata even while away, and a mate who joins later notices it at their first look at the chart.
+     */
+    private static void checkFeltDeep(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("execute as @a at @a run voidheart research grant voidheart:armillary");
+        expect(!onServer(server, minecraft -> discoverable(minecraft, player(minecraft).getUUID())), "A shallow armillary should keep the Floor of the Void out of reach");
+
+        // The chart's owner is away, and the player is their covenant's mate
+        server.runOnServer(minecraft ->
+        {
+            var covenants = Covenants.get(minecraft);
+            expect(covenants.change(book -> book.invite(AWAY_OWNER, AWAY_MATE)).done() && covenants.change(book -> book.accept(AWAY_MATE, AWAY_OWNER)).done(),
+                    "The away mate should join the owner's covenant");
+            armillary(minecraft).setOwner(AWAY_OWNER);
+            var chart = armillary(minecraft).getChart();
+            while (!chart.reachesStrata())
+                chart.find(ArmillaryTile.rules(), minecraft.overworld().getRandom(), 1);
+            armillary(minecraft).feelStrata(minecraft);
+        });
+        expect(onServer(server, minecraft -> noticed(minecraft, AWAY_OWNER) && noticed(minecraft, AWAY_MATE)),
+                "The owner and their mate should notice the strata while away, once the chart reaches its deepest bubbles");
+        expect(!onServer(server, minecraft -> discoverable(minecraft, player(minecraft).getUUID())), "Someone outside the covenant should notice nothing");
+
+        // The player joins afterwards, and notices it at their first look
+        server.runOnServer(minecraft ->
+        {
+            var self = player(minecraft).getUUID();
+            var covenants = Covenants.get(minecraft);
+            expect(covenants.change(book -> book.invite(AWAY_OWNER, self)).done() && covenants.change(book -> book.accept(self, AWAY_OWNER)).done(),
+                    "The player should join the owner's covenant");
+        });
+        openChart(context, server);
+        context.waitTicks(VIEW_TICKS);
+        expect(onServer(server, minecraft -> discoverable(minecraft, player(minecraft).getUUID())), "A mate looking at a deep chart should notice the strata");
+        var told = overlay(context);
+        expect(told.contains("the deepest reach of an armillary"), "The player should be told they noticed something, the overlay says " + told);
+        clickStrata(context);
+        var tablet = String.join(" ", tablet(context));
+        expect(tablet.contains("The Floor of the Void would bring it into focus."), "A deep chart's tablet should say what to study, it says " + tablet);
+        context.getInput().setCursorPos(2, 2);
+        context.waitTicks(2);
+        // The chart stays open for the study that follows
+
+        server.runOnServer(minecraft ->
+        {
+            Covenants.get(minecraft).change(book -> book.leave(player(minecraft).getUUID()));
+            armillary(minecraft).setOwner(player(minecraft).getUUID());
+        });
+    }
+
+    private static boolean noticed(MinecraftServer server, java.util.UUID player)
+    {
+        return KnowledgeState.get(server).of(player).getNoticed().contains(ArmillaryTile.DAEDALUS_SIGN);
+    }
+
+    private static boolean discoverable(MinecraftServer server, java.util.UUID player)
+    {
+        var data = KnowledgeState.get(server).of(player);
+        return noticed(server, player) && data.isDiscoverable(Knowledge.tree(server.registryAccess()).get(ArmillaryTile.DAEDALUS_RESEARCH));
     }
 
     /**

@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_cobblestone": {
+    "has_arrogant_iron_ingot": {
       "conditions": {
         "items": [
           {
-            "items": "minecraft:cobblestone"
+            "items": "voidheart:arrogant_iron_ingot"
           }
         ]
       },
@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipes": "voidheart:shatterforge/mossy_cobblestone_from_cobblestone"
+        "recipes": "voidheart:shatterforge/seething_steel_ingot_from_arrogant_iron_ingot"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
@@ -21,12 +21,12 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_cobblestone"
+      "has_arrogant_iron_ingot"
     ]
   ],
   "rewards": {
     "recipes": [
-      "voidheart:shatterforge/mossy_cobblestone_from_cobblestone"
+      "voidheart:shatterforge/seething_steel_ingot_from_arrogant_iron_ingot"
     ]
   }
 }

@@ -7,11 +7,11 @@
     "minecraft:itemstack": [
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:void_pearl"
+        "item": "voidheart:voidstone_chiseled"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:voidstone_chiseled"
+        "item": "voidheart:void_pearl"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",

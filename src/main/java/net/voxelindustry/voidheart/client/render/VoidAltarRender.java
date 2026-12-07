@@ -83,6 +83,7 @@ public class VoidAltarRender implements BlockEntityRenderer<VoidAltarTile, VoidA
 
         var output = altar.getClientRecipeOutput();
         state.outputCount = output.getCount();
+        state.choices = altar.getClientChoices();
         itemModelResolver.updateForTopItem(state.output, output, ItemDisplayContext.GUI, level, null, seed);
 
         state.toConsume.clear();

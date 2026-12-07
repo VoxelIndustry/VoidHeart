@@ -216,6 +216,12 @@ public final class ArmillaryChart
         return bubble;
     }
 
+    /** Whether it has found enough to feel down to the deepest bubbles, where the strata under them first makes itself felt. */
+    public boolean reachesStrata()
+    {
+        return reachableWeights(nextId).length == DIFFICULTY_WEIGHTS.length;
+    }
+
     /**
      * The depth weights cut off below what this many finds so far can reach.
      */

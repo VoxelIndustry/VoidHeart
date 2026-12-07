@@ -1,27 +1,27 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_large_azurium_bundle": {
-      "conditions": {
-        "items": [
-          {
-            "items": "voidheart:large_azurium_bundle"
-          }
-        ]
-      },
-      "trigger": "minecraft:inventory_changed"
-    },
     "has_the_recipe": {
       "conditions": {
         "recipes": "voidheart:altar/deep_siphon"
       },
       "trigger": "minecraft:recipe_unlocked"
+    },
+    "has_voidstone_polished": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:voidstone_polished"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
     }
   },
   "requirements": [
     [
       "has_the_recipe",
-      "has_large_azurium_bundle"
+      "has_voidstone_polished"
     ]
   ],
   "rewards": {

@@ -13,6 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
 import net.voxelindustry.voidheart.client.InsightMemory;
+import net.voxelindustry.voidheart.client.screen.ArmillaryScreen;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen;
 import net.voxelindustry.voidheart.common.content.oil.Brew;
 import net.voxelindustry.voidheart.common.content.oil.Brews;
@@ -98,7 +99,7 @@ public class VoidHeartREIPlugin implements REIClientPlugin
             @Override
             public <R extends Screen> boolean isHandingScreen(Class<R> screen)
             {
-                return ResearchScreen.class.isAssignableFrom(screen);
+                return ResearchScreen.class.isAssignableFrom(screen) || ArmillaryScreen.class.isAssignableFrom(screen);
             }
 
             @Override

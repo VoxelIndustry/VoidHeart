@@ -6,16 +6,16 @@
   "inputs": {
     "minecraft:itemstack": [
       {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:levitation_belt"
+      },
+      {
         "components": {
           "voidheart:superfluid": 96000
         },
         "identifier": "steamlayer:itemstack_ingredient",
         "item": "voidheart:tesseract",
         "strictTagComparing": true
-      },
-      {
-        "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:levitation_belt"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",

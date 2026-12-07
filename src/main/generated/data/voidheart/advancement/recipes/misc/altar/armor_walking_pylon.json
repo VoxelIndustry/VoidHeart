@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_tesseract": {
+    "has_end_rod": {
       "conditions": {
         "items": [
           {
-            "items": "voidheart:tesseract"
+            "items": "minecraft:end_rod"
           }
         ]
       },
@@ -21,7 +21,7 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_tesseract"
+      "has_end_rod"
     ]
   ],
   "rewards": {
