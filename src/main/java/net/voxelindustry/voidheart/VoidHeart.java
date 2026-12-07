@@ -250,7 +250,7 @@ public class VoidHeart implements ModInitializer
         VoidHeartRecipes.registerRecipes();
         VoidHeartWorld.registerGeneration();
 
-        ServerTickEvents.START_SERVER_TICK.register(VoidHeartTicker::tickServer);
+        VoidHeartTicker.register();
         ServerTickEvents.END_SERVER_TICK.register(VoidDoorTeleporter::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(RiftKeys::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(ShoulderEyes::tickServer);
