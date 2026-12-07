@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -108,6 +109,10 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     static final int TEXT_COLOR     = 0xFFEDE6FF;
     static final int MUTED_COLOR    = 0xFFA899BC;
     static final int LACK_COLOR     = 0xFFEF8A98;
+    /** The warning mark of the default font (assets/minecraft/font/default.json), set before what is written in LACK_COLOR so a shortfall still reads without its red. */
+    static final String WARN_MARK   = "\uE10A ";
+    static final int    WARN_DASH     = 4;
+    static final int    WARN_DASH_GAP = 2;
     /** A base price that what the constellation already knows has lowered, struck through beside the price. */
     private static final int STRUCK_PRICE_COLOR = 0xA899BC;
     static final int LID_COLOR      = 0xFF8E6BE8;
@@ -189,6 +194,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     /** @param optional dropped, last first, when the card would otherwise rise past the top of the window */
     private record CardRow(Component label, String value, int valueColor, boolean optional)
     {
+        CardRow
+        {
+            if (valueColor == LACK_COLOR)
+                value = WARN_MARK + value;
+        }
+
         CardRow(Component label, String value, int valueColor)
         {
             this(label, value, valueColor, false);
@@ -1176,7 +1187,51 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         if (text == null)
             return;
 
-        whisper(graphics, font, text, color, (left + right) / 2, height);
+        whisper(graphics, font, marked(text, color), color, (left + right) / 2, height);
+    }
+
+    /** What is written in LACK_COLOR carries the warning mark, so it reads as a warning to eyes that can't tell the red from the rest. */
+    static Component marked(Component text, int color)
+    {
+        return color == LACK_COLOR ? warned(text) : text;
+    }
+
+    /** A warning line: the mark, then the text, all in LACK_COLOR. */
+    static MutableComponent warned(Component text)
+    {
+        return Component.literal(WARN_MARK).append(text).withColor(LACK_COLOR);
+    }
+
+    /**
+     * A filled run of a bar or outline, cut into dashes when it is drawn in LACK_COLOR so it reads as wrong without its red. The dashes run along
+     * its longer side, counted from its start, so neighbouring runs of the same outline keep in step.
+     */
+    /** An outline one pixel wide, dashed like {@link #warnedFill} when it is drawn in LACK_COLOR. */
+    static void warnedOutline(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int color)
+    {
+        warnedFill(graphics, x, y, x + width, y + 1, color);
+        warnedFill(graphics, x, y + height - 1, x + width, y + height, color);
+        warnedFill(graphics, x, y + 1, x + 1, y + height - 1, color);
+        warnedFill(graphics, x + width - 1, y + 1, x + width, y + height - 1, color);
+    }
+
+    static void warnedFill(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1, int color)
+    {
+        if (color != LACK_COLOR)
+        {
+            graphics.fill(x0, y0, x1, y1, color);
+            return;
+        }
+        boolean across = x1 - x0 >= y1 - y0;
+        int length = across ? x1 - x0 : y1 - y0;
+        for (int from = 0; from < length; from += WARN_DASH + WARN_DASH_GAP)
+        {
+            int to = Math.min(length, from + WARN_DASH);
+            if (across)
+                graphics.fill(x0 + from, y0, x0 + to, y1, color);
+            else
+                graphics.fill(x0, y0 + from, x1, y0 + to, color);
+        }
     }
 
     static void whisper(GuiGraphicsExtractor graphics, Font font, Component text, int color, int center, int screenHeight)
@@ -1409,15 +1464,18 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         if (!unknown)
             effects(research).forEach(effect -> font.split(effect, inner).forEach(line -> lines.add(new Line(line, FRONTIER_COLOR))));
         if (!unknown)
-            missingGlyphs(research).ifPresent(missing -> font.split(missing, inner).forEach(line -> lines.add(new Line(line, LACK_COLOR))));
+            missingGlyphs(research).ifPresent(missing -> font.split(marked(missing, LACK_COLOR), inner).forEach(line -> lines.add(new Line(line, LACK_COLOR))));
         if (unknown && snapshot.resonantPrice(research, tree) < research.insightCost())
             font.split(Component.translatable("voidheart.research.resonance"), inner).forEach(line -> lines.add(new Line(line, FRONTIER_COLOR)));
         if (state != NodeState.DONE && snapshot.mateKnows(selected))
             font.split(Component.translatable("voidheart.research.mate_known"), inner).forEach(line -> lines.add(new Line(line, FRONTIER_COLOR)));
         if (!unknown && state != NodeState.DONE && research.strain() > 0)
-            font.split(strainOf(research), inner).forEach(line -> lines.add(new Line(line, tooStrained(research) ? LACK_COLOR : FRONTIER_COLOR)));
+        {
+            int strainColor = tooStrained(research) ? LACK_COLOR : FRONTIER_COLOR;
+            font.split(marked(strainOf(research), strainColor), inner).forEach(line -> lines.add(new Line(line, strainColor)));
+        }
         boolean lacking = state == NodeState.ACTIVE && (starving() || tooStrained(research));
-        statusOf(selected, research, state).ifPresent(status -> font.split(status, inner).forEach(line -> lines.add(new Line(line, lacking ? LACK_COLOR : MUTED_COLOR))));
+        statusOf(selected, research, state).ifPresent(status -> font.split(marked(status, lacking ? LACK_COLOR : MUTED_COLOR), inner).forEach(line -> lines.add(new Line(line, lacking ? LACK_COLOR : MUTED_COLOR))));
 
         double progress = state == NodeState.DONE || unknown ? 0 : shownProgress(selected, research) / snapshot.knowledgeCost(selected, research);
         boolean hasButton = state != NodeState.DONE || ResearchScenes.has(selected);
@@ -1777,7 +1835,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             if (Double.isFinite(wait))
                 lines.add(Component.translatable("voidheart.research.craft.wait", cost, duration(wait)).withColor(MUTED_COLOR));
             else
-                lines.add(Component.translatable(activeResearch().isPresent() ? "voidheart.research.craft.burning" : "voidheart.research.craft.stalled", cost).withColor(LACK_COLOR));
+                lines.add(warned(Component.translatable(activeResearch().isPresent() ? "voidheart.research.craft.burning" : "voidheart.research.craft.stalled", cost)));
         }
         return lines;
     }

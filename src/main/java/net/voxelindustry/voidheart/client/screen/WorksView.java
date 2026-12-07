@@ -197,7 +197,7 @@ final class WorksView
 
     private static Component unservedLine(StationKind kind)
     {
-        return Component.translatable(MODID + ".works.unserved." + kind.name().toLowerCase(Locale.ROOT)).withColor(LACK_COLOR);
+        return ResearchScreen.warned(Component.translatable(MODID + ".works.unserved." + kind.name().toLowerCase(Locale.ROOT)));
     }
 
     /**
@@ -357,7 +357,7 @@ final class WorksView
                 case WorksPayloads.Station.NO_FIELD -> LACK_COLOR;
                 default -> ACTIVE_COLOR;
             };
-            graphics.text(font, font.plainSubstrByWidth(state.getString(), REGION_W - 28 - iconsWidth), x + 21, y + 11, stateColor, false);
+            graphics.text(font, font.plainSubstrByWidth(ResearchScreen.marked(state, stateColor).getString(), REGION_W - 28 - iconsWidth), x + 21, y + 11, stateColor, false);
 
             // What a forge's build makes, as small icons at the row's end
             for (int icon = 0; icon < Math.min(ROSTER_ICONS, station.makes().size()); icon++)
@@ -441,7 +441,7 @@ final class WorksView
                 continue;
             var node = graph.nodes().get(index);
             graphics.fill(spot[0] + 1, spot[1] + 1, spot[0] + CELL - 1, spot[1] + CELL - 1, PLATE_BACK);
-            graphics.outline(spot[0] + 1, spot[1] + 1, CELL - 2, CELL - 2, stateColor(node, shown));
+            ResearchScreen.warnedOutline(graphics, spot[0] + 1, spot[1] + 1, CELL - 2, CELL - 2, stateColor(node, shown));
             var pip = stationPip(node.station());
             if (pip != 0)
                 graphics.fill(spot[0] + 1, spot[1] + 1, spot[0] + 3, spot[1] + 3, pip);
@@ -465,7 +465,7 @@ final class WorksView
             int color = aspectColor(drink.aspect());
             graphics.fill(spot[0] + 1, spot[1] + 1, spot[0] + CELL - 1, spot[1] + CELL - 1, LEAF_BACK);
             boolean short_ = shown == null && reserveShort(graph, reserve, drink.aspect());
-            graphics.outline(spot[0] + 1, spot[1] + 1, CELL - 2, CELL - 2, short_ ? LACK_COLOR : KNOWN_COLOR);
+            ResearchScreen.warnedOutline(graphics, spot[0] + 1, spot[1] + 1, CELL - 2, CELL - 2, short_ ? LACK_COLOR : KNOWN_COLOR);
             graphics.fill(spot[0] + 5, spot[1] + 4, spot[0] + CELL - 5, spot[1] + CELL - 4, color);
             graphics.fill(spot[0] + 4, spot[1] + 5, spot[0] + CELL - 4, spot[1] + CELL - 5, color);
             HoardScreen.extractCount(graphics, font, HoardScreen.countText(drink.amount()), spot[0] + CELL - 1, spot[1] + CELL - 1,
@@ -573,7 +573,7 @@ final class WorksView
                 lines.add(Component.translatable(MODID + ".works.node.left", shown.left(node.recipe())).withColor(ACTIVE_COLOR));
         }
         if (node.lacking() > 0)
-            lines.add(Component.translatable(MODID + ".works.node.lacking", node.lacking()).withColor(LACK_COLOR));
+            lines.add(ResearchScreen.warned(Component.translatable(MODID + ".works.node.lacking", node.lacking())));
         return lines;
     }
 
@@ -712,12 +712,12 @@ final class WorksView
         if (working)
             return Component.translatable(MODID + ".works.job.working").withColor(ACTIVE_COLOR);
         if (job.graph().nodes().stream().anyMatch(node -> node.lacking() > 0))
-            return Component.translatable(MODID + ".works.job.lacking").withColor(LACK_COLOR);
+            return ResearchScreen.warned(Component.translatable(MODID + ".works.job.lacking"));
         // What the Officiants serving its stations are at, when none of them is free to take it
         var kinds = job.graph().nodes().stream().filter(node -> node.isMade() && job.left(node.recipe()) > 0).map(WorksGraph.Node::station).distinct().toList();
         var serving = menu.getRoster().stream().filter(station -> kinds.contains(station.station())).toList();
         if (!serving.isEmpty() && serving.stream().allMatch(station -> station.status() == WorksPayloads.Station.NO_FIELD))
-            return Component.translatable(MODID + ".works.job.no_field").withColor(LACK_COLOR);
+            return ResearchScreen.warned(Component.translatable(MODID + ".works.job.no_field"));
         // A station working another order is busy; only Officiants still gathering energy say so
         boolean busy = serving.stream().anyMatch(station -> station.status() == WorksPayloads.Station.WORKING || station.status() == WorksPayloads.Station.LAYING);
         boolean idle = serving.stream().anyMatch(station -> station.status() == WorksPayloads.Station.IDLE);
@@ -744,7 +744,7 @@ final class WorksView
             if (!unserved.isEmpty())
                 return unservedLine(unserved.getFirst());
             if (graph.nodes().stream().anyMatch(node -> node.lacking() > 0))
-                return Component.translatable(MODID + ".works.whisper.lacking").withColor(LACK_COLOR);
+                return ResearchScreen.warned(Component.translatable(MODID + ".works.whisper.lacking"));
             if (!graph.essence().isEmpty())
             {
                 var drink = graph.essence().entrySet().iterator().next();

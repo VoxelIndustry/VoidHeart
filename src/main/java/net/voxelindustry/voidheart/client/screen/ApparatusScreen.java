@@ -414,13 +414,13 @@ public class ApparatusScreen extends AbstractContainerScreen<ApparatusMenu>
             int x = gridX + (originX + cell.x()) * CELL;
             int y = gridY + (originY + cell.y()) * CELL;
             if (!has(shape, cell.x(), cell.y() - 1))
-                graphics.fill(x + 1, y + 1, x + CELL - 1, y + 2, color);
+                ResearchScreen.warnedFill(graphics, x + 1, y + 1, x + CELL - 1, y + 2, color);
             if (!has(shape, cell.x(), cell.y() + 1))
-                graphics.fill(x + 1, y + CELL - 2, x + CELL - 1, y + CELL - 1, color);
+                ResearchScreen.warnedFill(graphics, x + 1, y + CELL - 2, x + CELL - 1, y + CELL - 1, color);
             if (!has(shape, cell.x() - 1, cell.y()))
-                graphics.fill(x + 1, y + 1, x + 2, y + CELL - 1, color);
+                ResearchScreen.warnedFill(graphics, x + 1, y + 1, x + 2, y + CELL - 1, color);
             if (!has(shape, cell.x() + 1, cell.y()))
-                graphics.fill(x + CELL - 2, y + 1, x + CELL - 1, y + CELL - 1, color);
+                ResearchScreen.warnedFill(graphics, x + CELL - 2, y + 1, x + CELL - 1, y + CELL - 1, color);
         }
     }
 
@@ -517,7 +517,7 @@ public class ApparatusScreen extends AbstractContainerScreen<ApparatusMenu>
         else
             text = Component.translatable("voidheart.apparatus_screen.whisper.pick");
 
-        var line = font.plainSubstrByWidth(text.getString(), PANEL_W - 2 * PAD);
+        var line = font.plainSubstrByWidth(ResearchScreen.marked(text, color).getString(), PANEL_W - 2 * PAD);
         graphics.text(font, line, leftPos + (PANEL_W - font.width(line)) / 2, topPos + WHISPER_Y, color, false);
     }
 

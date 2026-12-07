@@ -422,8 +422,10 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
             }
         }
 
-        whisperHalf = text == null ? 0 : font.width(text) / 2 + PAD;
         whisperText = text == null ? "" : text.getString();
+        if (text != null)
+            text = ResearchScreen.marked(text, color);
+        whisperHalf = text == null ? 0 : font.width(text) / 2 + PAD;
         if (text != null)
             ResearchScreen.whisper(graphics, font, text, color, (left + right) / 2, height);
     }
@@ -433,9 +435,15 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
         return view.bubbles().stream().anyMatch(bubble -> bubble.broken() && ArmillaryChart.RUIN_TICKS - bubble.fadesIn() < CLOSED_WHISPER_TICKS);
     }
 
-    private void split(List<Line> lines, Component text, int inner, int color)
+    /** A name, which takes the state's colour but never the warning mark: the status lines below say what is wrong. */
+    private void heading(List<Line> lines, Component text, int inner, int color)
     {
         font.split(text, inner).forEach(line -> lines.add(new Line(line, color)));
+    }
+
+    private void split(List<Line> lines, Component text, int inner, int color)
+    {
+        font.split(ResearchScreen.marked(text, color), inner).forEach(line -> lines.add(new Line(line, color)));
     }
 
     /**
@@ -551,7 +559,7 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
         if (content.bar() >= 0)
         {
             graphics.fill(textX, textY + 1, textX + inner, textY + 3, BAR_BACK);
-            graphics.fill(textX, textY + 1, textX + (int) (inner * content.bar()), textY + 3, content.barColor());
+            ResearchScreen.warnedFill(graphics, textX, textY + 1, textX + (int) (inner * content.bar()), textY + 3, content.barColor());
             textY += 5;
         }
 
@@ -589,7 +597,7 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
         var body = new ArrayList<Line>();
         if (known)
         {
-            split(head, Component.translatable("voidheart.armillary.strata.name"), inner, nameColor);
+            heading(head, Component.translatable("voidheart.armillary.strata.name"), inner, nameColor);
             if (strata.district().isPresent())
                 split(head, Component.translatable("voidheart.armillary.strata.district", strata.district().get()), inner, ResearchScreen.TEXT_COLOR);
             else
@@ -599,7 +607,7 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
         }
         else
         {
-            split(head, Component.translatable("voidheart.armillary.strata.unknown"), inner, nameColor);
+            heading(head, Component.translatable("voidheart.armillary.strata.unknown"), inner, nameColor);
             split(body, Component.translatable("voidheart.armillary.strata.shadow"), inner, ResearchScreen.TEXT_COLOR);
             split(body, Component.translatable("voidheart.armillary.strata.study", Component.translatable(Research.nameKey(ArmillaryTile.DAEDALUS_RESEARCH))), inner, ResearchScreen.LACK_COLOR);
         }
@@ -675,7 +683,7 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
         var theme = DungeonTheme.byId(bubble.theme());
 
         var head = new ArrayList<Line>();
-        split(head, Component.translatable("voidheart.armillary.bubble.depth", ArmillaryMapView.numeral(bubble.difficulty())), inner, nameColor);
+        heading(head, Component.translatable("voidheart.armillary.bubble.depth", ArmillaryMapView.numeral(bubble.difficulty())), inner, nameColor);
         if (theme == null)
             split(head, Component.translatable("voidheart.armillary.bubble.theme.unknown"), inner, ResearchScreen.MUTED_COLOR);
         else
@@ -802,7 +810,7 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
         tabletText.add(heading.getString());
         y += COST_HEAD;
 
-        var cost = pearls(pearlCost);
+        var cost = ResearchScreen.marked(pearls(pearlCost), canPay ? ResearchScreen.FRONTIER_COLOR : ResearchScreen.LACK_COLOR);
         graphics.fill(x, y, x + GLYPH_SIZE, y + GLYPH_SIZE, ResearchItemPage.SLOT_PLATE);
         graphics.item(pearl, x, y);
         graphics.text(font, cost, x + GLYPH_SIZE + SECTION_GAP, y + SECTION_GAP, canPay ? ResearchScreen.FRONTIER_COLOR : ResearchScreen.LACK_COLOR);

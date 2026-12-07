@@ -63,13 +63,15 @@ class ResearchButton extends Button
         }
 
         int border = !lit ? BORDER_COLOR : warning ? WARN_COLOR : isHoveredOrFocused() && !selected ? HOVER_COLOR : LIVE_COLOR;
-        graphics.outline(x, y, width, height, border);
+        // A warning plate's rim is dashed, so it reads as one without its rose
+        ResearchScreen.warnedOutline(graphics, x, y, width, height, border);
         var font = Minecraft.getInstance().font;
         int textY = y + (height - font.lineHeight) / 2 + 1;
-        graphics.centeredText(font, getMessage(), x + width / 2, textY, !lit ? DEAD_TEXT : warning ? WARN_TEXT : LIVE_TEXT);
+        var message = getMessage();
+        graphics.centeredText(font, message, x + width / 2, textY, !lit ? DEAD_TEXT : warning ? WARN_TEXT : LIVE_TEXT);
         if (selected)
         {
-            int textW = font.width(getMessage());
+            int textW = font.width(message);
             graphics.fill(x + (width - textW) / 2, y + height - 2, x + (width + textW) / 2, y + height - 1, LIVE_COLOR);
         }
     }
