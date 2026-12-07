@@ -119,10 +119,9 @@ public final class ComplexInscribing
         long now = level.getGameTime();
         var pending = PENDING.get(uuid);
 
-        // While a ghost shows, sneaking and using the tablet on another face pins the next rune there; on the first rune's face, it lets every pin go, and
-        // with none to let go it confirms as a plain use does, the only use that reaches a tablet on a block that opens
-        if (graver.isSecondaryUseActive() && pending != null && pending.showing(level, design, now)
-            && !(pending.face().equals(start) && pending.pins().isEmpty()))
+        // While a ghost shows, sneaking and using the tablet on another face pins the next rune there, or on a pinned face lets it go. On the first rune's
+        // face it confirms as a plain use does, pins and all, being the only use that reaches a tablet on a block that opens, as a barrel
+        if (graver.isSecondaryUseActive() && pending != null && pending.showing(level, design, now) && !pending.face().equals(start))
             return pin(graver, level, design, pending, start, now);
 
         var pins = pending != null && pending.showing(level, design, now) && pending.face().equals(start) ? pending.pins() : List.<RuneFace>of();
@@ -160,18 +159,22 @@ public final class ComplexInscribing
     }
 
     /**
-     * Pins the next unpinned rune of the ghost to a face, or on the first rune's own face lets every pin go, and shows the ghost laid out again. A pin the
-     * complex can't be laid around is refused and the ghost stays as it was, shown again so it is what a confirming use would lay.
+     * Pins the next unpinned rune of the ghost to a face, or on a face already pinned lets that rune go with those pinned after it, whose places follow
+     * from it, and shows the ghost laid out again. A pin the complex can't be laid around is refused and the ghost stays as it was, shown again so it is
+     * what a confirming use would lay.
      */
     private static InteractionResult pin(ServerPlayer graver, ServerLevel level, ComplexDesign design, Pending pending, RuneFace face, long now)
     {
         var graph = design.graph();
         List<RuneFace> pins;
         String said;
-        if (face.equals(pending.face()))
+        int rune;
+        int pinnedAt = pending.pins().indexOf(face);
+        if (pinnedAt >= 0)
         {
-            pins = List.of();
+            pins = List.copyOf(pending.pins().subList(0, pinnedAt));
             said = "unpinned";
+            rune = pinnedAt + 2;
         }
         else
         {
@@ -184,6 +187,7 @@ public final class ComplexInscribing
             more.add(face);
             pins = List.copyOf(more);
             said = "pinned";
+            rune = pins.size() + 1;
         }
         var start = pending.face();
         var surface = ComplexSurfaces.around(level, start.block(), ComplexLayout.Reach.DEFAULT.steps());
@@ -198,7 +202,7 @@ public final class ComplexInscribing
         }
         PENDING.put(graver.getUUID(), new Pending(level.dimension(), start, design, layout, now + RuneBalance.CONFIRM_TICKS, pins));
         ServerPlayNetworking.send(graver, new ComplexPayloads.Ghost(LaidComplex.of(-1, design.nodes(), graph, layout), false));
-        graver.sendOverlayMessage(Component.translatable(MODID + ".rune_complex." + said, pins.size() + 1));
+        graver.sendOverlayMessage(Component.translatable(MODID + ".rune_complex." + said, rune));
         return InteractionResult.SUCCESS;
     }
 

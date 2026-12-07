@@ -236,10 +236,12 @@ public final class ComplexScenes
     /**
      * The tablet used on the first rune's face, a sneak-use pinning each rune after it, the ghost following each, and the complex laid by a last use.
      *
+     * @param opens whether the first rune's block opens on a use, as a barrel, so the tablet is sneak-used on it too
+     *
      * @return the complex as laid
      */
     private static LaidComplex layWithPins(Stage stage, Design design, RuneFace start, List<RuneFace> pins, int layStep, int firstClick, int pinEvery,
-                                           List<Component> names)
+                                           List<Component> names, boolean opens)
     {
         var scene = stage.scene;
         var surface = stage.surface();
@@ -247,7 +249,10 @@ public final class ComplexScenes
         var tablet = RuneContent.GRAVEN_TABLET == null ? ItemStack.EMPTY : new ItemStack(RuneContent.GRAVEN_TABLET);
         var into = onFace(start);
         scene.flight(firstClick - 10, 10, scene.at(firstClick + 4), tablet, into.add(1.2, 0.8, 1.6), into);
-        scene.click(firstClick, into);
+        if (opens)
+            scene.sneakClick(firstClick, into);
+        else
+            scene.click(firstClick, into);
 
         int shownFrom = firstClick + 2;
         for (int pinned = 0; pinned <= pins.size(); pinned++)
@@ -260,6 +265,8 @@ public final class ComplexScenes
                 scene.flight(shownTo - 14, 10, scene.at(shownTo + 2), tablet, at.add(1.2, 0.8, 1.6), at);
                 scene.sneakClick(shownTo - 2, at);
             }
+            else if (opens)
+                scene.sneakClick(shownTo - 2, into);
             else
                 scene.click(shownTo - 2, into);
             if (layout.complete() || pinned == pins.size())
@@ -346,7 +353,7 @@ public final class ComplexScenes
         builder.seeThrough(0, builder.next(), new Vec3(-0.2, 0.4, -0.4), 1.2F);
         var names = List.of(name("rune_tree_farm", "planter"), name("rune_tree_farm", "feller"), name("rune_tree_farm", "gleaner"),
                 name("rune_tree_farm", "store"));
-        var laid = layWithPins(stage, design, FARM_START, FARM_PINS, lay, 14, 34, names);
+        var laid = layWithPins(stage, design, FARM_START, FARM_PINS, lay, 14, 34, names, true);
         int laidAt = 14 + 2 + 34 * (FARM_PINS.size() + 1);
         float spread = GravingSpread.done(laid.nodes().size());
 
@@ -546,7 +553,7 @@ public final class ComplexScenes
         builder.use("lay", 200, under, onFace(QUARRY_START));
         var breakerName = name("rune_quarry", "breaker");
         var storeName = name("rune_quarry", "store");
-        var laid = layWithPins(stage, design, QUARRY_START, QUARRY_PINS, lay, 14, 34, List.of(breakerName, breakerName, storeName, storeName));
+        var laid = layWithPins(stage, design, QUARRY_START, QUARRY_PINS, lay, 14, 34, List.of(breakerName, breakerName, storeName, storeName), false);
         int laidAt = 14 + 2 + 34 * (QUARRY_PINS.size() + 1);
         float spread = GravingSpread.done(laid.nodes().size());
         var firings = new ArrayList<Firing>();
