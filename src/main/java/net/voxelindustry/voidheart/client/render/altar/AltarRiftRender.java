@@ -13,6 +13,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.steamlayer.math.Bezier;
+import net.voxelindustry.voidheart.client.render.VoidBeamRender;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.render.state.VoidAltarRenderState;
 import net.voxelindustry.voidheart.common.content.altar.AltarRibbon;
@@ -78,6 +79,7 @@ public final class AltarRiftRender
     private static final float RIBBON_PULSES      = 7;
     private static final float RIBBON_PULSE_SPEED = 0.35F;
     private static final float RIBBON_SOURCE_FADE = 0.35F;
+    private static final float RIBBON_WHITENESS   = 0.3F;
 
     // The pour into the catalyst: where it ends, its width, and how fast its pattern falls
     private static final float POUR_BOTTOM       = 1 + 7 / 16F;
@@ -88,11 +90,22 @@ public final class AltarRiftRender
     // The flash it closes in, in pixels, and the ring thrown across the floor
     private static final int   FLASH_REACH     = 12;
     private static final float FLASH_WHITENESS = 0.5F;
+    // Its alpha as it fades from 1, a step at a time
+    private static final int[] FLASH_ALPHAS    = {255, 190, 110};
     private static final int   RING_SEGMENTS = 64;
     private static final float RING_FROM     = 0.9F;
     private static final float RING_TO       = 4.3F;
     private static final float RING_WIDTH    = 2 * PIXEL;
     private static final float RING_LIFT     = 0.03F;
+    private static final float RING_WHITENESS = 0.35F;
+    // Its alpha as it spreads, a step at a time, and the brightness a piece needs to be drawn at all
+    private static final int[] RING_ALPHAS    = {230, 150, 70};
+    private static final int   RING_MIN_LIT   = 120;
+
+    // The three flat steps of light a pulse picks between, and of every ten pulses how many take the brightest and the middle step
+    private static final int[] PULSE_ALPHAS = {255, 170, 105};
+    private static final int   PULSE_BRIGHT = 3;
+    private static final int   PULSE_MIDDLE = 7;
 
     private static final RiftShape SHAPE = new RiftShape();
 
@@ -102,8 +115,10 @@ public final class AltarRiftRender
 
     /**
      * Reads the altar's rite into the state: the tear's pixels, and the streams, pour and ring placed around the camera.
+     *
+     * @param facing the camera's orientation, which the tear will be turned by
      */
-    public static void extract(VoidAltarTile altar, VoidAltarRenderState state, float partialTicks, Vec3 camera)
+    public static void extract(VoidAltarTile altar, VoidAltarRenderState state, float partialTicks, Vec3 camera, Quaternionfc facing)
     {
         float time = state.worldTime;
         long now = altar.getLevel().getGameTime();
@@ -114,7 +129,9 @@ public final class AltarRiftRender
         float sinceClosed = altar.getClosedAt() < 0 ? -1 : now - altar.getClosedAt() + partialTicks;
 
         var pose = RiftTimeline.pose(warm, cool, crafting, time, sinceSwallow, sinceClosed);
-        int color = state.drinking ? state.drinkColor : RIFT_COLOR;
+        // The rite's hue, held through its closing, flash and ring after the rite itself has ended
+        var aspect = altar.getRiteAspect();
+        int color = aspect == null ? RIFT_COLOR : VoidBeamRender.aspectColor(aspect);
         extractRift(state, pose, state.seed, time, color);
 
         state.riftGlow.clear();
@@ -125,7 +142,7 @@ public final class AltarRiftRender
         for (var ribbon : altar.getRibbons())
             ribbon(state, ribbon, origin.getX(), origin.getY(), origin.getZ(), eye, now + partialTicks, time);
         if (pose.visible() && pose.pour() > 0)
-            pour(state, pose, eye, time, color);
+            pour(state, pose, eye, facing, time, color);
         if (pose.ring() >= 0)
             ring(state, pose.ring(), color);
     }
@@ -242,7 +259,7 @@ public final class AltarRiftRender
     private static void flash(PoseStack.Pose matrix, VertexConsumer buffer, float flash, int color)
     {
         int reach = Math.max(1, Math.round(FLASH_REACH * flash));
-        int alpha = flash > 0.66F ? 255 : flash > 0.33F ? 190 : 110;
+        int alpha = FLASH_ALPHAS[flash > 0.66F ? 0 : flash > 0.33F ? 1 : 2];
         int bright = ARGB.color(alpha, ARGB.srgbLerp(FLASH_WHITENESS, color, WHITE));
         int soft = ARGB.color(alpha * 2 / 3, color);
         float z = 2 * LAYER_GAP;
@@ -259,7 +276,7 @@ public final class AltarRiftRender
                     continue;
                 float along = upright ? out : step / (float) reach;
                 // Solid near the middle, then fewer pixels kept the further out
-                if (along > 0.35F && pulse(step * 4 + side, 59) < (along > 0.7F ? 255 : 170))
+                if (along > 0.35F && pulse(step * 4 + side, 59) < (along > 0.7F ? PULSE_ALPHAS[0] : PULSE_ALPHAS[1]))
                     continue;
                 int width = along < 0.5F ? 1 : 0;
                 int tint = along < 0.6F ? bright : soft;
@@ -325,7 +342,7 @@ public final class AltarRiftRender
                 var near = new Vector3f(toEye).normalize().mul(LAYER_GAP * 2);
                 if (middle < RIBBON_FADE_FROM)
                     strip(state.riftSolid, previous, point, previousSide, side, RIBBON_BODY, new Vector3f(), 0xFFFFFFFF);
-                strip(state.riftGlow, previous, point, previousSide, side, RIBBON_WIDTH, near, ARGB.color(alpha, ARGB.srgbLerp(0.3F, color, WHITE)));
+                strip(state.riftGlow, previous, point, previousSide, side, RIBBON_WIDTH, near, ARGB.color(alpha, ARGB.srgbLerp(RIBBON_WHITENESS, color, WHITE)));
             }
             previous = point;
             previousSide = side;
@@ -336,24 +353,28 @@ public final class AltarRiftRender
     /**
      * A thin fall from the bottom of the tear into the catalyst, turned to the camera about the vertical so it stays upright, its pattern falling.
      */
-    private static void pour(VoidAltarRenderState state, RiftTimeline.Pose pose, Vector3f eye, float time, int color)
+    private static void pour(VoidAltarRenderState state, RiftTimeline.Pose pose, Vector3f eye, Quaternionfc facing, float time, int color)
     {
-        float top = AltarStreams.RIFT_HEIGHT - RiftShape.bottomOffset() * PIXEL * pose.length();
+        // It leaves the tear's lowest row wherever the tear's turn to the camera has carried it, and falls to the catalyst's middle
+        var top = new Vector3f(0, -RiftShape.bottomOffset() * PIXEL * pose.length(), 0).rotate(facing).add(0.5F, AltarStreams.RIFT_HEIGHT, 0.5F);
+        var bottom = new Vector3f(0.5F, POUR_BOTTOM, 0.5F);
         var side = new Vector3f(eye.z - 0.5F, 0, -(eye.x - 0.5F));
         if (side.lengthSquared() < 1.0E-6F)
             side.set(1, 0, 0);
         side.normalize();
-        var near = new Vector3f(eye.x - 0.5F, 0, eye.z - 0.5F).normalize().mul(LAYER_GAP * 2);
+        // Toward the camera across the ground, or anywhere when it looks straight down the fall
+        var near = new Vector3f(eye.x - 0.5F, 0, eye.z - 0.5F);
+        if (near.lengthSquared() < 1.0E-6F)
+            near.set(0, 1, 0);
+        near.normalize().mul(LAYER_GAP * 2);
 
-        int segments = Math.max(1, Math.round((top - POUR_BOTTOM) / PIXEL));
+        int segments = Math.max(1, Math.round(top.distance(bottom) / PIXEL));
         int bright = ARGB.srgbLerp(EDGE_WHITENESS, color, WHITE);
         for (int i = 0; i < segments; i++)
         {
-            float y1 = top - i * PIXEL;
-            float y0 = y1 - PIXEL;
             int pulse = pulse(i + time * POUR_FALL_SPEED, 17);
-            var upper = new Vector3f(0.5F, y1, 0.5F);
-            var lower = new Vector3f(0.5F, y0, 0.5F);
+            var upper = new Vector3f(top).lerp(bottom, i / (float) segments);
+            var lower = new Vector3f(top).lerp(bottom, (i + 1) / (float) segments);
             strip(state.riftSolid, upper, lower, side, side, POUR_BODY, new Vector3f(), 0xFFFFFFFF);
             strip(state.riftGlow, upper, lower, side, side, POUR_BODY, near, ARGB.color(pulse, bright));
             strip(state.riftGlow, upper, lower, side, side, POUR_WIDTH, near, ARGB.color(pulse / 3, color));
@@ -366,16 +387,17 @@ public final class AltarRiftRender
     private static void ring(VoidAltarRenderState state, float progress, int color)
     {
         float radius = RING_FROM + (RING_TO - RING_FROM) * RiftTimeline.easeOut(progress);
-        int alpha = progress < 0.45F ? 230 : progress < 0.75F ? 150 : 70;
-        int rgb = ARGB.srgbLerp(0.35F, color, WHITE);
+        int alpha = RING_ALPHAS[progress < 0.45F ? 0 : progress < 0.75F ? 1 : 2];
+        int rgb = ARGB.srgbLerp(RING_WHITENESS, color, WHITE);
         for (int i = 0; i < RING_SEGMENTS; i++)
         {
             // Each piece of the ring is lit to its own step, some not at all, and sits a pixel in or out, so it reads as a wave over the ground
             int lit = pulse(i, 41);
-            if (lit < 120)
+            if (lit < RING_MIN_LIT)
                 continue;
             int tint = ARGB.color(alpha * lit / 255, rgb);
-            float wobble = (pulse(i, 73) == 255 ? 1 : pulse(i, 73) == 170 ? 0 : -1) * PIXEL;
+            int step = pulse(i, 73);
+            float wobble = (step == PULSE_ALPHAS[0] ? 1 : step == PULSE_ALPHAS[1] ? 0 : -1) * PIXEL;
             double a0 = 2 * Math.PI * i / RING_SEGMENTS;
             double a1 = 2 * Math.PI * (i + 1) / RING_SEGMENTS;
             float inner = radius + wobble - RING_WIDTH / 2;
@@ -446,7 +468,7 @@ public final class AltarRiftRender
         long hash = (cell * 0x9E3779B97F4A7C15L) ^ (salt * 0xC2B2AE3D27D4EB4FL);
         hash ^= hash >>> 31;
         int pick = (int) Math.floorMod(hash, 10);
-        return pick < 3 ? 255 : pick < 7 ? 170 : 105;
+        return PULSE_ALPHAS[pick < PULSE_BRIGHT ? 0 : pick < PULSE_MIDDLE ? 1 : 2];
     }
 
     private static float stepped(float value)

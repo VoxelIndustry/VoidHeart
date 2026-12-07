@@ -44,7 +44,8 @@ public final class RiftTimeline
         float flash = sinceClosed >= 0 && sinceClosed < FLASH_TICKS ? 1 - sinceClosed / FLASH_TICKS : 0;
         float ring = sinceClosed >= 0 && sinceClosed < RING_TICKS ? sinceClosed / RING_TICKS : -1;
 
-        if (cool > 0)
+        // A rite begun while the last one still cools opens its own seam rather than closing the last one's rift
+        if (cool > 0 && !crafting)
         {
             float closing = 1 - Math.clamp(cool / VoidAltarTile.COOLING_TIME, 0, 1);
             float open = 1 - easeIn(Math.clamp(closing / CLOSE_SIDES, 0, 1));

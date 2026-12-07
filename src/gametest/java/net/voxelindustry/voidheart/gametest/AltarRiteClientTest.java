@@ -1,6 +1,5 @@
 package net.voxelindustry.voidheart.gametest;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -50,74 +49,86 @@ public class AltarRiteClientTest implements FabricClientGameTest
             freezeTime(server, "noon");
             server.runCommand("gamemode creative @a");
             context.waitTicks(20);
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            context.getInput().pressKey(InputConstants.KEY_F1);
-            side(context, server, 40);
-
-            server.runOnServer(minecraft ->
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
             {
-                var level = minecraft.overworld();
-                level.setBlockAndUpdate(ALTAR, VoidHeartBlocks.VOID_ALTAR.defaultBlockState());
-                for (var offset : PILLARS)
-                    level.setBlockAndUpdate(ALTAR.offset(offset), VoidHeartBlocks.VOID_PILLAR.defaultBlockState());
-                Knowledge.lockOf(minecraft.registryAccess(), id("altar/experience_skull")).ifPresent(knowledge(minecraft)::grant);
-            });
-            context.waitTicks(20);
-            server.runOnServer(minecraft ->
-            {
-                for (int index = 0; index < PILLARS.size(); index++)
-                    pillar(minecraft, PILLARS.get(index)).setStack(stack(INGREDIENTS.get(index)));
-                altar(minecraft).setStack(player(minecraft), stack("voidheart:void_skeleton_head"));
-                expect(altar(minecraft).isCrafting(), "the experience skull rite did not start");
-            });
-
-            waitForAltar(context, 100, "the rift never began its seam", altar -> altar.getWarmProgress() >= 14);
-            context.takeScreenshot(TestScreenshotOptions.of("altar-rift-seam").withSize(1280, 720));
-            waitForAltar(context, 100, "the rift never parted", altar -> altar.getWarmProgress() >= 46);
-            context.takeScreenshot(TestScreenshotOptions.of("altar-rift-parting").withSize(1280, 720));
-
-            waitForAltar(context, 200, "no offering streamed up into the rift",
-                    altar -> altar.getWarmProgress() >= VoidAltarTile.WARMING_TIME && altar.getRibbons().stream().anyMatch(ribbon -> ribbon.endedAt() < 0)
-                             && altar.getLevel().getGameTime() - altar.getRibbons().getLast().startedAt() >= 20);
-            context.takeScreenshot(TestScreenshotOptions.of("altar-rift-stream").withSize(1280, 720));
-            checkHologram(context, server);
-
-            // Frozen, the tear holds still while the camera steps, so anything popping between frames flickers
-            server.runCommand("tick freeze");
-            for (int step = 0; step < 6; step++)
-            {
-                aimFrom(context, server, ALTAR.getX() + 3.5 + step * 0.05, FEET + 1.4, ALTAR.getZ() + 0.6 + step * 0.08,
-                        ALTAR.getX() + 0.5, RIFT_Y, ALTAR.getZ() + 0.5, 2);
-                context.takeScreenshot(TestScreenshotOptions.of("altar-rift-sweep-" + step).withSize(1280, 720));
+                captureRite(context, server);
             }
-            server.runCommand("time set midnight");
-            context.waitTicks(3);
-            side(context, server, 3);
-            context.takeScreenshot(TestScreenshotOptions.of("altar-rift-night").withSize(1280, 720));
-            server.runCommand("time set noon");
-            server.runCommand("tick unfreeze");
-            side(context, server, 3);
-
-            var swallowed = context.computeOnClient(minecraft -> clientAltar(minecraft).getSwallowedAt());
-            waitForAltar(context, 200, "the rift never swallowed an offering", altar -> altar.getSwallowedAt() > swallowed);
-            context.takeScreenshot(TestScreenshotOptions.of("altar-rift-flare").withSize(1280, 720));
-
-            waitForAltar(context, 1200, "the rift never began closing", altar -> altar.getCoolProgress() > 0 && altar.getCoolProgress() <= 30);
-            context.takeScreenshot(TestScreenshotOptions.of("altar-rift-closing").withSize(1280, 720));
-            waitForAltar(context, 100, "the rift never closed", altar -> altar.getClosedAt() >= 0 && altar.getLevel().getGameTime() - altar.getClosedAt() >= 1);
-            context.takeScreenshot(TestScreenshotOptions.of("altar-rift-flash").withSize(1280, 720));
-            aimFrom(context, server, ALTAR.getX() + 5.5, FEET + 3.5, ALTAR.getZ() + 0.5, ALTAR.getX() + 0.5, FEET, ALTAR.getZ() + 0.5, 1);
-            waitForAltar(context, 40, "the ring never spread", altar -> altar.getLevel().getGameTime() - altar.getClosedAt() >= 7);
-            context.takeScreenshot(TestScreenshotOptions.of("altar-rift-ring").withSize(1280, 720));
-
-            server.runOnServer(minecraft ->
+            finally
             {
-                expect(altar(minecraft).getStack().is(BuiltInRegistries.ITEM.getValue(id("experience_skull"))), "the rite made " + altar(minecraft).getStack());
-                minecraft.overworld().removeBlock(ALTAR, false);
-            });
-            server.runCommand("kill @e[type=item]");
-            context.getInput().pressKey(InputConstants.KEY_F1);
+                restoreClient(context, server, saved);
+            }
         }
+    }
+
+    private static void captureRite(ClientGameTestContext context, TestServerContext server)
+    {
+        context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+        hideGui(context, true);
+        side(context, server, 40);
+
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            level.setBlockAndUpdate(ALTAR, VoidHeartBlocks.VOID_ALTAR.defaultBlockState());
+            for (var offset : PILLARS)
+                level.setBlockAndUpdate(ALTAR.offset(offset), VoidHeartBlocks.VOID_PILLAR.defaultBlockState());
+            Knowledge.lockOf(minecraft.registryAccess(), id("altar/experience_skull")).ifPresent(knowledge(minecraft)::grant);
+        });
+        context.waitTicks(20);
+        server.runOnServer(minecraft ->
+        {
+            for (int index = 0; index < PILLARS.size(); index++)
+                pillar(minecraft, PILLARS.get(index)).setStack(stack(INGREDIENTS.get(index)));
+            altar(minecraft).setStack(player(minecraft), stack("voidheart:void_skeleton_head"));
+            expect(altar(minecraft).isCrafting(), "the experience skull rite did not start");
+        });
+
+        waitForAltar(context, 100, "the rift never began its seam", altar -> altar.getWarmProgress() >= 14);
+        context.takeScreenshot(TestScreenshotOptions.of("altar-rift-seam").withSize(1280, 720));
+        waitForAltar(context, 100, "the rift never parted", altar -> altar.getWarmProgress() >= 46);
+        context.takeScreenshot(TestScreenshotOptions.of("altar-rift-parting").withSize(1280, 720));
+
+        waitForAltar(context, 200, "no offering streamed up into the rift",
+                altar -> altar.getWarmProgress() >= VoidAltarTile.WARMING_TIME && altar.getRibbons().stream().anyMatch(ribbon -> ribbon.endedAt() < 0)
+                         && altar.getLevel().getGameTime() - altar.getRibbons().getLast().startedAt() >= 20);
+        context.takeScreenshot(TestScreenshotOptions.of("altar-rift-stream").withSize(1280, 720));
+        checkHologram(context, server);
+
+        // Frozen, the tear holds still while the camera steps, so anything popping between frames flickers
+        server.runCommand("tick freeze");
+        for (int step = 0; step < 6; step++)
+        {
+            aimFrom(context, server, ALTAR.getX() + 3.5 + step * 0.05, FEET + 1.4, ALTAR.getZ() + 0.6 + step * 0.08,
+                    ALTAR.getX() + 0.5, RIFT_Y, ALTAR.getZ() + 0.5, 2);
+            context.takeScreenshot(TestScreenshotOptions.of("altar-rift-sweep-" + step).withSize(1280, 720));
+        }
+        server.runCommand("time set midnight");
+        context.waitTicks(3);
+        side(context, server, 3);
+        context.takeScreenshot(TestScreenshotOptions.of("altar-rift-night").withSize(1280, 720));
+        server.runCommand("time set noon");
+        server.runCommand("tick unfreeze");
+        side(context, server, 3);
+
+        var swallowed = context.computeOnClient(minecraft -> clientAltar(minecraft).getSwallowedAt());
+        waitForAltar(context, 200, "the rift never swallowed an offering", altar -> altar.getSwallowedAt() > swallowed);
+        context.takeScreenshot(TestScreenshotOptions.of("altar-rift-flare").withSize(1280, 720));
+
+        waitForAltar(context, 1200, "the rift never began closing", altar -> altar.getCoolProgress() > 0 && altar.getCoolProgress() <= 30);
+        context.takeScreenshot(TestScreenshotOptions.of("altar-rift-closing").withSize(1280, 720));
+        waitForAltar(context, 100, "the rift never closed", altar -> altar.getClosedAt() >= 0 && altar.getLevel().getGameTime() - altar.getClosedAt() >= 1);
+        context.takeScreenshot(TestScreenshotOptions.of("altar-rift-flash").withSize(1280, 720));
+        aimFrom(context, server, ALTAR.getX() + 5.5, FEET + 3.5, ALTAR.getZ() + 0.5, ALTAR.getX() + 0.5, FEET, ALTAR.getZ() + 0.5, 1);
+        waitForAltar(context, 40, "the ring never spread", altar -> altar.getLevel().getGameTime() - altar.getClosedAt() >= 7);
+        context.takeScreenshot(TestScreenshotOptions.of("altar-rift-ring").withSize(1280, 720));
+
+        server.runOnServer(minecraft ->
+        {
+            expect(altar(minecraft).getStack().is(BuiltInRegistries.ITEM.getValue(id("experience_skull"))), "the rite made " + altar(minecraft).getStack());
+            minecraft.overworld().removeBlock(ALTAR, false);
+        });
+        server.runCommand("kill @e[type=item]");
     }
 
     /**

@@ -160,6 +160,10 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
     private long swallowedAt = -1;
     @Getter
     private long closedAt = -1;
+    // What the rite under way, or the last one, drinks most of, kept through its closing so the rift keeps its hue to the end
+    @Getter
+    @Nullable
+    private EssenceType riteAspect;
 
     @Getter
     private ItemStack clientRecipeOutput = ItemStack.EMPTY;
@@ -188,8 +192,12 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         stack = tag.read("stack", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
         recipeProgress = tag.getIntOr("recipeProgress", 0);
         warmProgress = tag.getIntOr("warmProgress", 0);
+        int previousCoolProgress = coolProgress;
         coolProgress = tag.getIntOr("coolProgress", 0);
         isCrafting = tag.getBooleanOr("isCrafting", false);
+        // A sync can land on the end of the cooling before the client's own count reaches it, and the rift still closes in its flash
+        if (isClient() && previousCoolProgress > 0 && coolProgress == 0 && !isCrafting)
+            closedAt = clientTime();
 
         if (isClient() && tag.read("consumingPillarIndex", Codec.PASSTHROUGH).isPresent())
         {
@@ -199,19 +207,19 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
             consumingPillarPos = BlockPos.of(tag.getLongOr("consumingPillarPos", 0L));
             cachedToConsume = tag.read("cachedToConsumeStack", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
 
-            if (previousConsumingPillarIndex != consumingPillarIndex)
+            boolean changed = previousConsumingPillarIndex != consumingPillarIndex;
+            long now = clientTime();
+            if (changed && previousConsumingPillarIndex != -1)
             {
-                long now = clientTime();
-                if (previousConsumingPillarIndex != -1)
-                {
-                    swallowedAt = now;
-                    endRibbons(false, now);
-                }
-                if (consumingPillarIndex != -1)
-                {
-                    computeBezier();
-                    ribbons.add(new AltarRibbon(pillarStreamStart(), bezierFirstPoint, bezierSecondPoint, AltarStreams.riftCenter(getBlockPos()), false, now, -1));
-                }
+                swallowedAt = now;
+                endRibbons(false, now);
+            }
+            // A new offering gets its stream, and so does one a stopped rite resumes on, whose stream ended when it stopped
+            boolean streaming = ribbons.stream().anyMatch(ribbon -> !ribbon.experience() && ribbon.endedAt() < 0);
+            if (consumingPillarIndex != -1 && isCrafting && (changed || !streaming))
+            {
+                computeBezier();
+                ribbons.add(new AltarRibbon(pillarStreamStart(), bezierFirstPoint, bezierSecondPoint, AltarStreams.riftCenter(getBlockPos()), false, now, -1));
             }
         }
 
@@ -221,24 +229,28 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
             var savedSkullPos = tag.getLongOr("consumingSkullPos", 0L);
             consumingSkullPos = savedSkullPos == 0L ? BlockPos.ZERO : BlockPos.of(savedSkullPos);
 
-            if (!consumingSkullPos.equals(previousConsumingSkullPos))
+            boolean changed = !consumingSkullPos.equals(previousConsumingSkullPos);
+            long now = clientTime();
+            if (changed && previousConsumingSkullPos != BlockPos.ZERO)
             {
-                long now = clientTime();
-                if (previousConsumingSkullPos != BlockPos.ZERO)
-                {
-                    swallowedAt = now;
-                    endRibbons(true, now);
-                }
-                if (consumingSkullPos != BlockPos.ZERO)
-                {
-                    computeSkullBezier();
-                    ribbons.add(new AltarRibbon(skullStreamStart(), skullBezierFirstPoint, skullBezierSecondPoint, AltarStreams.riftCenter(getBlockPos()), true, now, -1));
-                }
+                swallowedAt = now;
+                endRibbons(true, now);
+            }
+            // As for offerings: a skull a resumed rite still feeds on gets its stream back
+            boolean streaming = ribbons.stream().anyMatch(ribbon -> ribbon.experience() && ribbon.endedAt() < 0);
+            if (consumingSkullPos != BlockPos.ZERO && isCrafting && (changed || !streaming))
+            {
+                computeSkullBezier();
+                ribbons.add(new AltarRibbon(skullStreamStart(), skullBezierFirstPoint, skullBezierSecondPoint, AltarStreams.riftCenter(getBlockPos()), true, now, -1));
             }
         }
 
+        // A stopped rite keeps its skull, so every stream ends with it, not only the offerings'
         if (isClient() && !isCrafting)
+        {
             endRibbons(false, clientTime());
+            endRibbons(true, clientTime());
+        }
 
         experienceConsumed = tag.getIntOr("experienceConsumed", 0);
         owner = tag.read("owner", UUIDUtil.CODEC).orElse(null);
@@ -499,11 +511,13 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
 
             if (altar.isCrafting && altar.warmProgress < WARMING_TIME)
                 altar.warmProgress++;
+            if (altar.isCrafting)
+                altar.riteAspect = altar.drinkAspect();
 
             if (altar.coolProgress > 0)
             {
                 altar.coolProgress--;
-                if (altar.coolProgress == 0)
+                if (altar.coolProgress == 0 && !altar.isCrafting)
                     altar.closedAt = world.getGameTime();
             }
             altar.ribbons.removeIf(ribbon -> ribbon.endedAt() >= 0 && world.getGameTime() - ribbon.endedAt() > RIBBON_LINGER_TICKS);
