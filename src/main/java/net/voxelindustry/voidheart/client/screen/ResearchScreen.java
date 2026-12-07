@@ -297,6 +297,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         if (seen == null)
         {
             seen = snapshot;
+            // The screen opens before the server's answer, on whatever was read last, a mate's tree perhaps, so its swap to this one plays nothing
+            seenVisiting = visiting();
             snapshotAt = Util.getMillis();
         }
 
@@ -2205,6 +2207,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     public boolean isShown(Identifier id)
     {
         return tree.containsKey(id) && stateOf(id, tree.get(id)) != NodeState.HIDDEN;
+    }
+
+    /** How many researches the map is playing as just revealed or finished, for tests. */
+    public int bloomCount()
+    {
+        return map.bloomCount();
     }
 
     public int[] nodePosition(Identifier id)

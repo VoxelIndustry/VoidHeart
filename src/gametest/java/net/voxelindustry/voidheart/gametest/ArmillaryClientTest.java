@@ -75,6 +75,7 @@ public class ArmillaryClientTest implements FabricClientGameTest
 
             checkBaseCanBeCrafted(server);
             checkAssembly(context, server);
+            checkBaseOutlines(context);
             context.getInput().pressKey(InputConstants.KEY_F1);
             screenshotRings(context, server, "armillary-idle");
             server.runCommand("time set midnight");
@@ -439,6 +440,54 @@ public class ArmillaryClientTest implements FabricClientGameTest
         context.waitTicks(RISEN_TICKS);
     }
 
+    /**
+     * Every face the formed base draws lies on its outline, and the outline reaches no further than the model, so the box shown when aiming fits the piece.
+     */
+    private static void checkBaseOutlines(ClientGameTestContext context)
+    {
+        context.runOnClient(minecraft ->
+        {
+            var random = RandomSource.create();
+            for (var part : ArmillaryLayout.base(CORE))
+            {
+                var state = minecraft.level.getBlockState(part.pos());
+                var boxes = state.getShape(minecraft.level, part.pos()).toAabbs();
+                var parts = new java.util.ArrayList<net.minecraft.client.renderer.block.dispatch.BlockStateModelPart>();
+                minecraft.getModelManager().getBlockStateModelSet().get(state).collectParts(random, parts);
+                AABB drawn = null;
+                for (var modelPart : parts)
+                {
+                    var quads = new java.util.ArrayList<>(modelPart.getQuads(null));
+                    for (var direction : net.minecraft.core.Direction.values())
+                        quads.addAll(modelPart.getQuads(direction));
+                    for (var quad : quads)
+                    {
+                        float x = 0, y = 0, z = 0;
+                        for (int vertex = 0; vertex < 4; vertex++)
+                        {
+                            var position = quad.position(vertex);
+                            x += position.x() / 4;
+                            y += position.y() / 4;
+                            z += position.z() / 4;
+                            var corner = new AABB(position.x(), position.y(), position.z(), position.x(), position.y(), position.z());
+                            drawn = drawn == null ? corner : drawn.minmax(corner);
+                        }
+                        var center = new net.minecraft.world.phys.Vec3(x, y, z);
+                        expect(boxes.stream().anyMatch(box -> box.inflate(1.0E-3).contains(center)), state + " at " + part.pos() + " draws a face at " + center + " outside its outline " + boxes);
+                    }
+                }
+                var outline = state.getShape(minecraft.level, part.pos()).bounds();
+                var shown = outline;
+                var model = drawn;
+                expect(model != null, state + " should draw something");
+                expect(Math.abs(shown.minX - model.minX) < 1.0E-3 && Math.abs(shown.maxX - model.maxX) < 1.0E-3
+                        && Math.abs(shown.minY - model.minY) < 1.0E-3 && Math.abs(shown.maxY - model.maxY) < 1.0E-3
+                        && Math.abs(shown.minZ - model.minZ) < 1.0E-3 && Math.abs(shown.maxZ - model.maxZ) < 1.0E-3,
+                        state + " at " + part.pos() + " has an outline " + shown + " but draws within " + model);
+            }
+        });
+    }
+
     private static void screenshotBase(ClientGameTestContext context, TestServerContext server, String name)
     {
         // Spectating, since these look from below the height of a player standing on the ground
@@ -640,6 +689,12 @@ public class ArmillaryClientTest implements FabricClientGameTest
     {
         expect(context.computeOnClient(minecraft -> screen(minecraft).quietLabel()).equals("Sever the way"), "An open bubble's tablet should offer to sever the way");
         var quiet = context.computeOnClient(minecraft -> screen(minecraft).quietCenter());
+        click(context, quiet[0], quiet[1], 5);
+        context.waitTicks(10);
+        expect(onServer(server, minecraft -> ArmillaryConnections.get(minecraft).get(armillary(minecraft).getConnection()).decayAt() - ArmillaryConnections.now(minecraft)) > DaedalusConnections.SEVER_TICKS,
+                "A single press should not sever the way");
+        expect(context.computeOnClient(minecraft -> screen(minecraft).quietLabel()).equals("Sever? Press again"), "The first press should ask for a second");
+        context.takeScreenshot("armillary-map-sever-confirm");
         click(context, quiet[0], quiet[1], 5);
         context.waitTicks(10);
 

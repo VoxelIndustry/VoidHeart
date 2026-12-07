@@ -53,6 +53,7 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
     private static final int LINE         = 10;
     private static final int BUTTON_H     = 18;
     private static final int QUIET_H      = 14;
+    private static final long SEVER_CONFIRM_MILLIS = 3000;
     private static final int DETAIL_MIN   = 136;
     private static final int DETAIL_MAX   = 190;
     private static final int DETAIL_GAP   = 8;
@@ -102,6 +103,8 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
     private ArmillaryMapView map;
     private ResearchButton   primary;
     private ResearchButton   quiet;
+    /** Until when a first press on sever waits for the second that confirms it, since a severed way can't be opened again. */
+    private long             severConfirmUntil;
     private int              left;
     private int              right;
 
@@ -156,7 +159,15 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
         quiet = addRenderableWidget(new ResearchButton(0, 0, DETAIL_MIN, QUIET_H, true, pressed ->
         {
             setFocused(null);
-            send(view.phaseValue() == Phase.CONNECTED ? ActionKind.SEVER : ActionKind.ABANDON, -1);
+            if (view.phaseValue() != Phase.CONNECTED)
+                send(ActionKind.ABANDON, -1);
+            else if (askingToSever())
+            {
+                severConfirmUntil = 0;
+                send(ActionKind.SEVER, -1);
+            }
+            else
+                severConfirmUntil = Util.getMillis() + SEVER_CONFIRM_MILLIS;
         }));
         quiet.visible = false;
     }
@@ -661,7 +672,7 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
         if (known && isTarget && !connected)
             quietText = Component.translatable(phase == Phase.REACHED ? "voidheart.armillary.screen.abandon_path" : "voidheart.armillary.screen.abandon_search");
         else if (isTarget && connected && view.isStable() && view.mayCommand())
-            quietText = Component.translatable("voidheart.armillary.strata.sever");
+            quietText = severText();
         else if (isTarget && connected && view.isStable())
             split(status, Component.translatable("voidheart.armillary.strata.sever_refused"), inner, ResearchScreen.MUTED_COLOR);
 
@@ -734,11 +745,21 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
 
         Component quietText = null;
         if (hasQuiet && connected)
-            quietText = Component.translatable("voidheart.armillary.strata.sever");
+            quietText = severText();
         else if (hasQuiet)
             quietText = Component.translatable(phase == Phase.REACHED ? "voidheart.armillary.screen.abandon_path" : "voidheart.armillary.screen.abandon_search");
         return new Tablet(head, body, showCost ? VoidBubble.openCost(bubble.difficulty()) : -1, canPay(bubble), status, bar, barColor, hasPrimary ? primaryText(bubble) : null,
                 !isTarget || canPay(bubble) && view.isCharged(), quietText);
+    }
+
+    private boolean askingToSever()
+    {
+        return Util.getMillis() < severConfirmUntil;
+    }
+
+    private Component severText()
+    {
+        return Component.translatable(askingToSever() ? "voidheart.armillary.strata.sever_confirm" : "voidheart.armillary.strata.sever");
     }
 
     private static void place(ResearchButton button, int x, int y, int width)
