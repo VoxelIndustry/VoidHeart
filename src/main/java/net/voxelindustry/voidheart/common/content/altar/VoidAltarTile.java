@@ -860,7 +860,8 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
 
             var rift = AltarStreams.riftCenter(getBlockPos());
 
-            if (consumingPillarIndex != -1)
+            // The curve is only worked out once a sync shows the rite eating, which may come a tick after the client starts it
+            if (consumingPillarIndex != -1 && bezierFirstPoint != null)
             {
                 for (int index = 0; index < STREAM_SHARDS; index++)
                 {
