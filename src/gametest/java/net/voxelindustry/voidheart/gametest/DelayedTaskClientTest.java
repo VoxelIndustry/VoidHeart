@@ -39,6 +39,7 @@ public class DelayedTaskClientTest implements FabricClientGameTest
             for (int waited = 0; waited < 400 && (!fresh.get() || server.computeOnServer(minecraft -> minecraft.getTickCount()) <= due + 1); waited += 10)
                 context.waitTicks(10);
 
+            expect(server.computeOnServer(minecraft -> minecraft.getTickCount()) > due + 1, "The open world should pass the tick the stale task was due at");
             expect(!stale.get(), "A task left by the closed world should never run in the next one");
             expect(fresh.get(), "A task scheduled in the open world should still run");
         }
