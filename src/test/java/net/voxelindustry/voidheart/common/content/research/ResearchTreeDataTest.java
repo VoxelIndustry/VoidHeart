@@ -66,6 +66,14 @@ class ResearchTreeDataTest
     }
 
     @Test
+    void wayDown_keepsItsReducedInsightPrices()
+    {
+        assertThat(TREE.get(id("shatter_forge")).insightCost()).isEqualTo(4);
+        assertThat(TREE.get(id("void_energy")).insightCost()).isEqualTo(4);
+        assertThat(TREE.get(id("armillary")).insightCost()).isEqualTo(3);
+    }
+
+    @Test
     void tree_requirementsAllExistAndRootsAreInFirstTier()
     {
         TREE.forEach((id, research) ->

@@ -345,6 +345,24 @@ class PlayerKnowledgeTest
     }
 
     @Test
+    void pourInsight_givenRemainderExactlyAtTheCap_thenWaitsForAFullStore()
+    {
+        var dear = new KnowledgeRules(0.1, 30, 50, 0.2);
+        data.distil(20, dear);
+        data.addKnowledge(29);
+
+        assertThat(data.pourInsight(dear, 30)).isFalse();
+        assertThat(data.getKnowledge()).isEqualTo(29);
+        assertThat(data.getInsightProgress()).isEqualTo(20);
+
+        data.addKnowledge(1);
+        assertThat(data.pourInsight(dear, 30)).isTrue();
+        assertThat(data.getInsightsBought()).isEqualTo(1);
+        assertThat(data.getInsightProgress()).isZero();
+        assertThat(data.getKnowledge()).isZero();
+    }
+
+    @Test
     void codec_keepsWhatWasPouredIntoTheNextInsight()
     {
         data.distil(7.5, RULES);
@@ -637,6 +655,22 @@ class PlayerKnowledgeTest
 
         data.settle(seconds(6 * 60 * 60 + 60), RULES, TREE);
         assertThat(data.variety(RULES)).as("the first fell out of the six hours").isEqualTo(1);
+    }
+
+    @Test
+    void codec_readsLegacyIntegerFeedingHistoryWithoutInventingVariety()
+    {
+        var fed = new CompoundTag();
+        fed.putInt(ITEM.toString(), 3);
+        var saved = new CompoundTag();
+        saved.put("fed", fed);
+
+        var loaded = PlayerKnowledge.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
+
+        assertThat(loaded.getFed()).containsExactlyEntriesOf(Map.of(ITEM, 3D));
+        assertThat(loaded.variety(RULES)).isZero();
+        assertThat(loaded.getInsightProgress()).isZero();
+        assertThat(loaded.getNoticed()).isEmpty();
     }
 
     @Test
@@ -1080,6 +1114,22 @@ class PlayerKnowledgeTest
     }
 
     @Test
+    void insightCost_givenArchiveAndLoom_thenBothDiscountTheStep()
+    {
+        data.distil(36, RULES); // Three insights at 10, 12 and 14
+        assertThat(data.insightCost(RULES)).isCloseTo(16, within(1E-9));
+
+        data.grant(PlayerKnowledge.BOUNDLESS_ARCHIVE);
+        assertThat(data.insightCost(RULES)).isCloseTo(14.5, within(1E-9));
+
+        data.setUpgrades(0, true);
+        assertThat(data.insightCost(RULES)).isCloseTo(13, within(1E-9));
+
+        data.setUpgrades(0, false);
+        assertThat(data.insightCost(RULES)).isCloseTo(14.5, within(1E-9));
+    }
+
+    @Test
     void bind_toAnotherRepository_thenForgetsWhatStoodAroundIt()
     {
         data.setUpgrades(3, true);
@@ -1153,6 +1203,65 @@ class PlayerKnowledgeTest
         assertThat(data.learnBlueprint(blueprint)).isTrue();
         assertThat(data.learnBlueprint(blueprint)).isFalse();
         assertThat(data.reveal(hidden, RULES, tree)).isTrue();
+    }
+
+    @Test
+    void reveal_givenClues_thenOnlyANoticedClueAllowsSpendingInsights()
+    {
+        var clue = item("clue");
+        var otherClue = item("other_clue");
+        var research = research(2, 10, List.of(ROOT), 0, 0).guided(new Research.Guide(false, 0, List.of(otherClue, clue)));
+        var tree = Map.of(CHILD, research);
+        data.addInsights(2);
+        data.notice(ITEM);
+        data.discover(otherClue);
+
+        data.grant(ROOT);
+
+        assertThat(research.isInSight(data.getCompleted(), data.getBlueprints())).isTrue();
+        assertThat(data.isDiscoverable(research)).isFalse();
+        assertThat(data.reveal(CHILD, RULES, tree)).isFalse();
+        assertThat(data.getInsights()).isEqualTo(2);
+        assertThat(data.getRevealed()).doesNotContain(CHILD);
+
+        assertThat(data.notice(clue)).isTrue();
+        assertThat(data.notice(clue)).isFalse();
+        assertThat(data.isDiscoverable(research)).isTrue();
+        assertThat(data.reveal(CHILD, RULES, tree)).isTrue();
+        assertThat(data.getInsights()).isZero();
+    }
+
+    @Test
+    void discoverable_givenClue_thenDoesNotBypassPrerequisitesOrBlueprint()
+    {
+        var gate = item("hidden_gate");
+        var blueprint = item("design");
+        var clue = item("clue");
+        var research = new Research(1, Constellation.ARTIFICES, ITEM, 2, 10, 1, List.of(ROOT), 0, 0, 0, 0, List.of(), List.of(),
+                List.of(gate), Optional.of(blueprint)).guided(new Research.Guide(false, 0, List.of(clue)));
+        var noticed = Set.of(clue);
+
+        assertThat(research.isDiscoverable(Set.of(gate), Set.of(blueprint), noticed)).as("missing adjacent research").isFalse();
+        assertThat(research.isDiscoverable(Set.of(ROOT), Set.of(blueprint), noticed)).as("missing hidden prerequisite").isFalse();
+        assertThat(research.isDiscoverable(Set.of(ROOT, gate), Set.of(), noticed)).as("missing blueprint").isFalse();
+        assertThat(research.isDiscoverable(Set.of(ROOT, gate), Set.of(blueprint), noticed)).isTrue();
+    }
+
+    @Test
+    void codec_keepsHeldCluesSeparateFromDiscoveries()
+    {
+        var clue = item("clue");
+        var discovery = item("visited");
+        data.notice(clue);
+        data.discover(discovery);
+
+        var saved = PlayerKnowledge.CODEC.encodeStart(NbtOps.INSTANCE, data).getOrThrow();
+        var loaded = PlayerKnowledge.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
+
+        assertThat(loaded.getNoticed()).containsExactly(clue);
+        assertThat(loaded.getDiscovered()).containsExactly(discovery);
+        loaded.forgetDiscoveries();
+        assertThat(loaded.getNoticed()).containsExactly(clue);
     }
 
     @Test
