@@ -47,8 +47,8 @@ final class CovenantPlate
     private static final int  NAME_COLOR    = 0xFFEDE6FF;
     private static final int  AWAY_COLOR    = 0xFF8E84A0;
     private static final int  NOTE_COLOR    = 0xFF7E7092;
-    private static final int  ACTION_COLOR  = 0xFF36C5B0;
-    private static final int  HOVER_COLOR   = 0xFF7CE8D6;
+    private static final int  ACTION_COLOR  = ResearchScreen.FRONTIER_COLOR;
+    private static final int  HOVER_COLOR   = 0xFFC4FBE2;
     private static final int  WARN_COLOR    = ResearchScreen.LACK_COLOR;
     private static final int  WARN_HOVER    = 0xFFFBC4CC;
     private static final int  WARN_SPENT    = 0xFF6E3A44;
