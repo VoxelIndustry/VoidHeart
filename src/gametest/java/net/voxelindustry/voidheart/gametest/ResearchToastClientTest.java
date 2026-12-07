@@ -32,6 +32,9 @@ public class ResearchToastClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        // All tests share one client, so the HUD and camera are put back as they were
+        boolean hidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
+        var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
@@ -44,6 +47,8 @@ public class ResearchToastClientTest implements FabricClientGameTest
                 minecraft.options.setCameraType(CameraType.FIRST_PERSON);
                 minecraft.gui.toastManager().clear();
             });
+            // Toasts are drawn with the HUD, so a hidden one would leave them out of every frame
+            hideGui(context, false);
 
             server.runOnServer(minecraft ->
             {
@@ -71,6 +76,8 @@ public class ResearchToastClientTest implements FabricClientGameTest
             aimFrom(context, server, 0.5, GROUND + 1, -40.5, 0.5, GROUND + 1.5, -50, 3);
             finishSoon(server, AWAY);
             context.waitFor(client -> client.gui.toastManager().getToast(ResearchToast.class, Toast.NO_TOKEN) != null, 200);
+            if (!context.computeOnClient(client -> client.gui.toastManager().getToast(ResearchToast.class, Toast.NO_TOKEN).showsIdle()))
+                throw new AssertionError("With research left to start, the toast should tell the repository stands idle");
             context.waitTicks(6);
             context.takeScreenshot("research-toast-slide");
             context.waitTicks(12);
@@ -95,8 +102,15 @@ public class ResearchToastClientTest implements FabricClientGameTest
             });
             finishSoon(server, NEAR);
             context.waitFor(client -> client.gui.toastManager().getToast(ResearchToast.class, Toast.NO_TOKEN) != null, 200);
+            if (context.computeOnClient(client -> client.gui.toastManager().getToast(ResearchToast.class, Toast.NO_TOKEN).showsIdle()))
+                throw new AssertionError("With nothing left to start, the toast should not tell the repository stands idle");
             context.waitTicks(60);
             context.takeScreenshot("research-toast-last");
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+            hideGui(context, hidden);
         }
     }
 

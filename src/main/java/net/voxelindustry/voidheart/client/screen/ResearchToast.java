@@ -85,6 +85,12 @@ public class ResearchToast implements Toast
             minecraft.gui.toastManager().addToast(new ResearchToast(minecraft.font, payload.research(), research, payload.more()));
     }
 
+    /** Whether it tells the repository stands idle, which it does only while something is left to start. */
+    public boolean showsIdle()
+    {
+        return !hints.isEmpty();
+    }
+
     private static int textX()
     {
         return PAD * 2 + ResearchMapView.NODE_SIZE + TEXT_GAP;
