@@ -401,8 +401,8 @@ public class OfficiantClientTest implements FabricClientGameTest
 
     /**
      * A player taking the Officiant's iron off the source pillar while the forge crafts Arrogant Iron from it, before it is used, ends that craft: the
-     * craft counts again, and the forge chooses afresh for the player's own iron, making Seething Steel on its Fiery build, which stays in the forge
-     * rather than going to the hoard.
+     * craft counts again, and the forge makes the player's own iron into Arrogant Iron of their own, which stays in the forge rather than going to the
+     * hoard.
      */
     private static void checkForgeInputTakenByHand(ClientGameTestContext context, TestServerContext server)
     {
@@ -439,8 +439,8 @@ public class OfficiantClientTest implements FabricClientGameTest
         context.waitTicks(30);
         server.runOnServer(minecraft ->
         {
-            expect(forge(minecraft).getStack().is(VoidHeartItems.SEETHING_STEEL_INGOT),
-                    "the forge kept to the abandoned craft and made " + forge(minecraft).getStack() + " from the player's iron");
+            expect(forge(minecraft).getStack().is(VoidHeartItems.ARROGANT_IRON_INGOT),
+                    "the forge made " + forge(minecraft).getStack() + " from the player's iron");
             expect(held(minecraft, VoidHeartItems.SEETHING_STEEL_INGOT) == 0 && held(minecraft, VoidHeartItems.ARROGANT_IRON_INGOT) == 0,
                     "what the forge made from the player's iron went to the hoard");
             var jobs = WorksState.get(minecraft).of(player(minecraft).getUUID()).jobs();
@@ -821,8 +821,8 @@ public class OfficiantClientTest implements FabricClientGameTest
      * the greater apparatus comes back.
      */
     /**
-     * A Beam Focus ordered with nothing in the hoard waits, and is made once its raw ingredients are brought: cobblestone, obsidian, ender pearls and
-     * Ravenous Gold ingots.
+     * A Beam Focus ordered with nothing in the hoard waits, and is made once its raw ingredients are brought: cobblestone, obsidian, ender pearls,
+     * Ravenous Gold ingots, and glass and amethyst for its tinted glass.
      */
     private static void checkResumesOnceSupplied(ClientGameTestContext context, TestServerContext server)
     {
@@ -843,6 +843,8 @@ public class OfficiantClientTest implements FabricClientGameTest
             hoard(minecraft).insert(ItemVariant.of(Items.OBSIDIAN), 64);
             hoard(minecraft).insert(ItemVariant.of(Items.ENDER_PEARL), 16);
             hoard(minecraft).insert(ItemVariant.of(VoidHeartItems.RAVENOUS_GOLD_INGOT), 64);
+            hoard(minecraft).insert(ItemVariant.of(Items.GLASS), 4);
+            hoard(minecraft).insert(ItemVariant.of(Items.AMETHYST_SHARD), 8);
         });
         for (int waited = 0; waited < 3000 && server.computeOnServer(minecraft -> held(minecraft, VoidHeartBlocks.BEAM_FOCUS) == 0); waited += 20)
             context.waitTicks(20);

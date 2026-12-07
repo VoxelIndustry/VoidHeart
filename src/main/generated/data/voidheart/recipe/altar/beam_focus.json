@@ -4,6 +4,10 @@
     "minecraft:itemstack": [
       {
         "identifier": "steamlayer:itemstack_ingredient",
+        "item": "minecraft:tinted_glass"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
         "item": "voidheart:void_conduit"
       },
       {

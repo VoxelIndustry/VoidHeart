@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_collapsing_rubrum_pearl": {
+    "has_coalesced_stillness": {
       "conditions": {
         "items": [
           {
-            "items": "voidheart:collapsing_rubrum_pearl"
+            "items": "voidheart:coalesced_stillness"
           }
         ]
       },
@@ -21,7 +21,7 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_collapsing_rubrum_pearl"
+      "has_coalesced_stillness"
     ]
   ],
   "rewards": {

@@ -6,6 +6,10 @@
   "inputs": {
     "minecraft:itemstack": [
       {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "minecraft:end_rod"
+      },
+      {
         "components": {
           "voidheart:superfluid": 96000
         },

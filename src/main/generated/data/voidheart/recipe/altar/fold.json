@@ -7,7 +7,7 @@
     "minecraft:itemstack": [
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:hopper"
+        "item": "minecraft:bundle"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",

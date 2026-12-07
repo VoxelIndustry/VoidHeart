@@ -12,7 +12,8 @@ import java.util.List;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 public record AltarCraftingSyncElement(ItemStack result,
-                                       List<ItemStack> toConsume) implements TileSyncElement<AltarCraftingSyncElement>
+                                       List<ItemStack> toConsume,
+                                       int choices) implements TileSyncElement<AltarCraftingSyncElement>
 {
     public static final Identifier IDENTIFIER = Identifier.fromNamespaceAndPath(MODID, "altar_crafting_sync");
 
@@ -21,7 +22,9 @@ public record AltarCraftingSyncElement(ItemStack result,
                     ItemUtils.FIXED_ITEMSTACK_CODEC.fieldOf("result")
                             .forGetter(AltarCraftingSyncElement::result),
                     ItemUtils.ITEMSTACK_LIST_CODEC.fieldOf("toConsume")
-                            .forGetter(AltarCraftingSyncElement::toConsume)
+                            .forGetter(AltarCraftingSyncElement::toConsume),
+                    Codec.INT.optionalFieldOf("choices", 0)
+                            .forGetter(AltarCraftingSyncElement::choices)
             ).apply(instance, AltarCraftingSyncElement::new));
 
     @Override

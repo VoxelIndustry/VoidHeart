@@ -800,13 +800,24 @@ final class ResearchMapView
                 .findFirst();
     }
 
+    /** That what it waits on is found below, unless its clue is a sign rather than an item, which says where it is felt. */
+    private static Component clueHint(Research research)
+    {
+        return research.guide().clues().stream()
+                .filter(clue -> !net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(clue))
+                .findFirst()
+                .<Component>map(sign -> Component.translatableWithFallback("voidheart.research.shadow." + sign.getPath(),
+                        net.minecraft.locale.Language.getInstance().getOrDefault("voidheart.research.shadow.found_below")))
+                .orElseGet(() -> Component.translatable("voidheart.research.shadow.found_below"));
+    }
+
     /** A shadow's name, and only that something it needs is found below, or that it is the way down; above the node when the bottom is near. */
     private void extractShadowLabel(GuiGraphicsExtractor graphics, Identifier id, int screenH)
     {
         var research = tree.get(id);
         var lines = new ArrayList<net.minecraft.util.FormattedCharSequence>();
         lines.addAll(font.split(Component.translatable(Research.nameKey(id)), SHADOW_LABEL_WIDTH));
-        var why = ResearchScreen.waitsOnClue(research) ? Component.translatable("voidheart.research.shadow.found_below") : Component.translatable("voidheart.research.beacon");
+        var why = ResearchScreen.waitsOnClue(research) ? clueHint(research) : Component.translatable("voidheart.research.beacon");
         lines.addAll(font.split(why, SHADOW_LABEL_WIDTH));
         if (research.strain() > 0)
             lines.addAll(font.split(Component.translatable("voidheart.research.shadow.strain", research.strain()), SHADOW_LABEL_WIDTH));

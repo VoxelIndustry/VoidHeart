@@ -25,6 +25,8 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.voxelindustry.steamlayer.tile.TileBase;
 import net.minecraft.resources.Identifier;
 import net.voxelindustry.voidheart.common.config.VoidHeartConfig;
+import net.voxelindustry.voidheart.common.content.covenant.Covenants;
+import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeState;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
 import net.voxelindustry.voidheart.common.energy.machine.DrawCredit;
@@ -77,6 +79,8 @@ public class ArmillaryTile extends TileBase
 
     /** What a player must have studied to make out the strata, and reach for it. */
     public static final Identifier DAEDALUS_RESEARCH = Identifier.fromNamespaceAndPath(MODID, "daedalus");
+    /** The clue the Daedalus research waits on: an armillary of the player's covenant feeling down to its deepest bubbles. */
+    public static final Identifier DAEDALUS_SIGN     = Identifier.fromNamespaceAndPath(MODID, "daedalus_strata");
 
     private ArmillaryChart chart = new ArmillaryChart();
 
@@ -176,7 +180,11 @@ public class ArmillaryTile extends TileBase
             var event = chart.tick(rules(), level.getRandom());
             switch (event)
             {
-                case FOUND -> play(VoidHeartSounds.ARMILLARY_FOUND);
+                case FOUND ->
+                {
+                    play(VoidHeartSounds.ARMILLARY_FOUND);
+                    feelStrata(level.getServer());
+                }
                 case REACHED -> play(VoidHeartSounds.ARMILLARY_REACHED);
                 default ->
                 {
@@ -501,6 +509,20 @@ public class ArmillaryTile extends TileBase
         }
     }
 
+    /**
+     * Once the chart reaches its deepest bubbles, its owner and their covenant notice the strata under them, which brings the Daedalus research into reach.
+     * Checked at every find, and open to tests.
+     */
+    public void feelStrata(MinecraftServer server)
+    {
+        if (owner == null || !chart.reachesStrata())
+            return;
+        var where = Component.translatable(MODID + ".armillary.strata.sign");
+        Knowledge.noticeSign(server, owner, DAEDALUS_SIGN, where);
+        for (var mate : Covenants.matesOf(server, owner))
+            Knowledge.noticeSign(server, mate, DAEDALUS_SIGN, where);
+    }
+
     private void sendView(ServerPlayer player)
     {
         var server = player.level().getServer();
@@ -519,6 +541,9 @@ public class ArmillaryTile extends TileBase
             total = daedalusOpen.isSevered() ? DaedalusConnections.SEVER_TICKS : ArmillaryPayloads.View.STABLE;
         }
         int pearls = player.isCreative() ? ArmillaryPayloads.View.FREE : pearlsHeld(player, Integer.MAX_VALUE);
+        // A mate who joined after the chart went deep notices the strata the first time they look
+        if (chart.reachesStrata() && mayCommand(player))
+            Knowledge.noticeSign(server, player.getUUID(), DAEDALUS_SIGN, Component.translatable(MODID + ".armillary.strata.sign"));
         boolean known = knowsDaedalus(player);
         boolean reveal = known && sawStrata.add(player.getUUID());
         if (reveal)

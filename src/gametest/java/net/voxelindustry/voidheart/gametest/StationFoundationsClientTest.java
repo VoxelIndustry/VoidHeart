@@ -152,13 +152,11 @@ public class StationFoundationsClientTest implements FabricClientGameTest
     }
 
     /**
-     * Iron on a fiery build makes Seething Steel, or Arrogant Iron when short of essence. Pinned to the steel, the forge waits for essence and never
-     * takes the iron for anything else.
+     * Arrogant Iron on a fiery build makes Seething Steel. Pinned to the steel, the forge waits for essence and holds its iron.
      */
     private static void checkPinnedForge(ClientGameTestContext context, TestServerContext server)
     {
-        var steel = id("shatterforge/seething_steel_ingot_from_iron_ingot");
-        var arrogant = id("shatterforge/arrogant_iron_ingot_from_iron_ingot");
+        var steel = id("shatterforge/seething_steel_ingot_from_arrogant_iron_ingot");
         server.runOnServer(minecraft ->
         {
             buildForge(minecraft.overworld());
@@ -169,11 +167,11 @@ public class StationFoundationsClientTest implements FabricClientGameTest
         server.runOnServer(minecraft ->
         {
             var runnable = forge(minecraft).runnableRecipes().stream().map(recipe -> recipe.getId()).toList();
-            expect(runnable.contains(steel) && runnable.contains(arrogant), "a fiery build should be able to run both iron recipes, runs " + runnable);
+            expect(runnable.contains(steel), "a fiery build should be able to run Seething Steel, runs " + runnable);
             var steelRecipe = VoidHeartRecipes.SHATTER_FORGE_CATEGORY.getRecipe(steel).orElseThrow();
             expect(!forge(minecraft).canSupply(steelRecipe), "empty collectors claim to supply Seething Steel");
-            expect(forge(minecraft).placeInput(new ItemStack(Items.IRON_INGOT), player(minecraft).getUUID()), "the forge refused iron on its source pillar");
-            expect(!forge(minecraft).placeInput(new ItemStack(Items.IRON_INGOT), player(minecraft).getUUID()), "the forge put a second input on an occupied pillar");
+            expect(forge(minecraft).placeInput(new ItemStack(VoidHeartItems.ARROGANT_IRON_INGOT), player(minecraft).getUUID()), "the forge refused Arrogant Iron on its source pillar");
+            expect(!forge(minecraft).placeInput(new ItemStack(VoidHeartItems.ARROGANT_IRON_INGOT), player(minecraft).getUUID()), "the forge put a second input on an occupied pillar");
         });
 
         context.waitTicks(60);
@@ -181,7 +179,7 @@ public class StationFoundationsClientTest implements FabricClientGameTest
         {
             expect(!forge(minecraft).isCrafting(), "the pinned forge started without the essence for Seething Steel");
             expect(forge(minecraft).getFormationError() == FormationError.NOT_ENOUGH_ESSENCE, "the forge shows " + forge(minecraft).getFormationError());
-            expect(pillar(minecraft, SOURCE).getStack().is(Items.IRON_INGOT), "the pinned forge let go of its iron");
+            expect(pillar(minecraft, SOURCE).getStack().is(VoidHeartItems.ARROGANT_IRON_INGOT), "the pinned forge let go of its iron");
         });
         aimFrom(context, server, 6.5, FEET + 2, FORGE.getZ() - 4, 0.5, FEET + 1.5, SOURCE.getZ() + 3.5, 5);
         context.takeScreenshot("station-forge-pinned-waiting");

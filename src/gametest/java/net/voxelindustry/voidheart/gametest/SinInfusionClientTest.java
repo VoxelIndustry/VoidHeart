@@ -57,6 +57,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.setIntField;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.spawn;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.useOn;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.waitForClient;
 
 /**
  * A sin is fused into an enchanted sword at the altar and salted back out, an apparatus is raised a tier keeping its grid, each of the five sins gives and
@@ -120,7 +121,7 @@ public class SinInfusionClientTest implements FabricClientGameTest
             infuseAtAltar(context, server);
             cleanseWithSalt(context, server);
             raiseApparatus(context, server);
-            infusionOvertakesWaitingRecipe(context, server);
+            chooseAmongSins(context, server);
             infusionIsOrderable(server);
 
             server.runCommand("difficulty normal");
@@ -266,21 +267,56 @@ public class SinInfusionClientTest implements FabricClientGameTest
     }
 
     /**
-     * A sword set down first starts the Avenging Reach, the exact recipe for it, waiting for its ingredients. Laying a sin's ingots and flask instead makes it
-     * give way to the infusion.
+     * A sword set down alone could take any of the five sins, so nothing starts and a player staring at it is told how to choose. Sneaking with an empty
+     * hand turns the altar from one sin to the next, the preview showing arrows, and the chosen one waits for its ingots and flask.
      */
-    private static void infusionOvertakesWaitingRecipe(ClientGameTestContext context, TestServerContext server)
+    private static void chooseAmongSins(ClientGameTestContext context, TestServerContext server)
     {
         server.runOnServer(minecraft ->
         {
             var player = player(minecraft);
             lay(minecraft);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             altar(minecraft).setStack(player, enchantedSword(minecraft));
-            expect(altar(minecraft).isCrafting(), "Expected the sword alone to start the recipe made for it, waiting for its ingredients");
+            expect(!altar(minecraft).isCrafting(), "Expected a sword alone not to start any of the sins it could take");
+            expect(altar(minecraft).choices().size() == 5, "Expected five sins to choose from, got " + altar(minecraft).choices());
+        });
+        server.runCommand("tp @a " + (X + 0.5) + " " + FLAT_FEET + " " + -3.5 + " 0 15");
+        waitForClient(context, 100, "Expected the client to learn the sword could take five sins", minecraft ->
+                minecraft.level.getBlockEntity(ALTAR) instanceof VoidAltarTile altar && altar.getClientChoices() == 5);
+        waitForClient(context, 60, "Expected a hint after staring at the altar", minecraft -> overlay(minecraft).contains("sneak"));
+        context.takeScreenshot("sin-altar-choice-hint");
+
+        var order = List.of(Sin.GLUTTONY, Sin.GREED, Sin.PRIDE, Sin.SLOTH);
+        for (var sin : order)
+        {
+            server.runOnServer(minecraft ->
+            {
+                var player = player(minecraft);
+                player.setShiftKeyDown(true);
+                useOn(player, ALTAR);
+                player.setShiftKeyDown(false);
+                var pinned = altar(minecraft).getPinned();
+                expect(pinned != null && pinned.getPath().equals("altar/sin_infusion_" + sin.name().toLowerCase(java.util.Locale.ROOT)),
+                        "Expected the altar turned to " + sin + ", it is pinned to " + pinned);
+                expect(altar(minecraft).isCrafting(), "Expected the chosen sin to wait for its ingredients");
+                expect(altar(minecraft).getStack().is(Items.IRON_SWORD), "Expected sneaking with an empty hand to leave the sword on the altar");
+            });
+            context.waitTicks(5);
+        }
+        waitForClient(context, 20, "Expected the altar to name the sin it turned to", minecraft -> overlay(minecraft).contains("sloth"));
+        context.takeScreenshot("sin-altar-choice-arrows");
+
+        server.runOnServer(minecraft -> lay(minecraft, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT,
+                VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_FLASK));
+        context.waitTicks(100);
+        server.runOnServer(minecraft ->
+        {
+            expect(!pillarsEmpty(minecraft), "Expected the wrath ingredients left alone while the altar is turned to sloth");
             lay(minecraft, VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.LISTLESS_LEAD_INGOT,
                     VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.LISTLESS_LEAD_FLASK);
         });
-        waitFor(context, server, 2000, "Expected the waiting recipe to give way to the sloth infusion laid after it", minecraft ->
+        waitFor(context, server, 2000, "Expected the chosen sloth infusion to finish", minecraft ->
                 !altar(minecraft).isCrafting() && altar(minecraft).getStack().get(VoidHeartDataComponents.SIN) == Sin.SLOTH);
         server.runOnServer(minecraft ->
         {
@@ -289,6 +325,21 @@ public class SinInfusionClientTest implements FabricClientGameTest
             ((ExperienceSkullTile) minecraft.overworld().getBlockEntity(SKULL)).setExperience(1000);
         });
         context.waitTicks(70);
+    }
+
+    private static String overlay(Minecraft minecraft)
+    {
+        try
+        {
+            var field = minecraft.gui.hud.getClass().getDeclaredField("overlayMessageString");
+            field.setAccessible(true);
+            var message = (Component) field.get(minecraft.gui.hud);
+            return message == null ? "" : message.getString().toLowerCase(java.util.Locale.ROOT);
+        }
+        catch (ReflectiveOperationException e)
+        {
+            throw new AssertionError("Could not read the overlay message", e);
+        }
     }
 
     // The fight

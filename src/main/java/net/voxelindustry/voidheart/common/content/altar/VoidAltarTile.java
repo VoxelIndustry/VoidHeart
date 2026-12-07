@@ -169,6 +169,11 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
     private ItemStack clientRecipeOutput = ItemStack.EMPTY;
     @Getter
     private List<ItemStack> clientRecipeToConsume = emptyList();
+    /**
+     * How many rites the item set down could become that its owner may choose among by sneaking, or zero when it can't be changed any more.
+     */
+    @Getter
+    private int clientChoices;
 
     public VoidAltarTile(BlockPos pos, BlockState state)
     {
@@ -371,6 +376,86 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
 
         setChanged();
         sync();
+        if (isServer())
+            PartialTileSync.syncPart(this, AltarCraftingSyncElement.IDENTIFIER);
+    }
+
+    /**
+     * Every rite the item set down could become, in a fixed order. Where a rite asks for this exact item, components and all, such as a Fouled bundle, the
+     * rites taking the plain item are left out, so its habit is never lost to them.
+     */
+    public List<AltarRecipe> choices()
+    {
+        if (stack.isEmpty())
+            return List.of();
+        var candidates = VoidHeartRecipes.ALTAR_CATEGORY.findRecipes(stack).filter(recipe -> recipe.changes(stack)).toList();
+        boolean exact = candidates.stream().anyMatch(AltarRecipe::hasComponentCatalyst);
+        return candidates.stream()
+                .filter(recipe -> !exact || recipe.hasComponentCatalyst() || recipe.hasTagCatalyst())
+                .sorted(java.util.Comparator.comparing(recipe -> recipe.getId().toString()))
+                .toList();
+    }
+
+    /**
+     * The rite's own name when it gives back the same item changed, such as a sin infused into a weapon, else the name of what it makes.
+     */
+    private Component riteName(AltarRecipe recipe)
+    {
+        var result = recipe.resultFor(stack);
+        if (result.is(stack.getItem()))
+            return Component.translatable(MODID + ".altar.rite." + recipe.getId().getPath().replaceFirst("^altar/", ""));
+        return result.getHoverName();
+    }
+
+    /**
+     * Whether the rite may still be changed: a player's item, nothing yet eaten, drunk or drained for it.
+     */
+    private boolean canChoose()
+    {
+        return !stack.isEmpty() && ticket == null && consumingPillarIndex == -1 && cachedToConsume.isEmpty() && experienceConsumed == 0
+                && drunk.isEmpty() && (recipeState == null || recipeState.getIngredientsConsumed(ItemStack.class).isEmpty());
+    }
+
+    /**
+     * Turns the altar to the next rite its item could become that its owner may perform, and keeps it to that one until the item is taken off.
+     *
+     * @return false when there is nothing to choose between, or the player isn't the one who set the item down
+     */
+    public boolean chooseNext(Player player)
+    {
+        if (!canChoose() || !player.getUUID().equals(owner))
+            return false;
+        var usable = choices().stream().filter(recipe -> canStart(player, recipe)).toList();
+        if (usable.size() < 2)
+            return false;
+
+        var current = currentRecipe != null ? currentRecipe.getId() : pinned;
+        int index = -1;
+        for (int i = 0; i < usable.size(); i++)
+        {
+            if (usable.get(i).getId().equals(current))
+                index = i;
+        }
+        var next = usable.get((index + 1) % usable.size());
+        pinned = next.getId();
+
+        if (isCrafting)
+        {
+            currentRecipe = next;
+            recipeState = next.createState();
+        }
+        else
+        {
+            searchPillars();
+            if (pillars.size() == 8)
+                tryStart(player);
+        }
+
+        player.sendOverlayMessage(Component.translatable(MODID + ".altar.rite_chosen", riteName(next)));
+        setChanged();
+        sync();
+        PartialTileSync.syncPart(this, AltarCraftingSyncElement.IDENTIFIER);
+        return true;
     }
 
     /**
@@ -390,8 +475,8 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
     }
 
     /**
-     * Sets an item down in someone's name with no hand involved, for one recipe only. Its ingredients should already wait on the pillars, since a rite
-     * pinned to a recipe whose catalyst is a whole tag only starts once they are laid.
+     * Sets an item down in someone's name with no hand involved, for one recipe only. The rite starts at once and waits for any ingredients not yet laid,
+     * even one whose catalyst is a whole tag.
      *
      * @return false when the altar already holds something
      */
@@ -904,7 +989,12 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
     private void retrieveCurrentRecipe()
     {
         var pillarStacks = pillars.stream().map(VoidPillarTile::getStack).toList();
-        currentRecipe = chooseRecipe(pinnedTo(VoidHeartRecipes.ALTAR_CATEGORY.findRecipes(stack).toList(), pinned), stack, pillarStacks);
+        var candidates = pinnedTo(VoidHeartRecipes.ALTAR_CATEGORY.findRecipes(stack).toList(), pinned);
+        // A rite chosen by name waits for its ingredients even when it takes a whole tag of catalysts
+        if (pinned != null && candidates.size() == 1 && candidates.getFirst().changes(stack))
+            currentRecipe = candidates.getFirst();
+        else
+            currentRecipe = chooseRecipe(candidates, stack, pillarStacks);
     }
 
     /**
@@ -1216,10 +1306,11 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
     {
         if (identifier.equals(AltarCraftingSyncElement.IDENTIFIER))
         {
+            int choices = canChoose() ? (int) choices().stream().filter(recipe -> canStart(null, recipe)).count() : 0;
             if (recipeState != null)
-                return Optional.of(new AltarCraftingSyncElement(currentRecipe != null ? currentRecipe.resultFor(stack) : ItemStack.EMPTY, recipeState.getIngredientsLeft(ItemStack.class)));
+                return Optional.of(new AltarCraftingSyncElement(currentRecipe != null ? currentRecipe.resultFor(stack) : ItemStack.EMPTY, recipeState.getIngredientsLeft(ItemStack.class), choices));
             else
-                return Optional.of(new AltarCraftingSyncElement(ItemStack.EMPTY, emptyList()));
+                return Optional.of(new AltarCraftingSyncElement(ItemStack.EMPTY, emptyList(), choices));
         }
         return Optional.empty();
     }
@@ -1233,6 +1324,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
 
             clientRecipeOutput = altarCrafting.result();
             clientRecipeToConsume = altarCrafting.toConsume();
+            clientChoices = altarCrafting.choices();
         }
     }
 

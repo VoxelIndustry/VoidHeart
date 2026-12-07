@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_ravenous_gold_block": {
+    "has_obsidian_shard": {
       "conditions": {
         "items": [
           {
-            "items": "voidheart:ravenous_gold_block"
+            "items": "voidheart:obsidian_shard"
           }
         ]
       },
@@ -21,7 +21,7 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_ravenous_gold_block"
+      "has_obsidian_shard"
     ]
   ],
   "rewards": {

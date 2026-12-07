@@ -353,7 +353,7 @@ public class AspectPassageClientTest implements FabricClientGameTest
             fold(nether, netherFold, minecraft);
             nether.setBlockAndUpdate(source.below(), WorksContent.OFFICIANT.defaultBlockState());
             ((OfficiantTile) nether.getBlockEntity(source.below())).setOwner(player(minecraft).getUUID());
-            hoard(minecraft).insert(ItemVariant.of(Items.IRON_INGOT), 1);
+            hoard(minecraft).insert(ItemVariant.of(VoidHeartItems.ARROGANT_IRON_INGOT), 1);
         });
         context.waitTicks(60);
         server.runOnServer(minecraft ->
@@ -377,7 +377,7 @@ public class AspectPassageClientTest implements FabricClientGameTest
         {
             Knowledge.lockOf(minecraft.registryAccess(), id("altar/fold")).ifPresent(knowledge(minecraft)::grant);
             var hoard = hoard(minecraft);
-            hoard.insert(ItemVariant.of(Items.HOPPER), 1);
+            hoard.insert(ItemVariant.of(Items.BUNDLE), 1);
             hoard.insert(ItemVariant.of(VoidHeartItems.COVETOUS_COPPER_INGOT), 4);
             hoard.insert(ItemVariant.of(VoidHeartItems.VOID_PEARL), 1);
             hoard.insert(ItemVariant.of(VoidHeartItems.ENDER_SHARD), 2);
