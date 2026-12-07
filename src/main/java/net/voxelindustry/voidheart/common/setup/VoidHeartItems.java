@@ -94,6 +94,7 @@ public class VoidHeartItems
     public static Item ARROGANT_IRON_INGOT;
     public static Item RAVENOUS_GOLD_INGOT;
     public static Item SEETHING_STEEL_INGOT;
+    public static Item VOID_HARDENED_PLATE;
     public static Item COVETOUS_COPPER_INGOT;
     public static Item LISTLESS_LEAD_INGOT;
     public static Item AZURIUM_SHARD;
@@ -163,6 +164,7 @@ public class VoidHeartItems
         ARROGANT_IRON_INGOT = registerItem("arrogant_iron_ingot", Item::new);
         RAVENOUS_GOLD_INGOT = registerItem("ravenous_gold_ingot", Item::new);
         SEETHING_STEEL_INGOT = registerItem("seething_steel_ingot", Item::new);
+        VOID_HARDENED_PLATE = registerItem("void_hardened_plate", Item::new);
         COVETOUS_COPPER_INGOT = registerItem("covetous_copper_ingot", Item::new);
         LISTLESS_LEAD_INGOT = registerItem("listless_lead_ingot", Item::new);
         WRIGGLING_BRAIN = registerItem("wriggling_brain", Item::new);

@@ -248,8 +248,7 @@ public class SinInfusionClientTest implements FabricClientGameTest
         {
             var player = player(minecraft);
             altar(minecraft).setStack(player, ItemStack.EMPTY);
-            lay(minecraft, VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT,
-                    VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.VOID_PEARL, VoidHeartItems.VOID_PEARL,
+            lay(minecraft, VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_PEARL, VoidHeartItems.VOID_PEARL,
                     VoidHeartItems.AZURIUM_SHARD);
             var apparatus = new ItemStack(VoidHeartItems.LESSER_SHIELDING_APPARATUS);
             apparatus.set(VoidHeartDataComponents.APPARATUS_GRID, grid);

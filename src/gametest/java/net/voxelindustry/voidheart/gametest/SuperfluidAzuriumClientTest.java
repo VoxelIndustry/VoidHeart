@@ -364,8 +364,8 @@ public class SuperfluidAzuriumClientTest implements FabricClientGameTest
 
     private static void lay(MinecraftServer minecraft)
     {
-        Item[] items = {VoidHeartItems.LEVITATION_BELT, Items.PHANTOM_MEMBRANE, Items.PHANTOM_MEMBRANE, VoidHeartItems.SEETHING_STEEL_INGOT,
-                VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.VOID_PEARL};
+        Item[] items = {VoidHeartItems.LEVITATION_BELT, Items.PHANTOM_MEMBRANE, Items.PHANTOM_MEMBRANE, VoidHeartItems.VOID_HARDENED_PLATE,
+                VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.VOID_PEARL};
         var level = minecraft.overworld();
         for (int index = 0; index < items.length; index++)
             ((VoidPillarTile) level.getBlockEntity(ALTAR.offset(PILLARS.get(index)))).setStack(new ItemStack(items[index]));

@@ -35,11 +35,7 @@
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:ravenous_gold_ingot"
-      },
-      {
-        "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:ravenous_gold_ingot"
+        "item": "voidheart:void_hardened_plate"
       }
     ]
   },

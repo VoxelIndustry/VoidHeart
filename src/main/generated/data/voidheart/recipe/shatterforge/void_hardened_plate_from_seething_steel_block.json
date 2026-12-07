@@ -1,0 +1,26 @@
+{
+  "type": "voidheart:shatter_forge",
+  "aspects": {
+    "voidheart:fiery": 3,
+    "voidheart:stillness": 3
+  },
+  "draw": 3000,
+  "inputs": {
+    "minecraft:itemstack": [
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:seething_steel_block"
+      }
+    ]
+  },
+  "monolithCount": 5,
+  "outputs": {
+    "minecraft:itemstack": [
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:void_hardened_plate"
+      }
+    ]
+  },
+  "time": 100
+}
