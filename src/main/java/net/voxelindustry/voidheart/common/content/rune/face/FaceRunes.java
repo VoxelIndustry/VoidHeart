@@ -842,7 +842,7 @@ public final class FaceRunes
     }
 
     /** Where a Ward lies: on the rune itself on a floor, else on the ground below the point in front of it. */
-    private static Vec3 ground(ServerLevel level, Place place)
+    static Vec3 ground(ServerLevel level, Place place)
     {
         if (place.facing() == Direction.UP)
             return place.middle();

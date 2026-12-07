@@ -3,21 +3,28 @@ package net.voxelindustry.voidheart.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.client.render.state.CenturionRenderState;
 import net.voxelindustry.voidheart.client.render.state.LegionaryRenderState;
+import net.voxelindustry.voidheart.client.render.blight.FoldLook;
 import net.voxelindustry.voidheart.client.render.state.UnderwayKeyRenderState;
+import net.voxelindustry.voidheart.client.scene.Scene;
 import net.voxelindustry.voidheart.client.scene.SceneFrame;
 import net.voxelindustry.voidheart.common.content.mob.Centurion;
 import net.voxelindustry.voidheart.common.content.underway.KeyDefence;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
+import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
@@ -27,6 +34,9 @@ import java.util.Map;
 /**
  * A scene's creatures and Underway keys, drawn by the game's own renderers. Each creature is a stand-in made once per kind in the client's level, never added
  * to it, whose render state the scene's time overwrites. Shadows are left out, since a stand-in's would fall on the real world around it.
+ * <p>
+ * A player is a stand-in of the one looking, wearing their own skin. What a creature holds and wears is put on its stand-in before each is drawn, since stand-ins
+ * of a kind are shared.
  */
 final class SceneCreaturesRender
 {
@@ -41,7 +51,10 @@ final class SceneCreaturesRender
     private @Nullable ClientLevel            level;
     private ItemStack                        key      = ItemStack.EMPTY;
 
-    void submit(PoseStack poseStack, SubmitNodeCollector collector, List<SceneFrame.ShownCreature> creatures, List<SceneFrame.ShownKey> keys)
+    /**
+     * @param toViewer the way to the stage's camera, which what faces the viewer, as flames do, turns to
+     */
+    void submit(PoseStack poseStack, SubmitNodeCollector collector, List<SceneFrame.ShownCreature> creatures, List<SceneFrame.ShownKey> keys, Vector3f toViewer)
     {
         var minecraft = Minecraft.getInstance();
         if (minecraft.level == null)
@@ -55,12 +68,15 @@ final class SceneCreaturesRender
         for (var shown : keys)
             submitKey(poseStack, collector, shown);
 
+        face(toViewer);
         var dispatcher = minecraft.getEntityRenderDispatcher();
         for (var shown : creatures)
         {
             var standIn = standIns.computeIfAbsent(shown.type(), this::standIn);
             if (standIn == null)
                 continue;
+            if (standIn instanceof LivingEntity wearer)
+                dress(wearer, shown);
             var state = dispatcher.extractEntity(standIn, 1);
             if (!(state instanceof LivingEntityRenderState living))
                 continue;
@@ -74,10 +90,37 @@ final class SceneCreaturesRender
      */
     private @Nullable Entity standIn(EntityType<?> type)
     {
-        var standIn = type.create(level, EntitySpawnReason.LOAD);
+        var player = Minecraft.getInstance().player;
+        Entity standIn;
+        if (type == EntityTypes.PLAYER)
+            standIn = player == null ? null : new RemotePlayer(level, player.getGameProfile());
+        else
+            standIn = type.create(level, EntitySpawnReason.LOAD);
         if (standIn != null)
             standIn.setId(STAND_IN_IDS - standIns.size());
         return standIn;
+    }
+
+    /**
+     * Only hands and armor: a horse's saddle or a wolf's body armor is never what a rune scene shows.
+     */
+    private static void dress(LivingEntity wearer, SceneFrame.ShownCreature shown)
+    {
+        for (var slot : EquipmentSlot.values())
+        {
+            if (slot.getType() == EquipmentSlot.Type.HAND || slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR)
+                wearer.setItemSlot(slot, shown.gear().getOrDefault(slot, ItemStack.EMPTY));
+        }
+    }
+
+    /**
+     * The camera the game's renderers read their facing from, turned as the stage's: the game's yaw and pitch of a look along the way from the camera.
+     */
+    private void face(Vector3f toViewer)
+    {
+        float yaw = (float) Math.atan2(toViewer.x, -toViewer.z);
+        float pitch = (float) Math.asin(Math.clamp(toViewer.y, -1, 1));
+        camera.orientation.rotationYXZ((float) Math.PI - yaw, -pitch, 0);
     }
 
     private void submitKey(PoseStack poseStack, SubmitNodeCollector collector, SceneFrame.ShownKey shown)
@@ -120,7 +163,14 @@ final class SceneCreaturesRender
         state.nameTag = null;
         state.shadowRadius = 0;
         state.shadowPieces.clear();
-        state.displayFireAnimation = false;
+        state.displayFireAnimation = shown.wears(Scene.Look.BURNING);
+        if (shown.wears(Scene.Look.HURT))
+            state.hasRedOverlay = true;
+        if (shown.wears(Scene.Look.FOLDED))
+        {
+            state.setData(FoldLook.FOLDED, true);
+            state.hasRedOverlay = false;
+        }
         strike(state, shown.strike());
     }
 

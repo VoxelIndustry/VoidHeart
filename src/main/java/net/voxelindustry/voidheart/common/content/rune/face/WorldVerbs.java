@@ -327,7 +327,7 @@ public final class WorldVerbs
     }
 
     /** How many blocks past the first in front a line runs before a wall, none when the first is one. */
-    private static int openAhead(ServerLevel level, BlockPos front, Direction facing)
+    static int openAhead(ServerLevel level, BlockPos front, Direction facing)
     {
         if (wall(level, front))
             return 0;
