@@ -218,6 +218,15 @@ final class ResearchSceneView
         }
     }
 
+    /** The middle of a scene's tab as last laid out, for a test to click; null with no tabs. */
+    int @Nullable [] tabCentre(int index)
+    {
+        if (index < 0 || index >= tabs.size())
+            return null;
+        var tab = tabs.get(index);
+        return new int[] { tab.x() + tab.width() / 2, tab.y() + tab.height() / 2 };
+    }
+
     private int tabAt(double mouseX, double mouseY)
     {
         for (int index = 0; index < tabs.size(); index++)

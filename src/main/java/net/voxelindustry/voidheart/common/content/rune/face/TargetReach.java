@@ -140,8 +140,12 @@ public final class TargetReach
             for (var side : Direction.values())
             {
                 var next = pos.relative(side);
-                if (seen.add(next) && reachable.test(next) && alike.test(pos, next))
+                // Marked seen only once taken, so a block one start's kind turns away is still open to another start of its own kind
+                if (!seen.contains(next) && reachable.test(next) && alike.test(pos, next))
+                {
+                    seen.add(next);
                     queue.add(next);
+                }
             }
         }
         return found;

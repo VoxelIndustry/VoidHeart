@@ -12,6 +12,7 @@ import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -381,38 +382,71 @@ public class GravenTabletClientTest implements FabricClientGameTest
     {
         var start = new BlockPos(100, G, -4);
         var pin = new BlockPos(105, G, 2);
-        tp(server, 102.5, Y, 6.5);
+        var startFace = new RuneFace(start, Direction.UP);
         var signalled = GearRuneClientTest.rune(RuneCarrier.COMPLEX_NODE, Glyph.CONTRAVOID, Glyph.TOUCH, Glyph.BLOCK, Glyph.SIGNAL);
         var answering = GearRuneClientTest.rune(RuneCarrier.COMPLEX_NODE, Glyph.CONTRAVOID, Glyph.TOUCH, Glyph.BLOCK, Glyph.ANSWER);
         var tablet = new ItemStack(RuneContent.GRAVEN_TABLET);
         tablet.set(VoidHeartDataComponents.RUNE_COMPLEX, new ComplexDesign(List.of(signalled, answering), List.of(new ComplexGraph.Edge(0, 1))));
         creative(server, true);
+        tp(server, 103, Y, -0.5);
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, tablet.copy()));
+        waitForClient(context, 20, "The client should hold the tablet", minecraft -> minecraft.player.getMainHandItem().is(RuneContent.GRAVEN_TABLET));
+
+        // Used as a player would, through the tablet in hand: the first use shows the ghost, a sneaking use on its first rune's face with no pins lays it
+        useWithTablet(context, server, start, false);
+        expect(server.computeOnServer(minecraft -> laid(minecraft).complexes().isEmpty()), "The first use should only show the ghost");
+        useWithTablet(context, server, start, true);
+        expect(server.computeOnServer(minecraft -> laid(minecraft).complexes().size()) == 1,
+                "Sneaking on the first rune's face with nothing pinned should lay the complex, as a plain use does");
+        server.runOnServer(minecraft -> laid(minecraft).lift(minecraft.overworld(), start, 16));
+
+        useWithTablet(context, server, start, false);
+        useWithTablet(context, server, pin, true);
+        expect(overlay(context).contains("pinned to this face"), "Sneaking on another face should pin the second rune, got " + overlay(context));
+        useWithTablet(context, server, start, true);
+        expect(overlay(context).contains("let go"), "Sneaking on the first rune's face should let the pins go, got " + overlay(context));
+        useWithTablet(context, server, pin, true);
+        expect(server.computeOnServer(minecraft -> laid(minecraft).complexes().isEmpty()), "Pinning should lay nothing yet");
+        useWithTablet(context, server, start, false);
         server.runOnServer(minecraft ->
         {
-            var player = player(minecraft);
-            expect(ComplexInscribing.use(player, tablet, start, Direction.UP) == InteractionResult.SUCCESS, "The ghost should show");
-            player.setShiftKeyDown(true);
-            expect(ComplexInscribing.use(player, tablet, start, Direction.UP) == InteractionResult.SUCCESS, "Sneaking on the first rune's face should let pins go");
-            expect(ComplexInscribing.use(player, tablet, pin, Direction.UP) == InteractionResult.SUCCESS, "Sneaking on another face should pin the second rune");
-            player.setShiftKeyDown(false);
-            expect(laid(minecraft).complexes().isEmpty(), "Pinning should lay nothing yet");
-        });
-        context.waitTicks(2);
-        expect(overlay(context).contains("pinned"), "Pinning should say so, got " + overlay(context));
-        server.runOnServer(minecraft ->
-        {
-            var player = player(minecraft);
-            expect(ComplexInscribing.use(player, tablet, start, Direction.UP) == InteractionResult.SUCCESS, "Using the first rune's face again should lay it");
-            expect(laid(minecraft).complexes().size() == 1, "The complex should be laid");
+            expect(laid(minecraft).complexes().size() == 1, "Using the first rune's face again should lay it");
             var complex = laid(minecraft).complexes().getFirst();
-            expect(complex.nodes().getFirst().faces().contains(new RuneFace(start, Direction.UP)), "The first rune should lie where the tablet was first used");
+            expect(complex.nodes().getFirst().faces().contains(startFace), "The first rune should lie where the tablet was first used");
             expect(complex.nodes().get(1).faces().contains(new RuneFace(pin, Direction.UP)), "The second rune should lie on the face it was pinned to, lies on "
                                                                                               + complex.nodes().get(1).faces());
+            player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         });
         creative(server, false);
         aimFrom(context, server, 102.5, Y + 2, 6.5, 102.5, G + 1, -1, 5);
         context.takeScreenshot("graven-tablet-pinned");
         reset(server);
+    }
+
+    /**
+     * Right-clicks the top of a block with what the player holds, sneaking or not, from where the pinning scenario stands. A sneaking player's eyes are lower,
+     * so the aim is lifted by as much to land on the same point.
+     */
+    private static void useWithTablet(ClientGameTestContext context, TestServerContext server, BlockPos block, boolean sneak)
+    {
+        if (sneak)
+        {
+            context.getInput().holdKey(options -> options.keyShift);
+            context.waitTicks(3);
+        }
+        try
+        {
+            aimCamera(server, 103, Y, -0.5, block.getX() + 0.5, G + 1 + (sneak ? 1.62 - 1.27 : 0), block.getZ() + 0.5);
+            context.waitTicks(3);
+            rightClick(context);
+        }
+        finally
+        {
+            // Let go of sneak however it ends, so the tests after this one walk upright
+            if (sneak)
+                context.getInput().releaseKey(options -> options.keyShift);
+        }
+        context.waitTicks(3);
     }
 
     private static int signal(TestServerContext server, RuneFace face)

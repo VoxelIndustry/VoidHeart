@@ -181,6 +181,9 @@ public final class Carrying
             if (!movable(level, pos, state))
                 continue;
             var tool = tools == null ? null : tool(tools, state);
+            // A tool the container shows but won't give, as an unpowered Fold, is not lent, so its enchantments never work unworn
+            if (tool != null && StorageUtil.simulateExtract(tools, tool, 1, null) != 1)
+                tool = null;
             var held = tool == null ? ItemStack.EMPTY : tool.toStack();
             var drops = Block.getDrops(state, level, pos, null, null, held);
             // With every place's container full, the block stays where it is rather than being laid on the floor to rot
@@ -614,35 +617,40 @@ public final class Carrying
         }
         if (left.isEmpty() || to.isEmpty())
             return;
-        var at = to.stream().filter(place -> place.takes(left)).findFirst().orElse(to.getFirst());
+        // Laid where it is welcome and lies open first, rather than before a full container that takes it too
+        var at = to.stream().filter(place -> place.takes(left) && storage(level, place) == null).findFirst()
+                .or(() -> to.stream().filter(place -> place.takes(left)).findFirst()).orElse(to.getFirst());
         received.add(at);
         dropped.add(new Touched.Dropped(at, lay(level, left, at)));
     }
 
     /**
-     * Whether the places can take all of a block's drops: always when one of them has no container, since what it gives there is laid down, else only when
-     * their containers, each taking only its kind, hold it all. A drop no place takes is laid down too, so it never holds the block back.
+     * Whether the places can take all of a block's drops. A drop fits when a place without a container takes it, since it is laid down there, or when no
+     * place takes it at all, since it is laid down too and must not hold the block back; else only when the containers that take it hold it all.
      */
     static boolean room(ServerLevel level, List<ItemStack> drops, List<Place> to)
     {
-        var stores = new ArrayList<Storage<ItemVariant>>();
+        var stores = new ArrayList<@Nullable Storage<ItemVariant>>();
         for (var place : to)
-        {
-            var into = storage(level, place);
-            if (into == null)
-                return true;
-            stores.add(into);
-        }
+            stores.add(storage(level, place));
         try (var transaction = Transaction.openOuter())
         {
             for (var stack : drops)
             {
-                if (to.stream().noneMatch(place -> place.takes(stack)))
+                boolean taken = false;
+                boolean open = false;
+                for (int i = 0; i < to.size(); i++)
+                    if (to.get(i).takes(stack))
+                    {
+                        taken = true;
+                        open |= stores.get(i) == null;
+                    }
+                if (!taken || open)
                     continue;
                 long left = stack.getCount();
                 var kind = ItemVariant.of(stack);
                 for (int i = 0; i < to.size() && left > 0; i++)
-                    if (to.get(i).takes(stack) && stores.get(i).supportsInsertion())
+                    if (to.get(i).takes(stack) && stores.get(i) != null && stores.get(i).supportsInsertion())
                         left -= stores.get(i).insert(kind, left, transaction);
                 if (left > 0)
                     return false;

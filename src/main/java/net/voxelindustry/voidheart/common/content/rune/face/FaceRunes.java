@@ -744,7 +744,8 @@ public final class FaceRunes
                     {
                         boolean fold = cast.element() == Glyph.VOID;
                         var passed = delivered.isEmpty() ? null : Carrying.passStored(level, delivered, here, to, fold);
-                        var left = Carrying.stillLying(level, laidHere);
+                        // Only what this rune is keyed to goes on: a kind it turned away and that was laid before it stays
+                        var left = Carrying.stillLying(level, laidHere).stream().filter(item -> RuneKeys.admits(key, item.getItem())).toList();
                         var onward = to.stream().filter(other -> !other.equals(here)).toList();
                         var moved = left.isEmpty() || onward.isEmpty() ? null
                                     : fold ? Carrying.foldItems(level, left, onward) : Carrying.takeItems(level, left, null, onward);
@@ -987,7 +988,8 @@ public final class FaceRunes
         boolean awake = canPay(level, power, node);
         if (Boolean.FALSE.equals(watch.awake) && awake)
             level.playSound(null, place.out().x, place.out().y, place.out().z, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.5F, 1.6F);
-        boolean flipped = watch.awake != null && watch.awake != awake && Tending.paidInItems(node.rune());
+        // Its first look counts too, since it was published by what it held when laid and may have been filled since
+        boolean flipped = Tending.paidInItems(node.rune()) && (watch.awake == null || watch.awake != awake);
         watch.awake = awake;
         return flipped;
     }

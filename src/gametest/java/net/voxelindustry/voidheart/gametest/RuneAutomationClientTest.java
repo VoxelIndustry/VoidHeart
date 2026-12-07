@@ -401,6 +401,9 @@ public class RuneAutomationClientTest implements FabricClientGameTest
                     List.of(new LaidComplex.Line(0, 1, List.of(new RuneFace(from.east(), Direction.UP))))),
                     new FacePower(-1, player(minecraft).getUUID(), Map.of(Glyph.SUFFERING, FacePower.capacity(2))));
         });
+        // A log would stand on the barrel if the use went on to place it, so keying with one first shows it doesn't
+        key(server, from, new ItemStack(Items.SPRUCE_LOG));
+        expect(server.computeOnServer(minecraft -> RuneKeys.of(Items.SPRUCE_LOG).equals(keyOn(minecraft, from))), "Sneak-using a log should key the feeder");
         key(server, from, new ItemStack(Items.SPRUCE_SAPLING));
         expect(server.computeOnServer(minecraft -> RuneKeys.of(Items.SPRUCE_SAPLING).equals(keyOn(minecraft, from))), "Sneak-using a sapling should key the feeder");
         context.waitTicks(2);
@@ -738,9 +741,15 @@ public class RuneAutomationClientTest implements FabricClientGameTest
         waitForClient(context, 40, "The client should know the rune and hold the pearls", minecraft -> minecraft.player.getMainHandItem().is(Items.ENDER_PEARL)
                 && ComplexRender.shown().stream().anyMatch(complex -> complex.nodes().stream().anyMatch(node -> node.faces().contains(face))));
         context.getInput().holdKey(options -> options.keyShift);
-        context.waitTicks(3);
-        rightClick(context);
-        context.getInput().releaseKey(options -> options.keyShift);
+        try
+        {
+            context.waitTicks(3);
+            rightClick(context);
+        }
+        finally
+        {
+            context.getInput().releaseKey(options -> options.keyShift);
+        }
         context.waitTicks(5);
         server.runOnServer(minecraft ->
         {
@@ -768,18 +777,25 @@ public class RuneAutomationClientTest implements FabricClientGameTest
         return found;
     }
 
-    /** Sneak-uses a stack, or an empty hand, on the top of a block, as the player keying the rune there. */
+    /**
+     * Sneak-uses a stack, or an empty hand, on the top of a block, as the player keying the rune there, and checks the use went to keying alone: nothing
+     * placed over the block and the stack in hand neither spent nor changed.
+     */
     private static void key(TestServerContext server, BlockPos block, ItemStack held)
     {
         server.runOnServer(minecraft ->
         {
             var player = player(minecraft);
+            var level = minecraft.overworld();
             var before = player.getMainHandItem().copy();
+            var above = level.getBlockState(block.above());
             player.setItemInHand(InteractionHand.MAIN_HAND, held.copy());
             player.setShiftKeyDown(true);
             var hit = new BlockHitResult(Vec3.atCenterOf(block).add(0, 0.5, 0), Direction.UP, block, false);
             player.gameMode.useItemOn(player, player.level(), player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
             player.setShiftKeyDown(false);
+            expect(ItemStack.matches(player.getMainHandItem(), held), "Keying should leave the stack in hand as it was, holds " + player.getMainHandItem());
+            expect(level.getBlockState(block.above()) == above, "Keying should place nothing, " + level.getBlockState(block.above()) + " stands over the rune");
             player.setItemInHand(InteractionHand.MAIN_HAND, before);
         });
     }

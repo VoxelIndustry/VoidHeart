@@ -357,7 +357,11 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
                 }
                 case Scene.Complex complex ->
                 {
-                    var shown = complex(complex, timeline, ticks);
+                    int ends = complex.to().resolve(timeline);
+                    // A laid complex followed at once by another, as when a rune is keyed, stays whole to the end rather than fade out and back
+                    boolean replaced = !complex.ghost() && scene.cues().stream().anyMatch(other -> other != complex && other instanceof Scene.Complex next
+                            && !next.ghost() && next.from().resolve(timeline) == ends);
+                    var shown = complex(complex, timeline, ticks, replaced);
                     if (shown != null)
                         complexes.add(shown);
                 }
@@ -569,7 +573,7 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
     /**
      * A complex at this tick, null outside of its time: a ghost wavers, a laid one spreads out from its first rune, and each act lights it for a while.
      */
-    static @Nullable ShownComplex complex(Scene.Complex script, SceneTimeline timeline, float ticks)
+    static @Nullable ShownComplex complex(Scene.Complex script, SceneTimeline timeline, float ticks, boolean replaced)
     {
         float since = ticks - script.from().resolve(timeline);
         float left = script.to().resolve(timeline) - ticks;
@@ -577,7 +581,7 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
             return null;
 
         float alpha = script.ghost() ? GHOST_COMPLEX_ALPHA * (1 - GHOST_WAVER + GHOST_WAVER * Mth.sin(ticks * GHOST_WAVER_SPEED)) * presence(since, left)
-                                     : Math.min(1, left / FADE_TICKS);
+                                     : replaced ? 1 : Math.min(1, left / FADE_TICKS);
         float[] spread = null;
         int laid = script.laid().resolve(timeline);
         int nodes = script.complex().nodes().size();

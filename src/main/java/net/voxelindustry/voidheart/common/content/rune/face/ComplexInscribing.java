@@ -119,8 +119,10 @@ public final class ComplexInscribing
         long now = level.getGameTime();
         var pending = PENDING.get(uuid);
 
-        // While a ghost shows, sneaking and using the tablet on another face pins the next rune there; on the first rune's face, it lets every pin go
-        if (graver.isSecondaryUseActive() && pending != null && pending.showing(level, design, now))
+        // While a ghost shows, sneaking and using the tablet on another face pins the next rune there; on the first rune's face, it lets every pin go, and
+        // with none to let go it confirms as a plain use does, the only use that reaches a tablet on a block that opens
+        if (graver.isSecondaryUseActive() && pending != null && pending.showing(level, design, now)
+            && !(pending.face().equals(start) && pending.pins().isEmpty()))
             return pin(graver, level, design, pending, start, now);
 
         var pins = pending != null && pending.showing(level, design, now) && pending.face().equals(start) ? pending.pins() : List.<RuneFace>of();
@@ -188,6 +190,8 @@ public final class ComplexInscribing
         var layout = ComplexLayout.solve(graph, surface, start, ComplexLayout.Reach.DEFAULT, pinned(pins));
         if (!layout.complete())
         {
+            // Shown afresh, so kept as long as the client keeps showing it
+            PENDING.put(graver.getUUID(), new Pending(pending.level(), pending.face(), pending.design(), pending.layout(), now + RuneBalance.CONFIRM_TICKS, pending.pins()));
             ServerPlayNetworking.send(graver, new ComplexPayloads.Ghost(LaidComplex.of(-1, design.nodes(), graph, pending.layout()), false));
             graver.sendOverlayMessage(Component.translatable(MODID + ".rune_complex.pin_refused", pins.size() + 1));
             return InteractionResult.FAIL;

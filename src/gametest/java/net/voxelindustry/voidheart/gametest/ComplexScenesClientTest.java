@@ -154,6 +154,8 @@ public class ComplexScenesClientTest implements FabricClientGameTest
         glean(context, server, id, reach, input, output, 2, false);
         aimFrom(context, server, FARM.getX() - 3.5, Y + 1, FARM.getZ() + 5.5, FARM.getX() + 0.5, Y, FARM.getZ() + 0.5, 10);
         context.takeScreenshot("complex-scenes-tree-farm");
+        // Close by the runes on the barrels and the ground, for flicker in their paintings and rims as the camera moves
+        sweep(context, server, "complex-scenes-tree-farm-sweep", FARM.getX() - 2.5, Y + 0.5, FARM.getZ() + 3.5, FARM.getX() + 0.5, Y, FARM.getZ() + 0.5);
         reset(server, spot);
     }
 
@@ -255,7 +257,34 @@ public class ComplexScenesClientTest implements FabricClientGameTest
         });
         aimFrom(context, server, QUARRY.getX() - 1.5, Y + 1, QUARRY.getZ() + 9.5, QUARRY.getX() + 0.5, Y, QUARRY.getZ() + 0.5, 10);
         context.takeScreenshot("complex-scenes-quarry");
+        // From inside the dug pit, beside the first breaker, up at the runes on the roof's underside
+        sweep(context, server, "complex-scenes-quarry-under-sweep", QUARRY.getX() - 0.8, Y, QUARRY.getZ() + 0.5,
+                QUARRY.getX() - 1.5, Y + ComplexScenes.ROOF, QUARRY.getZ() + 0.5);
         reset(server, QUARRY);
+    }
+
+    private static final double SWEEP_STEP  = 0.12;
+    private static final int    SWEEP_SHOTS = 5;
+
+    /**
+     * Freezes the game and takes shots from a few places a small step apart, all looking at the same point, then lets the game run again.
+     */
+    private static void sweep(ClientGameTestContext context, TestServerContext server, String name, double feetX, double feetY, double feetZ, double x,
+                              double y, double z)
+    {
+        server.runCommand("tick freeze");
+        try
+        {
+            for (int step = 0; step < SWEEP_SHOTS; step++)
+            {
+                aimFrom(context, server, feetX + step * SWEEP_STEP, feetY, feetZ - step * SWEEP_STEP * 0.6, x, y, z, 3);
+                context.takeScreenshot(name + "-" + step);
+            }
+        }
+        finally
+        {
+            server.runCommand("tick unfreeze");
+        }
     }
 
     /** Blocks still standing in the layers the scene shows the breakers taking. */

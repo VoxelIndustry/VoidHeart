@@ -179,7 +179,7 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
             captureMoment(context, "rune-tree-farm-grown", 3, 105);
             captureMoment(context, "rune-tree-farm-felling", 4, 45);
             captureMoment(context, "rune-tree-farm-gleaning", 5, 76);
-            context.runOnClient(client -> screen(client).showSceneTab(1));
+            click(context, context.computeOnClient(client -> screen(client).sceneTabCentre(1)));
             context.waitTicks(3);
             expect(context.computeOnClient(client -> screen(client).sceneTab()) == 1, "A click on the second tab should show the second scene");
             captureSteps(context, "rune-quarry");

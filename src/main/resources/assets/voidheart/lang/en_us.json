@@ -3421,6 +3421,7 @@
   "voidheart.foretell.cost.body": "Gnaws %s food an answer from you, rests %s s",
   "voidheart.foretell.cost.void_armor": "Draws %s from the frame's battery an answer",
   "voidheart.foretell.cost.face": "Draws %s charge an answer, rests %s s",
+  "voidheart.foretell.cost.face.items": "Spends what it plants and the bone meal it grows with from the container it lies on, draws no charge, rests %s s",
   "voidheart.foretell.cost.offering": "Takes %s experience an answer, from skulls near you first",
   "voidheart.foretell.cost.offering.rests": "Takes %s experience a cast, from skulls near you first, rests %s s",
   "voidheart.graving_screen.hoard": "Hoard",

@@ -2161,10 +2161,10 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return name == null ? null : name.getString();
     }
 
-    /** Opens another scene of the research shown, as a click on its tab does. */
-    public void showSceneTab(int index)
+    /** Where a scene's tab is drawn, for a test to click it. */
+    public int[] sceneTabCentre(int index)
     {
-        sceneView.showScene(index);
+        return sceneView.tabCentre(index);
     }
 
     public int sceneTab()
