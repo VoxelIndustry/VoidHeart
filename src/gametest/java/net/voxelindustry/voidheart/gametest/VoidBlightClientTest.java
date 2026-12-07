@@ -107,7 +107,11 @@ public class VoidBlightClientTest implements FabricClientGameTest
         server.runCommand("execute as @a run voidheart blueprint forget all");
         // What each design's research hangs from, so a learned design brings it into sight
         server.runCommand("execute as @a run voidheart research grant voidheart:contravoid_reactor");
+        // A blight is forged around a collapsing pearl, so its research also waits for the pearls
+        server.runCommand("execute as @a run voidheart research grant voidheart:rubrum_pearls");
         server.runCommand("execute as @a run voidheart research grant voidheart:void_marrow");
+        // The rune designs hang from Greater Glyphs
+        server.runCommand("execute as @a run voidheart research grant voidheart:greater_glyphs");
         int pool = server.computeOnServer(minecraft -> Blueprints.pool(Knowledge.tree(minecraft.registryAccess())).size());
         expect(pool >= BLIGHTS.size(), "Expected at least the blights' blueprints, got " + pool);
         // One contraption for each design, the way a player would collect them

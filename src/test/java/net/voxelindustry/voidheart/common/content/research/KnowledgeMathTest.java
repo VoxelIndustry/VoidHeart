@@ -8,13 +8,31 @@ import static org.assertj.core.api.Assertions.within;
 class KnowledgeMathTest
 {
     @Test
+    void overflow_countsOnlyWhatPassesTheCap()
+    {
+        assertThat(KnowledgeMath.overflow(10, 30, 1, 15)).isZero();
+        assertThat(KnowledgeMath.overflow(10, 30, 1, 25)).isEqualTo(5);
+        assertThat(KnowledgeMath.overflow(40, 30, 1, 10)).isEqualTo(10);
+        assertThat(KnowledgeMath.overflow(10, 30, 0, 100)).isZero();
+    }
+
+    @Test
+    void affordableInsights_givenPartPaid_thenOnlyTheRestOfTheFirstIsDue()
+    {
+        assertThat(KnowledgeMath.affordableInsights(3, 4, 10, 2, 10)).isZero();
+        assertThat(KnowledgeMath.affordableInsights(4, 4, 10, 2, 10)).isEqualTo(1);
+        assertThat(KnowledgeMath.affordableInsights(16, 4, 10, 2, 10)).isEqualTo(2);
+        assertThat(KnowledgeMath.affordableInsights(1000, 4, 10, 0, 3)).isEqualTo(3);
+    }
+
+    @Test
     void affordableInsights_paysEachDearerInsightUpToTheLimit()
     {
-        assertThat(KnowledgeMath.affordableInsights(9, 10, 1.5, 10)).isZero();
-        assertThat(KnowledgeMath.affordableInsights(10, 10, 1.5, 10)).isEqualTo(1);
-        assertThat(KnowledgeMath.affordableInsights(25, 10, 1.5, 10)).isEqualTo(2);
-        assertThat(KnowledgeMath.affordableInsights(1000, 10, 1, 4)).isEqualTo(4);
-        assertThat(KnowledgeMath.affordableInsights(1000, 0, 1.5, 10)).isZero();
+        assertThat(KnowledgeMath.affordableInsights(9, 10, 10, 2, 10)).isZero();
+        assertThat(KnowledgeMath.affordableInsights(10, 10, 10, 2, 10)).isEqualTo(1);
+        assertThat(KnowledgeMath.affordableInsights(22, 10, 10, 2, 10)).isEqualTo(2);
+        assertThat(KnowledgeMath.affordableInsights(1000, 10, 10, 0, 4)).isEqualTo(4);
+        assertThat(KnowledgeMath.affordableInsights(1000, 0, 0, 2, 10)).isZero();
     }
 
     @Test

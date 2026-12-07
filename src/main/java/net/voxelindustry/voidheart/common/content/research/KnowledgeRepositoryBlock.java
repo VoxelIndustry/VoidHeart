@@ -184,6 +184,20 @@ public class KnowledgeRepositoryBlock extends Block implements EntityBlock
         return true;
     }
 
+    /**
+     * Sneaking with something in hand skips a block's own use, so feeding a whole stack is caught here first and goes the same way as a plain feed.
+     */
+    public static InteractionResult feedStack(Player player, Level world, InteractionHand hand, BlockHitResult hit)
+    {
+        if (!player.isShiftKeyDown() || player.isSpectator() || !(world.getBlockState(hit.getBlockPos()).getBlock() instanceof KnowledgeRepositoryBlock block))
+            return InteractionResult.PASS;
+        var held = player.getItemInHand(hand);
+        // Blocks are still placed against the repository while sneaking, and fed one at a time with a plain use
+        if (Knowledge.valueOf(held) <= 0 || held.getItem() instanceof net.minecraft.world.item.BlockItem)
+            return InteractionResult.PASS;
+        return block.useItemOn(held, world.getBlockState(hit.getBlockPos()), world, hit.getBlockPos(), player, hand, hit);
+    }
+
     @Override
     protected InteractionResult useItemOn(ItemStack heldStack, BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit)
     {

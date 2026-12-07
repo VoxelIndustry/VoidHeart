@@ -2,8 +2,8 @@
   "tier": 3,
   "constellation": "rites",
   "icon": "voidheart:salt",
-  "insight_cost": 10,
-  "knowledge_cost": 750,
+  "insight_cost": 30,
+  "knowledge_cost": 1500,
   "knowledge_per_second": 1.25,
   "requires": [
     "voidheart:tria_prima"
@@ -14,5 +14,8 @@
   "recipes": [
     "voidheart:shatterforge/salt_from_abyssal_silt",
     "voidheart:altar/sin_cleansing"
+  ],
+  "clues": [
+    "voidheart:abyssal_silt"
   ]
 }

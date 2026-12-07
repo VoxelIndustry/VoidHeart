@@ -2,8 +2,8 @@
   "tier": 3,
   "constellation": "travel",
   "icon": "voidheart:rift_key",
-  "insight_cost": 12,
-  "knowledge_cost": 2500,
+  "insight_cost": 36,
+  "knowledge_cost": 5000,
   "knowledge_per_second": 2,
   "requires": [
     "voidheart:void_door"
@@ -13,5 +13,8 @@
   ],
   "recipes": [
     "voidheart:altar/rift_key"
+  ],
+  "clues": [
+    "voidheart:wraith_ink"
   ]
 }

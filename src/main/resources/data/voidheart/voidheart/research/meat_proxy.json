@@ -2,8 +2,8 @@
   "tier": 3,
   "constellation": "archive",
   "icon": "voidheart:meat_proxy",
-  "insight_cost": 14,
-  "knowledge_cost": 1800,
+  "insight_cost": 42,
+  "knowledge_cost": 3600,
   "knowledge_per_second": 2,
   "requires": [
     "voidheart:cogitation"
@@ -13,5 +13,8 @@
   ],
   "recipes": [
     "voidheart:altar/meat_proxy"
+  ],
+  "clues": [
+    "voidheart:wriggling_brain"
   ]
 }

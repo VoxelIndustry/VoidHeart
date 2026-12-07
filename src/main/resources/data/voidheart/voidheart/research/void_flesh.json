@@ -24,5 +24,6 @@
     "voidheart:altar/void_lamp_from_glowstone",
     "voidheart:altar/void_lamp_from_redstone_lamp",
     "voidheart:altar/voidstone"
-  ]
+  ],
+  "golden": 2
 }

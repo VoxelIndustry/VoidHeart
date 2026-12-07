@@ -141,7 +141,10 @@ public class EnergyResearchClientTest implements FabricClientGameTest
 
             var tree = Knowledge.tree(minecraft.registryAccess());
             expect(knowledge.isDiscoverable(tree.get(TRIA_PRIMA)), "Tria Prima should now be in reach, after Void Current");
-            expect(knowledge.isDiscoverable(tree.get(LEY_CONVERSION)), "Bleeding the Ley should be in reach with both energies known");
+            // Bleeding the Ley takes a large bundle, so it also waits for the Crystal Cradle that grows one
+            var ley = tree.get(LEY_CONVERSION);
+            expect(ley.isInSight(knowledge.getCompleted(), knowledge.getBlueprints()) == completed.contains(net.voxelindustry.voidheart.gametest.GameTestKit.id("crystal_cradle")),
+                    "Bleeding the Ley should come into sight with both energies known and the cradle, completed: " + completed);
         });
 
         // Proves the client hears the server at all, so a missing note is the note's fault

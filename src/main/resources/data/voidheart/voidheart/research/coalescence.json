@@ -2,8 +2,8 @@
   "tier": 3,
   "constellation": "archive",
   "icon": "voidheart:boundless_vessel",
-  "insight_cost": 12,
-  "knowledge_cost": 1800,
+  "insight_cost": 36,
+  "knowledge_cost": 3600,
   "knowledge_per_second": 2,
   "requires": [
     "voidheart:boundless_archive"
@@ -13,5 +13,8 @@
   ],
   "recipes": [
     "voidheart:altar/boundless_vessel"
+  ],
+  "clues": [
+    "voidheart:memoriam_shard"
   ]
 }
