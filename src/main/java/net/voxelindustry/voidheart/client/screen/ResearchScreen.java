@@ -1577,8 +1577,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             {
                 if (tooStrained(research))
                     yield Optional.of(Component.translatable("voidheart.research.strained"));
-                if (starving())
-                    yield Optional.of(Component.translatable("voidheart.research.starving"));
+                if (starving() && !Double.isInfinite(seconds))
+                    yield Optional.of(Component.translatable("voidheart.research.starving", duration(seconds)));
                 yield Optional.of(Double.isInfinite(seconds) ? Component.translatable("voidheart.research.stalled") : Component.translatable("voidheart.research.left", duration(seconds)));
             }
             case REVEALED ->
