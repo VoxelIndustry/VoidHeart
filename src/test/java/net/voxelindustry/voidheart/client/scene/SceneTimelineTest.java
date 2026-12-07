@@ -34,6 +34,12 @@ class SceneTimelineTest
     }
 
     @Test
+    void at_placesTheStepAfterTheLastAtTheEnd()
+    {
+        assertThat(TIMELINE.at(3, 0)).isEqualTo(200);
+    }
+
+    @Test
     void share_givesEveryStepTheSameWidth()
     {
         assertThat(TIMELINE.share(0)).isEqualTo(0);
