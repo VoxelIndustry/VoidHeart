@@ -2,6 +2,8 @@ package net.voxelindustry.voidheart.common;
 
 import com.google.common.collect.Multimap;
 import com.google.common.collect.MultimapBuilder;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
 
 import java.util.ArrayList;
@@ -9,6 +11,14 @@ import java.util.ArrayList;
 public class VoidHeartTicker
 {
     private final static Multimap<Integer, Runnable> delayedTasks = MultimapBuilder.treeKeys().arrayListValues().build();
+
+    public static void register()
+    {
+        ServerTickEvents.START_SERVER_TICK.register(VoidHeartTicker::tickServer);
+        // Tasks hold their server's levels and are due by its tick count, which starts over with the next server. Run there, one that
+        // loads a chunk of a stopped level waits forever on that level's thread, freezing the game.
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> delayedTasks.clear());
+    }
 
     public static void tickServer(MinecraftServer server)
     {

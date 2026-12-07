@@ -9,6 +9,7 @@
     "JadeClockMixin",
     "JadeStaticClockMixin",
     "MinecraftClockMixin",
+    "ScreenshotCloseMixin",
     "ScreenshotPacingMixin",
     "ServerTickMixin",
     "UtilClockMixin"
