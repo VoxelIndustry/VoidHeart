@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
@@ -80,17 +81,19 @@ public class LeyVeinClientTest implements FabricClientGameTest
 
             var placed = checkGenerated(server, plan);
             checkRetrogen(context, server, plan, placed);
-            // All tests share one client, so the HUD comes back even when a check fails
+            // All tests share one client, so the HUD goes back as it was even when a check fails
+            boolean wasHidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
             hideGui(context, true);
             try
             {
                 checkRod(context, server, plan, placed);
                 checkDrops(server, placed);
                 checkRite(context, server, plan);
+                checkItem(context, server);
             }
             finally
             {
-                hideGui(context, false);
+                hideGui(context, wasHidden);
             }
         }
         finally
@@ -166,6 +169,23 @@ public class LeyVeinClientTest implements FabricClientGameTest
         context.waitTicks(LeySightPlan.LIFE_TICKS);
         aimFrom(context, server, room.getX() + 0.5, room.getY() - 1, room.getZ() + 0.5, vein.getX() + 0.5, vein.getY() + 0.5, vein.getZ() + 0.5, 5);
         context.takeScreenshot(TestScreenshotOptions.of("ley-vein-block").withSize(SHOT_WIDTH, SHOT_HEIGHT));
+    }
+
+    /**
+     * The block as an item, held and in the inventory, with the HUD showing so the hand is drawn.
+     */
+    private static void checkItem(ClientGameTestContext context, TestServerContext server)
+    {
+        hideGui(context, false);
+        server.runCommand("clear @a");
+        server.runCommand("item replace entity @a hotbar.0 with voidheart:ley_veined_stone");
+        context.runOnClient(minecraft -> minecraft.player.getInventory().setSelectedSlot(0));
+        context.waitTicks(10);
+        context.takeScreenshot(TestScreenshotOptions.of("ley-vein-in-hand").withSize(SHOT_WIDTH, SHOT_HEIGHT));
+        context.runOnClient(minecraft -> minecraft.gui.setScreen(new InventoryScreen(minecraft.player)));
+        context.waitTicks(5);
+        context.takeScreenshot(TestScreenshotOptions.of("ley-vein-inventory").withSize(SHOT_WIDTH, SHOT_HEIGHT));
+        context.runOnClient(minecraft -> minecraft.gui.setScreen(null));
     }
 
     /**

@@ -60,6 +60,18 @@ class LeyVeinsTest
     }
 
     @Test
+    void everyVein_staysAsDeepUnderItsOwnColumn()
+    {
+        // Steep ground and a cliff right through the node: a block grown past a heart's column stays under its own
+        IntBinaryOperator steep = (x, z) -> GROUND - 3 * x + (z > 0 ? -20 : 0);
+        for (long id = 0; id < 300; id++)
+        {
+            for (var vein : LeyVeins.around(SEED, node(id, 0, 0, LeyNodeKind.values()[(int) (id % 4)]), steep))
+                assertThat(vein.getY()).isLessThanOrEqualTo(steep.applyAsInt(vein.getX(), vein.getZ()) - LeyVeins.SHALLOWEST);
+        }
+    }
+
+    @Test
     void eachNode_holdsEnoughStoneForAFewPearls()
     {
         for (long id = 0; id < 500; id++)

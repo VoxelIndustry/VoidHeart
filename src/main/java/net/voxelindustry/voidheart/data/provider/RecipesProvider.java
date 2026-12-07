@@ -97,10 +97,6 @@ public class RecipesProvider extends FabricRecipeProvider
     private static class VoidHeartRecipeProvider extends RecipeProvider
     {
         private static final int ALTAR_TIME = 20;
-        /**
-         * The ender shard rite takes three times a common one, so it stays a fallback beside Endermen and ley veins.
-         */
-        private static final int ENDER_SHARD_TIME = ALTAR_TIME * 3;
         private static final int SIN_INFUSION_TIME = 40;
         /**
          * About fifteen levels, drawn from the experience skulls around the altar.
@@ -399,7 +395,7 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD);
             offerAltarRecipe("void_pearl", VoidHeartItems.VOID_PEARL, VoidHeartItems.ENDER_SHARD, eight(VoidHeartItems.OBSIDIAN_SHARD));
             // A slow way to ender shards that never runs dry, for those with no Endermen or veins near: crying obsidian weeps into the shards around it
-            offerAltarRecipe("ender_shard", ENDER_SHARD_TIME, new ItemStack(VoidHeartItems.ENDER_SHARD, 2), Items.CRYING_OBSIDIAN, eight(VoidHeartItems.OBSIDIAN_SHARD));
+            offerAltarRecipe("ender_shard", ALTAR_TIME, new ItemStack(VoidHeartItems.ENDER_SHARD, 2), Items.CRYING_OBSIDIAN, eight(VoidHeartItems.OBSIDIAN_SHARD));
             offerAltarRecipe("voidstone", new ItemStack(VoidHeartBlocks.VOIDSTONE, 8), Blocks.OBSIDIAN,
                     VoidHeartItems.ENDER_SHARD,
                     Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.COBBLESTONE);

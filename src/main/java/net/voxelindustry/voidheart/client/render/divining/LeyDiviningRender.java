@@ -633,10 +633,18 @@ public final class LeyDiviningRender
         float bright = shown * (1 - VEIN_BREATH * 0.5F * (1 + Mth.sin(time * VEIN_BREATH_SPEED + phase)));
 
         var center = new Vector3f((float) (vein.x() - camera.x), (float) (vein.y() - camera.y), (float) (vein.z() - camera.z));
-        var toCamera = new Vector3f(-center.x, 0, -center.z);
-        var side = toCamera.lengthSquared() < 1.0E-6F ? new Vector3f(1, 0, 0) : new Vector3f(toCamera.z, 0, -toCamera.x).normalize();
-        var from = new Vector3f(center.x, center.y - VEIN_HEIGHT / 2, center.z);
-        var to = new Vector3f(center.x, center.y + VEIN_HEIGHT / 2, center.z);
+        // Faces the camera whole, so a vein seen from straight above or below still shows as a mark rather than an edge
+        var toCamera = new Vector3f(center).negate();
+        var side = toCamera.cross(0, 1, 0, new Vector3f());
+        if (side.lengthSquared() < 1.0E-6F * Math.max(1, toCamera.lengthSquared()))
+            side.set(1, 0, 0);
+        side.normalize();
+        var up = side.cross(toCamera, new Vector3f());
+        if (up.lengthSquared() < 1.0E-12F)
+            up.set(0, 1, 0);
+        up.normalize().mul(VEIN_HEIGHT / 2);
+        var from = new Vector3f(center).sub(up);
+        var to = new Vector3f(center).add(up);
 
         int halo = color(VEIN_RGB, VEIN_HALO_ALPHA * bright);
         int haloThrough = color(VEIN_RGB, VEIN_HALO_ALPHA * VEIN_THROUGH_ALPHA * bright);

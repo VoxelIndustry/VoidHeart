@@ -69,15 +69,15 @@ public final class LeyVeins
             int heartX = node.x() + (int) Math.round(Math.cos(angle) * distance);
             int heartZ = node.z() + (int) Math.round(Math.sin(angle) * distance);
             var heart = new BlockPos(heartX, ground.applyAsInt(heartX, heartZ) - SHALLOWEST - random.nextInt(DEEPEST - SHALLOWEST + 1), heartZ);
-            grow(veins, heart, MIN_CLUSTER_SIZE + random.nextInt(MAX_CLUSTER_SIZE - MIN_CLUSTER_SIZE + 1), random);
+            grow(veins, heart, MIN_CLUSTER_SIZE + random.nextInt(MAX_CLUSTER_SIZE - MIN_CLUSTER_SIZE + 1), ground, random);
         }
         return new ArrayList<>(veins);
     }
 
     /**
-     * A cluster grows block by block onto a face of one it already holds, so it stays in one piece.
+     * A cluster grows block by block onto a face of one it already holds, so it stays in one piece, and never nearer its own column's ground than {@link #SHALLOWEST}.
      */
-    private static void grow(LinkedHashSet<BlockPos> veins, BlockPos heart, int size, SplittableRandom random)
+    private static void grow(LinkedHashSet<BlockPos> veins, BlockPos heart, int size, IntBinaryOperator ground, SplittableRandom random)
     {
         var cluster = new ArrayList<BlockPos>();
         cluster.add(heart);
@@ -88,7 +88,7 @@ public final class LeyVeins
         {
             var from = cluster.get(random.nextInt(cluster.size()));
             var next = from.relative(directions[random.nextInt(directions.length)]);
-            if (cluster.contains(next))
+            if (cluster.contains(next) || next.getY() > ground.applyAsInt(next.getX(), next.getZ()) - SHALLOWEST)
                 continue;
             cluster.add(next);
             veins.add(next);
