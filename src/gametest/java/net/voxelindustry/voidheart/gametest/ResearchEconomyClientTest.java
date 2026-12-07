@@ -73,18 +73,19 @@ public class ResearchEconomyClientTest implements FabricClientGameTest
     /** Amethyst gives 2 at first, then 0.6 four times and 0.2 three times, 5 in all before it is spent. */
     private static void feedsAStackAndRecovers(ClientGameTestContext context, net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server, VoidHeartConfig config)
     {
-        server.runOnServer(minecraft ->
-        {
-            var player = player(minecraft);
-            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.AMETHYST_SHARD, 16));
-            player.setShiftKeyDown(true);
-            useOn(player, REPOSITORY);
-            player.setShiftKeyDown(false);
-        });
+        // Through the player's own input: sneaking, aimed at the repository, a right click
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.AMETHYST_SHARD, 16)));
+        aimFrom(context, server, 0.5, GROUND + 1, 0.5, 0.5, GROUND + 1.5, REPOSITORY.getZ());
+        context.getInput().holdKey(options -> options.keyShift);
+        context.waitTicks(3);
+        rightClick(context);
+        context.getInput().releaseKey(options -> options.keyShift);
+        context.waitTicks(3);
         int left = server.computeOnServer(minecraft -> player(minecraft).getMainHandItem().getCount());
         double gained = server.computeOnServer(minecraft -> knowledge(minecraft).getKnowledge());
         expect(left == 8, "A sneaking use should feed the eight amethyst that still give something, " + left + " of 16 are left");
-        expect(Math.abs(gained - 5) < 1E-6, "The eight should give 5 knowledge, got " + gained);
+        // Gathering at the base rate adds a little over the ticks the real click takes
+        expect(gained >= 5 - 1E-6 && gained < 5.25, "The eight should give 5 knowledge, got " + gained);
         double spent = server.computeOnServer(minecraft -> knowledge(minecraft).yieldOf(AMETHYST, 2));
         expect(spent == 0, "Amethyst should be spent after eight, it still gives " + spent);
 
@@ -93,7 +94,33 @@ public class ResearchEconomyClientTest implements FabricClientGameTest
         context.waitTicks(30 * 20);
         double recovered = server.computeOnServer(minecraft -> knowledge(minecraft).yieldOf(AMETHYST, 2));
         expect(recovered == 2, "Amethyst should give in full again once recovered, it gives " + recovered);
-        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
+
+        // A block that feeds knowledge is still placed against the repository while sneaking, not fed
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.voxelindustry.voidheart.common.setup.VoidHeartBlocks.VOIDSTONE, 4)));
+        double before = server.computeOnServer(minecraft -> knowledge(minecraft).getKnowledge());
+        context.getInput().holdKey(options -> options.keyShift);
+        context.waitTicks(3);
+        rightClick(context);
+        context.getInput().releaseKey(options -> options.keyShift);
+        context.waitTicks(3);
+        // Placed against whichever face the aim struck, so it is found beside the repository and the hand holds one fewer
+        var placedAt = server.computeOnServer(minecraft ->
+        {
+            var level = player(minecraft).level();
+            for (var pos : BlockPos.betweenClosed(REPOSITORY.offset(-1, -1, -1), REPOSITORY.offset(1, 1, 1)))
+                if (level.getBlockState(pos).is(net.voxelindustry.voidheart.common.setup.VoidHeartBlocks.VOIDSTONE))
+                    return pos.immutable();
+            return null;
+        });
+        int held = server.computeOnServer(minecraft -> player(minecraft).getMainHandItem().getCount());
+        double after = server.computeOnServer(minecraft -> knowledge(minecraft).getKnowledge());
+        expect(placedAt != null && held == 3, "Sneaking with voidstone should place one against the repository, holds " + held);
+        expect(after - before < 0.25, "Placing voidstone should feed nothing, knowledge went from " + before + " to " + after);
+        server.runOnServer(minecraft ->
+        {
+            player(minecraft).level().setBlockAndUpdate(placedAt, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        });
     }
 
     private static void distilsAndPours(ClientGameTestContext context, net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server)

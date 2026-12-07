@@ -41,6 +41,12 @@ public class KnowledgePayloads
                 ByteBufCodecs.VAR_INT, ColumnInfo::limit,
                 ColumnInfo::new);
 
+        /** Whether some finished archive limits how many columns count. */
+        public boolean limited()
+        {
+            return limit < Integer.MAX_VALUE;
+        }
+
         /** The plain columns that count, no more than the limit. */
         public int counted()
         {
@@ -57,9 +63,9 @@ public class KnowledgePayloads
      * How fast the repository works now: the steps of momentum the slot holds, how many different things were fed lately, and what each of the three
      * engines multiplies gathering by.
      */
-    public record PaceInfo(int momentum, int momentumMax, int variety, double varietyFactor, double steadyFactor, double outsideFactor)
+    public record PaceInfo(int momentum, int momentumMax, int variety, double varietyFactor, double steadyFactor, double outsideFactor, double momentumFactor)
     {
-        public static final PaceInfo NONE = new PaceInfo(0, 0, 0, 1, 1, 1);
+        public static final PaceInfo NONE = new PaceInfo(0, 0, 0, 1, 1, 1, 1);
 
         public static final StreamCodec<RegistryFriendlyByteBuf, PaceInfo> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, PaceInfo::momentum,
@@ -68,12 +74,13 @@ public class KnowledgePayloads
                 ByteBufCodecs.DOUBLE, PaceInfo::varietyFactor,
                 ByteBufCodecs.DOUBLE, PaceInfo::steadyFactor,
                 ByteBufCodecs.DOUBLE, PaceInfo::outsideFactor,
+                ByteBufCodecs.DOUBLE, PaceInfo::momentumFactor,
                 PaceInfo::new);
 
         public static PaceInfo of(PlayerKnowledge data, KnowledgeRules rules, java.util.Map<Identifier, Research> tree)
         {
             return new PaceInfo(data.momentumSteps(rules), rules.pace().momentumSteps(), data.variety(rules), data.varietyFactor(rules), data.steadyFactor(rules, tree),
-                    data.outsideFactor(rules));
+                    data.outsideFactor(rules), data.momentumFactor(rules));
         }
     }
 

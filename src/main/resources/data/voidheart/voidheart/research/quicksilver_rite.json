@@ -21,12 +21,5 @@
     "voidheart:athanor/bulwark_elixir",
     "voidheart:athanor/insight_elixir",
     "voidheart:athanor/clarity_draught"
-  ],
-  "clues": [
-    "voidheart:sulfide_crust",
-    "voidheart:still_kelp",
-    "voidheart:still_anemone",
-    "voidheart:glow_algae",
-    "voidheart:lumen_coral"
   ]
 }

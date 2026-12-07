@@ -291,7 +291,10 @@ class ResearchTreeDataTest
     private static final Map<Identifier, Set<String>> PARTLY_MAKEABLE = Map.of(
             id("avenging_reach"), Set.of("voidheart:altar/avenging_reach_2", "voidheart:altar/avenging_reach_3", "voidheart:altar/avenging_reach_4"),
             id("void_husbandry"), Set.of("voidheart:altar/experience_skull"),
-            id("kindred_oils"), Set.of("voidheart:athanor/kernacian_oil"));
+            id("kindred_oils"), Set.of("voidheart:athanor/kernacian_oil"),
+            // Bulwark Elixir is made from what the surface gives
+            id("quicksilver_rite"), Set.of("voidheart:athanor/ember_draught", "voidheart:athanor/stillwater", "voidheart:athanor/insight_elixir",
+                    "voidheart:athanor/clarity_draught"));
 
     /**
      * A research needing what is found only below must carry one of those items as its clue, or follow one that does, or come from a blueprint, itself
@@ -308,7 +311,9 @@ class ResearchTreeDataTest
         {
             var before = alwaysBefore(id);
             // A clue held for anything on every way to it, or a blueprint learned there, shows the player has been below
-            boolean clued = before.stream().map(TREE::get).anyMatch(step -> step.guide().clues().stream().map(Identifier::toString).anyMatch(below::contains));
+            // A clue list only shows the player has been below when every one of its items is found there: any one of them reveals the research
+            boolean clued = before.stream().map(TREE::get).anyMatch(step -> !step.guide().clues().isEmpty()
+                                                                             && step.guide().clues().stream().map(Identifier::toString).allMatch(below::contains));
             boolean blueprinted = before.stream().map(TREE::get).anyMatch(step -> step.blueprint().isPresent());
             for (var recipe : research.recipes())
             {

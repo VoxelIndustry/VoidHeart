@@ -408,9 +408,6 @@ public class PlayerKnowledge
         // Strain beyond what the player bears lets the research run only as long as proxies carry it, knowledge still gathers for the rest
         int needed = Strain.proxiesNeeded(research.get().strain(), tolerance(), rules.proxyStrain());
         double covered = Strain.cover(proxies, needed, seconds).seconds();
-        // Held back for want of someone to bear its strain, the research is not running, and its momentum does not build meanwhile
-        if (momentumSince >= 0 && covered < seconds)
-            momentumSince += Math.round((seconds - covered) * 20);
         double rate = rate(rules, tree);
         // Momentum speeds all progress alike without drawing more from the pool, so the research runs as if it had that much less left
         double boost = momentumFactor(rules);
@@ -426,6 +423,10 @@ public class PlayerKnowledge
             finishedAt(start + Math.round(flow.seconds() * 20), rules);
             grant(id);
         }
+        // Held back for want of someone to bear its strain past what was covered, the research did not run, so its momentum did not build meanwhile.
+        // Applied after the covered stretch, which ran at the momentum it had
+        else if (momentumSince >= 0 && covered < seconds)
+            momentumSince += Math.round((seconds - covered) * 20);
         gather(rules, tree, seconds - flow.seconds());
         return finished ? Optional.of(id) : Optional.empty();
     }
@@ -461,9 +462,9 @@ public class PlayerKnowledge
     /** Pours knowledge into the next insight, making each one whose price it reaches and carrying what is left into the one after. */
     public void distil(double amount, KnowledgeRules rules)
     {
-        if (amount <= 0)
-            return;
-        insightProgress += amount;
+        // Nothing new poured still credits an insight already paid, as when a Void Loom lowers its price
+        if (amount > 0)
+            insightProgress += amount;
         double cost = insightCost(rules);
         // Paying exactly what is left must make the insight, whatever rounding the subtraction left behind
         while (insightProgress >= cost - FINISHED && cost > 0)

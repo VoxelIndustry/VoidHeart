@@ -196,19 +196,30 @@ public class Knowledge
             if (stack.isEmpty())
                 continue;
             var item = BuiltInRegistries.ITEM.getKey(stack.getItem());
-            if (!item.getNamespace().equals(MODID) || data.getNoticed().contains(item))
+            if (data.getNoticed().contains(item))
                 continue;
-
             if (tree == null)
                 tree = tree(player.level().getServer().registryAccess());
-            var before = tree.values().stream().filter(data::isDiscoverable).count();
-            data.notice(item);
-            KnowledgeState.get(player.level().getServer()).setDirty();
-            if (tree.values().stream().filter(data::isDiscoverable).count() > before)
-            {
-                player.sendOverlayMessage(Component.translatable(MODID + ".research.clue_noticed", stack.getHoverName()));
-                player.level().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.6F, 0.8F);
-            }
+            notice(player, data, tree, stack);
+        }
+    }
+
+    /**
+     * Remembers one held item: any of the mod's, and any other that a research takes as its clue. Told when it brings research into reach.
+     */
+    private static void notice(ServerPlayer player, PlayerKnowledge data, Map<Identifier, Research> tree, ItemStack stack)
+    {
+        var item = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        if (data.getNoticed().contains(item) || !item.getNamespace().equals(MODID) && tree.values().stream().noneMatch(research -> research.guide().clues().contains(item)))
+            return;
+
+        var before = tree.values().stream().filter(data::isDiscoverable).count();
+        data.notice(item);
+        KnowledgeState.get(player.level().getServer()).setDirty();
+        if (tree.values().stream().filter(data::isDiscoverable).count() > before)
+        {
+            player.sendOverlayMessage(Component.translatable(MODID + ".research.clue_noticed", stack.getHoverName()));
+            player.level().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.6F, 0.8F);
         }
     }
 
@@ -255,7 +266,7 @@ public class Knowledge
                 List.copyOf(data.getCompleted()),
                 new HashMap<>(data.getFed()),
                 new KnowledgePayloads.ColumnInfo(data.getColumns(), data.columnCapacity(tree), columnRadius(), data.countedBoundless(rules), data.boundlessCapacity(tree),
-                        rules.boundlessColumns(), Math.min(data.columnLimit(rules, tree), 1024)),
+                        rules.boundlessColumns(), data.columnLimit(rules, tree)),
                 new KnowledgePayloads.UpgradeInfo(data.getAttunement(), data.tolerance(), Strain.alive(data.getProxies()), rules.proxyStrain(),
                         data.getCogitants(), rules.cogitants(), data.cogitantRate(tree), data.hasLoom(), rules.proxies(), rules.proxyInsightsPerHour(),
                         KnowledgePayloads.PaceInfo.of(data, rules, tree)),
@@ -310,7 +321,7 @@ public class Knowledge
                 data.getCompleted().stream().filter(reach::contains).toList(),
                 Map.of(),
                 new KnowledgePayloads.ColumnInfo(data.getColumns(), data.columnCapacity(tree), columnRadius(), data.countedBoundless(rules), data.boundlessCapacity(tree),
-                        rules.boundlessColumns(), Math.min(data.columnLimit(rules, tree), 1024)),
+                        rules.boundlessColumns(), data.columnLimit(rules, tree)),
                 new KnowledgePayloads.UpgradeInfo(data.getAttunement(), data.tolerance(), Strain.alive(data.getProxies()), rules.proxyStrain(),
                         data.getCogitants(), rules.cogitants(), data.cogitantRate(tree), data.hasLoom(), rules.proxies(), rules.proxyInsightsPerHour(),
                         KnowledgePayloads.PaceInfo.of(data, rules, tree)),
@@ -375,6 +386,8 @@ public class Knowledge
         // Settled first, so that the time already passed counts with what stood there then
         of(server, player);
         data.setUpgrades(cogitants, loom);
+        // A loom lowers the price of the next insight, which what was already poured may now pay
+        data.distil(0, rules());
         var left = data.reportProxies(proxies);
         state.setDirty();
         return left;
@@ -408,6 +421,8 @@ public class Knowledge
     {
         var server = player.level().getServer();
         var data = of(server, player.getUUID());
+        // Fed before the next look through the inventory, a clue must still count as held
+        notice(player, data, tree(server.registryAccess()), stack);
         var item = BuiltInRegistries.ITEM.getKey(stack.getItem());
         var name = stack.getHoverName();
         double value = valueOf(stack);

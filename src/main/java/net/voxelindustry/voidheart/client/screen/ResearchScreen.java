@@ -186,8 +186,13 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     {
     }
 
-    private record CardRow(Component label, String value, int valueColor)
+    /** @param optional dropped, last first, when the card would otherwise rise past the top of the window */
+    private record CardRow(Component label, String value, int valueColor, boolean optional)
     {
+        CardRow(Component label, String value, int valueColor)
+        {
+            this(label, value, valueColor, false);
+        }
     }
 
     private record Unlock(Identifier item, ItemStack stack, Component name, Bounds bounds, boolean named, boolean litany)
@@ -546,14 +551,23 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         double progress = snapshot.progress().getOrDefault(id, 0D);
         if (snapshot.active().filter(id::equals).isEmpty() || tooStrained(research))
             return progress;
-        return Math.min(snapshot.knowledgeCost(id, research), progress + (starving() ? snapshot.rate() : research.speed(snapshot.rate())) * secondsSinceSnapshot());
+        return Math.min(snapshot.knowledgeCost(id, research), progress + advancing(research) * secondsSinceSnapshot());
+    }
+
+    /** How fast the running research advances: its burn and what gathers, or only what gathers once the store is dry, sped by momentum. */
+    private double advancing(Research research)
+    {
+        return (starving() ? snapshot.rate() : research.speed(snapshot.rate())) * snapshot.upgrades().pace().momentumFactor();
     }
 
     private double secondsToFinish(Identifier id, Research research)
     {
         if (tooStrained(research))
             return Double.POSITIVE_INFINITY;
-        return KnowledgeMath.secondsToFinish(shownKnowledge(), snapshot.rate(), snapshot.knowledgeCost(id, research) - shownProgress(id, research), research.speed(snapshot.rate()));
+        // Momentum speeds progress without drawing more from the store, so the research runs as if it had that much less left
+        double momentum = snapshot.active().filter(id::equals).isPresent() ? snapshot.upgrades().pace().momentumFactor() : 1;
+        return KnowledgeMath.secondsToFinish(shownKnowledge(), snapshot.rate(), (snapshot.knowledgeCost(id, research) - shownProgress(id, research)) / momentum,
+                research.speed(snapshot.rate()));
     }
 
     /** Whether pressing pours into the next insight: when what is held pays it off, or when it asks more than the repository could ever hold. */
@@ -715,7 +729,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             case "column_radius" -> wholeNumber(columns.radius());
             case "column_capacity" -> wholeNumber(columns.capacity());
             case "column_count" -> wholeNumber(columns.counted());
-            case "column_limit" -> wholeNumber(columns.limit());
+            case "column_limit" -> columns.limited() ? wholeNumber(columns.limit()) : wholeNumber(columns.count());
             case "column_total" -> wholeNumber(columns.total());
             case "recording_side" -> wholeNumber(net.voxelindustry.voidheart.common.content.recollection.BuildRecording.MAX_SIDE);
             case "press_amount" -> wholeNumber(net.voxelindustry.voidheart.common.energy.pearl.CoalescingPress.AMOUNT);
@@ -942,7 +956,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         }
 
         var title = Component.translatable("voidheart.research.card.title");
-        var rows = cardRows();
+        var rows = fitting(cardRows(), readoutBounds().y() - 2 - PAD);
         var feed = Component.translatable("voidheart.research.card.feed");
         int widest = rows.stream().filter(row -> row != null).mapToInt(row -> font.width(row.label()) + 10 + font.width(row.value())).max().orElse(0);
         int boxWidth = Math.max(CARD_MIN, Math.max(Math.max(widest, font.width(feed)), PARCHMENT_W + PARCHMENT_GAP + font.width(title)) + PAD * 2);
@@ -1000,22 +1014,22 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         rows.add(new CardRow(Component.translatable("voidheart.research.card.gathering"), String.format(Locale.ROOT, "%.2f/s", snapshot.rate()), TEXT_COLOR));
         var pace = snapshot.upgrades().pace();
         if (pace.varietyFactor() > 1)
-            rows.add(new CardRow(Component.translatable("voidheart.research.card.variety", pace.variety()), String.format(Locale.ROOT, "×%.2f", pace.varietyFactor()), KNOWN_COLOR));
+            rows.add(new CardRow(Component.translatable("voidheart.research.card.variety", pace.variety()), String.format(Locale.ROOT, "×%.2f", pace.varietyFactor()), KNOWN_COLOR, true));
         if (pace.steadyFactor() > 1)
-            rows.add(new CardRow(Component.translatable("voidheart.research.card.steady"), String.format(Locale.ROOT, "×%.2f", pace.steadyFactor()), KNOWN_COLOR));
+            rows.add(new CardRow(Component.translatable("voidheart.research.card.steady"), String.format(Locale.ROOT, "×%.2f", pace.steadyFactor()), KNOWN_COLOR, true));
         if (pace.outsideFactor() > 1)
-            rows.add(new CardRow(Component.translatable("voidheart.research.card.outside"), String.format(Locale.ROOT, "×%.2f", pace.outsideFactor()), KNOWN_COLOR));
+            rows.add(new CardRow(Component.translatable("voidheart.research.card.outside"), String.format(Locale.ROOT, "×%.2f", pace.outsideFactor()), KNOWN_COLOR, true));
         if (pace.momentum() > 0)
             rows.add(new CardRow(Component.translatable("voidheart.research.card.momentum"),
-                    Component.translatable("voidheart.research.momentum." + Math.min(pace.momentum(), 3)).getString(), GOLDEN_COLOR));
+                    Component.translatable("voidheart.research.momentum." + Math.min(pace.momentum(), 3)).getString(), GOLDEN_COLOR, true));
         activeResearch().ifPresent(research ->
         {
             rows.add(new CardRow(Component.translatable("voidheart.research.card.burning"), String.format(Locale.ROOT, "%.2f/s", research.knowledgePerSecond()), TEXT_COLOR));
-            rows.add(new CardRow(Component.translatable("voidheart.research.card.advancing"), String.format(Locale.ROOT, "%.2f/s", starving() ? snapshot.rate() : research.speed(snapshot.rate())), TEXT_COLOR));
+            rows.add(new CardRow(Component.translatable("voidheart.research.card.advancing"), String.format(Locale.ROOT, "%.2f/s", advancing(research)), TEXT_COLOR));
         });
         rows.add(new CardRow(Component.translatable("voidheart.research.card.holds"), wholeNumber(snapshot.cap()), TEXT_COLOR));
         var columnInfo = snapshot.columns();
-        rows.add(new CardRow(Component.translatable("voidheart.research.card.columns"), columnInfo.counted() + "/" + columnInfo.limit(),
+        rows.add(new CardRow(Component.translatable("voidheart.research.card.columns"), columnInfo.limited() ? columnInfo.counted() + "/" + columnInfo.limit() : wholeNumber(columnInfo.count()),
                 columnInfo.count() > columnInfo.limit() ? LACK_COLOR : TEXT_COLOR));
         if (snapshot.columns().boundless() > 0)
             rows.add(new CardRow(Component.translatable("voidheart.research.card.boundless"), wholeNumber(snapshot.columns().boundless()), KNOWN_COLOR));
@@ -1042,13 +1056,30 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         rows.add(new CardRow(Component.translatable("voidheart.research.card.next"), nextInsightText(knowledge, remaining, change), knowledge >= remaining ? FRONTIER_COLOR : TEXT_COLOR));
         rows.add(new CardRow(Component.translatable("voidheart.research.card.cost"), wholeNumber(Math.ceil(cost)), TEXT_COLOR));
         if (snapshot.insight().progress() > 0)
-            rows.add(new CardRow(Component.translatable("voidheart.research.card.poured"), wholeNumber(Math.floor(snapshot.insight().progress())), KNOWN_COLOR));
+            rows.add(new CardRow(Component.translatable("voidheart.research.card.poured"), wholeNumber(Math.floor(snapshot.insight().progress())), KNOWN_COLOR, true));
         rows.add(new CardRow(Component.translatable(upgrades.loom() ? "voidheart.research.card.woven" : "voidheart.research.card.growth"),
                 String.format(Locale.ROOT, "+%.1f", snapshot.insightIncrement()), upgrades.loom() ? KNOWN_COLOR : TEXT_COLOR));
         return rows;
     }
 
     /** Whatever the repository cannot hold distils into the insight, so an insight dearer than the cap still comes in at the rate knowledge gathers. */
+    /** Drops the optional rows, last first, until the card fits under the top of the window. */
+    private List<CardRow> fitting(List<CardRow> rows, int room)
+    {
+        var kept = new ArrayList<>(rows);
+        for (int index = kept.size() - 1; index >= 0 && cardHeight(kept) > room; index--)
+        {
+            if (kept.get(index) != null && kept.get(index).optional())
+                kept.remove(index);
+        }
+        return kept;
+    }
+
+    private int cardHeight(List<CardRow> rows)
+    {
+        return PAD * 2 + CARD_HEADER + rows.stream().mapToInt(row -> row == null ? GROOVE : CARD_ROW).sum() + GROOVE + font.lineHeight;
+    }
+
     private String nextInsightText(double knowledge, double remaining, double change)
     {
         if (knowledge >= remaining)

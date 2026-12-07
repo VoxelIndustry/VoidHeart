@@ -853,6 +853,42 @@ class PlayerKnowledgeTest
     }
 
     @Test
+    void distil_givenALoomLoweringAPriceAlreadyPoured_thenCreditsTheInsight()
+    {
+        data.addKnowledge(10);
+        data.buyInsight(RULES);
+        // The next costs 12, or 11.5 once a loom takes a quarter off the step
+        data.distil(11.6, RULES);
+        assertThat(data.getInsights()).isEqualTo(1);
+
+        data.setUpgrades(0, true);
+        data.distil(0, RULES);
+
+        assertThat(data.getInsights()).isEqualTo(2);
+        assertThat(data.getInsightProgress()).isCloseTo(0.1, within(1E-9));
+    }
+
+    @Test
+    void momentum_givenProxiesGivingOutMidway_thenTheCoveredStretchKeepsItsBoost()
+    {
+        var tree = Map.of(ROOT, new Research(1, Constellation.ARCHIVE, ITEM, 0, 100000, 1, List.of(), 0, 0, 0, 20, List.of(), List.of()));
+        var proxy = UUID.randomUUID();
+        data.attune(1);
+        data.reportProxies(Map.of(proxy, 100000D));
+        data.reveal(ROOT, RULES, tree);
+        data.toggleActive(ROOT);
+        data.settle(seconds(15 * 60), RULES, tree);
+        assertThat(data.momentumSteps(RULES)).isEqualTo(1);
+        double before = data.getProgress().get(ROOT);
+
+        // The proxy bears 10 more seconds of a 20 second settle, all of them at the step already built
+        data.reportProxies(Map.of(proxy, 10D));
+        data.settle(seconds(15 * 60 + 20), RULES, tree);
+
+        assertThat(data.getProgress().get(ROOT) - before).isCloseTo(10 * 0.1 * 1.1, within(1E-6));
+    }
+
+    @Test
     void codec_keepsMomentum()
     {
         var tree = longTree();
