@@ -408,8 +408,7 @@ public final class WorldVerbs
         }
         else
         {
-            var reach = cast.form() == Glyph.TOUCH ? front
-                    : AABB.ofSize(out, 2 * RuneBalance.TARGET_ITEM_RADIUS, 2 * RuneBalance.TARGET_ITEM_RADIUS, 2 * RuneBalance.TARGET_ITEM_RADIUS);
+            var reach = cast.form() == Glyph.TOUCH ? front : front.inflate(RuneBalance.TARGET_ITEM_BURST_BLOCKS);
             items = level.getEntitiesOfClass(ItemEntity.class, reach, takes);
         }
         if (cast.form() == Glyph.BOLT && items.size() > 1)

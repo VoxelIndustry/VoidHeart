@@ -44,6 +44,7 @@ import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplexes;
 import net.voxelindustry.voidheart.common.content.rune.complex.LinePath;
 import net.voxelindustry.voidheart.common.content.rune.complex.NodeSquare;
+import net.voxelindustry.voidheart.client.scene.SceneFrame;
 import net.voxelindustry.voidheart.common.content.rune.complex.PieceOutline;
 import net.voxelindustry.voidheart.common.content.rune.complex.RuneFace;
 import org.joml.Vector3f;
@@ -420,13 +421,45 @@ public final class ComplexRender
         for (var complex : laid)
             if (near(complex, camera))
                 keys(complex, collector, poseStack, camera, minecraft.level, items);
-        frame.knots.submit(collector, poseStack, VoidHeartRenderTypes.tint(KNOT_TEXTURE));
-        frame.lines.submit(collector, poseStack, VoidHeartRenderTypes.tint(FaceRuneTextures.softLine()));
-        frame.corners.submit(collector, poseStack, VoidHeartRenderTypes.tint(CORNER_TEXTURE));
-        frame.light.submit(collector, poseStack, VoidHeartRenderTypes.radiant(FaceRuneTextures.white()));
-        frame.messages.submit(collector, poseStack, VoidHeartRenderTypes.radiant(KNOT_TEXTURE));
-        frame.halos.submit(collector, poseStack, VoidHeartRenderTypes.radiant(TextureAtlas.LOCATION_PARTICLES));
-        frame.messageCorners.submit(collector, poseStack, VoidHeartRenderTypes.radiant(CORNER_TEXTURE));
+        frame.submit();
+    }
+
+    /**
+     * Draws the complexes of a research scene, whose pose already stands in the scene's blocks, just as the world draws laid ones: the scene's ghosts
+     * waver as a tablet's do, a complex being laid spreads, and each act it is shown making lights it.
+     */
+    public static void submitStaged(PoseStack poseStack, SubmitNodeCollector collector, List<SceneFrame.ShownComplex> shown, float time)
+    {
+        if (shown.isEmpty())
+            return;
+        var minecraft = Minecraft.getInstance();
+        var frame = new Frame(collector, poseStack, Vec3.ZERO, time, 0);
+        for (var staged : shown)
+        {
+            var complex = staged.complex();
+            ComplexFiring firing = null;
+            float age = 0;
+            if (!staged.firings().isEmpty())
+            {
+                var tracks = TRACKS.computeIfAbsent(complex, EdgeTracks::of);
+                var acts = staged.firings();
+                age = (float) acts.stream().mapToDouble(SceneFrame.ShownFiring::age).max().orElse(0);
+                var each = acts.stream().map(act -> ComplexFiring.of(complex, tracks, act.node(), -1, true)).toList();
+                if (each.size() == 1)
+                    firing = each.getFirst();
+                else
+                {
+                    var starts = new float[each.size()];
+                    for (int i = 0; i < starts.length; i++)
+                        starts[i] = age - acts.get(i).age();
+                    firing = ComplexFiring.merge(each, starts, age);
+                }
+            }
+            frame.draw(complex, staged.alpha(), -1, firing, age, false, staged.spread());
+            if (!staged.ghost() && staged.spread() == null)
+                keys(complex, collector, poseStack, Vec3.ZERO, minecraft.level, minecraft.getItemModelResolver());
+        }
+        frame.submit();
     }
 
     /**
@@ -531,12 +564,37 @@ public final class ComplexRender
 
         Frame(SubmitNodeCollector collector, PoseStack poseStack, Vec3 camera, float time)
         {
-            var minecraft = Minecraft.getInstance();
-            pixelAngle = (float) (2 * Math.tan(Math.toRadians(minecraft.options.fov().get()) / 2) / Math.max(1, minecraft.getWindow().getHeight()));
+            this(collector, poseStack, camera, time, worldPixelAngle());
+        }
+
+        /**
+         * @param pixelAngle blocks a screen pixel spans at one block from the camera, 0 where nothing is far enough away to thin out, as in a scene
+         */
+        Frame(SubmitNodeCollector collector, PoseStack poseStack, Vec3 camera, float time, float pixelAngle)
+        {
+            this.pixelAngle = pixelAngle;
             this.collector = collector;
             this.poseStack = poseStack;
             this.camera = camera;
             this.time = time;
+        }
+
+        private static float worldPixelAngle()
+        {
+            var minecraft = Minecraft.getInstance();
+            return (float) (2 * Math.tan(Math.toRadians(minecraft.options.fov().get()) / 2) / Math.max(1, minecraft.getWindow().getHeight()));
+        }
+
+        /** Hands everything gathered over to the collector, each kind under its own texture. */
+        void submit()
+        {
+            knots.submit(collector, poseStack, VoidHeartRenderTypes.tint(KNOT_TEXTURE));
+            lines.submit(collector, poseStack, VoidHeartRenderTypes.tint(FaceRuneTextures.softLine()));
+            corners.submit(collector, poseStack, VoidHeartRenderTypes.tint(CORNER_TEXTURE));
+            light.submit(collector, poseStack, VoidHeartRenderTypes.radiant(FaceRuneTextures.white()));
+            messages.submit(collector, poseStack, VoidHeartRenderTypes.radiant(KNOT_TEXTURE));
+            halos.submit(collector, poseStack, VoidHeartRenderTypes.radiant(TextureAtlas.LOCATION_PARTICLES));
+            messageCorners.submit(collector, poseStack, VoidHeartRenderTypes.radiant(CORNER_TEXTURE));
         }
 
         /**

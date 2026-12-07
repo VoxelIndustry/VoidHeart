@@ -150,7 +150,7 @@ public final class RuneForetelling
             {
                 case TOUCH -> Component.translatable(key + "touch");
                 case BOLT, BEAM -> Component.translatable(key + form.getSerializedName(), RuneBalance.TARGET_LINE_BLOCKS);
-                default -> Component.translatable(key + "around", number(RuneBalance.TARGET_ITEM_RADIUS));
+                default -> Component.translatable(key + "around", RuneBalance.TARGET_ITEM_BURST_BLOCKS);
             };
         return switch (form)
         {

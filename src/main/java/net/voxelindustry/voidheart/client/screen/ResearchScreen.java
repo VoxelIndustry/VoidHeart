@@ -1484,11 +1484,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private void openScene(Identifier research)
     {
-        ResearchScenes.of(research).ifPresent(scene ->
-        {
-            sceneView = new ResearchSceneView(font, scene, ConstellationLook.of(tree.get(research).constellation()));
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1F));
-        });
+        var scenes = ResearchScenes.all(research);
+        if (scenes.isEmpty())
+            return;
+        sceneView = new ResearchSceneView(font, scenes, ConstellationLook.of(tree.get(research).constellation()));
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1F));
     }
 
     private void refine()
@@ -2159,6 +2159,22 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     {
         var name = sceneView.tooltip(position[0], position[1]);
         return name == null ? null : name.getString();
+    }
+
+    /** Opens another scene of the research shown, as a click on its tab does. */
+    public void showSceneTab(int index)
+    {
+        sceneView.showScene(index);
+    }
+
+    public int sceneTab()
+    {
+        return sceneView == null ? -1 : sceneView.shownScene();
+    }
+
+    public int sceneTabs()
+    {
+        return sceneView == null ? 0 : sceneView.scenes();
     }
 
     /** Holds the scene still on the end of a step, so that a test can look at it. */

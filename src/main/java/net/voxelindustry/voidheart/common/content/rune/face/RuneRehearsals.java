@@ -416,7 +416,7 @@ public final class RuneRehearsals
         {
             case TOUCH -> front;
             case BOLT, BEAM -> front.expandTowards(place.normal().scale(WorldVerbs.openAhead(level, BlockPos.containing(front.getCenter()), facing)));
-            default -> AABB.ofSize(place.out(), 2 * RuneBalance.TARGET_ITEM_RADIUS, 2 * RuneBalance.TARGET_ITEM_RADIUS, 2 * RuneBalance.TARGET_ITEM_RADIUS);
+            default -> front.inflate(RuneBalance.TARGET_ITEM_BURST_BLOCKS);
         };
     }
 
@@ -601,10 +601,11 @@ public final class RuneRehearsals
         if (aimsAt == Glyph.ITEM)
         {
             var form = cast.form();
-            if (room != null && (form == Glyph.TOUCH || form == Glyph.BOLT || form == Glyph.BEAM))
+            boolean line = form == Glyph.TOUCH || form == Glyph.BOLT || form == Glyph.BEAM;
+            if (room != null && line)
                 marks.add(Mark.room(room, rgb));
             else
-                marks.add(new Mark(ACTS, out, (float) RuneBalance.TARGET_ITEM_RADIUS, rgb));
+                marks.add(new Mark(ACTS, out, line ? (float) RuneBalance.TARGET_ITEM_RADIUS : RuneBalance.TARGET_ITEM_BURST_BLOCKS + 0.5F, rgb));
             return marks;
         }
         if (aimsAt != null)
