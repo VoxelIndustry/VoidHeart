@@ -143,7 +143,7 @@ public class Knowledge
         }
 
         boolean more = tree.entrySet().stream()
-                .anyMatch(entry -> !data.getCompleted().contains(entry.getKey()) && entry.getValue().isDiscoverable(data.getCompleted(), data.getBlueprints()));
+                .anyMatch(entry -> !data.getCompleted().contains(entry.getKey()) && data.isDiscoverable(entry.getValue()));
         if (ServerPlayNetworking.canSend(player, KnowledgePayloads.Finished.TYPE))
             ServerPlayNetworking.send(player, new KnowledgePayloads.Finished(research, more));
     }
