@@ -100,7 +100,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     static final int ACTIVE_RGB   = 0xF4D670;
     static final int REVEALED_RGB = 0x8E6BE8;
     /** Old gold, darker and duller than the running research's, so the golden path never reads as something burning. */
-    static final int GOLDEN_RGB   = 0xD8C27A;
+    // An older, darker brass than the running research's yellow, so the two part by lightness for every eye
+    static final int GOLDEN_RGB   = 0xAB9E61;
     static final int GOLDEN_COLOR = 0xFF000000 | GOLDEN_RGB;
 
     static final int KNOWN_COLOR    = 0xFF000000 | KNOWN_RGB;
