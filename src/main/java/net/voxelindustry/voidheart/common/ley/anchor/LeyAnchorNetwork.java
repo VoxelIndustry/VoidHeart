@@ -26,7 +26,7 @@ public class LeyAnchorNetwork
 {
     public static final int MIN_LINES = 5;
     public static final float ANCHOR_CHANCE = 0.8F;
-    public static final float DEFAULT_INACTIVE_CHANCE = 0.5F;
+    public static final float DEFAULT_INACTIVE_CHANCE = 0.8F;
     public static final double MAX_DOMAIN_REACH = 1200;
     private static final double MAX_LINE_LENGTH = 3 * LeyLatticeGenerator.CELL_SIZE;
     /**

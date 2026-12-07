@@ -156,8 +156,8 @@ public class TravelMapScreen extends Screen
             hovered = hoveredRow(mouseX, mouseY);
         for (var anchor : onMap().toList())
         {
-            int color = anchor == hovered ? HOVER_COLOR : anchor.wrought() ? WROUGHT_COLOR : anchor.active() ? ACTIVE_COLOR : DORMANT_COLOR;
-            marker(graphics, anchor, anchor.active() ? 5 : 4, color, !anchor.active());
+            int color = anchor == hovered ? HOVER_COLOR : anchor.wrought() ? WROUGHT_COLOR : anchor.travelable() ? ACTIVE_COLOR : DORMANT_COLOR;
+            marker(graphics, anchor, anchor.travelable() ? 5 : 4, color, !anchor.travelable());
         }
         marker(graphics, map.source(), 6, SOURCE_COLOR, false);
         graphics.disableScissor();
@@ -502,7 +502,7 @@ public class TravelMapScreen extends Screen
     private List<Component> tooltip(AnchorView anchor)
     {
         var lines = new ArrayList<Component>();
-        lines.add(Component.literal(anchor.name()).withStyle(anchor.active() ? ChatFormatting.AQUA : ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
+        lines.add(Component.literal(anchor.name()).withStyle(anchor.travelable() ? ChatFormatting.AQUA : ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
 
         lines.add(Component.translatable("voidheart.travel_map.distance", Component.literal(Integer.toString(distanceTo(anchor))).withStyle(ChatFormatting.WHITE))
                 .withStyle(ChatFormatting.GRAY));
@@ -512,10 +512,12 @@ public class TravelMapScreen extends Screen
             lines.add(Component.translatable("voidheart.travel_map.cost", Component.literal(Long.toString(cost(anchor))).withStyle(ChatFormatting.WHITE))
                     .withStyle(ChatFormatting.GRAY));
 
-        if (anchor.active())
+        if (anchor.travelable())
             lines.add(Component.translatable("voidheart.travel_map.travel").withStyle(ChatFormatting.GREEN));
-        else
+        else if (!anchor.active())
             lines.add(Component.translatable("voidheart.travel_map.dormant").withStyle(ChatFormatting.GOLD));
+        if (!anchor.reached())
+            lines.add(Component.translatable("voidheart.travel_map.unreached").withStyle(ChatFormatting.GOLD));
         return lines;
     }
 
@@ -543,7 +545,7 @@ public class TravelMapScreen extends Screen
         var target = hovered(event.x(), event.y());
         if (target == null)
             target = hoveredRow(event.x(), event.y());
-        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && target != null && target.active())
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && target != null && target.travelable())
         {
             ClientPlayNetworking.send(new AnchorPayloads.TravelRequest(map.source().id(), target.id()));
             onClose();

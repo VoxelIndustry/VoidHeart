@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 /**
@@ -112,9 +113,9 @@ public class WroughtAnchors
                 .toList();
     }
 
-    public List<AnchorView> waypoints(WroughtAnchor anchor)
+    public List<AnchorView> waypoints(WroughtAnchor anchor, UUID player)
     {
-        return Stream.concat(linked(anchor).stream().map(anchors::view), others(anchor).stream().map(WroughtAnchor::view)).toList();
+        return Stream.concat(linked(anchor).stream().map(old -> anchors.view(old, player)), others(anchor).stream().map(WroughtAnchor::view)).toList();
     }
 
     public Optional<WroughtAnchor> near(Vec3 position)
@@ -151,7 +152,7 @@ public class WroughtAnchors
 
     public void use(ServerPlayer player, WroughtAnchor anchor)
     {
-        var map = anchors.travelMap(anchor.view(), linked(anchor).stream().map(anchors::view).toList(), others(anchor).stream().map(WroughtAnchor::view).toList());
+        var map = anchors.travelMap(anchor.view(), linked(anchor).stream().map(old -> anchors.view(old, player.getUUID())).toList(), others(anchor).stream().map(WroughtAnchor::view).toList());
         ServerPlayNetworking.send(player, map);
         anchors.terrain().send(player, map);
     }
@@ -203,6 +204,11 @@ public class WroughtAnchors
             if (!anchors.isActive(destination.get()))
             {
                 player.sendOverlayMessage(Component.translatable("voidheart.anchor.dormant", destination.get().name()));
+                return;
+            }
+            if (!anchors.hasReached(player.getUUID(), destination.get()))
+            {
+                player.sendOverlayMessage(Component.translatable("voidheart.anchor.unreached", destination.get().name()));
                 return;
             }
             destinationName = destination.get().name();
