@@ -109,6 +109,17 @@ public final class ArmillaryConnections extends SavedData
         return true;
     }
 
+    /**
+     * Brings a connection's end to the last stretch of warnings, for those done with its dungeon early. One already closer keeps its time.
+     */
+    public boolean sever(DungeonAddress address, long now)
+    {
+        var connection = open.get(address);
+        if (connection == null || connection.decayAt() - now <= DaedalusConnections.SEVER_TICKS)
+            return false;
+        return decayIn(address, now + DaedalusConnections.SEVER_TICKS);
+    }
+
     public static void tickServer(MinecraftServer server)
     {
         var level = VoidDungeons.level(server);

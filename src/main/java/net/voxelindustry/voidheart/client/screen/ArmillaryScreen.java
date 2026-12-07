@@ -21,6 +21,7 @@ import net.voxelindustry.voidheart.common.content.armillary.ArmillaryChart;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryChart.Phase;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryMenu;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryTile;
+import net.voxelindustry.voidheart.common.content.armillary.DaedalusConnections;
 import net.voxelindustry.voidheart.common.content.research.Research;
 import net.voxelindustry.voidheart.common.energy.machine.MachinePower;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryPayloads;
@@ -155,7 +156,7 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
         quiet = addRenderableWidget(new ResearchButton(0, 0, DETAIL_MIN, QUIET_H, true, pressed ->
         {
             setFocused(null);
-            send(view.phaseValue() == Phase.CONNECTED && view.targetsStrata() ? ActionKind.SEVER : ActionKind.ABANDON, -1);
+            send(view.phaseValue() == Phase.CONNECTED ? ActionKind.SEVER : ActionKind.ABANDON, -1);
         }));
         quiet.visible = false;
     }
@@ -681,7 +682,9 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
         boolean connected = phase == Phase.CONNECTED;
         boolean showCost = !connected;
         boolean hasPrimary = !connected && (!isTarget || phase == Phase.REACHED) && view.mayCommand();
-        boolean hasQuiet = isTarget && !connected && view.mayCommand();
+        // A way already in its last stretch has nothing left to sever
+        boolean mayClose = isTarget && connected && secondsOfConnectionLeft() * 20 > DaedalusConnections.SEVER_TICKS;
+        boolean hasQuiet = (isTarget && !connected || mayClose) && view.mayCommand();
 
         int nameColor = ARGB.opaque(ArmillaryMapView.stateRgb(view, bubble));
         var theme = DungeonTheme.byId(bubble.theme());
@@ -726,8 +729,14 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
             split(status, Component.translatable("voidheart.armillary.bubble.fading"), inner, ResearchScreen.LACK_COLOR);
         if (!view.mayCommand() && !connected)
             split(status, Component.translatable("voidheart.armillary.screen.covenant_only"), inner, ResearchScreen.MUTED_COLOR);
+        else if (!view.mayCommand() && mayClose)
+            split(status, Component.translatable("voidheart.armillary.strata.sever_refused"), inner, ResearchScreen.MUTED_COLOR);
 
-        var quietText = hasQuiet ? Component.translatable(phase == Phase.REACHED ? "voidheart.armillary.screen.abandon_path" : "voidheart.armillary.screen.abandon_search") : null;
+        Component quietText = null;
+        if (hasQuiet && connected)
+            quietText = Component.translatable("voidheart.armillary.strata.sever");
+        else if (hasQuiet)
+            quietText = Component.translatable(phase == Phase.REACHED ? "voidheart.armillary.screen.abandon_path" : "voidheart.armillary.screen.abandon_search");
         return new Tablet(head, body, showCost ? VoidBubble.openCost(bubble.difficulty()) : -1, canPay(bubble), status, bar, barColor, hasPrimary ? primaryText(bubble) : null,
                 !isTarget || canPay(bubble) && view.isCharged(), quietText);
     }
