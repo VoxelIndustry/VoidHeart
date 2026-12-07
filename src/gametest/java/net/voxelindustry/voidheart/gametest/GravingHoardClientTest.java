@@ -6,8 +6,11 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.VoidHeart;
+import net.voxelindustry.voidheart.client.scene.Scene;
 import net.voxelindustry.voidheart.client.screen.GravingScreen;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
@@ -21,11 +24,14 @@ import net.voxelindustry.voidheart.common.content.rune.GravingTableBlock;
 import net.voxelindustry.voidheart.common.content.rune.GravingTableTile;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
+import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
+import net.voxelindustry.voidheart.common.content.rune.RunePacking;
 import net.voxelindustry.voidheart.common.content.rune.SlateSize;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.world.VoidPocketState;
 
+import java.util.List;
 import java.util.UUID;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
@@ -91,6 +97,33 @@ public class GravingHoardClientTest implements FabricClientGameTest
                     minecraft -> ((GravingScreen) minecraft.gui.screen()).getMenu().rune().placements().size() == 3);
             context.takeScreenshot("graving-hoard");
 
+            // Under the hoard the Foresight has less room, and a bare Lesser slate that an armor piece or the body may take shows as either
+            expect(context.computeOnClient(minecraft -> ((GravingScreen) minecraft.gui.screen()).foreseen() != null), "The rune should be foreseen under the hoard");
+            server.runOnServer(minecraft ->
+            {
+                var slate = new ItemStack(RuneContent.LESSER_SLATE);
+                slate.set(VoidHeartDataComponents.RUNE, RunePacking.pack(List.of(Glyph.STILLNESS, Glyph.TOUCH, Glyph.WOUND), RuneCarrier.ARMOR, SlateSize.LESSER,
+                        RuneCarrier.ARMOR.largest()));
+                table(minecraft).work().setItem(0, slate);
+            });
+            waitForClient(context, 40, "The client should see the slate woken by a wound", minecraft ->
+            {
+                var rune = ((GravingScreen) minecraft.gui.screen()).getMenu().rune();
+                return rune != null && rune.has(Glyph.WOUND);
+            });
+            context.waitTicks(3);
+            expect(context.computeOnClient(minecraft -> ((GravingScreen) minecraft.gui.screen()).foreseenCarrier() == RuneCarrier.ARMOR),
+                    "A bare slate woken by a wound should first be foreseen on armor");
+            expect(context.computeOnClient(minecraft -> userWearsChest((GravingScreen) minecraft.gui.screen())), "The film's player should wear the armor piece");
+            context.takeScreenshot("graving-hoard-armor");
+            click(context, context.computeOnClient(minecraft -> ((GravingScreen) minecraft.gui.screen()).foresightToggleCenter(1)));
+            context.waitTicks(3);
+            expect(context.computeOnClient(minecraft -> ((GravingScreen) minecraft.gui.screen()).foreseenCarrier() == RuneCarrier.BODY),
+                    "The toggle should show the slate as a Graven Mark");
+            expect(context.computeOnClient(minecraft -> !userWearsChest((GravingScreen) minecraft.gui.screen())),
+                    "The film's player should wear no armor once the slate is shown as a mark");
+            context.takeScreenshot("graving-hoard-mark");
+
             // At a table someone else placed, the hoard is out of reach
             server.runOnServer(minecraft ->
             {
@@ -129,5 +162,14 @@ public class GravingHoardClientTest implements FabricClientGameTest
     private static GravingMenu menu(MinecraftServer minecraft)
     {
         return (GravingMenu) player(minecraft).containerMenu;
+    }
+
+    /** Whether the film's player stand-in wears something on its chest, as the armor reading dresses it and the mark's does not. */
+    private static boolean userWearsChest(GravingScreen screen)
+    {
+        var scene = screen.foreseen();
+        expect(scene != null, "The slate should be foreseen");
+        return scene.cues().stream().anyMatch(cue -> cue instanceof Scene.Creature creature && creature.type() == EntityTypes.PLAYER
+                                                     && !creature.gear().getOrDefault(EquipmentSlot.CHEST, ItemStack.EMPTY).isEmpty());
     }
 }

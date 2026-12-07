@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -15,6 +16,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Everything a scene shows at one tick.
@@ -27,6 +29,7 @@ import java.util.List;
  * @param actors   what its own renderer draws
  * @param keys     Underway keys at work
  * @param creatures creatures of the game, drawn by their own renderers
+ * @param spells   runes at work, drawn in glyphs of the script
  * @param particles every particle alive just now
  * @param beam     how formed the beam is, 0 when there is none to draw
  * @param forming  whether the beam is coming or going, which it draws differently
@@ -36,7 +39,7 @@ import java.util.List;
  */
 public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<Lit> highlights, List<ShownItem> items,
                          List<ShownReach> reaches, List<ShownLink> links, List<ShownOutline> outlines, List<ShownLabel> labels, List<ShownClick> clicks, List<ShownActor> actors,
-                         List<ShownKey> keys, List<ShownCreature> creatures, List<ShownParticle> particles,
+                         List<ShownKey> keys, List<ShownCreature> creatures, List<ShownSpell> spells, List<ShownParticle> particles,
                          float beam, boolean forming, int warm, int cool, @Nullable ShownRings rings)
 {
     private static final float APPEAR_TICKS    = 10;
@@ -57,6 +60,10 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
     private static final float SETTLE_TICKS      = 6;
     // As LivingEntity's walk animation: its speed is four times the blocks walked in a tick, at most 1
     private static final float WALK_SPEED_SCALE  = 4;
+    // How long a ward or a hole takes to open, as RuneWard's glyphs first reach its edge
+    private static final float FIELD_OPEN_TICKS  = 10;
+    // A line's glyphs light from its start to its end in this long, as a beam's leap does
+    private static final float LINE_RUN_TICKS    = 3;
 
     /**
      * @param appear how far along its arrival it is, 1 when it has settled. For a ghost, how visible it is
@@ -131,8 +138,35 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
      * @param strike ticks since the blow it deals landed, negative while it winds up, NaN when it deals none
      * @param dying  ticks since it fell, negative while it stands
      */
-    public record ShownCreature(EntityType<?> type, Vec3 pos, float yaw, float walked, float walkSpeed, float strike, float dying, float age)
+    public record ShownCreature(EntityType<?> type, Vec3 pos, float yaw, float walked, float walkSpeed, float strike, float dying, float age,
+                                Map<EquipmentSlot, ItemStack> gear, List<ShownLook> looks)
     {
+        public boolean wears(Scene.Look look)
+        {
+            return looks.stream().anyMatch(shown -> shown.look() == look);
+        }
+    }
+
+    /**
+     * @param strength how fully it shows, fading in as it comes and out as it goes
+     * @param age      ticks since it began
+     */
+    public record ShownLook(Scene.Look look, float strength, float age)
+    {
+    }
+
+    /**
+     * @param progress how far along it is, from 0 to 1: a bolt's flight, a line's run, a burst's or a mark's burning out, a field's opening
+     * @param alpha    how visible it is
+     * @param age      ticks since it began, which what flickers runs on so that a held scene stays still
+     */
+    public record ShownSpell(Scene.Shape shape, Vec3 start, Vec3 end, float progress, float alpha, float age, float size, int rgb, int glyph)
+    {
+        /** Where a bolt is now. */
+        public Vec3 at()
+        {
+            return start.lerp(end, progress);
+        }
     }
 
     /**
@@ -178,6 +212,7 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
         var actors = new ArrayList<ShownActor>();
         var keys = new ArrayList<ShownKey>();
         var creatures = new ArrayList<ShownCreature>();
+        var spells = new ArrayList<ShownSpell>();
         var particles = new ArrayList<ShownParticle>();
 
         for (int index = 0; index < scene.cues().size(); index++)
@@ -268,6 +303,12 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
                     if (shown != null)
                         creatures.add(shown);
                 }
+                case Scene.Spell spell ->
+                {
+                    var shown = spell(spell, timeline, ticks);
+                    if (shown != null)
+                        spells.add(shown);
+                }
                 case Scene.Particles let ->
                 {
                     int from = let.from().resolve(timeline);
@@ -308,7 +349,7 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
         }
 
         var rings = scene.rings() == null ? null : rings(scene.rings(), timeline, ticks);
-        return new SceneFrame(List.copyOf(blocks.values()), ghosts, highlights, items, reaches, links, outlines, labels, clicks, actors, keys, creatures, particles, beam, forming, warm, cool, rings);
+        return new SceneFrame(List.copyOf(blocks.values()), ghosts, highlights, items, reaches, links, outlines, labels, clicks, actors, keys, creatures, spells, particles, beam, forming, warm, cool, rings);
     }
 
     /** Played from the moment the key is set in, as the rings are, since the key carries its turn, posts and panes from tick to tick. */
@@ -418,7 +459,65 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
         }
         float dying = falls == Integer.MAX_VALUE || ticks < falls ? -1 : ticks - falls;
         float walkSpeed = sinceArrived < 0 ? walking : walking * (1 - Math.min(1, sinceArrived / SETTLE_TICKS));
-        return new ShownCreature(script.type(), pos, yaw, walked, walkSpeed, strike, dying, since);
+        var looks = new ArrayList<ShownLook>();
+        for (var bout : script.bouts())
+        {
+            float into = ticks - bout.from().resolve(timeline);
+            float left = bout.to().resolve(timeline) - ticks;
+            if (into < 0 || left <= 0)
+                continue;
+            // A blow's flash is there at once and gone at once, as the game's is
+            float strength = bout.look() == Scene.Look.HURT ? 1 : presence(into, left);
+            looks.add(new ShownLook(bout.look(), Math.max(strength, 0.01F), into));
+        }
+        // Held where it stands: nothing stilled, pinned or folded walks on
+        if (looks.stream().anyMatch(look -> look.look() == Scene.Look.PINNED || look.look() == Scene.Look.FOLDED))
+            walkSpeed = 0;
+        return new ShownCreature(script.type(), pos, yaw, walked, walkSpeed, strike, dying, since, script.gear(), looks);
+    }
+
+    /**
+     * A rune's working at this tick, null outside of its time. A bolt is gone as it lands; a line, a burst and a mark burn out over their time; a field opens,
+     * holds and fades.
+     */
+    static @Nullable ShownSpell spell(Scene.Spell script, SceneTimeline timeline, float ticks)
+    {
+        int from = script.from().resolve(timeline);
+        int to = script.to().resolve(timeline);
+        float since = ticks - from;
+        float left = to - ticks;
+        if (since < 0 || left <= 0)
+            return null;
+
+        float span = Math.max(1, to - from);
+        float through = Math.min(1, since / span);
+        float progress;
+        float alpha;
+        switch (script.shape())
+        {
+            case BOLT ->
+            {
+                progress = through;
+                alpha = 1;
+            }
+            case LINE ->
+            {
+                progress = Math.min(1, since / LINE_RUN_TICKS);
+                alpha = 1 - through;
+            }
+            case BURST, MARK, SEAL ->
+            {
+                progress = through;
+                alpha = 1 - through * through;
+            }
+            case WARD, HOLE ->
+            {
+                progress = ease(Math.min(1, since / FIELD_OPEN_TICKS));
+                alpha = presence(since, left);
+            }
+            default -> throw new IllegalStateException();
+        }
+        return new ShownSpell(script.shape(), script.start(), script.end(), progress, alpha, since, script.size(), script.rgb(), script.glyph());
     }
 
     /** The game's yaw: 0 looks south, 90 west. */

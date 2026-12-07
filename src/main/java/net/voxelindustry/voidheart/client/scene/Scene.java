@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -13,6 +14,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * A short film of how something is built and used: steps of annotated action over real block models, written as a script and worked out from the time alone.
@@ -49,7 +51,7 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
     /** In place of a color: the one of the research's constellation. */
     public static final int THEME = -1;
 
-    public sealed interface Cue permits Place, Clear, Ghost, Highlight, Flight, Reach, Link, Outline, Label, Click, Actor, Particles, Key, Creature
+    public sealed interface Cue permits Place, Clear, Ghost, Highlight, Flight, Reach, Link, Outline, Label, Click, Actor, Particles, Key, Creature, Spell
     {
     }
 
@@ -100,7 +102,81 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
      *
      * @param legs in order, none starting before the one before it ends
      */
-    public record Creature(Moment from, EntityType<?> type, Vec3 start, List<Leg> legs, Vec3 faces, List<Moment> blows, Moment falls) implements Cue
+    public record Creature(Moment from, EntityType<?> type, Vec3 start, List<Leg> legs, Vec3 faces, List<Moment> blows, Moment falls,
+                           Map<EquipmentSlot, ItemStack> gear, List<Bout> bouts) implements Cue
+    {
+        public Creature(Moment from, EntityType<?> type, Vec3 start, List<Leg> legs, Vec3 faces, List<Moment> blows, Moment falls)
+        {
+            this(from, type, start, legs, faces, blows, falls, Map.of(), List.of());
+        }
+    }
+
+    /**
+     * What a rune leaves on a creature it reaches, shown on the creature itself.
+     */
+    public enum Look
+    {
+        /** Alight, as the game draws anything on fire. */
+        BURNING,
+        /** The red flash of a blow taken. */
+        HURT,
+        /** A ring of the script turning slowly at its feet. */
+        STILLED,
+        /** The ring, with glyphs standing round it like stakes. */
+        PINNED,
+        /** Gone dark, out of step, its ring of the script drawn in Void's colour. */
+        FOLDED,
+        /** A crown of the script over its head. */
+        RADIANT,
+        /** Glyphs dripping from it. */
+        BLEEDING,
+        /** Glyphs rising from it. */
+        MENDED
+    }
+
+    /**
+     * A look worn from one moment to another.
+     */
+    public record Bout(Moment from, Moment to, Look look)
+    {
+        private static final int HURT_TICKS = 10;
+
+        /** The flash of a blow landing at this moment. */
+        public static Bout hurt(Moment at)
+        {
+            return new Bout(at, new Moment(at.step(), at.offset() + HURT_TICKS), Look.HURT);
+        }
+    }
+
+    /**
+     * How a rune's working shows, drawn in glyphs of the script as the game draws it.
+     */
+    public enum Shape
+    {
+        /** A glyph flying from start to end with a halo, as a rune's bolt does, gone on arrival. */
+        BOLT,
+        /** Small glyphs lit along a line from start to end and burning out: a beam, a chain's leap, a tether's pulse. */
+        LINE,
+        /** Glyphs lit flat in a ring of its size round start, with the element's glyph in the middle, burning out: a burst. */
+        BURST,
+        /** Glyphs lighting and going out round the edge of a field of its size, its element's glyph in the middle: a ward. */
+        WARD,
+        /** Glyphs lit ever nearer the middle of a field of its size: the hole a Void burst opens. */
+        HOLE,
+        /** The element's glyph at start, facing the viewer, burning out: what a rune leaves on what it reaches. */
+        MARK,
+        /** The element's glyph lying flat on a face, start on it and end the way the face looks, burning out. */
+        SEAL
+    }
+
+    /**
+     * A rune's working, from one moment to another.
+     *
+     * @param end   where a bolt or a line goes, the way a seal's face looks, else unused
+     * @param size  a ring's or field's radius in blocks, for those that have one
+     * @param glyph the character of the script for its element, as RuneCasting picks it
+     */
+    public record Spell(Moment from, Moment to, Shape shape, Vec3 start, Vec3 end, float size, int rgb, int glyph) implements Cue
     {
     }
 
@@ -410,6 +486,25 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
         {
             cues.add(new Creature(from, type, start, List.copyOf(legs), faces, List.copyOf(blows), falls));
             return this;
+        }
+
+        public Builder creature(Moment from, EntityType<?> type, Vec3 start, List<Leg> legs, Vec3 faces, List<Moment> blows, Moment falls,
+                                Map<EquipmentSlot, ItemStack> gear, List<Bout> bouts)
+        {
+            cues.add(new Creature(from, type, start, List.copyOf(legs), faces, List.copyOf(blows), falls, Map.copyOf(gear), List.copyOf(bouts)));
+            return this;
+        }
+
+        public Builder spell(int offset, Moment to, Shape shape, Vec3 start, Vec3 end, float size, int rgb, int glyph)
+        {
+            cues.add(new Spell(at(offset), to, shape, start, end, size, rgb, glyph));
+            return this;
+        }
+
+        /** A bolt flying for travel ticks, gone as it lands. */
+        public Builder bolt(int offset, int travel, Vec3 start, Vec3 end, int rgb, int glyph)
+        {
+            return spell(offset, at(offset + Math.max(1, travel)), Shape.BOLT, start, end, 0, rgb, glyph);
         }
 
         public Builder particles(int offset, Moment to, SceneEmitter emitter)

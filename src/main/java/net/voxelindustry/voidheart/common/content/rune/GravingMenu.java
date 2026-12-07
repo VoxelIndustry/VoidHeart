@@ -60,6 +60,7 @@ public class GravingMenu extends AbstractContainerMenu
     private static final int TAKE_SLATE = 3;
     private static final int LINK       = 4;
     private static final int TAKE_NODE  = 5;
+    private static final int REHEARSE   = 6;
     /** Bits of a button that name the tablet node it edits, above the glyph's. */
     private static final int NODE_SHIFT = 19;
     /** Bits of a lift that name the corner of the glyph seen, above the node's. */
@@ -528,6 +529,39 @@ public class GravingMenu extends AbstractContainerMenu
         return new Press(TAKE_NODE | node << NODE_SHIFT, revision(seen), seen.serial(node));
     }
 
+    /** Rehearses the face rune or the tablet on the table in the world, keeping the tablet's chosen node. */
+    public static int rehearseButton(int node)
+    {
+        return REHEARSE | node << NODE_SHIFT;
+    }
+
+    /**
+     * Whether what lies on the table can be rehearsed in the world: a rune read as a face rune, or a tablet with a design.
+     */
+    public boolean rehearsable()
+    {
+        if (onTablet())
+            return !design().isEmpty();
+        var rune = rune();
+        return rune != null && carrier() == RuneCarrier.FACE && RuneGrammar.reads(rune, RuneCarrier.FACE);
+    }
+
+    private boolean rehearse(Player player)
+    {
+        if (!rehearsable())
+            return false;
+        if (!(player instanceof ServerPlayer rehearser))
+            return true;
+        if (onTablet())
+        {
+            var design = design();
+            return net.voxelindustry.voidheart.common.content.rune.face.RuneRehearsals.start(rehearser, pos, design.nodes(), design.graph(), true);
+        }
+        var rune = rune();
+        return net.voxelindustry.voidheart.common.content.rune.face.RuneRehearsals.start(rehearser, pos, List.of(rune),
+                new net.voxelindustry.voidheart.common.content.rune.complex.ComplexGraph(List.of(rune.slate()), List.of()), false);
+    }
+
     /**
      * Draws an edge from one tablet node to another, or erases it where it already runs, on the design seen. Which of the two is carried along, so a second
      * click meant to draw the edge never erases it.
@@ -576,6 +610,7 @@ public class GravingMenu extends AbstractContainerMenu
             // A node or an edge named by index on a design that changed since is not this one's
             case TAKE_NODE -> onTablet() && sameNode(press) && revision(design()) == press.revision() && takeNode(player);
             case LINK -> revision(design()) == press.revision() && link(player, x, y == 1);
+            case REHEARSE -> rehearse(player);
             default -> false;
         };
         if (!accepted && player instanceof ServerPlayer)

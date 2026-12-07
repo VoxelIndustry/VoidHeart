@@ -154,7 +154,7 @@ public final class FaceInscribing
         return InteractionResult.SUCCESS;
     }
 
-    private static List<RuneFace> square(RuneFace corner, int span)
+    static List<RuneFace> square(RuneFace corner, int span)
     {
         var faces = new ArrayList<RuneFace>(span * span);
         for (int row = 0; row < span; row++)

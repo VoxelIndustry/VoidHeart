@@ -38,7 +38,7 @@ public class RuneWard extends Entity
     /** How high above its ground a field reaches. */
     static final double         HEIGHT       = 2.5;
     /** The widest a field can be, Deep included, so searches for the fields around a point reach them all. */
-    private static final double WIDEST       = 8;
+    private static final double WIDEST       = RuneBalance.WARD_WIDEST;
 
     private static final EntityDataAccessor<Integer> ELEMENT  = SynchedEntityData.defineId(RuneWard.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float>   RADIUS   = SynchedEntityData.defineId(RuneWard.class, EntityDataSerializers.FLOAT);
