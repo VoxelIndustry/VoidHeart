@@ -23,11 +23,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+
 /**
  * The first input is the base set in the core, the others the reagents of the crucibles.
  */
 public class AthanorRecipeDisplay extends BasicDisplay
 {
+    public static final CategoryIdentifier<AthanorRecipeDisplay> CATEGORY = CategoryIdentifier.of(MODID, "athanor_brewing");
+
     public static final DisplaySerializer<AthanorRecipeDisplay> SERIALIZER = DisplaySerializer.of(
             RecordCodecBuilder.mapCodec(instance -> instance.group(
                     EntryIngredient.codec().listOf().fieldOf("inputs").forGetter(AthanorRecipeDisplay::getInputEntries),
@@ -87,7 +91,7 @@ public class AthanorRecipeDisplay extends BasicDisplay
     @Override
     public CategoryIdentifier<AthanorRecipeDisplay> getCategoryIdentifier()
     {
-        return AthanorRecipeCategory.IDENTIFIER;
+        return CATEGORY;
     }
 
     @Override

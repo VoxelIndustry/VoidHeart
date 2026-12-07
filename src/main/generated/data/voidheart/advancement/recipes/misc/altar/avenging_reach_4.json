@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_iron_sword": {
+    "has_medium_memoriam_bundle": {
       "conditions": {
         "items": [
           {
-            "items": "minecraft:iron_sword"
+            "items": "voidheart:medium_memoriam_bundle"
           }
         ]
       },
@@ -21,7 +21,7 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_iron_sword"
+      "has_medium_memoriam_bundle"
     ]
   ],
   "rewards": {

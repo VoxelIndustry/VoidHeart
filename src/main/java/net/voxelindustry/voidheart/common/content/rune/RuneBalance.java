@@ -115,10 +115,12 @@ public final class RuneBalance
     public static final int    TARGET_LINE_BLOCKS    = 8;
     public static final int    TARGET_BEAM_BLOCKS    = 6;
     public static final int    TARGET_CHAIN_BLOCKS   = 16;
-    /** A Burst or Ward on blocks takes the 3x3x3 around the block in front, corners left out. */
+    /** A Burst or Ward on blocks works the rune's square widened by this on every side, a layer at a time, as many layers deep as a Bolt's lane runs. */
     public static final int    TARGET_BURST_RADIUS   = 1;
-    /** How far from its face a Burst or Ward on items reaches, and a Bolt or Beam along its line. */
+    /** How far around the point a rune upstream acted at the items a rune answering it gathers lie, when it touched no block or item. */
     public static final double TARGET_ITEM_RADIUS    = 2.5;
+    /** How many blocks past the blocks in front of it, on every side, a Burst or Ward on items gathers: a Lesser rune's reach is 9 blocks wide. */
+    public static final int    TARGET_ITEM_BURST_BLOCKS = 4;
     /** Durability an Offering on an item mends each answer. */
     public static final int    OFFERING_REPAIR       = 25;
 

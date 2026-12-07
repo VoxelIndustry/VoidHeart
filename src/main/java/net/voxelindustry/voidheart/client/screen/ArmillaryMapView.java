@@ -56,6 +56,10 @@ final class ArmillaryMapView
 
     private static final int   CORE_ALPHA     = 225;
     private static final int   IDLE_CORE_RGB  = 0x3A3046;
+    // A known theme shows its glyph on the bubble, by its DungeonTheme id, so it is told apart by more than its tint
+    private static final int   THEME_GLYPH_V    = 104;
+    private static final int   THEME_GLYPH_SIZE = 16;
+    private static final float THEME_GLYPH_PALE = 0.7F;
     private static final int   IDLE_RIM_ALPHA = 190;
     private static final float THEME_CORE     = 0.62F;
     private static final float DISTANT_FADE   = 0.4F;
@@ -870,6 +874,13 @@ final class ArmillaryMapView
 
         if (theme == null)
             ResearchMapView.glyph(graphics, false, bubbleX(bubble) - GLYPH_SIZE * scale / 2, bubbleY(bubble) - GLYPH_SIZE * scale / 2, scale, ARGB.white(fade));
+        else
+        {
+            int glyphRgb = ARGB.srgbLerp(THEME_GLYPH_PALE, ARGB.opaque(themeRgb(theme)), 0xFFFFFFFF) & 0xFFFFFF;
+            int shownGlyph = THEME_GLYPH_SIZE * scale;
+            graphics.blit(RenderPipelines.GUI_TEXTURED, SPRITES, bubbleX(bubble) - shownGlyph / 2, bubbleY(bubble) - shownGlyph / 2, theme.id() * THEME_GLYPH_SIZE, THEME_GLYPH_V,
+                    shownGlyph, shownGlyph, THEME_GLYPH_SIZE, THEME_GLYPH_SIZE, ATLAS, ATLAS, ARGB.color((int) (fade * 255), glyphRgb));
+        }
     }
 
     /**

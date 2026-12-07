@@ -5,6 +5,9 @@ import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.CandleCakeBlock;
 import net.minecraft.world.level.block.CandleBlock;
 import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.CocoaBlock;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.NetherWartBlock;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.AbstractCandleBlock;
 import net.minecraft.tags.BlockTags;
@@ -14,6 +17,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -72,7 +76,16 @@ public final class WorldVerbs
      */
     public static List<BlockPos> onBlocks(ServerLevel level, RuneEffects.Cast cast, BlockPos front, Direction out, Set<BlockPos> own)
     {
-        var reached = reachedBlocks(level, cast, front, out, own);
+        return onBlocks(level, cast, List.of(front), out, own, null);
+    }
+
+    /**
+     * Acts on every block the rune's form reaches from the blocks in front of its faces, of the kind it is keyed to.
+     */
+    public static List<BlockPos> onBlocks(ServerLevel level, RuneEffects.Cast cast, List<BlockPos> fronts, Direction out, Set<BlockPos> own,
+                                          @Nullable Identifier key)
+    {
+        var reached = reachedBlocks(level, cast, fronts, out, own, key);
         for (var pos : reached)
             onBlock(level, cast, pos);
         return reached;
@@ -83,8 +96,28 @@ public final class WorldVerbs
      */
     public static List<BlockPos> reachedBlocks(ServerLevel level, RuneEffects.Cast cast, BlockPos front, Direction out, Set<BlockPos> own)
     {
-        return TargetReach.blocks(cast.form(), front, out, pos -> level.isLoaded(pos) && acts(level, cast, pos), pos -> wall(level, pos),
-                (from, to) -> level.getBlockState(from).getBlock() == level.getBlockState(to).getBlock(), own);
+        return reachedBlocks(level, cast, List.of(front), out, own, null);
+    }
+
+    /**
+     * The blocks a rune's form reaches from the blocks in front of its faces that its element can act on, of the kind it is keyed to.
+     */
+    public static List<BlockPos> reachedBlocks(ServerLevel level, RuneEffects.Cast cast, List<BlockPos> fronts, Direction out, Set<BlockPos> own,
+                                               @Nullable Identifier key)
+    {
+        return TargetReach.blocks(cast.form(), fronts, out, pos -> level.isLoaded(pos) && keyed(level, key, pos) && acts(level, cast, pos),
+                pos -> wall(level, pos), (from, to) -> level.getBlockState(from).getBlock() == level.getBlockState(to).getBlock(), own, reach(cast));
+    }
+
+    /** How far a rune's lanes run out from its faces, and how many layers deep a Burst works: further for a Deep rune. */
+    public static int reach(RuneEffects.Cast cast)
+    {
+        return cast.tempers().contains(Glyph.DEEP) ? Math.round(RuneBalance.TARGET_LINE_BLOCKS * RuneBalance.DEEP_RANGE) : RuneBalance.TARGET_LINE_BLOCKS;
+    }
+
+    static boolean keyed(ServerLevel level, @Nullable Identifier key, BlockPos pos)
+    {
+        return RuneKeys.admits(key, level.getBlockState(pos));
     }
 
     /**
@@ -94,13 +127,40 @@ public final class WorldVerbs
      */
     public static List<BlockPos> onBlocksAt(ServerLevel level, RuneEffects.Cast cast, List<BlockPos> aimed, Set<BlockPos> own)
     {
-        var acted = aimed.stream().filter(pos -> !own.contains(pos) && level.isLoaded(pos) && acts(level, cast, pos)).toList();
+        return onBlocksAt(level, cast, aimed, own, null);
+    }
+
+    public static List<BlockPos> onBlocksAt(ServerLevel level, RuneEffects.Cast cast, List<BlockPos> aimed, Set<BlockPos> own, @Nullable Identifier key)
+    {
+        var acted = aimed.stream().filter(pos -> !own.contains(pos) && level.isLoaded(pos) && keyed(level, key, pos) && acts(level, cast, pos)).toList();
         for (var pos : acted)
             onBlock(level, cast, pos);
         return acted;
     }
 
-    private static boolean wall(ServerLevel level, BlockPos pos)
+    /**
+     * Acts on what a rune answering one upstream reaches from the blocks that one touched, its own form spreading from them, of the kind it is keyed to.
+     *
+     * @return the blocks it acted on
+     */
+    public static List<BlockPos> onBlocksFrom(ServerLevel level, RuneEffects.Cast cast, List<BlockPos> touched, Direction out, Set<BlockPos> own,
+                                              @Nullable Identifier key)
+    {
+        var reached = reachedFrom(level, cast, touched, out, own, key);
+        for (var pos : reached)
+            onBlock(level, cast, pos);
+        return reached;
+    }
+
+    /** The blocks a rune answering one upstream reaches from the blocks that one touched, as {@link TargetReach#from} spreads its form. */
+    public static List<BlockPos> reachedFrom(ServerLevel level, RuneEffects.Cast cast, List<BlockPos> touched, Direction out, Set<BlockPos> own,
+                                             @Nullable Identifier key)
+    {
+        return TargetReach.from(cast.form(), touched, out, pos -> level.isLoaded(pos) && keyed(level, key, pos) && acts(level, cast, pos),
+                pos -> wall(level, pos), (from, to) -> level.getBlockState(from).getBlock() == level.getBlockState(to).getBlock(), own, reach(cast));
+    }
+
+    static boolean wall(ServerLevel level, BlockPos pos)
     {
         return !level.isLoaded(pos) || !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
     }
@@ -127,13 +187,52 @@ public final class WorldVerbs
     {
         return switch (element)
         {
-            case SUFFERING, VOID -> Carrying.movable(level, pos, state);
+            case SUFFERING, VOID -> Carrying.movable(level, pos, state) && !holdsBack(level, pos) && !unripe(level, pos, state);
             case FIERY -> melts(state) || !state.isAir() && !state.hasBlockEntity() && smelted(level, state) != null || lights(level, pos, state);
             case STILLNESS -> freezes(level, pos) != null || state.getBlock() instanceof FallingBlock && !HeldFalls.held(level, pos);
-            case CONTRAVOID -> !state.isAir() && state.getFluidState().isEmpty() && state.getDestroySpeed(level, pos) >= 0 && !state.hasBlockEntity();
+            case CONTRAVOID -> !state.isAir() && state.getFluidState().isEmpty() && state.getDestroySpeed(level, pos) >= 0 && !state.hasBlockEntity()
+                               && !holdsBack(level, pos) && !unripe(level, pos, state);
             case OFFERING -> state.getBlock() instanceof BonemealableBlock grows && grows.isValidBonemealTarget(level, pos, state, BonemealSource.INTERACTION);
             default -> false;
         };
+    }
+
+    /**
+     * Whether a crop, cocoa or nether wart is still growing. Runes taking blocks away leave it standing, so a farm harvests only what is ripe.
+     */
+    static boolean unripe(BlockState state)
+    {
+        var block = state.getBlock();
+        if (block instanceof CropBlock crop)
+            return !crop.isMaxAge(state);
+        if (block instanceof CocoaBlock)
+            return state.getValue(CocoaBlock.AGE) < CocoaBlock.MAX_AGE;
+        if (block instanceof NetherWartBlock)
+            return state.getValue(NetherWartBlock.AGE) < NetherWartBlock.MAX_AGE;
+        return false;
+    }
+
+    /**
+     * Whether a block is an unripe crop, or the ground one stands on, which runes taking blocks away leave alone: taking the farmland would pop the crop.
+     */
+    static boolean unripe(ServerLevel level, BlockPos pos, BlockState state)
+    {
+        return unripe(state) || level.isLoaded(pos.above()) && unripe(level.getBlockState(pos.above()));
+    }
+
+    /**
+     * Whether a block holds back water or lava beside it, which a rune taking blocks away leaves standing rather than let the fluid in, so a quarry stops
+     * short of it.
+     */
+    static boolean holdsBack(ServerLevel level, BlockPos pos)
+    {
+        for (var side : Direction.values())
+        {
+            var beside = pos.relative(side);
+            if (level.isLoaded(beside) && !level.getFluidState(beside).isEmpty())
+                return true;
+        }
+        return false;
     }
 
     private static void onBlock(ServerLevel level, RuneEffects.Cast cast, BlockPos pos)
@@ -277,7 +376,12 @@ public final class WorldVerbs
      */
     public static List<ItemEntity> onItems(ServerLevel level, RuneEffects.Cast cast, AABB front, Vec3 out, Direction facing)
     {
-        var items = reachedItems(level, cast, front, out, facing);
+        return onItems(level, cast, front, out, facing, null);
+    }
+
+    public static List<ItemEntity> onItems(ServerLevel level, RuneEffects.Cast cast, AABB front, Vec3 out, Direction facing, @Nullable Identifier key)
+    {
+        var items = reachedItems(level, cast, front, out, facing, key);
         var touched = new ArrayList<>(items);
         for (var item : items)
             touched.addAll(onItem(level, cast.element(), item));
@@ -291,7 +395,12 @@ public final class WorldVerbs
      */
     public static List<ItemEntity> onItemsIn(ServerLevel level, RuneEffects.Cast cast, List<ItemEntity> aimed)
     {
-        var acted = aimed.stream().filter(item -> item.isAlive() && acts(level, cast, item.getItem())).toList();
+        return onItemsIn(level, cast, aimed, null);
+    }
+
+    public static List<ItemEntity> onItemsIn(ServerLevel level, RuneEffects.Cast cast, List<ItemEntity> aimed, @Nullable Identifier key)
+    {
+        var acted = aimed.stream().filter(item -> item.isAlive() && RuneKeys.admits(key, item.getItem()) && acts(level, cast, item.getItem())).toList();
         var touched = new ArrayList<>(acted);
         for (var item : acted)
             touched.addAll(onItem(level, cast.element(), item));
@@ -303,8 +412,16 @@ public final class WorldVerbs
      */
     public static List<ItemEntity> reachedItems(ServerLevel level, RuneEffects.Cast cast, AABB front, Vec3 out, Direction facing)
     {
+        return reachedItems(level, cast, front, out, facing, null);
+    }
+
+    /**
+     * The items of the kind a rune is keyed to lying where its form reaches that its element can act on.
+     */
+    public static List<ItemEntity> reachedItems(ServerLevel level, RuneEffects.Cast cast, AABB front, Vec3 out, Direction facing, @Nullable Identifier key)
+    {
         var normal = new Vec3(facing.getStepX(), facing.getStepY(), facing.getStepZ());
-        Predicate<ItemEntity> takes = item -> item.isAlive() && acts(level, cast, item.getItem());
+        Predicate<ItemEntity> takes = item -> item.isAlive() && RuneKeys.admits(key, item.getItem()) && acts(level, cast, item.getItem());
         List<ItemEntity> items;
         if (cast.form() == Glyph.BOLT || cast.form() == Glyph.BEAM)
         {
@@ -317,13 +434,30 @@ public final class WorldVerbs
         }
         else
         {
-            var reach = cast.form() == Glyph.TOUCH ? front
-                    : AABB.ofSize(out, 2 * RuneBalance.TARGET_ITEM_RADIUS, 2 * RuneBalance.TARGET_ITEM_RADIUS, 2 * RuneBalance.TARGET_ITEM_RADIUS);
+            var reach = cast.form() == Glyph.TOUCH ? front : burstItemReach(front, facing);
             items = level.getEntitiesOfClass(ItemEntity.class, reach, takes);
         }
         if (cast.form() == Glyph.BOLT && items.size() > 1)
             items = List.of(items.stream().min((a, b) -> Double.compare(a.distanceToSqr(out), b.distanceToSqr(out))).orElseThrow());
         return items;
+    }
+
+    /**
+     * Where a rune that is neither a line nor a Touch gathers items: its front widened on every side across the face and outward along it, never back behind
+     * the face into the rune's own block.
+     */
+    public static AABB burstItemReach(AABB front, Direction facing)
+    {
+        var box = front.inflate(RuneBalance.TARGET_ITEM_BURST_BLOCKS);
+        return switch (facing)
+        {
+            case UP -> box.setMinY(front.minY);
+            case DOWN -> box.setMaxY(front.maxY);
+            case EAST -> box.setMinX(front.minX);
+            case WEST -> box.setMaxX(front.maxX);
+            case SOUTH -> box.setMinZ(front.minZ);
+            case NORTH -> box.setMaxZ(front.maxZ);
+        };
     }
 
     /** How many blocks past the first in front a line runs before a wall, none when the first is one. */

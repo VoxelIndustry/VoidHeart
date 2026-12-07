@@ -39,9 +39,9 @@ public final class DeepSiphonDatagen
      */
     public static void recipes(EnergyRecipes recipes)
     {
-        recipes.altar("deep_siphon", DeepSiphonContent.DEEP_SIPHON, VoidHeartBlocks.LARGE_AZURIUM_BUNDLE,
+        recipes.altar("deep_siphon", DeepSiphonContent.DEEP_SIPHON, VoidHeartBlocks.VOIDSTONE_POLISHED,
                 VoidHeartItems.VOID_HARDENED_PLATE,
-                VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED,
+                VoidHeartBlocks.LARGE_AZURIUM_BUNDLE, VoidHeartBlocks.VOIDSTONE_POLISHED,
                 VoidHeartItems.VOID_PEARL, VoidHeartItems.VOID_PEARL,
                 VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD);
     }

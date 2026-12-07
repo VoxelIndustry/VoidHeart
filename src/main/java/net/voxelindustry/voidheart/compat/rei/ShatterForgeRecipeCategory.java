@@ -22,7 +22,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 public class ShatterForgeRecipeCategory implements DisplayCategory<ShatterForgeRecipeDisplay>
 {
-    public static final CategoryIdentifier<ShatterForgeRecipeDisplay> IDENTIFIER = CategoryIdentifier.of(MODID, "shatter_forge_crafting");
+    public static final CategoryIdentifier<ShatterForgeRecipeDisplay> IDENTIFIER = ShatterForgeRecipeDisplay.CATEGORY;
 
     private static final DecimalFormat SECONDS_FORMAT = new DecimalFormat("#.##");
 

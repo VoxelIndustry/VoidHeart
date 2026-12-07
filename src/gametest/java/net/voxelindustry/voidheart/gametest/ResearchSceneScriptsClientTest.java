@@ -68,6 +68,7 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
     private static final Identifier DOORS   = id("void_door");
     private static final Identifier RIFT    = id("rift_key");
     private static final Identifier HATCH   = id("underway_key");
+    private static final Identifier WOVEN   = id("woven_runes");
 
     private static final Map<Identifier, String> NAMES = Map.ofEntries(Map.entry(GRID, "grid"), Map.entry(REACTOR, "reactor"), Map.entry(SPIKE, "spike"),
             Map.entry(FISSURE, "fissure"), Map.entry(STONES, "stones"), Map.entry(PORTAL, "portal"), Map.entry(BARRIER, "barrier"), Map.entry(HEART, "heart"),
@@ -88,6 +89,7 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
             context.waitTicks(5);
 
             server.runOnServer(ResearchSceneScriptsClientTest::assertEveryStepHasItsText);
+            server.runOnServer(ResearchSceneScriptsClientTest::assertEveryScenePlaysThrough);
             server.runOnServer(ResearchSceneScriptsClientTest::assertStonesStandInReach);
             server.runOnServer(ResearchSceneScriptsClientTest::assertPortalFrameForms);
 
@@ -165,6 +167,29 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
                 context.getInput().pressKey(InputConstants.KEY_ESCAPE);
                 context.waitTicks(3);
             }
+
+            // The rune complexes' research shows two scenes, one on each tab
+            context.runOnClient(client -> screen(client).showScene(WOVEN));
+            context.waitTicks(3);
+            expect(context.computeOnClient(client -> screen(client).sceneTabs()) == 2, "The rune complexes' research should show two scenes");
+            hover(context, new int[] { 2, 2 });
+            captureSteps(context, "rune-tree-farm");
+            captureMoment(context, "rune-tree-farm-pinning", 1, 95);
+            captureMoment(context, "rune-tree-farm-spreading", 1, 170);
+            captureMoment(context, "rune-tree-farm-keying", 2, 40);
+            captureMoment(context, "rune-tree-farm-grown", 3, 105);
+            captureMoment(context, "rune-tree-farm-felling", 4, 45);
+            captureMoment(context, "rune-tree-farm-gleaning", 5, 76);
+            click(context, context.computeOnClient(client -> screen(client).sceneTabCentre(1)));
+            context.waitTicks(3);
+            expect(context.computeOnClient(client -> screen(client).sceneTab()) == 1, "A click on the second tab should show the second scene");
+            captureSteps(context, "rune-quarry");
+            captureMoment(context, "rune-quarry-pinning", 1, 95);
+            captureMoment(context, "rune-quarry-digging", 2, 16);
+            captureMoment(context, "rune-quarry-dug", 2, 110);
+            captureMoment(context, "rune-quarry-deeper", 3, 120);
+            context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+            context.waitTicks(3);
 
             // The widest stages are the ones a small window squeezes most, and a large one draws the most of
             context.runOnClient(client -> screen(client).showScene(STONES));
@@ -508,10 +533,35 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
         var language = net.minecraft.locale.Language.getInstance();
         for (var research : ResearchScenes.researches())
         {
+            for (var scene : ResearchScenes.all(research))
+            {
+                expect(language.has(scene.titleKey()), "The scene of " + research + " has no title, " + scene.titleKey());
+                for (int step = 0; step < scene.steps().size(); step++)
+                    expect(language.has(scene.textKey(step)), "A step has no text, " + scene.textKey(step));
+            }
+        }
+    }
+
+    /**
+     * Every moment a cue waits for must fall on the scene's timeline, or drawing it crashes the screen.
+     */
+    private static void assertEveryScenePlaysThrough(MinecraftServer minecraft)
+    {
+        for (var research : ResearchScenes.researches())
+        {
             var scene = scene(research);
-            expect(language.has(scene.titleKey()), "The scene of " + research + " has no title, " + scene.titleKey());
-            for (int step = 0; step < scene.steps().size(); step++)
-                expect(language.has(scene.textKey(step)), "A step has no text, " + scene.textKey(step));
+            var timeline = scene.timeline(key -> 0);
+            for (int tick = 0; tick <= timeline.total() + 1; tick++)
+            {
+                try
+                {
+                    net.voxelindustry.voidheart.client.scene.SceneFrame.of(scene, timeline, tick);
+                }
+                catch (RuntimeException e)
+                {
+                    throw new AssertionError("The scene of " + research + " fails to draw at tick " + tick, e);
+                }
+            }
         }
     }
 

@@ -30,5 +30,6 @@ public class VoidAltarRenderState extends FloatingItemRenderState
 
     public final ItemStackRenderState       output    = new ItemStackRenderState();
     public       int                        outputCount;
+    public       int                        choices;
     public final List<ItemStackRenderState> toConsume = new ArrayList<>();
 }

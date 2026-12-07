@@ -4,19 +4,7 @@
     "minecraft:itemstack": [
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:iron_sword"
-      },
-      {
-        "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:memoriam_shard"
-      },
-      {
-        "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:memoriam_shard"
-      },
-      {
-        "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:memoriam_shard"
+        "item": "voidheart:medium_memoriam_bundle"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",

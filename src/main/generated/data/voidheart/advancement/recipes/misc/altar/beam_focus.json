@@ -7,11 +7,11 @@
       },
       "trigger": "minecraft:recipe_unlocked"
     },
-    "has_void_conduit": {
+    "has_tinted_glass": {
       "conditions": {
         "items": [
           {
-            "items": "voidheart:void_conduit"
+            "items": "minecraft:tinted_glass"
           }
         ]
       },
@@ -21,7 +21,7 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_void_conduit"
+      "has_tinted_glass"
     ]
   ],
   "rewards": {

@@ -87,8 +87,8 @@ public final class ContravoidReactorDatagen
                 .unlockedBy(provider.getHasName(plate), provider.has(plate))
                 .save(output);
 
-        recipes.altar("contravoid_reactor_core", ContravoidReactorContent.CONTRAVOID_REACTOR_CORE, VoidHeartBlocks.LARGE_AZURIUM_BUNDLE,
-                plate, plate,
+        recipes.altar("contravoid_reactor_core", ContravoidReactorContent.CONTRAVOID_REACTOR_CORE, VoidHeartItems.RAVENOUS_GOLD_INGOT,
+                VoidHeartBlocks.LARGE_AZURIUM_BUNDLE, plate, plate,
                 VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD,
                 VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.AZURIUM_SHARD);
     }

@@ -72,7 +72,18 @@ public record ComplexLayout(List<@Nullable List<RuneFace>> nodes, List<List<Rune
 
     public static ComplexLayout solve(ComplexGraph graph, FaceSurface surface, RuneFace start, Reach reach)
     {
-        return new Solver(graph, surface, start, reach).run();
+        return solve(graph, surface, start, reach, Map.of());
+    }
+
+    /**
+     * Lays the complex with some nodes pinned where the player chose: each such node covers its pinned face, and is laid right after node 0, before the
+     * nodes left to the layout. A pin out of reach, or with no free square around it, refuses the layout as a node with no room does.
+     *
+     * @param pins the face each pinned node must cover, by node
+     */
+    public static ComplexLayout solve(ComplexGraph graph, FaceSurface surface, RuneFace start, Reach reach, Map<Integer, RuneFace> pins)
+    {
+        return new Solver(graph, surface, start, reach, pins).run();
     }
 
     private static final class Solver
@@ -85,13 +96,15 @@ public record ComplexLayout(List<@Nullable List<RuneFace>> nodes, List<List<Rune
         private final Map<RuneFace, Integer> steps = new HashMap<>();
         private final List<List<RuneFace>>   placed;
         private final Map<RuneFace, Integer> owner = new HashMap<>();
+        private final Map<Integer, RuneFace> pins;
 
-        Solver(ComplexGraph graph, FaceSurface surface, RuneFace start, Reach reach)
+        Solver(ComplexGraph graph, FaceSurface surface, RuneFace start, Reach reach, Map<Integer, RuneFace> pins)
         {
             this.graph = graph;
             this.surface = surface;
             this.start = start;
             this.reach = reach;
+            this.pins = pins;
             placed = new ArrayList<>(Collections.nCopies(graph.nodes().size(), null));
         }
 
@@ -106,7 +119,13 @@ public record ComplexLayout(List<@Nullable List<RuneFace>> nodes, List<List<Rune
                 return stop(Refusal.START, 0);
             lay(0, first.getFirst());
 
+            // Pinned nodes first, so the free ring around those the layout places can't take a face the player chose
+            var order = new ArrayList<Integer>();
+            pins.keySet().stream().filter(node -> node > 0 && node < graph.nodes().size()).sorted().forEach(order::add);
             for (int node : order())
+                if (!order.contains(node))
+                    order.add(node);
+            for (int node : order)
             {
                 if (node == 0)
                     continue;
@@ -221,7 +240,8 @@ public record ComplexLayout(List<@Nullable List<RuneFace>> nodes, List<List<Rune
             {
             }
             var candidates = new ArrayList<Candidate>();
-            for (var anchor : steps.keySet())
+            var pin = pins.get(node);
+            for (var anchor : pin == null ? steps.keySet() : anchorsCovering(pin, span))
             {
                 var footprint = footprint(anchor, span);
                 if (footprint == null || !clear(footprint))
@@ -256,6 +276,16 @@ public record ComplexLayout(List<@Nullable List<RuneFace>> nodes, List<List<Rune
                 lift(node);
             }
             return null;
+        }
+
+        /** The anchors of every square of this span that covers a face. */
+        private static List<RuneFace> anchorsCovering(RuneFace face, int span)
+        {
+            var anchors = new ArrayList<RuneFace>(span * span);
+            for (int row = 0; row < span; row++)
+                for (int column = 0; column < span; column++)
+                    anchors.add(face.shifted(-column, -row));
+            return anchors;
         }
 
         /** The square of faces from {@code anchor}, if every one is in reach. */

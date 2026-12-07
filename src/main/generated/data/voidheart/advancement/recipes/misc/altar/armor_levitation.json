@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_tesseract": {
+    "has_levitation_belt": {
       "conditions": {
         "items": [
           {
-            "items": "voidheart:tesseract"
+            "items": "voidheart:levitation_belt"
           }
         ]
       },
@@ -21,7 +21,7 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_tesseract"
+      "has_levitation_belt"
     ]
   ],
   "rewards": {

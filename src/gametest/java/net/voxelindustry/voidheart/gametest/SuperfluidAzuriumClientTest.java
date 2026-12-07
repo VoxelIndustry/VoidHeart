@@ -11,7 +11,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
@@ -339,36 +338,38 @@ public class SuperfluidAzuriumClientTest implements FabricClientGameTest
         });
         context.waitTicks(3);
 
-        // Partly filled, the tesseract makes nothing
+        // The belt is the catalyst and the tesseract sits on a pillar. The rite starts on the belt and waits for its ingredients, so a tesseract not quite
+        // full is never taken and no module comes
         server.runOnServer(minecraft ->
         {
-            lay(minecraft);
             var partial = new ItemStack(SuperfluidContent.TESSERACT);
             TesseractItem.setHeld(partial, SuperfluidBalance.TESSERACT_CAPACITY - 1);
-            altar(minecraft).setStack(player(minecraft), partial);
+            lay(minecraft, partial);
+            altar(minecraft).setStack(player(minecraft), new ItemStack(VoidHeartItems.LEVITATION_BELT));
         });
-        context.waitTicks(10);
-        expect(server.computeOnServer(minecraft -> !altar(minecraft).isCrafting()), "A tesseract not quite full should not start the levitation module");
-
+        var module = VoidArmorContent.MODULES.get(ArmorModule.LEVITATION);
+        context.waitTicks(200);
         server.runOnServer(minecraft ->
         {
-            altar(minecraft).setStack(player(minecraft), ItemStack.EMPTY);
-            altar(minecraft).setStack(player(minecraft), TesseractItem.full());
+            expect(!altar(minecraft).getStack().is(module), "A tesseract not quite full should not make the levitation module");
+            var held = ((VoidPillarTile) minecraft.overworld().getBlockEntity(ALTAR.offset(PILLARS.getFirst()))).getStack();
+            expect(held.is(SuperfluidContent.TESSERACT) && TesseractItem.held(held) == SuperfluidBalance.TESSERACT_CAPACITY - 1,
+                    "A tesseract not quite full should stay on its pillar, found " + held);
         });
-        context.waitTicks(5);
-        expect(server.computeOnServer(minecraft -> altar(minecraft).isCrafting()), "A brimming tesseract should start the levitation module");
-        var module = VoidArmorContent.MODULES.get(ArmorModule.LEVITATION);
-        waitFor(context, server, 2000, "The altar should give the levitation module", minecraft ->
+
+        // Brimming, it is taken and the module comes
+        server.runOnServer(minecraft -> ((VoidPillarTile) minecraft.overworld().getBlockEntity(ALTAR.offset(PILLARS.getFirst()))).setStack(TesseractItem.full()));
+        waitFor(context, server, 2000, "The altar should give the levitation module from a brimming tesseract", minecraft ->
                 !altar(minecraft).isCrafting() && altar(minecraft).getStack().is(module));
     }
 
-    private static void lay(MinecraftServer minecraft)
+    private static void lay(MinecraftServer minecraft, ItemStack tesseract)
     {
-        Item[] items = {VoidHeartItems.LEVITATION_BELT, Items.PHANTOM_MEMBRANE, Items.PHANTOM_MEMBRANE, VoidHeartItems.VOID_HARDENED_PLATE,
-                VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.VOID_PEARL};
+        List<ItemStack> items = List.of(tesseract, new ItemStack(Items.PHANTOM_MEMBRANE), new ItemStack(Items.PHANTOM_MEMBRANE),
+                new ItemStack(VoidHeartItems.VOID_HARDENED_PLATE), new ItemStack(VoidHeartItems.RUBRUM_SHARD), new ItemStack(VoidHeartItems.VOID_PEARL));
         var level = minecraft.overworld();
-        for (int index = 0; index < items.length; index++)
-            ((VoidPillarTile) level.getBlockEntity(ALTAR.offset(PILLARS.get(index)))).setStack(new ItemStack(items[index]));
+        for (int index = 0; index < items.size(); index++)
+            ((VoidPillarTile) level.getBlockEntity(ALTAR.offset(PILLARS.get(index)))).setStack(items.get(index));
     }
 
     private static void showItems(ClientGameTestContext context, TestServerContext server)

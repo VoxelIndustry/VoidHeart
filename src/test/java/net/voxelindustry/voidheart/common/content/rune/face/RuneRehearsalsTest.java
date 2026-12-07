@@ -226,4 +226,10 @@ class RuneRehearsalsTest
     {
         assertThat(radii(marks(FIERY, TOUCH, SIGNAL, ITEM), RuneRehearsals.ACTS)).containsExactly((float) RuneBalance.TARGET_ITEM_RADIUS);
     }
+
+    @Test
+    void itemBurst_gathersFarAround()
+    {
+        assertThat(radii(marks(FIERY, BURST, SIGNAL, ITEM), RuneRehearsals.ACTS)).containsExactly(RuneBalance.TARGET_ITEM_BURST_BLOCKS + 0.5F);
+    }
 }

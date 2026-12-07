@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.render.KnowledgeColumnGhost;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeColumnBlock;
@@ -79,6 +80,15 @@ public class KnowledgeColumnClientTest implements FabricClientGameTest
             expectMask(context, server, SPACE, 0b0001);
             click(context, new Vec3(0.75, GROUND + 1, 3.25), Direction.UP, SPACE.below());
             expectMask(context, server, SPACE, 0b0011);
+            // Held and aimed, the ghost stands in the free quarter looked at, and on the column looked down on
+            context.getInput().pressKey(InputConstants.KEY_F1);
+            aimFrom(context, server, 0.5, GROUND + 1, 6, 0.25, GROUND + 1, 3.75, 5);
+            expectGhost(context, SPACE, 2);
+            context.takeScreenshot("column-ghost-free-quarter");
+            aimFrom(context, server, 0.5, GROUND + 3, 6, 0.75, GROUND + 2, 3.25, 5);
+            expectGhost(context, SPACE.above(), 1);
+            context.takeScreenshot("column-ghost-stacked");
+            context.getInput().pressKey(InputConstants.KEY_F1);
             // The side of a column looking into the free half fills it
             click(context, new Vec3(0.75, GROUND + 1.5, 3.5), Direction.SOUTH, SPACE);
             expectMask(context, server, SPACE, 0b1011);
@@ -98,6 +108,10 @@ public class KnowledgeColumnClientTest implements FabricClientGameTest
             // Without the research they are only promised: dark, still, worth nothing
             server.runOnServer(minecraft -> placeRepository(minecraft, REPOSITORY, player(minecraft).getUUID(), false));
             context.waitTicks(50);
+            // The repository takes a click itself, so no ghost promises a column beside it
+            var repositorySide = new BlockHitResult(Vec3.atCenterOf(REPOSITORY).add(0.5, 0, 0), Direction.EAST, REPOSITORY, false);
+            if (context.computeOnClient(client -> KnowledgeColumnGhost.predict(client.player, client.level, InteractionHand.MAIN_HAND, repositorySide)) != null)
+                throw new AssertionError("A ghost showed beside the repository, which takes the click itself");
             server.runOnServer(minecraft ->
             {
                 expectLink(minecraft, SPACE, player(minecraft).getUUID());
@@ -457,10 +471,27 @@ public class KnowledgeColumnClientTest implements FabricClientGameTest
             Knowledge.of(minecraft, owner).grant(ARCHIVE);
     }
 
+    /** Clicks with the held column, and checks the ghost had shown just the column the click placed. */
     private static void click(ClientGameTestContext context, Vec3 location, Direction face, BlockPos pos)
     {
-        context.runOnClient(client -> client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND, new BlockHitResult(location, face, pos, false)));
+        var hit = new BlockHitResult(location, face, pos, false);
+        var predicted = context.computeOnClient(client -> KnowledgeColumnGhost.predict(client.player, client.level, InteractionHand.MAIN_HAND, hit));
+        context.runOnClient(client -> client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND, hit));
         context.waitTicks(4);
+        if (predicted == null)
+            throw new AssertionError("No ghost showed for the click at " + location + " on " + face);
+        var placed = context.computeOnClient(client -> client.level.getBlockState(predicted.pos()));
+        if (!(placed.getBlock() instanceof KnowledgeColumnBlock) || (KnowledgeColumnBlock.maskOf(placed) & 1 << predicted.quarter()) == 0)
+            throw new AssertionError("The ghost showed quarter " + predicted.quarter() + " at " + predicted.pos() + " but the click placed " + placed);
+    }
+
+    /** What the player aims at now, as the ghost draws it each frame. */
+    private static void expectGhost(ClientGameTestContext context, BlockPos pos, int quarter)
+    {
+        var predicted = context.computeOnClient(client -> client.hitResult instanceof BlockHitResult hit
+                ? KnowledgeColumnGhost.predict(client.player, client.level, InteractionHand.MAIN_HAND, hit) : null);
+        if (predicted == null || !predicted.pos().equals(pos) || predicted.quarter() != quarter)
+            throw new AssertionError("Expected the ghost in quarter " + quarter + " at " + pos + ", got " + predicted);
     }
 
     private static void expectMask(ClientGameTestContext context, TestServerContext server, BlockPos pos, int mask)

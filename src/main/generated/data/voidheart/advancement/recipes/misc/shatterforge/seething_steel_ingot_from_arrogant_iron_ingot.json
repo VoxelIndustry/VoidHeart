@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_iron_ingot": {
+    "has_arrogant_iron_ingot": {
       "conditions": {
         "items": [
           {
-            "items": "minecraft:iron_ingot"
+            "items": "voidheart:arrogant_iron_ingot"
           }
         ]
       },
@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipes": "voidheart:shatterforge/seething_steel_ingot_from_iron_ingot"
+        "recipes": "voidheart:shatterforge/seething_steel_ingot_from_arrogant_iron_ingot"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
@@ -21,12 +21,12 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_iron_ingot"
+      "has_arrogant_iron_ingot"
     ]
   ],
   "rewards": {
     "recipes": [
-      "voidheart:shatterforge/seething_steel_ingot_from_iron_ingot"
+      "voidheart:shatterforge/seething_steel_ingot_from_arrogant_iron_ingot"
     ]
   }
 }

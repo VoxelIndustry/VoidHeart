@@ -241,13 +241,12 @@ public class RecipesProvider extends FabricRecipeProvider
             offerShatterForgeRecipe(Blocks.DEEPSLATE, VoidHeartBlocks.VOIDSTONE);
 
             // Tier 1: a single aspect, small structures
-            offerShatterForgeRecipe(Blocks.COBBLESTONE, Blocks.MOSSY_COBBLESTONE, 1, 1, 2, 60, 500, EssenceRegistry.STILLNESS);
             offerShatterForgeRecipe(Blocks.SOUL_SAND, Blocks.SOUL_SOIL, 1, 1, 2, 60, 500, EssenceRegistry.STILLNESS);
             offerShatterForgeRecipe(Blocks.MAGMA_BLOCK, Blocks.OBSIDIAN, 1, 2, 3, 60, 1000, EssenceRegistry.STILLNESS);
-            offerShatterForgeRecipe(Blocks.COBBLESTONE, Blocks.MAGMA_BLOCK, 1, 2, 3, 60, 500, EssenceRegistry.FIERY);
             offerShatterForgeRecipe(Items.RAW_IRON, Items.IRON_INGOT, 2, 2, 3, 60, 1000, EssenceRegistry.FIERY);
-            offerShatterForgeRecipe(Items.IRON_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT, 1, 2, 3, 60, 1000, EssenceRegistry.FIERY);
-            offerShatterForgeRecipe(Items.IRON_INGOT, VoidHeartItems.LISTLESS_LEAD_INGOT, 1, 2, 3, 60, 1000, EssenceRegistry.STILLNESS);
+            // Pride heated into wrath, and a whole block of iron stilled into lead at once, so no two recipes share an input
+            offerShatterForgeRecipe(VoidHeartItems.ARROGANT_IRON_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT, 1, 2, 3, 60, 1000, EssenceRegistry.FIERY);
+            offerShatterForgeRecipe(Blocks.IRON_BLOCK, VoidHeartItems.LISTLESS_LEAD_INGOT, 9, 2, 3, 540, 9000, EssenceRegistry.STILLNESS);
             // The principles of alchemy, sulfur being taken as vanilla gives it
             offerShatterForgeRecipe(Blocks.CINNABAR, VoidHeartItems.QUICKSILVER, 2, 2, 3, 60, 1000, EssenceRegistry.FIERY);
             offerShatterForgeRecipe(VoidHeartBlocks.ABYSSAL_SILT, VoidHeartItems.SALT, 2, 1, 2, 60, 500, EssenceRegistry.STILLNESS);
@@ -327,28 +326,27 @@ public class RecipesProvider extends FabricRecipeProvider
                     BoundlessContent.BOUNDLESS_MEMORIAM, CoalescenceContent.coalesced(VesselFill.SUFFERING),
                     Items.PHANTOM_MEMBRANE, Items.PHANTOM_MEMBRANE, VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK,
                     Items.LEATHER, Items.LEATHER);
-            // The Avenging Reach, an arm grown at a time around a blade, each dearer than the last
-            offerAltarRecipe("avenging_reach_1", VoidHeartItems.AVENGING_REACH[0], Items.IRON_SWORD,
+            // The Avenging Reach, an arm grown at a time, each dearer than the last and each around a catalyst of its own
+            offerAltarRecipe("avenging_reach_1", VoidHeartItems.AVENGING_REACH[0], Items.BONE,
                     VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD,
                     VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD,
-                    Items.BONE, Items.BONE,
+                    Items.BONE,
                     Items.ROTTEN_FLESH, Items.ROTTEN_FLESH);
-            offerAltarRecipe("avenging_reach_2", VoidHeartItems.AVENGING_REACH[1], Items.IRON_SWORD,
+            offerAltarRecipe("avenging_reach_2", VoidHeartItems.AVENGING_REACH[1], VoidHeartItems.ARROGANT_IRON_INGOT,
                     VoidHeartItems.VOID_PEARL, VoidHeartItems.VOID_PEARL,
                     VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT,
-                    VoidHeartItems.ARROGANT_IRON_INGOT, VoidHeartItems.ARROGANT_IRON_INGOT,
+                    VoidHeartItems.ARROGANT_IRON_INGOT,
                     VoidHeartItems.WRIGGLING_BRAIN, VoidHeartItems.WRIGGLING_BRAIN);
-            offerAltarRecipe("avenging_reach_3", VoidHeartItems.AVENGING_REACH[2], Items.IRON_SWORD,
-                    VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK,
+            offerAltarRecipe("avenging_reach_3", VoidHeartItems.AVENGING_REACH[2], VoidHeartItems.WRAITH_INK,
+                    VoidHeartItems.WRAITH_INK,
                     VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.RUBRUM_SHARD,
                     VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT,
                     VoidHeartItems.VOID_PEARL, VoidHeartItems.VOID_PEARL);
-            offerAltarRecipe("avenging_reach_4", VoidHeartItems.AVENGING_REACH[3], Items.IRON_SWORD,
-                    VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD,
+            offerAltarRecipe("avenging_reach_4", VoidHeartItems.AVENGING_REACH[3], VoidHeartBlocks.MEDIUM_MEMORIAM_BUNDLE,
                     VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK,
                     VoidHeartItems.RUBRUM_SHARD,
                     VoidHeartItems.VOID_PEARL, VoidHeartItems.VOID_PEARL);
-            offerAltarRecipe("beam_focus", VoidHeartBlocks.BEAM_FOCUS, VoidHeartBlocks.VOID_CONDUIT,
+            offerAltarRecipe("beam_focus", VoidHeartBlocks.BEAM_FOCUS, Blocks.TINTED_GLASS, VoidHeartBlocks.VOID_CONDUIT,
                     VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT,
                     VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD);
             offerAltarRecipe("experience_skull", VoidHeartBlocks.EXPERIENCE_SKULL, VoidHeartBlocks.VOID_SKELETON_HEAD,
@@ -360,13 +358,13 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD,
                     VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD);
             offerAltarRecipe("inventory_inserter", VoidHeartBlocks.INVENTORY_INSERTER, Blocks.HOPPER, eight(VoidHeartItems.OBSIDIAN_SHARD));
-            offerAltarRecipe("ravenous_collector", VoidHeartBlocks.RAVENOUS_COLLECTOR, VoidHeartBlocks.VOID_CONDUIT,
+            offerAltarRecipe("ravenous_collector", VoidHeartBlocks.RAVENOUS_COLLECTOR, Items.BUCKET,
                     VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT,
-                    Items.BUCKET, VoidHeartItems.ENDER_SHARD, VoidHeartItems.OBSIDIAN_SHARD);
-            // One of the eight blocks of a cube, built around a block of the gold that hungers
-            offerAltarRecipe("great_ravenous_storage", VoidHeartBlocks.GREAT_RAVENOUS_STORAGE, VoidHeartBlocks.RAVENOUS_GOLD_BLOCK,
+                    VoidHeartBlocks.VOID_CONDUIT, VoidHeartItems.ENDER_SHARD, VoidHeartItems.OBSIDIAN_SHARD);
+            // One of the eight blocks of a cube, built with a block of the gold that hungers
+            offerAltarRecipe("great_ravenous_storage", VoidHeartBlocks.GREAT_RAVENOUS_STORAGE, VoidHeartItems.OBSIDIAN_SHARD,
                     VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED,
-                    VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD, VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD);
+                    VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD, VoidHeartItems.OBSIDIAN_SHARD, VoidHeartBlocks.RAVENOUS_GOLD_BLOCK);
             // A vat for one aspect, its pillars rising out of the gold as it fills
             offerAltarRecipe("ravenous_storage", VoidHeartBlocks.RAVENOUS_STORAGE, Blocks.CAULDRON,
                     VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT,
@@ -402,13 +400,13 @@ public class RecipesProvider extends FabricRecipeProvider
             offerAltarRecipe("voidstone", new ItemStack(VoidHeartBlocks.VOIDSTONE, 8), Blocks.OBSIDIAN,
                     VoidHeartItems.ENDER_SHARD,
                     Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.COBBLESTONE);
-            offerAltarRecipe("shoulder_eye", 40, new ItemStack(VoidHeartItems.SHOULDER_EYE), Items.ENDER_EYE,
-                    Items.SPIDER_EYE, VoidHeartItems.VOID_PEARL, Items.SLIME_BALL,
+            offerAltarRecipe("shoulder_eye", 40, new ItemStack(VoidHeartItems.SHOULDER_EYE), Items.SPIDER_EYE,
+                    Items.ENDER_EYE, VoidHeartItems.VOID_PEARL, Items.SLIME_BALL,
                     VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD);
 
             // Leather strapped around a membrane that remembers flight, with azurium to drink from a pylon's field
-            offerAltarRecipe("levitation_belt", new ItemStack(VoidHeartItems.LEVITATION_BELT), Items.PHANTOM_MEMBRANE,
-                    Items.LEATHER, Items.LEATHER, Items.FEATHER, Items.FEATHER,
+            offerAltarRecipe("levitation_belt", new ItemStack(VoidHeartItems.LEVITATION_BELT), Items.FEATHER,
+                    Items.LEATHER, Items.LEATHER, Items.FEATHER, Items.PHANTOM_MEMBRANE,
                     VoidHeartItems.AZURIUM_SHARD, VoidHeartItems.AZURIUM_SHARD, VoidHeartItems.OBSIDIAN_SHARD);
 
             // The membrane again, soaked in what lets a wraith pass through stone
@@ -441,10 +439,10 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD, PearlContent.COLLAPSING_RUBRUM_PEARL);
 
             // A membrane is what lets some things through and not others
-            offerAltarRecipe("permeable_barrier_item", VoidHeartItems.PERMEABLE_BARRIER, Items.PHANTOM_MEMBRANE,
+            offerAltarRecipe("permeable_barrier_item", VoidHeartItems.PERMEABLE_BARRIER, Blocks.GLASS,
                     VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD,
                     VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD,
-                    Blocks.GLASS, Blocks.GLASS);
+                    Blocks.GLASS, Items.PHANTOM_MEMBRANE);
 
             offerAltarRecipe("malignant_tormenter", VoidHeartBlocks.MALIGNANT_TORMENTER, Blocks.SOUL_SAND,
                     Items.ROTTEN_FLESH, Items.ROTTEN_FLESH, Items.ROTTEN_FLESH, Items.ROTTEN_FLESH,
@@ -583,9 +581,9 @@ public class RecipesProvider extends FabricRecipeProvider
             component(ApparatusComponent.ARROW_WARD, Items.TARGET,
                     VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.ARROGANT_IRON_INGOT, VoidHeartItems.ARROGANT_IRON_INGOT,
                     Items.FEATHER, Items.FEATHER);
-            component(ApparatusComponent.BLAST_WARD, Items.OBSIDIAN,
+            component(ApparatusComponent.BLAST_WARD, Blocks.TNT,
                     VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD,
-                    Items.GUNPOWDER, Items.GUNPOWDER);
+                    Items.GUNPOWDER, Items.GUNPOWDER, Blocks.OBSIDIAN);
             component(ApparatusComponent.ARCANE_WARD, VoidHeartItems.AZURIUM_SHARD,
                     VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.VOID_PEARL, VoidHeartItems.VOID_PEARL,
                     Items.LAPIS_LAZULI, Items.LAPIS_LAZULI);
@@ -633,19 +631,19 @@ public class RecipesProvider extends FabricRecipeProvider
             armorModule(ArmorModule.EXOSKELETON_POWER, Items.PISTON,
                     VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE, Items.REDSTONE, Items.REDSTONE, VoidHeartItems.RUBRUM_SHARD);
             // The belt's membrane, unpicked into the frame's lacing so the frame can carry itself, around superfluid azurium that weighs nothing
-            armorModuleAround(ArmorModule.LEVITATION, TesseractItem.full(),
-                    VoidHeartItems.LEVITATION_BELT, Items.PHANTOM_MEMBRANE, Items.PHANTOM_MEMBRANE,
+            armorModuleWith(ArmorModule.LEVITATION, VoidHeartItems.LEVITATION_BELT, TesseractItem.full(),
+                    Items.PHANTOM_MEMBRANE, Items.PHANTOM_MEMBRANE,
                     VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.VOID_PEARL);
             // A collapsing pearl's pull set in the soles, weighted with Stillness pressed into matter
-            armorModule(ArmorModule.INERTIAL_ANCHOR, PearlContent.COLLAPSING_RUBRUM_PEARL,
-                    CoalescenceContent.coalesced(VesselFill.STILLNESS), VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.LISTLESS_LEAD_INGOT,
+            armorModule(ArmorModule.INERTIAL_ANCHOR, CoalescenceContent.coalesced(VesselFill.STILLNESS),
+                    PearlContent.COLLAPSING_RUBRUM_PEARL, VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.LISTLESS_LEAD_INGOT,
                     VoidHeartItems.VOID_HARDENED_PLATE);
             // Superfluid run down the arm to carry the arc, around Fiery pressed into matter
-            armorModuleAround(ArmorModule.ARC_CONDUCTOR, TesseractItem.full(),
-                    CoalescenceContent.coalesced(VesselFill.FIERY), VoidHeartItems.AZURIUM_SHARD, VoidHeartItems.AZURIUM_SHARD,
+            armorModuleWith(ArmorModule.ARC_CONDUCTOR, CoalescenceContent.coalesced(VesselFill.FIERY), TesseractItem.full(),
+                    VoidHeartItems.AZURIUM_SHARD, VoidHeartItems.AZURIUM_SHARD,
                     VoidHeartItems.VOID_HARDENED_PLATE);
-            // A pylon's bundle carried in the frame's core, fed from superfluid
-            armorModuleAround(ArmorModule.WALKING_PYLON, TesseractItem.full(),
+            // A pylon's bundle carried in the frame's core around a rod to hold its field, fed from superfluid
+            armorModuleWith(ArmorModule.WALKING_PYLON, Blocks.END_ROD, TesseractItem.full(),
                     VoidHeartBlocks.LARGE_AZURIUM_BUNDLE, VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE);
             // Memoriam to remember the slate it will hold, as every rune store is made, clamped in steel and wired to the frame's charge
             armorModule(ArmorModule.RUNE_MOUNT, VoidHeartBlocks.SMALL_MEMORIAM_BUNDLE,
@@ -656,6 +654,19 @@ public class RecipesProvider extends FabricRecipeProvider
         private void armorModule(ArmorModule module, ItemLike catalyst, ItemLike... ingredients)
         {
             offerAltarRecipe(module.itemName(), VoidArmorContent.MODULES.get(module), catalyst, ingredients);
+        }
+
+        /**
+         * A module whose pillars must offer one exact stack, components and all, such as a brimming tesseract, beside the plain ingredients.
+         */
+        private void armorModuleWith(ArmorModule module, ItemLike catalyst, ItemStack exact, ItemLike... ingredients)
+        {
+            var ingredientList = new ItemStackRecipeIngredient[ingredients.length + 1];
+            ingredientList[0] = new ItemStackRecipeIngredient(exact, true);
+            for (var i = 0; i < ingredients.length; i++)
+                ingredientList[i + 1] = ingredient(ingredients[i]);
+            saveAltarRecipe(new AltarRecipe(altarRecipeId(module.itemName()), new ItemStackRecipeIngredient(new ItemStack(VoidArmorContent.MODULES.get(module)), false),
+                    ingredient(catalyst), ALTAR_TIME, ingredientList), catalyst);
         }
 
         /**
@@ -792,11 +803,11 @@ public class RecipesProvider extends FabricRecipeProvider
         {
             offerAltarRecipe("lesser_slate", new ItemStack(RuneContent.LESSER_SLATE), VoidHeartBlocks.VOIDSTONE_POLISHED_SLAB,
                     VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD);
-            offerAltarRecipe("greater_slate", new ItemStack(RuneContent.GREATER_SLATE), RuneContent.LESSER_SLATE,
-                    VoidHeartBlocks.SMALL_MEMORIAM_BUNDLE, VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD,
+            offerAltarRecipe("greater_slate", new ItemStack(RuneContent.GREATER_SLATE), VoidHeartItems.MEMORIAM_SHARD,
+                    RuneContent.LESSER_SLATE, VoidHeartBlocks.SMALL_MEMORIAM_BUNDLE, VoidHeartItems.MEMORIAM_SHARD,
                     VoidHeartBlocks.VOIDSTONE_POLISHED_SLAB, VoidHeartBlocks.VOIDSTONE_POLISHED_SLAB);
-            offerAltarRecipe("supreme_slate", new ItemStack(RuneContent.SUPREME_SLATE), RuneContent.GREATER_SLATE,
-                    VoidHeartBlocks.LARGE_MEMORIAM_BUNDLE, VoidHeartBlocks.SMALL_MEMORIAM_BUNDLE, VoidHeartBlocks.SMALL_MEMORIAM_BUNDLE,
+            offerAltarRecipe("supreme_slate", new ItemStack(RuneContent.SUPREME_SLATE), VoidHeartBlocks.LARGE_MEMORIAM_BUNDLE,
+                    RuneContent.GREATER_SLATE, VoidHeartBlocks.SMALL_MEMORIAM_BUNDLE, VoidHeartBlocks.SMALL_MEMORIAM_BUNDLE,
                     VoidHeartItems.VOID_PEARL, VoidHeartBlocks.VOIDSTONE_POLISHED_SLAB, VoidHeartBlocks.VOIDSTONE_POLISHED_SLAB);
             // A slate of slates: a Greater slate widened with memoriam enough to remember several runes at once
             offerAltarRecipe("graven_tablet", new ItemStack(RuneContent.GRAVEN_TABLET), RuneContent.GREATER_SLATE,

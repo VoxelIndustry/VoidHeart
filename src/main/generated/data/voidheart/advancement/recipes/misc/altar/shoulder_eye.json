@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_ender_eye": {
+    "has_spider_eye": {
       "conditions": {
         "items": [
           {
-            "items": "minecraft:ender_eye"
+            "items": "minecraft:spider_eye"
           }
         ]
       },
@@ -21,7 +21,7 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_ender_eye"
+      "has_spider_eye"
     ]
   ],
   "rewards": {

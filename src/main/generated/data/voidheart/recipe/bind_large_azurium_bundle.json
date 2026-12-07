@@ -1,0 +1,17 @@
+{
+  "type": "voidheart:shard_binding",
+  "ingredients": [
+    "voidheart:azurium_shard",
+    "voidheart:azurium_shard",
+    "voidheart:azurium_shard",
+    "voidheart:azurium_shard",
+    "voidheart:azurium_shard",
+    "voidheart:azurium_shard",
+    "voidheart:azurium_shard",
+    "voidheart:azurium_shard",
+    "voidheart:medium_azurium_bundle"
+  ],
+  "result": {
+    "id": "voidheart:large_azurium_bundle"
+  }
+}

@@ -39,8 +39,8 @@ final class ResearchMapView
     static final int NODE_SIZE = 24;
     // The golden path, in brass set into the slab. Where its branch is drawn the branch itself is gilded; where it runs through what is still hidden, a
     // seam of its own carries it on to the beacon ahead, with a pinpoint at each hidden step so every bend has a reason
-    private static final int    GILT_WALKED_ALPHA    = 120;
-    private static final int    GILT_AHEAD_ALPHA     = 70;
+    private static final int    GILT_WALKED_ALPHA    = 150;
+    private static final int    GILT_AHEAD_ALPHA     = 90;
     private static final float  GILT_HALF_WIDTH      = 1.8F;
     private static final int    SEAM_AHEAD_RGB       = 0x8A7A4A;
     private static final int    SEAM_AHEAD_ALPHA     = 140;
@@ -55,7 +55,7 @@ final class ResearchMapView
     // A golden research wears a short arc of brass along the top of its frame, the next step's pulsing between two strengths
     private static final int    ARC_HALF_WIDTH       = 3;
     private static final int    ARC_ALPHA            = 170;
-    private static final int    ARC_NEXT_RGB         = 0xF0DC9A;
+    private static final int    ARC_NEXT_RGB         = 0xCDC5A0;
     private static final long   ARC_PULSE_MILLIS     = 700;
     // While nothing runs, a glint runs from the last step walked to the next one; finishing the path sends one down its whole length
     private static final int    GLINT_RGB            = 0xFFF1C8;
@@ -800,13 +800,24 @@ final class ResearchMapView
                 .findFirst();
     }
 
+    /** That what it waits on is found below, unless its clue is a sign rather than an item, which says where it is felt. */
+    private static Component clueHint(Research research)
+    {
+        return research.guide().clues().stream()
+                .filter(clue -> !net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(clue))
+                .findFirst()
+                .<Component>map(sign -> Component.translatableWithFallback("voidheart.research.shadow." + sign.getPath(),
+                        net.minecraft.locale.Language.getInstance().getOrDefault("voidheart.research.shadow.found_below")))
+                .orElseGet(() -> Component.translatable("voidheart.research.shadow.found_below"));
+    }
+
     /** A shadow's name, and only that something it needs is found below, or that it is the way down; above the node when the bottom is near. */
     private void extractShadowLabel(GuiGraphicsExtractor graphics, Identifier id, int screenH)
     {
         var research = tree.get(id);
         var lines = new ArrayList<net.minecraft.util.FormattedCharSequence>();
         lines.addAll(font.split(Component.translatable(Research.nameKey(id)), SHADOW_LABEL_WIDTH));
-        var why = ResearchScreen.waitsOnClue(research) ? Component.translatable("voidheart.research.shadow.found_below") : Component.translatable("voidheart.research.beacon");
+        var why = ResearchScreen.waitsOnClue(research) ? clueHint(research) : Component.translatable("voidheart.research.beacon");
         lines.addAll(font.split(why, SHADOW_LABEL_WIDTH));
         if (research.strain() > 0)
             lines.addAll(font.split(Component.translatable("voidheart.research.shadow.strain", research.strain()), SHADOW_LABEL_WIDTH));

@@ -27,28 +27,39 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.voxelindustry.voidheart.common.content.crystal.BundleSize;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalBundleBlock;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
+import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.voxelindustry.voidheart.common.content.research.ResearchMigration;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
- * Each crystal grows in three sizes of bundle: a pickaxe breaks them into shards, silk touch keeps them whole.
+ * Each crystal grows in three sizes of bundle. Any pickaxe takes one whole, whatever its enchantments, and the grid breaks it into exactly its worth in
+ * shards, keeping its habit. Void Current teaches binding plain shards back into a bundle by hand, at a loss, and the crafting grid refuses it before.
  */
 public class CrystalBundleClientTest implements FabricClientGameTest
 {
     private static final int GROUND = -60;
     private static final int ROLLS  = 60;
 
-    private record Size(int minDrop, int maxDrop) {}
+    private static final BundleSize SMALL  = BundleSize.SMALL;
+    private static final BundleSize MEDIUM = BundleSize.MEDIUM;
+    private static final BundleSize LARGE  = BundleSize.LARGE;
 
-    private static final Size SMALL  = new Size(1, 1);
-    private static final Size MEDIUM = new Size(1, 2);
-    private static final Size LARGE  = new Size(2, 4);
-
-    private record Bundle(Block block, Size size, Item shard, int light, int height) {}
+    private record Bundle(Block block, BundleSize size, Item shard, int light, int height) {}
 
     private static List<Bundle> bundles()
     {
@@ -80,6 +91,8 @@ public class CrystalBundleClientTest implements FabricClientGameTest
 
             checkTranslations(context);
             server.runOnServer(CrystalBundleClientTest::checkBundles);
+            server.runOnServer(CrystalBundleClientTest::checkShattering);
+            server.runOnServer(CrystalBundleClientTest::checkBinding);
             checkMinedByHandAndPickaxe(context, server);
             checkFallsWithoutSupport(context, server);
 
@@ -176,33 +189,120 @@ public class CrystalBundleClientTest implements FabricClientGameTest
             if (!pickaxe.isCorrectToolForDrops(state) || new ItemStack(Items.STICK).isCorrectToolForDrops(state))
                 throw new AssertionError(bundle.block() + " should need a pickaxe");
 
-            int lowest = Integer.MAX_VALUE;
-            int highest = 0;
-            for (int roll = 0; roll < ROLLS; roll++)
+            for (var tool : List.of(pickaxe, silkTouch, fortune))
             {
-                int count = shards(state, level, pos, player, pickaxe, bundle.shard());
-                lowest = Math.min(lowest, count);
-                highest = Math.max(highest, count);
+                for (int roll = 0; roll < ROLLS; roll++)
+                {
+                    var drops = Block.getDrops(state, level, pos, null, player, tool);
+                    if (drops.size() != 1 || !drops.getFirst().is(bundle.block().asItem()) || drops.getFirst().getCount() != 1)
+                        throw new AssertionError(bundle.block() + " under " + tool + " dropped " + drops + ", expected itself whole");
+                }
             }
-            if (lowest != bundle.size().minDrop() || highest != bundle.size().maxDrop())
-                throw new AssertionError(bundle.block() + " dropped " + lowest + " to " + highest + ", expected " + bundle.size().minDrop() + " to " + bundle.size().maxDrop());
 
-            var whole = Block.getDrops(state, level, pos, null, player, silkTouch);
-            if (whole.size() != 1 || !whole.getFirst().is(bundle.block().asItem()) || whole.getFirst().getCount() != 1)
-                throw new AssertionError(bundle.block() + " under silk touch dropped " + whole);
-
-            int fortuneHighest = 0;
-            for (int roll = 0; roll < ROLLS; roll++)
-                fortuneHighest = Math.max(fortuneHighest, shards(state, level, pos, player, fortune, bundle.shard()));
-            if (fortuneHighest <= bundle.size().maxDrop())
-                throw new AssertionError(bundle.block() + " is not multiplied by fortune, at most " + fortuneHighest);
+            var clear = state.setValue(CrystalBundleBlock.HABIT, CrystalHabit.CLEAR);
+            var kept = Block.getDrops(clear, level, pos, null, player, pickaxe);
+            if (kept.size() != 1 || CrystalBundles.habitOf(kept.getFirst()) != CrystalHabit.CLEAR)
+                throw new AssertionError(bundle.block() + " should keep its habit when mined, got " + kept);
         }
         level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
     }
 
-    private static int shards(net.minecraft.world.level.block.state.BlockState state, ServerLevel level, BlockPos pos, ServerPlayer player, ItemStack tool, Item shard)
+    /**
+     * Every bundle breaks in the grid into exactly its worth, the same each time, with its habit; one that soaked taint breaks Fouled.
+     */
+    private static void checkShattering(MinecraftServer server)
     {
-        return Block.getDrops(state, level, pos, null, player, tool).stream().filter(stack -> stack.is(shard)).mapToInt(ItemStack::getCount).sum();
+        var level = player(server).level();
+        for (var bundle : bundles())
+        {
+            var kind = CrystalBundles.kindOfBundle(bundle.block());
+            var plain = craft(level, List.of(new ItemStack(bundle.block())));
+            if (plain.isEmpty() || !plain.get().is(bundle.shard()) || plain.get().getCount() != bundle.size().worth()
+                    || CrystalBundles.habitOf(plain.get()) != CrystalHabit.NONE)
+                throw new AssertionError(bundle.block() + " should break in the grid into " + bundle.size().worth() + " plain shards, got " + plain);
+
+            var grown = craft(level, List.of(CrystalBundles.bundleItem(kind, bundle.size(), CrystalHabit.PLAIN)));
+            if (grown.isEmpty() || grown.get().getCount() != bundle.size().worth() || CrystalBundles.habitOf(grown.get()) != CrystalHabit.NONE)
+                throw new AssertionError("A cradle-grown " + bundle.block() + " should break into plain shards that stack with the rest, got " + grown);
+        }
+
+        var clear = craft(level, List.of(CrystalBundles.bundleItem(CrystalKind.AZURIUM, BundleSize.LARGE, CrystalHabit.CLEAR)));
+        if (clear.isEmpty() || clear.get().getCount() != 4 || CrystalBundles.habitOf(clear.get()) != CrystalHabit.CLEAR)
+            throw new AssertionError("A Clear large azurium bundle should break into 4 Clear shards, got " + clear);
+
+        var soaked = CrystalBundles.bundleItem(CrystalKind.RUBRUM, BundleSize.MEDIUM, CrystalHabit.SCOURED);
+        soaked.set(VoidHeartDataComponents.CRYSTAL_SOAK, 2);
+        var fouled = craft(level, List.of(soaked));
+        if (fouled.isEmpty() || fouled.get().getCount() != 2 || CrystalBundles.habitOf(fouled.get()) != CrystalHabit.FOULED)
+            throw new AssertionError("A Scoured bundle holding taint should break into Fouled shards, got " + fouled);
+    }
+
+    /**
+     * Plain azurium and rubrum shards bind onto the size below at the costs BundleSize gives, a habit refuses, and only Void Current lets the grid make it.
+     */
+    private static void checkBinding(MinecraftServer server)
+    {
+        var player = player(server);
+        var level = player.level();
+        for (var kind : CrystalKind.values())
+        {
+            for (var size : BundleSize.values())
+            {
+                var inputs = new ArrayList<ItemStack>();
+                for (int shard = 0; shard < size.bindingShards(); shard++)
+                    inputs.add(new ItemStack(CrystalBundles.shard(kind)));
+                if (size.boundOnto() != null)
+                    inputs.add(new ItemStack(CrystalBundles.bundle(kind, size.boundOnto())));
+
+                var bound = craft(level, inputs);
+                var expected = CrystalBundles.bundle(kind, size).asItem();
+                if (kind == CrystalKind.MEMORIAM)
+                {
+                    if (bound.map(stack -> stack.is(expected)).orElse(false))
+                        throw new AssertionError("Memoriam is found only below and should not bind by hand");
+                    continue;
+                }
+                if (bound.isEmpty() || !bound.get().is(expected) || CrystalBundles.habitOf(bound.get()) != CrystalHabit.NONE)
+                    throw new AssertionError(inputs + " should bind into a plain " + expected + ", got " + bound);
+
+                var withHabit = new ArrayList<>(inputs);
+                withHabit.set(0, CrystalBundles.shards(kind, 1, CrystalHabit.FOULED));
+                if (craft(level, withHabit).isPresent())
+                    throw new AssertionError("A Fouled shard should never bind into a plain bundle");
+
+                var oneShort = new ArrayList<>(inputs);
+                oneShort.removeFirst();
+                if (craft(level, oneShort).map(stack -> stack.is(expected)).orElse(false))
+                    throw new AssertionError("One shard short should not bind " + expected);
+            }
+        }
+
+        var grid = player.inventoryMenu;
+        for (int slot = 1; slot <= 3; slot++)
+            grid.getSlot(slot).set(new ItemStack(VoidHeartItems.AZURIUM_SHARD));
+        if (!grid.getSlot(0).getItem().isEmpty())
+            throw new AssertionError("Binding should be refused before Void Current, got " + grid.getSlot(0).getItem());
+
+        Knowledge.of(server, player.getUUID()).grant(ResearchMigration.VOID_ENERGY);
+        grid.getSlot(3).set(new ItemStack(VoidHeartItems.AZURIUM_SHARD));
+        if (!grid.getSlot(0).getItem().is(VoidHeartBlocks.SMALL_AZURIUM_BUNDLE.asItem()))
+            throw new AssertionError("Void Current should let 3 shards bind into a small bundle, got " + grid.getSlot(0).getItem());
+
+        for (int slot = 1; slot <= 3; slot++)
+            grid.getSlot(slot).set(ItemStack.EMPTY);
+        grid.getSlot(1).set(new ItemStack(VoidHeartBlocks.MEDIUM_RUBRUM_BUNDLE));
+        if (!grid.getSlot(0).getItem().is(VoidHeartItems.RUBRUM_SHARD) || grid.getSlot(0).getItem().getCount() != 2)
+            throw new AssertionError("A medium rubrum bundle should break into 2 shards in the inventory grid, got " + grid.getSlot(0).getItem());
+        grid.getSlot(1).set(ItemStack.EMPTY);
+    }
+
+    private static Optional<ItemStack> craft(ServerLevel level, List<ItemStack> stacks)
+    {
+        var slots = new ArrayList<>(stacks);
+        while (slots.size() < 9)
+            slots.add(ItemStack.EMPTY);
+        var input = CraftingInput.of(3, 3, slots);
+        return level.recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, level).map(recipe -> recipe.value().assemble(input));
     }
 
     private static ItemStack enchanted(ServerLevel level, ResourceKey<Enchantment> enchantment, int enchantLevel)
@@ -241,12 +341,9 @@ public class CrystalBundleClientTest implements FabricClientGameTest
             if (!level.getEntitiesOfClass(ItemEntity.class, new AABB(bare).inflate(1.5)).isEmpty())
                 throw new AssertionError("A bundle broken by hand should drop nothing");
 
-            int count = level.getEntitiesOfClass(ItemEntity.class, new AABB(mined).inflate(1.5)).stream()
-                    .filter(entity -> entity.getItem().is(VoidHeartItems.AZURIUM_SHARD))
-                    .mapToInt(entity -> entity.getItem().getCount())
-                    .sum();
-            if (count < 2 || count > 4)
-                throw new AssertionError("A mined large bundle should drop 2 to 4 shards, got " + count);
+            var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(mined).inflate(1.5)).stream().map(ItemEntity::getItem).toList();
+            if (drops.size() != 1 || !drops.getFirst().is(VoidHeartBlocks.LARGE_AZURIUM_BUNDLE.asItem()) || drops.getFirst().getCount() != 1)
+                throw new AssertionError("A mined large bundle should come away whole, got " + drops);
 
             level.getEntitiesOfClass(ItemEntity.class, new AABB(mined).inflate(8)).forEach(ItemEntity::discard);
             player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);

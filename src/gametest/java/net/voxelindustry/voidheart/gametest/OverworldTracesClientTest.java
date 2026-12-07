@@ -21,6 +21,7 @@ import net.voxelindustry.voidheart.common.content.pillar.VoidPillarTile;
 import net.voxelindustry.voidheart.common.ley.LeyLattice;
 import net.voxelindustry.voidheart.common.ley.anchor.LeyAnchorState;
 import net.voxelindustry.voidheart.common.ley.anchor.OldAnchor;
+import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.ley.anchor.OldAnchors;
 import net.voxelindustry.voidheart.common.ley.trace.LeyMenhirPlan;
 import net.voxelindustry.voidheart.common.ley.trace.LeyMenhirs;
@@ -189,11 +190,16 @@ public class OverworldTracesClientTest implements FabricClientGameTest
         var chosen = anchor;
         var chosenLower = lower;
 
+        // Waking an anchor takes its research
         server.runOnServer(minecraft ->
         {
             var anchors = OldAnchors.get(minecraft.overworld()).orElseThrow();
             if (!anchors.isActive(chosen))
+            {
+                Knowledge.of(minecraft, player(minecraft).getUUID()).grant(OldAnchors.AWAKENING_RESEARCH);
                 anchors.use(player(minecraft), chosenLower);
+            }
+            expect(anchors.isActive(chosen), "The Old Anchor " + chosen.name() + " did not wake");
         });
 
         // From well away, by day and by night, a few frames apart to catch a flare

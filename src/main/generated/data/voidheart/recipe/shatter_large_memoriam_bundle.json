@@ -1,0 +1,10 @@
+{
+  "type": "voidheart:bundle_shattering",
+  "ingredients": [
+    "voidheart:large_memoriam_bundle"
+  ],
+  "result": {
+    "count": 4,
+    "id": "voidheart:memoriam_shard"
+  }
+}

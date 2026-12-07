@@ -47,8 +47,8 @@ final class CovenantPlate
     private static final int  NAME_COLOR    = 0xFFEDE6FF;
     private static final int  AWAY_COLOR    = 0xFF8E84A0;
     private static final int  NOTE_COLOR    = 0xFF7E7092;
-    private static final int  ACTION_COLOR  = 0xFF36C5B0;
-    private static final int  HOVER_COLOR   = 0xFF7CE8D6;
+    private static final int  ACTION_COLOR  = ResearchScreen.FRONTIER_COLOR;
+    private static final int  HOVER_COLOR   = 0xFFC4FBE2;
     private static final int  WARN_COLOR    = ResearchScreen.LACK_COLOR;
     private static final int  WARN_HOVER    = 0xFFFBC4CC;
     private static final int  WARN_SPENT    = 0xFF6E3A44;
@@ -334,7 +334,7 @@ final class CovenantPlate
         {
             var action = actions.get(index);
             boolean asking = action.confirm() != null && action.id().equals(confirming);
-            var label = asking ? action.confirm() : action.label();
+            var label = labelOf(action, asking);
             int width = font.width(label);
             int x = right - width;
             var hit = new Hit(x, y, width, action);
@@ -359,7 +359,7 @@ final class CovenantPlate
             }
             else
                 color = action.warning() ? lit ? WARN_HOVER : WARN_COLOR : lit ? HOVER_COLOR : ACTION_COLOR;
-            var label = asking ? action.confirm() : action.label();
+            var label = labelOf(action, asking);
             graphics.text(font, label, hit.x(), y, color);
             if (lit)
                 graphics.fill(hit.x(), y + LINE - 2, hit.x() + hit.width(), y + LINE - 1, color);
@@ -542,5 +542,12 @@ final class CovenantPlate
     static void rename(String name)
     {
         ClientPlayNetworking.send(new Act(Act.Kind.RENAME, Optional.empty(), name));
+    }
+
+    /** A warning action, and the question that confirms one, carry the warning mark, so they read as warnings without their rose. */
+    private static Component labelOf(Action action, boolean asking)
+    {
+        var label = asking ? action.confirm() : action.label();
+        return asking || action.warning() ? Component.literal(ResearchScreen.WARN_MARK).append(label) : label;
     }
 }

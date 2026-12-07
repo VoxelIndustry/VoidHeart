@@ -38,7 +38,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 /**
  * The scenes a finished research can show. The scripts name real blocks and a real recipe: the Shatter Forge item at the altar, and gold ingots at the forge.
  * They are built on first use since blocks only exist once the game has registered them. Those of the energy system are in EnergyScenes, and those of
- * what is set down in the land in LandScenes, the Twin Ventricle's in SecondHeartScenes, and the Underway key's in UnderwayScenes.
+ * what is set down in the land in LandScenes, the Twin Ventricle's in SecondHeartScenes, the Underway key's in UnderwayScenes, and what rune complexes
+ * can run unattended in ComplexScenes.
  */
 public final class ResearchScenes
 {
@@ -54,7 +55,7 @@ public final class ResearchScenes
     // Not a block of the mod: pale, so that the void's dark stone and what floats above it stand out from the ground
     static final Block FLOOR = Blocks.SMOOTH_STONE;
 
-    private static final Map<Identifier, Supplier<Scene>> SCRIPTS = new LinkedHashMap<>();
+    private static final Map<Identifier, List<Supplier<Scene>>> SCRIPTS = new LinkedHashMap<>();
     // The research whose scene shows an item at work, by the item's path
     private static final Map<String, Identifier>          ITEMS   = new HashMap<>();
 
@@ -77,6 +78,7 @@ public final class ResearchScenes
         script("underway_key", UnderwayScenes::key, "underway_key");
         script("second_heart", SecondHeartScenes::ventricle, "heart_cradle", "ventricle_basin", "rubrum_veined_voidstone", "azurium_veined_voidstone",
                 "ravenous_gold_valve");
+        scripts("woven_runes", List.of(ComplexScenes::treeFarm, ComplexScenes::quarry), "graven_tablet");
     }
 
     private static final float ITEM_HEIGHT = 1.25F;
@@ -89,7 +91,7 @@ public final class ResearchScenes
     private static final int ALTAR_CONSUME_EVERY = 16;
     private static final int ALTAR_CONSUME_TICKS = 14;
 
-    private static final Map<Identifier, Scene> BUILT = new HashMap<>();
+    private static final Map<Identifier, List<Scene>> BUILT = new HashMap<>();
 
     private ResearchScenes()
     {
@@ -97,7 +99,13 @@ public final class ResearchScenes
 
     private static void script(String research, Supplier<Scene> script, String... items)
     {
-        SCRIPTS.put(id(research), script);
+        scripts(research, List.of(script), items);
+    }
+
+    /** A research shown in several scenes, each on a tab of its own, in this order. */
+    private static void scripts(String research, List<Supplier<Scene>> scripts, String... items)
+    {
+        SCRIPTS.put(id(research), List.copyOf(scripts));
         for (var item : items)
             ITEMS.put(item, id(research));
     }
@@ -123,19 +131,26 @@ public final class ResearchScenes
         return item.getNamespace().equals(MODID) ? Optional.ofNullable(ITEMS.get(item.getPath())) : Optional.empty();
     }
 
+    /** The research's first scene. */
     public static Optional<Scene> of(Identifier research)
     {
-        var script = SCRIPTS.get(research);
-        if (script == null)
-            return Optional.empty();
+        return all(research).stream().findFirst();
+    }
+
+    /** Every scene of the research, in the order its tabs show them, none when it has no scene. */
+    public static List<Scene> all(Identifier research)
+    {
+        var scripts = SCRIPTS.get(research);
+        if (scripts == null)
+            return List.of();
 
         var built = BUILT.get(research);
         if (built == null)
         {
-            built = script.get();
+            built = scripts.stream().map(Supplier::get).toList();
             BUILT.put(research, built);
         }
-        return Optional.of(built);
+        return built;
     }
 
     static BlockState lit(BlockState state)

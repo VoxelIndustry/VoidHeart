@@ -15,7 +15,13 @@
     "voidheart:rubrum_construct_frame",
     "voidheart:rubrum_cell",
     "voidheart:cell_socket",
-    "voidheart:socket_wall"
+    "voidheart:socket_wall",
+    "voidheart:small_azurium_bundle",
+    "voidheart:medium_azurium_bundle",
+    "voidheart:large_azurium_bundle",
+    "voidheart:small_rubrum_bundle",
+    "voidheart:medium_rubrum_bundle",
+    "voidheart:large_rubrum_bundle"
   ],
   "recipes": [
     "voidheart:altar/azurium_pylon",
@@ -24,7 +30,13 @@
     "voidheart:rubrum_construct_frame",
     "voidheart:rubrum_cell",
     "voidheart:cell_socket",
-    "voidheart:socket_wall"
+    "voidheart:socket_wall",
+    "voidheart:bind_small_azurium_bundle",
+    "voidheart:bind_medium_azurium_bundle",
+    "voidheart:bind_large_azurium_bundle",
+    "voidheart:bind_small_rubrum_bundle",
+    "voidheart:bind_medium_rubrum_bundle",
+    "voidheart:bind_large_rubrum_bundle"
   ],
   "golden": 4
 }

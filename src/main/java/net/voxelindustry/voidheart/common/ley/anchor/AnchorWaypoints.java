@@ -10,7 +10,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Sends a player the anchors linked to the one they stand by, and clears them once they walk away.
+ * Sends a player the anchors linked to the one they stand by, and clears them once they walk away. Standing by an Old Anchor is also what lets
+ * a player travel to it later.
  */
 public class AnchorWaypoints
 {
@@ -30,6 +31,7 @@ public class AnchorWaypoints
             var nearWrought = near.isPresent() ? Optional.<WroughtAnchor>empty() : anchors.flatMap(service -> service.wrought().near(player.position()));
             Long nearId = near.map(OldAnchor::nodeId).orElse(nearWrought.map(WroughtAnchor::id).orElse(null));
 
+            near.ifPresent(anchor -> anchors.get().reach(player.getUUID(), anchor));
             if (Objects.equals(nearId, anchorByPlayer.get(player.getUUID())))
                 continue;
 
@@ -37,13 +39,13 @@ public class AnchorWaypoints
             {
                 anchorByPlayer.put(player.getUUID(), nearId);
                 var service = anchors.get();
-                ServerPlayNetworking.send(player, new AnchorPayloads.Waypoints(Optional.of(service.view(near.get())), service.linkedViews(near.get())));
+                ServerPlayNetworking.send(player, new AnchorPayloads.Waypoints(Optional.of(service.view(near.get(), player.getUUID())), service.linkedViews(near.get(), player.getUUID())));
             }
             else if (nearWrought.isPresent())
             {
                 anchorByPlayer.put(player.getUUID(), nearId);
                 var source = nearWrought.get();
-                ServerPlayNetworking.send(player, new AnchorPayloads.Waypoints(Optional.of(source.view()), anchors.get().wrought().waypoints(source)));
+                ServerPlayNetworking.send(player, new AnchorPayloads.Waypoints(Optional.of(source.view()), anchors.get().wrought().waypoints(source, player.getUUID())));
             }
             else
             {

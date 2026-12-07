@@ -55,6 +55,7 @@
     "client.MixinEntityRendererFuneraryFire",
     "client.MixinEntityRendererTithe",
     "client.LivingEntityRendererTitheInvoker",
+    "client.BlockItemPlacementInvoker",
     "client.MixinFlameFeatureRendererFuneraryFire",
     "client.MixinScreenEffectRendererFuneraryFire",
     "client.MixinLivingEntityRendererFold",

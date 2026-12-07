@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_cobblestone": {
+    "has_small_memoriam_bundle": {
       "conditions": {
         "items": [
           {
-            "items": "minecraft:cobblestone"
+            "items": "voidheart:small_memoriam_bundle"
           }
         ]
       },
@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipes": "voidheart:shatterforge/mossy_cobblestone_from_cobblestone"
+        "recipes": "voidheart:shatter_small_memoriam_bundle"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
@@ -21,12 +21,12 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_cobblestone"
+      "has_small_memoriam_bundle"
     ]
   ],
   "rewards": {
     "recipes": [
-      "voidheart:shatterforge/mossy_cobblestone_from_cobblestone"
+      "voidheart:shatter_small_memoriam_bundle"
     ]
   }
 }

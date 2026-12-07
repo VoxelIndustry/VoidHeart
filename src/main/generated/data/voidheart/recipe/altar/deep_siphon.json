@@ -7,7 +7,7 @@
     "minecraft:itemstack": [
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:large_azurium_bundle"
+        "item": "voidheart:voidstone_polished"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
@@ -15,7 +15,7 @@
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:voidstone_polished"
+        "item": "voidheart:large_azurium_bundle"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
