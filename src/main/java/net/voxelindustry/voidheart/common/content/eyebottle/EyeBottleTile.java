@@ -1,9 +1,7 @@
 package net.voxelindustry.voidheart.common.content.eyebottle;
 
 import com.geckolib.util.GeckoLibUtil;
-import com.geckolib.util.ClientUtil;
 import com.geckolib.animation.object.PlayState;
-import com.geckolib.animation.RawAnimation;
 import com.geckolib.animation.state.AnimationTest;
 import com.geckolib.animation.AnimationController;
 import com.geckolib.animatable.manager.AnimatableManager.ControllerRegistrar;
@@ -17,6 +15,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import lombok.Getter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.voxelindustry.steamlayer.tile.TileBase;
@@ -24,13 +23,18 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Random;
 import java.util.UUID;
 
 public class EyeBottleTile extends TileBase implements GeoBlockEntity
 {
-    protected static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
-
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    private final Random                  actRandom = new Random();
+    /**
+     * What the eye is doing, on the client only.
+     */
+    @Getter
+    private       EyeBottleAct            act;
 
     @Getter
     private UUID playerID;
@@ -102,17 +106,27 @@ public class EyeBottleTile extends TileBase implements GeoBlockEntity
         var animationController = new AnimationController<EyeBottleTile>("main", this::deployAnimController);
         animationController.setSoundKeyframeHandler(event ->
         {
-            var player = ClientUtil.getClientPlayer();
+            var bottle = event.animatable();
+            var level = bottle.getLevel();
 
-            if (player != null)
-                player.playSound(SoundEvents.GLASS_PLACE, 0.1F, player.getRandom().nextFloat() * 0.1F + 0.9F);
+            if (level != null)
+                level.playLocalSound(bottle.getBlockPos(), SoundEvents.GLASS_PLACE, SoundSource.BLOCKS, 0.1F, level.getRandom().nextFloat() * 0.1F + 0.9F, false);
         });
         controllers.add(animationController);
     }
 
+    /**
+     * Plays one act to its end, then picks the next.
+     */
     protected <E extends EyeBottleTile> PlayState deployAnimController(AnimationTest<E> state)
     {
-        return state.setAndContinue(IDLE);
+        var controller = state.controller();
+        if (act != null && !controller.hasAnimationFinished())
+            return PlayState.CONTINUE;
+
+        act = EyeBottleAct.next(act, actRandom);
+        controller.reset();
+        return state.setAndContinue(act.animation());
     }
 
     @Override

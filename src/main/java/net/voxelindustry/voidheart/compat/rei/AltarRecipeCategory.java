@@ -23,7 +23,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 public class AltarRecipeCategory implements DisplayCategory<AltarRecipeDisplay>
 {
-    public static final CategoryIdentifier<AltarRecipeDisplay> IDENTIFIER = CategoryIdentifier.of(MODID, "altar_crafting");
+    public static final CategoryIdentifier<AltarRecipeDisplay> IDENTIFIER = AltarRecipeDisplay.CATEGORY;
 
     private static final int EXPERIENCE_COLOR = 0xFF5BA51F;
 

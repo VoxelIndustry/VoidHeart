@@ -23,8 +23,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+
 public class ShatterForgeRecipeDisplay extends BasicDisplay
 {
+    public static final CategoryIdentifier<ShatterForgeRecipeDisplay> CATEGORY = CategoryIdentifier.of(MODID, "shatter_forge_crafting");
+
     public static final DisplaySerializer<ShatterForgeRecipeDisplay> SERIALIZER = DisplaySerializer.of(
             RecordCodecBuilder.mapCodec(instance -> instance.group(
                     EntryIngredient.codec().listOf().fieldOf("inputs").forGetter(ShatterForgeRecipeDisplay::getInputEntries),
@@ -103,7 +107,7 @@ public class ShatterForgeRecipeDisplay extends BasicDisplay
     @Override
     public CategoryIdentifier<ShatterForgeRecipeDisplay> getCategoryIdentifier()
     {
-        return ShatterForgeRecipeCategory.IDENTIFIER;
+        return CATEGORY;
     }
 
     @Override

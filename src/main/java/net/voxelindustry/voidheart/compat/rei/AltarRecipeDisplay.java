@@ -22,8 +22,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+
 public class AltarRecipeDisplay extends BasicDisplay
 {
+    /** Kept here rather than on the category, which REI marks client only: a dedicated server builds these displays and can't load it. */
+    public static final CategoryIdentifier<AltarRecipeDisplay> CATEGORY = CategoryIdentifier.of(MODID, "altar_crafting");
+
     public static final DisplaySerializer<AltarRecipeDisplay> SERIALIZER = DisplaySerializer.of(
             RecordCodecBuilder.mapCodec(instance -> instance.group(
                     EntryIngredient.codec().listOf().fieldOf("inputs").forGetter(AltarRecipeDisplay::getInputEntries),
@@ -93,7 +98,7 @@ public class AltarRecipeDisplay extends BasicDisplay
     @Override
     public CategoryIdentifier<AltarRecipeDisplay> getCategoryIdentifier()
     {
-        return AltarRecipeCategory.IDENTIFIER;
+        return CATEGORY;
     }
 
     @Override
