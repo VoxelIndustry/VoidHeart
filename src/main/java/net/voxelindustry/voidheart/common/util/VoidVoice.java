@@ -13,7 +13,8 @@ import java.util.UUID;
 
 /**
  * The void speaking to a player over their hotbar, in its own faint violet italics. A message that must be read, such as a connection about to close,
- * is sent through {@link #sendUrgent}, and holds the void's lines back until it has been on screen long enough; the latest held line comes after.
+ * is sent through {@link #sendUrgent}, and holds the void's lines back until it has been on screen long enough; the latest held line comes after
+ * ({@link VoiceQueue}).
  */
 public final class VoidVoice
 {
@@ -22,8 +23,7 @@ public final class VoidVoice
     /** How long an urgent message keeps the void's lines off the hotbar, about as long as the hotbar shows one at full strength. */
     public static final int HOLD_TICKS = 60;
 
-    private static final Map<UUID, Long>      HELD_UNTIL = new HashMap<>();
-    private static final Map<UUID, Component> PENDING    = new HashMap<>();
+    private static final Map<UUID, VoiceQueue<Component>> QUEUES = new HashMap<>();
 
     private VoidVoice()
     {
@@ -32,7 +32,7 @@ public final class VoidVoice
     public static void register()
     {
         ServerTickEvents.END_SERVER_TICK.register(VoidVoice::flush);
-        ServerPlayerEvents.LEAVE.register(VoidVoice::onLeave);
+        ServerPlayerEvents.LEAVE.register(player -> QUEUES.remove(player.getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> clear());
     }
 
@@ -46,10 +46,11 @@ public final class VoidVoice
      */
     public static void whisper(ServerPlayer player, String key, Object... args)
     {
+        var queue = QUEUES.get(player.getUUID());
         var line = line(key, args);
-        if (isHeld(player))
-            PENDING.put(player.getUUID(), line);
-        else
+        if (queue != null)
+            line = queue.offer(line, now(player));
+        if (line != null)
             player.sendOverlayMessage(line);
     }
 
@@ -59,43 +60,39 @@ public final class VoidVoice
     public static void sendUrgent(ServerPlayer player, Component message)
     {
         player.sendOverlayMessage(message);
-        HELD_UNTIL.put(player.getUUID(), (long) player.level().getServer().getTickCount() + HOLD_TICKS);
+        QUEUES.computeIfAbsent(player.getUUID(), id -> new VoiceQueue<>()).hold(now(player), HOLD_TICKS);
     }
 
-    private static boolean isHeld(ServerPlayer player)
+    private static long now(ServerPlayer player)
     {
-        var until = HELD_UNTIL.get(player.getUUID());
-        return until != null && player.level().getServer().getTickCount() < until;
+        return player.level().getServer().getTickCount();
     }
 
     private static void flush(MinecraftServer server)
     {
-        if (PENDING.isEmpty())
+        if (QUEUES.isEmpty())
             return;
-        var iterator = PENDING.entrySet().iterator();
+        long now = server.getTickCount();
+        var iterator = QUEUES.entrySet().iterator();
         while (iterator.hasNext())
         {
             var entry = iterator.next();
             var player = server.getPlayerList().getPlayer(entry.getKey());
             if (player == null)
-                iterator.remove();
-            else if (!isHeld(player))
             {
-                player.sendOverlayMessage(entry.getValue());
                 iterator.remove();
+                continue;
             }
+            var line = entry.getValue().flush(now);
+            if (line != null)
+                player.sendOverlayMessage(line);
+            if (entry.getValue().isIdle(now))
+                iterator.remove();
         }
-    }
-
-    private static void onLeave(ServerPlayer player)
-    {
-        HELD_UNTIL.remove(player.getUUID());
-        PENDING.remove(player.getUUID());
     }
 
     public static void clear()
     {
-        HELD_UNTIL.clear();
-        PENDING.clear();
+        QUEUES.clear();
     }
 }
