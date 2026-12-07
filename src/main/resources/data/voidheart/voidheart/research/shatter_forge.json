@@ -2,7 +2,7 @@
   "tier": 2,
   "constellation": "rites",
   "icon": "voidheart:shatter_forge",
-  "insight_cost": 6,
+  "insight_cost": 4,
   "knowledge_cost": 150,
   "knowledge_per_second": 0.75,
   "requires": [
@@ -29,5 +29,6 @@
     "voidheart:altar/ravenous_storage",
     "voidheart:altar/ravenous_storage_matrix",
     "voidheart:altar/great_ravenous_storage"
-  ]
+  ],
+  "golden": 3
 }

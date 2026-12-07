@@ -92,7 +92,8 @@ public class EyeBottleBlock extends Block implements EntityBlock
 
                 VoidHeartTicker.addDelayedTask(world.getServer(), 100, () ->
                 {
-                    if (!DungeonTeleportLock.refuse(user))
+                    // Gone or dead by now, the player must not be moved
+                    if (user.isAlive() && !DungeonTeleportLock.refuse(user))
                         TeleportUtil.teleport((ServerPlayer) user, voidWorld, destinationPos, user.getYHeadRot(), user.getViewXRot(0));
                 });
                 user.sendOverlayMessage(Component.translatable(MODID + ".teleport_in_progress", 5));

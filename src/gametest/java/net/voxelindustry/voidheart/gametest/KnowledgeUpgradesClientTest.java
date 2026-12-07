@@ -113,12 +113,18 @@ public class KnowledgeUpgradesClientTest implements FabricClientGameTest
                 if (!(tile(minecraft, COGITANTS[0]) instanceof CogitantTile cogitant) || !cogitant.isActive())
                     throw new AssertionError("A counted Cogitant should be thinking");
 
-                // The loom makes the second insight cost 10 * 1.075 rather than 11
-                data.addKnowledge(10 + 10.75 + 1E-3 - data.getKnowledge());
-                if (!data.buyInsight(Knowledge.rules()) || !data.buyInsight(Knowledge.rules()))
+                // The loom takes a quarter off the step between insight prices: what is left of the next one, then one dearer by three quarters of a step
+                var rules = Knowledge.rules();
+                double first = data.insightRemaining(rules);
+                double second = data.insightCost(rules) + rules.insightIncrement(data.insightCuts());
+                double unwoven = data.insightCost(rules) + rules.insightIncrement(0);
+                if (second >= unwoven)
+                    throw new AssertionError("The loom should lower the step, " + second + " against " + unwoven);
+                data.addKnowledge(first + second + 1E-3 - data.getKnowledge());
+                if (!data.buyInsight(rules) || !data.buyInsight(rules))
                     throw new AssertionError("Two insights should be affordable with the loom");
                 if (data.getKnowledge() > 2E-3)
-                    throw new AssertionError("The woven insights should have cost exactly 20.75, left " + data.getKnowledge());
+                    throw new AssertionError("The woven insights should have cost exactly " + (first + second) + ", left " + data.getKnowledge());
             });
 
             // Strain: attuned once, Watcher Unbound weighs 20 and waits
@@ -129,7 +135,7 @@ public class KnowledgeUpgradesClientTest implements FabricClientGameTest
                 var data = knowledge(minecraft);
                 data.grant(VOID_FLESH);
                 data.grant(FAR_SIGHT);
-                data.addInsights(40);
+                data.addInsights(Knowledge.tree(minecraft.registryAccess()).get(SHOULDER_EYE).insightCost());
                 data.addKnowledge(200);
                 if (!data.reveal(SHOULDER_EYE, Knowledge.rules(), Knowledge.tree(minecraft.registryAccess())) || !data.toggleActive(SHOULDER_EYE))
                     throw new AssertionError("Watcher Unbound should be revealed and started");

@@ -76,6 +76,7 @@ If nothing in the table fits, copy the closest vanilla pipeline as `VoidHeartRen
 | A worn model or mob reads as plastic | Flat colour fills on its skin, lit evenly by the entity shader | Speckle every face a shade up or down, light its top edge and darken its bottom one, as `automaton.png` does (see `aseprite-texture`) | |
 | A rounded mass of overlapping boxes shows its glow layer twice and fights at shared planes | Every box's faces are drawn, coplanar or buried ones included, and the glow layer draws on all of them | Fill whole pixels and draw only the faces where filled meets empty, merged into rectangles (`HeartShape`, checked in `HeartShapeTest`) | |
 | Pale speckles on a glowing part turn grey where it is dimmed or shaded | Darkening a light, low-saturation texel through vertex colour or face shading greys it | Keep the solid texture saturated at a fixed shade, and lay the brightening over it as an `eyes` layer on the same faces whose alpha carries the glow (`VoidHeartRender` veins) | |
+| A glow laid over a dark `tint` sheath comes out grey, the sheath washing over it | The sheath can be drawn after the radiant layers, so it darkens them instead of the sky behind them | Make the dark under a glow solid (`entityCutout`), drawn in the opaque pass before any light, with the glow a little in front (`AltarRiftRender`) | |
 
 Run `git show <commit>` when you need the full change. If a fix teaches something new, add a row here in the same change, so the next renderer benefits from it.
 

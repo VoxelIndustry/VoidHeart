@@ -76,6 +76,7 @@ import net.voxelindustry.voidheart.common.content.mausoleum.FuneraryFire;
 import net.voxelindustry.voidheart.common.content.mausoleum.Mausoleums;
 import net.voxelindustry.voidheart.common.content.wraithveil.WallPassages;
 import net.voxelindustry.voidheart.common.curse.Curses;
+import net.voxelindustry.voidheart.common.util.VoidVoice;
 import net.voxelindustry.voidheart.common.curse.VoidExposure;
 import net.voxelindustry.voidheart.common.command.VoidHeartCommands;
 import net.voxelindustry.voidheart.common.config.VoidHeartConfig;
@@ -250,7 +251,7 @@ public class VoidHeart implements ModInitializer
         VoidHeartRecipes.registerRecipes();
         VoidHeartWorld.registerGeneration();
 
-        ServerTickEvents.START_SERVER_TICK.register(VoidHeartTicker::tickServer);
+        VoidHeartTicker.register();
         ServerTickEvents.END_SERVER_TICK.register(VoidDoorTeleporter::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(RiftKeys::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(ShoulderEyes::tickServer);
@@ -281,6 +282,7 @@ public class VoidHeart implements ModInitializer
 
         Corruption.register();
         VoidExposure.register();
+        VoidVoice.register();
         CursePayloads.register();
         WallPassagePayloads.register();
         KleinStarBurstPayload.register();

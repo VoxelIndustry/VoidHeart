@@ -56,7 +56,8 @@ public class VoidPearlItem extends Item
 
                 VoidHeartTicker.addDelayedTask(world.getServer(), 100, () ->
                 {
-                    if (!DungeonTeleportLock.refuse(player))
+                    // Gone or dead by now, the player must not be moved
+                    if (player.isAlive() && !DungeonTeleportLock.refuse(player))
                         TeleportUtil.teleport(player, voidWorld, destinationPos, user.getYHeadRot(), user.getViewXRot(0));
                 });
                 stack.shrink(1);

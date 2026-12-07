@@ -41,6 +41,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
@@ -105,9 +106,18 @@ public class VoidBlightClientTest implements FabricClientGameTest
     private static void contraption(ClientGameTestContext context, TestServerContext server)
     {
         server.runCommand("execute as @a run voidheart blueprint forget all");
-        // What each design's research hangs from, so a learned design brings it into sight
-        server.runCommand("execute as @a run voidheart research grant voidheart:contravoid_reactor");
-        server.runCommand("execute as @a run voidheart research grant voidheart:void_marrow");
+        // Every design's research hangs from its parents and, for some, waits on others before showing, such as a blight on the pearls it is forged around
+        var parents = server.computeOnServer(minecraft ->
+        {
+            var tree = Knowledge.tree(minecraft.registryAccess());
+            return Blueprints.pool(tree).stream()
+                    .flatMap(blueprint -> Blueprints.researchOf(blueprint, tree).stream())
+                    .flatMap(entry -> Stream.concat(entry.getValue().requires().stream(), entry.getValue().hiddenUntil().stream()))
+                    .distinct()
+                    .toList();
+        });
+        for (var parent : parents)
+            server.runCommand("execute as @a run voidheart research grant " + parent);
         int pool = server.computeOnServer(minecraft -> Blueprints.pool(Knowledge.tree(minecraft.registryAccess())).size());
         expect(pool >= BLIGHTS.size(), "Expected at least the blights' blueprints, got " + pool);
         // One contraption for each design, the way a player would collect them

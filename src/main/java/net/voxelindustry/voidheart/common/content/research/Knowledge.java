@@ -50,20 +50,25 @@ public class Knowledge
     );
 
     private static final int SETTLE_INTERVAL = 20;
+    /** How near the repository a player sees its ring flare when a research finishes, and so needs no toast. */
+    private static final double REPOSITORY_SIGHT = 16;
 
     public static void register()
     {
         DynamicRegistries.registerSynced(REGISTRY, Research.CODEC);
         Discoveries.register();
         UseBlockCallback.EVENT.register(KnowledgeRepositoryBlock::corruptLectern);
+        UseBlockCallback.EVENT.register(KnowledgeRepositoryBlock::feedStack);
     }
 
     public static KnowledgeRules rules()
     {
         var config = VoidHeartConfig.get();
-        return new KnowledgeRules(config.knowledgeBaseRate, config.knowledgeBaseCap, config.insightBaseCost, config.insightCostGrowth, config.voidLoomCut,
+        return new KnowledgeRules(config.knowledgeBaseRate, config.knowledgeBaseCap, config.insightBaseCost, config.insightCostStep, config.voidLoomCut,
                 config.cogitantLimit, config.meatProxyStrain, config.meatProxyLimit, config.meatProxyInsightsPerHour, config.resonancePerResearch,
-                config.resonanceFloor, config.boundlessColumnLimit);
+                config.resonanceFloor, config.boundlessColumnLimit, new KnowledgeRules.Pace(config.feedRecoveryMinutes, config.varietyWindowMinutes,
+                config.cogitantVarietyStep, config.cogitantVarietyMax, config.steadyMindPerResearch, config.outsideThoughtPerDiscovery, config.momentumStepMinutes,
+                config.momentumPerStep, config.momentumSteps), config.knowledgeColumnLimit);
     }
 
     /** How far from a repository its columns count, in every direction. */
@@ -107,7 +112,7 @@ public class Knowledge
         if (online != null)
         {
             inherited.forEach(id -> online.sendSystemMessage(Component.translatable(MODID + ".research.inherited", Component.translatable(Research.nameKey(id)))));
-            finished.ifPresent(id -> announceFinished(online, id));
+            finished.ifPresent(id -> announceFinished(online, data, tree, id));
         }
         return data;
     }
@@ -121,13 +126,37 @@ public class Knowledge
             data.attune(1);
     }
 
-    private static void announceFinished(ServerPlayer player, Identifier research)
+    /**
+     * At the repository its own ring flares and the screen blooms the research, so a line and a sound are enough. Away from it the player gets a toast,
+     * which brings its own sound.
+     */
+    private static void announceFinished(ServerPlayer player, PlayerKnowledge data, Map<Identifier, Research> tree, Identifier research)
     {
         Milestone.RESEARCH.reach(player);
         // A research may teach litanies, which the player's client should know at once
         Litanies.tell(player);
         player.sendSystemMessage(Component.translatable(MODID + ".research.finished", Component.translatable(Research.nameKey(research))));
-        player.level().playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.5F, 1.2F);
+        if (isAtRepository(player, data))
+        {
+            player.level().playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.5F, 1.2F);
+            return;
+        }
+
+        boolean more = tree.entrySet().stream()
+                .anyMatch(entry -> !data.getCompleted().contains(entry.getKey()) && data.isDiscoverable(entry.getValue()));
+        if (ServerPlayNetworking.canSend(player, KnowledgePayloads.Finished.TYPE))
+            ServerPlayNetworking.send(player, new KnowledgePayloads.Finished(research, more));
+    }
+
+    /** Reading their own repository, or close enough to its block to see it flare. */
+    static boolean isAtRepository(ServerPlayer player, PlayerKnowledge data)
+    {
+        if (player.containerMenu instanceof KnowledgeRepositoryMenu menu && menu.getVisiting() == null)
+            return true;
+        return data.getRepository()
+                .filter(repository -> repository.dimension().equals(player.level().dimension()))
+                .filter(repository -> repository.pos().closerToCenterThan(player.position(), REPOSITORY_SIGHT))
+                .isPresent();
     }
 
     public static void tickServer(MinecraftServer server)
@@ -137,7 +166,7 @@ public class Knowledge
 
         for (var player : server.getPlayerList().getPlayers())
         {
-            of(server, player.getUUID());
+            notice(player, of(server, player.getUUID()));
             DiscoveryPlaces.at(player).forEach(place ->
             {
                 Discoveries.visit(player, place);
@@ -150,6 +179,47 @@ public class Knowledge
                 // Who is online to invite changes as players come and go
                 net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads.send(player);
             }
+        }
+    }
+
+    /**
+     * Remembers every item of the mod the player holds. One that is the clue of a research waiting in sight brings that research into reach, and the
+     * player is told, without being told which.
+     */
+    private static void notice(ServerPlayer player, PlayerKnowledge data)
+    {
+        var inventory = player.getInventory();
+        Map<Identifier, Research> tree = null;
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++)
+        {
+            var stack = inventory.getItem(slot);
+            if (stack.isEmpty())
+                continue;
+            var item = BuiltInRegistries.ITEM.getKey(stack.getItem());
+            if (data.getNoticed().contains(item))
+                continue;
+            if (tree == null)
+                tree = tree(player.level().getServer().registryAccess());
+            notice(player, data, tree, stack);
+        }
+    }
+
+    /**
+     * Remembers one held item: any of the mod's, and any other that a research takes as its clue. Told when it brings research into reach.
+     */
+    private static void notice(ServerPlayer player, PlayerKnowledge data, Map<Identifier, Research> tree, ItemStack stack)
+    {
+        var item = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        if (data.getNoticed().contains(item) || !item.getNamespace().equals(MODID) && tree.values().stream().noneMatch(research -> research.guide().clues().contains(item)))
+            return;
+
+        var before = tree.values().stream().filter(data::isDiscoverable).count();
+        data.notice(item);
+        KnowledgeState.get(player.level().getServer()).setDirty();
+        if (tree.values().stream().filter(data::isDiscoverable).count() > before)
+        {
+            player.sendOverlayMessage(Component.translatable(MODID + ".research.clue_noticed", stack.getHoverName()));
+            player.level().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.6F, 0.8F);
         }
     }
 
@@ -188,19 +258,20 @@ public class Knowledge
                 data.cap(rules, tree),
                 data.rate(rules, tree),
                 data.getInsights(),
-                new KnowledgePayloads.InsightInfo(data.insightCost(rules), rules.insightGrowth(data.insightCuts()), rules.resonancePerResearch(), rules.resonanceFloor(),
-                        List.copyOf(data.getMateKnown())),
+                new KnowledgePayloads.InsightInfo(data.insightCost(rules), rules.insightIncrement(data.insightCuts()), rules.resonancePerResearch(), rules.resonanceFloor(),
+                        List.copyOf(data.getMateKnown()), data.getInsightProgress()),
                 data.getActive(),
                 new HashMap<>(data.getProgress()),
                 List.copyOf(data.getRevealed()),
                 List.copyOf(data.getCompleted()),
                 new HashMap<>(data.getFed()),
                 new KnowledgePayloads.ColumnInfo(data.getColumns(), data.columnCapacity(tree), columnRadius(), data.countedBoundless(rules), data.boundlessCapacity(tree),
-                        rules.boundlessColumns()),
+                        rules.boundlessColumns(), data.columnLimit(rules, tree)),
                 new KnowledgePayloads.UpgradeInfo(data.getAttunement(), data.tolerance(), Strain.alive(data.getProxies()), rules.proxyStrain(),
-                        data.getCogitants(), rules.cogitants(), data.cogitantRate(tree), data.hasLoom(), rules.proxies(), rules.proxyInsightsPerHour()),
+                        data.getCogitants(), rules.cogitants(), data.cogitantRate(tree), data.hasLoom(), rules.proxies(), rules.proxyInsightsPerHour(),
+                        KnowledgePayloads.PaceInfo.of(data, rules, tree)),
                 List.copyOf(data.getBlueprints()),
-                List.copyOf(data.getDiscovered())));
+                new KnowledgePayloads.FoundInfo(List.copyOf(data.getDiscovered()), List.copyOf(data.getNoticed()))));
         ServerPlayNetworking.send(player, new KnowledgePayloads.LearnedGlyphs(List.copyOf(data.getGlyphs())));
     }
 
@@ -220,7 +291,7 @@ public class Knowledge
         var reach = new java.util.LinkedHashSet<Identifier>();
         tree.forEach((id, research) ->
         {
-            if (reader.getCompleted().contains(id) || research.isDiscoverable(reader.getCompleted(), reader.getBlueprints()))
+            if (reader.getCompleted().contains(id) || reader.isDiscoverable(research))
                 reach.add(id);
         });
         var veiled = new java.util.ArrayList<Identifier>();
@@ -242,19 +313,20 @@ public class Knowledge
                 data.cap(rules, tree),
                 data.rate(rules, tree),
                 0,
-                new KnowledgePayloads.InsightInfo(data.insightCost(rules), rules.insightGrowth(data.insightCuts()), rules.resonancePerResearch(), rules.resonanceFloor(),
-                        List.copyOf(data.getMateKnown())),
+                new KnowledgePayloads.InsightInfo(data.insightCost(rules), rules.insightIncrement(data.insightCuts()), rules.resonancePerResearch(), rules.resonanceFloor(),
+                        List.copyOf(data.getMateKnown()), 0),
                 data.getActive().filter(reach::contains),
                 progress,
                 data.getRevealed().stream().filter(reach::contains).toList(),
                 data.getCompleted().stream().filter(reach::contains).toList(),
                 Map.of(),
                 new KnowledgePayloads.ColumnInfo(data.getColumns(), data.columnCapacity(tree), columnRadius(), data.countedBoundless(rules), data.boundlessCapacity(tree),
-                        rules.boundlessColumns()),
+                        rules.boundlessColumns(), data.columnLimit(rules, tree)),
                 new KnowledgePayloads.UpgradeInfo(data.getAttunement(), data.tolerance(), Strain.alive(data.getProxies()), rules.proxyStrain(),
-                        data.getCogitants(), rules.cogitants(), data.cogitantRate(tree), data.hasLoom(), rules.proxies(), rules.proxyInsightsPerHour()),
+                        data.getCogitants(), rules.cogitants(), data.cogitantRate(tree), data.hasLoom(), rules.proxies(), rules.proxyInsightsPerHour(),
+                        KnowledgePayloads.PaceInfo.of(data, rules, tree)),
                 List.copyOf(reader.getBlueprints()),
-                List.of()));
+                new KnowledgePayloads.FoundInfo(List.of(), List.copyOf(reader.getNoticed()))));
     }
 
     private static String nameOf(MinecraftServer server, UUID player)
@@ -314,6 +386,8 @@ public class Knowledge
         // Settled first, so that the time already passed counts with what stood there then
         of(server, player);
         data.setUpgrades(cogitants, loom);
+        // A loom lowers the price of the next insight, which what was already poured may now pay
+        data.distil(0, rules());
         var left = data.reportProxies(proxies);
         state.setDirty();
         return left;
@@ -339,23 +413,38 @@ public class Knowledge
     }
 
     /**
-     * Feeds a single item of the held stack, which is left alone when it would be wasted.
+     * Feeds a single item of the held stack, or while sneaking as many of it as still give something and fit, stopping at the first that would be wasted.
      *
-     * @return whether it was taken
+     * @return whether any was taken
      */
     public static boolean feed(ServerPlayer player, ItemStack stack)
     {
         var server = player.level().getServer();
         var data = of(server, player.getUUID());
+        // Fed before the next look through the inventory, a clue must still count as held
+        notice(player, data, tree(server.registryAccess()), stack);
         var item = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        var name = stack.getHoverName();
         double value = valueOf(stack);
         double before = data.getKnowledge();
+        double cap = data.cap(rules(), tree(server.registryAccess()));
 
-        switch (data.feed(item, value, data.cap(rules(), tree(server.registryAccess()))))
+        int taken = 0;
+        var result = PlayerKnowledge.Feed.ACCEPTED;
+        while (!stack.isEmpty() && (taken == 0 || player.isShiftKeyDown()))
+        {
+            result = data.feed(item, value, cap);
+            if (result != PlayerKnowledge.Feed.ACCEPTED)
+                break;
+            stack.consume(1, player);
+            taken++;
+        }
+
+        switch (taken > 0 ? PlayerKnowledge.Feed.ACCEPTED : result)
         {
             case EXHAUSTED ->
             {
-                player.sendOverlayMessage(Component.translatable(MODID + ".knowledge.exhausted", stack.getHoverName()));
+                player.sendOverlayMessage(Component.translatable(MODID + ".knowledge.exhausted", name));
                 return false;
             }
             case FULL ->
@@ -365,8 +454,7 @@ public class Knowledge
             }
             case ACCEPTED ->
             {
-                player.sendOverlayMessage(Component.translatable(MODID + ".knowledge.gained", String.format("%.1f", data.getKnowledge() - before), stack.getHoverName()));
-                stack.consume(1, player);
+                player.sendOverlayMessage(Component.translatable(MODID + ".knowledge.gained", String.format("%.1f", data.getKnowledge() - before), name));
                 KnowledgeState.get(server).setDirty();
                 sendSnapshot(player);
 

@@ -241,11 +241,12 @@ public class ResearchScreenClientTest implements FabricClientGameTest
                 data.grant(HUSBANDRY);
                 data.grant(VAST);
                 data.addKnowledge(4200);
-                data.addInsights(40);
                 var tree = Knowledge.tree(minecraft.registryAccess());
+                data.addInsights(tree.get(id("beholder")).insightCost());
                 data.reveal(id("beholder"), Knowledge.rules(), tree);
                 data.toggleActive(id("beholder"));
-                data.getProgress().put(id("beholder"), 1495D);
+                // A few seconds from finishing, whatever the research costs
+                data.getProgress().put(id("beholder"), tree.get(id("beholder")).knowledgeCost() - 5);
             });
             context.waitFor(client -> ResearchScreen.snapshot.completed().contains(id("beholder")), 400);
             context.waitTicks(6);

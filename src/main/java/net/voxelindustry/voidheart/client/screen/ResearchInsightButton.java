@@ -16,7 +16,7 @@ import static net.voxelindustry.voidheart.client.screen.ResearchMapView.SPRITES;
 
 /**
  * A quill and an unlit lantern, how many insights are kept beside a mote like those around the eye, and along the bottom how close the next one is,
- * or once it is in reach, a dash for each one the knowledge held would pay for.
+ * or once it is in reach, a dash for each one the knowledge held would pay for. What is already poured into the next one shows brighter at the start of the track.
  * Crafting one sets the quill writing and lights the lantern for a few moments. The quill stays dim while there is nothing to write with.
  */
 class ResearchInsightButton extends Button
@@ -31,6 +31,8 @@ class ResearchInsightButton extends Button
     private static final int HOVER_COLOR  = 0xFF7CE8D6;
     private static final int TRACK_COLOR  = 0xFF1A1424;
     private static final int CHARGE_COLOR = 0xFF2A7F74;
+    /** What is already poured into the next insight, brighter than what is merely held toward it. */
+    private static final int POURED_COLOR = 0xFF5FD8C4;
     private static final int COUNT_COLOR  = 0xFFA899BC;
     private static final int QUILL_DIM    = 0xFF8A7A99;
     private static final int FLAME_RGB    = 0x7CE8D6;
@@ -70,17 +72,23 @@ class ResearchInsightButton extends Button
 
     private final IntSupplier    insights;
     private final DoubleSupplier charge;
+    private final DoubleSupplier poured;
     private final IntSupplier    affordable;
 
     private long    craftedAt = -1;
     private long    readyAt;
     private boolean wasReady;
 
-    ResearchInsightButton(int x, int y, Component label, IntSupplier insights, DoubleSupplier charge, IntSupplier affordable, OnPress onPress)
+    /**
+     * @param charge how close the next insight is, counting what is held and what is poured
+     * @param poured how much of it is already poured in
+     */
+    ResearchInsightButton(int x, int y, Component label, IntSupplier insights, DoubleSupplier charge, DoubleSupplier poured, IntSupplier affordable, OnPress onPress)
     {
         super(x, y, WIDTH, HEIGHT, label, onPress, DEFAULT_NARRATION);
         this.insights = insights;
         this.charge = charge;
+        this.poured = poured;
         this.affordable = affordable;
     }
 
@@ -155,7 +163,8 @@ class ResearchInsightButton extends Button
 
         int trackLeft = x + 2;
         int trackWidth = width - 4;
-        if (active)
+        // Paying an insight dearer than the cap in parts, nothing whole is affordable, so the track still shows what is poured
+        if (active && affordable.getAsInt() > 0)
         {
             for (int dash = 0; dash < affordable.getAsInt(); dash++)
             {
@@ -167,6 +176,7 @@ class ResearchInsightButton extends Button
 
         graphics.fill(trackLeft, y + height - 3, trackLeft + trackWidth, y + height - 2, TRACK_COLOR);
         graphics.fill(trackLeft, y + height - 3, trackLeft + (int) (trackWidth * Math.clamp(charge.getAsDouble(), 0, 1)), y + height - 2, CHARGE_COLOR);
+        graphics.fill(trackLeft, y + height - 3, trackLeft + (int) (trackWidth * Math.clamp(poured.getAsDouble(), 0, 1)), y + height - 2, POURED_COLOR);
     }
 
     private static void extractLantern(GuiGraphicsExtractor graphics, int x, int y, float flame)

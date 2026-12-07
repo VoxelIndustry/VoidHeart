@@ -154,12 +154,38 @@ public class AltarEssenceClientTest implements FabricClientGameTest
         });
 
         waitFor(context, server, 2000, "the frame never finished", minecraft -> !altar(minecraft).isCrafting());
+        server.runCommand("tick freeze");
         server.runOnServer(minecraft ->
         {
             expect(altar(minecraft).getStack().is(VoidArmorContent.VOID_ARMOR), "the altar made " + altar(minecraft).getStack());
             var left = storage(minecraft).storage().amount();
             expect(left == RavenousStorageTile.CAPACITY - DRAUGHT, "the store holds " + left + ", expected " + (RavenousStorageTile.CAPACITY - DRAUGHT));
         });
+        checkLateComerSeesHue(context, server);
+        server.runCommand("tick unfreeze");
+    }
+
+    /**
+     * A client that comes upon the rift while it closes sees it in the rite's hue, though the rite has ended. With the cooling held still, the player
+     * goes to the Nether and back, so the client drops its whole level and learns the altar afresh from the chunk it is sent, as one arriving late
+     * would. Leaving the chunk within the same level doesn't do it reliably, since the client may keep the chunk it left.
+     */
+    private static void checkLateComerSeesHue(ClientGameTestContext context, TestServerContext server)
+    {
+        waitForClient(context, 40, "the client never saw the rite end", minecraft -> !clientAltar(minecraft).isCrafting() && clientAltar(minecraft).getCoolProgress() > 0);
+        var watched = context.computeOnClient(AltarEssenceClientTest::clientAltar);
+
+        server.runCommand("execute in minecraft:the_nether run tp @a 0 100 0");
+        waitForClient(context, 400, "the player never reached the Nether", minecraft -> minecraft.level.dimension() == net.minecraft.world.level.Level.NETHER);
+        server.runCommand("execute in minecraft:overworld run tp @a " + (ALTAR.getX() + 4.5) + " " + FEET + " " + (ALTAR.getZ() + 0.5));
+        waitForClient(context, 400, "the altar never reached the client coming back",
+                minecraft -> minecraft.level.dimension() == net.minecraft.world.level.Level.OVERWORLD && minecraft.level.getBlockEntity(ALTAR) instanceof VoidAltarTile);
+        expectClient(context, "the client kept the altar it watched rather than learning it afresh", minecraft -> clientAltar(minecraft) != watched);
+        expectClient(context, "a client coming upon the cooling rift does not know its rite's hue",
+                minecraft -> clientAltar(minecraft).getCoolProgress() > 0 && clientAltar(minecraft).getRiteAspect() == EssenceRegistry.FIERY);
+
+        aimFrom(context, server, ALTAR.getX() + 4.5, FEET + 1.6, ALTAR.getZ() + 0.5, ALTAR.getX() + 0.5, FEET + 3, ALTAR.getZ() + 0.5, 20);
+        context.takeScreenshot(TestScreenshotOptions.of("altar-rift-closing-late-fiery").withSize(1280, 720));
     }
 
     private static final java.util.UUID SECOND_OWNER = java.util.UUID.fromString("5a1d0c3e-0000-4000-8000-0000000000b2");

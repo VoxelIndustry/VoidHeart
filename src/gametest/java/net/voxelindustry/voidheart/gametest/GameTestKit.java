@@ -304,20 +304,25 @@ public final class GameTestKit
      */
     public static String overlay(ClientGameTestContext context)
     {
-        return context.computeOnClient(minecraft ->
+        return context.computeOnClient(GameTestKit::overlay);
+    }
+
+    /**
+     * The action bar message showing, or an empty string, read on the client thread.
+     */
+    public static String overlay(Minecraft minecraft)
+    {
+        try
         {
-            try
-            {
-                var field = Hud.class.getDeclaredField("overlayMessageString");
-                field.setAccessible(true);
-                var message = (Component) field.get(minecraft.gui.hud);
-                return message == null ? "" : message.getString();
-            }
-            catch (ReflectiveOperationException e)
-            {
-                throw new AssertionError(e);
-            }
-        });
+            var field = Hud.class.getDeclaredField("overlayMessageString");
+            field.setAccessible(true);
+            var message = (Component) field.get(minecraft.gui.hud);
+            return message == null ? "" : message.getString();
+        }
+        catch (ReflectiveOperationException e)
+        {
+            throw new AssertionError(e);
+        }
     }
 
     // Mod state

@@ -13,5 +13,8 @@
   ],
   "recipes": [
     "voidheart:altar/wraith_veil"
+  ],
+  "clues": [
+    "voidheart:wraith_ink"
   ]
 }

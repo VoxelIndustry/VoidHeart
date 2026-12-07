@@ -37,6 +37,7 @@ import net.voxelindustry.voidheart.common.content.oil.OilCoating;
 import net.voxelindustry.voidheart.common.content.oil.OilType;
 import net.voxelindustry.voidheart.common.content.oil.SinVessel;
 import net.voxelindustry.voidheart.common.content.research.Constellation;
+import net.voxelindustry.voidheart.common.content.research.GoldenPath;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.Discoveries;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeMath;
@@ -82,6 +83,13 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     public static CovenantPayloads.View covenant = CovenantPayloads.View.NONE;
     /** Whether the screen shows a covenant mate's repository, read but never worked, and how far the reader may see into it. */
     public static KnowledgePayloads.Visit visit = KnowledgePayloads.Visit.NONE;
+    /** Pressing a research again within this long after the momentum warning breaks off the running one. */
+    private static final long MOMENTUM_WARNING_MILLIS = 5000;
+    private @org.jspecify.annotations.Nullable Identifier warnedFor;
+    /** A press sent without the warning, waiting to see whether the server refused it for momentum the snapshot did not show yet. */
+    private @org.jspecify.annotations.Nullable Identifier pendingToggle;
+    private long                                          warnedAt;
+
     /** What came of the last press on the covenant plate, and when it came back, told on the whisper line for a few seconds. */
     public static CovenantPayloads.@org.jspecify.annotations.Nullable Result covenantResult;
     public static long covenantResultAt;
@@ -90,6 +98,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     static final int FRONTIER_RGB = 0x36C5B0;
     static final int ACTIVE_RGB   = 0xF4D670;
     static final int REVEALED_RGB = 0x8E6BE8;
+    /** Old gold, darker and duller than the running research's, so the golden path never reads as something burning. */
+    static final int GOLDEN_RGB   = 0xD8C27A;
+    static final int GOLDEN_COLOR = 0xFF000000 | GOLDEN_RGB;
 
     static final int KNOWN_COLOR    = 0xFF000000 | KNOWN_RGB;
     static final int FRONTIER_COLOR = 0xFF7CE8D6;
@@ -106,6 +117,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private static final int BAR_BACK_COLOR = 0xFF08050C;
     private static final int TABLET_COLOR   = 0xF40B0810;
     private static final int SPENT_SHADE    = 0xB0100A18;
+    /** Feeds after which an item gives nothing, past which its count falls back as it recovers. */
+    private static final double SPENT_AFTER = 7;
     static final int         READOUT_COLOR  = 0xFF8A7A99;
     private static final int GLYPH_DIM      = 0x58040208;
     private static final int WHISPER_BACK   = 0xA0050308;
@@ -173,8 +186,13 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     {
     }
 
-    private record CardRow(Component label, String value, int valueColor)
+    /** @param optional dropped, last first, when the card would otherwise rise past the top of the window */
+    private record CardRow(Component label, String value, int valueColor, boolean optional)
     {
+        CardRow(Component label, String value, int valueColor)
+        {
+            this(label, value, valueColor, false);
+        }
     }
 
     private record Unlock(Identifier item, ItemStack stack, Component name, Bounds bounds, boolean named, boolean litany)
@@ -285,8 +303,10 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         insightButton = addRenderableWidget(new ResearchInsightButton((left + right - ResearchInsightButton.WIDTH) / 2, height - PAD - LINE - 3 - ResearchInsightButton.HEIGHT,
                 Component.translatable("voidheart.research.craft"),
                 () -> snapshot.insights(),
-                () -> snapshot.nextInsightCost() > 0 ? shownKnowledge() / snapshot.nextInsightCost() : 0,
-                () -> KnowledgeMath.affordableInsights(shownKnowledge(), snapshot.nextInsightCost(), snapshot.insightCostGrowth(), ResearchInsightButton.DASHES_MAX),
+                () -> snapshot.nextInsightCost() > 0 ? (shownKnowledge() + snapshot.insight().progress()) / snapshot.nextInsightCost() : 0,
+                () -> snapshot.nextInsightCost() > 0 ? snapshot.insight().progress() / snapshot.nextInsightCost() : 0,
+                () -> KnowledgeMath.affordableInsights(shownKnowledge(), snapshot.remainingInsightCost(), snapshot.nextInsightCost(), snapshot.insightIncrement(),
+                        ResearchInsightButton.DASHES_MAX),
                 pressed ->
                 {
                     setFocused(null);
@@ -340,9 +360,36 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             return NodeState.ACTIVE;
         if (snapshot.revealed().contains(id))
             return NodeState.REVEALED;
-        if (research.isDiscoverable(snapshot.completed(), snapshot.blueprints()))
+        if (research.isDiscoverable(snapshot.completed(), snapshot.blueprints(), snapshot.noticed()))
             return NodeState.UNKNOWN;
         return NodeState.HIDDEN;
+    }
+
+    /**
+     * A research out of reach that still shows as a shadow: in sight but waiting for something found below, or a beacon on the way down. Never in a mate's
+     * repository, which shows only as far as the reader reaches.
+     */
+    static boolean shadowed(Identifier id, Research research, Map<Identifier, Research> tree)
+    {
+        if (visit.visiting() || stateOf(id, research) != NodeState.HIDDEN)
+            return false;
+        return research.isInSight(snapshot.completed(), snapshot.blueprints()) && !research.cluesFound(snapshot.noticed())
+               || GoldenPath.beaconShown(id, tree, snapshot.completed());
+    }
+
+    /**
+     * Whether an unread research is still shown by name: a step of the golden path, which the whisper names anyway, or one that was shown as a shadow,
+     * so finding what it waited on never makes it show less.
+     */
+    static boolean named(Research research)
+    {
+        return research.guide().isGolden() || research.guide().beacon() || !research.guide().clues().isEmpty();
+    }
+
+    /** Whether a shadow waits on something found below, rather than standing as a beacon not yet in reach. */
+    static boolean waitsOnClue(Research research)
+    {
+        return research.isInSight(snapshot.completed(), snapshot.blueprints()) && !research.cluesFound(snapshot.noticed());
     }
 
     static boolean canReveal(Research research, Map<Identifier, Research> tree)
@@ -361,6 +408,16 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         var before = seen;
         seen = snapshot;
         snapshotAt = Util.getMillis();
+        if (pendingToggle != null)
+        {
+            if (snapshot.active().equals(before.active()) && before.active().filter(id -> !snapshot.completed().contains(id)).isPresent()
+                && snapshot.upgrades().pace().momentum() > 0)
+            {
+                warnedFor = pendingToggle;
+                warnedAt = Util.getMillis();
+            }
+            pendingToggle = null;
+        }
         boolean quiet = visiting() || seenVisiting;
         seenVisiting = visiting();
         if (quiet)
@@ -395,15 +452,17 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             }
         }
 
-        // A blueprint learned elsewhere brings its research into sight
+        // A blueprint learned elsewhere brings its research into sight, and so does a clue found below
         if (!snapshot.blueprints().containsAll(before.blueprints()) || !before.blueprints().containsAll(snapshot.blueprints()))
+            grew = true;
+        if (!before.noticed().containsAll(snapshot.noticed()))
             grew = true;
 
         if (grew)
         {
             tree.forEach((id, research) ->
             {
-                if (stateOf(id, research) == NodeState.UNKNOWN && !research.isDiscoverable(before.completed(), before.blueprints()))
+                if (stateOf(id, research) == NodeState.UNKNOWN && !research.isDiscoverable(before.completed(), before.blueprints(), before.noticed()))
                     map.appear(id);
             });
             map.refit();
@@ -492,19 +551,39 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         double progress = snapshot.progress().getOrDefault(id, 0D);
         if (snapshot.active().filter(id::equals).isEmpty() || tooStrained(research))
             return progress;
-        return Math.min(snapshot.knowledgeCost(id, research), progress + (starving() ? snapshot.rate() : research.speed(snapshot.rate())) * secondsSinceSnapshot());
+        return Math.min(snapshot.knowledgeCost(id, research), progress + advancing(research) * secondsSinceSnapshot());
+    }
+
+    /** How fast the running research advances: its burn and what gathers, or only what gathers once the store is dry, sped by momentum. */
+    private double advancing(Research research)
+    {
+        return (starving() ? snapshot.rate() : research.speed(snapshot.rate())) * snapshot.upgrades().pace().momentumFactor();
     }
 
     private double secondsToFinish(Identifier id, Research research)
     {
         if (tooStrained(research))
             return Double.POSITIVE_INFINITY;
-        return KnowledgeMath.secondsToFinish(shownKnowledge(), snapshot.rate(), snapshot.knowledgeCost(id, research) - shownProgress(id, research), research.speed(snapshot.rate()));
+        // Momentum speeds progress without drawing more from the store, so the research runs as if it had that much less left
+        double momentum = snapshot.active().filter(id::equals).isPresent() ? snapshot.upgrades().pace().momentumFactor() : 1;
+        return KnowledgeMath.secondsToFinish(shownKnowledge(), snapshot.rate(), (snapshot.knowledgeCost(id, research) - shownProgress(id, research)) / momentum,
+                research.speed(snapshot.rate()));
     }
 
+    /** Whether pressing pours into the next insight: when what is held pays it off, or when it asks more than the repository could ever hold. */
     private boolean canRefine()
     {
-        return snapshot.nextInsightCost() > 0 && shownKnowledge() >= snapshot.nextInsightCost();
+        return snapshot.nextInsightCost() > 0 && (paysOff() || pouringInParts());
+    }
+
+    private boolean paysOff()
+    {
+        return shownKnowledge() >= snapshot.remainingInsightCost();
+    }
+
+    private boolean pouringInParts()
+    {
+        return snapshot.remainingInsightCost() > snapshot.cap() && shownKnowledge() > 0;
     }
 
     private static String wholeNumber(double value)
@@ -525,6 +604,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private static Component insightCount(int count)
     {
         return Component.translatable(count == 1 ? "voidheart.research.insight_one" : "voidheart.research.insight_many", count);
+    }
+
+    /** What is held against the price, the held count in red since it falls short: "3 of 7 insights". */
+    private static Component heldOf(int held, int base, int price)
+    {
+        return Component.translatable("voidheart.research.held_of", Component.literal(String.valueOf(held)).withColor(LACK_COLOR), priced(base, price));
     }
 
     /** The price, after the base price struck through when what the constellation already knows lowered it. */
@@ -643,7 +728,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         {
             case "column_radius" -> wholeNumber(columns.radius());
             case "column_capacity" -> wholeNumber(columns.capacity());
-            case "column_count" -> wholeNumber(columns.count());
+            case "column_count" -> wholeNumber(columns.counted());
+            case "column_limit" -> columns.limited() ? wholeNumber(columns.limit()) : wholeNumber(columns.count());
             case "column_total" -> wholeNumber(columns.total());
             case "recording_side" -> wholeNumber(net.voxelindustry.voidheart.common.content.recollection.BuildRecording.MAX_SIDE);
             case "press_amount" -> wholeNumber(net.voxelindustry.voidheart.common.energy.pearl.CoalescingPress.AMOUNT);
@@ -702,6 +788,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         };
     }
 
+    /** Something found only below that the player has never held. */
+    private static boolean notYetFound(Identifier item)
+    {
+        return BuiltInRegistries.ITEM.getValue(item).builtInRegistryHolder().is(VoidHeartTags.FOUND_BELOW) && !snapshot.noticed().contains(item);
+    }
+
     private static boolean foundInWorld(Identifier item)
     {
         return BuiltInRegistries.ITEM.getValue(item).builtInRegistryHolder().is(VoidHeartTags.FOUND_IN_WORLD);
@@ -748,7 +840,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         ownerOf(item).ifPresent(owner ->
         {
             pages.push(new ResearchItemPage(font, item, owner, tree.get(owner).constellation(), recipeSheets, snapshot.completed(), this::hasPage,
-                    () -> described(ResearchItemPage.pageKey(item)), this::concealedIn, this::constellationShown));
+                    () -> described(ResearchItemPage.pageKey(item)), this::concealedIn, this::constellationShown, ResearchScreen::notYetFound));
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.1F));
         });
     }
@@ -864,7 +956,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         }
 
         var title = Component.translatable("voidheart.research.card.title");
-        var rows = cardRows();
+        var rows = fitting(cardRows(), readoutBounds().y() - 2 - PAD);
         var feed = Component.translatable("voidheart.research.card.feed");
         int widest = rows.stream().filter(row -> row != null).mapToInt(row -> font.width(row.label()) + 10 + font.width(row.value())).max().orElse(0);
         int boxWidth = Math.max(CARD_MIN, Math.max(Math.max(widest, font.width(feed)), PARCHMENT_W + PARCHMENT_GAP + font.width(title)) + PAD * 2);
@@ -920,13 +1012,25 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
         var rows = new ArrayList<CardRow>();
         rows.add(new CardRow(Component.translatable("voidheart.research.card.gathering"), String.format(Locale.ROOT, "%.2f/s", snapshot.rate()), TEXT_COLOR));
+        var pace = snapshot.upgrades().pace();
+        if (pace.varietyFactor() > 1)
+            rows.add(new CardRow(Component.translatable("voidheart.research.card.variety", pace.variety()), String.format(Locale.ROOT, "×%.2f", pace.varietyFactor()), KNOWN_COLOR, true));
+        if (pace.steadyFactor() > 1)
+            rows.add(new CardRow(Component.translatable("voidheart.research.card.steady"), String.format(Locale.ROOT, "×%.2f", pace.steadyFactor()), KNOWN_COLOR, true));
+        if (pace.outsideFactor() > 1)
+            rows.add(new CardRow(Component.translatable("voidheart.research.card.outside"), String.format(Locale.ROOT, "×%.2f", pace.outsideFactor()), KNOWN_COLOR, true));
+        if (pace.momentum() > 0)
+            rows.add(new CardRow(Component.translatable("voidheart.research.card.momentum"),
+                    Component.translatable("voidheart.research.momentum." + Math.min(pace.momentum(), 3)).getString(), GOLDEN_COLOR, true));
         activeResearch().ifPresent(research ->
         {
             rows.add(new CardRow(Component.translatable("voidheart.research.card.burning"), String.format(Locale.ROOT, "%.2f/s", research.knowledgePerSecond()), TEXT_COLOR));
-            rows.add(new CardRow(Component.translatable("voidheart.research.card.advancing"), String.format(Locale.ROOT, "%.2f/s", starving() ? snapshot.rate() : research.speed(snapshot.rate())), TEXT_COLOR));
+            rows.add(new CardRow(Component.translatable("voidheart.research.card.advancing"), String.format(Locale.ROOT, "%.2f/s", advancing(research)), TEXT_COLOR));
         });
         rows.add(new CardRow(Component.translatable("voidheart.research.card.holds"), wholeNumber(snapshot.cap()), TEXT_COLOR));
-        rows.add(new CardRow(Component.translatable("voidheart.research.card.columns"), wholeNumber(snapshot.columns().count()), TEXT_COLOR));
+        var columnInfo = snapshot.columns();
+        rows.add(new CardRow(Component.translatable("voidheart.research.card.columns"), columnInfo.limited() ? columnInfo.counted() + "/" + columnInfo.limit() : wholeNumber(columnInfo.count()),
+                columnInfo.count() > columnInfo.limit() ? LACK_COLOR : TEXT_COLOR));
         if (snapshot.columns().boundless() > 0)
             rows.add(new CardRow(Component.translatable("voidheart.research.card.boundless"), wholeNumber(snapshot.columns().boundless()), KNOWN_COLOR));
         var upgrades = snapshot.upgrades();
@@ -948,21 +1052,40 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             rows.add(new CardRow(Component.translatable("voidheart.research.card.empty_in"), duration(knowledge / -change), knowledge / -change < EMPTY_WARNING_SECONDS ? LACK_COLOR : TEXT_COLOR));
 
         rows.add(null);
-        rows.add(new CardRow(Component.translatable("voidheart.research.card.next"), nextInsightText(knowledge, cost, change), knowledge >= cost ? FRONTIER_COLOR : TEXT_COLOR));
+        double remaining = snapshot.remainingInsightCost();
+        rows.add(new CardRow(Component.translatable("voidheart.research.card.next"), nextInsightText(knowledge, remaining, change), knowledge >= remaining ? FRONTIER_COLOR : TEXT_COLOR));
         rows.add(new CardRow(Component.translatable("voidheart.research.card.cost"), wholeNumber(Math.ceil(cost)), TEXT_COLOR));
+        if (snapshot.insight().progress() > 0)
+            rows.add(new CardRow(Component.translatable("voidheart.research.card.poured"), wholeNumber(Math.floor(snapshot.insight().progress())), KNOWN_COLOR, true));
         rows.add(new CardRow(Component.translatable(upgrades.loom() ? "voidheart.research.card.woven" : "voidheart.research.card.growth"),
-                String.format(Locale.ROOT, "×%.3f", snapshot.insightCostGrowth()), upgrades.loom() ? KNOWN_COLOR : TEXT_COLOR));
+                String.format(Locale.ROOT, "+%.1f", snapshot.insightIncrement()), upgrades.loom() ? KNOWN_COLOR : TEXT_COLOR));
         return rows;
     }
 
-    private String nextInsightText(double knowledge, double cost, double change)
+    /** Whatever the repository cannot hold distils into the insight, so an insight dearer than the cap still comes in at the rate knowledge gathers. */
+    /** Drops the optional rows, last first, until the card fits under the top of the window. */
+    private List<CardRow> fitting(List<CardRow> rows, int room)
     {
-        if (knowledge >= cost)
-            return Component.translatable("voidheart.research.card.next_now").getString();
-        if (cost > snapshot.cap())
-            return Component.translatable("voidheart.research.card.next_capped").getString();
+        var kept = new ArrayList<>(rows);
+        for (int index = kept.size() - 1; index >= 0 && cardHeight(kept) > room; index--)
+        {
+            if (kept.get(index) != null && kept.get(index).optional())
+                kept.remove(index);
+        }
+        return kept;
+    }
 
-        double wait = KnowledgeMath.secondsToReach(knowledge, cost, change);
+    private int cardHeight(List<CardRow> rows)
+    {
+        return PAD * 2 + CARD_HEADER + rows.stream().mapToInt(row -> row == null ? GROOVE : CARD_ROW).sum() + GROOVE + font.lineHeight;
+    }
+
+    private String nextInsightText(double knowledge, double remaining, double change)
+    {
+        if (knowledge >= remaining)
+            return Component.translatable("voidheart.research.card.next_now").getString();
+
+        double wait = KnowledgeMath.secondsToReach(knowledge, remaining, change);
         if (Double.isFinite(wait))
             return duration(wait);
         return Component.translatable(activeResearch().isPresent() ? "voidheart.research.card.next_blocked" : "voidheart.research.card.next_stalled").getString();
@@ -971,12 +1094,35 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     /**
      * At most one quiet sentence, about the one thing worth knowing right now.
      */
+    /**
+     * The next step on the golden path: a place to go once its research is done and it has not been reached, else the next golden research by name when it
+     * shows, and only that the way lies deeper while it is still out of sight.
+     */
+    private Component wayDown()
+    {
+        var place = GoldenPath.nextPlace(tree, snapshot.completed(), snapshot.discovered());
+        if (place.isPresent())
+            return Component.translatable("voidheart.research.way_down", Component.translatable(place.get().key()));
+        var step = GoldenPath.nextStep(tree, snapshot.completed());
+        if (step.isEmpty())
+            return null;
+        var id = step.get();
+        if (stateOf(id, tree.get(id)) != NodeState.HIDDEN || shadowed(id, tree.get(id), tree))
+            return Component.translatable("voidheart.research.way_down", Component.translatable(Research.nameKey(id)));
+        return Component.translatable("voidheart.research.way_down.deeper");
+    }
+
     private void extractWhisper(GuiGraphicsExtractor graphics)
     {
         Component text = null;
         int color = MUTED_COLOR;
 
-        if (covenantResult != null && Util.getMillis() - covenantResultAt < COVENANT_RESULT_MILLIS)
+        if (warningMomentum() && snapshot.active().isPresent())
+        {
+            text = Component.translatable("voidheart.research.momentum.warning");
+            color = LACK_COLOR;
+        }
+        else if (covenantResult != null && Util.getMillis() - covenantResultAt < COVENANT_RESULT_MILLIS)
         {
             text = covenantResultText(covenantResult);
             color = covenantResult.done() ? FRONTIER_COLOR : LACK_COLOR;
@@ -1007,13 +1153,16 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             int cheapest = frontier.stream().filter(id -> stateOf(id, tree.get(id)) == NodeState.UNKNOWN).mapToInt(id -> snapshot.insightPrice(tree.get(id), tree)).min().orElse(Integer.MAX_VALUE);
             boolean idle = snapshot.active().isEmpty();
 
+            var wayDown = idle ? wayDown() : null;
             if (shownKnowledge() >= snapshot.cap() && knowledgeChange() >= 0 && snapshot.cap() > 0)
-            {
                 text = Component.translatable("voidheart.research.full");
-                color = LACK_COLOR;
-            }
             else if (idle && frontier.stream().anyMatch(id -> stateOf(id, tree.get(id)) == NodeState.REVEALED))
                 text = Component.translatable("voidheart.research.whisper.begin");
+            else if (wayDown != null)
+            {
+                text = wayDown;
+                color = GOLDEN_COLOR;
+            }
             else if (snapshot.insights() >= cheapest && idle)
                 text = Component.translatable("voidheart.research.whisper.read");
             else if (canRefine() && snapshot.insights() < cheapest)
@@ -1163,7 +1312,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         setFocused(null);
     }
 
-    private List<Map.Entry<Identifier, Integer>> fedItems()
+    private List<Map.Entry<Identifier, Double>> fedItems()
     {
         return snapshot.fed().entrySet().stream()
                 .filter(entry -> BuiltInRegistries.ITEM.containsKey(entry.getKey()))
@@ -1198,18 +1347,20 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         {
             int x = fedBounds.x() + PAD + index % columns * FED_PITCH;
             int y = top + (index / columns - fedScroll) * FED_PITCH;
-            double next = KnowledgeMath.feedMultiplier(fed.get(index).getValue());
+            double count = fed.get(index).getValue();
+            double next = KnowledgeMath.feedMultiplier(KnowledgeMath.feedSteps(count));
 
             graphics.item(new ItemStack(BuiltInRegistries.ITEM.getValue(fed.get(index).getKey())), x, y);
+            // A spent item's shade lifts as it recovers toward giving again, so it fades back in
             if (next <= 0)
-                graphics.fill(x, y, x + 16, y + 16, SPENT_SHADE);
+                graphics.fill(x, y, x + 16, y + 16, ARGB.color((int) (ARGB.alpha(SPENT_SHADE) * Math.clamp(count - SPENT_AFTER, 0.35, 1)), SPENT_SHADE));
             int pips = next >= 0.3 ? 2 : next > 0 ? 1 : 0;
             for (int pip = 0; pip < pips; pip++)
                 graphics.fill(x + 13 - pip * 3, y + 14, x + 15 - pip * 3, y + 16, 0xFF000000 | FRONTIER_RGB);
         }
     }
 
-    private Map.Entry<Identifier, Integer> fedAt(double mouseX, double mouseY)
+    private Map.Entry<Identifier, Double> fedAt(double mouseX, double mouseY)
     {
         if (fedBounds == null)
             return null;
@@ -1246,7 +1397,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
         var lines = new ArrayList<Line>();
         int nameColor = unknown ? MUTED_COLOR : state == NodeState.DONE ? KNOWN_COLOR : state == NodeState.ACTIVE ? ACTIVE_COLOR : FRONTIER_COLOR;
-        font.split(unknown ? Component.translatable("voidheart.research.unread") : Component.translatable(Research.nameKey(selected)), inner).forEach(line -> lines.add(new Line(line, nameColor)));
+        font.split(unknown && !named(research) ? Component.translatable("voidheart.research.unread") : Component.translatable(Research.nameKey(selected)), inner)
+                .forEach(line -> lines.add(new Line(line, nameColor)));
         int sigilSpace = ResearchMapView.SIGIL_SIZE + ResearchMapView.SIGIL_GAP;
         int constellationColor = 0xFF000000 | ConstellationLook.of(research.constellation()).rgb();
         font.split(Component.translatable(research.constellation().nameKey()), inner - sigilSpace).forEach(line -> lines.add(new Line(line, constellationColor)));
@@ -1389,6 +1541,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             effects.add(Component.translatable("voidheart.research.passive_bonus", String.format(Locale.ROOT, "%.2f", research.passiveBonus())));
         if (research.columnCapacity() > 0)
             effects.add(Component.translatable("voidheart.research.column_capacity", wholeNumber(research.columnCapacity())));
+        if (research.columnLimit() > 0)
+            effects.add(Component.translatable("voidheart.research.column_limit", wholeNumber(research.columnLimit())));
         return effects;
     }
 
@@ -1456,7 +1610,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         {
             case UNKNOWN -> canReveal(research, tree)
                     ? Component.translatable("voidheart.research.reveal", priced(research.insightCost(), price))
-                    : Component.translatable("voidheart.research.needs", insightCount(price - snapshot.insights()));
+                    : heldOf(snapshot.insights(), research.insightCost(), price);
             case ACTIVE -> Component.translatable("voidheart.research.pause");
             case DONE -> Component.translatable("voidheart.research.see_scene");
             default -> refused ? Component.translatable("voidheart.research.too_strained") : Component.translatable(snapshot.progress().getOrDefault(selected, 0D) > 0 ? "voidheart.research.resume" : "voidheart.research.begin");
@@ -1477,9 +1631,39 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         if (state == NodeState.UNKNOWN)
             send(Action.Kind.REVEAL, selected);
         else if (state == NodeState.REVEALED || state == NodeState.ACTIVE)
-            send(Action.Kind.TOGGLE, selected);
+            toggle(selected);
         else if (state == NodeState.DONE)
             openScene(selected);
+    }
+
+    /**
+     * Starts or pauses a research. Breaking off one that has built momentum first only warns, and a second press on the same research soon after goes
+     * through, so momentum is never thrown away by a stray click.
+     */
+    private void toggle(Identifier research)
+    {
+        var running = snapshot.active().filter(id -> !snapshot.completed().contains(id));
+        boolean breaking = running.isPresent() && snapshot.upgrades().pace().momentum() > 0;
+        if (breaking && !(research.equals(warnedFor) && Util.getMillis() - warnedAt < MOMENTUM_WARNING_MILLIS))
+        {
+            warnedFor = research;
+            warnedAt = Util.getMillis();
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), 0.7F));
+            return;
+        }
+        warnedFor = null;
+        if (!visiting())
+        {
+            // Momentum may have taken a step since the last snapshot: a press the server then refuses shows the warning once it answers
+            pendingToggle = breaking ? null : research;
+            ClientPlayNetworking.send(new Action(Action.Kind.TOGGLE, Optional.of(research), breaking));
+        }
+    }
+
+    /** Whether the warning about losing momentum is still showing. */
+    private boolean warningMomentum()
+    {
+        return warnedFor != null && Util.getMillis() - warnedAt < MOMENTUM_WARNING_MILLIS;
     }
 
     private void openScene(Identifier research)
@@ -1570,21 +1754,26 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private List<Component> insightTooltip()
     {
-        var cost = wholeNumber(Math.ceil(snapshot.nextInsightCost()));
+        var cost = wholeNumber(Math.ceil(snapshot.remainingInsightCost()));
         var lines = new ArrayList<Component>();
         lines.add(Component.translatable("voidheart.research.craft"));
         lines.add(Component.translatable("voidheart.research.craft.kept", snapshot.insights()).withColor(MUTED_COLOR));
+        if (snapshot.insight().progress() > 0)
+            lines.add(Component.translatable("voidheart.research.craft.poured", wholeNumber(Math.floor(snapshot.insight().progress()))).withColor(MUTED_COLOR));
 
-        if (canRefine())
+        if (paysOff())
         {
             lines.add(Component.translatable("voidheart.research.craft.cost", cost).withColor(FRONTIER_COLOR));
             lines.add(Component.translatable("voidheart.research.craft.key").withColor(READOUT_COLOR));
         }
-        else if (snapshot.nextInsightCost() > snapshot.cap())
-            lines.add(Component.translatable("voidheart.research.craft.capped", cost).withColor(LACK_COLOR));
+        else if (pouringInParts())
+        {
+            lines.add(Component.translatable("voidheart.research.craft.capped", cost).withColor(FRONTIER_COLOR));
+            lines.add(Component.translatable("voidheart.research.craft.key").withColor(READOUT_COLOR));
+        }
         else
         {
-            double wait = KnowledgeMath.secondsToReach(shownKnowledge(), snapshot.nextInsightCost(), knowledgeChange());
+            double wait = KnowledgeMath.secondsToReach(shownKnowledge(), snapshot.remainingInsightCost(), knowledgeChange());
             if (Double.isFinite(wait))
                 lines.add(Component.translatable("voidheart.research.craft.wait", cost, duration(wait)).withColor(MUTED_COLOR));
             else
@@ -1947,6 +2136,18 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return super.keyPressed(event);
     }
 
+    /** Whether a research shows only as a shadow, for tests. */
+    public boolean isShadow(Identifier id)
+    {
+        return tree.containsKey(id) && shadowed(id, tree.get(id), tree);
+    }
+
+    /** Whether a research can be revealed or is known, rather than hidden or a shadow, for tests. */
+    public boolean isShown(Identifier id)
+    {
+        return tree.containsKey(id) && stateOf(id, tree.get(id)) != NodeState.HIDDEN;
+    }
+
     public int[] nodePosition(Identifier id)
     {
         return new int[] { map.nodeX(id), map.nodeY(id) };
@@ -2260,7 +2461,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         if (value <= 0)
             return;
 
-        int fed = snapshot.fed().getOrDefault(BuiltInRegistries.ITEM.getKey(stack.getItem()), 0);
+        int fed = KnowledgeMath.feedSteps(snapshot.fed().getOrDefault(BuiltInRegistries.ITEM.getKey(stack.getItem()), 0D));
         var exhaustion = KnowledgeMath.exhaustion(fed);
         var state = Component.translatable("voidheart.knowledge.exhaustion." + exhaustion.name().toLowerCase(Locale.ROOT));
         if (exhaustion == KnowledgeMath.Exhaustion.SPENT)

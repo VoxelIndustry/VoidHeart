@@ -12,5 +12,6 @@
   "recipes": [
     "voidheart:void_altar",
     "voidheart:ley_divining_rod"
-  ]
+  ],
+  "golden": 1
 }

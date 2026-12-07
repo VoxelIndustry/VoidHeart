@@ -2,8 +2,8 @@
   "tier": 3,
   "constellation": "artifices",
   "icon": "voidheart:void_blight_spear",
-  "insight_cost": 16,
-  "knowledge_cost": 5500,
+  "insight_cost": 48,
+  "knowledge_cost": 11000,
   "knowledge_per_second": 2.5,
   "strain": 30,
   "requires": [
@@ -15,5 +15,8 @@
   ],
   "recipes": [
     "voidheart:altar/void_blight_spear"
+  ],
+  "hidden_until": [
+    "voidheart:rubrum_pearls"
   ]
 }

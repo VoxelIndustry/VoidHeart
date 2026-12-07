@@ -145,14 +145,19 @@ public class VoidHeartConfig
     public int knowledgeColumnRadius = 8;
 
     @AutoGen(category = RESEARCH)
+    @IntSlider(min = 0, max = 256, step = 1)
+    @SerialEntry(value = "knowledge_column_limit", comment = "How many plain Knowledge Columns around a repository count at most; 0 leaves it to the archives researched")
+    public int knowledgeColumnLimit = 0;
+
+    @AutoGen(category = RESEARCH)
     @FloatSlider(min = 1, max = 100, step = 1, format = "%.0f")
     @SerialEntry(value = "insight_base_cost", comment = "Knowledge the first insight costs")
     public float insightBaseCost = 10;
 
     @AutoGen(category = RESEARCH)
-    @FloatSlider(min = 1, max = 2, step = 0.01F, format = "%.2f")
-    @SerialEntry(value = "insight_cost_growth", comment = "How much pricier each insight is than the one before")
-    public float insightCostGrowth = 1.1F;
+    @FloatSlider(min = 0, max = 2, step = 0.01F, format = "%.2f")
+    @SerialEntry(value = "insight_cost_step", comment = "Share of the first insight's price each insight bought adds to the next, so prices climb in a straight line")
+    public float insightCostStep = 0.4F;
 
     @AutoGen(category = RESEARCH)
     @FloatSlider(min = 0, max = 1, step = 0.01F, format = "%.2f")
@@ -213,6 +218,51 @@ public class VoidHeartConfig
     @FloatSlider(min = 0, max = 10, step = 0.1F, format = "%.1f")
     @SerialEntry(value = "meat_proxy_insights_per_hour", comment = "Insights each counted Meat Proxy makes in an hour")
     public float meatProxyInsightsPerHour = 1.5F;
+
+    @AutoGen(category = RESEARCH)
+    @FloatSlider(min = 1, max = 600, step = 1, format = "%.0f")
+    @SerialEntry(value = "feed_recovery_minutes", comment = "Minutes of play time for something fed to the repository to recover one step of what it gives")
+    public float feedRecoveryMinutes = 40F;
+
+    @AutoGen(category = RESEARCH)
+    @FloatSlider(min = 10, max = 1440, step = 10, format = "%.0f")
+    @SerialEntry(value = "variety_window_minutes", comment = "Minutes of play time the different things fed count toward the variety Cogitants think on")
+    public float varietyWindowMinutes = 360F;
+
+    @AutoGen(category = RESEARCH)
+    @FloatSlider(min = 0, max = 1, step = 0.01F, format = "%.2f")
+    @SerialEntry(value = "cogitant_variety_step", comment = "Share each different thing fed within the window adds to what a Cogitant gathers")
+    public float cogitantVarietyStep = 0.1F;
+
+    @AutoGen(category = RESEARCH)
+    @FloatSlider(min = 0, max = 10, step = 0.1F, format = "%.1f")
+    @SerialEntry(value = "cogitant_variety_max", comment = "Most that variety adds to what a Cogitant gathers, as a share of its rate")
+    public float cogitantVarietyMax = 2F;
+
+    @AutoGen(category = RESEARCH)
+    @FloatSlider(min = 0, max = 0.1F, step = 0.001F, format = "%.3f")
+    @SerialEntry(value = "steady_mind_per_research", comment = "Share of all knowledge gathered that Steady Mind adds for each finished research")
+    public float steadyMindPerResearch = 0.015F;
+
+    @AutoGen(category = RESEARCH)
+    @FloatSlider(min = 0, max = 0.1F, step = 0.001F, format = "%.3f")
+    @SerialEntry(value = "outside_thought_per_discovery", comment = "Share of all knowledge gathered that Thought from Outside adds for each discovery made")
+    public float outsideThoughtPerDiscovery = 0.01F;
+
+    @AutoGen(category = RESEARCH)
+    @FloatSlider(min = 1, max = 120, step = 1, format = "%.0f")
+    @SerialEntry(value = "momentum_step_minutes", comment = "Minutes of play time a research must run for its momentum to rise one step")
+    public float momentumStepMinutes = 15F;
+
+    @AutoGen(category = RESEARCH)
+    @FloatSlider(min = 0, max = 1, step = 0.01F, format = "%.2f")
+    @SerialEntry(value = "momentum_per_step", comment = "Share of progress speed each step of momentum adds")
+    public float momentumPerStep = 0.1F;
+
+    @AutoGen(category = RESEARCH)
+    @IntSlider(min = 0, max = 10, step = 1)
+    @SerialEntry(value = "momentum_steps", comment = "Most steps momentum rises to")
+    public int momentumSteps = 3;
 
     /** Which changes of defaults a saved file has been brought through, so a default that moved also moves in files still holding the old one. */
     @SerialEntry(value = "config_version", comment = "Which default changes this file has been brought through, leave it be")
@@ -291,7 +341,7 @@ public class VoidHeartConfig
         get().knowledgeBaseCap = Mth.clamp(get().knowledgeBaseCap, 10, 1000);
         get().knowledgeColumnRadius = Mth.clamp(get().knowledgeColumnRadius, 2, 16);
         get().insightBaseCost = Mth.clamp(get().insightBaseCost, 1, 100);
-        get().insightCostGrowth = Mth.clamp(get().insightCostGrowth, 1, 2);
+        get().insightCostStep = Mth.clamp(get().insightCostStep, 0, 2);
         get().knowledgeFirstTabletChance = Mth.clamp(get().knowledgeFirstTabletChance, 0, 1);
         get().knowledgeTabletChance = Mth.clamp(get().knowledgeTabletChance, 0, 1);
         get().cogitantLimit = Mth.clamp(get().cogitantLimit, 0, 64);
@@ -304,6 +354,16 @@ public class VoidHeartConfig
         get().meatProxyMinutes = Mth.clamp(get().meatProxyMinutes, 1, 240);
         get().meatProxyLimit = Mth.clamp(get().meatProxyLimit, 0, 12);
         get().meatProxyInsightsPerHour = Mth.clamp(get().meatProxyInsightsPerHour, 0, 10);
+        get().knowledgeColumnLimit = Mth.clamp(get().knowledgeColumnLimit, 0, 256);
+        get().feedRecoveryMinutes = Mth.clamp(get().feedRecoveryMinutes, 1F, 600F);
+        get().varietyWindowMinutes = Mth.clamp(get().varietyWindowMinutes, 10F, 1440F);
+        get().cogitantVarietyStep = Mth.clamp(get().cogitantVarietyStep, 0F, 1F);
+        get().cogitantVarietyMax = Mth.clamp(get().cogitantVarietyMax, 0F, 10F);
+        get().steadyMindPerResearch = Mth.clamp(get().steadyMindPerResearch, 0F, 0.1F);
+        get().outsideThoughtPerDiscovery = Mth.clamp(get().outsideThoughtPerDiscovery, 0F, 0.1F);
+        get().momentumStepMinutes = Mth.clamp(get().momentumStepMinutes, 1F, 120F);
+        get().momentumPerStep = Mth.clamp(get().momentumPerStep, 0F, 1F);
+        get().momentumSteps = Mth.clamp(get().momentumSteps, 0, 10);
         get().armillaryScanMinutes = Mth.clamp(get().armillaryScanMinutes, 1, 60);
         get().armillaryMaxBubbles = Mth.clamp(get().armillaryMaxBubbles, 1, 10);
         get().armillaryBubbleFadeMinutes = Mth.clamp(get().armillaryBubbleFadeMinutes, 1, 240);
