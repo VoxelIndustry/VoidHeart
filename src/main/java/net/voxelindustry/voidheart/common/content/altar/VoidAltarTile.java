@@ -69,6 +69,9 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
     public static final int EXPERIENCE_EATING_TIME = 60;
     public static final int SKULL_SEARCH_RADIUS = 4;
     public static final int IDLE_RETRY_TICKS = 10;
+    // Shards of an offering thrown up its stream each tick, and how long an ended stream is kept for the client to draw it drawing back
+    private static final int STREAM_SHARDS        = 2;
+    public static final int  RIBBON_LINGER_TICKS = 12;
 
     // Fixes Minecraft world.getRandom() being too coherent in certain conditions
     private final Random actualRandom = new Random();
@@ -150,6 +153,14 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
     private Vector3f skullBezierFirstPoint;
     private Vector3f skullBezierSecondPoint;
 
+    // The streams drawn up into the rift, when it last swallowed one and when it last closed on a finished rite, in client game time
+    @Getter
+    private final List<AltarRibbon> ribbons = new ArrayList<>();
+    @Getter
+    private long swallowedAt = -1;
+    @Getter
+    private long closedAt = -1;
+
     @Getter
     private ItemStack clientRecipeOutput = ItemStack.EMPTY;
     @Getter
@@ -190,7 +201,17 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
 
             if (previousConsumingPillarIndex != consumingPillarIndex)
             {
-                computeBezier();
+                long now = clientTime();
+                if (previousConsumingPillarIndex != -1)
+                {
+                    swallowedAt = now;
+                    endRibbons(false, now);
+                }
+                if (consumingPillarIndex != -1)
+                {
+                    computeBezier();
+                    ribbons.add(new AltarRibbon(pillarStreamStart(), bezierFirstPoint, bezierSecondPoint, AltarStreams.riftCenter(getBlockPos()), false, now, -1));
+                }
             }
         }
 
@@ -200,9 +221,24 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
             var savedSkullPos = tag.getLongOr("consumingSkullPos", 0L);
             consumingSkullPos = savedSkullPos == 0L ? BlockPos.ZERO : BlockPos.of(savedSkullPos);
 
-            if (consumingSkullPos != BlockPos.ZERO && !consumingSkullPos.equals(previousConsumingSkullPos))
-                computeSkullBezier();
+            if (!consumingSkullPos.equals(previousConsumingSkullPos))
+            {
+                long now = clientTime();
+                if (previousConsumingSkullPos != BlockPos.ZERO)
+                {
+                    swallowedAt = now;
+                    endRibbons(true, now);
+                }
+                if (consumingSkullPos != BlockPos.ZERO)
+                {
+                    computeSkullBezier();
+                    ribbons.add(new AltarRibbon(skullStreamStart(), skullBezierFirstPoint, skullBezierSecondPoint, AltarStreams.riftCenter(getBlockPos()), true, now, -1));
+                }
+            }
         }
+
+        if (isClient() && !isCrafting)
+            endRibbons(false, clientTime());
 
         experienceConsumed = tag.getIntOr("experienceConsumed", 0);
         owner = tag.read("owner", UUIDUtil.CODEC).orElse(null);
@@ -465,7 +501,12 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
                 altar.warmProgress++;
 
             if (altar.coolProgress > 0)
+            {
                 altar.coolProgress--;
+                if (altar.coolProgress == 0)
+                    altar.closedAt = world.getGameTime();
+            }
+            altar.ribbons.removeIf(ribbon -> ribbon.endedAt() >= 0 && world.getGameTime() - ribbon.endedAt() > RIBBON_LINGER_TICKS);
 
             return;
         }
@@ -798,28 +839,18 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
                         getBlockPos().getY() + 3,
                         getBlockPos().getZ() + 0.5);
             }
-            else
-            {
-                getLevel().addParticle(new AltarVoidParticleEffect(0.02),
-                        getBlockPos().getX() + 0.5 + this.actualRandom.nextGaussian() / 8F,
-                        getBlockPos().getY() + 3,
-                        getBlockPos().getZ() + 0.5 + this.actualRandom.nextGaussian() / 8F,
-                        getBlockPos().getX() + 0.5,
-                        getBlockPos().getY() + 1,
-                        getBlockPos().getZ() + 0.5);
-            }
+
+            var rift = AltarStreams.riftCenter(getBlockPos());
 
             if (consumingPillarIndex != -1)
             {
-                for (int index = 0; index < 3; index++)
+                for (int index = 0; index < STREAM_SHARDS; index++)
                 {
                     getLevel().addParticle(new AltarItemParticleEffect(cachedToConsume, bezierFirstPoint, bezierSecondPoint),
                             consumingPillarPos.getX() + 0.5,
                             consumingPillarPos.getY() + 1 + 4 / 16D,
                             consumingPillarPos.getZ() + 0.5,
-                            getBlockPos().getX() + 0.5,
-                            getBlockPos().getY() + 1 + 4 / 16D,
-                            getBlockPos().getZ() + 0.5);
+                            rift.x(), rift.y(), rift.z());
                 }
             }
 
@@ -831,9 +862,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
                             consumingSkullPos.getX() + 0.5,
                             consumingSkullPos.getY() + 0.5,
                             consumingSkullPos.getZ() + 0.5,
-                            getBlockPos().getX() + 0.5,
-                            getBlockPos().getY() + 1 + 4 / 16D,
-                            getBlockPos().getZ() + 0.5);
+                            rift.x(), rift.y(), rift.z());
                 }
             }
         }
@@ -1120,30 +1149,46 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         pillars.forEach(pillar -> pillar.removeAltar(getBlockPos()));
     }
 
+    private Vector3f pillarStreamStart()
+    {
+        return new Vector3f(consumingPillarPos.getX() + 0.5F, consumingPillarPos.getY() + 1 + 4 / 16F, consumingPillarPos.getZ() + 0.5F);
+    }
+
+    private Vector3f skullStreamStart()
+    {
+        return new Vector3f(consumingSkullPos.getX() + 0.5F, consumingSkullPos.getY() + 0.5F, consumingSkullPos.getZ() + 0.5F);
+    }
+
+    private long clientTime()
+    {
+        return getLevel() == null ? 0 : getLevel().getGameTime();
+    }
+
+    private void endRibbons(boolean experience, long time)
+    {
+        ribbons.replaceAll(ribbon -> ribbon.experience() == experience ? ribbon.ended(time) : ribbon);
+    }
+
     private void computeBezier()
     {
-        var points = computeBezier(new Vector3f(consumingPillarPos.getX() + 0.5F,
-                consumingPillarPos.getY() + 1 + 4 / 16F,
-                consumingPillarPos.getZ() + 0.5F));
+        var points = computeBezier(pillarStreamStart());
         bezierFirstPoint = points[0];
         bezierSecondPoint = points[1];
     }
 
     private void computeSkullBezier()
     {
-        var points = computeBezier(new Vector3f(consumingSkullPos.getX() + 0.5F,
-                consumingSkullPos.getY() + 0.5F,
-                consumingSkullPos.getZ() + 0.5F));
+        var points = computeBezier(skullStreamStart());
         skullBezierFirstPoint = points[0];
         skullBezierSecondPoint = points[1];
     }
 
     /**
-     * @return both inner control points of a stream from the given start to the altar item
+     * @return both inner control points of a stream from the given start to the rift
      */
     private Vector3f[] computeBezier(Vector3f start)
     {
-        return AltarStreams.controlPoints(getLevel().getRandom(), start, AltarStreams.altarTop(getBlockPos()));
+        return AltarStreams.controlPoints(getLevel().getRandom(), start, AltarStreams.riftCenter(getBlockPos()));
     }
 
     @Override

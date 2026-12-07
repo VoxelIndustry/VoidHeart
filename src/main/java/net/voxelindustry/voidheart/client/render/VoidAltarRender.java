@@ -16,6 +16,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.render.altar.AltarRiftRender;
 import net.voxelindustry.voidheart.client.render.state.VoidAltarRenderState;
 import net.voxelindustry.voidheart.client.util.MathUtil;
 import net.voxelindustry.voidheart.common.content.altar.VoidAltarTile;
@@ -56,7 +57,6 @@ public class VoidAltarRender implements BlockEntityRenderer<VoidAltarTile, VoidA
         int seed = (int) altar.getBlockPos().asLong();
         state.worldTime = level.getGameTime() + partialTicks;
         state.rise = OfficiantFoldRender.rise(altar.getBlockPos());
-        state.cameraDistanceSqr = altar.getBlockPos().distToCenterSqr(cameraPosition);
         itemModelResolver.updateForTopItem(state.item, altar.getStack(), ItemDisplayContext.GROUND, level, null, seed);
 
         state.missingPillarOffsets.clear();
@@ -79,9 +79,7 @@ public class VoidAltarRender implements BlockEntityRenderer<VoidAltarTile, VoidA
         state.drinkColor = aspect == null ? 0 : VoidBeamRender.aspectColor(aspect);
         state.seed = seed;
 
-        state.warmProgress = altar.getWarmProgress();
-        state.coolProgress = altar.getCoolProgress();
-        state.renderVoidCube = altar.isCrafting() && altar.getWarmProgress() > 0 || altar.getCoolProgress() > 0;
+        AltarRiftRender.extract(altar, state, partialTicks, cameraPosition);
 
         var output = altar.getClientRecipeOutput();
         state.outputCount = output.getCount();
@@ -107,8 +105,8 @@ public class VoidAltarRender implements BlockEntityRenderer<VoidAltarTile, VoidA
 
         CraftingOverlayRender.submitCraftingOverlay(state, poseStack, collector, camera);
 
-        if (state.renderVoidCube)
-            CraftingVoidRender.submitVoidCube(state, poseStack, collector);
+        AltarRiftRender.submitRift(state, poseStack, collector, camera.orientation);
+        AltarRiftRender.submitWorld(state, poseStack, collector);
 
         if (state.drinking && state.drinkFill > 0)
             collector.submitCustomGeometry(poseStack, RenderTypes.beaconBeam(VoidBeamRender.VEIL_TEXTURE, true),
