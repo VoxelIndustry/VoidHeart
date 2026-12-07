@@ -24,7 +24,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  */
 public class AthanorRecipeCategory implements DisplayCategory<AthanorRecipeDisplay>
 {
-    public static final CategoryIdentifier<AthanorRecipeDisplay> IDENTIFIER = CategoryIdentifier.of(MODID, "athanor_brewing");
+    public static final CategoryIdentifier<AthanorRecipeDisplay> IDENTIFIER = AthanorRecipeDisplay.CATEGORY;
 
     private static final DecimalFormat SECONDS_FORMAT = new DecimalFormat("#.##");
 

@@ -33,6 +33,10 @@ KNOWN_BUGS = [
      "Daedalus fence gated on isInDaedalus(). The Underway and the atelier lie under the districts' floor in the same "
      "dimension, and a fence there stops a mob falling, walking and striking: the Kernacian Mess never walked. Gate it "
      "on VoidMonster.isInDistricts()."),
+    (re.compile(r"return\s+\w+Category\.IDENTIFIER\s*;"),
+     "REI display reading its category's id. REI marks DisplayCategory client only, and a dedicated server builds the "
+     "displays and can't load it, so every one of them failed to fill and no VoidHeart recipe showed. Keep the id on "
+     "the display, as AltarRecipeDisplay.CATEGORY."),
 ]
 
 CLASS_HEADER = re.compile(r"\b(?:class|interface|enum|record)\s+\w+[^{;]*\{")
