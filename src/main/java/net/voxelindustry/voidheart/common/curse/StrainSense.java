@@ -28,21 +28,30 @@ public final class StrainSense
     {
         if (level > tolerance)
             return Stage.PAST;
-        if (level > 0 && level >= tolerance - CorruptionBalance.STRAIN_NEAR_MARGIN)
+        if (level > 0 && level >= nearFrom(tolerance))
             return Stage.NEAR;
         return Stage.CLEAR;
     }
 
     /**
      * The stage after {@code last}: it rises as soon as corruption reaches the next one, and falls only once it is {@link CorruptionBalance#STRAIN_SLACK}
-     * under the line it crossed.
+     * under the line it crossed, or gone altogether.
      */
     public static Stage settle(Stage last, int level, int tolerance)
     {
         var now = stage(level, tolerance);
-        if (now.ordinal() >= last.ordinal())
+        if (now.ordinal() >= last.ordinal() || level <= 0)
             return now;
-        return stage(level + CorruptionBalance.STRAIN_SLACK, tolerance).ordinal() < last.ordinal() ? now : last;
+        if (last == Stage.PAST && level > tolerance - CorruptionBalance.STRAIN_SLACK)
+            return Stage.PAST;
+        if (now == Stage.CLEAR && level > nearFrom(tolerance) - CorruptionBalance.STRAIN_SLACK)
+            return Stage.NEAR;
+        return now;
+    }
+
+    private static int nearFrom(int tolerance)
+    {
+        return tolerance - CorruptionBalance.STRAIN_NEAR_MARGIN;
     }
 
     /**

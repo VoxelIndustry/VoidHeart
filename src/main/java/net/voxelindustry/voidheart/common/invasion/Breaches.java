@@ -27,7 +27,6 @@ public final class Breaches
 {
     private static final int    WINDOW_TICKS   = 20;
     private static final double WINDOW_MINUTES = WINDOW_TICKS / 1200D;
-    private static final int    WARN_TICKS     = 5 * 20;
 
     private Breaches()
     {
@@ -78,8 +77,8 @@ public final class Breaches
             return;
 
         rollBreaks(level, now);
-        if (now % WARN_TICKS == 0)
-            BreachWarnings.warnOfBreakable(level);
+        // Every window, so a node that heals under the line between taint updates is forgotten and warns again
+        BreachWarnings.warnOfBreakable(level);
 
         var state = BreachState.get(level);
         if (state.isEmpty())

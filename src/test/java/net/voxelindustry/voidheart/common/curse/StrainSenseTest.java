@@ -74,6 +74,40 @@ class StrainSenseTest
         assertThat(StrainSense.whisper(Stage.CLEAR, next)).isEqualTo(StrainSense.PAST_KEY);
     }
 
+    @Test
+    void nearEndsTwoPointsUnderWhereItBeganAndWarnsAgainOnReturn()
+    {
+        int nearFrom = BEARS - CorruptionBalance.STRAIN_NEAR_MARGIN;
+        var stage = StrainSense.settle(Stage.CLEAR, nearFrom, BEARS);
+        assertThat(stage).isEqualTo(Stage.NEAR);
+        assertThat(StrainSense.settle(stage, nearFrom - CorruptionBalance.STRAIN_SLACK + 1, BEARS)).isEqualTo(Stage.NEAR);
+        stage = StrainSense.settle(stage, nearFrom - CorruptionBalance.STRAIN_SLACK, BEARS);
+        assertThat(stage).isEqualTo(Stage.CLEAR);
+        assertThat(StrainSense.whisper(stage, StrainSense.settle(stage, nearFrom, BEARS))).isEqualTo(StrainSense.NEAR_KEY);
+    }
+
+    @Test
+    void pastEndsTwoPointsUnderWhatIsBorne()
+    {
+        assertThat(StrainSense.settle(Stage.PAST, BEARS - CorruptionBalance.STRAIN_SLACK + 1, BEARS)).isEqualTo(Stage.PAST);
+        assertThat(StrainSense.settle(Stage.PAST, BEARS - CorruptionBalance.STRAIN_SLACK, BEARS)).isEqualTo(Stage.NEAR);
+    }
+
+    @Test
+    void smallCapacitiesSettleBackToClearOnceCorruptionIsGone()
+    {
+        for (int bears : new int[] { 0, 1, 10 })
+        {
+            var past = StrainSense.settle(Stage.CLEAR, bears + 1, bears);
+            assertThat(past).as("bearing %s", bears).isEqualTo(Stage.PAST);
+            var gone = StrainSense.settle(past, 0, bears);
+            assertThat(gone).as("bearing %s", bears).isEqualTo(Stage.CLEAR);
+            assertThat(StrainSense.whisper(past, gone)).isEqualTo(StrainSense.EASED_KEY);
+            assertThat(StrainSense.whisper(gone, StrainSense.settle(gone, bears + 1, bears))).isEqualTo(StrainSense.PAST_KEY);
+        }
+        assertThat(StrainSense.settle(Stage.NEAR, 0, 10)).isEqualTo(Stage.CLEAR);
+    }
+
     private static List<String> walk(int from, int to, int step)
     {
         var stage = StrainSense.stage(from, BEARS);

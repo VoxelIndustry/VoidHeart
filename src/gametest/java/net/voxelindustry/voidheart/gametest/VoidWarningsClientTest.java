@@ -15,6 +15,7 @@ import net.voxelindustry.voidheart.common.invasion.Breaches;
 import net.voxelindustry.voidheart.common.invasion.InvasionBalance;
 import net.voxelindustry.voidheart.common.ley.flow.LeyTopology;
 import net.voxelindustry.voidheart.common.ley.taint.LeyTaintState;
+import net.voxelindustry.voidheart.common.util.VoidVoice;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
@@ -28,6 +29,7 @@ public class VoidWarningsClientTest implements FabricClientGameTest
     public void runTest(ClientGameTestContext context)
     {
         var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+        boolean hidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
@@ -36,8 +38,11 @@ public class VoidWarningsClientTest implements FabricClientGameTest
             server.runCommand("difficulty peaceful");
             server.runCommand("gamemode survival @a");
             context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+            // The whispers are on the hotbar, so the screenshots need the HUD
+            hideGui(context, false);
 
             strain(context, server);
+            urgent(context, server);
             breach(context, server, () -> world.getConnection().waitForChunksRender());
 
             server.runCommand("voidheart curse stop @a");
@@ -47,6 +52,7 @@ public class VoidWarningsClientTest implements FabricClientGameTest
         finally
         {
             context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+            hideGui(context, hidden);
         }
     }
 
@@ -85,6 +91,8 @@ public class VoidWarningsClientTest implements FabricClientGameTest
     private static void breach(ClientGameTestContext context, TestServerContext server, Runnable waitForChunks)
     {
         server.runCommand("gamemode creative @a");
+        // Only the explicit break below may break the node
+        server.runOnServer(minecraft -> BreachState.get(minecraft.overworld()).setBreaking(false));
         var node = server.computeOnServer(minecraft -> LeyTopology.get(minecraft.overworld()).flatMap(topology -> topology.lattice().nearestNode(0, 0)).orElse(null));
         expect(node != null, "Expected a ley lattice in the overworld");
         int x = node.x(), z = node.z();
@@ -123,6 +131,24 @@ public class VoidWarningsClientTest implements FabricClientGameTest
         server.runOnServer(minecraft -> Breaches.reset(minecraft.overworld(), node.id()));
         server.runOnServer(minecraft -> LeyTaintState.get(minecraft.overworld()).set(node.id(), 0));
         server.runCommand("forceload remove all");
+        server.runOnServer(minecraft -> BreachState.get(minecraft.overworld()).setBreaking(true));
+    }
+
+    /** A message that must be read, such as a connection about to close, holds the void's line back until it has been shown long enough. */
+    private static void urgent(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            VoidVoice.sendUrgent(player, Component.literal("urgent"));
+            VoidVoice.whisper(player, StrainSense.PAST_KEY);
+        });
+        context.waitTicks(5);
+        var shown = overlay(context);
+        expect(shown.equals("urgent"), "An urgent message should stay over a whisper sent right after it, showed \"" + shown + "\"");
+        context.waitTicks(VoidVoice.HOLD_TICKS);
+        expectHeard(context, StrainSense.PAST_KEY, "Once the urgent message has been shown");
+        clearOverlay(context);
     }
 
     private static void setCorruption(ClientGameTestContext context, TestServerContext server, int level)
