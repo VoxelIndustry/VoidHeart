@@ -167,6 +167,7 @@
       "net.voxelindustry.voidheart.gametest.LargeRubrumCellClientTest",
       "net.voxelindustry.voidheart.gametest.LeyFlowClientTest",
       "net.voxelindustry.voidheart.gametest.BreachClientTest",
+      "net.voxelindustry.voidheart.gametest.VoidWarningsClientTest",
       "net.voxelindustry.voidheart.gametest.CocoonClientTest",
       "net.voxelindustry.voidheart.gametest.BileTentacleClientTest",
       "net.voxelindustry.voidheart.gametest.SpreaderClientTest",

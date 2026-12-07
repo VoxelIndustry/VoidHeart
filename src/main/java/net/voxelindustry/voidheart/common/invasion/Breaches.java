@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.invasion;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
@@ -26,6 +27,7 @@ public final class Breaches
 {
     private static final int    WINDOW_TICKS   = 20;
     private static final double WINDOW_MINUTES = WINDOW_TICKS / 1200D;
+    private static final int    WARN_TICKS     = 5 * 20;
 
     private Breaches()
     {
@@ -38,7 +40,12 @@ public final class Breaches
             if (level.dimension() == Level.OVERWORLD)
                 tick(level);
         });
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> BreachShapes.clear());
+        ServerLifecycleEvents.SERVER_STOPPED.register(server ->
+        {
+            BreachShapes.clear();
+            BreachWarnings.clear();
+        });
+        ServerPlayerEvents.LEAVE.register(BreachWarnings::onLeave);
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) ->
         {
             if (!(entity.level() instanceof ServerLevel level) || level.dimension() != Level.OVERWORLD)
@@ -71,6 +78,8 @@ public final class Breaches
             return;
 
         rollBreaks(level, now);
+        if (now % WARN_TICKS == 0)
+            BreachWarnings.warnOfBreakable(level);
 
         var state = BreachState.get(level);
         if (state.isEmpty())
@@ -161,6 +170,7 @@ public final class Breaches
         var core = breach.core();
         level.playSound(null, core, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 4, 0.4F);
         level.playSound(null, core, SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 3, 0.5F);
+        BreachWarnings.warnOfOpened(level, core);
     }
 
     private static void placeCore(ServerLevel level, Breach breach)
