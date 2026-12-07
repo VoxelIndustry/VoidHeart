@@ -35,7 +35,8 @@ public class DelayedTaskClientTest implements FabricClientGameTest
             var server = world.getServer();
             var fresh = new AtomicBoolean();
             server.runOnServer(minecraft -> VoidHeartTicker.addDelayedTask(minecraft, 1, () -> fresh.set(true)));
-            while (server.computeOnServer(minecraft -> minecraft.getTickCount()) <= due + 1)
+            // Past the stale task's tick, and the fresh one's too, which may come later when the new world started past it
+            for (int waited = 0; waited < 400 && (!fresh.get() || server.computeOnServer(minecraft -> minecraft.getTickCount()) <= due + 1); waited += 10)
                 context.waitTicks(10);
 
             expect(!stale.get(), "A task left by the closed world should never run in the next one");
