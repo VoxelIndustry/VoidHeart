@@ -13,6 +13,7 @@
       "net.voxelindustry.voidheart.gametest.AdvancementsClientTest",
       "net.voxelindustry.voidheart.gametest.OculusControlsClientTest",
       "net.voxelindustry.voidheart.gametest.OculusRemoteChunksClientTest",
+      "net.voxelindustry.voidheart.gametest.BlockPathfindingClientTest",
       "net.voxelindustry.voidheart.gametest.OculusLeyClientTest",
       "net.voxelindustry.voidheart.gametest.OculusBeholderClientTest",
       "net.voxelindustry.voidheart.gametest.OculusCavingClientTest",
