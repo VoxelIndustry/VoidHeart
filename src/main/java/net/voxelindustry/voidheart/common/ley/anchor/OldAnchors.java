@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.ley.anchor;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -14,6 +15,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.VoidHeartTicker;
 import net.voxelindustry.voidheart.common.config.VoidHeartConfig;
+import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.ley.LeyLattice;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -24,8 +26,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.WeakHashMap;
 
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
 import static net.voxelindustry.voidheart.common.ley.LeyLatticeGenerator.REGION_SIZE;
 
 /**
@@ -33,6 +37,10 @@ import static net.voxelindustry.voidheart.common.ley.LeyLatticeGenerator.REGION_
  */
 public class OldAnchors
 {
+    /**
+     * Only a player who has learned to lead the currents can wake a dormant anchor.
+     */
+    public static final Identifier AWAKENING_RESEARCH = Identifier.fromNamespaceAndPath(MODID, "ley_sense");
     public static final int NEAR_RADIUS = 6;
     public static final int NEAR_HEIGHT = 4;
     private static final int MAP_MARGIN = 256;
@@ -103,18 +111,39 @@ public class OldAnchors
         return state.placedY(anchor.nodeId()).orElseGet(() -> lattice.heights().groundHeight(anchor.x(), anchor.z()));
     }
 
-    public AnchorView view(OldAnchor anchor)
+    /**
+     * Whether the player has stood by this anchor, which they must have done to travel to it.
+     */
+    public boolean hasReached(UUID player, OldAnchor anchor)
     {
-        return new AnchorView(anchor.nodeId(), anchor.name(), anchor.x(), lowerY(anchor), anchor.z(), isActive(anchor), false);
+        return state.hasReached(player, anchor.nodeId());
+    }
+
+    public void reach(UUID player, OldAnchor anchor)
+    {
+        state.reach(player, anchor.nodeId());
     }
 
     /**
-     * The Old Anchors linked to this one, then the wrought anchors that reach it.
+     * How the anchor looks to anyone, as if every one of them had been reached.
      */
-    public List<AnchorView> linkedViews(OldAnchor anchor)
+    public AnchorView view(OldAnchor anchor)
+    {
+        return new AnchorView(anchor.nodeId(), anchor.name(), anchor.x(), lowerY(anchor), anchor.z(), isActive(anchor), false, true);
+    }
+
+    public AnchorView view(OldAnchor anchor, UUID player)
+    {
+        return new AnchorView(anchor.nodeId(), anchor.name(), anchor.x(), lowerY(anchor), anchor.z(), isActive(anchor), false, hasReached(player, anchor));
+    }
+
+    /**
+     * The Old Anchors linked to this one as the player knows them, then the wrought anchors that reach it.
+     */
+    public List<AnchorView> linkedViews(OldAnchor anchor, UUID player)
     {
         var views = new ArrayList<AnchorView>();
-        network.linked(anchor).forEach(linked -> views.add(view(linked)));
+        network.linked(anchor).forEach(linked -> views.add(view(linked, player)));
         wrought.linkedTo(anchor).forEach(linked -> views.add(linked.view()));
         return views;
     }
@@ -128,9 +157,32 @@ public class OldAnchors
                 .filter(anchor -> state.placedY(anchor.nodeId()).isEmpty())
                 .toList();
 
+        // Built under another dormant rate, an anchor may stand lit while it now sleeps, or the other way round
+        var standing = network.anchorsWithin(pos.getMinBlockX(), pos.getMinBlockZ(), pos.getMaxBlockX(), pos.getMaxBlockZ()).stream()
+                .filter(anchor -> state.placedY(anchor.nodeId()).isPresent())
+                .toList();
+
         // Placing blocks from inside the chunk load callback is unsafe, wait a tick
-        if (!missing.isEmpty())
-            VoidHeartTicker.addDelayedTask(level.getServer(), 1, () -> missing.forEach(this::placeIfMissing));
+        if (!missing.isEmpty() || !standing.isEmpty())
+            VoidHeartTicker.addDelayedTask(level.getServer(), 1, () -> {
+                missing.forEach(this::placeIfMissing);
+                standing.forEach(this::matchLit);
+            });
+    }
+
+    /**
+     * Lights or dims a built anchor's blocks to whether it is active.
+     */
+    private void matchLit(OldAnchor anchor)
+    {
+        var lower = new BlockPos(anchor.x(), lowerY(anchor), anchor.z());
+        boolean active = isActive(anchor);
+        for (var pos : List.of(lower, lower.above()))
+        {
+            var blockState = level.getBlockState(pos);
+            if (blockState.is(VoidHeartBlocks.OLD_ANCHOR) && blockState.getValue(OldAnchorBlock.ACTIVE) != active)
+                level.setBlock(pos, blockState.setValue(OldAnchorBlock.ACTIVE, active), Block.UPDATE_ALL);
+        }
     }
 
     /**
@@ -163,14 +215,20 @@ public class OldAnchors
             return;
         }
 
+        reach(player.getUUID(), anchor.get());
         if (!isActive(anchor.get()))
         {
+            if (!Knowledge.hasCompleted(level.getServer(), player.getUUID(), AWAKENING_RESEARCH))
+            {
+                player.sendOverlayMessage(Component.translatable("voidheart.anchor.unheeded", anchor.get().name()));
+                return;
+            }
             awaken(anchor.get(), lowerPos);
             player.sendOverlayMessage(Component.translatable("voidheart.anchor.awakened", anchor.get().name()));
             return;
         }
 
-        var map = travelMap(view(anchor.get()), linkedViews(anchor.get()), List.of());
+        var map = travelMap(view(anchor.get(), player.getUUID()), linkedViews(anchor.get(), player.getUUID()), List.of());
         ServerPlayNetworking.send(player, map);
         terrain.send(player, map);
     }

@@ -41,8 +41,8 @@ public class VoidHeartConfig
 
     @AutoGen(category = LEY_LINES)
     @FloatSlider(min = 0, max = 1, step = 0.05F, format = "%.2f")
-    @SerialEntry(value = "ley_line_travel_anchor_inactive_rate", comment = "Rate of Old Anchors found dormant, from 0 to 1")
-    public float leyLineTravelAnchorInactiveRate = 0.5F;
+    @SerialEntry(value = "ley_line_travel_anchor_dormant_rate", comment = "Rate of Old Anchors found dormant, from 0 to 1")
+    public float leyLineTravelAnchorInactiveRate = 0.8F;
 
     @AutoGen(category = LEY_LINES)
     @TickBox

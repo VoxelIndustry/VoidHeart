@@ -16,6 +16,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.client.screen.TravelMapScreen;
 import net.voxelindustry.voidheart.common.ley.LeyLattice;
+import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.voxelindustry.voidheart.common.ley.anchor.OldAnchorBlock;
 import net.voxelindustry.voidheart.common.ley.anchor.OldAnchors;
 import net.voxelindustry.voidheart.common.ley.anchor.WroughtAnchor;
 import net.voxelindustry.voidheart.common.ley.anchor.WroughtAnchorBalance;
@@ -40,8 +42,10 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.useOn;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
 
 /**
- * Wrought anchors on the flat world's lattice: refused away from a line, built on one with a real click, renamed and travelled from on the
- * travel map, paid for in void energy, refused without it, and moved keeping their name. Run it alone with -PgameTest=WroughtAnchor.
+ * Anchors on the flat world's lattice. A dormant Old Anchor stays asleep until its player has studied the ley, and travel from it is refused
+ * toward a linked anchor the player never stood by, then allowed once they have. Wrought anchors are refused away from a line, built on one
+ * with a real click, renamed and travelled from on the travel map, paid for in void energy, refused without it, and moved keeping their name.
+ * Run it alone with -PgameTest=WroughtAnchor.
  */
 public class WroughtAnchorClientTest implements FabricClientGameTest
 {
@@ -82,6 +86,9 @@ public class WroughtAnchorClientTest implements FabricClientGameTest
         expect(spots != null, "Expected two lines far apart and a spot away from every line near the origin");
         for (var spot : new BlockPos[] { spots.home(), spots.far(), spots.moved(), spots.off() })
             server.runCommand("forceload add " + (spot.getX() - 16) + " " + (spot.getZ() - 16) + " " + (spot.getX() + 16) + " " + (spot.getZ() + 16));
+
+        var awakened = dormantWaitsForResearch(context, server);
+        travelNeedsReaching(context, server, awakened);
 
         server.runOnServer(minecraft -> player(minecraft).setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(VoidHeartBlocks.WROUGHT_ANCHOR, 4)));
 
@@ -158,6 +165,104 @@ public class WroughtAnchorClientTest implements FabricClientGameTest
     {
         aimFrom(context, server, pos.getX() + 3.5, FLAT_FEET + 1, pos.getZ() + 0.5, pos.getX() + 0.5, FLAT_GROUND + 0.98, pos.getZ() + 0.5, 6);
         waitForChunks.run();
+    }
+
+    /**
+     * A dormant Old Anchor stays asleep under the hand of a player who has not studied the ley, and wakes once they have.
+     */
+    private static BlockPos dormantWaitsForResearch(ClientGameTestContext context, TestServerContext server)
+    {
+        var lower = server.computeOnServer(minecraft -> {
+            var anchors = OldAnchors.get(minecraft.overworld()).orElseThrow();
+            var dormant = anchors.network().anchorsWithin(-600, -600, 600, 600).stream()
+                    .filter(anchor -> !anchors.isActive(anchor))
+                    .min(java.util.Comparator.comparingDouble(anchor -> Math.hypot(anchor.x(), anchor.z())))
+                    .orElse(null);
+            if (dormant == null)
+                return null;
+            for (int cx = (dormant.x() >> 4) - 1; cx <= (dormant.x() >> 4) + 1; cx++)
+            {
+                for (int cz = (dormant.z() >> 4) - 1; cz <= (dormant.z() >> 4) + 1; cz++)
+                    minecraft.overworld().getChunk(cx, cz);
+            }
+            anchors.placeIfMissing(dormant);
+            return new BlockPos(dormant.x(), anchors.lowerY(dormant), dormant.z());
+        });
+        expect(lower != null, "Expected a dormant Old Anchor near the origin");
+        server.runCommand("forceload add " + (lower.getX() - 16) + " " + (lower.getZ() - 16) + " " + (lower.getX() + 16) + " " + (lower.getZ() + 16));
+
+        aimFrom(context, server, lower.getX() + 3.5, lower.getY(), lower.getZ() + 0.5, lower.getX() + 0.5, lower.getY() + 1.5, lower.getZ() + 0.5, 6);
+        waitForChunks.run();
+        rightClick(context);
+        context.waitTicks(4);
+        expect(!server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(lower.above()).getValue(OldAnchorBlock.ACTIVE)),
+                "A dormant Old Anchor should not wake for a player who has not studied the ley");
+        expect(overlay(context).contains("stays dormant"), "Expected the anchor to say it stays dormant, got: " + overlay(context));
+
+        server.runOnServer(minecraft -> Knowledge.of(minecraft, player(minecraft).getUUID()).grant(OldAnchors.AWAKENING_RESEARCH));
+        rightClick(context);
+        context.waitTicks(4);
+        expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(lower.above()).getValue(OldAnchorBlock.ACTIVE)),
+                "A dormant Old Anchor should wake once its player has studied the ley");
+        expect(overlay(context).contains("awakens"), "Expected the anchor to say it awakens, got: " + overlay(context));
+        context.takeScreenshot("old-anchor-awakened");
+        return lower;
+    }
+
+    /**
+     * Travel from an Old Anchor is refused toward a linked one the player never stood by, and allowed once they have.
+     */
+    private static void travelNeedsReaching(ClientGameTestContext context, TestServerContext server, BlockPos source)
+    {
+        long[] ids = server.computeOnServer(minecraft -> {
+            var anchors = OldAnchors.get(minecraft.overworld()).orElseThrow();
+            var from = anchors.network().anchorAt(source.getX(), source.getZ()).orElseThrow();
+            var to = anchors.network().linked(from).stream().findFirst().orElse(null);
+            if (to == null)
+                return null;
+            for (int cx = (to.x() >> 4) - 1; cx <= (to.x() >> 4) + 1; cx++)
+            {
+                for (int cz = (to.z() >> 4) - 1; cz <= (to.z() >> 4) + 1; cz++)
+                    minecraft.overworld().getChunk(cx, cz);
+            }
+            anchors.placeIfMissing(to);
+            net.voxelindustry.voidheart.common.ley.anchor.LeyAnchorState.get(minecraft.overworld()).awaken(to.nodeId());
+            return new long[] { from.nodeId(), to.nodeId(), to.x(), anchors.lowerY(to), to.z() };
+        });
+        expect(ids != null, "Expected the awakened Old Anchor to be linked to another");
+        var destination = new BlockPos((int) ids[2], (int) ids[3], (int) ids[4]);
+        expect(!server.computeOnServer(minecraft -> reached(minecraft, ids[1])), "A linked anchor should not count as reached before the player stood by it");
+
+        rightClick(context);
+        context.waitFor(minecraft -> minecraft.gui.screen() instanceof TravelMapScreen, 40);
+        context.waitTicks(20);
+        context.takeScreenshot("old-anchor-map-unreached");
+        context.runOnClient(minecraft -> {
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+                    new net.voxelindustry.voidheart.common.ley.anchor.AnchorPayloads.TravelRequest(ids[0], ids[1]));
+            minecraft.gui.screen().onClose();
+        });
+        context.waitTicks(6);
+        expect(overlay(context).contains("never stood by"), "Expected travel to an unreached anchor to be refused, got: " + overlay(context));
+        expect(server.computeOnServer(minecraft -> player(minecraft).position().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(source)) < 8),
+                "The player should not have left for an anchor they never reached");
+
+        server.runCommand("forceload add " + (destination.getX() - 16) + " " + (destination.getZ() - 16) + " " + (destination.getX() + 16) + " " + (destination.getZ() + 16));
+        server.runCommand("tp @a " + (destination.getX() + 2.5) + " " + destination.getY() + " " + (destination.getZ() + 0.5));
+        waitFor(context, server, 40, "standing by the linked anchor to count as reaching it", minecraft -> reached(minecraft, ids[1]));
+        server.runCommand("tp @a " + (source.getX() + 2.5) + " " + source.getY() + " " + (source.getZ() + 0.5));
+        context.waitTicks(4);
+        context.runOnClient(minecraft -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+                new net.voxelindustry.voidheart.common.ley.anchor.AnchorPayloads.TravelRequest(ids[0], ids[1])));
+        waitFor(context, server, 80, "the player to travel to the anchor they reached",
+                minecraft -> player(minecraft).position().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(destination)) < 6);
+        waitForChunks.run();
+    }
+
+    private static boolean reached(MinecraftServer minecraft, long nodeId)
+    {
+        var anchors = OldAnchors.get(minecraft.overworld()).orElseThrow();
+        return anchors.network().anchor(nodeId).map(anchor -> anchors.hasReached(player(minecraft).getUUID(), anchor)).orElse(false);
     }
 
     private static void refusedAwayFromLine(ClientGameTestContext context, TestServerContext server, BlockPos off)
