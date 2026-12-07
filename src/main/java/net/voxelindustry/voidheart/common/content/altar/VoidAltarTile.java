@@ -262,6 +262,8 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         refund.putAll(tag.read("refund", ASPECTS_CODEC).orElse(Map.of()));
         refundOwner = tag.read("refund_owner", UUIDUtil.CODEC).orElse(null);
         clientDraught = tag.read("draught", ASPECTS_CODEC).orElse(Map.of());
+        // Sent while it cools, so a client that comes upon the rift closing still sees it in its rite's hue
+        tag.read("rite_aspect", EssenceRegistry.ASPECT_CODEC).ifPresent(aspect -> riteAspect = aspect);
 
         if (isServer())
         {
@@ -325,6 +327,8 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
             tag.store("refund_owner", UUIDUtil.CODEC, refundOwner);
         if (isServer() && currentRecipe != null && !currentRecipe.getAspects().isEmpty())
             tag.store("draught", ASPECTS_CODEC, currentRecipe.getAspects());
+        if (!isCrafting && coolProgress > 0 && riteAspect != null)
+            tag.store("rite_aspect", EssenceRegistry.ASPECT_CODEC, riteAspect);
 
         if (isCrafting && recipeState != null)
             recipeState.save(tag.child("recipeState"));
@@ -1070,6 +1074,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         recipeState = null;
         recipeProgress = 0;
         coolProgress = COOLING_TIME;
+        riteAspect = drinkAspect();
         currentRecipe = null;
         pinned = null;
         drunk.clear();

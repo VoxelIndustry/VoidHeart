@@ -154,12 +154,43 @@ public class AltarEssenceClientTest implements FabricClientGameTest
         });
 
         waitFor(context, server, 2000, "the frame never finished", minecraft -> !altar(minecraft).isCrafting());
+        server.runCommand("tick freeze");
         server.runOnServer(minecraft ->
         {
             expect(altar(minecraft).getStack().is(VoidArmorContent.VOID_ARMOR), "the altar made " + altar(minecraft).getStack());
             var left = storage(minecraft).storage().amount();
             expect(left == RavenousStorageTile.CAPACITY - DRAUGHT, "the store holds " + left + ", expected " + (RavenousStorageTile.CAPACITY - DRAUGHT));
         });
+        checkLateComerSeesHue(context, server);
+        server.runCommand("tick unfreeze");
+    }
+
+    /**
+     * A client that comes upon the rift while it closes sees it in the rite's hue, though the rite has ended. The client is made to forget the rite it
+     * watched, as one arriving late never saw it, and the altar is synced to it again with the cooling held still. Leaving the chunk and coming back
+     * doesn't do it reliably, since the client may keep the chunk it left.
+     */
+    private static void checkLateComerSeesHue(ClientGameTestContext context, TestServerContext server)
+    {
+        // The client must have heard the rite end first, or it still works the hue out from the rite itself
+        waitForClient(context, 40, "the client never saw the rite end", minecraft -> !clientAltar(minecraft).isCrafting() && clientAltar(minecraft).getCoolProgress() > 0);
+        expectClient(context, "the client lost the rite's aspect as it finished", minecraft -> clientAltar(minecraft).getRiteAspect() == EssenceRegistry.FIERY);
+        context.runOnClient(minecraft ->
+        {
+            try
+            {
+                var field = VoidAltarTile.class.getDeclaredField("riteAspect");
+                field.setAccessible(true);
+                field.set(clientAltar(minecraft), null);
+            }
+            catch (ReflectiveOperationException e)
+            {
+                throw new AssertionError("could not make the client forget the rite", e);
+            }
+        });
+        server.runOnServer(minecraft -> altar(minecraft).sync());
+        waitForClient(context, 40, "a client coming upon the cooling rift does not know its rite's hue",
+                minecraft -> clientAltar(minecraft).getCoolProgress() > 0 && clientAltar(minecraft).getRiteAspect() == EssenceRegistry.FIERY);
     }
 
     private static final java.util.UUID SECOND_OWNER = java.util.UUID.fromString("5a1d0c3e-0000-4000-8000-0000000000b2");
