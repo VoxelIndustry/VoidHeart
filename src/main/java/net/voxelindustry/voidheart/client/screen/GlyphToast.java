@@ -36,11 +36,15 @@ public class GlyphToast implements Toast
     private static final long  TAIL_MILLIS    = 1500;
     private static final long  FADE_IN_MILLIS = 250;
     private static final float CELL_TINT      = 0.18F;
+    private static final double MIN_TIME_SCALE = 0.1;
 
     private final List<Glyph> glyphs;
     private final Component   title;
 
     private Visibility visibility = Visibility.HIDE;
+    /** The player's notification time, which stretches every step of the toast alike, so a shorter one still shows each glyph. */
+    private double     timeScale  = 1;
+    private int        reached;
 
     public GlyphToast(List<Glyph> glyphs)
     {
@@ -60,6 +64,12 @@ public class GlyphToast implements Toast
         return glyphs;
     }
 
+    /** The furthest glyph drawn so far, counted from 0. */
+    public int reached()
+    {
+        return reached;
+    }
+
     private long displayMillis()
     {
         return Math.max(MIN_MILLIS, glyphs.size() * GLYPH_MILLIS + TAIL_MILLIS);
@@ -74,7 +84,8 @@ public class GlyphToast implements Toast
     @Override
     public void update(ToastManager manager, long fullyVisibleForMs)
     {
-        visibility = fullyVisibleForMs >= displayMillis() * manager.getNotificationDisplayTimeMultiplier() ? Visibility.HIDE : Visibility.SHOW;
+        timeScale = Math.max(MIN_TIME_SCALE, manager.getNotificationDisplayTimeMultiplier());
+        visibility = fullyVisibleForMs >= displayMillis() * timeScale ? Visibility.HIDE : Visibility.SHOW;
     }
 
     @Override
@@ -94,10 +105,12 @@ public class GlyphToast implements Toast
     {
         ResearchScreen.tablet(graphics, new ResearchScreen.Bounds(0, 0, WIDTH, SLOT_HEIGHT));
 
-        int index = (int) Math.min(glyphs.size() - 1, fullyVisibleForMs / GLYPH_MILLIS);
+        double glyphMillis = GLYPH_MILLIS * timeScale;
+        int index = (int) Math.min(glyphs.size() - 1, fullyVisibleForMs / glyphMillis);
         var glyph = glyphs.get(index);
-        long shown = fullyVisibleForMs - index * GLYPH_MILLIS;
-        int alpha = index == 0 ? 0xFF : (int) (0xFF * Math.min(1, shown / (float) FADE_IN_MILLIS));
+        reached = Math.max(reached, index);
+        double shown = fullyVisibleForMs - index * glyphMillis;
+        int alpha = index == 0 ? 0xFF : (int) (0xFF * Math.min(1, shown / (FADE_IN_MILLIS * timeScale)));
         extractGlyph(graphics, glyph, PAD * 2, (SLOT_HEIGHT - ICON) / 2, alpha);
 
         int x = PAD * 2 + ICON + TEXT_GAP;
