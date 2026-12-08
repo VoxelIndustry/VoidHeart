@@ -185,6 +185,22 @@ public final class DungeonPlan
     }
 
     /**
+     * How many carving fragments the chest at these grid coordinates holds: the dungeon's fixed count, dealt round its own chests in the order they were placed.
+     */
+    public int fragmentsAt(int x, int y, int z)
+    {
+        int total = DungeonBalance.CARVING_FRAGMENTS[blueprint.size().ordinal()];
+        int count = chests.size();
+        for (int i = 0; i < count; i++)
+        {
+            var chest = chests.get(i);
+            if (chest[0] == x && chest[1] == y && chest[2] == z)
+                return total / count + (i < total % count ? 1 : 0);
+        }
+        return 0;
+    }
+
+    /**
      * Where each Treant waits in the foot of its trunk.
      */
     public List<int[]> treants()

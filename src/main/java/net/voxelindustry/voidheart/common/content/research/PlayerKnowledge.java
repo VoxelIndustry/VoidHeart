@@ -70,9 +70,12 @@ public class PlayerKnowledge
             Codec.unboundedMap(Identifier.CODEC, Codec.LONG).optionalFieldOf("fed_at", Map.of()).forGetter(data -> data.fedAt),
             Codec.LONG.optionalFieldOf("momentum_since", -1L).forGetter(data -> data.momentumSince),
             Codec.LONG.optionalFieldOf("idle_since", -1L).forGetter(data -> data.idleSince),
-            Codec.LONG.optionalFieldOf("held_momentum", 0L).forGetter(data -> data.heldMomentum)
-    ).apply(instance, (data, blueprints, discovered, boundless, glyphs, litanies, migrations, insightProgress, noticed, fedAt, momentumSince, idleSince, heldMomentum) ->
+            Codec.LONG.optionalFieldOf("held_momentum", 0L).forGetter(data -> data.heldMomentum),
+            Codec.STRING.listOf().optionalFieldOf("carvings", List.of()).forGetter(data -> List.copyOf(data.carvings))
+    ).apply(instance, (data, blueprints, discovered, boundless, glyphs, litanies, migrations, insightProgress, noticed, fedAt, momentumSince, idleSince, heldMomentum,
+                       carvings) ->
     {
+        data.carvings.addAll(carvings);
         data.momentumSince = momentumSince;
         data.idleSince = idleSince;
         data.heldMomentum = heldMomentum;
@@ -160,6 +163,8 @@ public class PlayerKnowledge
     private final Set<Glyph>               glyphs     = EnumSet.noneOf(Glyph.class);
     @Getter
     private final Set<Identifier>          litanies   = new HashSet<>();
+    /** The carvings this player has read whole, by kind, each opening the way to its place. */
+    private final Set<String>              carvings   = new HashSet<>();
     /** One-time changes to saved research already made to this player's, see {@link ResearchMigration#grantMoved}. */
     private final Set<Identifier>          migrations = new HashSet<>();
 
@@ -558,6 +563,22 @@ public class PlayerKnowledge
     public boolean discover(Identifier discovery)
     {
         return discovered.add(discovery);
+    }
+
+    public boolean hasRead(String carving)
+    {
+        return carvings.contains(carving);
+    }
+
+    /** @return whether it was not read yet */
+    public boolean read(String carving)
+    {
+        return carvings.add(carving);
+    }
+
+    public boolean forgetCarving(String carving)
+    {
+        return carvings.remove(carving);
     }
 
     /** @return whether it was not made yet, which is when it runs */
