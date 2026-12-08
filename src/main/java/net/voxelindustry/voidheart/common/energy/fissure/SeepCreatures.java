@@ -9,15 +9,23 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.voxelindustry.voidheart.common.content.mob.CrawlerMonster;
+import net.voxelindustry.voidheart.common.content.research.VoidGrafts;
+import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 
 import java.util.List;
 
 /**
- * Weak void creatures coming through a seep: Void Skeletons, Void Ghouls and small Corrupted Crabs, on open ground inside the seep's current radius,
- * never right next to the crack or a player. They are ordinary monsters once through and despawn like any other.
+ * Weak void creatures coming through a seep: Void Skeletons, Void Ghouls and small Corrupted Crabs, on open ground inside the seep's current radius
+ * that the crack can see, never right next to the crack or a player. Like every void monster they never despawn, so outside the void they waste away
+ * of Void Sickness instead.
  */
 public final class SeepCreatures
 {
@@ -42,7 +50,7 @@ public final class SeepCreatures
      */
     public static int alive(ServerLevel level, VoidFissureTile tile, float radius)
     {
-        var center = net.minecraft.world.phys.Vec3.atCenterOf(tile.getBlockPos());
+        var center = Vec3.atCenterOf(tile.getBlockPos());
         var types = types();
         return level.getEntitiesOfClass(Mob.class, new AABB(center, center).inflate(radius),
                 mob -> mob.isAlive() && types.contains(mob.getType()) && mob.distanceToSqr(center) <= radius * radius).size();
@@ -74,6 +82,9 @@ public final class SeepCreatures
             var feet = floor(level, column);
             if (feet == null || level.getNearestPlayer(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, PLAYER_BUFFER, false) != null)
                 continue;
+            // Walling the crack in keeps creatures in: they only come through where the crack can see
+            if (!inSightOfCrack(level, origin, feet))
+                continue;
             // A Scoured field holds the seep back, so creatures come through there half as often
             if (VoidGrid.inScouredField(level, feet) && random.nextFloat() >= VoidFissureBalance.SCOURED_SEEP)
                 return null;
@@ -92,12 +103,27 @@ public final class SeepCreatures
             }
 
             mob.finalizeSpawn(level, level.getCurrentDifficultyAt(feet), EntitySpawnReason.EVENT, null);
+            // Out of the void it can't subsist, and wastes away
+            if (!VoidGrafts.isVoid(level.dimension()))
+                mob.addEffect(new MobEffectInstance(VoidHeartEffects.VOID_SICKNESS, MobEffectInstance.INFINITE_DURATION));
             level.addFreshEntity(mob);
             level.sendParticles(ParticleTypes.SQUID_INK, mob.getX(), mob.getY() + 0.2, mob.getZ(), 10, 0.3, 0.1, 0.3, 0.02);
             level.sendParticles(ParticleTypes.REVERSE_PORTAL, mob.getX(), mob.getY() + 0.5, mob.getZ(), 12, 0.3, 0.4, 0.3, 0.02);
             return mob;
         }
         return null;
+    }
+
+    /**
+     * Whether a straight line from just over the crack to a creature's middle standing here meets no colliding block, so a crack walled in only lets
+     * creatures through inside its walls.
+     */
+    static boolean inSightOfCrack(ServerLevel level, BlockPos crack, BlockPos feet)
+    {
+        var from = new Vec3(crack.getX() + 0.5, crack.getY() + 0.5, crack.getZ() + 0.5);
+        var to = new Vec3(feet.getX() + 0.5, feet.getY() + 1, feet.getZ() + 0.5);
+        var hit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+        return hit.getType() == HitResult.Type.MISS;
     }
 
     /**

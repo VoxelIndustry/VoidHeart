@@ -114,11 +114,18 @@ class SeepMathTest
     @Test
     void creaturesComeFasterAndMoreAtWiderFissures()
     {
-        assertThat(SeepMath.spawnIntervalTicks(1)).isEqualTo(1800);
-        assertThat(SeepMath.spawnIntervalTicks(5)).isEqualTo(360);
+        assertThat(SeepMath.spawnIntervalTicks(1, true)).isEqualTo(3600);
+        assertThat(SeepMath.spawnIntervalTicks(5, true)).isEqualTo(720);
         assertThat(SeepMath.maxAlive(1)).isEqualTo(2);
         assertThat(SeepMath.maxAlive(4)).isEqualTo(8);
         assertThat(SeepMath.maxAlive(5)).isEqualTo(10);
+    }
+
+    @Test
+    void creaturesComeTenTimesLessOftenWhileNothingDraws()
+    {
+        assertThat(SeepMath.spawnIntervalTicks(1, false)).isEqualTo(36000);
+        assertThat(SeepMath.spawnIntervalTicks(5, false)).isEqualTo(7200);
     }
 
     @Test

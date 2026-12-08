@@ -135,6 +135,9 @@ import net.voxelindustry.voidheart.client.particle.rime.RimeGustParticle;
 import net.voxelindustry.voidheart.client.particle.rime.RimeHazeParticle;
 import net.voxelindustry.voidheart.client.render.rime.FrozenEffigyRender;
 import net.voxelindustry.voidheart.client.render.rime.LooseIcicleRender;
+import net.voxelindustry.voidheart.client.particle.saltpits.SaltPitsParticle;
+import net.voxelindustry.voidheart.common.content.saltpits.RunawayCart;
+import net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent;
 import net.voxelindustry.voidheart.common.content.rime.RimeContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
 import net.voxelindustry.voidheart.client.particle.SmokerPlumeParticle;
@@ -444,6 +447,9 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(RimeContent.EFFIGY_TILE, FrozenEffigyRender::new);
         FrozenEffigyRender.register();
         EntityRenderers.register(RimeContent.LOOSE_ICICLE, LooseIcicleRender::new);
+        EntityRenderers.register(SaltPitsContent.FALLING_TIMBER, net.voxelindustry.voidheart.client.render.saltpits.FallingTimberRender::new);
+        EntityRenderers.register(SaltPitsContent.RUNAWAY_CART, net.voxelindustry.voidheart.client.render.saltpits.RunawayCartRender::new);
+        RunawayCart.clientStart = net.voxelindustry.voidheart.client.render.saltpits.RunawayCartSound::start;
         BlockEntityRenderers.register(TheatreContent.LIMELIGHT_TILE, net.voxelindustry.voidheart.client.render.theatre.LimelightRender::new);
         EntityRenderers.register(TheatreContent.FALLING_CHANDELIER, net.voxelindustry.voidheart.client.render.theatre.FallingChandelierRender::new);
         HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath(VoidHeart.MODID, "limelight_glare"),
@@ -623,6 +629,14 @@ public class VoidHeartClient implements ClientModInitializer
                 new net.voxelindustry.voidheart.client.particle.monastery.GustStreakParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
         particles.register(net.voxelindustry.voidheart.common.content.monastery.MonasteryContent.STREAMER_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new net.voxelindustry.voidheart.client.particle.monastery.StreamerParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
+        particles.register(SaltPitsContent.DUST_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new SaltPitsParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random), SaltPitsParticle.Kind.DUST));
+        particles.register(SaltPitsContent.SHIMMER_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new SaltPitsParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random), SaltPitsParticle.Kind.SHIMMER));
+        particles.register(SaltPitsContent.FLAME_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new SaltPitsParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random), SaltPitsParticle.Kind.FLAME));
+        particles.register(SaltPitsContent.SPARK_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new SaltPitsParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random), SaltPitsParticle.Kind.SPARK));
         for (var crystal : GeodeCrystal.values())
         {
             particles.register(GeodeContent.sparkleParticle(crystal), spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->

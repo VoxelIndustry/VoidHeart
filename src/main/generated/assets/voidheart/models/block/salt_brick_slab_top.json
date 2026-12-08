@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "voidheart:block/salt_bricks",
+    "side": "voidheart:block/salt_bricks",
+    "top": "voidheart:block/salt_bricks"
+  }
+}

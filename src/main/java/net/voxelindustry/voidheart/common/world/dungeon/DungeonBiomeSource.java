@@ -36,6 +36,7 @@ public final class DungeonBiomeSource extends BiomeSource implements BiomeResolv
     private static final ResourceKey<Biome> RIME = key("dungeon_rime");
     public static final ResourceKey<Biome> MONASTERY = key("dungeon_monastery");
     private static final ResourceKey<Biome> GLASSED = key("dungeon_glassed");
+    private static final ResourceKey<Biome> SALT_PITS = key("dungeon_salt_pits");
     private static final ResourceKey<Biome> GEODE = key("dungeon_geode");
     private static final ResourceKey<Biome> THEATRE = key("dungeon_theatre");
 
@@ -51,6 +52,7 @@ public final class DungeonBiomeSource extends BiomeSource implements BiomeResolv
                     RegistryOps.retrieveElement(RIME),
                     RegistryOps.retrieveElement(MONASTERY),
                     RegistryOps.retrieveElement(GLASSED),
+                    RegistryOps.retrieveElement(SALT_PITS),
                     RegistryOps.retrieveElement(GEODE),
                     RegistryOps.retrieveElement(THEATRE))
             .apply(instance, instance.stable(DungeonBiomeSource::new)));
@@ -69,6 +71,7 @@ public final class DungeonBiomeSource extends BiomeSource implements BiomeResolv
                                Holder<Biome> rime,
                                Holder<Biome> monastery,
                                Holder<Biome> glassed,
+                               Holder<Biome> saltPits,
                                Holder<Biome> geode,
                                Holder<Biome> theatre)
     {
@@ -83,6 +86,7 @@ public final class DungeonBiomeSource extends BiomeSource implements BiomeResolv
         byTheme.put(DungeonTheme.RIME, rime);
         byTheme.put(DungeonTheme.MONASTERY, monastery);
         byTheme.put(DungeonTheme.GLASSED, glassed);
+        byTheme.put(DungeonTheme.SALT_PITS, saltPits);
         byTheme.put(DungeonTheme.GEODE, geode);
         byTheme.put(DungeonTheme.THEATRE, theatre);
     }
