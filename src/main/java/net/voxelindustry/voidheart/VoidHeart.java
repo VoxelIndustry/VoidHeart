@@ -191,6 +191,7 @@ public class VoidHeart implements ModInitializer
         BarnacleInfection.register();
         ShoulderEyes.register();
         AvengingReach.register();
+        net.voxelindustry.voidheart.common.content.essence.DirectFeed.register();
         ShieldingApparatus.register();
         FuneraryFire.register();
         LevitationBelts.register();

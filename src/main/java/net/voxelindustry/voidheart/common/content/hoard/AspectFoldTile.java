@@ -115,6 +115,17 @@ public class AspectFoldTile extends TileBase implements IEssenceReceiver
         return clamp(hoard.extractEssence(type, amount));
     }
 
+    /**
+     * What was just taken out goes back free of the toll, past the reserve's room if need be.
+     */
+    @Override
+    public void restore(EssenceType type, int amount)
+    {
+        var hoard = hoard();
+        if (hoard != null && amount > 0)
+            hoard.restoreEssence(type, amount);
+    }
+
     @Override
     public boolean isStore()
     {
