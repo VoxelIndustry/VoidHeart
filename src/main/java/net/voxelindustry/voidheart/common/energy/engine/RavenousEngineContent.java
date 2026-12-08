@@ -75,7 +75,7 @@ public final class RavenousEngineContent
         var fuel = Arrays.stream(EngineFuel.values()).filter(candidate -> candidate.name().equalsIgnoreCase(aspect)).findFirst().orElse(null);
         if (fuel == null)
         {
-            source.sendFailure(Component.literal("Engines burn stillness, fiery or suffering"));
+            source.sendFailure(Component.literal("Engines burn fiery or suffering"));
             return 0;
         }
 

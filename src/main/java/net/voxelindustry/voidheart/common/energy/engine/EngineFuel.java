@@ -5,7 +5,6 @@ package net.voxelindustry.voidheart.common.energy.engine;
  */
 public enum EngineFuel
 {
-    STILLNESS(RavenousEngineBalance.STILLNESS_DENSITY, RavenousEngineBalance.STILLNESS_BURN),
     FIERY(RavenousEngineBalance.FIERY_DENSITY, RavenousEngineBalance.FIERY_BURN),
     SUFFERING(RavenousEngineBalance.SUFFERING_DENSITY, RavenousEngineBalance.SUFFERING_BURN);
 

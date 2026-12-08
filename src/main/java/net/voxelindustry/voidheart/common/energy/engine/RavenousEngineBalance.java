@@ -6,12 +6,6 @@ package net.voxelindustry.voidheart.common.energy.engine;
 public final class RavenousEngineBalance
 {
     /**
-     * Sim: 30 VE/t, slow and steady. One Stillness engine is the yardstick of the whole unit scale.
-     */
-    public static final double STILLNESS_DENSITY = 2.5;
-    public static final int    STILLNESS_BURN    = 12;
-
-    /**
      * Sim: 48 VE/t, the fastest and the least per essence. It needs a full relay path of 25 essence/t to keep up.
      */
     public static final double FIERY_DENSITY = 2.0;

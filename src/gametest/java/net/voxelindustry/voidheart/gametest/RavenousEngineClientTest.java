@@ -67,15 +67,10 @@ public class RavenousEngineClientTest implements FabricClientGameTest
             checkIdleWithoutTaker(context, server);
 
             server.runCommand("setblock " + WELL.getX() + " " + WELL.getY() + " " + WELL.getZ() + " voidheart:creative_void_well");
-            checkBurnRate(context, server, EngineFuel.STILLNESS, "stillness");
-            showBurning(context, server, "stillness");
-            showJade(context, server);
-            checkRunsDry(context, server);
-
-            fill(server, "fiery", 2_000);
             checkBurnRate(context, server, EngineFuel.FIERY, "fiery");
             showBurning(context, server, "fiery");
-            waitForEmpty(context, server);
+            showJade(context, server);
+            checkRunsDry(context, server);
 
             fill(server, "suffering", 1_000);
             checkBurnRate(context, server, EngineFuel.SUFFERING, "suffering");
@@ -94,7 +89,7 @@ public class RavenousEngineClientTest implements FabricClientGameTest
             context.waitTicks(10);
             server.runOnServer(minecraft ->
             {
-                var held = engine(minecraft).amounts()[EngineFuel.STILLNESS.ordinal()];
+                var held = engine(minecraft).amounts()[EngineFuel.FIERY.ordinal()];
                 expect(held == AFTER_BREAK, "The engine should keep its essence through a reload, holds " + held);
             });
         }
@@ -126,8 +121,8 @@ public class RavenousEngineClientTest implements FabricClientGameTest
             level.setBlockAndUpdate(COLLECTOR, VoidHeartBlocks.RAVENOUS_COLLECTOR.defaultBlockState());
             if (!(level.getBlockEntity(COLLECTOR) instanceof RavenousCollectorTile collector))
                 throw new AssertionError("No collector");
-            collector.storage().attune(EssenceRegistry.STILLNESS);
-            collector.storage().fill(EssenceRegistry.STILLNESS, FED);
+            collector.storage().attune(EssenceRegistry.FIERY);
+            collector.storage().fill(EssenceRegistry.FIERY, FED);
             level.setBlockAndUpdate(RELAY, VoidHeartBlocks.RAVENOUS_RELAY.defaultBlockState());
         });
     }
@@ -141,11 +136,11 @@ public class RavenousEngineClientTest implements FabricClientGameTest
                 minecraft -> collector(minecraft).storage().amount() == 0);
         server.runOnServer(minecraft ->
         {
-            var held = engine(minecraft).amounts()[EngineFuel.STILLNESS.ordinal()];
-            expect(held == FED, "The engine should hold all " + FED + " Stillness the relay carried, holds " + held);
+            var held = engine(minecraft).amounts()[EngineFuel.FIERY.ordinal()];
+            expect(held == FED, "The engine should hold all " + FED + " Fiery the relay carried, holds " + held);
             expect(minecraft.overworld().getBlockEntity(RELAY) instanceof RavenousRelayTile relay && relay.linkedReceivers().contains(ENGINE),
                     "The relay does not link to the engine");
-            expect(engine(minecraft).amountOf(EssenceRegistry.STILLNESS) == 0, "The engine should give no essence back to the relays");
+            expect(engine(minecraft).amountOf(EssenceRegistry.FIERY) == 0, "The engine should give no essence back to the relays");
         });
     }
 
@@ -156,8 +151,8 @@ public class RavenousEngineClientTest implements FabricClientGameTest
         {
             var engine = engine(minecraft);
             expect(VoidEnergy.offer(minecraft.overworld(), ENGINE, 10) == 0, "Something takes energy at the engine before any field covers it");
-            expect(engine.amounts()[EngineFuel.STILLNESS.ordinal()] == FED, "The engine burned essence while nothing took its energy, holds "
-                    + engine.amounts()[EngineFuel.STILLNESS.ordinal()]);
+            expect(engine.amounts()[EngineFuel.FIERY.ordinal()] == FED, "The engine burned essence while nothing took its energy, holds "
+                    + engine.amounts()[EngineFuel.FIERY.ordinal()]);
             expect(engine.isIdle() && engine.lastOutput() == 0, "The engine should be idle while nothing takes its energy");
         });
 
@@ -208,7 +203,7 @@ public class RavenousEngineClientTest implements FabricClientGameTest
         aimFrom(context, server, ENGINE.getX() + 6, FLAT_FEET + 3, ENGINE.getZ() + 3, ENGINE.getX() + 0.5, FLAT_FEET + 1.5, ENGINE.getZ() + 4.5, 5);
         context.takeScreenshot("engine-" + name + "-arc");
 
-        if (name.equals("stillness"))
+        if (name.equals("fiery"))
         {
             server.runCommand("tick freeze");
             for (int step = 0; step < 6; step++)
@@ -252,7 +247,7 @@ public class RavenousEngineClientTest implements FabricClientGameTest
         waitFor(context, server, 400, () -> "The engine never burned its tank dry", minecraft ->
         {
             var amounts = engine(minecraft).amounts();
-            return amounts[0] == 0 && amounts[1] == 0 && amounts[2] == 0;
+            return java.util.Arrays.stream(amounts).allMatch(amount -> amount == 0);
         });
     }
 
@@ -266,12 +261,12 @@ public class RavenousEngineClientTest implements FabricClientGameTest
      */
     private static void checkBreakingKeepsEssence(ClientGameTestContext context, TestServerContext server)
     {
-        fill(server, "stillness", AFTER_BREAK);
+        fill(server, "fiery", AFTER_BREAK);
         context.waitTicks(20);
         server.runOnServer(minecraft ->
         {
-            var held = engine(minecraft).amounts()[EngineFuel.STILLNESS.ordinal()];
-            expect(held == AFTER_BREAK, "With the well gone the engine should keep its " + AFTER_BREAK + " Stillness, holds " + held);
+            var held = engine(minecraft).amounts()[EngineFuel.FIERY.ordinal()];
+            expect(held == AFTER_BREAK, "With the well gone the engine should keep its " + AFTER_BREAK + " Fiery, holds " + held);
 
             var player = player(minecraft);
             player.setGameMode(GameType.SURVIVAL);
@@ -286,15 +281,15 @@ public class RavenousEngineClientTest implements FabricClientGameTest
 
             var stack = drops.getFirst().getItem().copy();
             var tank = stack.get(VoidHeartDataComponents.MULTI_ESSENCE_STORAGE);
-            expect(tank != null && tank.amountOf(EssenceRegistry.STILLNESS) == AFTER_BREAK, "The dropped engine should carry its " + AFTER_BREAK + " Stillness");
+            expect(tank != null && tank.amountOf(EssenceRegistry.FIERY) == AFTER_BREAK, "The dropped engine should carry its " + AFTER_BREAK + " Fiery");
             drops.forEach(ItemEntity::discard);
 
             player.setGameMode(GameType.CREATIVE);
             player.setItemInHand(InteractionHand.MAIN_HAND, stack);
             useOn(player, ENGINE.below());
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            var restored = engine(minecraft).amounts()[EngineFuel.STILLNESS.ordinal()];
-            expect(restored == AFTER_BREAK, "The placed engine should hold the " + AFTER_BREAK + " Stillness it carried, holds " + restored);
+            var restored = engine(minecraft).amounts()[EngineFuel.FIERY.ordinal()];
+            expect(restored == AFTER_BREAK, "The placed engine should hold the " + AFTER_BREAK + " Fiery it carried, holds " + restored);
         });
     }
 
