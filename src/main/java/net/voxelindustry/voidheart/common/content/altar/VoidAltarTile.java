@@ -773,14 +773,16 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
     }
 
     /**
-     * Whether the stores the altar's relays reach hold the essence a rite still needs, so its ingredients are never laid for a rite that would wait.
+     * Whether the stores and collectors the altar's relays reach, or that see it straight, hold the essence a rite still needs, so its ingredients are never laid for a rite that would wait.
      */
     public boolean canSupply(AltarRecipe recipe)
     {
         var already = recipe == currentRecipe ? drunk : Map.<EssenceType, Integer>of();
         for (var need : AthanorMath.missing(recipe.getAspects(), already).entrySet())
         {
-            var held = RelayNetwork.heldBy(RelayNetwork.suppliersOfReceiver(getLevel(), getBlockPos(), need.getKey()).values(), need.getKey());
+            long held = RelayNetwork.heldBy(RelayNetwork.suppliersOfReceiver(getLevel(), getBlockPos(), need.getKey()).values(), need.getKey());
+            for (var collector : RelayNetwork.collectorsOfReceiver(getLevel(), getBlockPos(), need.getKey()).values())
+                held += collector.storage().amount();
             if (held < need.getValue())
                 return false;
         }

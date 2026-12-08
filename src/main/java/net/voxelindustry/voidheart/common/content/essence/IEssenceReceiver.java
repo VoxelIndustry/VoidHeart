@@ -47,4 +47,13 @@ public interface IEssenceReceiver
     {
         return true;
     }
+
+    /**
+     * @return whether collectors and stores that see it feed it straight, with no relay between; false where taking essence is a deliberate act,
+     * such as Contravoid closing a fissure, so it only takes what a relay brings
+     */
+    default boolean directlyFed()
+    {
+        return true;
+    }
 }

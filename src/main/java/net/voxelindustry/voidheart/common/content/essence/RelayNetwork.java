@@ -34,6 +34,8 @@ import java.util.function.Predicate;
  * them once its craft completes, and meanwhile their relays show it flowing back toward the collector. That is drawn after routing, over relays left
  * free or already carrying the same aspect, so it never holds a relay a moving aspect needs; on a relay of the same aspect it shows beside the
  * essence really moving there, since the forge's draw takes that way too.
+ * <p>
+ * The stores a receiver or collector draws on also count those that see it straight, which {@link DirectFeed} feeds from with no relay.
  */
 public final class RelayNetwork
 {
@@ -392,7 +394,15 @@ public final class RelayNetwork
      */
     public static Map<BlockPos, IEssenceReceiver> suppliers(Level level, BlockPos collectorPos, EssenceType aspect)
     {
-        return reachable(level, collectorPos, relay -> relay.linkedCollectors().contains(collectorPos), receiver -> receiver.amountOf(aspect) > 0);
+        var suppliers = new LinkedHashMap<BlockPos, IEssenceReceiver>();
+        DirectFeed.storesSeenBy(level, collectorPos).forEach((pos, store) ->
+        {
+            if (store.amountOf(aspect) > 0)
+                suppliers.put(pos, store);
+        });
+        reachable(level, collectorPos, relay -> relay.linkedCollectors().contains(collectorPos), receiver -> receiver.amountOf(aspect) > 0)
+                .forEach(suppliers::putIfAbsent);
+        return suppliers;
     }
 
     /**
@@ -400,7 +410,9 @@ public final class RelayNetwork
      */
     public static Map<BlockPos, IEssenceReceiver> suppliersOfReceiver(Level level, BlockPos receiverPos, EssenceType aspect)
     {
-        var suppliers = reachable(level, receiverPos, relay -> relay.linkedReceivers().contains(receiverPos), receiver -> receiver.amountOf(aspect) > 0);
+        var suppliers = seeing(level, receiverPos, receiver -> receiver.amountOf(aspect) > 0);
+        reachable(level, receiverPos, relay -> relay.linkedReceivers().contains(receiverPos), receiver -> receiver.amountOf(aspect) > 0)
+                .forEach(suppliers::putIfAbsent);
         suppliers.remove(receiverPos);
         return suppliers;
     }
@@ -410,9 +422,59 @@ public final class RelayNetwork
      */
     public static Map<BlockPos, IEssenceReceiver> storesWithRoomOfReceiver(Level level, BlockPos receiverPos, EssenceType aspect)
     {
-        var stores = reachable(level, receiverPos, relay -> relay.linkedReceivers().contains(receiverPos),
-                receiver -> receiver.isStore() && receiver.spaceFor(aspect) > 0);
+        var stores = seeing(level, receiverPos, receiver -> receiver.spaceFor(aspect) > 0);
+        reachable(level, receiverPos, relay -> relay.linkedReceivers().contains(receiverPos),
+                receiver -> receiver.isStore() && receiver.spaceFor(aspect) > 0).forEach(stores::putIfAbsent);
         stores.remove(receiverPos);
+        return stores;
+    }
+
+    /**
+     * Collectors of the aspect a receiver draws on, through the relays linked to it or seeing it straight, each once. A collector a Shatter Forge waits
+     * on is left out, since it routes nothing.
+     */
+    public static Map<BlockPos, RavenousCollectorTile> collectorsOfReceiver(Level level, BlockPos receiverPos, EssenceType aspect)
+    {
+        var collectors = new LinkedHashMap<BlockPos, RavenousCollectorTile>();
+        for (var collector : DirectFeed.collectorsSeeing(level, receiverPos, aspect))
+            collectors.put(collector.getBlockPos(), collector);
+
+        var visited = new HashSet<BlockPos>();
+        var queue = new ArrayDeque<RavenousRelayTile>();
+        forEachTileInRange(level, receiverPos, RavenousRelayTile.RANGE, tile ->
+        {
+            if (tile instanceof RavenousRelayTile relay && relay.linkedReceivers().contains(receiverPos) && visited.add(relay.getBlockPos()))
+                queue.add(relay);
+        });
+        while (!queue.isEmpty())
+        {
+            var relay = queue.poll();
+            for (var pos : relay.linkedCollectors())
+            {
+                if (!collectors.containsKey(pos) && level.isLoaded(pos) && level.getBlockEntity(pos) instanceof RavenousCollectorTile collector
+                        && collector.storage().type() == aspect && !collector.isFed())
+                    collectors.put(pos, collector);
+            }
+            for (var pos : relay.linkedRelays())
+            {
+                if (visited.add(pos) && level.isLoaded(pos) && level.getBlockEntity(pos) instanceof RavenousRelayTile next)
+                    queue.add(next);
+            }
+        }
+        return collectors;
+    }
+
+    /**
+     * Stores that see a receiver straight, with no relay between, nearest first.
+     */
+    private static Map<BlockPos, IEssenceReceiver> seeing(Level level, BlockPos receiverPos, Predicate<IEssenceReceiver> wanted)
+    {
+        var center = Vec3.atCenterOf(receiverPos);
+        var stores = new LinkedHashMap<BlockPos, IEssenceReceiver>();
+        DirectFeed.storesSeeing(level, receiverPos).entrySet().stream()
+                .filter(entry -> wanted.test(entry.getValue()))
+                .sorted(Comparator.comparingDouble(entry -> Vec3.atCenterOf(entry.getKey()).distanceToSqr(center)))
+                .forEach(entry -> stores.put(entry.getKey(), entry.getValue()));
         return stores;
     }
 

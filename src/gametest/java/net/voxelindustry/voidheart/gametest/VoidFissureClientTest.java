@@ -476,7 +476,7 @@ public class VoidFissureClientTest implements FabricClientGameTest
     }
 
     /**
-     * A collector of Contravoid feeds the fissure through a relay until its cost is met. It draws shut, its seep thins, and it is gone.
+     * A collector of Contravoid standing by pays nothing until a relay links it to the fissure, then feeds it until its cost is met. It draws shut, its seep thins, and it is gone.
      */
     private static void closeFissure(ClientGameTestContext context, TestServerContext server, Scene scene)
     {
@@ -488,7 +488,14 @@ public class VoidFissureClientTest implements FabricClientGameTest
                 throw new AssertionError("No collector");
             collector.storage().attune(EssenceRegistry.CONTRAVOID);
             collector.storage().fill(EssenceRegistry.CONTRAVOID, 6000 - PREPAID + 500);
-            level.setBlockAndUpdate(scene.relay(), VoidHeartBlocks.RAVENOUS_RELAY.defaultBlockState());
+            expect(RavenousRelayTile.scanLinks(level, scene.collector()).receivers().contains(scene.fissure()), "The collector should see the fissure");
+        });
+        // A collector that sees the fissure, with no relay between, pours nothing in: closing it is left to a relay
+        context.waitTicks(100);
+        server.runOnServer(minecraft ->
+        {
+            expect(fissure(minecraft, scene).paid() == PREPAID, "A collector standing by paid the fissure with no relay: " + fissure(minecraft, scene).paid());
+            minecraft.overworld().setBlockAndUpdate(scene.relay(), VoidHeartBlocks.RAVENOUS_RELAY.defaultBlockState());
         });
         context.waitTicks(30);
         server.runOnServer(minecraft -> expect(minecraft.overworld().getBlockEntity(scene.relay()) instanceof RavenousRelayTile relay
