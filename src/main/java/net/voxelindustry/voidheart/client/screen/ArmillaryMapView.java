@@ -35,7 +35,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 final class ArmillaryMapView
 {
     private static final Identifier SPRITES = Identifier.fromNamespaceAndPath(MODID, "textures/gui/armillary.png");
-    private static final int        ATLAS   = 128;
+    private static final int        ATLAS_W = 256;
+    private static final int        ATLAS_H = 128;
 
     private static final int[] BUBBLE_SIZE = { 16, 24, 32 };
     private static final int[] CORE_U      = { 0, 16, 40 };
@@ -864,13 +865,13 @@ final class ArmillaryMapView
             float breath = 0.5F + 0.5F * (float) Math.sin(now * Math.PI * 2 / BREATH_MILLIS + bubble.seed());
             int halo = HALO_SIZE[size];
             int alpha = (int) (fade * (isTarget ? 60 + 130 * breath : 20 + 70 * breath));
-            graphics.blit(RenderPipelines.GUI_TEXTURED, SPRITES, bubbleX(bubble) - halo * scale / 2, bubbleY(bubble) - halo * scale / 2, HALO_U[size], HALO_V, halo * scale, halo * scale, halo, halo, ATLAS, ATLAS, ARGB.color(alpha, stateRgb));
+            graphics.blit(RenderPipelines.GUI_TEXTURED, SPRITES, bubbleX(bubble) - halo * scale / 2, bubbleY(bubble) - halo * scale / 2, HALO_U[size], HALO_V, halo * scale, halo * scale, halo, halo, ATLAS_W, ATLAS_H, ARGB.color(alpha, stateRgb));
         }
 
         var theme = DungeonTheme.byId(bubble.theme());
         int coreRgb = theme == null ? IDLE_CORE_RGB : ARGB.srgbLerp(THEME_CORE, ARGB.opaque(IDLE_CORE_RGB), ARGB.opaque(themeRgb(theme))) & 0xFFFFFF;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, SPRITES, x, y, CORE_U[size], CORE_V, shown, shown, sprite, sprite, ATLAS, ATLAS, ARGB.color((int) (fade * CORE_ALPHA), coreRgb));
-        graphics.blit(RenderPipelines.GUI_TEXTURED, SPRITES, x, y, CORE_U[size], RIM_V, shown, shown, sprite, sprite, ATLAS, ATLAS, ARGB.color((int) (fade * (invited ? 255 : IDLE_RIM_ALPHA)), stateRgb));
+        graphics.blit(RenderPipelines.GUI_TEXTURED, SPRITES, x, y, CORE_U[size], CORE_V, shown, shown, sprite, sprite, ATLAS_W, ATLAS_H, ARGB.color((int) (fade * CORE_ALPHA), coreRgb));
+        graphics.blit(RenderPipelines.GUI_TEXTURED, SPRITES, x, y, CORE_U[size], RIM_V, shown, shown, sprite, sprite, ATLAS_W, ATLAS_H, ARGB.color((int) (fade * (invited ? 255 : IDLE_RIM_ALPHA)), stateRgb));
 
         if (theme == null)
             ResearchMapView.glyph(graphics, false, bubbleX(bubble) - GLYPH_SIZE * scale / 2, bubbleY(bubble) - GLYPH_SIZE * scale / 2, scale, ARGB.white(fade));
@@ -879,7 +880,7 @@ final class ArmillaryMapView
             int glyphRgb = ARGB.srgbLerp(THEME_GLYPH_PALE, ARGB.opaque(themeRgb(theme)), 0xFFFFFFFF) & 0xFFFFFF;
             int shownGlyph = THEME_GLYPH_SIZE * scale;
             graphics.blit(RenderPipelines.GUI_TEXTURED, SPRITES, bubbleX(bubble) - shownGlyph / 2, bubbleY(bubble) - shownGlyph / 2, theme.id() * THEME_GLYPH_SIZE, THEME_GLYPH_V,
-                    shownGlyph, shownGlyph, THEME_GLYPH_SIZE, THEME_GLYPH_SIZE, ATLAS, ATLAS, ARGB.color((int) (fade * 255), glyphRgb));
+                    shownGlyph, shownGlyph, THEME_GLYPH_SIZE, THEME_GLYPH_SIZE, ATLAS_W, ATLAS_H, ARGB.color((int) (fade * 255), glyphRgb));
         }
     }
 
@@ -895,7 +896,7 @@ final class ArmillaryMapView
         int centerY = bubbleY(bubble);
 
         int shown = sprite * scale;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, SPRITES, centerX - shown / 2, centerY - shown / 2, CORE_U[size], CORE_V, shown, shown, sprite, sprite, ATLAS, ATLAS, ARGB.color((int) (HOLLOW_ALPHA * (1 - gone)), 0));
+        graphics.blit(RenderPipelines.GUI_TEXTURED, SPRITES, centerX - shown / 2, centerY - shown / 2, CORE_U[size], CORE_V, shown, shown, sprite, sprite, ATLAS_W, ATLAS_H, ARGB.color((int) (HOLLOW_ALPHA * (1 - gone)), 0));
 
         float radius = sprite / 2F;
         int samples = Math.round(radius * Mth.TWO_PI * 1.3F);

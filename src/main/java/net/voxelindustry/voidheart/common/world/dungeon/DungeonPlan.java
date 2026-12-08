@@ -48,6 +48,8 @@ public final class DungeonPlan
     private static final double FLOATING_MASS_LIMIT = 0.78;
     private static final double FLOATING_SEAMOUNT_LIMIT = 0.5;
     private static final int TUNNEL_BITE_ONE_IN = 2;
+    // Glass floors are rarer than rock, so a nest looks longer for one
+    private static final int GLASS_NEST_ATTEMPTS = 160;
 
     private final DungeonBlueprint blueprint;
     private final RandomSource random;
@@ -94,10 +96,14 @@ public final class DungeonPlan
         placeChests();
         if (isNatural())
             new DepthsReef(blueprint, grid, layout.rooms, this::isSafe, entry, random).grow();
+        if (isGlassed())
+            new GlassedDunes(blueprint, grid, layout.rooms, this::isSafe, entry, random).grow();
         placeNests();
         spreadFillLight();
         sealShell();
         placeMobs();
+        if (isGlassed())
+            GlassedDunes.burrowCrabs(grid, mobs, this::isSafe);
         treants = new TreantTrunks(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).grow();
     }
 
@@ -197,6 +203,11 @@ public final class DungeonPlan
     private boolean isNatural()
     {
         return blueprint.theme() == DungeonTheme.DEPTHS;
+    }
+
+    private boolean isGlassed()
+    {
+        return blueprint.theme() == DungeonTheme.GLASSED;
     }
 
     private DungeonMaterial built(DungeonMaterial material)
@@ -1034,14 +1045,16 @@ public final class DungeonPlan
         for (int nest = 0; nest < wanted; nest++)
         {
             var room = rooms.get(random.nextInt(rooms.size()));
-            for (int attempt = 0; attempt < 40; attempt++)
+            for (int attempt = 0; attempt < (isGlassed() ? GLASS_NEST_ATTEMPTS : 40); attempt++)
             {
                 int x = room.minX() + random.nextInt(room.maxX() - room.minX() + 1);
                 int y = room.minY() + random.nextInt(room.maxY() - room.minY() + 1);
                 int z = room.minZ() + random.nextInt(room.maxZ() - room.minZ() + 1);
-                var facing = Direction.values()[random.nextInt(Direction.values().length)];
-                if (isInner(x, y, z) && !isSafe(x, y, z) && grid.material(x, y, z).isOpen() && !isOverVent(x, y, z)
-                    && grid.material(x - facing.getStepX(), y - facing.getStepY(), z - facing.getStepZ()).isAnchor())
+                var facing = isGlassed() ? Direction.UP : Direction.values()[random.nextInt(Direction.values().length)];
+                var anchor = grid.material(x - facing.getStepX(), y - facing.getStepY(), z - facing.getStepZ());
+                // In the Glassed Wastes, barnacles only take to the glass
+                boolean holds = isGlassed() ? anchor == GLASS_FLOOR : anchor.isAnchor();
+                if (isInner(x, y, z) && !isSafe(x, y, z) && grid.material(x, y, z).isOpen() && !isOverVent(x, y, z) && holds)
                 {
                     grid.set(x, y, z, NEST, facing);
                     break;

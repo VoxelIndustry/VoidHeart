@@ -67,6 +67,13 @@ import net.voxelindustry.voidheart.common.content.altar.VoidAltarBlock;
 import net.voxelindustry.voidheart.common.content.beam.BeamFocusBlock;
 import net.voxelindustry.voidheart.common.content.depths.AttachedGrowthBlock;
 import net.voxelindustry.voidheart.common.content.depths.SmokerVentBlock;
+import net.voxelindustry.voidheart.common.content.glassed.BrittleGlassBlock;
+import net.voxelindustry.voidheart.common.content.glassed.CrabMoundBlock;
+import net.voxelindustry.voidheart.common.content.glassed.FusedGlassBlock;
+import net.voxelindustry.voidheart.common.content.glassed.SandfallSourceBlock;
+import net.voxelindustry.voidheart.common.content.glassed.ShadowedGlassBlock;
+import net.voxelindustry.voidheart.common.content.glassed.ShadowedSandstoneBlock;
+import net.voxelindustry.voidheart.common.content.glassed.SinkingSandBlock;
 import net.voxelindustry.voidheart.common.content.depths.StrandPlantBlock;
 import net.voxelindustry.voidheart.common.content.depths.TubeWormsBlock;
 import net.voxelindustry.voidheart.common.content.door.RiftEntryBlock;
@@ -315,6 +322,30 @@ public class VoidHeartBlocks
     public static Block LEY_SEARED_SAND;
     public static Block LEY_MENHIR;
     public static Block SMOKER_VENT;
+
+    // Glassed Wastes
+    public static Block SUN_SANDSTONE;
+    public static Block SUN_SANDSTONE_STAIRS;
+    public static Block SUN_SANDSTONE_SLAB;
+    public static Block SUN_SANDSTONE_WALL;
+    public static Block SUN_SANDSTONE_BRICKS;
+    public static Block SUN_SANDSTONE_BRICK_STAIRS;
+    public static Block SUN_SANDSTONE_BRICK_SLAB;
+    public static Block SUN_SANDSTONE_BRICK_WALL;
+    public static Block CUT_SUN_SANDSTONE;
+    public static Block CARVED_SUN_SANDSTONE;
+    /** Sun sandstone whose top the flash ran to glass. */
+    public static Block GLASSED_SANDSTONE;
+    public static Block TURQUOISE_TILE;
+    public static Block LAPIS_TILE;
+    public static Block FUSED_GLASS;
+    public static Block BRITTLE_GLASS;
+    public static Block SHADOWED_GLASS;
+    public static Block SHADOWED_SANDSTONE;
+    public static Block VOID_SAND;
+    public static Block SINKING_SAND;
+    public static Block SANDFALL_SOURCE;
+    public static Block CRAB_MOUND;
     public static Block PALLID_CORAL_BLOCK;
     public static Block VIOLET_CORAL_BLOCK;
     public static Block LUMEN_CORAL_BLOCK;
@@ -811,6 +842,7 @@ public class VoidHeartBlocks
                 .sound(SoundType.SLIME_BLOCK)));
 
         registerDepthsBlocks();
+        registerGlassedBlocks();
         registerDaedalusProps();
         registerUnderwayProps();
         registerAtelierBlocks();
@@ -1113,6 +1145,85 @@ public class VoidHeartBlocks
                 .noLootTable()
                 .sound(SoundType.GLASS)
                 .pushReaction(PushReaction.POPPED)));
+    }
+
+    private static void registerGlassedBlocks()
+    {
+        SUN_SANDSTONE = registerBlock("sun_sandstone", Block::new, sunSandstone(), true);
+        SUN_SANDSTONE_STAIRS = generateStairs(SUN_SANDSTONE, "sun_sandstone");
+        SUN_SANDSTONE_SLAB = generateSlab(SUN_SANDSTONE, "sun_sandstone");
+        SUN_SANDSTONE_WALL = generateWall(SUN_SANDSTONE, "sun_sandstone");
+        SUN_SANDSTONE_BRICKS = registerBlock("sun_sandstone_bricks", Block::new, sunSandstone(), true);
+        SUN_SANDSTONE_BRICK_STAIRS = generateStairs(SUN_SANDSTONE_BRICKS, "sun_sandstone_brick");
+        SUN_SANDSTONE_BRICK_SLAB = generateSlab(SUN_SANDSTONE_BRICKS, "sun_sandstone_brick");
+        SUN_SANDSTONE_BRICK_WALL = generateWall(SUN_SANDSTONE_BRICKS, "sun_sandstone_brick");
+        CUT_SUN_SANDSTONE = registerBlock("cut_sun_sandstone", Block::new, sunSandstone(), true);
+        CARVED_SUN_SANDSTONE = registerBlock("carved_sun_sandstone", Block::new, sunSandstone(), true);
+        GLASSED_SANDSTONE = registerBlock("glassed_sandstone", Block::new, sunSandstone(), true);
+        SHADOWED_SANDSTONE = registerBlock("shadowed_sandstone", ShadowedSandstoneBlock::new, sunSandstone(), true);
+        SANDFALL_SOURCE = registerBlock("sandfall_source", SandfallSourceBlock::new, sunSandstone(), true);
+
+        TURQUOISE_TILE = registerBlock("turquoise_tile", Block::new, glazedTile(MapColor.COLOR_CYAN), true);
+        LAPIS_TILE = registerBlock("lapis_tile", Block::new, glazedTile(MapColor.LAPIS), true);
+
+        FUSED_GLASS = registerBlock("fused_glass", FusedGlassBlock::new, fusedGlass(), true);
+        BRITTLE_GLASS = registerBlock("brittle_glass", BrittleGlassBlock::new, fusedGlass(), true);
+        SHADOWED_GLASS = registerBlock("shadowed_glass", ShadowedGlassBlock::new, fusedGlass(), true);
+
+        VOID_SAND = registerBlock("void_sand", Block::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.TERRACOTTA_PINK)
+                .instrument(NoteBlockInstrument.SNARE)
+                .sound(SoundType.SAND)
+                .strength(0.5F), true);
+        // Its floor sinks under each creature on its own, so its collision can't be cached
+        SINKING_SAND = registerBlock("sinking_sand", SinkingSandBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.TERRACOTTA_PINK)
+                .instrument(NoteBlockInstrument.SNARE)
+                .sound(SoundType.SAND)
+                .dynamicShape()
+                .isValidSpawn(VoidHeartBlocks::never)
+                .strength(0.5F), true);
+        CRAB_MOUND = registerBlock("crab_mound", CrabMoundBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.TERRACOTTA_PINK)
+                .sound(SoundType.SAND)
+                .noOcclusion()
+                .noLootTable()
+                .pushReaction(PushReaction.POPPED)
+                .strength(0.5F), false);
+    }
+
+    private static BlockBehaviour.Properties sunSandstone()
+    {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.TERRACOTTA_ORANGE)
+                .instrument(NoteBlockInstrument.BASEDRUM)
+                .requiresCorrectToolForDrops()
+                .strength(0.8F);
+    }
+
+    private static BlockBehaviour.Properties glazedTile(MapColor color)
+    {
+        return BlockBehaviour.Properties.of()
+                .mapColor(color)
+                .instrument(NoteBlockInstrument.BASEDRUM)
+                .requiresCorrectToolForDrops()
+                .sound(SoundType.DECORATED_POT)
+                .strength(1.4F);
+    }
+
+    /** As vanilla glass, but it breaks harder, as the flash fused it a hand thick. */
+    private static BlockBehaviour.Properties fusedGlass()
+    {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.TERRACOTTA_WHITE)
+                .instrument(NoteBlockInstrument.HAT)
+                .sound(SoundType.GLASS)
+                .strength(0.6F)
+                .noOcclusion()
+                .isValidSpawn(VoidHeartBlocks::never)
+                .isRedstoneConductor((state, level, pos) -> false)
+                .isSuffocating((state, level, pos) -> false)
+                .isViewBlocking((state, level, pos, box) -> false);
     }
 
     /**

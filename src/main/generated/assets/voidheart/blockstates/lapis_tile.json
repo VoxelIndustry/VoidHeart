@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/lapis_tile",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/lapis_tile_crazed"
+      }
+    ]
+  }
+}

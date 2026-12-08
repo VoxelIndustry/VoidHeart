@@ -1,0 +1,24 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "voidheart:block/sun_sandstone_brick_slab"
+    },
+    "type=double": [
+      {
+        "model": "voidheart:block/sun_sandstone_bricks",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/sun_sandstone_bricks_1",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/sun_sandstone_bricks_2",
+        "weight": 2
+      }
+    ],
+    "type=top": {
+      "model": "voidheart:block/sun_sandstone_brick_slab_top"
+    }
+  }
+}

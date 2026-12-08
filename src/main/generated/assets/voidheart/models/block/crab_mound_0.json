@@ -1,0 +1,136 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#sand",
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ]
+        },
+        "east": {
+          "texture": "#sand",
+          "uv": [
+            3,
+            15,
+            13,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#sand",
+          "uv": [
+            3,
+            15,
+            13,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#sand",
+          "uv": [
+            3,
+            15,
+            13,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#sand",
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ]
+        },
+        "west": {
+          "texture": "#sand",
+          "uv": [
+            3,
+            15,
+            13,
+            16
+          ]
+        }
+      },
+      "from": [
+        3,
+        0,
+        3
+      ],
+      "to": [
+        13,
+        1,
+        13
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#sand",
+          "uv": [
+            5,
+            14,
+            11,
+            15
+          ]
+        },
+        "north": {
+          "texture": "#sand",
+          "uv": [
+            5,
+            14,
+            11,
+            15
+          ]
+        },
+        "south": {
+          "texture": "#sand",
+          "uv": [
+            5,
+            14,
+            11,
+            15
+          ]
+        },
+        "up": {
+          "texture": "#sand",
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ]
+        },
+        "west": {
+          "texture": "#sand",
+          "uv": [
+            5,
+            14,
+            11,
+            15
+          ]
+        }
+      },
+      "from": [
+        5,
+        1,
+        5
+      ],
+      "to": [
+        11,
+        2,
+        11
+      ]
+    }
+  ],
+  "textures": {
+    "particle": "voidheart:block/crab_mound",
+    "sand": "voidheart:block/crab_mound"
+  }
+}

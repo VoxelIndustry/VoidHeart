@@ -11,7 +11,9 @@ public enum DungeonTheme implements StringRepresentable
     TEMPLE(3, "temple"),
     FOREST(4, "forest"),
     MYCOSIS(5, "mycosis"),
-    DEPTHS(6, "depths", DungeonSize.MEDIUM);
+    DEPTHS(6, "depths", DungeonSize.MEDIUM),
+    // Id 7 is kept for the Rime Bastion
+    GLASSED(8, "glassed", DungeonSize.MEDIUM);
 
     private final int id;
     private final String name;

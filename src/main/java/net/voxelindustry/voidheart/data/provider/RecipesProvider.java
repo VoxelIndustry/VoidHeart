@@ -204,6 +204,9 @@ public class RecipesProvider extends FabricRecipeProvider
             offerReversibleStoneCuttingRecipe(VoidHeartBlocks.VOIDSTONE_CHISELED, VoidHeartBlocks.VOIDSTONE_POLISHED);
 
             offerReversibleStoneCuttingRecipe(VoidHeartBlocks.VOIDSTONE_PILLAR, VoidHeartBlocks.VOIDSTONE);
+
+            for (var block : List.of(VoidHeartBlocks.SUN_SANDSTONE_BRICKS, VoidHeartBlocks.CUT_SUN_SANDSTONE, VoidHeartBlocks.CARVED_SUN_SANDSTONE))
+                offerReversibleStoneCuttingRecipe(block, VoidHeartBlocks.SUN_SANDSTONE);
             // One way only: a slab is half a pillar, cutting it back would double it
             stonecutterResultFromBase(RecipeCategory.BUILDING_BLOCKS, VoidHeartBlocks.VOIDSTONE_PILLAR_SLAB, VoidHeartBlocks.VOIDSTONE_PILLAR, 2);
             offerReversibleStoneCuttingRecipe(VoidHeartBlocks.VOIDSTONE_PILLAR, VoidHeartBlocks.VOIDSTONE_PILLAR_STAIRS);

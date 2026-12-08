@@ -13,6 +13,9 @@ import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.voxelindustry.voidheart.common.block.StateProperties;
 import net.voxelindustry.voidheart.common.content.depths.StrandPlantBlock;
+import net.voxelindustry.voidheart.common.content.glassed.CrabMoundBlock;
+import net.voxelindustry.voidheart.common.content.glassed.ShadowedGlassBlock;
+import net.voxelindustry.voidheart.common.content.glassed.ShadowedSandstoneBlock;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 
 import java.util.ArrayList;
@@ -33,6 +36,9 @@ public final class DungeonPalette
     private static final int REEF_REGION_BITS = 3;
     private static final int DEPTHS_FILL_LIGHT_LEVEL = 11;
     private static final int OVERGROWN_ONE_IN = 7;
+    private static final int GLASSED_FILL_LIGHT_LEVEL = 13;
+    /** Plain glass to each shadow smear in a street, so about one cell in seven carries one. */
+    private static final int GLASS_PER_SMEAR = 6;
     private static final int FILL_LIGHT_LEVEL = 12;
     private static final int DARK_STONE_FILL_LIGHT_LEVEL = 15;
     private static final int ORIENTATIONS = Direction.values().length * 2;
@@ -55,6 +61,7 @@ public final class DungeonPalette
             case FOREST -> forest();
             case MYCOSIS -> mycosis();
             case DEPTHS -> depths();
+            case GLASSED -> glassed();
         }
         if (options[PANEL.ordinal()] == null)
             options[PANEL.ordinal()] = options[WALL_TRIM.ordinal()];
@@ -73,7 +80,8 @@ public final class DungeonPalette
      */
     public BlockState redraw(BlockState original, int x, int y, int z)
     {
-        if (theme == DungeonTheme.DEPTHS && !original.getFluidState().isEmpty())
+        // Both themes are dry: the sea left the trench, and the heat dried the city's pools
+        if ((theme == DungeonTheme.DEPTHS || theme == DungeonTheme.GLASSED) && !original.getFluidState().isEmpty())
             return original.hasProperty(BlockStateProperties.WATERLOGGED)
                    ? redraw(original.setValue(BlockStateProperties.WATERLOGGED, false), x, y, z)
                    : Blocks.AIR.defaultBlockState();
@@ -129,8 +137,11 @@ public final class DungeonPalette
     {
         var material = DungeonCell.material(cell);
         var variants = options[material.ordinal()];
-        int orientation = DungeonCell.facing(cell).ordinal() * 2 + (DungeonCell.flipped(cell) ? 1 : 0);
-        return variants[pick(material, variants.length, x, y, z)][orientation];
+        boolean flipped = DungeonCell.flipped(cell);
+        int orientation = DungeonCell.facing(cell).ordinal() * 2 + (flipped ? 1 : 0);
+        // A shadow's upper half takes its pose from the lower half under it
+        int pickY = material == SHADOW && flipped ? y - 1 : y;
+        return variants[pick(material, variants.length, x, pickY, z)][orientation];
     }
 
     private static int pick(DungeonMaterial material, int count, int x, int y, int z)
@@ -344,6 +355,16 @@ public final class DungeonPalette
         set(WHALE_BONE, Blocks.BONE_BLOCK);
         set(VENT_CHIMNEY, Blocks.AIR);
         set(SMOKER_VENT, Blocks.AIR);
+        set(TILE, Blocks.AIR);
+        set(TILE_CRAZED, Blocks.AIR);
+        set(GLASS_FLOOR, Blocks.AIR);
+        set(BRITTLE_GLASS, Blocks.AIR);
+        set(SHADOW, Blocks.AIR);
+        set(SAND, Blocks.AIR);
+        set(SINKING_SAND, Blocks.AIR);
+        set(SANDFALL, Blocks.AIR);
+        set(CRAB_MOUND_SMALL, Blocks.AIR);
+        set(CRAB_MOUND_MEDIUM, Blocks.AIR);
         set(RETURN_RIFT, VoidHeartBlocks.ARMILLARY_RIFT);
 
         set(AZURIUM_SMALL, VoidHeartBlocks.SMALL_AZURIUM_BUNDLE);
@@ -516,6 +537,58 @@ public final class DungeonPalette
         set(WHALE_BONE, Blocks.BONE_BLOCK);
         set(VENT_CHIMNEY, VoidHeartBlocks.SULFIDE_CRUST);
         set(SMOKER_VENT, VoidHeartBlocks.SMOKER_VENT);
+    }
+
+    /**
+     * Sun sandstone, glazed tile and the glass the flash left. Shadows are a sixth of their wall's pose each, picked by position, so no two walls repeat.
+     */
+    private void glassed()
+    {
+        metals(ravenousGold());
+        setStates(FILL_LIGHT, List.of(Blocks.LIGHT.defaultBlockState().setValue(BlockStateProperties.LEVEL, GLASSED_FILL_LIGHT_LEVEL)));
+        set(ROCK, VoidHeartBlocks.SUN_SANDSTONE);
+        set(ROCK_NATIVE, VoidHeartBlocks.SUN_SANDSTONE, VoidHeartBlocks.SUN_SANDSTONE, VoidHeartBlocks.VOID_SAND);
+        set(WALL, VoidHeartBlocks.SUN_SANDSTONE_BRICKS, VoidHeartBlocks.SUN_SANDSTONE_BRICKS, VoidHeartBlocks.SUN_SANDSTONE_BRICKS, VoidHeartBlocks.GLASSED_SANDSTONE);
+        set(WALL_TRIM, VoidHeartBlocks.CUT_SUN_SANDSTONE, VoidHeartBlocks.CARVED_SUN_SANDSTONE);
+        set(PANEL, VoidHeartBlocks.TURQUOISE_TILE);
+        set(FLOOR, VoidHeartBlocks.SUN_SANDSTONE_BRICKS, VoidHeartBlocks.CUT_SUN_SANDSTONE, VoidHeartBlocks.GLASSED_SANDSTONE);
+        set(FLOOR_TRIM, VoidHeartBlocks.LAPIS_TILE, VoidHeartBlocks.TURQUOISE_TILE);
+        set(CEILING, VoidHeartBlocks.CUT_SUN_SANDSTONE);
+        set(COLUMN, VoidHeartBlocks.CUT_SUN_SANDSTONE, VoidHeartBlocks.CARVED_SUN_SANDSTONE);
+        set(STAIRS, VoidHeartBlocks.SUN_SANDSTONE_BRICK_STAIRS);
+        set(SLAB, VoidHeartBlocks.SUN_SANDSTONE_BRICK_SLAB);
+        set(FENCE, VoidHeartBlocks.SUN_SANDSTONE_WALL);
+        set(WINDOW, VoidHeartBlocks.FUSED_GLASS);
+        set(RUNNER, vanilla("orange_carpet"), vanilla("red_carpet"));
+        set(LANTERN, Blocks.LANTERN);
+        set(CANDLE, vanilla("orange_candle"));
+        set(GLOW, Blocks.SHROOMLIGHT);
+        // The pools ran dry in the heat
+        set(FLUID, Blocks.AIR);
+        set(POOL_BED, VoidHeartBlocks.TURQUOISE_TILE);
+        set(PLANT, Blocks.DEAD_BUSH);
+        set(TALL_PLANT, Blocks.DEAD_BUSH);
+        set(LOG, VoidHeartBlocks.FUSED_GLASS);
+        set(LEAVES, VoidHeartBlocks.FUSED_GLASS);
+
+        set(TILE, VoidHeartBlocks.TURQUOISE_TILE, VoidHeartBlocks.TURQUOISE_TILE, VoidHeartBlocks.LAPIS_TILE);
+        set(TILE_CRAZED, VoidHeartBlocks.TURQUOISE_TILE, VoidHeartBlocks.LAPIS_TILE, VoidHeartBlocks.SUN_SANDSTONE_BRICKS);
+        var glass = new ArrayList<BlockState>();
+        for (int i = 0; i < GLASS_PER_SMEAR; i++)
+            glass.add(VoidHeartBlocks.FUSED_GLASS.defaultBlockState());
+        for (int smear = 0; smear < ShadowedGlassBlock.SMEARS; smear++)
+            glass.add(VoidHeartBlocks.SHADOWED_GLASS.defaultBlockState().setValue(ShadowedGlassBlock.SMEAR, smear));
+        setStates(GLASS_FLOOR, glass);
+        set(BRITTLE_GLASS, VoidHeartBlocks.BRITTLE_GLASS);
+        var shadows = new ArrayList<BlockState>();
+        for (int pose = 0; pose < ShadowedSandstoneBlock.POSES; pose++)
+            shadows.add(VoidHeartBlocks.SHADOWED_SANDSTONE.defaultBlockState().setValue(ShadowedSandstoneBlock.POSE, pose));
+        setStates(SHADOW, shadows);
+        set(SAND, VoidHeartBlocks.VOID_SAND);
+        set(SINKING_SAND, VoidHeartBlocks.SINKING_SAND);
+        set(SANDFALL, VoidHeartBlocks.SANDFALL_SOURCE);
+        setStates(CRAB_MOUND_SMALL, List.of(VoidHeartBlocks.CRAB_MOUND.defaultBlockState().setValue(CrabMoundBlock.SIZE, 0)));
+        setStates(CRAB_MOUND_MEDIUM, List.of(VoidHeartBlocks.CRAB_MOUND.defaultBlockState().setValue(CrabMoundBlock.SIZE, 1)));
     }
 
     private void mycosis()

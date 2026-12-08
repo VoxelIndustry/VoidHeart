@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/fused_glass"
+      },
+      {
+        "model": "voidheart:block/fused_glass_1"
+      }
+    ]
+  }
+}
