@@ -2689,6 +2689,72 @@
       }
     ]
   },
+  "block.breathing_vein.inhale": {
+    "subtitle": "subtitles.voidheart.block.breathing_vein.inhale",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.inhale",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.8
+      }
+    ]
+  },
+  "block.breathing_vein.exhale": {
+    "subtitle": "subtitles.voidheart.block.breathing_vein.exhale",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.wind_burst",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.7
+      }
+    ]
+  },
+  "block.watching_monolith.notice": {
+    "subtitle": "subtitles.voidheart.block.watching_monolith.notice",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.watching_monolith.mark": {
+    "subtitle": "subtitles.voidheart.block.watching_monolith.mark",
+    "sounds": [
+      {
+        "name": "minecraft:block.sculk_shrieker.shriek",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.35
+      }
+    ]
+  },
+  "block.phasing_voidstone.fade": {
+    "subtitle": "subtitles.voidheart.block.phasing_voidstone.fade",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.deactivate",
+        "type": "event",
+        "pitch": 1.4,
+        "volume": 0.6
+      }
+    ]
+  },
+  "block.phasing_voidstone.return": {
+    "subtitle": "subtitles.voidheart.block.phasing_voidstone.return",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.activate",
+        "type": "event",
+        "pitch": 1.4,
+        "volume": 0.6
+      }
+    ]
+  },
   "entity.sentinel_statue.grind": {
     "subtitle": "subtitles.voidheart.entity.sentinel_statue.grind",
     "sounds": [
@@ -2789,6 +2855,57 @@
         "name": "minecraft:block.chain.step",
         "type": "event",
         "volume": 0.4,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "block.censer.swing": {
+    "subtitle": "subtitles.voidheart.block.censer.swing",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "block.censer.creak": {
+    "subtitle": "subtitles.voidheart.block.censer.creak",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.step",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "block.censer.strike": {
+    "subtitle": "subtitles.voidheart.block.censer.strike",
+    "sounds": [
+      {
+        "name": "minecraft:block.bell.use",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "block.votive_rack.snuff": {
+    "subtitle": "subtitles.voidheart.block.votive_rack.snuff",
+    "sounds": [
+      {
+        "name": "minecraft:block.candle.extinguish",
+        "type": "event"
+      }
+    ]
+  },
+  "block.votive_rack.flare": {
+    "subtitle": "subtitles.voidheart.block.votive_rack.flare",
+    "sounds": [
+      {
+        "name": "minecraft:block.soul_sand.break",
+        "type": "event",
         "pitch": 0.6
       }
     ]

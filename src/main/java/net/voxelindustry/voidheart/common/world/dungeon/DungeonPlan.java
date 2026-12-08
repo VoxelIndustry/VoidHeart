@@ -72,6 +72,8 @@ public final class DungeonPlan
     private final List<int[]> chandeliers;
     private final List<int[]> presses;
     private final List<PalaceHazards.Trap> traps;
+    private final CathedralHazards.Laid cathedral;
+    private final TempleHazards.Laid temple;
     private final Map<Integer, List<DungeonMobTable.Placement>> reinforcements = new ConcurrentHashMap<>();
     private final SimplexNoise warpX;
     private final SimplexNoise warpY;
@@ -133,6 +135,13 @@ public final class DungeonPlan
                 ? new PalaceHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe,
                                     (x, y, z) -> grid.isInside(x, y, z) && walkwayFloors.get(index(x, y, z)), entry, mobs, chests).lay()
                 : List.of();
+        cathedral = blueprint.theme() == DungeonTheme.CATHEDRAL
+                    ? new CathedralHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).lay()
+                    : CathedralHazards.Laid.NONE;
+        temple = blueprint.theme() == DungeonTheme.TEMPLE
+                 ? new TempleHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe,
+                                     (x, y, z) -> grid.isInside(x, y, z) && walkwayFloors.get(index(x, y, z)), entry, mobs).lay()
+                 : TempleHazards.Laid.NONE;
         // Elites draw from a random of their own so that choosing them leaves the rest of the plan as it was
         DungeonElites.assign(mobs, blueprint.difficulty(), RandomSource.create(blueprint.seed() ^ ELITE_SALT));
     }
@@ -268,6 +277,38 @@ public final class DungeonPlan
     /**
      * A Palace's trap tiles, under its floors and its trapped coffers, each with the housings over its room's doorways that it drops.
      */
+    /**
+     * Each of a Cathedral's censers, as its anchor's x, y and z and the ordinal of the way it swings.
+     */
+    public List<int[]> censers()
+    {
+        return cathedral.censers();
+    }
+
+    /**
+     * Each of a Cathedral's broken lancets, as its x, y and z and the ordinal of the way it faces into its room.
+     */
+    public List<int[]> brokenLancets()
+    {
+        return cathedral.lancets();
+    }
+
+    /**
+     * Each of a Cathedral's votive racks, as its x, y and z.
+     */
+    public List<int[]> votiveRacks()
+    {
+        return cathedral.racks();
+    }
+
+    /**
+     * A Void Temple's watching monoliths, breathing veins and phasing masonry.
+     */
+    public TempleHazards.Laid templeHazards()
+    {
+        return temple;
+    }
+
     public List<PalaceHazards.Trap> traps()
     {
         return traps;

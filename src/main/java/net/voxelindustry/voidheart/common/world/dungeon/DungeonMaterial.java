@@ -179,6 +179,15 @@ public enum DungeonMaterial
     TRAP_TILE,
     PORTCULLIS_HOUSING,
     TRAPPED_CHEST,
+    // Cathedral: a censer's anchor set in a vault (facing the way it swings), a lancet broken through (facing into the room), and a rack of votive candles
+    CENSER,
+    BROKEN_LANCET,
+    VOTIVE_RACK,
+    // Void Temple: a vein in the floor that breathes and lifts, a colonnade monolith with an eye in the face it turns to the room, and walkway masonry that
+    // comes and goes
+    BREATHING_VEIN,
+    WATCHING_MONOLITH,
+    PHASING_TILE,
 
     AZURIUM_SMALL,
     AZURIUM_MEDIUM,
@@ -229,7 +238,7 @@ public enum DungeonMaterial
     {
         return switch (this)
         {
-            case ROCK, ROCK_NATIVE, VEIN, VEIN_WRITHING, WALL, PANEL, FLOOR, CEILING, WALL_TRIM, COLUMN, SOIL, SUBSOIL, POOL_BED, CORAL_BLOCK, WHALE_BONE, VENT_CHIMNEY, VOID_ICE,
+            case ROCK, ROCK_NATIVE, VEIN, VEIN_WRITHING, BREATHING_VEIN, WALL, PANEL, FLOOR, CEILING, WALL_TRIM, COLUMN, SOIL, SUBSOIL, POOL_BED, CORAL_BLOCK, WHALE_BONE, VENT_CHIMNEY, VOID_ICE,
                  TILE, TILE_CRAZED, GLASS_FLOOR, SAND, GEODE_RIND, VELVET, BOARDS, MARBLE, MARBLE_INLAY, FRESCO -> true;
             default -> false;
         };
@@ -246,7 +255,7 @@ public enum DungeonMaterial
                  CLUSTER_AZURIUM, CLUSTER_RUBRUM, CLUSTER_AZURIUM_HABITED, CLUSTER_RUBRUM_HABITED, RESONANT_AZURIUM, RESONANT_RUBRUM, SINGING_AZURIUM, SINGING_RUBRUM,
                  SPIKES_AZURIUM, SPIKES_RUBRUM,
                  LIFT_WINCH, CHANDELIER, LIMELIGHT, SEAT, ORGAN, ORGAN_PIPES, MUSIC_STAND, FOOTLIGHT, SCENERY_FLAT, TRUNK, ROPES, SANDBAG, ROPE_CLEAT, WINCH,
-                 DRESSING_TABLE, MIRROR, COSTUME_RACK, DRESS_FORM, CANDELABRA, SCONCE, LITTER,
+                 DRESSING_TABLE, MIRROR, COSTUME_RACK, DRESS_FORM, CANDELABRA, SCONCE, LITTER, BROKEN_LANCET, VOTIVE_RACK,
                  AZURIUM_SMALL, AZURIUM_MEDIUM, AZURIUM_LARGE, RUBRUM_SMALL, RUBRUM_MEDIUM, RUBRUM_LARGE, MEMORIAM_SMALL, MEMORIAM_MEDIUM, MEMORIAM_LARGE -> false;
             default -> true;
         };

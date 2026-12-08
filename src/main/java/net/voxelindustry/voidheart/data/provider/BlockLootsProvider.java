@@ -107,6 +107,7 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         dropGeode();
         dropTheatre();
         dropFoundry();
+        dropCathedral();
         dropDaedalusDecor();
         EnergyDatagen.loot(this);
 
@@ -223,12 +224,31 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         dropOther(PalaceContent.TRAP_TILE, net.minecraft.world.level.block.Blocks.CUT_SANDSTONE);
         add(PalaceContent.PORTCULLIS_HOUSING, noDrop());
         add(PalaceContent.PORTCULLIS, noDrop());
+
+        // The Void Temple's vein and phasing stone only come away whole under silk touch, otherwise as the stone they are cut from; the monolith's eye
+        // dies with it, as a broken monolith gives nothing
+        add(net.voxelindustry.voidheart.common.content.voidtemple.VoidTempleContent.BREATHING_VEIN,
+                block -> createSingleItemTableWithSilkTouch(block, VoidHeartBlocks.ELDRITCH_VOIDSTONE));
+        add(net.voxelindustry.voidheart.common.content.voidtemple.VoidTempleContent.PHASING_VOIDSTONE,
+                block -> createSingleItemTableWithSilkTouch(block, VoidHeartBlocks.VOIDSTONE_POLISHED));
+        add(net.voxelindustry.voidheart.common.content.voidtemple.VoidTempleContent.WATCHING_MONOLITH, noDrop());
     }
 
     /**
      * The Foundry's machines only come away whole under silk touch. A die otherwise breaks back into the basalt bed it was cast on, and a press or belt
      * into nothing, so a Foundry is never a mine of parts.
      */
+    /**
+     * A censer's anchor breaks back into the vault's stone, a broken pane into nothing, and a rack comes away whole, snuffed or not.
+     */
+    private void dropCathedral()
+    {
+        add(net.voxelindustry.voidheart.common.content.cathedral.CathedralContent.CENSER,
+                block -> createSingleItemTableWithSilkTouch(block, net.minecraft.world.level.block.Blocks.STONE_BRICKS));
+        dropWhenSilkTouch(net.voxelindustry.voidheart.common.content.cathedral.CathedralContent.BROKEN_LANCET);
+        dropSelf(net.voxelindustry.voidheart.common.content.cathedral.CathedralContent.VOTIVE_RACK);
+    }
+
     private void dropFoundry()
     {
         dropWhenSilkTouch(net.voxelindustry.voidheart.common.content.foundry.FoundryContent.DROP_PRESS);

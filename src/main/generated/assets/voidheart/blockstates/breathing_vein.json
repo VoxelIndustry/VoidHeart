@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/breathing_vein"
+      },
+      {
+        "model": "voidheart:block/breathing_vein",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/breathing_vein",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/breathing_vein",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/breathing_vein_offset"
+      },
+      {
+        "model": "voidheart:block/breathing_vein_offset",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/breathing_vein_offset",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/breathing_vein_offset",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -26,6 +26,8 @@ import net.voxelindustry.voidheart.common.content.glassed.ShadowedGlassBlock;
 import net.voxelindustry.voidheart.common.content.glassed.ShadowedSandstoneBlock;
 import net.voxelindustry.voidheart.common.content.theatre.PaintedCeilingBlock;
 import net.voxelindustry.voidheart.common.content.palace.PalaceContent;
+import net.voxelindustry.voidheart.common.content.cathedral.CathedralContent;
+import net.voxelindustry.voidheart.common.content.voidtemple.VoidTempleContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreProp;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
@@ -405,7 +407,8 @@ public final class DungeonPalette
                 ORGAN, ORGAN_PIPES, MUSIC_STAND, FOOTLIGHT, SCENERY_FLAT, TRUNK, ROPES, SANDBAG, ROPE_CLEAT, WINCH, DRESSING_TABLE, MIRROR, COSTUME_RACK,
                 DRESS_FORM, CANDELABRA, SCONCE, LITTER })
             set(material, Blocks.AIR);
-        for (var material : List.of(DROP_PRESS, PRESS_DIE, CONVEYOR, TRAP_TILE, PORTCULLIS_HOUSING, TRAPPED_CHEST))
+        for (var material : List.of(DROP_PRESS, PRESS_DIE, CONVEYOR, TRAP_TILE, PORTCULLIS_HOUSING, TRAPPED_CHEST, CENSER, BROKEN_LANCET, VOTIVE_RACK,
+                BREATHING_VEIN, WATCHING_MONOLITH, PHASING_TILE))
             set(material, Blocks.AIR);
         set(RETURN_RIFT, VoidHeartBlocks.ARMILLARY_RIFT);
 
@@ -436,6 +439,9 @@ public final class DungeonPalette
         set(FENCE, Blocks.STONE_BRICK_WALL);
         set(WINDOW, vanilla("purple_stained_glass_pane"), vanilla("red_stained_glass_pane"), vanilla("blue_stained_glass_pane"), vanilla("yellow_stained_glass_pane"));
         set(RUNNER, vanilla("red_carpet"));
+        set(CENSER, CathedralContent.CENSER);
+        set(BROKEN_LANCET, CathedralContent.BROKEN_LANCET);
+        set(VOTIVE_RACK, CathedralContent.VOTIVE_RACK);
     }
 
     private void foundry()
@@ -511,6 +517,9 @@ public final class DungeonPalette
         set(CANDLE, vanilla("purple_candle"));
         set(GLOW, Blocks.CRYING_OBSIDIAN);
         set(POOL_BED, VoidHeartBlocks.VOIDSTONE_BRICKS);
+        set(BREATHING_VEIN, VoidTempleContent.BREATHING_VEIN);
+        set(WATCHING_MONOLITH, VoidTempleContent.WATCHING_MONOLITH);
+        set(PHASING_TILE, VoidTempleContent.PHASING_VOIDSTONE);
     }
 
     private void forest()
