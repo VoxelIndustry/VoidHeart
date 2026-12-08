@@ -81,6 +81,7 @@
       "net.voxelindustry.voidheart.gametest.KnowledgeUpgradesClientTest",
       "net.voxelindustry.voidheart.gametest.InsightLootClientTest",
       "net.voxelindustry.voidheart.gametest.KnowledgeRepositoryFxClientTest",
+      "net.voxelindustry.voidheart.gametest.GlyphToastClientTest",
       "net.voxelindustry.voidheart.gametest.ResearchToastClientTest",
       "net.voxelindustry.voidheart.gametest.ShatterForgeClientTest",
       "net.voxelindustry.voidheart.gametest.StationFoundationsClientTest",

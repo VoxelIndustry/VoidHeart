@@ -606,6 +606,20 @@ public class PlayerKnowledge
         return known;
     }
 
+    /** The glyphs a research teaches that the player knows from nothing else: not learned, and taught by no other research they finished. */
+    public List<Glyph> glyphsOnlyFrom(Identifier id, Map<Identifier, Research> tree)
+    {
+        var research = tree.get(id);
+        if (research == null)
+            return List.of();
+        return research.glyphs().stream()
+                .distinct()
+                .filter(glyph -> !glyphs.contains(glyph))
+                .filter(glyph -> completed.stream().filter(other -> !other.equals(id)).map(tree::get).filter(Objects::nonNull)
+                        .noneMatch(other -> other.glyphs().contains(glyph)))
+                .toList();
+    }
+
     /** @return whether it was not known yet */
     public boolean learnGlyph(Glyph glyph)
     {
