@@ -132,6 +132,7 @@ public class ModelsProvider extends FabricModelProvider
 
         registerDepths();
         registerRime();
+        MonasteryModels.generate(generator);
         GlassedModels.generate(generator);
         SaltPitsModels.generate(generator);
         GeodeModels.generate(generator);

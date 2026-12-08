@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "voidheart:roof_tiles",
+  "result": {
+    "id": "voidheart:roof_tile_stairs"
+  }
+}

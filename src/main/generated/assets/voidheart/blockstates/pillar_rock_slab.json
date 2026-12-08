@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "voidheart:block/pillar_rock_slab"
+    },
+    "type=double": [
+      {
+        "model": "voidheart:block/pillar_rock",
+        "weight": 8
+      },
+      {
+        "model": "voidheart:block/pillar_rock_1",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/pillar_rock_2",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/pillar_rock_3"
+      }
+    ],
+    "type=top": {
+      "model": "voidheart:block/pillar_rock_slab_top"
+    }
+  }
+}

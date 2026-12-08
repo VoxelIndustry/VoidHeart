@@ -341,6 +341,7 @@ public class VoidHeartClient implements ClientModInitializer
         net.voxelindustry.voidheart.client.render.altar.AltarChoiceHint.register();
         SkinGlints.register();
         ClientTickEvents.END_CLIENT_TICK.register(ClarityFog::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.MonasteryFog::tick);
         net.voxelindustry.voidheart.client.SingingSway.register();
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.SingingSway::tick);
         ClientTickEvents.END_CLIENT_TICK.register(InsightMemory::tick);
@@ -624,6 +625,10 @@ public class VoidHeartClient implements ClientModInitializer
                 new RimeHazeParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
         particles.register(RimeContent.GLINT_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new RimeGlintParticle(level, x, y, z, spriteSet.get(random)));
+        particles.register(net.voxelindustry.voidheart.common.content.monastery.MonasteryContent.GUST_STREAK_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new net.voxelindustry.voidheart.client.particle.monastery.GustStreakParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
+        particles.register(net.voxelindustry.voidheart.common.content.monastery.MonasteryContent.STREAMER_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new net.voxelindustry.voidheart.client.particle.monastery.StreamerParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
         particles.register(SaltPitsContent.DUST_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new SaltPitsParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random), SaltPitsParticle.Kind.DUST));
         particles.register(SaltPitsContent.SHIMMER_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->

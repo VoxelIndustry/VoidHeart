@@ -10,6 +10,12 @@ public record DungeonBlueprint(DungeonSize size, DungeonTheme theme, int difficu
     /** A Grand Theatre mostly hangs in the void in pieces, as its house reads best seen from outside. */
     private static final double THEATRE_BURIED_SHARE = 0.5;
 
+    public DungeonBlueprint
+    {
+        if (theme.floatsOnly())
+            layout = DungeonLayout.FLOATING;
+    }
+
     public static DungeonBlueprint of(long worldSeed, DungeonAddress address)
     {
         // Dungeons lie close together in position, and the first roll of nearly equal seeds is nearly equal

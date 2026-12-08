@@ -145,6 +145,7 @@
       "net.voxelindustry.voidheart.gametest.EyeBottleClientTest",
       "net.voxelindustry.voidheart.gametest.StillDepthsClientTest",
       "net.voxelindustry.voidheart.gametest.RimeBastionClientTest",
+      "net.voxelindustry.voidheart.gametest.WindwardMonasteryClientTest",
       "net.voxelindustry.voidheart.gametest.GeodeReliquaryClientTest",
       "net.voxelindustry.voidheart.gametest.GlassedWastesClientTest",
       "net.voxelindustry.voidheart.gametest.SaltPitsClientTest",

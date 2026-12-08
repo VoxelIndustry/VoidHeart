@@ -123,6 +123,12 @@ public enum DungeonMaterial
     SANDFALL,
     CRAB_MOUND_SMALL,
     CRAB_MOUND_MEDIUM,
+    // Windward Monastery: rock that gives way at a terrace's edge, nets slung under the edges, a bell frame's beam that keeps a terrace's wind, and painted icons
+    CRUMBLE,
+    NET,
+    GUST,
+    ICON,
+
     // Salt Pits: salt lit by the lamp beside it, the mine's track and the trip across it, a loaded cart waiting at the top of a slope (facing the way it
     // runs), rotten scaffolding, the hidden source of a firedamp pocket, ladders, the salt chandeliers and the lamps burning blue over firedamp
     SALT_GLOW,
@@ -234,7 +240,7 @@ public enum DungeonMaterial
         return switch (this)
         {
             case ROCK, ROCK_NATIVE, VEIN, VEIN_WRITHING, WALL, PANEL, FLOOR, CEILING, WALL_TRIM, COLUMN, SOIL, SUBSOIL, POOL_BED, CORAL_BLOCK, WHALE_BONE, VENT_CHIMNEY, VOID_ICE,
-                 TILE, TILE_CRAZED, GLASS_FLOOR, SAND, SALT_GLOW, FIREDAMP_SEEP, GEODE_RIND, VELVET, BOARDS, MARBLE, MARBLE_INLAY, FRESCO -> true;
+                 TILE, TILE_CRAZED, GLASS_FLOOR, SAND, ICON, SALT_GLOW, FIREDAMP_SEEP, GEODE_RIND, VELVET, BOARDS, MARBLE, MARBLE_INLAY, FRESCO -> true;
             default -> false;
         };
     }
@@ -246,7 +252,7 @@ public enum DungeonMaterial
             case STAIRS, SLAB, FENCE, WINDOW, RUNNER, LANTERN, CANDLE, FILL_LIGHT, CAMPFIRE, CHAIN, METAL_STAIRS, METAL_SLAB, METAL_WALL, ROOF_STAIRS, ROOF_SLAB,
                  WOOD_FENCE, DOOR, HANGING, PLANT, TALL_PLANT, LECTERN, ANVIL, CAULDRON, COBWEB, BELL, PIPE_THIN, GRATE, CHEST, NEST, FLUID,
                  CORAL_GROWTH, GLOW_ALGAE, BARNACLE, ANEMONE, KELP, KELP_TIP, DRIFT_ALGAE, DRIFT_ALGAE_TIP, RIME_CRUST, CRAB_MOUND_SMALL, CRAB_MOUND_MEDIUM,
-                 ICICLE_BASE, ICICLE_MIDDLE, ICICLE_TIP, EFFIGY,
+                 ICICLE_BASE, ICICLE_MIDDLE, ICICLE_TIP, EFFIGY, NET, GUST,
                  RAIL, RAIL_SLOPE, TRIP_HOOK, TRIPWIRE, ORE_CART, LADDER, FIREDAMP_LAMP,
                  CLUSTER_AZURIUM, CLUSTER_RUBRUM, CLUSTER_AZURIUM_HABITED, CLUSTER_RUBRUM_HABITED, RESONANT_AZURIUM, RESONANT_RUBRUM, SINGING_AZURIUM, SINGING_RUBRUM,
                  SPIKES_AZURIUM, SPIKES_RUBRUM,

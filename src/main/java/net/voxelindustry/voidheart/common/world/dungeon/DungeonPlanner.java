@@ -59,6 +59,8 @@ final class DungeonPlanner
     private static final int COST_EXISTING_FLAT = 1;
     private static final int COST_STAIR = 12;
     private static final int PLACEMENT_ATTEMPTS_PER_ROOM = 60;
+    /** A dungeon of its entry alone has nowhere for its mobs, which never wait where players arrive, so it lays out more rooms up to this many times. */
+    private static final int LONE_ENTRY_RETRIES = 4;
     private static final int[] TARGET_FLOATING = { 3, 9, 26 };
     private static final int[] TARGET_BURIED = { 4, 13, 42 };
     private static final int[] LANDMARKS = { 0, 1, 3 };
@@ -90,6 +92,11 @@ final class DungeonPlanner
 
         placeRooms();
         connectRooms();
+        for (int retry = 0; retry < LONE_ENTRY_RETRIES && rooms.size() < 2; retry++)
+        {
+            placeMoreRooms();
+            connectRooms();
+        }
     }
 
     private int node(int i, int j, int k)
@@ -123,7 +130,13 @@ final class DungeonPlanner
         int sizeIndex = blueprint.size().ordinal();
         placeEntryRoom(kit);
         placeLandmarks(kit, LANDMARKS[sizeIndex]);
+        placeMoreRooms();
+    }
 
+    private void placeMoreRooms()
+    {
+        var kit = DungeonKit.of(blueprint.theme());
+        int sizeIndex = blueprint.size().ordinal();
         int target = (blueprint.isBuried() ? TARGET_BURIED : TARGET_FLOATING)[sizeIndex];
         // A city's blocks crowd one another, where other ruins leave rock between them
         if (blueprint.theme() == DungeonTheme.GEODE)
