@@ -298,6 +298,8 @@ public class VoidHeart implements ModInitializer
         net.voxelindustry.voidheart.common.content.fight.FightParties.register();
         ServerTickEvents.END_SERVER_TICK.register(Curses::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(VoidDungeons::tickServer);
+        ServerLivingEntityEvents.AFTER_DEATH.register(net.voxelindustry.voidheart.common.world.dungeon.DungeonReinforcements::onDeath);
+        net.voxelindustry.voidheart.common.content.mob.EliteMobs.register();
         ServerTickEvents.END_SERVER_TICK.register(VoidDaedalus::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(ArmillaryConnections::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(DaedalusConnections::tickServer);

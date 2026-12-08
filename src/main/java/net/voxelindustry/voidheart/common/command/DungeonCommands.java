@@ -11,13 +11,19 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.entity.Mob;
+import net.voxelindustry.voidheart.common.content.mob.EliteMobs;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonAddress;
+import net.voxelindustry.voidheart.common.world.dungeon.DungeonReinforcements;
+import net.voxelindustry.voidheart.common.world.dungeon.EliteAffix;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonBlueprint;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonSize;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme;
 import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
 
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.UUID;
 
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
@@ -28,6 +34,7 @@ import static net.minecraft.commands.Commands.literal;
 final class DungeonCommands
 {
     private static final int DEFAULT_DIFFICULTY = 3;
+    private static final double ELITE_REACH = 16;
 
     private DungeonCommands()
     {
@@ -46,7 +53,62 @@ final class DungeonCommands
                                 .then(difficulty()
                                         .then(argument("index", IntegerArgumentType.integer(0, DungeonAddress.MAX_INDEX))
                                                 .executes(DungeonCommands::visit)))))
-                .then(literal("where").executes(DungeonCommands::where)));
+                .then(literal("where").executes(DungeonCommands::where))
+                .then(literal("party")
+                        .executes(DungeonCommands::party)
+                        .then(literal("newcomer").executes(DungeonCommands::newcomer)))
+                .then(literal("elite")
+                        .then(argument("affix", StringArgumentType.word())
+                                .suggests((context, suggestions) -> SharedSuggestionProvider.suggest(Arrays.stream(EliteAffix.values()).map(EliteAffix::getSerializedName), suggestions))
+                                .executes(DungeonCommands::elite))));
+    }
+
+    private static DungeonAddress inside(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var address = DungeonAddress.at(player.getBlockX(), player.getBlockZ());
+        if (address == null || player.level().dimension() != VoidDungeons.WORLD_KEY)
+            throw new SimpleCommandExceptionType(Component.literal("Not inside a dungeon")).create();
+        return address;
+    }
+
+    private static int party(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var address = inside(context);
+        var state = VoidDungeons.state(context.getSource().getServer());
+        var party = state.party(address);
+        if (party == null)
+        {
+            context.getSource().sendSuccess(() -> Component.literal("No one has come in through an entry yet"), false);
+            return 0;
+        }
+        int pending = state.pending(address).size();
+        context.getSource().sendSuccess(() -> Component.literal(party.arrivals().size() + " arrived, " + party.killed() + " of " + party.held() + " fallen, "
+                                                                + party.waves() + " waves, " + pending + " waiting to take shape" + (party.isCleared() ? ", cleared" : "")), false);
+        return party.killed();
+    }
+
+    /**
+     * Arrives as a made-up player, as a party member coming in would.
+     */
+    private static int newcomer(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var address = inside(context);
+        int brought = DungeonReinforcements.arrive(context.getSource().getServer(), UUID.randomUUID(), address);
+        context.getSource().sendSuccess(() -> Component.literal(brought == 0 ? "The newcomer brought nothing" : "The newcomer brought " + brought + " mobs"), false);
+        return brought;
+    }
+
+    private static int elite(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var affix = parse(EliteAffix.values(), StringArgumentType.getString(context, "affix"));
+        var mob = player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(ELITE_REACH), candidate -> !EliteMobs.isElite(candidate)).stream()
+                .min(Comparator.comparingDouble(candidate -> candidate.distanceToSqr(player)))
+                .orElseThrow(() -> new SimpleCommandExceptionType(Component.literal("No common mob nearby")).create());
+        EliteMobs.make(mob, affix);
+        context.getSource().sendSuccess(() -> Component.literal(mob.getType().toShortString() + " is now " + affix.getSerializedName()), false);
+        return 1;
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, String> sizeAndTheme()

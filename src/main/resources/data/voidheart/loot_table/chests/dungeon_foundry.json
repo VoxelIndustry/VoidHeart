@@ -120,6 +120,20 @@
             },
             "add": false
           }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:wriggling_brain",
+          "weight": 4,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 2
+            },
+            "add": false
+          }
         }
       ]
     },
