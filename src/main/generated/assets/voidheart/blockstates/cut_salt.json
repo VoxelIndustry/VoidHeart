@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/cut_salt",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/cut_salt_1"
+      }
+    ]
+  }
+}

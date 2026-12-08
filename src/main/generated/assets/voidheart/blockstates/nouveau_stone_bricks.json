@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/nouveau_stone_bricks",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/nouveau_stone_bricks_1"
+      },
+      {
+        "model": "voidheart:block/nouveau_stone_bricks_2"
+      }
+    ]
+  }
+}

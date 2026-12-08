@@ -622,7 +622,9 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
             heading(head, Component.translatable("voidheart.armillary.strata.unknown"), inner, nameColor);
             split(body, Component.translatable("voidheart.armillary.strata.shadow"), inner, ResearchScreen.TEXT_COLOR);
             // Until the rings reach the deepest bubbles, the study itself is out of reach
-            if (strata.deep())
+            if (strata.studied())
+                split(body, Component.translatable("voidheart.armillary.strata.carving"), inner, ResearchScreen.LACK_COLOR);
+            else if (strata.deep())
                 split(body, Component.translatable("voidheart.armillary.strata.study", Component.translatable(Research.nameKey(ArmillaryTile.DAEDALUS_RESEARCH))), inner, ResearchScreen.LACK_COLOR);
             else
                 split(body, Component.translatable("voidheart.armillary.strata.shallow"), inner, ResearchScreen.LACK_COLOR);

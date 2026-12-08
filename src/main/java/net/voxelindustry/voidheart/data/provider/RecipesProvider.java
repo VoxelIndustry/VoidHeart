@@ -38,6 +38,8 @@ import net.voxelindustry.voidheart.common.recipe.AltarRecipe;
 import net.voxelindustry.voidheart.common.recipe.AthanorRecipe;
 import net.voxelindustry.voidheart.common.recipe.ShatterForgeRecipe;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
+import net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent;
+import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.content.apparatus.ApparatusComponent;
 import net.voxelindustry.voidheart.common.content.armor.ArmorModule;
@@ -207,6 +209,14 @@ public class RecipesProvider extends FabricRecipeProvider
 
             for (var block : List.of(VoidHeartBlocks.SUN_SANDSTONE_BRICKS, VoidHeartBlocks.CUT_SUN_SANDSTONE, VoidHeartBlocks.CARVED_SUN_SANDSTONE))
                 offerReversibleStoneCuttingRecipe(block, VoidHeartBlocks.SUN_SANDSTONE);
+            for (var block : List.of(net.voxelindustry.voidheart.common.content.geode.GeodeContent.NOUVEAU_STONE_BRICKS,
+                    net.voxelindustry.voidheart.common.content.geode.GeodeContent.CARVED_NOUVEAU_STONE,
+                    net.voxelindustry.voidheart.common.content.geode.GeodeContent.NOUVEAU_STONE_PILLAR,
+                    net.voxelindustry.voidheart.common.content.geode.GeodeContent.MOSAIC_TILE))
+                offerReversibleStoneCuttingRecipe(block, net.voxelindustry.voidheart.common.content.geode.GeodeContent.NOUVEAU_STONE);
+            for (var block : List.of(TheatreContent.PLASTER_PANEL, TheatreContent.GILT_CORNICE, TheatreContent.PLASTER_PILASTER, TheatreContent.PAINTED_CEILING))
+                offerReversibleStoneCuttingRecipe(block, TheatreContent.THEATRE_PLASTER);
+            offerRavenousGoldNuggets();
             // One way only: a slab is half a pillar, cutting it back would double it
             stonecutterResultFromBase(RecipeCategory.BUILDING_BLOCKS, VoidHeartBlocks.VOIDSTONE_PILLAR_SLAB, VoidHeartBlocks.VOIDSTONE_PILLAR, 2);
             offerReversibleStoneCuttingRecipe(VoidHeartBlocks.VOIDSTONE_PILLAR, VoidHeartBlocks.VOIDSTONE_PILLAR_STAIRS);
@@ -235,6 +245,11 @@ public class RecipesProvider extends FabricRecipeProvider
             nineBlockStorageRecipes(RecipeCategory.MISC, VoidHeartItems.SEETHING_STEEL_INGOT, RecipeCategory.BUILDING_BLOCKS, VoidHeartBlocks.SEETHING_STEEL_BLOCK);
             nineBlockStorageRecipes(RecipeCategory.MISC, VoidHeartItems.COVETOUS_COPPER_INGOT, RecipeCategory.BUILDING_BLOCKS, VoidHeartBlocks.COVETOUS_COPPER_BLOCK);
             nineBlockStorageRecipes(RecipeCategory.MISC, VoidHeartItems.LISTLESS_LEAD_INGOT, RecipeCategory.BUILDING_BLOCKS, VoidHeartBlocks.LISTLESS_LEAD_BLOCK);
+            // Spilled ore from the Salt Pits' carts gives nuggets, nine to an ingot
+            nineBlockStorageRecipesWithCustomPacking(RecipeCategory.MISC, SaltPitsContent.COVETOUS_COPPER_NUGGET, RecipeCategory.MISC, VoidHeartItems.COVETOUS_COPPER_INGOT,
+                    "covetous_copper_ingot_from_nuggets", "covetous_copper_ingot");
+            for (var cut : List.of(SaltPitsContent.SALT_BRICKS, SaltPitsContent.CUT_SALT, SaltPitsContent.CARVED_SALT, SaltPitsContent.SALT_PILLAR))
+                stonecutterResultFromBase(RecipeCategory.BUILDING_BLOCKS, cut, SaltPitsContent.ROCK_SALT);
 
             uncutSinMetal(VoidHeartBlocks.RAVENOUS_GOLD_BLOCK, VoidHeartBlocks.CUT_RAVENOUS_GOLD, VoidHeartBlocks.CUT_RAVENOUS_GOLD_STAIRS, VoidHeartBlocks.CUT_RAVENOUS_GOLD_SLAB, VoidHeartBlocks.CUT_RAVENOUS_GOLD_WALL);
             uncutSinMetal(VoidHeartBlocks.ARROGANT_IRON_BLOCK, VoidHeartBlocks.CUT_ARROGANT_IRON, VoidHeartBlocks.CUT_ARROGANT_IRON_STAIRS, VoidHeartBlocks.CUT_ARROGANT_IRON_SLAB, VoidHeartBlocks.CUT_ARROGANT_IRON_WALL);
@@ -886,6 +901,21 @@ public class RecipesProvider extends FabricRecipeProvider
                     .requires(shape, count)
                     .unlockedBy(getHasName(shape), has(shape))
                     .save(output, MODID + ":" + getConversionRecipeName(block, shape));
+        }
+
+        /** The nuggets a fallen chandelier leaves, nine to an ingot and back. */
+        private void offerRavenousGoldNuggets()
+        {
+            var nugget = VoidHeartItems.RAVENOUS_GOLD_NUGGET;
+            var ingot = VoidHeartItems.RAVENOUS_GOLD_INGOT;
+            shapeless(RecipeCategory.MISC, ingot)
+                    .requires(nugget, 9)
+                    .unlockedBy(getHasName(nugget), has(nugget))
+                    .save(output, MODID + ":ravenous_gold_ingot_from_nuggets");
+            shapeless(RecipeCategory.MISC, nugget, 9)
+                    .requires(ingot)
+                    .unlockedBy(getHasName(ingot), has(ingot))
+                    .save(output);
         }
 
         private void offerReversibleStoneCuttingRecipe(ItemLike output, ItemLike input, int outputCount)

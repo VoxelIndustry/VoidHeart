@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "voidheart:block/theatre_dressing_table",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "voidheart:block/theatre_dressing_table"
+    },
+    "facing=south": {
+      "model": "voidheart:block/theatre_dressing_table",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voidheart:block/theatre_dressing_table",
+      "y": 270
+    }
+  }
+}

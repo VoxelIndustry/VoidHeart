@@ -1,0 +1,49 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "voidheart:geode_cluster",
+            "state": {
+              "crystal": "azurium"
+            }
+          },
+          "modifier": {
+            "type": "voidheart:copy_crystal_habit"
+          },
+          "name": "voidheart:azurium_shard"
+        }
+      ],
+      "rolls": 1
+    },
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "voidheart:geode_cluster",
+            "state": {
+              "crystal": "rubrum"
+            }
+          },
+          "modifier": {
+            "type": "voidheart:copy_crystal_habit"
+          },
+          "name": "voidheart:rubrum_shard"
+        }
+      ],
+      "rolls": 1
+    }
+  ]
+}

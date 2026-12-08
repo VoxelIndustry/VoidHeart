@@ -1,0 +1,17 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/stage_boards",
+        "weight": 5
+      },
+      {
+        "model": "voidheart:block/stage_boards_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/stage_boards_2"
+      }
+    ]
+  }
+}

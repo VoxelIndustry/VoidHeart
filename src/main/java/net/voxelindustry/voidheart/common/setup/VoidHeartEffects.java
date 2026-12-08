@@ -7,6 +7,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.voxelindustry.voidheart.common.content.kleinstar.RadiantEffect;
+import net.voxelindustry.voidheart.common.energy.fissure.VoidSicknessEffect;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -71,6 +72,15 @@ public final class VoidHeartEffects
     public static final Holder<MobEffect> RADIANT = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT,
             Identifier.fromNamespaceAndPath(MODID, "radiant"),
             new RadiantEffect(RADIANT_COLOR));
+
+    private static final int VOID_SICKNESS_COLOR = 0x4B2A6E;
+
+    /**
+     * Void Sickness: what a creature come through a fissure outside the void wastes away of.
+     */
+    public static final Holder<MobEffect> VOID_SICKNESS = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT,
+            Identifier.fromNamespaceAndPath(MODID, "void_sickness"),
+            new VoidSicknessEffect(VOID_SICKNESS_COLOR));
 
     private VoidHeartEffects()
     {

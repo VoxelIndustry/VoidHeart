@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_gallery_planks": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:gallery_planks"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:gallery_fence"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_gallery_planks"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:gallery_fence"
+    ]
+  }
+}

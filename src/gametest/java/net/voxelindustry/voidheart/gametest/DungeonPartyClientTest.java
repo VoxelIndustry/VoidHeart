@@ -65,7 +65,7 @@ public class DungeonPartyClientTest implements FabricClientGameTest
         server.runCommand("time set noon");
         server.runCommand("weather clear");
         var types = List.<net.minecraft.world.entity.EntityType<? extends Mob>>of(VoidHeartEntities.VOID_GHOUL, VoidHeartEntities.CORRUPTED_CRAB_MEDIUM,
-                VoidHeartEntities.FALLEN_ADEPT, VoidHeartEntities.ARCANE_EYE, VoidHeartEntities.WRAITH_BEAST);
+                VoidHeartEntities.FALLEN_ADEPT, VoidHeartEntities.ARCANE_EYE, VoidHeartEntities.WRAITH_BEAST, VoidHeartEntities.MARIONETTE_DANCER);
         var row = new ArrayList<Mob>();
         var origin = server.computeOnServer(minecraft ->
         {
@@ -75,7 +75,7 @@ public class DungeonPartyClientTest implements FabricClientGameTest
             for (int i = 0; i < types.size(); i++)
             {
                 var mob = types.get(i).create(level, EntitySpawnReason.COMMAND);
-                mob.snapTo(ground.getX() + 0.5 + (i - 2) * 2.5, ground.getY() + (mob.isNoGravity() ? 1 : 0), ground.getZ() + 0.5, 180, 0);
+                mob.snapTo(ground.getX() + 0.5 + (i - 2.5) * 2.5, ground.getY() + (mob.isNoGravity() ? 1 : 0), ground.getZ() + 0.5, 180, 0);
                 mob.setYHeadRot(180);
                 mob.setYBodyRot(180);
                 mob.setNoAi(true);

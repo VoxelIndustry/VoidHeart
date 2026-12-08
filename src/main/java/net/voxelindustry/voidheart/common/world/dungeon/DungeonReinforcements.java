@@ -145,7 +145,10 @@ public final class DungeonReinforcements
                 .toList();
     }
 
-    private static boolean isWatched(ServerLevel level, List<ServerPlayer> players, BlockPos spot)
+    /**
+     * Whether any of the players is near enough to the spot, or sees it, for a mob to take shape there unnoticed.
+     */
+    public static boolean isWatched(ServerLevel level, List<ServerPlayer> players, BlockPos spot)
     {
         var body = Vec3.atCenterOf(spot);
         for (var player : players)

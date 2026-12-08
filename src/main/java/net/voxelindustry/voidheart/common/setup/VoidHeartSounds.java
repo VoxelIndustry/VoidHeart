@@ -34,6 +34,7 @@ public final class VoidHeartSounds
     public static final MobSounds CENTURION         = mob("centurion");
     public static final MobSounds LESSER_SHOGGOTH   = mob("lesser_shoggoth");
     public static final MobSounds VILE_FLESH_MASS   = mob("vile_flesh_mass");
+    public static final MobSounds MARIONETTE        = mob("marionette");
     public static final MobSounds DULLAHAN          = mob("dullahan");
     public static final MobSounds MALEFICENT_WISP   = mob("maleficent_wisp");
     public static final SoundEvent DULLAHAN_WINDUP  = register("entity.dullahan.windup");
@@ -87,6 +88,14 @@ public final class VoidHeartSounds
     public static final SoundEvent BOULDER_BREAK    = register("entity.malignant_boulder.break");
     public static final SoundEvent LEGIONARY_FRENZY = register("entity.legionary.frenzy");
     public static final SoundEvent LEGIONARY_CHOP   = register("entity.legionary.chop");
+    public static final SoundEvent MARIONETTE_SNAP        = register("entity.marionette.snap");
+    public static final SoundEvent MARIONETTE_COLLAPSE    = register("entity.marionette.collapse");
+    public static final SoundEvent MARIONETTE_APPLAUSE    = register("entity.marionette.applause");
+    public static final SoundEvent MARIONETTE_SABRE       = register("entity.marionette.sabre");
+    public static final SoundEvent MARIONETTE_PIROUETTE   = register("entity.marionette.pirouette");
+    public static final SoundEvent MARIONETTE_DROP        = register("entity.marionette.drop");
+    public static final SoundEvent MARIONETTE_KNIFE_THROW = register("entity.marionette.knife_throw");
+    public static final SoundEvent MARIONETTE_KNIFE_HIT   = register("entity.marionette.knife_hit");
     public static final SoundEvent CENTURION_BASH   = register("entity.centurion.bash");
     public static final SoundEvent CENTURION_SWEEP  = register("entity.centurion.sweep");
     public static final SoundEvent DRAGOON_OPEN     = register("entity.kernacian_dragoon.open");
@@ -145,6 +154,28 @@ public final class VoidHeartSounds
     public static final SoundEvent BREACH_HOWL           = register("block.rime_breach.howl");
     public static final SoundEvent EFFIGY_CRACK          = register("block.frozen_effigy.crack");
     public static final SoundEvent EFFIGY_SHATTER        = register("block.frozen_effigy.shatter");
+    public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");
+    public static final SoundEvent SALT_PITS_MOOD        = register("ambient.salt_pits.mood");
+    public static final SoundEvent SALT_PITS_ADDITIONS   = register("ambient.salt_pits.additions");
+    public static final SoundEvent ROTTEN_TIMBER_CREAK   = register("block.rotten_timber.creak");
+    public static final SoundEvent ROTTEN_TIMBER_GIVE    = register("block.rotten_timber.give");
+    public static final SoundEvent ROTTEN_TIMBER_SPLINTER= register("block.rotten_timber.splinter");
+    public static final SoundEvent FIREDAMP_HISS         = register("block.firedamp_seep.hiss");
+    public static final SoundEvent FIREDAMP_IGNITE       = register("block.firedamp_seep.ignite");
+    public static final SoundEvent FIREDAMP_ROAR         = register("block.firedamp_seep.roar");
+    public static final SoundEvent CART_RELEASE          = register("entity.runaway_cart.release");
+    public static final SoundEvent CART_RUMBLE           = register("entity.runaway_cart.rumble");
+    public static final SoundEvent CART_HIT              = register("entity.runaway_cart.hit");
+    public static final SoundEvent CART_CRASH            = register("entity.runaway_cart.crash");
+
+    // The Windward Monastery: its air, and its hazards
+    public static final SoundEvent MONASTERY_LOOP        = register("ambient.monastery.loop");
+    public static final SoundEvent MONASTERY_MOOD        = register("ambient.monastery.mood");
+    public static final SoundEvent MONASTERY_ADDITIONS   = register("ambient.monastery.additions");
+    public static final SoundEvent YOKE_STREAMERS        = register("block.bell_yoke.streamers");
+    public static final SoundEvent YOKE_GUST             = register("block.bell_yoke.gust");
+    public static final SoundEvent CRUMBLE_TRICKLE       = register("block.crumbling_rock.trickle");
+    public static final SoundEvent CRUMBLE_FALL          = register("block.crumbling_rock.fall");
 
     private VoidHeartSounds()
     {

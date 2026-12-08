@@ -31,7 +31,8 @@ public class CraftingOverlayRender
             poseStack.translate(0.5, 1.85, 0.5);
             poseStack.scale(1 / 64F, 1 / 64F, 1 / 64F);
             poseStack.rotate(camera.orientation);
-            poseStack.rotate(MathUtil.quatFromAngleDegrees(180, MathUtil.POSITIVE_Y));
+            // Text runs down its y, so it turns over on x like the arrows; turning on y read it mirrored
+            poseStack.rotate(MathUtil.quatFromAngleDegrees(180, MathUtil.POSITIVE_X));
             collector.submitText(poseStack, 6, -6, Component.literal(String.valueOf(state.outputCount)).getVisualOrderText(),
                     true, DisplayMode.NORMAL, state.lightCoords, 0xFFFFFFFF, 0, 0);
             poseStack.popPose();

@@ -149,6 +149,9 @@ public final class DungeonMobSpawner
             case EYE_MAW -> VoidHeartEntities.EYE_MAW;
             case ARCANE_EYE -> VoidHeartEntities.ARCANE_EYE;
             case LARGE_EYE_MAW -> VoidHeartEntities.LARGE_EYE_MAW;
+            case MARIONETTE_SOLDIER -> VoidHeartEntities.MARIONETTE_SOLDIER;
+            case MARIONETTE_DANCER -> VoidHeartEntities.MARIONETTE_DANCER;
+            case MARIONETTE_JESTER -> VoidHeartEntities.MARIONETTE_JESTER;
         };
     }
 }

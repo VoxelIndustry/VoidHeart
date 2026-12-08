@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/pillar_rock",
+        "weight": 8
+      },
+      {
+        "model": "voidheart:block/pillar_rock_1",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/pillar_rock_2",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/pillar_rock_3"
+      }
+    ]
+  }
+}

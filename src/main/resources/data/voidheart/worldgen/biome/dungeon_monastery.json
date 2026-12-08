@@ -1,0 +1,47 @@
+{
+  "attributes": {
+    "minecraft:visual/fog_color": "#c4c6ca",
+    "minecraft:visual/fog_start_distance": 6.0,
+    "minecraft:visual/fog_end_distance": 56.0,
+    "minecraft:visual/ambient_particles": {
+      "argument": [
+        {
+          "particle": {
+            "type": "minecraft:white_ash"
+          },
+          "probability": 0.012
+        }
+      ],
+      "modifier": "append"
+    },
+    "minecraft:audio/ambient_sounds": {
+      "loop": "voidheart:ambient.monastery.loop",
+      "mood": {
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "sound": "voidheart:ambient.monastery.mood",
+        "tick_delay": 6000
+      },
+      "additions": {
+        "sound": "voidheart:ambient.monastery.additions",
+        "tick_chance": 0.006
+      }
+    },
+    "minecraft:audio/background_music": {
+      "default": {
+        "max_delay": 24000,
+        "min_delay": 12000,
+        "sound": "minecraft:music.overworld.meadow"
+      }
+    },
+    "minecraft:visual/ambient_light_color": "#7a7c84"
+  },
+  "carvers": [],
+  "downfall": 0.0,
+  "effects": {
+    "water_color": "#5a7a9a"
+  },
+  "features": [],
+  "has_precipitation": false,
+  "temperature": 0.6
+}

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "stage=0": {
+      "model": "voidheart:block/rotten_timber"
+    },
+    "stage=1": {
+      "model": "voidheart:block/rotten_timber_split_1"
+    },
+    "stage=2": {
+      "model": "voidheart:block/rotten_timber_split_2"
+    }
+  }
+}

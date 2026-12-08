@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "voidheart:block/lift_winch",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "voidheart:block/lift_winch"
+    },
+    "facing=south": {
+      "model": "voidheart:block/lift_winch",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voidheart:block/lift_winch",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/carved_salt",
+        "weight": 5
+      },
+      {
+        "model": "voidheart:block/carved_salt_1"
+      }
+    ]
+  }
+}

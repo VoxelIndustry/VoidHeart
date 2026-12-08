@@ -2201,5 +2201,720 @@
         "type": "event"
       }
     ]
+  },
+  "ambient.monastery.loop": {
+    "sounds": [
+      {
+        "name": "minecraft:item/elytra/elytra_loop",
+        "pitch": 0.7,
+        "volume": 0.18,
+        "stream": true
+      }
+    ]
+  },
+  "ambient.monastery.mood": {
+    "sounds": [
+      {
+        "name": "minecraft:block.bell.resonate",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.35
+      },
+      {
+        "name": "minecraft:entity.breeze.idle_air",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.5
+      }
+    ]
+  },
+  "ambient.monastery.additions": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak1",
+        "pitch": 1.1,
+        "volume": 0.25,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak2",
+        "pitch": 1.1,
+        "volume": 0.25,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:block.bell.use",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.08,
+        "weight": 1
+      },
+      {
+        "name": "minecraft:block.gravel.break",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.12,
+        "weight": 1
+      },
+      {
+        "name": "minecraft:entity.phantom.flap",
+        "type": "event",
+        "pitch": 1.5,
+        "volume": 0.12,
+        "weight": 2
+      }
+    ]
+  },
+  "block.bell_yoke.streamers": {
+    "subtitle": "subtitles.voidheart.block.bell_yoke.streamers",
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.flap",
+        "type": "event",
+        "pitch": 1.4
+      }
+    ]
+  },
+  "block.bell_yoke.gust": {
+    "subtitle": "subtitles.voidheart.block.bell_yoke.gust",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.wind_burst",
+        "type": "event",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:entity.breeze.idle_air",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "block.crumbling_rock.trickle": {
+    "subtitle": "subtitles.voidheart.block.crumbling_rock.trickle",
+    "sounds": [
+      {
+        "name": "minecraft:block.suspicious_gravel.break",
+        "type": "event",
+        "pitch": 1.3
+      }
+    ]
+  },
+  "block.crumbling_rock.fall": {
+    "subtitle": "subtitles.voidheart.block.crumbling_rock.fall",
+    "sounds": [
+      {
+        "name": "minecraft:block.tuff.break",
+        "type": "event",
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:block.gravel.break",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "ambient.geode.loop": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient.underwater.loop",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.25
+      }
+    ]
+  },
+  "ambient.geode.mood": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.7
+      }
+    ]
+  },
+  "ambient.geode.additions": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "pitch": 1.4,
+        "volume": 0.3,
+        "weight": 3
+      },
+      {
+        "name": "minecraft:block.amethyst_cluster.step",
+        "type": "event",
+        "pitch": 1.2,
+        "volume": 0.25
+      }
+    ]
+  },
+  "block.resonant_crystal.ring": {
+    "subtitle": "subtitles.voidheart.block.resonant_crystal.ring",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event"
+      }
+    ]
+  },
+  "block.resonant_crystal.shatter": {
+    "subtitle": "subtitles.voidheart.block.resonant_crystal.shatter",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_cluster.break",
+        "type": "event"
+      },
+      {
+        "name": "minecraft:block.glass.break",
+        "type": "event"
+      }
+    ]
+  },
+  "block.singing_crystal.hum": {
+    "subtitle": "subtitles.voidheart.block.singing_crystal.hum",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event"
+      }
+    ]
+  },
+  "entity.marionette.ambient": {
+    "subtitle": "subtitles.voidheart.entity.marionette.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.creaking.twitch",
+        "type": "event",
+        "pitch": 1.3
+      }
+    ]
+  },
+  "entity.marionette.hurt": {
+    "subtitle": "subtitles.voidheart.entity.marionette.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:block.wood.hit",
+        "type": "event",
+        "pitch": 1.2
+      }
+    ]
+  },
+  "entity.marionette.death": {
+    "subtitle": "subtitles.voidheart.entity.marionette.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.creaking.death",
+        "type": "event",
+        "pitch": 1.4
+      }
+    ]
+  },
+  "entity.marionette.step": {
+    "subtitle": "subtitles.voidheart.entity.marionette.step",
+    "sounds": [
+      {
+        "name": "minecraft:block.bamboo_wood.step",
+        "type": "event",
+        "pitch": 1.5
+      }
+    ]
+  },
+  "entity.marionette.snap": {
+    "subtitle": "subtitles.voidheart.entity.marionette.snap",
+    "sounds": [
+      {
+        "name": "minecraft:item.lead.break",
+        "type": "event",
+        "pitch": 1.6
+      }
+    ]
+  },
+  "entity.marionette.collapse": {
+    "subtitle": "subtitles.voidheart.entity.marionette.collapse",
+    "sounds": [
+      {
+        "name": "minecraft:block.scaffolding.break",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.marionette.applause": {
+    "subtitle": "subtitles.voidheart.entity.marionette.applause",
+    "sounds": [
+      {
+        "name": "minecraft:weather.rain",
+        "type": "event",
+        "pitch": 1.7
+      }
+    ]
+  },
+  "entity.marionette.sabre": {
+    "subtitle": "subtitles.voidheart.entity.marionette.sabre",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.strong",
+        "type": "event",
+        "pitch": 1.4
+      }
+    ]
+  },
+  "entity.marionette.pirouette": {
+    "subtitle": "subtitles.voidheart.entity.marionette.pirouette",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event",
+        "pitch": 1.4
+      }
+    ]
+  },
+  "entity.marionette.drop": {
+    "subtitle": "subtitles.voidheart.entity.marionette.drop",
+    "sounds": [
+      {
+        "name": "minecraft:entity.fishing_bobber.throw",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.marionette.knife_throw": {
+    "subtitle": "subtitles.voidheart.entity.marionette.knife_throw",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.throw",
+        "type": "event",
+        "pitch": 1.6
+      }
+    ]
+  },
+  "entity.marionette.knife_hit": {
+    "subtitle": "subtitles.voidheart.entity.marionette.knife_hit",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.hit",
+        "type": "event",
+        "pitch": 1.7
+      }
+    ]
+  },
+  "ambient.theatre.loop": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/nether/crimson_forest/ambience",
+        "pitch": 0.45,
+        "volume": 0.2,
+        "stream": true
+      }
+    ]
+  },
+  "ambient.theatre.mood": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/cave/cave3",
+        "pitch": 0.6,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:ambient/cave/cave9",
+        "pitch": 0.55,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:ambient/cave/cave13",
+        "pitch": 0.6,
+        "volume": 0.5
+      }
+    ]
+  },
+  "ambient.theatre.additions": {
+    "sounds": [
+      {
+        "name": "minecraft:step/wood1",
+        "pitch": 0.5,
+        "volume": 0.35,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:step/wood4",
+        "pitch": 0.45,
+        "volume": 0.3,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:random/door_close",
+        "pitch": 0.4,
+        "volume": 0.15
+      },
+      {
+        "name": "minecraft:step/ladder2",
+        "pitch": 0.6,
+        "volume": 0.3
+      }
+    ]
+  },
+  "ambient.theatre.note_harp": {
+    "sounds": [
+      {
+        "name": "minecraft:note/harp",
+        "pitch": 1.0,
+        "volume": 1.0
+      }
+    ],
+    "subtitle": "subtitles.voidheart.ambient.theatre.note"
+  },
+  "ambient.theatre.note_flute": {
+    "sounds": [
+      {
+        "name": "minecraft:note/flute",
+        "pitch": 1.0,
+        "volume": 1.0
+      }
+    ]
+  },
+  "ambient.theatre.note_bell": {
+    "sounds": [
+      {
+        "name": "minecraft:note/bell",
+        "pitch": 1.0,
+        "volume": 1.0
+      }
+    ]
+  },
+  "ambient.theatre.note_bass": {
+    "sounds": [
+      {
+        "name": "minecraft:note/bass",
+        "pitch": 1.0,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.stage_trap.creak": {
+    "subtitle": "subtitles.voidheart.block.stage_trap.creak",
+    "sounds": [
+      {
+        "name": "minecraft:step/wood2",
+        "pitch": 0.5,
+        "volume": 0.9
+      },
+      {
+        "name": "minecraft:step/wood5",
+        "pitch": 0.45,
+        "volume": 0.9
+      }
+    ]
+  },
+  "block.stage_trap.open": {
+    "subtitle": "subtitles.voidheart.block.stage_trap.open",
+    "sounds": [
+      {
+        "name": "minecraft:random/door_open",
+        "pitch": 0.55,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:dig/wood3",
+        "pitch": 0.6,
+        "volume": 0.8
+      }
+    ]
+  },
+  "block.stage_trap.shut": {
+    "subtitle": "subtitles.voidheart.block.stage_trap.shut",
+    "sounds": [
+      {
+        "name": "minecraft:random/door_close",
+        "pitch": 0.8,
+        "volume": 0.9
+      }
+    ]
+  },
+  "block.chandelier.tinkle": {
+    "subtitle": "subtitles.voidheart.block.chandelier.tinkle",
+    "sounds": [
+      {
+        "name": "minecraft:note/icechime",
+        "pitch": 1.6,
+        "volume": 0.35
+      },
+      {
+        "name": "minecraft:random/glass1",
+        "pitch": 1.9,
+        "volume": 0.15
+      },
+      {
+        "name": "minecraft:note/bell",
+        "pitch": 1.8,
+        "volume": 0.3
+      }
+    ]
+  },
+  "block.chandelier.fall": {
+    "subtitle": "subtitles.voidheart.block.chandelier.fall",
+    "sounds": [
+      {
+        "name": "minecraft:random/glass3",
+        "pitch": 0.6,
+        "volume": 0.8
+      }
+    ]
+  },
+  "block.chandelier.shatter": {
+    "subtitle": "subtitles.voidheart.block.chandelier.shatter",
+    "sounds": [
+      {
+        "name": "minecraft:random/glass1",
+        "pitch": 0.7,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:random/glass2",
+        "pitch": 0.65,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:random/glass3",
+        "pitch": 0.75,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.limelight.hiss": {
+    "subtitle": "subtitles.voidheart.block.limelight.hiss",
+    "sounds": [
+      {
+        "name": "minecraft:fire/fire",
+        "pitch": 1.6,
+        "volume": 0.2
+      }
+    ]
+  },
+  "block.limelight.catch": {
+    "subtitle": "subtitles.voidheart.block.limelight.catch",
+    "sounds": [
+      {
+        "name": "minecraft:fire/ignite",
+        "pitch": 0.6,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:random/fizz",
+        "pitch": 0.7,
+        "volume": 0.6
+      }
+    ]
+  },
+  "block.limelight.break": {
+    "subtitle": "subtitles.voidheart.block.limelight.break",
+    "sounds": [
+      {
+        "name": "minecraft:random/glass2",
+        "pitch": 0.9,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.stage_lift.move": {
+    "subtitle": "subtitles.voidheart.block.stage_lift.move",
+    "sounds": [
+      {
+        "name": "minecraft:step/ladder1",
+        "pitch": 0.6,
+        "volume": 0.9
+      },
+      {
+        "name": "minecraft:step/ladder3",
+        "pitch": 0.55,
+        "volume": 0.9
+      },
+      {
+        "name": "minecraft:dig/wood1",
+        "pitch": 0.5,
+        "volume": 0.6
+      }
+    ]
+  },
+  "ambient.salt_pits.loop": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/underwater/underwater_ambience",
+        "pitch": 0.4,
+        "volume": 0.18,
+        "stream": true
+      }
+    ]
+  },
+  "ambient.salt_pits.mood": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/cave/cave3",
+        "pitch": 0.6,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:ambient/cave/cave13",
+        "pitch": 0.55,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak5",
+        "pitch": 0.4,
+        "volume": 0.5
+      }
+    ]
+  },
+  "ambient.salt_pits.additions": {
+    "sounds": [
+      {
+        "name": "minecraft:block.pointed_dripstone.drip_water",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.4,
+        "weight": 3
+      },
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak2",
+        "pitch": 0.7,
+        "volume": 0.25,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:block.gravel.fall",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.2
+      }
+    ]
+  },
+  "block.rotten_timber.creak": {
+    "subtitle": "subtitles.voidheart.block.rotten_timber.creak",
+    "sounds": [
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak3",
+        "volume": 0.9
+      },
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak1",
+        "volume": 0.9
+      }
+    ]
+  },
+  "block.rotten_timber.give": {
+    "subtitle": "subtitles.voidheart.block.rotten_timber.give",
+    "sounds": [
+      {
+        "name": "minecraft:block.wood.break",
+        "type": "event",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:entity.zombie.break_wooden_door",
+        "type": "event",
+        "pitch": 1.3,
+        "volume": 0.5
+      }
+    ]
+  },
+  "block.rotten_timber.splinter": {
+    "subtitle": "subtitles.voidheart.block.rotten_timber.splinter",
+    "sounds": [
+      {
+        "name": "minecraft:block.bamboo_wood.break",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "block.firedamp_seep.hiss": {
+    "subtitle": "subtitles.voidheart.block.firedamp_seep.hiss",
+    "sounds": [
+      {
+        "name": "minecraft:block.fire.extinguish",
+        "type": "event",
+        "pitch": 1.8,
+        "volume": 0.08
+      }
+    ]
+  },
+  "block.firedamp_seep.ignite": {
+    "subtitle": "subtitles.voidheart.block.firedamp_seep.ignite",
+    "sounds": [
+      {
+        "name": "minecraft:item.firecharge.use",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "block.firedamp_seep.roar": {
+    "subtitle": "subtitles.voidheart.block.firedamp_seep.roar",
+    "sounds": [
+      {
+        "name": "minecraft:mob/ghast/fireball4",
+        "pitch": 0.5,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:mob/blaze/breathe4",
+        "pitch": 0.5,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.runaway_cart.release": {
+    "subtitle": "subtitles.voidheart.entity.runaway_cart.release",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.break",
+        "type": "event",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.iron_trapdoor.open",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.runaway_cart.rumble": {
+    "subtitle": "subtitles.voidheart.entity.runaway_cart.rumble",
+    "sounds": [
+      {
+        "name": "minecraft:minecart/base",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.runaway_cart.hit": {
+    "subtitle": "subtitles.voidheart.entity.runaway_cart.hit",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.knockback",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.runaway_cart.crash": {
+    "subtitle": "subtitles.voidheart.entity.runaway_cart.crash",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie.break_wooden_door",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
   }
 }

@@ -1,0 +1,7 @@
+{
+  "parent": "voidheart:block/void_skeleton_head",
+  "textures": {
+    "particle": "voidheart:block/marionette_dancer_head",
+    "head": "voidheart:block/marionette_dancer_head"
+  }
+}

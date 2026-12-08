@@ -15,6 +15,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.voxelindustry.voidheart.common.content.rime.FrozenEffigyTile;
+import net.voxelindustry.voidheart.common.content.saltpits.FiredampTile;
 import net.voxelindustry.voidheart.common.world.mausoleum.MausoleumPlacer;
 import net.voxelindustry.voidheart.common.world.sanctum.SanctumPlacer;
 
@@ -108,6 +109,17 @@ final class DungeonPlacer
                         chunk.markPosForPostProcessing(pos);
                     if (material == DungeonMaterial.CHEST)
                         RandomizableContainer.setBlockEntityLootTable(level, random, pos, lootTable);
+                    if (material == DungeonMaterial.FIREDAMP_SEEP && level.getBlockEntity(pos) instanceof FiredampTile seep)
+                    {
+                        var pocket = plan.firedampAt(localX + x, y, localZ + z);
+                        if (pocket != null)
+                        {
+                            var cells = new java.util.ArrayList<BlockPos>(pocket.size());
+                            for (int[] gas : pocket)
+                                cells.add(pos.offset(gas[0] - (localX + x), gas[1] - y, gas[2] - (localZ + z)));
+                            seep.hold(cells);
+                        }
+                    }
                     if (material == DungeonMaterial.EFFIGY && !DungeonCell.flipped(cell) && level.getBlockEntity(pos) instanceof FrozenEffigyTile effigy)
                     {
                         var mob = plan.effigyAt(localX + x, y, localZ + z);

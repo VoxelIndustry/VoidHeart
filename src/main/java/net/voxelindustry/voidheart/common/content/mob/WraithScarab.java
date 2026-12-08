@@ -18,6 +18,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.salt.SaltWard;
+import net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
@@ -162,7 +163,7 @@ public class WraithScarab extends CrawlerMonster
             public boolean passable(BlockPos block)
             {
                 var state = level.getBlockState(block);
-                return !state.is(VoidHeartBlocks.POCKET_WALL) && state.getDestroySpeed(level, block) >= 0;
+                return !state.is(VoidHeartBlocks.POCKET_WALL) && !state.is(SaltPitsContent.WRAITH_PROOF) && state.getDestroySpeed(level, block) >= 0;
             }
 
             @Override

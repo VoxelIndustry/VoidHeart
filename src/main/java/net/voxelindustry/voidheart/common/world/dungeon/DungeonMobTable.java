@@ -37,8 +37,9 @@ public final class DungeonMobTable
 
     public static int budget(DungeonSize size, int difficulty)
     {
-        int base = BASE_MOBS[size.ordinal()];
-        return base + base * (difficulty - DungeonAddress.MIN_DIFFICULTY) / (DungeonAddress.MAX_DIFFICULTY - DungeonAddress.MIN_DIFFICULTY);
+        double base = BASE_MOBS[size.ordinal()] * DungeonBalance.POPULATION;
+        double depth = (difficulty - DungeonAddress.MIN_DIFFICULTY) / (double) (DungeonAddress.MAX_DIFFICULTY - DungeonAddress.MIN_DIFFICULTY);
+        return (int) Math.round(base * (1 + depth));
     }
 
     public static int nests(DungeonTheme theme, DungeonSize size, int difficulty)

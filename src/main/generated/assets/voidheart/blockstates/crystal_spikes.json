@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "crystal=azurium": {
+      "model": "voidheart:block/crystal_spikes_azurium"
+    },
+    "crystal=rubrum": {
+      "model": "voidheart:block/crystal_spikes_rubrum"
+    }
+  }
+}

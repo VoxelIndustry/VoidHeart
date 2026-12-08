@@ -155,6 +155,8 @@ public class DeepSiphonClientTest implements FabricClientGameTest
         waitFor(context, server, 100, "The armillary should form", minecraft -> armillary(minecraft).isFormed());
 
         server.runCommand("execute as @a at @a run voidheart research grant voidheart:daedalus");
+        // The research alone no longer reveals the strata: a carving of it must be read too
+        server.runCommand("execute as @a at @a run voidheart daedalus carving read");
         server.runOnServer(minecraft -> armillary(minecraft).getChart().target(ArmillaryChart.STRATA, ArmillaryTile.rules(), RandomSource.create(11)));
         context.waitTicks(5);
         server.runOnServer(minecraft -> armillary(minecraft).advanceSearch(1));

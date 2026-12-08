@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.energy.pearl.HangingPearlRender;
@@ -17,6 +18,7 @@ import net.voxelindustry.voidheart.common.content.crystal.CrystalCradleBlock;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalCradleTile;
 import net.voxelindustry.voidheart.common.content.essence.RavenousCollectorTile;
 import net.voxelindustry.voidheart.common.content.essence.RavenousRelayTile;
+import net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceTile;
 import net.voxelindustry.voidheart.common.energy.pearl.HangingPearlTile;
 import org.jspecify.annotations.Nullable;
 
@@ -90,7 +92,20 @@ public class RavenousRelayRender implements BlockEntityRenderer<RavenousRelayTil
         // A cradle is a low basin, so the beam sinks into its floor rather than stopping in the air above it
         if (level.getBlockEntity(target) instanceof CrystalCradleTile)
             return beam(CENTER, originInset, relative(target, origin).add(0, CRADLE_FLOOR - 0.5, 0), 0, link, color);
+        // A furnace takes it in at the middle of the face turned toward the sender, not wherever the line to its center happens to cross the block
+        if (level.getBlockEntity(target) instanceof VoidFurnaceTile)
+            return beam(CENTER, originInset, faceCenterToward(relative(target, origin)), 0, link, color);
         return beam(CENTER, originInset, relative(target, origin), inset(level, target), link, color);
+    }
+
+    /**
+     * The middle of the face of a block, given its center, that looks most squarely at the sender standing at {@link #CENTER}.
+     */
+    private static Vec3 faceCenterToward(Vec3 targetCenter)
+    {
+        var away = CENTER.subtract(targetCenter);
+        var face = Direction.getApproximateNearest(away.x, away.y, away.z);
+        return targetCenter.add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
     }
 
     /**
