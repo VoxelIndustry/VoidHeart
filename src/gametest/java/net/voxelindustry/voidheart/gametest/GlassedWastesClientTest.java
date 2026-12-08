@@ -370,7 +370,7 @@ public class GlassedWastesClientTest implements FabricClientGameTest
 
         // An armor stand stands in the middle cell, which the glass must not close over
         server.runCommand("kill @e[type=!player]");
-        server.runCommand("summon armor_stand " + (glass.getX() + 0.5) + " " + glass.getY() + " " + (glass.getZ() + 0.5) + " {NoGravity:1b}");
+        server.runCommand("execute in voidheart:dungeons run summon armor_stand " +(glass.getX() + 0.5) + " " + glass.getY() + " " + (glass.getZ() + 0.5) + " {NoGravity:1b}");
         BrittleGlassStage mendingSeen = null;
         for (int tick = 0; tick < BrittleGlassStage.MEND_STEP_TICKS * 6; tick += 10)
         {
