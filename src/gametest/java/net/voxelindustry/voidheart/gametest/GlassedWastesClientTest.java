@@ -405,6 +405,8 @@ public class GlassedWastesClientTest implements FabricClientGameTest
         // The middle mends to its last step and holds there while the stand is in it
         for (int tick = 0; tick < BrittleGlassStage.MEND_STEP_TICKS * 4 && stage(server, glass) != BrittleGlassStage.MENDING_3; tick += 10)
             context.waitTicks(10);
+        if (stage(server, glass) != BrittleGlassStage.MENDING_3)
+            throw new AssertionError("The middle cell should mend to its last step around the stand, is " + stage(server, glass));
         context.waitTicks(BrittleGlassStage.MEND_STEP_TICKS * 2);
         context.takeScreenshot("glassed-glass-5-mended-around-stand");
         var middle = stage(server, glass);
