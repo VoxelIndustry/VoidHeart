@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "voidheart:theatre_marble",
+  "result": {
+    "count": 2,
+    "id": "voidheart:theatre_marble_slab"
+  }
+}

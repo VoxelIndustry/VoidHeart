@@ -92,6 +92,8 @@ public class VoidHeartTags
     public static final TagKey<EntityType<?>> MOBS_CRABS = mobTag("mobs/crabs");
     public static final TagKey<EntityType<?>> MOBS_EYES = mobTag("mobs/eyes");
     public static final TagKey<EntityType<?>> MOBS_CONSTRUCTS = mobTag("mobs/constructs");
+    /** The Grand Theatre's puppets: dungeon mobs, but no creatures of the void, so outside {@link #MOBS}. */
+    public static final TagKey<EntityType<?>> MOBS_MARIONETTES = mobTag("mobs/marionettes");
     public static final TagKey<EntityType<?>> MOBS_UNDEAD = mobTag("mobs/undead");
     public static final TagKey<EntityType<?>> MOBS_BOSSES = mobTag("mobs/bosses");
     /** Creatures that stand fast against a rune that would pin, still, fold or pull them, and take only a brief slow instead. */

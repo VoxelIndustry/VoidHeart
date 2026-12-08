@@ -11,6 +11,7 @@ import java.util.stream.Stream;
 import static net.voxelindustry.voidheart.common.world.dungeon.DungeonMob.Family.EYE;
 import static net.voxelindustry.voidheart.common.world.dungeon.DungeonMob.Family.FALLEN;
 import static net.voxelindustry.voidheart.common.world.dungeon.DungeonMob.Family.GENERIC;
+import static net.voxelindustry.voidheart.common.world.dungeon.DungeonMob.Family.MARIONETTE;
 import static net.voxelindustry.voidheart.common.world.dungeon.DungeonMob.Family.PEST;
 import static net.voxelindustry.voidheart.common.world.dungeon.DungeonMaterial.RIME_CRUST;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -68,6 +69,36 @@ class DungeonMobPlanTest
             boolean fallen = theme == DungeonTheme.TEMPLE || theme == DungeonTheme.CATHEDRAL || theme == DungeonTheme.RIME;
             assertThat(mobs.stream().anyMatch(mob -> mob.family == PEST)).as("pests in %s", theme).isEqualTo(pests);
             assertThat(mobs.stream().anyMatch(mob -> mob.family == FALLEN)).as("fallen in %s", theme).isEqualTo(fallen);
+            assertThat(mobs.stream().anyMatch(mob -> mob.family == MARIONETTE)).as("marionettes in %s", theme).isEqualTo(theme == DungeonTheme.THEATRE);
+        }
+    }
+
+    @Test
+    void roster_unlocksMarionettesWithDifficulty()
+    {
+        assertThat(DungeonMobTable.roster(DungeonTheme.THEATRE, 1)).contains(DungeonMob.MARIONETTE_SOLDIER, DungeonMob.VOID_SKELETON)
+                .doesNotContain(DungeonMob.MARIONETTE_DANCER, DungeonMob.MARIONETTE_JESTER);
+        assertThat(DungeonMobTable.roster(DungeonTheme.THEATRE, 2)).contains(DungeonMob.MARIONETTE_DANCER).doesNotContain(DungeonMob.MARIONETTE_JESTER);
+        assertThat(DungeonMobTable.roster(DungeonTheme.THEATRE, 3)).contains(DungeonMob.MARIONETTE_SOLDIER, DungeonMob.MARIONETTE_DANCER, DungeonMob.MARIONETTE_JESTER);
+    }
+
+    /**
+     * Marionettes fill about half a Grand Theatre at every difficulty, counting each mob a pick places.
+     */
+    @Test
+    void roster_marionettesMakeAboutHalfOfTheTheatre()
+    {
+        for (int difficulty = DungeonAddress.MIN_DIFFICULTY; difficulty <= DungeonAddress.MAX_DIFFICULTY; difficulty++)
+        {
+            int marionettes = 0;
+            int all = 0;
+            for (var mob : DungeonMobTable.roster(DungeonTheme.THEATRE, difficulty))
+            {
+                all += mob.weight * mob.groupSize;
+                if (mob.family == MARIONETTE)
+                    marionettes += mob.weight * mob.groupSize;
+            }
+            assertThat(marionettes / (double) all).as("difficulty %d", difficulty).isBetween(0.4, 0.6);
         }
     }
 

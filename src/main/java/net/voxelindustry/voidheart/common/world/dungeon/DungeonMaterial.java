@@ -124,6 +124,38 @@ public enum DungeonMaterial
     CRAB_MOUND_SMALL,
     CRAB_MOUND_MEDIUM,
 
+    // The Grand Theatre: its velvet, boards, marble and painted ceiling
+    VELVET,
+    BOARDS,
+    MARBLE,
+    MARBLE_INLAY,
+    FRESCO,
+    // Its hazards: a trap in the stage, the understage lift and the winch that raises it, a chandelier's hub and a limelight on its stand
+    STAGE_TRAP,
+    STAGE_LIFT,
+    LIFT_WINCH,
+    CHANDELIER,
+    LIMELIGHT,
+    // What its company left, each a box-built prop turned to its facing
+    SEAT,
+    ORGAN,
+    ORGAN_PIPES,
+    MUSIC_STAND,
+    FOOTLIGHT,
+    SCENERY_FLAT,
+    TRUNK,
+    ROPES,
+    SANDBAG,
+    ROPE_CLEAT,
+    WINCH,
+    DRESSING_TABLE,
+    MIRROR,
+    COSTUME_RACK,
+    DRESS_FORM,
+    CANDELABRA,
+    SCONCE,
+    LITTER,
+
     AZURIUM_SMALL,
     AZURIUM_MEDIUM,
     AZURIUM_LARGE,
@@ -157,7 +189,8 @@ public enum DungeonMaterial
         return switch (this)
         {
             case UNSET, AIR, FILL_LIGHT, FLUID, RUNNER, CANDLE, LANTERN, CHAIN, PLANT, TALL_PLANT, HANGING, COBWEB, RETURN_RIFT,
-                 CORAL_GROWTH, GLOW_ALGAE, BARNACLE, ANEMONE, KELP, KELP_TIP, DRIFT_ALGAE, DRIFT_ALGAE_TIP, RIME_CRUST, CRAB_MOUND_SMALL, CRAB_MOUND_MEDIUM -> true;
+                 CORAL_GROWTH, GLOW_ALGAE, BARNACLE, ANEMONE, KELP, KELP_TIP, DRIFT_ALGAE, DRIFT_ALGAE_TIP, RIME_CRUST, CRAB_MOUND_SMALL, CRAB_MOUND_MEDIUM,
+                 LITTER -> true;
             default -> false;
         };
     }
@@ -172,7 +205,7 @@ public enum DungeonMaterial
         return switch (this)
         {
             case ROCK, ROCK_NATIVE, VEIN, VEIN_WRITHING, WALL, PANEL, FLOOR, CEILING, WALL_TRIM, COLUMN, SOIL, SUBSOIL, POOL_BED, CORAL_BLOCK, WHALE_BONE, VENT_CHIMNEY, VOID_ICE,
-                 TILE, TILE_CRAZED, GLASS_FLOOR, SAND -> true;
+                 TILE, TILE_CRAZED, GLASS_FLOOR, SAND, VELVET, BOARDS, MARBLE, MARBLE_INLAY, FRESCO -> true;
             default -> false;
         };
     }
@@ -185,6 +218,8 @@ public enum DungeonMaterial
                  WOOD_FENCE, DOOR, HANGING, PLANT, TALL_PLANT, LECTERN, ANVIL, CAULDRON, COBWEB, BELL, PIPE_THIN, GRATE, CHEST, NEST, FLUID,
                  CORAL_GROWTH, GLOW_ALGAE, BARNACLE, ANEMONE, KELP, KELP_TIP, DRIFT_ALGAE, DRIFT_ALGAE_TIP, RIME_CRUST, CRAB_MOUND_SMALL, CRAB_MOUND_MEDIUM,
                  ICICLE_BASE, ICICLE_MIDDLE, ICICLE_TIP, EFFIGY,
+                 LIFT_WINCH, CHANDELIER, LIMELIGHT, SEAT, ORGAN, ORGAN_PIPES, MUSIC_STAND, FOOTLIGHT, SCENERY_FLAT, TRUNK, ROPES, SANDBAG, ROPE_CLEAT, WINCH,
+                 DRESSING_TABLE, MIRROR, COSTUME_RACK, DRESS_FORM, CANDELABRA, SCONCE, LITTER,
                  AZURIUM_SMALL, AZURIUM_MEDIUM, AZURIUM_LARGE, RUBRUM_SMALL, RUBRUM_MEDIUM, RUBRUM_LARGE, MEMORIAM_SMALL, MEMORIAM_MEDIUM, MEMORIAM_LARGE -> false;
             default -> true;
         };

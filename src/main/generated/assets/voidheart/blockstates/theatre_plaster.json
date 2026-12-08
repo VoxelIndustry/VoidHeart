@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/theatre_plaster",
+        "weight": 8
+      },
+      {
+        "model": "voidheart:block/theatre_plaster_1"
+      },
+      {
+        "model": "voidheart:block/theatre_plaster_2"
+      }
+    ]
+  }
+}

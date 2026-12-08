@@ -1,0 +1,17 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/theatre_marble",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/theatre_marble_1",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/theatre_marble_2"
+      }
+    ]
+  }
+}

@@ -30,6 +30,9 @@ import net.voxelindustry.voidheart.client.model.mob.FallenElderModel;
 import net.voxelindustry.voidheart.client.model.mob.KernacianDragoonModel;
 import net.voxelindustry.voidheart.client.model.mob.FallenModel;
 import net.voxelindustry.voidheart.client.model.mob.LegionaryModel;
+import net.voxelindustry.voidheart.client.model.mob.MarionetteDancerModel;
+import net.voxelindustry.voidheart.client.model.mob.MarionetteJesterModel;
+import net.voxelindustry.voidheart.client.model.mob.MarionetteSoldierModel;
 import net.voxelindustry.voidheart.client.model.mob.MalignantBoulderModel;
 import net.voxelindustry.voidheart.client.model.mob.StalkingWraithModel;
 import net.voxelindustry.voidheart.client.model.mob.StalkingWraithMouthModel;
@@ -78,6 +81,9 @@ public final class VoidMobRenderers
         ModelLayerRegistry.registerModelLayer(KernacianDragoonModel.LAYER, KernacianDragoonModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.render.atelier.KernacianMessModel.LAYER, net.voxelindustry.voidheart.client.render.atelier.KernacianMessModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(TreantModel.LAYER, TreantModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(MarionetteSoldierModel.LAYER, MarionetteSoldierModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(MarionetteDancerModel.LAYER, MarionetteDancerModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(MarionetteJesterModel.LAYER, MarionetteJesterModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(LesserShoggothModel.LAYER, LesserShoggothModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(VileFleshMassModel.LAYER, VileFleshMassModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.GorgerModel.LAYER, net.voxelindustry.voidheart.client.model.mob.GorgerModel::createBodyLayer);
@@ -131,6 +137,15 @@ public final class VoidMobRenderers
         EntityRenderers.register(VoidHeartEntities.KERNACIAN_DRAGOON, KernacianDragoonRender::new);
         EntityRenderers.register(VoidHeartEntities.KERNACIAN_MESS, net.voxelindustry.voidheart.client.render.atelier.KernacianMessRender::new);
         EntityRenderers.register(VoidHeartEntities.TREANT, TreantRender::new);
+        EntityRenderers.register(VoidHeartEntities.MARIONETTE_SOLDIER,
+                context -> new MarionetteRender<>(context, MarionetteSoldierModel.LAYER, MarionetteSoldierModel::new, "marionette_soldier", 0.4F));
+        EntityRenderers.register(VoidHeartEntities.MARIONETTE_DANCER,
+                context -> new MarionetteRender<>(context, MarionetteDancerModel.LAYER, MarionetteDancerModel::new, "marionette_dancer", 0.3F));
+        EntityRenderers.register(VoidHeartEntities.MARIONETTE_JESTER,
+                context -> new MarionetteRender<>(context, MarionetteJesterModel.LAYER, MarionetteJesterModel::new, "marionette_jester", 0.35F));
+        // A string's thread is drawn by its puppet's renderer
+        EntityRenderers.register(VoidHeartEntities.MARIONETTE_STRING, NoopRenderer::new);
+        EntityRenderers.register(VoidHeartEntities.MARIONETTE_KNIFE, MarionetteKnifeRender::new);
         EntityRenderers.register(VoidHeartEntities.UNDERWAY_KEY, UnderwayKeyRender::new);
         UnderwaySecurityRenderers.register();
 
