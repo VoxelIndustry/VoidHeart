@@ -14,11 +14,13 @@ import net.voxelindustry.voidheart.common.content.carving.CarvingKind;
 import net.voxelindustry.voidheart.common.content.carving.Carvings;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeState;
+import net.voxelindustry.voidheart.common.world.daedalus.DaedalusReinforcements;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusTheme;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 
 import java.util.Arrays;
+import java.util.UUID;
 
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
@@ -39,6 +41,8 @@ final class DaedalusCommands
                 .then(literal("leave").executes(DaedalusCommands::leave))
                 .then(literal("where").executes(DaedalusCommands::where))
                 .then(literal("shroud").executes(DaedalusCommands::shroud))
+                .then(literal("party").executes(DaedalusCommands::party)
+                        .then(literal("newcomer").executes(DaedalusCommands::newcomer)))
                 .then(literal("carving")
                         .then(literal("complete").executes(context -> carving(context, true)))
                         .then(literal("almost").executes(context -> carving(context, false)))
@@ -52,6 +56,41 @@ final class DaedalusCommands
     }
 
     private static final double CARVING_RANGE = 16;
+
+    private static DistrictPos district(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        if (player.level().dimension() != VoidDaedalus.WORLD_KEY || player.getBlockY() < 0 || !DistrictPos.isInsideDistrict(player.getBlockX(), player.getBlockZ()))
+            throw new SimpleCommandExceptionType(Component.literal("Not inside a district")).create();
+        return DistrictPos.at(player.getBlockX(), player.getBlockZ());
+    }
+
+    private static int party(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var pos = district(context);
+        var state = DaedalusReinforcements.state(context.getSource().getServer());
+        var party = state.party(pos);
+        if (party == null)
+        {
+            context.getSource().sendSuccess(() -> Component.literal("No one has walked into this district yet"), false);
+            return 0;
+        }
+        int pending = state.pending(pos).size();
+        context.getSource().sendSuccess(() -> Component.literal(party.arrivals().size() + " arrived, " + party.killed() + " of " + party.held() + " fallen, "
+                                                                + party.waves() + " waves, " + pending + " waiting to take shape" + (party.isCleared() ? ", cleared" : "")), false);
+        return party.killed();
+    }
+
+    /**
+     * Arrives as a made-up player, as a party member walking in would.
+     */
+    private static int newcomer(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var pos = district(context);
+        int brought = DaedalusReinforcements.arrive(context.getSource().getServer(), UUID.randomUUID(), pos);
+        context.getSource().sendSuccess(() -> Component.literal(brought == 0 ? "The newcomer brought nothing" : "The newcomer brought " + brought + " mobs"), false);
+        return brought;
+    }
 
     /** Fills the nearest carving, or all of it but one fragment, so laying the last can be reviewed. */
     private static int carving(CommandContext<CommandSourceStack> context, boolean whole) throws CommandSyntaxException

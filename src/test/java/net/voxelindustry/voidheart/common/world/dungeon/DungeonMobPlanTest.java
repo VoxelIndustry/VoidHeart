@@ -47,12 +47,12 @@ class DungeonMobPlanTest
     @Test
     void budget_doublesFromEasiestToHardest()
     {
-        assertThat(DungeonMobTable.budget(DungeonSize.SMALL, 1)).isEqualTo(5);
-        assertThat(DungeonMobTable.budget(DungeonSize.MEDIUM, 1)).isEqualTo(15);
-        assertThat(DungeonMobTable.budget(DungeonSize.LARGE, 1)).isEqualTo(45);
-        assertThat(DungeonMobTable.budget(DungeonSize.SMALL, 5)).isEqualTo(10);
-        assertThat(DungeonMobTable.budget(DungeonSize.MEDIUM, 5)).isEqualTo(30);
-        assertThat(DungeonMobTable.budget(DungeonSize.LARGE, 5)).isEqualTo(90);
+        assertThat(DungeonMobTable.budget(DungeonSize.SMALL, 1)).isEqualTo(8);
+        assertThat(DungeonMobTable.budget(DungeonSize.MEDIUM, 1)).isEqualTo(23);
+        assertThat(DungeonMobTable.budget(DungeonSize.LARGE, 1)).isEqualTo(68);
+        assertThat(DungeonMobTable.budget(DungeonSize.SMALL, 5)).isEqualTo(15);
+        assertThat(DungeonMobTable.budget(DungeonSize.MEDIUM, 5)).isEqualTo(45);
+        assertThat(DungeonMobTable.budget(DungeonSize.LARGE, 5)).isEqualTo(135);
     }
 
     @Test

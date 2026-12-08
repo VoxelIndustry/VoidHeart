@@ -24,6 +24,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.voxelindustry.voidheart.common.content.mob.EliteMobs;
 import net.voxelindustry.voidheart.common.content.mob.VoidMonster;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
@@ -54,6 +55,8 @@ public abstract class Marionette extends VoidMonster
     private Vec3 sway = Vec3.ZERO;
     private Vec3 swayO = Vec3.ZERO;
     private boolean collapsing;
+    /** An elite's strings that one blow has frayed, which the next cuts. */
+    private int frayed;
 
     protected Marionette(EntityType<? extends Marionette> type, Level level)
     {
@@ -174,9 +177,22 @@ public abstract class Marionette extends VoidMonster
     {
         if (!(level() instanceof ServerLevel level) || isCut(index) || isDeadOrDying())
             return;
+        if (cutter instanceof Player player && !player.isCreative() && !player.isSpectator())
+            setTarget(player);
+        // An elite's strings are as much its health as its body is: the ward turns blows aside from them, and each takes a blow to fray before one cuts it
+        if (EliteMobs.wardTurnsAside(this))
+            return;
+        var line = stringLine(index);
+        if (EliteMobs.isElite(this) && (frayed & 1 << index) == 0)
+        {
+            frayed |= 1 << index;
+            level.playSound(null, line.bottom().x, line.bottom().y + 0.5, line.bottom().z, VoidHeartSounds.MARIONETTE_SNAP, SoundSource.HOSTILE, 0.5F, 1.6F);
+            var middle = line.bottom().lerp(line.top(), 0.3);
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.COBWEB.defaultBlockState()), middle.x, middle.y, middle.z, 6, 0.05, 0.2, 0.05, 0.05);
+            return;
+        }
 
         entityData.set(DATA_CUT, cutMask() | 1 << index);
-        var line = stringLine(index);
         level.playSound(null, line.bottom().x, line.bottom().y + 0.5, line.bottom().z, VoidHeartSounds.MARIONETTE_SNAP, SoundSource.HOSTILE, 1, 0.9F + random.nextFloat() * 0.3F);
         if (strings[index] != null)
         {
@@ -184,8 +200,6 @@ public abstract class Marionette extends VoidMonster
             strings[index] = null;
         }
 
-        if (cutter instanceof Player player && !player.isCreative() && !player.isSpectator())
-            setTarget(player);
         if (MarionetteRig.cutCount(cutMask()) >= kind().strings())
             collapse(level, cutter);
     }
@@ -326,6 +340,7 @@ public abstract class Marionette extends VoidMonster
     {
         super.addAdditionalSaveData(output);
         output.putInt("CutStrings", cutMask());
+        output.putInt("FrayedStrings", frayed);
     }
 
     @Override
@@ -333,6 +348,7 @@ public abstract class Marionette extends VoidMonster
     {
         super.readAdditionalSaveData(input);
         entityData.set(DATA_CUT, input.getIntOr("CutStrings", 0) & kind().allCut());
+        frayed = input.getIntOr("FrayedStrings", 0) & kind().allCut();
     }
 
     /**
