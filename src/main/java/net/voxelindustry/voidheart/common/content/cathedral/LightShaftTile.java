@@ -80,7 +80,8 @@ public class LightShaftTile extends TileBase
         {
             int step = (int) reach + 1;
             cursor.set(getBlockPos().getX() + facing.getStepX() * step, feet, getBlockPos().getZ() + facing.getStepZ() * step);
-            if (!level.getBlockState(cursor).getCollisionShape(level, cursor).isEmpty() && !level.getBlockState(cursor.above()).getCollisionShape(level, cursor).isEmpty())
+            var above = cursor.above();
+            if (!level.getBlockState(cursor).getCollisionShape(level, cursor).isEmpty() && !level.getBlockState(above).getCollisionShape(level, above).isEmpty())
                 break;
             reach++;
         }

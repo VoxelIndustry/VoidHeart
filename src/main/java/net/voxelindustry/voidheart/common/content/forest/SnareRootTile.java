@@ -7,6 +7,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.steamlayer.tile.TileBase;
 import net.voxelindustry.voidheart.common.content.forest.SnareRootBlock.Stage;
@@ -64,9 +66,25 @@ public class SnareRootTile extends TileBase
         }
     }
 
+    @Override
+    protected void loadAdditional(ValueInput input)
+    {
+        super.loadAdditional(input);
+        timer = input.getIntOr("timer", 0);
+    }
+
+    @Override
+    protected void saveAdditional(ValueOutput output)
+    {
+        super.saveAdditional(output);
+        if (timer > 0)
+            output.putInt("timer", timer);
+    }
+
     private void set(Level level, BlockState state, Stage stage, int ticks)
     {
         timer = ticks;
+        setChanged();
         level.setBlock(getBlockPos(), state.setValue(SnareRootBlock.STAGE, stage), Block.UPDATE_CLIENTS);
     }
 

@@ -113,7 +113,8 @@ public class CenserTile extends TileBase
     void tick(Level level)
     {
         long time = level.getGameTime();
-        if (time - measuredAt >= MEASURE_EVERY_TICKS)
+        // Never measured yet: time - Long.MIN_VALUE overflows negative, so it must be asked for on its own
+        if (measuredAt == Long.MIN_VALUE || time - measuredAt >= MEASURE_EVERY_TICKS)
             measure(level, time);
         if (length() <= 0)
             return;

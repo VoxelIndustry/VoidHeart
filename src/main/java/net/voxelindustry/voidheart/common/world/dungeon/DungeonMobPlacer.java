@@ -236,7 +236,9 @@ final class DungeonMobPlacer
         var below = grid.material(x, y, z);
         return below.isCube() && !below.isOpen() && below != DungeonMaterial.TEMPLATE && below != DungeonMaterial.NEST && below != DungeonMaterial.POCKET_WALL
                 // Nor on floors that give way or lift: a mob set there would be gone or aloft before anyone saw it
-                && below != DungeonMaterial.PHASING_TILE && below != DungeonMaterial.BREATHING_VEIN;
+                && below != DungeonMaterial.PHASING_TILE && below != DungeonMaterial.BREATHING_VEIN
+                // Nor under a press's hammer or on the belt that runs into it
+                && below != DungeonMaterial.PRESS_DIE && below != DungeonMaterial.CONVEYOR;
     }
 
     private boolean fits(int x, int y, int z, DungeonMob mob)

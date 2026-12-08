@@ -186,8 +186,8 @@ public class CathedralClientTest implements FabricClientGameTest
         context.waitTicks(4);
         double[] swing = server.computeOnServer(minecraft ->
         {
+            // Measured by the server's own tick, not by the test, so a censer that never measures fails here
             var tile = (CenserTile) minecraft.overworld().getBlockEntity(anchor);
-            tile.measure(minecraft.overworld(), minecraft.overworld().getGameTime());
             return new double[] { tile.length(), tile.amplitude() };
         });
         System.out.println("[Cathedral] the bench censer hangs " + swing[0] + " and swings " + swing[1] + " degrees");

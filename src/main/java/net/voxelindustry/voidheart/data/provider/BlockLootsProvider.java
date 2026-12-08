@@ -237,10 +237,6 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
     }
 
     /**
-     * The Foundry's machines only come away whole under silk touch. A die otherwise breaks back into the basalt bed it was cast on, and a press or belt
-     * into nothing, so a Foundry is never a mine of parts.
-     */
-    /**
      * A censer's anchor breaks back into the vault's stone, a broken pane into nothing, and a rack comes away whole, snuffed or not.
      */
     private void dropCathedral()
@@ -268,6 +264,10 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
                 block -> createSingleItemTableWithSilkTouch(block, net.minecraft.world.level.block.Blocks.NETHERRACK));
     }
 
+    /**
+     * The Foundry's machines only come away whole under silk touch. A die otherwise breaks back into the basalt bed it was cast on, and a press or belt
+     * into nothing, so a Foundry is never a mine of parts.
+     */
     private void dropFoundry()
     {
         dropWhenSilkTouch(net.voxelindustry.voidheart.common.content.foundry.FoundryContent.DROP_PRESS);

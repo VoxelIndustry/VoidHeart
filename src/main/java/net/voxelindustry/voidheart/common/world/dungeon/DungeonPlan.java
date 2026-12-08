@@ -283,9 +283,6 @@ public final class DungeonPlan
     }
 
     /**
-     * A Palace's trap tiles, under its floors and its trapped coffers, each with the housings over its room's doorways that it drops.
-     */
-    /**
      * Each of a Cathedral's censers, as its anchor's x, y and z and the ordinal of the way it swings.
      */
     public List<int[]> censers()
@@ -341,6 +338,9 @@ public final class DungeonPlan
         return mycosis;
     }
 
+    /**
+     * A Palace's trap tiles, under its floors and its trapped coffers, each with the housings over its room's doorways that it drops.
+     */
     public List<PalaceHazards.Trap> traps()
     {
         return traps;

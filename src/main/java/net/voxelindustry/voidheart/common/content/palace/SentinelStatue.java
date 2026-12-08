@@ -88,8 +88,14 @@ public class SentinelStatue extends Automaton
         double dz = getZ() - fromZ;
         if (dx * dx + dz * dz > MOVED_SQR)
             lastMoved = tickCount;
+        // The pose it was caught in is only known to the server, which keeps sending it; a client holds what it was last sent
         if (isStill())
-            holdPose();
+        {
+            if (level().isClientSide())
+                holdPose(getYRot(), getXRot());
+            else
+                holdPose(stillYaw, stillPitch);
+        }
     }
 
     private void setStill(boolean still)
@@ -109,16 +115,16 @@ public class SentinelStatue extends Automaton
     }
 
     /** Turned as it was when it was caught, head and body, so it never so much as follows anyone with its eyes. */
-    private void holdPose()
+    private void holdPose(float yaw, float pitch)
     {
-        setYRot(stillYaw);
-        setXRot(stillPitch);
-        yRotO = stillYaw;
-        xRotO = stillPitch;
-        setYBodyRot(stillYaw);
-        yBodyRotO = stillYaw;
-        setYHeadRot(stillYaw);
-        yHeadRotO = stillYaw;
+        setYRot(yaw);
+        setXRot(pitch);
+        yRotO = yaw;
+        xRotO = pitch;
+        setYBodyRot(yaw);
+        yBodyRotO = yaw;
+        setYHeadRot(yaw);
+        yHeadRotO = yaw;
         var motion = getDeltaMovement();
         if (motion.x != 0 || motion.z != 0)
             setDeltaMovement(0, motion.y, 0);
