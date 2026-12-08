@@ -14,7 +14,9 @@ import static net.voxelindustry.voidheart.common.world.dungeon.DungeonMaterial.*
  * housing stays above a walkway's headroom, its hammer is never a block, and its die and belts are floor, so every way stays open and crossing it is a
  * question of timing. More presses stand in harder foundries, never harder ones.
  * <p>
- * It draws from a random of its own, so the rest of a foundry's layout is the same with or without them.
+ * It draws from a random of its own, so the rest of a foundry's layout is the same with or without them. Last, a Foreman stands by some of the
+ * presses, near enough to be lured under one, on top of the mob budget and from a random of its own again, so the presses are the same with or
+ * without it.
  */
 final class FoundryHazards
 {
@@ -29,6 +31,19 @@ final class FoundryHazards
 
     private static final long SALT = 0xF0_0D_2E55L;
     private static final int[] PRESSES_PER_SIZE = { 2, 6, 14 };
+    private static final long FOREMAN_SALT = 0xF0_2E_3A4EL;
+    private static final int[] FOREMEN_PER_SIZE = { 1, 2, 3 };
+    /** How far from a press a Foreman may stand, and how far from its column it must keep, across x and z. */
+    static final int FOREMAN_NEAR_PRESS = 8;
+    static final int FOREMAN_OFF_PRESS = 3;
+    static final double FOREMAN_ENTRY_CLEARANCE = ENTRY_CLEARANCE;
+    /** How far above or below a press's floor a Foreman may stand, and how far apart two stand across x and z. */
+    static final int FOREMAN_FLOOR_SPREAD = 2;
+    static final int FOREMAN_SPACING = 10;
+    /** How far the one Foreman of a cramped foundry looks when nothing near its presses has room. */
+    static final int FOREMAN_FAR_PRESS = 14;
+    static final int FOREMAN_FAR_SPREAD = 5;
+    private static final int FOREMAN_ATTEMPTS = 120;
     private static final double BELT_CHANCE = 0.65;
     private static final int ATTEMPTS = 40;
     /** How far under a room's lowest plane a floor is looked for, since warping can sink one. */
@@ -79,7 +94,130 @@ final class FoundryHazards
                     break;
             }
         }
+        standForemen();
         return presses;
+    }
+
+    /**
+     * Stands a Foreman by some of the presses, on plain floor about as high as the press's die, near it but clear of its column, its die and its belts,
+     * and well apart from any other Foreman.
+     */
+    private void standForemen()
+    {
+        if (presses.isEmpty())
+            return;
+        var foremanRandom = RandomSource.create(blueprint.seed() ^ FOREMAN_SALT);
+        int wanted = Math.max(1, FOREMEN_PER_SIZE[blueprint.size().ordinal()] * (2 + Math.max(1, blueprint.difficulty())) / 4);
+
+        var order = new ArrayList<>(presses);
+        for (int i = order.size() - 1; i > 0; i--)
+            java.util.Collections.swap(order, i, foremanRandom.nextInt(i + 1));
+
+        var stood = new ArrayList<int[]>();
+        stand(order, stood, wanted, FOREMAN_NEAR_PRESS, FOREMAN_FLOOR_SPREAD, foremanRandom);
+        // A cramped foundry may have no room close by, so its one Foreman looks further off before it does without
+        if (stood.isEmpty())
+            stand(order, stood, 1, FOREMAN_FAR_PRESS, FOREMAN_FAR_SPREAD, foremanRandom);
+    }
+
+    private void stand(List<int[]> order, List<int[]> stood, int wanted, int near, int spread, RandomSource foremanRandom)
+    {
+        for (var press : order)
+        {
+            if (stood.size() >= wanted)
+                break;
+            int die = dieUnder(press);
+            for (int attempt = 0; attempt < FOREMAN_ATTEMPTS; attempt++)
+            {
+                int x = press[0] + foremanRandom.nextInt(near * 2 + 1) - near;
+                int z = press[2] + foremanRandom.nextInt(near * 2 + 1) - near;
+                if (!apartFrom(stood, x, z))
+                    continue;
+                int y = foremanFloor(x, z, die, spread);
+                if (y < 0)
+                    continue;
+                mobs.add(new DungeonMobTable.Placement(DungeonMob.FOREMAN, x, y, z, Direction.UP, 0));
+                stood.add(new int[] { x, y, z });
+                break;
+            }
+        }
+    }
+
+    /** The y of the die a press beats on. */
+    private int dieUnder(int[] press)
+    {
+        int y = press[1] - 1;
+        while (y > 0 && grid.material(press[0], y, press[2]).isOpen())
+            y--;
+        return y;
+    }
+
+    private static boolean apartFrom(List<int[]> stood, int x, int z)
+    {
+        for (var other : stood)
+        {
+            if (Math.abs(other[0] - x) < FOREMAN_SPACING && Math.abs(other[2] - z) < FOREMAN_SPACING)
+                return false;
+        }
+        return true;
+    }
+
+    /**
+     * The open cell a Foreman could stand in at this column, at about the height of the die it was drawn to, highest first, or -1.
+     */
+    private int foremanFloor(int x, int z, int die, int spread)
+    {
+        int half = DungeonMob.FOREMAN.halfWidth;
+        int height = DungeonMob.FOREMAN.height;
+        for (int y = die + 1 + spread; y >= die + 1 - spread; y--)
+        {
+            if (canStandForeman(x, y, z, half, height))
+                return y;
+        }
+        return -1;
+    }
+
+    /** Any whole block to stand on but a press's die or a belt, which it must be lured onto. */
+    private static boolean isForemanFloor(DungeonMaterial material)
+    {
+        return !material.isOpen() && material.isCube() && material != PRESS_DIE && material != CONVEYOR && material != DROP_PRESS;
+    }
+
+    private boolean canStandForeman(int x, int y, int z, int half, int height)
+    {
+        for (int dx = -half; dx <= half; dx++)
+        {
+            for (int dz = -half; dz <= half; dz++)
+            {
+                if (!grid.isInside(x + dx, y - 1, z + dz) || !isForemanFloor(grid.material(x + dx, y - 1, z + dz)))
+                    return false;
+                // A mob stands in the open air the plan keeps clear, as the others do, so only the air itself is asked for
+                for (int up = 0; up < height; up++)
+                {
+                    if (!grid.isInside(x + dx, y + up, z + dz))
+                        return false;
+                    var air = grid.material(x + dx, y + up, z + dz);
+                    if (!air.isOpen() && !(up == 0 && air == RUNNER))
+                        return false;
+                }
+            }
+        }
+        double ex = x - entry[0], ey = y - entry[1], ez = z - entry[2];
+        if (ex * ex + ey * ey + ez * ez <= FOREMAN_ENTRY_CLEARANCE * FOREMAN_ENTRY_CLEARANCE)
+            return false;
+        for (var press : presses)
+        {
+            if (Math.abs(press[0] - x) < FOREMAN_OFF_PRESS && Math.abs(press[2] - z) < FOREMAN_OFF_PRESS)
+                return false;
+        }
+        for (var mob : mobs)
+        {
+            // Its body spans a block and a half, so a mob in the next cell would stand in it
+            int reach = mob.mob().halfWidth + 1;
+            if (Math.abs(mob.x() - x) <= reach && Math.abs(mob.z() - z) <= reach && mob.y() <= y + height && mob.y() + mob.mob().height >= y)
+                return false;
+        }
+        return true;
     }
 
     /**

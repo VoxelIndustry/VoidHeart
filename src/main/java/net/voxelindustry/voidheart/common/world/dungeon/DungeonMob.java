@@ -33,7 +33,10 @@ public enum DungeonMob
     MARIONETTE_JESTER(Family.MARIONETTE, 3, 5, 0, 3, 1, false),
 
     // Never drawn with the others: only the Palace's hazards set them up, against its walls and columns, facing into the room
-    SENTINEL_STATUE(Family.SENTINEL, 1, 0, 0, 2, 1, false);
+    SENTINEL_STATUE(Family.SENTINEL, 1, 0, 0, 2, 1, false),
+
+    // A Foundry's head mob, never drawn with the others: only its hazards stand one by a press, on top of the budget
+    FOREMAN(Family.FOREMAN, 1, 0, 1, 3, 1, false);
 
     public enum Family
     {
@@ -42,7 +45,8 @@ public enum DungeonMob
         FALLEN,
         EYE,
         MARIONETTE,
-        SENTINEL;
+        SENTINEL,
+        FOREMAN;
 
         public boolean livesIn(DungeonTheme theme)
         {
@@ -54,6 +58,7 @@ public enum DungeonMob
                 case EYE -> theme == DungeonTheme.DEPTHS || theme == DungeonTheme.SALT_PITS || theme == DungeonTheme.GEODE;
                 case MARIONETTE -> theme == DungeonTheme.THEATRE;
                 case SENTINEL -> theme == DungeonTheme.PALACE;
+                case FOREMAN -> theme == DungeonTheme.FOUNDRY;
             };
         }
     }

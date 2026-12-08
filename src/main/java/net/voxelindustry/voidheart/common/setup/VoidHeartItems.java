@@ -79,6 +79,7 @@ public class VoidHeartItems
 
     public static Item WRIGGLING_BRAIN;
     public static Item HEARTWOOD_KNOT;
+    public static Item BANKED_EMBER;
     public static Item VOID_VEIN;
     public static Item VOID_MARROW;
     public static Item SKIN_OF_THE_VOID;
@@ -172,6 +173,7 @@ public class VoidHeartItems
         LISTLESS_LEAD_INGOT = registerItem("listless_lead_ingot", Item::new);
         WRIGGLING_BRAIN = registerItem("wriggling_brain", Item::new);
         HEARTWOOD_KNOT = registerItem("heartwood_knot", Item::new);
+        BANKED_EMBER = registerItem("banked_ember", Item::new);
         VOID_VEIN = registerItem("void_vein", properties -> new VoidGraftItem(properties, VoidGrafts.VEIN, "void_vein"));
         VOID_MARROW = registerItem("void_marrow", properties -> new VoidGraftItem(properties, VoidGrafts.MARROW, "void_marrow"));
         SKIN_OF_THE_VOID = registerItem("skin_of_the_void", properties -> new VoidGraftItem(properties, VoidGrafts.SKIN, "skin_of_the_void"));
@@ -250,6 +252,7 @@ public class VoidHeartItems
         registerSpawnEgg("marionette_dancer", VoidHeartEntities.MARIONETTE_DANCER);
         registerSpawnEgg("marionette_jester", VoidHeartEntities.MARIONETTE_JESTER);
         registerSpawnEgg("sentinel_statue", VoidHeartEntities.SENTINEL_STATUE);
+        registerSpawnEgg("foreman", VoidHeartEntities.FOREMAN);
     }
 
     private static void registerSpawnEgg(String mob, EntityType<?> type)

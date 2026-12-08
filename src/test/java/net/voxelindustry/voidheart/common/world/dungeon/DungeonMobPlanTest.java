@@ -135,8 +135,8 @@ class DungeonMobPlanTest
 
         // Crabs burrowed into the Glassed Wastes' sand wait as mounds, out of the placements but still spent from the budget
         int burrowed = burrowedCrabs(plan.grid(), blueprint);
-        // A Palace's sentinels are its hazards, set against its walls on top of the budget as a forest's treants are
-        int drawn = (int) plan.mobs().stream().filter(placement -> placement.mob() != DungeonMob.SENTINEL_STATUE).count();
+        // A Palace's sentinels are its hazards, set against its walls on top of the budget as a forest's treants are, and a Foundry's Foremen by its presses
+        int drawn = (int) plan.mobs().stream().filter(placement -> placement.mob() != DungeonMob.SENTINEL_STATUE && placement.mob() != DungeonMob.FOREMAN).count();
         assertThat(drawn + burrowed).as("%s", blueprint).isLessThanOrEqualTo(budget);
         assertThat(drawn + burrowed).as("%s", blueprint).isGreaterThanOrEqualTo(budget / 2);
         assertThat(plan.mobs()).allSatisfy(placement -> assertThat(roster).contains(placement.mob()));

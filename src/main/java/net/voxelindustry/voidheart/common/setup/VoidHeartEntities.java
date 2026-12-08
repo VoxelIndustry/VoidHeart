@@ -55,6 +55,7 @@ import net.voxelindustry.voidheart.common.content.underway.security.Searchlight;
 import net.voxelindustry.voidheart.common.content.underway.security.Tripwire;
 import net.voxelindustry.voidheart.common.content.underway.security.TurretWell;
 import net.voxelindustry.voidheart.common.content.underway.security.SentinelEye;
+import net.voxelindustry.voidheart.common.content.foundry.Foreman;
 import net.voxelindustry.voidheart.common.content.underway.security.TurretCupola;
 import net.voxelindustry.voidheart.common.content.kleinstar.KleinStar;
 import net.voxelindustry.voidheart.common.content.mob.VoidOrb;
@@ -126,6 +127,7 @@ public class VoidHeartEntities
     public static EntityType<MarionetteString> MARIONETTE_STRING;
     public static EntityType<MarionetteKnife> MARIONETTE_KNIFE;
     public static EntityType<net.voxelindustry.voidheart.common.content.palace.SentinelStatue> SENTINEL_STATUE;
+    public static EntityType<Foreman> FOREMAN;
 
     public static void registerEntities()
     {
@@ -517,6 +519,13 @@ public class VoidHeartEntities
                 .eyeHeight(1.85F)
                 .clientTrackingRange(10));
         FabricDefaultAttributeRegistry.register(SENTINEL_STATUE, net.voxelindustry.voidheart.common.content.palace.SentinelStatue.createAttributes());
+
+        FOREMAN = register("foreman", EntityType.Builder.of(Foreman::new, MobCategory.MONSTER)
+                .sized(Foreman.WIDTH, Foreman.HEIGHT)
+                .eyeHeight(2.3F)
+                .fireImmune()
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(FOREMAN, Foreman.createAttributes());
 
         MARIONETTE_STRING = register("marionette_string", EntityType.Builder.<MarionetteString>of(MarionetteString::new, MobCategory.MISC)
                 .sized(0.3F, 0.3F)
