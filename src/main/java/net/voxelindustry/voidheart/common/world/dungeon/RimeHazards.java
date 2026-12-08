@@ -21,6 +21,8 @@ final class RimeHazards
     /** The most open cells under a tip, matching how far down the icicle watches. */
     public static final int ICICLE_MAX_DROP = 10;
     public static final int MAX_ICICLE = 3;
+    /** How far to each side of an icicle's tip something stands to set it loose, in blocks, as its tile measures it. */
+    static final double ICICLE_REACH = 1.0;
     public static final double ENTRY_CLEARANCE = 10;
     /** Cells of the stream a breach needs clear before it is worth opening. */
     public static final int BREACH_MIN_REACH = 3;
@@ -31,6 +33,15 @@ final class RimeHazards
     public static final int EFFIGY_ONE_IN = 3;
 
     private static final long SALT = 0x41C1_CE5L;
+    private static final long AUROCHS_SALT = 0xA0_2C45L;
+    /** Aurochs a Bastion keeps by size, scaled by difficulty, each in a hall of its own wide and deep enough to charge across. */
+    private static final int[] AUROCHS_PER_SIZE = { 1, 2, 3 };
+    public static final int AUROCHS_HALL = 9;
+    /** Cells from its middle to the nearest mob's own edge. */
+    public static final int AUROCHS_MOB_CLEARANCE = 2;
+    private static final int AUROCHS_ATTEMPTS = 60;
+    /** A floor this far under or over a room's base is still its floor, where the void sagged or lifted it. */
+    private static final int AUROCHS_FLOOR_REACH = 2;
     private static final int[] ICICLES_PER_SIZE = { 6, 16, 40 };
     private static final int[] BREACHES_PER_SIZE = { 2, 5, 12 };
     private static final int ICICLE_ATTEMPTS = 40;
@@ -74,6 +85,7 @@ final class RimeHazards
         hangIcicles();
         openBreaches();
         freezeGarrison();
+        standAurochs();
         return effigies;
     }
 
@@ -292,6 +304,106 @@ final class RimeHazards
         for (var other : breaches)
         {
             if (Math.abs(other[0] - x) + Math.abs(other[1] - y) + Math.abs(other[2] - z) < BREACH_SPACING)
+                return false;
+        }
+        return true;
+    }
+
+    // The Aurochs ------------------------------------------------------------------------------------------------------
+
+    /**
+     * Stands the Bastion's war oxen in its widest halls, one a hall, on a square of floor three wide with room overhead, off the entry's way and clear of
+     * the other mobs. It draws from a random of its own, after the garrison is frozen, so the rest of the Bastion is the same with or without them.
+     */
+    private void standAurochs()
+    {
+        var aurochsRandom = RandomSource.create(blueprint.seed() ^ AUROCHS_SALT);
+        var halls = new ArrayList<DungeonRoom>();
+        for (var room : rooms)
+        {
+            if (room.maxX() - room.minX() + 1 >= AUROCHS_HALL && room.maxZ() - room.minZ() + 1 >= AUROCHS_HALL)
+                halls.add(room);
+        }
+        halls.sort(java.util.Comparator.comparingLong(RimeHazards::area).reversed());
+        // As many as its size keeps at the hardest, fewer below, never none
+        int wanted = Math.max(1, AUROCHS_PER_SIZE[blueprint.size().ordinal()] * (1 + difficulty()) / (1 + DungeonAddress.MAX_DIFFICULTY));
+        int stood = 0;
+        for (var room : halls)
+        {
+            if (stood >= wanted)
+                break;
+            for (int attempt = 0; attempt < AUROCHS_ATTEMPTS; attempt++)
+            {
+                int x = room.minX() + 2 + aurochsRandom.nextInt(Math.max(1, room.maxX() - room.minX() - 3));
+                int z = room.minZ() + 2 + aurochsRandom.nextInt(Math.max(1, room.maxZ() - room.minZ() - 3));
+                int y = aurochsFloor(x, z, room);
+                if (y == Integer.MIN_VALUE)
+                    continue;
+                mobs.add(new DungeonMobTable.Placement(DungeonMob.AUROCHS, x, y, z, Direction.UP, 0));
+                stood++;
+                break;
+            }
+        }
+    }
+
+    /**
+     * @return where an Aurochs could stand at this column of the room, or {@link Integer#MIN_VALUE}
+     */
+    private int aurochsFloor(int x, int z, DungeonRoom room)
+    {
+        for (int y = room.minY() - AUROCHS_FLOOR_REACH; y <= room.minY() + AUROCHS_FLOOR_REACH + 1; y++)
+        {
+            if (fitsAurochs(x, y, z) && farFromEntry(x, y, z) && clearOfOthers(x, y, z) && clearOfIciclesOver(x, y, z))
+                return y;
+        }
+        return Integer.MIN_VALUE;
+    }
+
+    private boolean fitsAurochs(int x, int y, int z)
+    {
+        // It is set down where it stands, as every mob is: in the open, or on the crust
+        var feet = grid.material(x, y, z);
+        if (!feet.isOpen() && feet != RIME_CRUST)
+            return false;
+        for (int dx = -1; dx <= 1; dx++)
+        {
+            for (int dz = -1; dz <= 1; dz++)
+            {
+                if (!grid.isInside(x + dx, y - 1, z + dz) || !grid.isInside(x + dx, y + 2, z + dz) || !isSolid(x + dx, y - 1, z + dz))
+                    return false;
+                // Paths kept clear may be stood on, as any mob may, and the crust and growth on the floor walked through
+                for (int up = 0; up <= 2; up++)
+                {
+                    if (!grid.material(x + dx, y + up, z + dz).isPassable())
+                        return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private boolean clearOfOthers(int x, int y, int z)
+    {
+        for (var mob : mobs)
+        {
+            int reach = mob.mob().halfWidth + AUROCHS_MOB_CLEARANCE;
+            if (Math.abs(mob.x() - x) <= reach && Math.abs(mob.z() - z) <= reach && Math.abs(mob.y() - y) <= mob.mob().height + 1)
+                return false;
+        }
+        for (var effigy : effigies)
+        {
+            if (Math.abs(effigy.x() - x) <= AUROCHS_MOB_CLEARANCE && Math.abs(effigy.z() - z) <= AUROCHS_MOB_CLEARANCE && Math.abs(effigy.y() - y) <= 2)
+                return false;
+        }
+        return true;
+    }
+
+    /** An icicle over where it stands would fall on it the moment it is set down. */
+    private boolean clearOfIciclesOver(int x, int y, int z)
+    {
+        for (var icicle : icicles)
+        {
+            if (Math.abs(icicle[0] - x) <= 1 + (int) ICICLE_REACH && Math.abs(icicle[2] - z) <= 1 + (int) ICICLE_REACH && icicle[1] > y)
                 return false;
         }
         return true;

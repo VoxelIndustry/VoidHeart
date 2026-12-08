@@ -74,6 +74,7 @@ class MobModelGeometryTest
             new Model("treant", TreantModel::createBodyLayer, "treant"),
             new Model("foreman", ForemanModel::createBodyLayer, "foreman"),
             new Model("seneschal", SeneschalModel::createBodyLayer, "seneschal"),
+            new Model("aurochs", AurochsModel::createBodyLayer, "aurochs"),
             new Model("void_ghoul", VoidGhoulModel::createBodyLayer, "void_ghoul"),
             new Model("void_skeleton", VoidSkeletonModel::createBodyLayer, "void_skeleton"),
             new Model("wraith", WraithModel::createBodyLayer, "wraith"),

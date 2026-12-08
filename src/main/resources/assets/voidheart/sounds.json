@@ -3224,5 +3224,124 @@
         "volume": 0.8
       }
     ]
+  },
+  "entity.aurochs.ambient": {
+    "subtitle": "subtitles.voidheart.entity.aurochs.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.cow.ambient",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.aurochs.hurt": {
+    "subtitle": "subtitles.voidheart.entity.aurochs.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.cow.hurt",
+        "type": "event",
+        "pitch": 0.55
+      }
+    ]
+  },
+  "entity.aurochs.death": {
+    "subtitle": "subtitles.voidheart.entity.aurochs.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.death",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.aurochs.step": {
+    "subtitle": "subtitles.voidheart.entity.aurochs.step",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.step",
+        "type": "event",
+        "pitch": 1.1,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.aurochs.snort": {
+    "subtitle": "subtitles.voidheart.entity.aurochs.snort",
+    "sounds": [
+      {
+        "name": "minecraft:entity.horse.breathe",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.2
+      }
+    ]
+  },
+  "entity.aurochs.paw": {
+    "subtitle": "subtitles.voidheart.entity.aurochs.paw",
+    "sounds": [
+      {
+        "name": "minecraft:block.gravel.step",
+        "type": "event",
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:block.glass.hit",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.aurochs.charge": {
+    "subtitle": "subtitles.voidheart.entity.aurochs.charge",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.roar",
+        "type": "event",
+        "pitch": 1.2
+      }
+    ]
+  },
+  "entity.aurochs.impact": {
+    "subtitle": "subtitles.voidheart.entity.aurochs.impact",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.stunned",
+        "type": "event",
+        "pitch": 0.9
+      },
+      {
+        "name": "minecraft:block.glass.break",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.aurochs.breath": {
+    "subtitle": "subtitles.voidheart.entity.aurochs.breath",
+    "sounds": [
+      {
+        "name": "minecraft:entity.horse.breathe",
+        "type": "event",
+        "pitch": 0.4,
+        "volume": 1.4
+      },
+      {
+        "name": "minecraft:block.powder_snow.step",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.aurochs.gore": {
+    "subtitle": "subtitles.voidheart.entity.aurochs.gore",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.attack",
+        "type": "event",
+        "pitch": 0.9
+      }
+    ]
   }
 }

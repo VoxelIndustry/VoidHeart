@@ -64,6 +64,7 @@ public final class VoidMobRenderers
         ModelLayerRegistry.registerModelLayer(SentinelStatueModel.LAYER, SentinelStatueModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.ForemanModel.LAYER, net.voxelindustry.voidheart.client.model.mob.ForemanModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.SeneschalModel.LAYER, net.voxelindustry.voidheart.client.model.mob.SeneschalModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.AurochsModel.LAYER, net.voxelindustry.voidheart.client.model.mob.AurochsModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(WraithScarabModel.LAYER, WraithScarabModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(WraithBeastModel.LAYER, WraithBeastModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(DullahanModel.LAYER, DullahanModel::createBodyLayer);
@@ -153,6 +154,7 @@ public final class VoidMobRenderers
         EntityRenderers.register(VoidHeartEntities.SENTINEL_STATUE, SentinelStatueRender::new);
         EntityRenderers.register(VoidHeartEntities.FOREMAN, ForemanRender::new);
         EntityRenderers.register(VoidHeartEntities.SENESCHAL, SeneschalRender::new);
+        EntityRenderers.register(VoidHeartEntities.AUROCHS, AurochsRender::new);
         EntityRenderers.register(VoidHeartEntities.UNDERWAY_KEY, UnderwayKeyRender::new);
         UnderwaySecurityRenderers.register();
 

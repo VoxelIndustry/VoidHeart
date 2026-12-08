@@ -130,7 +130,7 @@ public class FrozenEffigyBlock extends HorizontalDirectionalBlock implements Ent
     /**
      * Breaks the ice to nothing and lets the mob it held step out where it stood, turned toward whoever freed it.
      */
-    static void shatter(ServerLevel level, BlockPos lower, @Nullable Player toward)
+    public static void shatter(ServerLevel level, BlockPos lower, @Nullable Player toward)
     {
         var state = level.getBlockState(lower);
         if (!state.is(RimeContent.FROZEN_EFFIGY))

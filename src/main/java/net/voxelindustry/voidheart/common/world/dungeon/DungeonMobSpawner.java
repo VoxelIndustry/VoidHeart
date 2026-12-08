@@ -158,6 +158,7 @@ public final class DungeonMobSpawner
             case SENTINEL_STATUE -> VoidHeartEntities.SENTINEL_STATUE;
             case FOREMAN -> VoidHeartEntities.FOREMAN;
             case SENESCHAL -> VoidHeartEntities.SENESCHAL;
+            case AUROCHS -> VoidHeartEntities.AUROCHS;
         };
     }
 }

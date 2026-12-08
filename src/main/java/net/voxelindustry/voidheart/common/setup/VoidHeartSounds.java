@@ -154,6 +154,13 @@ public final class VoidHeartSounds
     public static final SoundEvent BREACH_HOWL           = register("block.rime_breach.howl");
     public static final SoundEvent EFFIGY_CRACK          = register("block.frozen_effigy.crack");
     public static final SoundEvent EFFIGY_SHATTER        = register("block.frozen_effigy.shatter");
+    public static final MobSounds  AUROCHS               = mob("aurochs");
+    public static final SoundEvent AUROCHS_SNORT         = register("entity.aurochs.snort");
+    public static final SoundEvent AUROCHS_PAW           = register("entity.aurochs.paw");
+    public static final SoundEvent AUROCHS_CHARGE        = register("entity.aurochs.charge");
+    public static final SoundEvent AUROCHS_IMPACT        = register("entity.aurochs.impact");
+    public static final SoundEvent AUROCHS_BREATH        = register("entity.aurochs.breath");
+    public static final SoundEvent AUROCHS_GORE          = register("entity.aurochs.gore");
     public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");
     public static final SoundEvent SALT_PITS_MOOD        = register("ambient.salt_pits.mood");
     public static final SoundEvent SALT_PITS_ADDITIONS   = register("ambient.salt_pits.additions");
