@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.ItemStack;
@@ -394,16 +395,26 @@ public class GlassedWastesClientTest implements FabricClientGameTest
             if (countStage(server, glass, BrittleGlassStage.WHOLE) == 8)
                 break;
         }
-        context.takeScreenshot("glassed-glass-5-mended-around-stand");
         int whole = countStage(server, glass, BrittleGlassStage.WHOLE);
-        var middle = stage(server, glass);
-        System.out.println("[GlassedWastes] mended " + whole + " cells around the stand, the middle is " + middle);
+        System.out.println("[GlassedWastes] mended " + whole + " cells around the stand, the middle is " + stage(server, glass));
         if (mendingSeen == null)
             throw new AssertionError("No edge cell was seen mending");
         if (whole != 8)
             throw new AssertionError("The eight cells around the stand should mend whole, " + whole + " did");
-        if (middle != BrittleGlassStage.BROKEN)
-            throw new AssertionError("Glass must not close over a creature, the middle cell is " + middle);
+
+        // The middle mends to its last step and holds there while the stand is in it
+        for (int tick = 0; tick < BrittleGlassStage.MEND_STEP_TICKS * 4 && stage(server, glass) != BrittleGlassStage.MENDING_3; tick += 10)
+            context.waitTicks(10);
+        context.waitTicks(BrittleGlassStage.MEND_STEP_TICKS * 2);
+        context.takeScreenshot("glassed-glass-5-mended-around-stand");
+        var middle = stage(server, glass);
+        int stands = server.computeOnServer(minecraft -> VoidDungeons.level(minecraft).getEntitiesOfClass(LivingEntity.class, new AABB(glass),
+                entity -> entity.getType() == EntityTypes.ARMOR_STAND).size());
+        System.out.println("[GlassedWastes] " + stands + " stand in the middle cell, which is " + middle);
+        if (stands != 1)
+            throw new AssertionError("The armor stand should stand in the middle cell, " + stands + " found there");
+        if (middle != BrittleGlassStage.MENDING_3)
+            throw new AssertionError("Glass must stop one step short of closing over a creature, the middle cell is " + middle);
 
         server.runCommand("kill @e[type=!player]");
         for (int tick = 0; tick < BrittleGlassStage.MEND_STEP_TICKS * 6 && stage(server, glass) != BrittleGlassStage.WHOLE; tick += 10)
