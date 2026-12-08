@@ -85,7 +85,7 @@ public class VoidDungeonClientTest implements FabricClientGameTest
             {
                 for (var layout : DungeonLayout.values())
                 {
-                    if (layout == DungeonLayout.BURIED || !theme.isAlwaysBuried())
+                    if (layout == DungeonLayout.BURIED ? !theme.floatsOnly() : !theme.isAlwaysBuried())
                         visit(context, server, waitForChunks, DungeonSize.MEDIUM, theme, layout);
                 }
             }
