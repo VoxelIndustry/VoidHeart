@@ -138,6 +138,16 @@ public class ReactorIntakeTile extends TileBase implements IEssenceReceiver
         return accepts(type) ? tank.maximumAmount() - tank.amount() : 0;
     }
 
+    /**
+     * Fed straight like any machine while the reactor stands, but a wound behind it is closed only through a relay, as a fissure is.
+     */
+    @Override
+    public boolean directlyFed()
+    {
+        var wound = woundBeside();
+        return wound == null || wound.directlyFed();
+    }
+
     @Override
     public int receive(EssenceType type, int amount)
     {

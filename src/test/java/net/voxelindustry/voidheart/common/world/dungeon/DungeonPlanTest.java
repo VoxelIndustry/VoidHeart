@@ -378,6 +378,44 @@ class DungeonPlanTest
         }
     }
 
+    /**
+     * The Rime Bastion's tower and wall flights keep the stair rule in the finished plan, after frost, erosion and hazards have had their turn:
+     * three blocks clear over a tread a higher one follows, two over the top one.
+     */
+    @ParameterizedTest
+    @MethodSource("rime")
+    void rimeStairs_keepTheirHeadroomInTheFinishedPlan(DungeonBlueprint blueprint)
+    {
+        var plan = DungeonPlan.generate(blueprint);
+        var grid = plan.grid();
+        for (var room : plan.rooms())
+        {
+            if (!room.kind.name().equals("round_tower") && !room.kind.name().equals("curtain_wall"))
+                continue;
+            for (int y = room.minY(); y <= room.maxY(); y++)
+            {
+                for (int z = room.minZ(); z <= room.maxZ(); z++)
+                {
+                    for (int x = room.minX(); x <= room.maxX(); x++)
+                    {
+                        short cell = grid.cell(x, y, z);
+                        if (DungeonCell.material(cell) != STAIRS)
+                            continue;
+                        var facing = DungeonCell.facing(cell);
+                        boolean higher = grid.material(x + facing.getStepX(), y + 1, z + facing.getStepZ()) == STAIRS;
+                        for (int up = 1; up <= (higher ? 3 : 2); up++)
+                            assertThat(grid.material(x, y + up, z).isPassable()).as("%s over tread %d %d %d of %s in %s", up, x, y, z, room.kind.name(), blueprint).isTrue();
+                    }
+                }
+            }
+        }
+    }
+
+    private static Stream<Arguments> rime()
+    {
+        return dungeons().filter(arguments -> ((DungeonBlueprint) arguments.get()[0]).theme() == DungeonTheme.RIME);
+    }
+
     @ParameterizedTest
     @MethodSource("dungeons")
     void generation_isDeterministic(DungeonBlueprint blueprint)

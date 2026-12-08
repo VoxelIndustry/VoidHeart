@@ -73,30 +73,36 @@ public class RavenousRelayRender implements BlockEntityRenderer<RavenousRelayTil
         var color = VoidBeamRender.aspectColor(relay.getDisplayedAspect());
         relay.getIncomingStrands(partialTicks).forEach((source, link) ->
                 state.beams.add(beam(relative(source, origin), inset(level, source), CENTER, RELAY_INSET, link, color)));
-        relay.getOutgoingStrands(partialTicks).forEach((target, link) ->
-        {
-            if (level.getBlockEntity(target) instanceof HangingPearlTile pearl)
-                state.beams.add(intoPearl(pearl, origin, link, color));
-            else if (level.getBlockEntity(target) instanceof VoidAltarTile)
-                state.beams.add(intoCatalyst(target, origin, link, color));
-            // A cradle is a low basin, so the beam sinks into its floor rather than stopping in the air above it
-            else if (level.getBlockEntity(target) instanceof CrystalCradleTile)
-                state.beams.add(beam(CENTER, RELAY_INSET, relative(target, origin).add(0, CRADLE_FLOOR - 0.5, 0), 0, link, color));
-            else
-                state.beams.add(beam(CENTER, RELAY_INSET, relative(target, origin), inset(level, target), link, color));
-        });
+        relay.getOutgoingStrands(partialTicks).forEach((target, link) -> state.beams.add(toward(level, origin, RELAY_INSET, target, link, color)));
+    }
+
+    /**
+     * The beam from a block sending essence into what it feeds, relative to the sender's corner.
+     *
+     * @param originInset how far from the sender's center the beam leaves it
+     */
+    public static RelayBeamRender.Beam toward(Level level, BlockPos origin, float originInset, BlockPos target, RavenousRelayTile.Link link, int color)
+    {
+        if (level.getBlockEntity(target) instanceof HangingPearlTile pearl)
+            return intoPearl(pearl, origin, originInset, link, color);
+        if (level.getBlockEntity(target) instanceof VoidAltarTile)
+            return intoCatalyst(target, origin, originInset, link, color);
+        // A cradle is a low basin, so the beam sinks into its floor rather than stopping in the air above it
+        if (level.getBlockEntity(target) instanceof CrystalCradleTile)
+            return beam(CENTER, originInset, relative(target, origin).add(0, CRADLE_FLOOR - 0.5, 0), 0, link, color);
+        return beam(CENTER, originInset, relative(target, origin), inset(level, target), link, color);
     }
 
     /**
      * A hung pearl takes its Fiery in through threads sinking into it from around, the beam aimed at where it hangs in its block.
      */
-    private static RelayBeamRender.Beam intoPearl(HangingPearlTile pearl, BlockPos origin, RavenousRelayTile.Link link, int color)
+    private static RelayBeamRender.Beam intoPearl(HangingPearlTile pearl, BlockPos origin, float originInset, RavenousRelayTile.Link link, int color)
     {
         var share = pearl.growth().share();
         var hung = HangingPearlRender.center(share);
         var pos = pearl.getBlockPos();
         var center = new Vec3(pos.getX() - origin.getX() + hung.x, pos.getY() - origin.getY() + hung.y, pos.getZ() - origin.getZ() + hung.z);
-        var source = CENTER.add(center.subtract(CENTER).normalize().scale(RELAY_INSET));
+        var source = CENTER.add(center.subtract(CENTER).normalize().scale(originInset));
         return new RelayBeamRender.Beam(source, center, link.growth(), link.active(), color,
                 new RelayBeamRender.Intake(HangingPearlRender.reach(share), PEARL_THREADS, pearl.seed() ^ origin.asLong()));
     }
@@ -104,10 +110,10 @@ public class RavenousRelayRender implements BlockEntityRenderer<RavenousRelayTil
     /**
      * An altar drinks a rite's essence through the item floating over it, so the beam splits into threads that sink into the catalyst.
      */
-    private static RelayBeamRender.Beam intoCatalyst(BlockPos altar, BlockPos origin, RavenousRelayTile.Link link, int color)
+    private static RelayBeamRender.Beam intoCatalyst(BlockPos altar, BlockPos origin, float originInset, RavenousRelayTile.Link link, int color)
     {
         var center = new Vec3(altar.getX() - origin.getX() + 0.5, altar.getY() - origin.getY() + CATALYST_HEIGHT, altar.getZ() - origin.getZ() + 0.5);
-        var source = CENTER.add(center.subtract(CENTER).normalize().scale(RELAY_INSET));
+        var source = CENTER.add(center.subtract(CENTER).normalize().scale(originInset));
         return new RelayBeamRender.Beam(source, center, link.growth(), link.active(), color,
                 new RelayBeamRender.Intake(CATALYST_REACH, CATALYST_THREADS, altar.asLong() ^ origin.asLong()));
     }
@@ -119,7 +125,7 @@ public class RavenousRelayRender implements BlockEntityRenderer<RavenousRelayTil
                 link.growth(), link.active(), color);
     }
 
-    private static float inset(Level level, BlockPos pos)
+    public static float inset(Level level, BlockPos pos)
     {
         return switch (level.getBlockEntity(pos))
         {

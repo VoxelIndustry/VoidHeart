@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "segment=base": {
+      "model": "voidheart:block/rime_icicle_base"
+    },
+    "segment=middle": {
+      "model": "voidheart:block/rime_icicle_middle"
+    },
+    "segment=tip": {
+      "model": "voidheart:block/rime_icicle_tip"
+    }
+  }
+}

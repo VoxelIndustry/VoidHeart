@@ -456,4 +456,13 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
         if (confined)
             nbt.putBoolean("confined", true);
     }
+
+    /**
+     * Closing a fissure is a choice: Contravoid only goes in through a relay, never from a store or collector that merely stands by.
+     */
+    @Override
+    public boolean directlyFed()
+    {
+        return false;
+    }
 }

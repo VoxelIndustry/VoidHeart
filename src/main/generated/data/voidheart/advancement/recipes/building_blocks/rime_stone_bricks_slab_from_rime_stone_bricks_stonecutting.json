@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_rime_stone_bricks": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:rime_stone_bricks"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:rime_stone_bricks_slab_from_rime_stone_bricks_stonecutting"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_rime_stone_bricks"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:rime_stone_bricks_slab_from_rime_stone_bricks_stonecutting"
+    ]
+  }
+}

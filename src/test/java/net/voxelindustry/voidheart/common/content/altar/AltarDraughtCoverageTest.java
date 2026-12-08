@@ -15,12 +15,17 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Every altar rite a tier-3 research unlocks drinks essence, and no earlier rite does, read from the research and the generated recipes.
+ * Every altar rite a tier-3 research unlocks drinks essence, and no earlier rite does but the few named in {@link #EARLY_DRAUGHTS}, read from the
+ * research and the generated recipes.
  */
 class AltarDraughtCoverageTest
 {
     private static final Path RESEARCH = Path.of("src/main/resources/data/voidheart/voidheart/research");
     private static final Path ALTAR_RECIPES = Path.of("src/main/generated/data/voidheart/recipe/altar");
+    /**
+     * Early rites that make what vanilla only gives from mobs some players never find, paid in essence so they wait for the relays all the same.
+     */
+    private static final Set<String> EARLY_DRAUGHTS = Set.of("ender_pearl", "blaze_rod");
 
     private static JsonObject read(Path path)
     {
@@ -68,8 +73,10 @@ class AltarDraughtCoverageTest
     {
         var tierThree = tierThreeAltarRecipes();
 
-        assertThat(tierThree).isNotEmpty();
-        assertThat(drinkingRecipes()).isEqualTo(tierThree);
+        assertThat(tierThree).isNotEmpty().doesNotContainAnyElementsOf(EARLY_DRAUGHTS);
+        var expected = new TreeSet<>(tierThree);
+        expected.addAll(EARLY_DRAUGHTS);
+        assertThat(drinkingRecipes()).isEqualTo(expected);
     }
 
     @Test

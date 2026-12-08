@@ -133,6 +133,19 @@ public final class VoidHeartSounds
     public static final SoundEvent VENTRICLE_STOP        = register("block.heart_cradle.stop");
     public static final SoundEvent VENTRICLE_TEAR        = register("entity.ventricle_tear.open");
 
+    // The Rime Bastion: its air, and its hazards
+    public static final SoundEvent RIME_LOOP             = register("ambient.rime.loop");
+    public static final SoundEvent RIME_MOOD             = register("ambient.rime.mood");
+    public static final SoundEvent RIME_ADDITIONS        = register("ambient.rime.additions");
+    public static final SoundEvent ICICLE_CRACKLE        = register("block.rime_icicle.crackle");
+    public static final SoundEvent ICICLE_LOOSEN         = register("block.rime_icicle.loosen");
+    public static final SoundEvent ICICLE_FALL           = register("block.rime_icicle.fall");
+    public static final SoundEvent ICICLE_SHATTER        = register("block.rime_icicle.shatter");
+    public static final SoundEvent BREACH_WHISTLE        = register("block.rime_breach.whistle");
+    public static final SoundEvent BREACH_HOWL           = register("block.rime_breach.howl");
+    public static final SoundEvent EFFIGY_CRACK          = register("block.frozen_effigy.crack");
+    public static final SoundEvent EFFIGY_SHATTER        = register("block.frozen_effigy.shatter");
+
     private VoidHeartSounds()
     {
     }

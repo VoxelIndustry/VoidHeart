@@ -245,12 +245,18 @@ final class DungeonMobPlacer
             {
                 for (int dx = -mob.halfWidth; dx <= mob.halfWidth; dx++)
                 {
-                    if (!grid.isInside(x + dx, y + up, z + dz) || !grid.material(x + dx, y + up, z + dz).isOpen())
+                    if (!grid.isInside(x + dx, y + up, z + dz) || !isRoomy(grid.material(x + dx, y + up, z + dz)))
                         return false;
                 }
             }
         }
         return true;
+    }
+
+    // Rime lies too thin to keep anything from standing on it
+    private static boolean isRoomy(DungeonMaterial material)
+    {
+        return material.isOpen() || material == DungeonMaterial.RIME_CRUST;
     }
 
     private boolean farFromEntry(int x, int y, int z)

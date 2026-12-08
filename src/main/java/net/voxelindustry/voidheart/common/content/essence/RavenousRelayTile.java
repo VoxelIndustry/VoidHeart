@@ -141,7 +141,7 @@ public class RavenousRelayTile extends TileBase
     }
 
     /**
-     * Only blocks with a collision shape break the link, the two ends excluded.
+     * Only blocks with a collision shape break the link, the two ends and their parts excluded.
      */
     private static boolean hasLineOfSight(Level level, BlockPos worldPosition, BlockPos target)
     {
@@ -153,7 +153,9 @@ public class RavenousRelayTile extends TileBase
         {
             var point = from.lerp(to, i / (double) steps);
             cursor.set(point.x, point.y, point.z);
-            if (cursor.equals(worldPosition) || cursor.equals(target) || isPartOf(level.getBlockState(cursor), cursor, target))
+            // Parts of either end never hide it, so a storage seeing straight out past its own pillar keeps its sight
+            if (cursor.equals(worldPosition) || cursor.equals(target) || isPartOf(level.getBlockState(cursor), cursor, target)
+                    || isPartOf(level.getBlockState(cursor), cursor, worldPosition))
                 continue;
             if (!level.getBlockState(cursor).getCollisionShape(level, cursor).isEmpty())
                 return false;

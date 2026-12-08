@@ -66,6 +66,7 @@ public final class DungeonPlan
     private final List<int[]> chests = new ArrayList<>();
     private final List<DungeonMobTable.Placement> mobs = new ArrayList<>();
     private final List<int[]> treants;
+    private final List<RimeHazards.Effigy> effigies;
     private final Map<Integer, List<DungeonMobTable.Placement>> reinforcements = new ConcurrentHashMap<>();
     private final SimplexNoise warpX;
     private final SimplexNoise warpY;
@@ -101,6 +102,8 @@ public final class DungeonPlan
         placeChests();
         if (isNatural())
             new DepthsReef(blueprint, grid, layout.rooms, this::isSafe, entry, random).grow();
+        if (blueprint.theme() == DungeonTheme.RIME)
+            new RimeFrost(grid, layout.rooms, this::isSafe, entry, random).grow();
         if (isGlassed())
             new GlassedDunes(blueprint, grid, layout.rooms, this::isSafe, entry, random).grow();
         placeNests();
@@ -110,6 +113,9 @@ public final class DungeonPlan
         if (isGlassed())
             GlassedDunes.burrowCrabs(grid, mobs, this::isSafe);
         treants = new TreantTrunks(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).grow();
+        effigies = blueprint.theme() == DungeonTheme.RIME
+                   ? new RimeHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).lay()
+                   : List.of();
         // Elites draw from a random of their own so that choosing them leaves the rest of the plan as it was
         DungeonElites.assign(mobs, blueprint.difficulty(), RandomSource.create(blueprint.seed() ^ ELITE_SALT));
     }
@@ -190,6 +196,24 @@ public final class DungeonPlan
     public List<int[]> treants()
     {
         return treants;
+    }
+
+    /**
+     * The mobs frozen into a Rime Bastion's walls, each at its effigy's lower half. They are not among {@link #mobs()}.
+     */
+    public List<RimeHazards.Effigy> effigies()
+    {
+        return effigies;
+    }
+
+    public DungeonMob effigyAt(int x, int y, int z)
+    {
+        for (var effigy : effigies)
+        {
+            if (effigy.x() == x && effigy.y() == y && effigy.z() == z)
+                return effigy.mob();
+        }
+        return null;
     }
 
     public List<DungeonMobTable.Placement> mobs()
@@ -402,6 +426,7 @@ public final class DungeonPlan
         }
         if (room == layout.entry)
             canvas.carveWalkway(canvas.w / 2, canvas.d / 2);
+        canvas.finish();
         if (blueprint.theme() == DungeonTheme.FOREST)
             canvas.ensurePool();
 
@@ -474,7 +499,7 @@ public final class DungeonPlan
                         grid.setCell(targetX, targetY, targetZ, cell);
                         if (pass == STAMP_WALKWAY && y == 0)
                             walkwayFloors.set(index(targetX, targetY, targetZ));
-                        if (pass == STAMP_WALKWAY || material == FLUID || material == POOL_BED)
+                        if (pass == STAMP_WALKWAY || canvas.isKept(x, y, z) || material == FLUID || material == POOL_BED)
                             markSafe(targetX, targetY, targetZ);
                         if (material == FLUID)
                             protectAround(targetX, targetY, targetZ);

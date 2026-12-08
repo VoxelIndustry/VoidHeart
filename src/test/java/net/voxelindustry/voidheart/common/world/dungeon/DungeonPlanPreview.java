@@ -130,6 +130,12 @@ class DungeonPlanPreview
             return 0xFF5A1A;
         if (material == WHALE_BONE)
             return 0xF0E8D0;
+        if (material == ICICLE_BASE || material == ICICLE_MIDDLE || material == ICICLE_TIP)
+            return 0xBFE4FF;
+        if (material == BREACH)
+            return 0x40C0FF;
+        if (material == EFFIGY)
+            return 0x7A5CFF;
         return 0x9A9AA6;
     }
 }

@@ -24,53 +24,62 @@ public record DungeonKit(List<RoomKind> landmarks, List<RoomKind> rooms)
     private static final RoomKind TOWER_FAVORED = RoomKind.of(DungeonTemplate.TOWER, 4, Direction.EAST);
     private static final RoomKind KEEP = RoomKind.of(DungeonTemplate.KEEP, 1, Architecture::keepStairs, Direction.EAST, Direction.WEST, Direction.NORTH, Direction.SOUTH);
 
-    private static final Map<DungeonTheme, DungeonKit> KITS = new EnumMap<>(Map.of(
-            DungeonTheme.CATHEDRAL, new DungeonKit(
+    private static final Map<DungeonTheme, DungeonKit> KITS = new EnumMap<>(Map.ofEntries(
+            Map.entry(DungeonTheme.CATHEDRAL, new DungeonKit(
                     List.of(RoomKind.of("nave", 3, 8, 3, 6, 2, CathedralRooms::nave), ATRIUM, KEEP),
                     List.of(RoomKind.of("chapel", 2, 4, 2, 3, 4, CathedralRooms::chapel),
                             RoomKind.of("crypt", 2, 5, 1, 2, 4, CathedralRooms::crypt),
                             RoomKind.of("cloister", 3, 5, 2, 3, 2, CathedralRooms::cloister),
                             RoomKind.of("belfry", 2, 2, 3, 5, 2, CathedralRooms::belfry),
-                            TEMPLE, TOWER, SANCTUM, MONOLITH_COURT)),
-            DungeonTheme.FOUNDRY, new DungeonKit(
+                            TEMPLE, TOWER, SANCTUM, MONOLITH_COURT))),
+            Map.entry(DungeonTheme.FOUNDRY, new DungeonKit(
                     List.of(RoomKind.of("boiler_hall", 4, 8, 3, 6, 2, FoundryRooms::boilerHall), ATRIUM, KEEP),
                     List.of(RoomKind.of("smelter", 2, 4, 2, 3, 4, FoundryRooms::smelter),
                             RoomKind.of("gantry", 2, 5, 2, 4, 3, FoundryRooms::gantry),
                             RoomKind.of("store", 2, 3, 1, 2, 4, FoundryRooms::store),
-                            TEMPLE, TOWER, SANCTUM, MONOLITH_COURT)),
-            DungeonTheme.PALACE, new DungeonKit(
+                            TEMPLE, TOWER, SANCTUM, MONOLITH_COURT))),
+            Map.entry(DungeonTheme.PALACE, new DungeonKit(
                     List.of(RoomKind.of("throne_hall", 3, 8, 3, 5, 2, PalaceRooms::throneHall), ATRIUM, KEEP),
                     List.of(RoomKind.of("courtyard", 3, 6, 2, 3, 3, PalaceRooms::courtyard),
                             RoomKind.of("bath", 2, 4, 2, 2, 3, PalaceRooms::bath),
                             RoomKind.of("tomb", 2, 3, 1, 2, 4, PalaceRooms::tomb),
-                            TEMPLE, TOWER, SANCTUM, MONOLITH_COURT)),
-            DungeonTheme.TEMPLE, new DungeonKit(
+                            TEMPLE, TOWER, SANCTUM, MONOLITH_COURT))),
+            Map.entry(DungeonTheme.TEMPLE, new DungeonKit(
                     List.of(KEEP, ATRIUM, RoomKind.of("great_hall", 4, 8, 3, 6, 1, TempleRooms::hall)),
                     List.of(RoomKind.of("hall", 2, 5, 2, 3, 4, TempleRooms::hall),
                             RoomKind.of("shrine", 3, 5, 2, 4, 4, TempleRooms::shrine),
-                            TEMPLE_FAVORED, TOWER_FAVORED, SANCTUM, MONOLITH_COURT)),
-            DungeonTheme.FOREST, new DungeonKit(
+                            TEMPLE_FAVORED, TOWER_FAVORED, SANCTUM, MONOLITH_COURT))),
+            Map.entry(DungeonTheme.FOREST, new DungeonKit(
                     List.of(RoomKind.of("grove", 4, 8, 3, 6, 3, ForestRooms::grove), ATRIUM, KEEP),
                     List.of(RoomKind.of("cabin", 3, 4, 3, 3, 3, ForestRooms::cabin),
                             RoomKind.of("pond", 2, 4, 1, 2, 3, ForestRooms::pond),
                             RoomKind.of("terraces", 3, 5, 2, 3, 3, ForestRooms::terraces),
                             RoomKind.of("glade", 3, 5, 3, 4, 2, ForestRooms::grove),
-                            TOWER, SANCTUM, MONOLITH_COURT)),
-            DungeonTheme.MYCOSIS, new DungeonKit(
+                            TOWER, SANCTUM, MONOLITH_COURT))),
+            Map.entry(DungeonTheme.MYCOSIS, new DungeonKit(
                     List.of(RoomKind.of("village", 4, 8, 3, 5, 3, MycosisRooms::village), ATRIUM, KEEP),
                     List.of(RoomKind.of("hut", 3, 4, 2, 3, 4, MycosisRooms::hut),
                             RoomKind.of("farm", 3, 5, 2, 3, 3, MycosisRooms::farm),
                             RoomKind.of("pit", 2, 4, 1, 2, 2, MycosisRooms::pit),
-                            TOWER, SANCTUM, MONOLITH_COURT)),
-            DungeonTheme.DEPTHS, new DungeonKit(
+                            TOWER, SANCTUM, MONOLITH_COURT))),
+            Map.entry(DungeonTheme.DEPTHS, new DungeonKit(
                     List.of(RoomKind.of(DepthsRooms.TRENCH, 4, 8, 3, 6, 3, DepthsRooms::trench), ATRIUM, KEEP),
                     List.of(RoomKind.of(DepthsRooms.REEF, 3, 6, 2, 4, 4, DepthsRooms::reef),
                             RoomKind.of(DepthsRooms.KELP_FOREST, 3, 5, 3, 5, 3, DepthsRooms::kelpForest),
                             RoomKind.of(DepthsRooms.VENT_FIELD, 3, 6, 2, 3, 3, DepthsRooms::ventField),
                             RoomKind.of(DepthsRooms.GROTTO, 2, 4, 1, 2, 4, DepthsRooms::grotto),
                             RoomKind.of(DepthsRooms.WHALE_FALL, 4, 6, 2, 3, 2, DepthsRooms::whaleFall),
-                            TOWER, SANCTUM, MONOLITH_COURT)),
-            DungeonTheme.GLASSED, new DungeonKit(
+                            TOWER, SANCTUM, MONOLITH_COURT))),
+            Map.entry(DungeonTheme.RIME, new DungeonKit(
+                    List.of(RoomKind.of("great_hall", 4, 8, 3, 6, 3, RimeRooms::greatHall), ATRIUM, KEEP),
+                    List.of(RoomKind.of("gatehouse", 3, 5, 2, 3, 3, RimeRooms::gatehouse),
+                            RoomKind.of("curtain_wall", 3, 6, 2, 3, 3, RimeRooms::curtainWall),
+                            RoomKind.of("round_tower", 2, 3, 3, 5, 3, RimeRooms::roundTower),
+                            RoomKind.of("barracks", 2, 4, 1, 2, 4, RimeRooms::barracks),
+                            RoomKind.of("chapel", 2, 4, 2, 3, 2, CathedralRooms::chapel),
+                            RoomKind.of("armoury", 2, 4, 1, 2, 3, RimeRooms::armoury),
+                            TOWER, SANCTUM, MONOLITH_COURT))),
+            Map.entry(DungeonTheme.GLASSED, new DungeonKit(
                     List.of(RoomKind.of(GlassedRooms.MOSQUE, 4, 8, 4, 6, 3, GlassedRooms::mosque), ATRIUM, KEEP),
                     List.of(RoomKind.of(GlassedRooms.BAZAAR, 2, 6, 2, 3, 4, GlassedRooms::bazaar),
                             RoomKind.of(GlassedRooms.WALLED_GARDEN, 3, 5, 2, 3, 3, GlassedRooms::walledGarden),
@@ -78,7 +87,7 @@ public record DungeonKit(List<RoomKind> landmarks, List<RoomKind> rooms)
                             RoomKind.of(GlassedRooms.CARAVANSERAI, 3, 5, 2, 3, 3, GlassedRooms::caravanserai),
                             RoomKind.of(GlassedRooms.WIND_TOWER, 2, 2, 3, 5, 2, GlassedRooms::windTower),
                             RoomKind.leaf(GlassedRooms.TREASURY, 2, 3, 1, 2, 2, GlassedRooms::treasury),
-                            TOWER, SANCTUM, MONOLITH_COURT))));
+                            TOWER, SANCTUM, MONOLITH_COURT)))));
 
     public static DungeonKit of(DungeonTheme theme)
     {
