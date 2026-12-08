@@ -217,6 +217,8 @@ public class VoidHeart implements ModInitializer
         TwinVentricleContent.register();
         CrystalContent.register();
         net.voxelindustry.voidheart.common.content.rime.RimeContent.register();
+        net.voxelindustry.voidheart.common.content.monastery.MonasteryContent.register();
+        net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent.register();
         net.voxelindustry.voidheart.common.content.geode.GeodeContent.register();
         net.voxelindustry.voidheart.common.content.theatre.TheatreContent.register();
         net.voxelindustry.voidheart.common.content.foundry.FoundryContent.register();
@@ -362,6 +364,7 @@ public class VoidHeart implements ModInitializer
         {
             AnchorGlints.forget(handler.getPlayer().getUUID());
             AnchorWaypoints.forget(handler.getPlayer().getUUID());
+            Knowledge.forgetUnlocked(handler.getPlayer().getUUID());
         });
         ServerTickEvents.END_LEVEL_TICK.register(UnderwaySecurity::tickLevel);
         ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> UnderwaySecurity.chunkLoaded(level, chunk.getPos()));

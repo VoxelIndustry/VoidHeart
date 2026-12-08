@@ -93,6 +93,7 @@ public final class VoidFireBeam
     /** Burns every player the beam crosses and sets them alight. */
     public static void burn(ServerLevel level, Entity shooter, Vec3 from, Vec3 to, Predicate<Player> canAttack)
     {
+        net.voxelindustry.voidheart.common.content.saltpits.FiredampTile.lineThrough(level, from, to);
         for (var player : level.getEntitiesOfClass(Player.class, new AABB(from, to).inflate(1), EntitySelector.NO_CREATIVE_OR_SPECTATOR))
         {
             if (!canAttack.test(player) || player.getBoundingBox().inflate(HIT_RADIUS).clip(from, to).isEmpty())

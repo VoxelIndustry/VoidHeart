@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "voidheart:pillar_rock",
+  "result": {
+    "count": 2,
+    "id": "voidheart:pillar_rock_slab"
+  }
+}

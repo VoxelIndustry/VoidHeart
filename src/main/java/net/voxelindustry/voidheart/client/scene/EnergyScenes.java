@@ -167,15 +167,15 @@ final class EnergyScenes
         scene.step("engine", 170, feed, above(engine, 1.2F));
         scene.place(10, engine, engineState);
         scene.place(10, engine.above(), engineState.setValue(RavenousEngineBlock.PART, RavenousEngineBlock.Part.CHAMBER));
-        scene.actor(10, Moment.NEVER, engine, Role.ENGINE, scene.at(84), center(first.above()), STILLNESS, 1);
+        scene.actor(10, Moment.NEVER, engine, Role.ENGINE, scene.at(84), center(first.above()), FIERY, 1);
         scene.actor(24, Moment.NEVER, collector, Role.COLLECTOR);
         scene.place(24, collector, VoidHeartBlocks.RAVENOUS_COLLECTOR.defaultBlockState());
         scene.flight(34, 12, scene.at(58), new ItemStack(Items.WATER_BUCKET), above(collector, 2.6F), above(collector, 1.4F));
         scene.click(46, above(collector, 1));
         scene.place(58, relay, VoidHeartBlocks.RAVENOUS_RELAY.defaultBlockState());
         scene.highlight(58, scene.next(), relay);
-        scene.link(70, Moment.NEVER, center(collector), center(relay), STILLNESS, Flow.PULSE);
-        scene.link(76, Moment.NEVER, center(relay), center(engine), STILLNESS, Flow.PULSE);
+        scene.link(70, Moment.NEVER, center(collector), center(relay), FIERY, Flow.PULSE);
+        scene.link(76, Moment.NEVER, center(relay), center(engine), FIERY, Flow.PULSE);
 
         scene.use("construct", 170, store, center(core));
         var frame = ConstructLayout.frame(ConstructLayout.Size.SMALL).stream().sorted(Comparator.comparingInt(BlockPos::getY)).toList();

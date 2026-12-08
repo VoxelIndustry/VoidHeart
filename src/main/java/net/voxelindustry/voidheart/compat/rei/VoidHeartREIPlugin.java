@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.compat.rei;
 
+import dev.architectury.event.EventResult;
 import me.shedaniel.rei.api.client.plugins.REIClientPlugin;
 import me.shedaniel.rei.api.client.registry.category.CategoryRegistry;
 import me.shedaniel.rei.api.client.registry.display.DisplayRegistry;
@@ -13,6 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
 import net.voxelindustry.voidheart.client.InsightMemory;
+import net.voxelindustry.voidheart.client.ResearchUnlocks;
 import net.voxelindustry.voidheart.client.screen.ArmillaryScreen;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen;
 import net.voxelindustry.voidheart.common.content.oil.Brew;
@@ -71,6 +73,9 @@ public class VoidHeartREIPlugin implements REIClientPlugin
         }
         EnergyRei.registerDisplays(registry);
         RuneRei.registerDisplays();
+        // A recipe a research still locks is refused by the server, so it stays out of sight until that research is done
+        registry.registerVisibilityPredicate((category, display) -> display.getDisplayLocation().filter(ResearchUnlocks::isLocked).isPresent()
+                ? EventResult.interruptFalse() : EventResult.pass());
     }
 
     private static List<Component> refinement(List<Component> lines, Component... text)

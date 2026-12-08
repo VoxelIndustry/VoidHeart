@@ -38,7 +38,7 @@ class DungeonPlanPreview
                     var plan = DungeonPlan.generate(new DungeonBlueprint(size, theme, 3, layout, 1234L + theme.ordinal()));
                     System.out.printf("%s %s %s: %d ms, %d rooms, %d chests, %d traps, %d sentinels%n", size, theme, layout, (System.nanoTime() - start) / 1_000_000, plan.rooms().size(), plan.chests().size(),
                             plan.traps().size(), plan.mobs().stream().filter(mob -> mob.mob() == DungeonMob.SENTINEL_STATUE).count());
-                    if (size != DungeonSize.LARGE || theme == DungeonTheme.TEMPLE || theme == DungeonTheme.FOREST)
+                    if (size != DungeonSize.LARGE || theme == DungeonTheme.TEMPLE || theme == DungeonTheme.FOREST || theme == DungeonTheme.SALT_PITS || theme == DungeonTheme.MONASTERY)
                         draw(plan, new File(folder, size.getSerializedName() + "_" + theme.getSerializedName() + "_" + layout.name().toLowerCase() + ".png"));
                 }
             }
@@ -143,6 +143,22 @@ class DungeonPlanPreview
             return 0x40C0FF;
         if (material == EFFIGY)
             return 0x7A5CFF;
+        if (material == CRUMBLE)
+            return 0xFF40A0;
+        if (material == NET)
+            return 0xE0E0E0;
+        if (material == GUST)
+            return 0x40FFC0;
+        if (material == SALT_GLOW)
+            return 0xF6D2B8;
+        if (material == FIREDAMP_SEEP || material == FIREDAMP_LAMP)
+            return 0x4AD0FF;
+        if (material == ORE_CART || material == RAIL || material == RAIL_SLOPE)
+            return 0xC3713F;
+        if (material == ROTTEN_TIMBER)
+            return 0x5A3A1A;
+        if (material == STAIRS || material == LADDER)
+            return 0xE0E0FF;
         if (material == GEODE_RIND)
             return 0x5A3A78;
         if (material == CANOPY)

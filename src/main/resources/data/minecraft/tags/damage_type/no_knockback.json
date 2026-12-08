@@ -1,11 +1,14 @@
 {
   "values": [
     "voidheart:radiant",
+    "voidheart:void_sickness",
     "voidheart:corrosion",
     "voidheart:unseaming",
     "voidheart:abyss_crush",
     "voidheart:eclipse_share",
     "voidheart:sandfall",
+    "voidheart:runaway_cart",
+    "voidheart:firedamp",
     "voidheart:resonant_shatter",
     "voidheart:crystal_spikes"
   ]

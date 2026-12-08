@@ -16,6 +16,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlac
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.voxelindustry.voidheart.common.content.palace.PalaceTrapTile;
 import net.voxelindustry.voidheart.common.content.rime.FrozenEffigyTile;
+import net.voxelindustry.voidheart.common.content.saltpits.FiredampTile;
 import net.voxelindustry.voidheart.common.world.mausoleum.MausoleumPlacer;
 import net.voxelindustry.voidheart.common.world.sanctum.SanctumPlacer;
 
@@ -111,6 +112,17 @@ final class DungeonPlacer
                         RandomizableContainer.setBlockEntityLootTable(level, random, pos, lootTable);
                     if (material == DungeonMaterial.TRAP_TILE && level.getBlockEntity(pos) instanceof PalaceTrapTile trap)
                         trap.link(plan.trapAt(localX + x, y, localZ + z).stream().map(housing -> origin.offset(housing[0], housing[1], housing[2])).toList());
+                    if (material == DungeonMaterial.FIREDAMP_SEEP && level.getBlockEntity(pos) instanceof FiredampTile seep)
+                    {
+                        var pocket = plan.firedampAt(localX + x, y, localZ + z);
+                        if (pocket != null)
+                        {
+                            var cells = new java.util.ArrayList<BlockPos>(pocket.size());
+                            for (int[] gas : pocket)
+                                cells.add(pos.offset(gas[0] - (localX + x), gas[1] - y, gas[2] - (localZ + z)));
+                            seep.hold(cells);
+                        }
+                    }
                     if (material == DungeonMaterial.EFFIGY && !DungeonCell.flipped(cell) && level.getBlockEntity(pos) instanceof FrozenEffigyTile effigy)
                     {
                         var mob = plan.effigyAt(localX + x, y, localZ + z);

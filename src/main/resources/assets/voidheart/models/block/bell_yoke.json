@@ -1,0 +1,168 @@
+{
+  "parent": "minecraft:block/block",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        -3,
+        0
+      ],
+      "scale": [
+        0.625,
+        0.625,
+        0.625
+      ]
+    }
+  },
+  "textures": {
+    "particle": "voidheart:block/gallery_beam_side",
+    "beam": "voidheart:block/bell_yoke",
+    "end": "voidheart:block/gallery_beam_top"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        10,
+        5
+      ],
+      "to": [
+        16,
+        16,
+        11
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            6
+          ],
+          "texture": "#beam"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            6
+          ],
+          "texture": "#beam"
+        },
+        "up": {
+          "uv": [
+            0,
+            6,
+            16,
+            12
+          ],
+          "texture": "#beam",
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [
+            0,
+            6,
+            16,
+            12
+          ],
+          "texture": "#beam"
+        },
+        "east": {
+          "uv": [
+            5,
+            10,
+            11,
+            16
+          ],
+          "texture": "#end",
+          "cullface": "east"
+        },
+        "west": {
+          "uv": [
+            5,
+            10,
+            11,
+            16
+          ],
+          "texture": "#end",
+          "cullface": "west"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        9,
+        4.5
+      ],
+      "to": [
+        9,
+        16.5,
+        11.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            12,
+            2,
+            16
+          ],
+          "texture": "#beam"
+        },
+        "south": {
+          "uv": [
+            0,
+            12,
+            2,
+            16
+          ],
+          "texture": "#beam"
+        },
+        "up": {
+          "uv": [
+            2,
+            12,
+            4,
+            16
+          ],
+          "texture": "#beam"
+        },
+        "down": {
+          "uv": [
+            2,
+            12,
+            4,
+            16
+          ],
+          "texture": "#beam"
+        },
+        "east": {
+          "uv": [
+            4,
+            12,
+            11,
+            16
+          ],
+          "texture": "#beam"
+        },
+        "west": {
+          "uv": [
+            4,
+            12,
+            11,
+            16
+          ],
+          "texture": "#beam"
+        }
+      }
+    }
+  ]
+}

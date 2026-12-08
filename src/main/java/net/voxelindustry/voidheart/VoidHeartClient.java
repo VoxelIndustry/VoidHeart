@@ -135,6 +135,9 @@ import net.voxelindustry.voidheart.client.particle.rime.RimeGustParticle;
 import net.voxelindustry.voidheart.client.particle.rime.RimeHazeParticle;
 import net.voxelindustry.voidheart.client.render.rime.FrozenEffigyRender;
 import net.voxelindustry.voidheart.client.render.rime.LooseIcicleRender;
+import net.voxelindustry.voidheart.client.particle.saltpits.SaltPitsParticle;
+import net.voxelindustry.voidheart.common.content.saltpits.RunawayCart;
+import net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent;
 import net.voxelindustry.voidheart.common.content.rime.RimeContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
 import net.voxelindustry.voidheart.client.particle.SmokerPlumeParticle;
@@ -314,6 +317,7 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(VoidHeartTiles.ARMILLARY, ArmillaryRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.ARMILLARY_RIFT, ArmillaryRiftRender::new);
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.Snapshot.TYPE, (payload, context) -> ResearchScreen.snapshot = payload);
+        ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.Unlocked.TYPE, (payload, context) -> net.voxelindustry.voidheart.client.ResearchUnlocks.accept(payload));
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.LearnedGlyphs.TYPE, (payload, context) -> ResearchScreen.learnedGlyphs = Set.copyOf(payload.glyphs()));
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.Visit.TYPE, (payload, context) -> ResearchScreen.visit = payload);
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.Finished.TYPE, (payload, context) -> ResearchToast.show(payload));
@@ -337,6 +341,7 @@ public class VoidHeartClient implements ClientModInitializer
         net.voxelindustry.voidheart.client.render.altar.AltarChoiceHint.register();
         SkinGlints.register();
         ClientTickEvents.END_CLIENT_TICK.register(ClarityFog::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.MonasteryFog::tick);
         net.voxelindustry.voidheart.client.SingingSway.register();
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.SingingSway::tick);
         ClientTickEvents.END_CLIENT_TICK.register(InsightMemory::tick);
@@ -442,6 +447,9 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(RimeContent.EFFIGY_TILE, FrozenEffigyRender::new);
         FrozenEffigyRender.register();
         EntityRenderers.register(RimeContent.LOOSE_ICICLE, LooseIcicleRender::new);
+        EntityRenderers.register(SaltPitsContent.FALLING_TIMBER, net.voxelindustry.voidheart.client.render.saltpits.FallingTimberRender::new);
+        EntityRenderers.register(SaltPitsContent.RUNAWAY_CART, net.voxelindustry.voidheart.client.render.saltpits.RunawayCartRender::new);
+        RunawayCart.clientStart = net.voxelindustry.voidheart.client.render.saltpits.RunawayCartSound::start;
         BlockEntityRenderers.register(TheatreContent.LIMELIGHT_TILE, net.voxelindustry.voidheart.client.render.theatre.LimelightRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.foundry.FoundryContent.DROP_PRESS_TILE, net.voxelindustry.voidheart.client.render.foundry.DropPressRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.cathedral.CathedralContent.CENSER_TILE, net.voxelindustry.voidheart.client.render.cathedral.CenserRender::new);
@@ -468,6 +476,7 @@ public class VoidHeartClient implements ClientModInitializer
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> Litanies.remember(handler.registryAccess()));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
         {
+            net.voxelindustry.voidheart.client.ResearchUnlocks.clear();
             net.voxelindustry.voidheart.client.render.carving.CarvingRender.clear();
             LeyDebugRender.clear();
             LeyDiviningRender.clear();
@@ -620,6 +629,18 @@ public class VoidHeartClient implements ClientModInitializer
                 new RimeHazeParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
         particles.register(RimeContent.GLINT_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new RimeGlintParticle(level, x, y, z, spriteSet.get(random)));
+        particles.register(net.voxelindustry.voidheart.common.content.monastery.MonasteryContent.GUST_STREAK_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new net.voxelindustry.voidheart.client.particle.monastery.GustStreakParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
+        particles.register(net.voxelindustry.voidheart.common.content.monastery.MonasteryContent.STREAMER_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new net.voxelindustry.voidheart.client.particle.monastery.StreamerParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
+        particles.register(SaltPitsContent.DUST_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new SaltPitsParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random), SaltPitsParticle.Kind.DUST));
+        particles.register(SaltPitsContent.SHIMMER_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new SaltPitsParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random), SaltPitsParticle.Kind.SHIMMER));
+        particles.register(SaltPitsContent.FLAME_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new SaltPitsParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random), SaltPitsParticle.Kind.FLAME));
+        particles.register(SaltPitsContent.SPARK_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new SaltPitsParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random), SaltPitsParticle.Kind.SPARK));
         for (var crystal : GeodeCrystal.values())
         {
             particles.register(GeodeContent.sparkleParticle(crystal), spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->

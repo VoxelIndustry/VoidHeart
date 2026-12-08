@@ -5,16 +5,22 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RailBlock;
+import net.minecraft.world.level.block.TripWireBlock;
+import net.minecraft.world.level.block.TripWireHookBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BellAttachType;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.voxelindustry.voidheart.common.block.StateProperties;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
 import net.voxelindustry.voidheart.common.content.depths.StrandPlantBlock;
 import net.voxelindustry.voidheart.common.content.foundry.FoundryContent;
+import net.voxelindustry.voidheart.common.content.monastery.IconPanelBlock;
+import net.voxelindustry.voidheart.common.content.monastery.MonasteryContent;
 import net.voxelindustry.voidheart.common.content.geode.GeodeClusterBlock;
 import net.voxelindustry.voidheart.common.content.geode.GeodeContent;
 import net.voxelindustry.voidheart.common.content.geode.GeodeCrystal;
@@ -24,6 +30,7 @@ import net.voxelindustry.voidheart.common.content.rime.RimeIcicleBlock;
 import net.voxelindustry.voidheart.common.content.glassed.CrabMoundBlock;
 import net.voxelindustry.voidheart.common.content.glassed.ShadowedGlassBlock;
 import net.voxelindustry.voidheart.common.content.glassed.ShadowedSandstoneBlock;
+import net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent;
 import net.voxelindustry.voidheart.common.content.theatre.PaintedCeilingBlock;
 import net.voxelindustry.voidheart.common.content.palace.PalaceContent;
 import net.voxelindustry.voidheart.common.content.cathedral.CathedralContent;
@@ -35,6 +42,7 @@ import net.voxelindustry.voidheart.common.content.theatre.TheatreProp;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -53,6 +61,9 @@ public final class DungeonPalette
     private static final int DEPTHS_FILL_LIGHT_LEVEL = 11;
     private static final int OVERGROWN_ONE_IN = 7;
     private static final int GLASSED_FILL_LIGHT_LEVEL = 13;
+    private static final int MONASTERY_FILL_LIGHT_LEVEL = 13;
+    /** The pits are lamplit and dim: the fill light only keeps the halls from going black between lamps. */
+    private static final int SALT_PITS_FILL_LIGHT_LEVEL = 8;
     // The geodes light the rooms, so the air between them stays dark
     private static final int GEODE_FILL_LIGHT_LEVEL = 9;
     /** Plain glass to each shadow smear in a street, so about one cell in seven carries one. */
@@ -85,6 +96,8 @@ public final class DungeonPalette
             case DEPTHS -> depths();
             case RIME -> rime();
             case GLASSED -> glassed();
+            case MONASTERY -> monastery();
+            case SALT_PITS -> saltPits();
             case GEODE -> geode();
             case THEATRE -> theatre();
         }
@@ -402,6 +415,20 @@ public final class DungeonPalette
         set(SANDFALL, Blocks.AIR);
         set(CRAB_MOUND_SMALL, Blocks.AIR);
         set(CRAB_MOUND_MEDIUM, Blocks.AIR);
+        set(CRUMBLE, VoidHeartBlocks.VOIDSTONE);
+        set(NET, Blocks.AIR);
+        set(GUST, Blocks.AIR);
+        set(ICON, VoidHeartBlocks.VOIDSTONE_POLISHED);
+        set(SALT_GLOW, VoidHeartBlocks.VOIDSTONE);
+        set(RAIL, Blocks.AIR);
+        set(RAIL_SLOPE, Blocks.AIR);
+        set(TRIP_HOOK, Blocks.AIR);
+        set(TRIPWIRE, Blocks.AIR);
+        set(ORE_CART, Blocks.AIR);
+        set(ROTTEN_TIMBER, Blocks.AIR);
+        set(FIREDAMP_SEEP, VoidHeartBlocks.VOIDSTONE);
+        set(LADDER, Blocks.LADDER);
+        set(FIREDAMP_LAMP, Blocks.SOUL_LANTERN);
         for (var material : List.of(GEODE_RIND, CLUSTER_AZURIUM, CLUSTER_RUBRUM, CLUSTER_AZURIUM_HABITED, CLUSTER_RUBRUM_HABITED, RESONANT_AZURIUM, RESONANT_RUBRUM,
                 SINGING_AZURIUM, SINGING_RUBRUM, SPIKES_AZURIUM, SPIKES_RUBRUM, CANOPY))
             set(material, Blocks.AIR);
@@ -650,6 +677,91 @@ public final class DungeonPalette
         set(EFFIGY, RimeContent.FROZEN_EFFIGY);
     }
 
+    /**
+     * Rock salt carved into halls, cut salt underfoot and spruce mine timber, lit by copper lamps that the salt around them glows back. The track, its
+     * cart and its trip, the rotten scaffolding and the firedamp all come from here.
+     */
+    private void saltPits()
+    {
+        metals(covetousCopper());
+        setStates(FILL_LIGHT, List.of(Blocks.LIGHT.defaultBlockState().setValue(BlockStateProperties.LEVEL, SALT_PITS_FILL_LIGHT_LEVEL)));
+        set(ROCK, SaltPitsContent.PIT_ROCK);
+        set(ROCK_NATIVE, SaltPitsContent.ROCK_SALT, SaltPitsContent.ROCK_SALT, SaltPitsContent.PIT_ROCK);
+        set(WALL, SaltPitsContent.ROCK_SALT);
+        set(WALL_TRIM, SaltPitsContent.CARVED_SALT);
+        set(PANEL, SaltPitsContent.CARVED_SALT);
+        set(FLOOR, SaltPitsContent.CUT_SALT);
+        set(FLOOR_TRIM, SaltPitsContent.SALT_BRICKS);
+        set(CEILING, SaltPitsContent.ROCK_SALT);
+        set(COLUMN, SaltPitsContent.SALT_PILLAR);
+        set(MONOLITH, SaltPitsContent.SALT_PILLAR);
+        set(STAIRS, SaltPitsContent.SALT_BRICK_STAIRS);
+        set(SLAB, SaltPitsContent.SALT_BRICK_SLAB);
+        set(FENCE, SaltPitsContent.SALT_BRICK_WALL);
+        set(WINDOW, vanilla("waxed_exposed_copper_bars"));
+        set(RUNNER, vanilla("brown_carpet"));
+        set(LANTERN, vanilla("waxed_exposed_copper_lantern"));
+        set(CHAIN, vanilla("waxed_exposed_copper_chain"));
+        set(CANDLE, vanilla("white_candle"));
+        set(GLOW, SaltPitsContent.SALT_GLOW);
+        set(POOL_BED, SaltPitsContent.CUT_SALT);
+        set(SOIL, SaltPitsContent.ROCK_SALT);
+        set(SUBSOIL, SaltPitsContent.PIT_ROCK);
+        set(PLANKS, Blocks.SPRUCE_PLANKS);
+        set(FRAME, Blocks.SPRUCE_LOG);
+        set(ROOF_STAIRS, Blocks.SPRUCE_STAIRS);
+        set(ROOF_SLAB, Blocks.SPRUCE_SLAB);
+        set(WOOD_FENCE, Blocks.SPRUCE_FENCE);
+        set(DOOR, Blocks.SPRUCE_DOOR);
+        set(LOG, Blocks.STRIPPED_SPRUCE_LOG);
+        set(LEAVES, SaltPitsContent.CUT_SALT);
+        // Nothing grows down the mine
+        set(PLANT, Blocks.AIR);
+        set(TALL_PLANT, Blocks.AIR);
+        set(HANGING, Blocks.AIR);
+
+        set(SALT_GLOW, SaltPitsContent.SALT_GLOW);
+        byFacing(RAIL, facing -> Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE,
+                facing.getAxis() == Direction.Axis.X ? RailShape.EAST_WEST : RailShape.NORTH_SOUTH));
+        byFacing(RAIL_SLOPE, facing -> Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, switch (facing)
+        {
+            case EAST -> RailShape.ASCENDING_EAST;
+            case WEST -> RailShape.ASCENDING_WEST;
+            case SOUTH -> RailShape.ASCENDING_SOUTH;
+            default -> RailShape.ASCENDING_NORTH;
+        }));
+        byFacing(TRIP_HOOK, facing -> Blocks.TRIPWIRE_HOOK.defaultBlockState()
+                .setValue(TripWireHookBlock.FACING, facing.getAxis().isHorizontal() ? facing : Direction.NORTH)
+                .setValue(TripWireHookBlock.ATTACHED, true));
+        // The wire runs along its facing's axis, between the two hooks
+        byFacing(TRIPWIRE, facing -> Blocks.TRIPWIRE.defaultBlockState()
+                .setValue(TripWireBlock.ATTACHED, true)
+                .setValue(TripWireBlock.EAST, facing.getAxis() == Direction.Axis.X)
+                .setValue(TripWireBlock.WEST, facing.getAxis() == Direction.Axis.X)
+                .setValue(TripWireBlock.NORTH, facing.getAxis() == Direction.Axis.Z)
+                .setValue(TripWireBlock.SOUTH, facing.getAxis() == Direction.Axis.Z));
+        set(ORE_CART, SaltPitsContent.ORE_CART);
+        set(ROTTEN_TIMBER, SaltPitsContent.ROTTEN_TIMBER);
+        set(FIREDAMP_SEEP, SaltPitsContent.FIREDAMP_SEEP);
+        set(LADDER, Blocks.LADDER);
+        set(CHANDELIER, SaltPitsContent.SALT_CHANDELIER);
+        set(FIREDAMP_LAMP, Blocks.SOUL_LANTERN);
+    }
+
+    /**
+     * A material whose block takes another shape for each facing, beyond what {@link #oriented} sets.
+     */
+    private void byFacing(DungeonMaterial material, java.util.function.Function<Direction, BlockState> state)
+    {
+        var variants = new BlockState[1][ORIENTATIONS];
+        for (var facing : Direction.values())
+        {
+            variants[0][facing.ordinal() * 2] = state.apply(facing);
+            variants[0][facing.ordinal() * 2 + 1] = state.apply(facing);
+        }
+        options[material.ordinal()] = variants;
+    }
+
     private static BlockState icicle(RimeIcicleBlock.Segment segment)
     {
         return RimeContent.ICICLE.defaultBlockState().setValue(RimeIcicleBlock.SEGMENT, segment);
@@ -705,6 +817,56 @@ public final class DungeonPalette
         set(SANDFALL, VoidHeartBlocks.SANDFALL_SOURCE);
         setStates(CRAB_MOUND_SMALL, List.of(VoidHeartBlocks.CRAB_MOUND.defaultBlockState().setValue(CrabMoundBlock.SIZE, 0)));
         setStates(CRAB_MOUND_MEDIUM, List.of(VoidHeartBlocks.CRAB_MOUND.defaultBlockState().setValue(CrabMoundBlock.SIZE, 1)));
+    }
+
+    /**
+     * Whitewashed walls and red tile on pillars of grey conglomerate, galleries of weathered timber hung over the drop. Sloth kept its lead.
+     */
+    private void monastery()
+    {
+        metals(listlessLead());
+        setStates(FILL_LIGHT, List.of(Blocks.LIGHT.defaultBlockState().setValue(BlockStateProperties.LEVEL, MONASTERY_FILL_LIGHT_LEVEL)));
+        set(ROCK, MonasteryContent.PILLAR_ROCK);
+        set(ROCK_NATIVE, MonasteryContent.PILLAR_ROCK, MonasteryContent.PILLAR_ROCK, Blocks.TUFF);
+        // Stains and flaking stay rare, so a wall reads as one fresh coat with a few weathered patches
+        var wash = new ArrayList<Block>(Collections.nCopies(10, MonasteryContent.WHITEWASH));
+        wash.add(MonasteryContent.STAINED_WHITEWASH);
+        wash.add(MonasteryContent.FLAKING_WHITEWASH);
+        set(WALL, wash.toArray(Block[]::new));
+        set(WALL_TRIM, MonasteryContent.PILLAR_ROCK, MonasteryContent.PILLAR_FLAGSTONES);
+        set(PANEL, MonasteryContent.WHITEWASH);
+        set(FLOOR, MonasteryContent.PILLAR_FLAGSTONES, MonasteryContent.PILLAR_FLAGSTONES, MonasteryContent.PILLAR_FLAGSTONES, MonasteryContent.PILLAR_ROCK);
+        set(FLOOR_TRIM, MonasteryContent.PILLAR_ROCK);
+        set(CEILING, MonasteryContent.GALLERY_PLANKS);
+        set(COLUMN, MonasteryContent.GALLERY_BEAM);
+        set(STAIRS, MonasteryContent.PILLAR_ROCK_STAIRS);
+        set(SLAB, MonasteryContent.PILLAR_ROCK_SLAB);
+        set(FENCE, MonasteryContent.GALLERY_FENCE);
+        set(WINDOW, Blocks.GLASS_PANE, vanilla("brown_stained_glass_pane"));
+        set(RUNNER, vanilla("red_carpet"));
+        set(LANTERN, Blocks.LANTERN);
+        set(CANDLE, vanilla("yellow_candle"), Blocks.CANDLE);
+        set(GLOW, Blocks.SHROOMLIGHT);
+        set(POOL_BED, MonasteryContent.PILLAR_ROCK);
+        set(SOIL, Blocks.GRASS_BLOCK, Blocks.GRASS_BLOCK, Blocks.COARSE_DIRT);
+        set(SUBSOIL, Blocks.DIRT, MonasteryContent.PILLAR_ROCK);
+        set(PLANKS, MonasteryContent.GALLERY_PLANKS);
+        set(FRAME, MonasteryContent.GALLERY_BEAM);
+        set(LOG, MonasteryContent.GALLERY_BEAM);
+        set(ROOF_STAIRS, MonasteryContent.ROOF_TILE_STAIRS);
+        set(ROOF_SLAB, MonasteryContent.ROOF_TILE_SLAB);
+        set(WOOD_FENCE, MonasteryContent.GALLERY_FENCE);
+        set(DOOR, Blocks.SPRUCE_DOOR);
+        set(LEAVES, Blocks.OAK_LEAVES);
+        set(PLANT, Blocks.SHORT_GRASS, Blocks.SHORT_GRASS, Blocks.FERN, Blocks.DEAD_BUSH);
+        set(TALL_PLANT, Blocks.TALL_GRASS);
+        set(CRUMBLE, MonasteryContent.CRUMBLING_ROCK);
+        set(NET, MonasteryContent.NETTING);
+        set(GUST, MonasteryContent.BELL_YOKE);
+        var icons = new ArrayList<BlockState>();
+        for (int icon = 0; icon < IconPanelBlock.ICONS; icon++)
+            icons.add(MonasteryContent.ICON_PANEL.defaultBlockState().setValue(IconPanelBlock.ICON, icon));
+        setStates(ICON, icons);
     }
 
     /**

@@ -41,6 +41,8 @@ final class ResearchVoid
     private static final float SMOKE_SCALE     = 0.022F;
     private static final float LIGHT_EDGE      = 0.16F;
     private static final int   LIGHT_LEVELS    = 4;
+    /** How faint a light may get before the baked dark stops adding it. */
+    private static final double LIGHT_FLOOR    = 1 / 4096D;
     static final int           LIP_BRIGHT      = 0xFF7A62A8;
     private static final float STONE_SHADOW    = 12;
     /** How dark the floor of the hole gets, and how far above the bottom it is darkest. */
@@ -104,12 +106,77 @@ final class ResearchVoid
     static void bakeDepths(Minecraft minecraft, Identifier target, int minX, int minY, int width, int height, List<Light> lights, long seed)
     {
         var image = new NativeImage(Math.max(1, width), Math.max(1, height), false);
+        var pixels = depths(minX, minY, width, height, lights, seed);
         for (int y = 0; y < height; y++)
         {
             for (int x = 0; x < width; x++)
-                image.setPixel(x, y, voidAt(minX + x, minY + y, INNER_SHADOW, 0, lights, seed));
+                image.setPixel(x, y, pixels[y * width + x]);
         }
         upload(minecraft, target, image);
+    }
+
+    /**
+     * The colours {@link #bakeDepths} paints, row by row. Each light is only summed over the box it still reaches, since the dark covers every place the map
+     * can pan to and a research reached lights it: summing every light at every pixel grew with the player's progress until opening the screen stalled.
+     */
+    static int[] depths(int minX, int minY, int width, int height, List<Light> lights, long seed)
+    {
+        int size = Math.max(0, width) * Math.max(0, height);
+        var light = new float[size];
+        var red = new float[size];
+        var green = new float[size];
+        var blue = new float[size];
+        for (var source : lights)
+        {
+            double radiusSq = source.radius() * source.radius();
+            if (source.strength() <= LIGHT_FLOOR || radiusSq <= 0)
+                continue;
+            // Past this the light adds less than the floor, far under a step of the light
+            double reach = Math.sqrt(radiusSq * Math.log(source.strength() / LIGHT_FLOOR));
+            int fromX = Math.max(0, (int) Math.floor(source.x() - reach) - minX);
+            int toX = Math.min(width - 1, (int) Math.ceil(source.x() + reach) - minX);
+            int fromY = Math.max(0, (int) Math.floor(source.y() - reach) - minY);
+            int toY = Math.min(height - 1, (int) Math.ceil(source.y() + reach) - minY);
+            if (fromX > toX || fromY > toY)
+                continue;
+
+            // The falloff splits into a factor across and one down, so each is worked out once per column and row
+            var across = new float[toX - fromX + 1];
+            for (int x = fromX; x <= toX; x++)
+            {
+                double dx = minX + x - source.x();
+                across[x - fromX] = (float) Math.exp(-dx * dx / radiusSq);
+            }
+            int sourceRed = ARGB.red(source.rgb());
+            int sourceGreen = ARGB.green(source.rgb());
+            int sourceBlue = ARGB.blue(source.rgb());
+            for (int y = fromY; y <= toY; y++)
+            {
+                double dy = minY + y - source.y();
+                float down = (float) (source.strength() * Math.exp(-dy * dy / radiusSq));
+                int row = y * width;
+                for (int x = fromX; x <= toX; x++)
+                {
+                    float reached = down * across[x - fromX];
+                    int at = row + x;
+                    light[at] += reached;
+                    red[at] += reached * sourceRed;
+                    green[at] += reached * sourceGreen;
+                    blue[at] += reached * sourceBlue;
+                }
+            }
+        }
+
+        var pixels = new int[size];
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                int at = y * width + x;
+                pixels[at] = voidAt(minX + x, minY + y, INNER_SHADOW, 0, light[at], red[at], green[at], blue[at], seed);
+            }
+        }
+        return pixels;
     }
 
     static NativeImage paint(Minecraft minecraft, int width, int height, int left, int right, List<Light> lights, long seed, Shade shade)
@@ -222,9 +289,6 @@ final class ResearchVoid
 
     static int voidAt(int x, int y, float wall, float dark, List<Light> lights, long seed)
     {
-        // A dither cell keyed to the map rather than the texture, so the light's steps do not shimmer as the map pans
-        int cellX = Math.floorMod(x, 4);
-        int cellY = Math.floorMod(y, 4);
         float light = 0;
         float red = 0;
         float green = 0;
@@ -239,6 +303,18 @@ final class ResearchVoid
             green += reached * ARGB.green(source.rgb());
             blue += reached * ARGB.blue(source.rgb());
         }
+        return voidAt(x, y, wall, dark, light, red, green, blue, seed);
+    }
+
+    /**
+     * @param light how much light reaches the point
+     * @param red   the light's red summed by how much each source gives, and likewise green and blue
+     */
+    static int voidAt(int x, int y, float wall, float dark, float light, float red, float green, float blue, long seed)
+    {
+        // A dither cell keyed to the map rather than the texture, so the light's steps do not shimmer as the map pans
+        int cellX = Math.floorMod(x, 4);
+        int cellY = Math.floorMod(y, 4);
         // Each island lights the dark in its own hue, and they mix where they meet
         int litColor = light > 0 ? ARGB.color(255, (int) (red / light), (int) (green / light), (int) (blue / light)) : 0xFF000000 | LIT_RGB;
         // Stepped and dithered, so the light stops at an edge rather than fading into everything

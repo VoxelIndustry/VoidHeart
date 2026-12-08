@@ -91,7 +91,7 @@ public class RavenousEngineTile extends TileBase implements IEssenceReceiver
 
         var stored = fuel == null ? 0 : tank.amountOf(essenceOf(fuel));
         // The density only matters with essence to burn, so an empty tank may still hand over its credit as any fuel
-        var step = RavenousBurn.step(fuel == null ? EngineFuel.STILLNESS : fuel, stored, credit, amount -> VoidEnergy.offer(level, worldPosition, amount));
+        var step = RavenousBurn.step(fuel == null ? EngineFuel.FIERY : fuel, stored, credit, amount -> VoidEnergy.offer(level, worldPosition, amount));
         if (step.essence() > 0)
             tank.drain(essenceOf(fuel), step.essence());
         if (step.essence() > 0 || step.credit() != credit)
@@ -135,8 +135,6 @@ public class RavenousEngineTile extends TileBase implements IEssenceReceiver
     {
         if (animation.tick(level, shownFuel, activity / (float) ACTIVITY_STEPS, outputTarget))
             playPulseSound(level);
-        else if (shownFuel == EngineFuel.STILLNESS && animation.humDue(level.getGameTime(), worldPosition))
-            level.playLocalSound(worldPosition, SoundEvents.BEACON_AMBIENT, SoundSource.BLOCKS, 0.12F, 0.6F, false);
     }
 
     private void playPulseSound(Level level)
@@ -162,8 +160,6 @@ public class RavenousEngineTile extends TileBase implements IEssenceReceiver
     @Nullable
     public static EngineFuel fuelOf(EssenceType type)
     {
-        if (type == EssenceRegistry.STILLNESS)
-            return EngineFuel.STILLNESS;
         if (type == EssenceRegistry.FIERY)
             return EngineFuel.FIERY;
         if (type == EssenceRegistry.SUFFERING)
@@ -175,7 +171,6 @@ public class RavenousEngineTile extends TileBase implements IEssenceReceiver
     {
         return switch (fuel)
         {
-            case STILLNESS -> EssenceRegistry.STILLNESS;
             case FIERY -> EssenceRegistry.FIERY;
             case SUFFERING -> EssenceRegistry.SUFFERING;
         };
@@ -215,16 +210,25 @@ public class RavenousEngineTile extends TileBase implements IEssenceReceiver
 
     public void restoreTank(MultiEssenceStorage source)
     {
-        if (source.storageCount() != EngineFuel.values().length)
-            return;
-        tank = new MultiEssenceStorage(RavenousEngineBalance.TANK, EngineFuel.values().length);
+        tank = refit(source);
+        setChanged();
+    }
+
+    /**
+     * A tank saved with a different number of slots, such as one that still had a Stillness slot, keeps what it held of the fuels burnt now.
+     */
+    private static MultiEssenceStorage refit(MultiEssenceStorage source)
+    {
+        if (source.storageCount() == EngineFuel.values().length)
+            return source.copy();
+        var refit = new MultiEssenceStorage(RavenousEngineBalance.TANK, EngineFuel.values().length);
         for (int i = 0; i < source.storageCount(); i++)
         {
             var type = source.types()[i];
             if (type != null && fuelOf(type) != null)
-                tank.fill(type, source.amounts()[i]);
+                refit.fill(type, source.amounts()[i]);
         }
-        setChanged();
+        return refit;
     }
 
     public MultiEssenceStorage tank()
@@ -286,7 +290,7 @@ public class RavenousEngineTile extends TileBase implements IEssenceReceiver
         super.loadAdditional(nbt);
 
         tank = nbt.read("tank", MultiEssenceStorage.CODEC)
-                .filter(read -> read.storageCount() == EngineFuel.values().length)
+                .map(RavenousEngineTile::refit)
                 .orElseGet(() -> new MultiEssenceStorage(RavenousEngineBalance.TANK, EngineFuel.values().length));
         burning = readFuel(nbt, "burning");
         credit = Math.max(0, nbt.getDoubleOr("credit", 0));

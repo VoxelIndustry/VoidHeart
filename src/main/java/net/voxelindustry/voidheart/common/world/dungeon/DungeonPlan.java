@@ -55,6 +55,16 @@ public final class DungeonPlan
     // Glass floors are rarer than rock, so a nest looks longer for one
     private static final int GLASS_NEST_ATTEMPTS = 160;
     private static final long ELITE_SALT = 0x5E1E7EL;
+    // A Windward Monastery's pillars: a cap as wide as the terrace, narrowing a block every few down to a waist, a talus spreading at the foot
+    private static final int PILLAR_CAP = 3;
+    private static final int PILLAR_TAPER = 3;
+    private static final double PILLAR_WAIST = 0.55;
+    private static final int PILLAR_TALUS = 8;
+    private static final int PILLAR_SHEER_ONE_IN = 4;
+    // Most of a monastery's roofs and domes still stand
+    private static final int MONASTERY_ROOF_COLLAPSE_ONE_IN = 4;
+    // A share of a monastery's ways are covered galleries and stairwells, whitewashed and windowed, the rest open timber bridges and flights
+    private static final double MONASTERY_COVERED_CHANCE = 0.4;
     private static final long REINFORCEMENT_SALT = 0x2E1F0BCEL;
 
     private final DungeonBlueprint blueprint;
@@ -69,6 +79,8 @@ public final class DungeonPlan
     private final List<DungeonMobTable.Placement> mobs = new ArrayList<>();
     private final List<int[]> treants;
     private final List<RimeHazards.Effigy> effigies;
+    private final List<MonasteryHazards.Yoke> yokes;
+    private final List<SaltPitsHazards.Pocket> firedamp;
     private final List<int[]> chandeliers;
     private final List<int[]> presses;
     private final List<PalaceHazards.Trap> traps;
@@ -119,6 +131,9 @@ public final class DungeonPlan
             new GeodeGrowth(blueprint, grid, layout.rooms, layout.flats.values(), this::isSafe, entry).grow();
         placeNests();
         spreadFillLight();
+        firedamp = isSaltPits()
+                   ? new SaltPitsHazards(blueprint, grid, layout.rooms, layout.entry, this::isSafe, entry).lay()
+                   : List.of();
         sealShell();
         placeMobs();
         if (isGlassed())
@@ -150,6 +165,9 @@ public final class DungeonPlan
         mycosis = blueprint.theme() == DungeonTheme.MYCOSIS
                   ? new MycosisHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).lay()
                   : MycosisHazards.Laid.NONE;
+        yokes = isMonastery()
+                ? new MonasteryHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).lay()
+                : List.of();
         // Elites draw from a random of their own so that choosing them leaves the rest of the plan as it was
         DungeonElites.assign(mobs, blueprint.difficulty(), RandomSource.create(blueprint.seed() ^ ELITE_SALT));
     }
@@ -272,6 +290,14 @@ public final class DungeonPlan
         return effigies;
     }
 
+    /**
+     * The bell yokes keeping a Windward Monastery's terrace winds, each with the way its wind blows.
+     */
+    public List<MonasteryHazards.Yoke> yokes()
+    {
+        return yokes;
+    }
+
     public DungeonMob effigyAt(int x, int y, int z)
     {
         for (var effigy : effigies)
@@ -359,6 +385,27 @@ public final class DungeonPlan
         return List.of();
     }
 
+    /**
+     * The Salt Pits' firedamp pockets, each held by the seep in its floor.
+     */
+    public List<SaltPitsHazards.Pocket> firedamp()
+    {
+        return firedamp;
+    }
+
+    /**
+     * The cells of the pocket whose seep lies here, local to the dungeon's corner, or null.
+     */
+    public List<int[]> firedampAt(int x, int y, int z)
+    {
+        for (var pocket : firedamp)
+        {
+            if (pocket.x() == x && pocket.y() == y && pocket.z() == z)
+                return pocket.cells();
+        }
+        return null;
+    }
+
     public List<DungeonMobTable.Placement> mobs()
     {
         return mobs;
@@ -401,6 +448,19 @@ public final class DungeonPlan
     private boolean isGlassed()
     {
         return blueprint.theme() == DungeonTheme.GLASSED;
+    }
+
+    private boolean isMonastery()
+    {
+        return blueprint.theme() == DungeonTheme.MONASTERY;
+    }
+
+    /**
+     * A mine: corridors are tunnels through the pit rock between the salt halls, held up by timber sets.
+     */
+    private boolean isSaltPits()
+    {
+        return blueprint.theme() == DungeonTheme.SALT_PITS;
     }
 
     private DungeonMaterial built(DungeonMaterial material)
@@ -461,9 +521,11 @@ public final class DungeonPlan
                 {
                     double low = large.get(x / 16.0, y / 16.0, z / 16.0);
                     double detail = fine.get(x / 6.0, y / 6.0, z / 6.0);
-                    boolean rock = blueprint.isBuried()
-                                   ? low + detail * 0.4 < buriedRockLimit()
-                                   : isCrust(x, y, z, low, detail, scale);
+                    // A mine is dug, never found: no caverns open in the rock between its workings
+                    boolean rock = isSaltPits()
+                                   || (blueprint.isBuried()
+                                       ? low + detail * 0.4 < buriedRockLimit()
+                                       : isCrust(x, y, z, low, detail, scale));
                     if (rock)
                         grid.set(x, y, z, ROCK);
                 }
@@ -484,6 +546,9 @@ public final class DungeonPlan
         int fromWall = Math.min(Math.min(x, edge - 1 - x), Math.min(z, edge - 1 - z)) - SHELL;
         int fromFloor = y - SHELL;
         int fromCeiling = edge - 1 - SHELL - y;
+        // Pillars stand in open cloud: only a thin floor far below catches what falls between them
+        if (isMonastery())
+            return fromFloor < 1 + thickness;
         return fromFloor < 3 + thickness * 5
                || fromCeiling < 1 + thickness * 7
                || fromWall < 1 + thickness * 6
@@ -498,6 +563,11 @@ public final class DungeonPlan
         if (blueprint.isBuried())
         {
             stampNativeCollar(room);
+            return;
+        }
+        if (isMonastery())
+        {
+            stampPillar(room);
             return;
         }
 
@@ -528,7 +598,8 @@ public final class DungeonPlan
      */
     private boolean hasPilotis(DungeonRoom room)
     {
-        return room.kind.template() == null && room.j0 > 0 && blueprint.theme() != DungeonTheme.FOREST && blueprint.theme() != DungeonTheme.MYCOSIS && !isNatural();
+        return room.kind.template() == null && room.j0 > 0 && blueprint.theme() != DungeonTheme.FOREST && blueprint.theme() != DungeonTheme.MYCOSIS && !isNatural()
+               && !isMonastery();
     }
 
     private void stampPiloti(DungeonRoom room, int x, int z, int plate)
@@ -541,6 +612,46 @@ public final class DungeonPlan
         {
             for (int y = plate + 1; y < room.minY(); y++)
                 grid.set(x, y, z, COLUMN, Direction.UP);
+        }
+    }
+
+    /**
+     * A pillar of rock under the room down to the floor of the cube. Under a cap as wide as the terrace it narrows to a waist, so the pillars stand apart
+     * in the cloud, then spreads into a talus at its foot. A side in a few is left sheer, dropping straight from the terrace's edge.
+     */
+    private void stampPillar(DungeonRoom room)
+    {
+        boolean[] sheer = new boolean[4];
+        for (int side = 0; side < 4; side++)
+            sheer[side] = random.nextInt(PILLAR_SHEER_ONE_IN) == 0;
+        var noise = new SimplexNoise(random);
+        int top = room.minY() - 1;
+        int narrowest = Math.min(room.maxX() - room.minX(), room.maxZ() - room.minZ()) / 2;
+        int waist = Math.max(1, (int) (narrowest * PILLAR_WAIST));
+        for (int y = top; y >= SHELL; y--)
+        {
+            int depth = top - y;
+            int inset = depth < PILLAR_CAP ? 0 : Math.min(waist, 1 + (depth - PILLAR_CAP) / PILLAR_TAPER);
+            int talus = Math.max(0, PILLAR_TALUS - (y - SHELL)) / 2;
+            int west = (sheer[0] ? 0 : inset) - talus;
+            int east = (sheer[1] ? 0 : inset) - talus;
+            int north = (sheer[2] ? 0 : inset) - talus;
+            int south = (sheer[3] ? 0 : inset) - talus;
+            for (int z = room.minZ() + Math.min(0, north) - 1; z <= room.maxZ() - Math.min(0, south) + 1; z++)
+            {
+                for (int x = room.minX() + Math.min(0, west) - 1; x <= room.maxX() - Math.min(0, east) + 1; x++)
+                {
+                    if (!isInner(x, y, z) || !grid.material(x, y, z).isOpen())
+                        continue;
+                    // Weathered: under its cap the face wanders a block in and out
+                    int wander = depth < PILLAR_CAP ? 0 : (int) Math.round(noise.get(x / 5.0, y / 7.0, z / 5.0) * 1.3);
+                    int across = Math.min(x - (room.minX() + west), room.maxX() - east - x) + wander;
+                    int along = Math.min(z - (room.minZ() + north), room.maxZ() - south - z) + wander;
+                    if (across < 0 || along < 0 || depth >= PILLAR_CAP && across + along < 1)
+                        continue;
+                    grid.set(x, y, z, ROCK);
+                }
+            }
         }
     }
 
@@ -563,6 +674,7 @@ public final class DungeonPlan
     private void stampRoom(DungeonRoom room)
     {
         var canvas = new RoomCanvas(room.maxX() - room.minX(), room.maxY() - room.minY(), room.maxZ() - room.minZ(), RandomSource.create(random.nextLong()), blueprint, false);
+        canvas.underTaken = (x0, z0, x1, z1) -> isTakenUnder(room, x0, z0, x1, z1);
         room.kind.builder().accept(canvas);
 
         for (var door : room.doors)
@@ -612,7 +724,8 @@ public final class DungeonPlan
 
     private void stampWarped(RoomCanvas canvas, DungeonRoom room)
     {
-        boolean rigid = canvas.rigid || room.kind.template() != null || canvas.h <= CELL;
+        // The pits' halls are cut true into the salt
+        boolean rigid = canvas.rigid || room.kind.template() != null || canvas.h <= CELL || isSaltPits();
         double amplitude = rigid ? 0 : (blueprint.isBuried() ? WARP_BURIED : WARP_FLOATING) * WARP_STRENGTHS[random.nextInt(WARP_STRENGTHS.length)];
         double[][] fade = warpFade(canvas);
         int rawHeight = canvas.h + 1 + RoomCanvas.BELOW;
@@ -694,12 +807,40 @@ public final class DungeonPlan
         return fade;
     }
 
+    /**
+     * Whether a corridor or stair runs through the cell under a room's floor anywhere near this box, given in the room's own blocks. Corridors are
+     * stamped after rooms and carve whatever stands in their way, so anything cut into that cell would be cut through.
+     */
+    private boolean isTakenUnder(DungeonRoom room, int x0, int z0, int x1, int z1)
+    {
+        int j = room.j0 - 1;
+        // A cell's walls and a flight's ends lie on its bounding planes, shared with its neighbours
+        int i0 = room.i0 + Math.floorDiv(x0 - 1, CELL);
+        int i1 = room.i0 + Math.floorDiv(x1 + 1, CELL);
+        int k0 = room.k0 + Math.floorDiv(z0 - 1, CELL);
+        int k1 = room.k0 + Math.floorDiv(z1 + 1, CELL);
+        for (var flat : layout.flats.values())
+        {
+            if (flat.j == j && flat.i >= i0 && flat.i <= i1 && flat.k >= k0 && flat.k <= k1)
+                return true;
+        }
+        for (var stair : layout.stairs)
+        {
+            // A flight rises through the cell above its own
+            if ((stair.j() == j || stair.j() == j - 1) && stair.i() >= i0 && stair.i() <= i1 && stair.k() >= k0 && stair.k() <= k1)
+                return true;
+        }
+        return false;
+    }
+
     private void stampCorridor(DungeonPlanner.Flat flat)
     {
         int x0 = plane(flat.i);
         int y0 = plane(flat.j);
         int z0 = plane(flat.k);
-        boolean enclosed = blueprint.isBuried() || isNatural() || random.nextDouble() < ENCLOSED_BRIDGE_CHANCE;
+        boolean enclosed = isMonastery()
+                ? random.nextDouble() < MONASTERY_COVERED_CHANCE
+                : blueprint.isBuried() || isNatural() || random.nextDouble() < ENCLOSED_BRIDGE_CHANCE;
 
         for (int z = z0; z <= z0 + CELL; z++)
         {
@@ -707,9 +848,13 @@ public final class DungeonPlan
             {
                 boolean gridLine = x == x0 || x == x0 + CELL || z == z0 || z == z0 + CELL;
                 if (!isSafe(x, y0, z))
-                    grid.set(x, y0, z, gridLine ? FLOOR_TRIM : FLOOR);
+                    grid.set(x, y0, z, isMonastery() ? (gridLine ? FRAME : PLANKS) : gridLine ? FLOOR_TRIM : FLOOR);
+                // A covered gallery wears the tiled roof of the buildings it joins, where nothing stands on its ceiling, such as a room's floor
+                boolean underSky = grid.material(x, y0 + CELL, z).isOpen();
                 if (enclosed)
-                    setUnlessSafe(x, y0 + CELL, z, built(CEILING));
+                    setUnlessSafe(x, y0 + CELL, z, isSaltPits() ? ROCK : built(CEILING));
+                if (enclosed && isMonastery() && underSky)
+                    setUnlessSafe(x, y0 + CELL + 1, z, ROOF_SLAB);
             }
         }
 
@@ -726,7 +871,14 @@ public final class DungeonPlan
                 {
                     boolean pilaster = along == 0 || along == CELL;
                     for (int y = 1; y < CELL; y++)
-                        setUnlessSafe(x, y0 + y, z, built(pilaster ? WALL_TRIM : WALL));
+                    {
+                        if (isSaltPits())
+                            setUnlessSafe(x, y0 + y, z, along == CELL / 2 ? FRAME : ROCK);
+                        else
+                            setUnlessSafe(x, y0 + y, z, built(pilaster ? WALL_TRIM : WALL));
+                    }
+                    if (isMonastery() && along == CELL / 2)
+                        setUnlessSafe(x, y0 + 2, z, WINDOW);
                 }
                 else
                     setUnlessSafe(x, y0 + 1, z, FENCE);
@@ -755,7 +907,9 @@ public final class DungeonPlan
             biteTunnel(x0, y0, z0);
             return;
         }
-        if (enclosed)
+        if (isSaltPits())
+            stampMineSet(flat, x0, y0, z0);
+        else if (enclosed)
             stampCorridorRib(flat, x0, y0, z0);
 
         if ((flat.i + flat.j + flat.k) % LIGHT_EVERY_CELLS == 0)
@@ -798,6 +952,25 @@ public final class DungeonPlan
         }
     }
 
+    /**
+     * A timber cap across a straight tunnel's roof between the posts in its walls, in the room the roof leaves over a walkway's headroom.
+     */
+    private void stampMineSet(DungeonPlanner.Flat flat, int x0, int y0, int z0)
+    {
+        boolean alongX = flat.openings.equals(java.util.Set.of(Direction.EAST, Direction.WEST));
+        boolean alongZ = flat.openings.equals(java.util.Set.of(Direction.NORTH, Direction.SOUTH));
+        if (!alongX && !alongZ)
+            return;
+        var across = alongX ? Direction.SOUTH : Direction.EAST;
+        for (int lateral = 1; lateral < CELL; lateral++)
+        {
+            int x = x0 + (alongX ? CELL / 2 : lateral);
+            int z = z0 + (alongX ? lateral : CELL / 2);
+            if (isInner(x, y0 + CELL, z) && !isSafe(x, y0 + CELL, z))
+                grid.set(x, y0 + CELL, z, LOG, across);
+        }
+    }
+
     private void cornerLamp(DungeonPlanner.Flat flat, int x0, int y0, int z0)
     {
         if (!flat.openings.contains(Direction.NORTH) && !flat.openings.contains(Direction.WEST))
@@ -830,7 +1003,7 @@ public final class DungeonPlan
         int z0 = plane(stair.k());
         var up = stair.ascending();
         boolean alongX = up.getAxis() == Direction.Axis.X;
-        boolean enclosed = blueprint.isBuried() || isNatural() || random.nextBoolean();
+        boolean enclosed = isMonastery() ? random.nextDouble() < MONASTERY_COVERED_CHANCE : blueprint.isBuried() || isNatural() || random.nextBoolean();
         int top = CELL * 2;
 
         for (int along = 0; along <= CELL; along++)
@@ -896,6 +1069,9 @@ public final class DungeonPlan
      */
     private void scatterFragments()
     {
+        // Nothing was torn loose into a mine's rock
+        if (isSaltPits())
+            return;
         var kinds = DungeonKit.of(blueprint.theme()).rooms().stream().filter(kind -> !kind.isLeaf()).toList();
         int count = FRAGMENTS[blueprint.size().ordinal()] / (blueprint.isBuried() ? 2 : 1);
         for (int fragment = 0; fragment < count; fragment++)
@@ -1019,7 +1195,7 @@ public final class DungeonPlan
             biteAt(x, y, z, Math.min(radius, 8), bite, noise, blueprint.isBuried() ? AIR : null);
         }
 
-        if (!blueprint.isBuried() && random.nextInt(2) == 0)
+        if (!blueprint.isBuried() && random.nextInt(isMonastery() ? MONASTERY_ROOF_COLLAPSE_ONE_IN : 2) == 0)
             collapseRoof(room, noise);
     }
 

@@ -50,9 +50,21 @@ public final class VoidFissureBalance
     public static final float TAINT_PER_WIDTH = 0.15F;
 
     /**
-     * One creature tries to come through every this many seconds divided by the width. Guess.
+     * While the network draws on it, one creature tries to come through every this many seconds divided by the width. Raised from 90 after play, so they come half as often.
      */
-    public static final float SPAWN_SECONDS = 90;
+    public static final float SPAWN_SECONDS = 180;
+
+    /**
+     * While nothing draws on it, or for a wound, which offers nothing, creatures try this many times less often.
+     */
+    public static final float IDLE_SPAWN_SLOWDOWN = 10;
+
+    /**
+     * A creature come through outside the void wastes away of Void Sickness, taking a share of its full health every this many ticks so that it is gone
+     * after about this many seconds unhealed. Guess.
+     */
+    public static final int SICKNESS_INTERVAL = 40;
+    public static final int SICKNESS_SECONDS  = 120;
 
     /**
      * At most this many creatures per width alive inside the seep. Guess.

@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/flaking_whitewash"
+      },
+      {
+        "model": "voidheart:block/flaking_whitewash_1"
+      }
+    ]
+  }
+}

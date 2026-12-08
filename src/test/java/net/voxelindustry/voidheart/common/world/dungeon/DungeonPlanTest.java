@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.world.dungeon;
 
+import net.voxelindustry.voidheart.common.world.dungeon.rooms.RoomCanvas;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -432,6 +433,114 @@ class DungeonPlanTest
         return dungeons().filter(arguments -> ((DungeonBlueprint) arguments.get()[0]).theme() == DungeonTheme.RIME);
     }
 
+    private static Stream<Arguments> monastery()
+    {
+        return dungeons().filter(arguments -> ((DungeonBlueprint) arguments.get()[0]).theme() == DungeonTheme.MONASTERY);
+    }
+
+    /**
+     * The undercrofts cut into the rock under a monastery's buildings are reached on foot from the entry, left again by climbing their flight, and
+     * keep three blocks clear over every tread a higher one follows, two over the top one.
+     */
+    @ParameterizedTest
+    @MethodSource("monastery")
+    void monasteryUndercrofts_areWalkedIntoAndClimbedOutOf(DungeonBlueprint blueprint)
+    {
+        var plan = DungeonPlan.generate(blueprint);
+        var grid = plan.grid();
+        var reached = walk(plan);
+        for (var room : plan.rooms())
+        {
+            int floor = room.minY();
+            int[] landing = null;
+            for (int z = room.minZ(); z <= room.maxZ(); z++)
+            {
+                for (int x = room.minX(); x <= room.maxX(); x++)
+                {
+                    for (int y = floor - RoomCanvas.BELOW; y < floor; y++)
+                    {
+                        if (!isInFlight(grid, x, y, z))
+                            continue;
+                        var facing = DungeonCell.facing(grid.cell(x, y, z));
+                        boolean higher = grid.material(x + facing.getStepX(), y + 1, z + facing.getStepZ()) == STAIRS;
+                        for (int up = 1; up <= (higher ? 3 : 2); up++)
+                            assertThat(grid.material(x, y + up, z).isPassable()).as("%s over tread %d %d %d of %s in %s", up, x, y, z, room.kind.name(), blueprint).isTrue();
+                        if (y == floor - RoomCanvas.BELOW + 1)
+                            landing = new int[] { x - facing.getStepX(), y, z - facing.getStepZ() };
+                    }
+                }
+            }
+            if (landing == null)
+                continue;
+            assertThat(reached.get(index(grid, landing[0], landing[1], landing[2]))).as("undercroft landing %s of %s in %s", java.util.Arrays.toString(landing), room.kind.name(), blueprint).isTrue();
+            var climbed = walk(plan, landing);
+            boolean out = false;
+            for (int z = room.minZ(); z <= room.maxZ() && !out; z++)
+            {
+                for (int x = room.minX(); x <= room.maxX() && !out; x++)
+                    out = climbed.get(index(grid, x, floor + 1, z));
+            }
+            assertThat(out).as("climbing out of the undercroft of %s in %s", room.kind.name(), blueprint).isTrue();
+        }
+    }
+
+    /**
+     * A stair with another a step higher or lower along its heading, as in a flight, unlike a bench or a stair a warp left on its own.
+     */
+    private static boolean isInFlight(DungeonGrid grid, int x, int y, int z)
+    {
+        short cell = grid.cell(x, y, z);
+        if (DungeonCell.material(cell) != STAIRS)
+            return false;
+        var facing = DungeonCell.facing(cell);
+        for (int step = -1; step <= 1; step += 2)
+        {
+            short next = grid.cell(x + facing.getStepX() * step, y + step, z + facing.getStepZ() * step);
+            if (DungeonCell.material(next) == STAIRS && DungeonCell.facing(next) == facing)
+                return true;
+        }
+        return false;
+    }
+
+    @Test
+    void monasteries_haveUndercroftsAndCoveredWays()
+    {
+        int undercrofts = 0;
+        int covered = 0;
+        for (var arguments : monastery().toList())
+        {
+            var plan = DungeonPlan.generate((DungeonBlueprint) arguments.get()[0]);
+            var grid = plan.grid();
+            for (var room : plan.rooms())
+            {
+                for (int y = room.minY() - RoomCanvas.BELOW; y < room.minY(); y++)
+                {
+                    for (int z = room.minZ(); z <= room.maxZ(); z++)
+                    {
+                        for (int x = room.minX(); x <= room.maxX(); x++)
+                        {
+                            if (isInFlight(grid, x, y, z))
+                                undercrofts++;
+                        }
+                    }
+                }
+            }
+            for (int y = 1; y < grid.height; y++)
+            {
+                for (int z = 0; z < grid.depth; z++)
+                {
+                    for (int x = 0; x < grid.width; x++)
+                    {
+                        if (grid.material(x, y, z) == ROOF_SLAB && grid.material(x, y - 1, z) == CEILING)
+                            covered++;
+                    }
+                }
+            }
+        }
+        assertThat(undercrofts).as("undercroft treads").isGreaterThan(20);
+        assertThat(covered).as("covered gallery roof").isGreaterThan(100);
+    }
+
     @ParameterizedTest
     @MethodSource("dungeons")
     void generation_isDeterministic(DungeonBlueprint blueprint)
@@ -496,11 +605,15 @@ class DungeonPlanTest
 
     static BitSet walk(DungeonPlan plan)
     {
+        return walk(plan, plan.entry());
+    }
+
+    static BitSet walk(DungeonPlan plan, int[] entry)
+    {
         var grid = plan.grid();
         var reached = new BitSet(grid.width * grid.height * grid.depth);
         var queue = new ArrayDeque<int[]>();
-        var entry = plan.entry();
-        assertThat(canStand(grid, entry[0], entry[1], entry[2])).as("entry of %s", plan.blueprint()).isTrue();
+        assertThat(canStand(grid, entry[0], entry[1], entry[2])).as("start %s of %s", java.util.Arrays.toString(entry), plan.blueprint()).isTrue();
 
         reached.set(index(grid, entry[0], entry[1], entry[2]));
         queue.add(entry);

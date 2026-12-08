@@ -1,7 +1,9 @@
 package net.voxelindustry.voidheart.data.provider;
 
+import net.voxelindustry.voidheart.common.content.monastery.MonasteryContent;
 import net.voxelindustry.voidheart.common.content.rime.RimeContent;
 import net.voxelindustry.voidheart.common.content.palace.PalaceContent;
+import net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreProp;
 import net.minecraft.world.level.storage.loot.LootPool;
@@ -104,6 +106,7 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
 
         dropDepths();
         dropGlassed();
+        dropSaltPits();
         dropGeode();
         dropTheatre();
         dropFoundry();
@@ -126,6 +129,15 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         // Rime is gone the moment it is touched, and void-ice only comes away whole under silk touch
         this.add(RimeContent.RIME_CRUST, noDrop());
         this.dropWhenSilkTouch(RimeContent.VOID_ICE);
+        for (var block : java.util.List.of(MonasteryContent.PILLAR_ROCK, MonasteryContent.PILLAR_ROCK_STAIRS, MonasteryContent.PILLAR_ROCK_WALL,
+                MonasteryContent.PILLAR_FLAGSTONES, MonasteryContent.WHITEWASH, MonasteryContent.STAINED_WHITEWASH, MonasteryContent.FLAKING_WHITEWASH,
+                MonasteryContent.ROOF_TILES, MonasteryContent.ROOF_TILE_STAIRS, MonasteryContent.GALLERY_PLANKS, MonasteryContent.GALLERY_BEAM,
+                MonasteryContent.GALLERY_FENCE, MonasteryContent.ICON_PANEL, MonasteryContent.NETTING, MonasteryContent.BELL_YOKE))
+            this.dropSelf(block);
+        this.add(MonasteryContent.PILLAR_ROCK_SLAB, this::createSlabItemTable);
+        this.add(MonasteryContent.ROOF_TILE_SLAB, this::createSlabItemTable);
+        // Crumbling rock that holds when mined is only the pillar's rock
+        this.dropOther(MonasteryContent.CRUMBLING_ROCK, MonasteryContent.PILLAR_ROCK);
         this.dropSelf(VoidHeartBlocks.ABYSSAL_ROCK);
         this.dropSelf(VoidHeartBlocks.ABYSSAL_ROCK_STAIRS);
         this.add(VoidHeartBlocks.ABYSSAL_ROCK_SLAB, this::createSlabItemTable);
@@ -164,6 +176,30 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         dropOther(VoidHeartBlocks.BRITTLE_GLASS, VoidHeartBlocks.FUSED_GLASS);
         add(VoidHeartBlocks.SANDFALL_SOURCE, block -> createSingleItemTableWithSilkTouch(block, VoidHeartBlocks.SUN_SANDSTONE));
         add(VoidHeartBlocks.SINKING_SAND, block -> createSingleItemTableWithSilkTouch(block, VoidHeartBlocks.VOID_SAND));
+    }
+
+    /**
+     * Salt blocks keep as they are and give no salt for alchemy. Rotten timber and a wreck come apart into nothing, a seep is only cut salt, and spilled
+     * ore, or a cart broken before it runs, gives Covetous Copper nuggets.
+     */
+    private void dropSaltPits()
+    {
+        for (var block : List.of(SaltPitsContent.ROCK_SALT, SaltPitsContent.PIT_ROCK, SaltPitsContent.SALT_BRICKS, SaltPitsContent.SALT_BRICK_STAIRS,
+                SaltPitsContent.SALT_BRICK_WALL, SaltPitsContent.CUT_SALT, SaltPitsContent.CARVED_SALT, SaltPitsContent.SALT_PILLAR, SaltPitsContent.SALT_GLOW,
+                SaltPitsContent.SALT_CHANDELIER))
+            dropSelf(block);
+        add(SaltPitsContent.SALT_BRICK_SLAB, this::createSlabItemTable);
+        add(SaltPitsContent.ROTTEN_TIMBER, noDrop());
+        add(SaltPitsContent.CART_WRECK, noDrop());
+        dropOther(SaltPitsContent.FIREDAMP_SEEP, SaltPitsContent.CUT_SALT);
+        add(SaltPitsContent.SPILLED_ORE, this::nuggets);
+        add(SaltPitsContent.ORE_CART, this::nuggets);
+    }
+
+    private net.minecraft.world.level.storage.loot.LootTable.Builder nuggets(net.minecraft.world.level.block.Block block)
+    {
+        return createSingleItemTable(SaltPitsContent.COVETOUS_COPPER_NUGGET, ContextIntProviders.between(1, 3))
+                .apply(ApplyBonusCount.addOreBonusCount(enchantments.getOrThrow(Enchantments.FORTUNE)));
     }
 
     /**
