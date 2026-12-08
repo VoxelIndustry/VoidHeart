@@ -1,6 +1,5 @@
 package net.voxelindustry.voidheart.gametest;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -42,6 +41,8 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 
+import static net.voxelindustry.voidheart.gametest.GameTestKit.hideGui;
+
 /**
  * The Glassed Wastes' hazards on a test pad built inside one: sinking sand swallows and lets go after a few jumps, brittle glass breaks under a
  * step and mends from its rim but never over a creature, a pouring sandfall hurts and blinds, and a crab mound bursts as a player comes near.
@@ -68,6 +69,10 @@ public class GlassedWastesClientTest implements FabricClientGameTest
     private static final int SANDFALL_HURT_TICKS = 25;
     private static final int HUNGRY_FOOD = 17;
     private static final double SANDFALL_DRIFT_AT_MOST = 0.1;
+    private static final int SWEEP_STEPS = 6;
+    private static final double SWEEP_RADIUS = 2.5;
+    private static final double SWEEP_START_DEGREES = 20;
+    private static final double SWEEP_STEP_DEGREES = 8;
     private static final int SANDFALL_TAIL_TICKS = (int) Math.ceil(SANDFALL_DROP / SandfallCycle.FALL_SPEED) + 5;
     private static final int SANDFALL_PHASE_TIMEOUT = 600;
     private static final int MOUND_TIMEOUT_TICKS = 60;
@@ -78,6 +83,8 @@ public class GlassedWastesClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+        boolean hudHidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
@@ -91,7 +98,7 @@ public class GlassedWastesClientTest implements FabricClientGameTest
             server.runCommand("difficulty normal");
             context.waitTicks(10);
             context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            context.getInput().pressKey(InputConstants.KEY_F1);
+            hideGui(context, true);
 
             long seed = server.computeOnServer(minecraft -> VoidDungeons.level(minecraft).getSeed());
             var medium = find(seed, DungeonSize.MEDIUM);
@@ -107,8 +114,11 @@ public class GlassedWastesClientTest implements FabricClientGameTest
 
             shootRooms(context, server, medium, seed, waitForChunks);
             shootRooms(context, server, large, seed, waitForChunks);
-
-            context.getInput().pressKey(InputConstants.KEY_F1);
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+            hideGui(context, hudHidden);
         }
     }
 
@@ -451,6 +461,22 @@ public class GlassedWastesClientTest implements FabricClientGameTest
         look(server, x - 6, floor + 2.5, z - 0.5, x, floor + 3, z);
         context.waitTicks(2);
         context.takeScreenshot("glassed-sandfall-5-pouring-other-side");
+        // Frozen, the sheets hold still while the camera steps round them close, so a face popping between frames shows as a change
+        server.runCommand("tick freeze");
+        try
+        {
+            for (int step = 0; step < SWEEP_STEPS; step++)
+            {
+                double angle = Math.toRadians(SWEEP_START_DEGREES + step * SWEEP_STEP_DEGREES);
+                look(server, x + Math.cos(angle) * SWEEP_RADIUS, floor + 2, z + Math.sin(angle) * SWEEP_RADIUS, x, floor + 2.5, z);
+                context.waitTicks(2);
+                context.takeScreenshot("glassed-sandfall-sweep-" + step);
+            }
+        }
+        finally
+        {
+            server.runCommand("tick unfreeze");
+        }
 
         waitForPhase(context, server, seed, SandfallCycle.Phase.DRY);
         // The last of the pour is still falling as the dry spell starts

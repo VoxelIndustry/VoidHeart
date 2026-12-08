@@ -105,7 +105,7 @@ public class CrabMoundBlock extends Block implements EntityBlock
             return null;
         float yaw = level.getRandom().nextFloat() * 360;
         crab.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, 0);
-        crab.settleOn(pos, Direction.DOWN);
+        crab.settleOn(pos, Direction.UP);
         crab.setDeltaMovement(0, 0.35, 0);
         crab.setPersistenceRequired();
         crab.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.TRIGGERED, null);

@@ -17,6 +17,8 @@ class ArmillaryChartTest
 {
     private static final ArmillaryChart.Rules RULES = new ArmillaryChart.Rules(10, 100, 3, 500, 40, 200, 300);
 
+    /** Never scans, so bubbles can fade without new ones taking their place. */
+    private static final ArmillaryChart.Rules NO_SCANS = new ArmillaryChart.Rules(Integer.MAX_VALUE, Integer.MAX_VALUE, 3, 500, 40, 200, 300);
     private static final int LONGEST_THEME_WAIT = 40;
 
     private final RandomSource random = RandomSource.create(42);
@@ -140,17 +142,42 @@ class ArmillaryChartTest
     }
 
     @Test
-    void savedChart_remembersTheThemesItFound()
+    void savedChart_remembersTheThemesItFound_afterTheirBubblesFaded()
+    {
+        var chart = new ArmillaryChart();
+        for (int find = 0; find < 5; find++)
+            chart.find(RULES, random);
+        var last = chart.bubbles().getLast().theme();
+        for (int tick = 0; tick <= RULES.fadeTicks(); tick++)
+            chart.tick(NO_SCANS, random);
+        assertThat(chart.bubbles()).isEmpty();
+
+        var encoded = (Map<?, ?>) ArmillaryChart.CODEC.encodeStart(JavaOps.INSTANCE, chart).getOrThrow();
+        assertThat((Map<?, ?>) encoded.get("theme_found")).isNotEmpty();
+        var decoded = ArmillaryChart.CODEC.parse(JavaOps.INSTANCE, encoded).getOrThrow();
+        var reencoded = (Map<?, ?>) ArmillaryChart.CODEC.encodeStart(JavaOps.INSTANCE, decoded).getOrThrow();
+        assertThat(reencoded.get("theme_found")).isEqualTo(encoded.get("theme_found"));
+
+        for (int find = 0; find < 50; find++)
+        {
+            var copy = ArmillaryChart.CODEC.parse(JavaOps.INSTANCE, encoded).getOrThrow();
+            assertThat(copy.find(RULES, random).theme()).isNotEqualTo(last);
+        }
+    }
+
+    @Test
+    void chartSavedBeforeThemesWereRemembered_recallsThemFromItsBubbles()
     {
         var chart = new ArmillaryChart();
         for (int find = 0; find < 5; find++)
             chart.find(RULES, random);
         var last = chart.bubbles().getLast().theme();
 
-        var decoded = ArmillaryChart.CODEC.parse(JavaOps.INSTANCE, ArmillaryChart.CODEC.encodeStart(JavaOps.INSTANCE, chart).getOrThrow()).getOrThrow();
+        var legacy = new HashMap<Object, Object>((Map<?, ?>) ArmillaryChart.CODEC.encodeStart(JavaOps.INSTANCE, chart).getOrThrow());
+        legacy.remove("theme_found");
         for (int find = 0; find < 50; find++)
         {
-            var copy = ArmillaryChart.CODEC.parse(JavaOps.INSTANCE, ArmillaryChart.CODEC.encodeStart(JavaOps.INSTANCE, decoded).getOrThrow()).getOrThrow();
+            var copy = ArmillaryChart.CODEC.parse(JavaOps.INSTANCE, legacy).getOrThrow();
             assertThat(copy.find(RULES, random).theme()).isNotEqualTo(last);
         }
     }
