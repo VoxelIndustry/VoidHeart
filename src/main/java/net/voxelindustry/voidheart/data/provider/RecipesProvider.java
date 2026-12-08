@@ -208,6 +208,11 @@ public class RecipesProvider extends FabricRecipeProvider
 
             for (var block : List.of(VoidHeartBlocks.SUN_SANDSTONE_BRICKS, VoidHeartBlocks.CUT_SUN_SANDSTONE, VoidHeartBlocks.CARVED_SUN_SANDSTONE))
                 offerReversibleStoneCuttingRecipe(block, VoidHeartBlocks.SUN_SANDSTONE);
+            for (var block : List.of(net.voxelindustry.voidheart.common.content.geode.GeodeContent.NOUVEAU_STONE_BRICKS,
+                    net.voxelindustry.voidheart.common.content.geode.GeodeContent.CARVED_NOUVEAU_STONE,
+                    net.voxelindustry.voidheart.common.content.geode.GeodeContent.NOUVEAU_STONE_PILLAR,
+                    net.voxelindustry.voidheart.common.content.geode.GeodeContent.MOSAIC_TILE))
+                offerReversibleStoneCuttingRecipe(block, net.voxelindustry.voidheart.common.content.geode.GeodeContent.NOUVEAU_STONE);
             for (var block : List.of(TheatreContent.PLASTER_PANEL, TheatreContent.GILT_CORNICE, TheatreContent.PLASTER_PILASTER, TheatreContent.PAINTED_CEILING))
                 offerReversibleStoneCuttingRecipe(block, TheatreContent.THEATRE_PLASTER);
             offerRavenousGoldNuggets();

@@ -16,6 +16,7 @@ public record DungeonBlueprint(DungeonSize size, DungeonTheme theme, int difficu
         long seed = HashCommon.murmurHash3(worldSeed * 31 + address.origin().asLong());
         double buried = BURIED_CHANCE[address.difficulty() - DungeonAddress.MIN_DIFFICULTY] * (address.theme() == DungeonTheme.THEATRE ? THEATRE_BURIED_SHARE : 1);
         var layout = RandomSource.create(seed).nextDouble() < buried
+                     || address.theme().isAlwaysBuried()
                      ? DungeonLayout.BURIED
                      : DungeonLayout.FLOATING;
         return new DungeonBlueprint(address.size(), address.theme(), address.difficulty(), layout, seed);

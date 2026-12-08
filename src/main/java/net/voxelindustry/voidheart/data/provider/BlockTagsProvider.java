@@ -47,6 +47,14 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
         // Glass breaks to any tool, as vanilla's does, but a pickaxe takes it fastest
         for (var glass : java.util.List.of(VoidHeartBlocks.FUSED_GLASS, VoidHeartBlocks.BRITTLE_GLASS, VoidHeartBlocks.SHADOWED_GLASS))
             pickaxeMineable.add(glass.builtInRegistryHolder().key());
+        // The Geode Reliquary's crystal and glass come away fastest to a pickaxe, as amethyst does
+        for (var crystal : java.util.List.of(net.voxelindustry.voidheart.common.content.geode.GeodeContent.GEODE_CLUSTER,
+                net.voxelindustry.voidheart.common.content.geode.GeodeContent.RESONANT_CRYSTAL,
+                net.voxelindustry.voidheart.common.content.geode.GeodeContent.SINGING_CRYSTAL,
+                net.voxelindustry.voidheart.common.content.geode.GeodeContent.CRYSTAL_SPIKES,
+                net.voxelindustry.voidheart.common.content.geode.GeodeContent.CANOPY_GLASS,
+                net.voxelindustry.voidheart.common.content.geode.GeodeContent.CANOPY_GLASS_PANE))
+            pickaxeMineable.add(crystal.builtInRegistryHolder().key());
 
         builder(BlockTags.MINEABLE_WITH_HOE)
                 .setReplace(false)

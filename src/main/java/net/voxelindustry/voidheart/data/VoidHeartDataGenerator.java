@@ -74,6 +74,14 @@ public class VoidHeartDataGenerator implements DataGeneratorEntrypoint
                 .cracked(RimeContent.CRACKED_RIME_STONE_BRICKS)
                 .getFamily();
 
+        // Its bricks are laid in several drawings at random, so GeodeModels draws the family itself
+        BlockFamilies.familyBuilder(net.voxelindustry.voidheart.common.content.geode.GeodeContent.NOUVEAU_STONE_BRICKS)
+                .stairs(net.voxelindustry.voidheart.common.content.geode.GeodeContent.NOUVEAU_STONE_BRICK_STAIRS)
+                .slab(net.voxelindustry.voidheart.common.content.geode.GeodeContent.NOUVEAU_STONE_BRICK_SLAB)
+                .wall(net.voxelindustry.voidheart.common.content.geode.GeodeContent.NOUVEAU_STONE_BRICK_WALL)
+                .dontGenerateModel()
+                .getFamily();
+
         BlockFamilies.familyBuilder(VoidHeartBlocks.ABYSSAL_ROCK)
                 .stairs(VoidHeartBlocks.ABYSSAL_ROCK_STAIRS)
                 .slab(VoidHeartBlocks.ABYSSAL_ROCK_SLAB)

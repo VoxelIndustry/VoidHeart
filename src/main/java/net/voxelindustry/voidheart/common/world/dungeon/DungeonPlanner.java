@@ -64,6 +64,7 @@ final class DungeonPlanner
     private static final int[] LANDMARKS = { 0, 1, 3 };
     private static final int[] MAX_LEAVES = { 1, 3, 7 };
     private static final double LOOP_CHANCE = 0.3;
+    private static final double CROWDED_CITY = 1.5;
 
     final List<DungeonRoom> rooms = new ArrayList<>();
     final Map<Integer, Flat> flats = new LinkedHashMap<>();
@@ -119,6 +120,9 @@ final class DungeonPlanner
         placeLandmarks(kit, LANDMARKS[sizeIndex]);
 
         int target = (blueprint.isBuried() ? TARGET_BURIED : TARGET_FLOATING)[sizeIndex];
+        // A city's blocks crowd one another, where other ruins leave rock between them
+        if (blueprint.theme() == DungeonTheme.GEODE)
+            target = (int) Math.round(target * CROWDED_CITY);
         int leaves = 0;
         var candidates = kit.rooms().stream().filter(kind -> kind.fits(blueprint.size())).toList();
         for (int attempt = 0; attempt < target * PLACEMENT_ATTEMPTS_PER_ROOM && rooms.size() < target; attempt++)

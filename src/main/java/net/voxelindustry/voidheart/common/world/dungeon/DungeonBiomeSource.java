@@ -35,6 +35,7 @@ public final class DungeonBiomeSource extends BiomeSource implements BiomeResolv
     private static final ResourceKey<Biome> DEPTHS = key("dungeon_depths");
     private static final ResourceKey<Biome> RIME = key("dungeon_rime");
     private static final ResourceKey<Biome> GLASSED = key("dungeon_glassed");
+    private static final ResourceKey<Biome> GEODE = key("dungeon_geode");
     private static final ResourceKey<Biome> THEATRE = key("dungeon_theatre");
 
     public static final MapCodec<DungeonBiomeSource> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
@@ -48,6 +49,7 @@ public final class DungeonBiomeSource extends BiomeSource implements BiomeResolv
                     RegistryOps.retrieveElement(DEPTHS),
                     RegistryOps.retrieveElement(RIME),
                     RegistryOps.retrieveElement(GLASSED),
+                    RegistryOps.retrieveElement(GEODE),
                     RegistryOps.retrieveElement(THEATRE))
             .apply(instance, instance.stable(DungeonBiomeSource::new)));
 
@@ -64,6 +66,7 @@ public final class DungeonBiomeSource extends BiomeSource implements BiomeResolv
                                Holder<Biome> depths,
                                Holder<Biome> rime,
                                Holder<Biome> glassed,
+                               Holder<Biome> geode,
                                Holder<Biome> theatre)
     {
         this.between = between;
@@ -76,6 +79,7 @@ public final class DungeonBiomeSource extends BiomeSource implements BiomeResolv
         byTheme.put(DungeonTheme.DEPTHS, depths);
         byTheme.put(DungeonTheme.RIME, rime);
         byTheme.put(DungeonTheme.GLASSED, glassed);
+        byTheme.put(DungeonTheme.GEODE, geode);
         byTheme.put(DungeonTheme.THEATRE, theatre);
     }
 
