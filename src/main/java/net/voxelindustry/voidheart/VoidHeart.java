@@ -203,6 +203,8 @@ public class VoidHeart implements ModInitializer
         EclipseLinks.register();
         LaidComplexes.register();
         ComplexPayloads.register();
+        net.voxelindustry.voidheart.common.content.carving.Carvings.register();
+        net.voxelindustry.voidheart.common.content.carving.CarvingPayloads.register();
         net.voxelindustry.voidheart.common.content.rune.face.RuneRehearsals.register();
         FaceRunes.register();
         SinProficiencies.register();
@@ -216,6 +218,7 @@ public class VoidHeart implements ModInitializer
         CrystalContent.register();
         net.voxelindustry.voidheart.common.content.rime.RimeContent.register();
         net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent.register();
+        net.voxelindustry.voidheart.common.content.theatre.TheatreContent.register();
         RuneContent.register();
         Litanies.register();
         KleinStarLitany.register();
@@ -380,6 +383,7 @@ public class VoidHeart implements ModInitializer
             DragoonBeamLitany.clear();
             Curses.clear();
             DungeonTeleportLock.clear();
+            net.voxelindustry.voidheart.common.content.carving.CarvingReading.clear();
             VoidDaedalus.clear();
         });
 
@@ -388,6 +392,8 @@ public class VoidHeart implements ModInitializer
 
         Registry.register(BuiltInRegistries.LOOT_CONDITION_TYPE, Identifier.fromNamespaceAndPath(MODID, "dungeon_size"),
                 net.voxelindustry.voidheart.common.world.dungeon.DungeonSizeCondition.MAP_CODEC);
+        Registry.register(BuiltInRegistries.LOOT_FUNCTION_TYPE, Identifier.fromNamespaceAndPath(MODID, "carving_fragments"),
+                net.voxelindustry.voidheart.common.content.carving.CarvingFragmentsFunction.MAP_CODEC);
 
         Registry.register(
                 BuiltInRegistries.CHUNK_GENERATOR,

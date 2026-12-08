@@ -10,6 +10,7 @@
     "MixinBlockBehaviourPathfinding",
     "MixinServerExplosionFiredamp",
     "MixinPlayerRuneFall",
+    "MixinPlayerSweepStrings",
     "MixinAbstractArrowRuneStrike",
     "MixinFallingBlockRuneHold",
     "MixinItemEntityCarried",

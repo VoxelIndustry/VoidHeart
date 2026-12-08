@@ -7,12 +7,15 @@ public record DungeonBlueprint(DungeonSize size, DungeonTheme theme, int difficu
 {
     // Harder dungeons tend to be buried, without either layout being certain
     private static final double[] BURIED_CHANCE = { 0.05, 0.25, 0.5, 0.75, 0.95 };
+    /** A Grand Theatre mostly hangs in the void in pieces, as its house reads best seen from outside. */
+    private static final double THEATRE_BURIED_SHARE = 0.5;
 
     public static DungeonBlueprint of(long worldSeed, DungeonAddress address)
     {
         // Dungeons lie close together in position, and the first roll of nearly equal seeds is nearly equal
         long seed = HashCommon.murmurHash3(worldSeed * 31 + address.origin().asLong());
-        var layout = address.theme().isAlwaysBuried() || RandomSource.create(seed).nextDouble() < BURIED_CHANCE[address.difficulty() - DungeonAddress.MIN_DIFFICULTY]
+        double buried = BURIED_CHANCE[address.difficulty() - DungeonAddress.MIN_DIFFICULTY] * (address.theme() == DungeonTheme.THEATRE ? THEATRE_BURIED_SHARE : 1);
+        var layout = address.theme().isAlwaysBuried() || RandomSource.create(seed).nextDouble() < buried
                      ? DungeonLayout.BURIED
                      : DungeonLayout.FLOATING;
         return new DungeonBlueprint(address.size(), address.theme(), address.difficulty(), layout, seed);

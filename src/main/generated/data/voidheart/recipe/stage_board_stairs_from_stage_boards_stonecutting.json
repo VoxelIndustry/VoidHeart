@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "voidheart:stage_boards",
+  "result": {
+    "id": "voidheart:stage_board_stairs"
+  }
+}

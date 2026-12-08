@@ -24,14 +24,21 @@ public enum DungeonMob
 
     EYE_MAW(Family.EYE, 1, 5, 0, 1, 6, false, true),
     ARCANE_EYE(Family.EYE, 2, 14, 0, 1, 1, false, true),
-    LARGE_EYE_MAW(Family.EYE, 3, 3, 1, 3, 1, false, true);
+    LARGE_EYE_MAW(Family.EYE, 3, 3, 1, 3, 1, false, true),
+
+    // Marionettes make up about half of a Grand Theatre's mobs at every difficulty; Soldiers come as a line of three
+    MARIONETTE_SOLDIER(Family.MARIONETTE, 1, 7, 0, 3, 3, false),
+    MARIONETTE_DANCER(Family.MARIONETTE, 2, 10, 0, 2, 1, false),
+    // Set down on the floor like the rest, it draws itself up to hang once it wakes
+    MARIONETTE_JESTER(Family.MARIONETTE, 3, 5, 0, 3, 1, false);
 
     public enum Family
     {
         GENERIC,
         PEST,
         FALLEN,
-        EYE;
+        EYE,
+        MARIONETTE;
 
         public boolean livesIn(DungeonTheme theme)
         {
@@ -41,6 +48,7 @@ public enum DungeonMob
                 case PEST -> theme == DungeonTheme.FOREST || theme == DungeonTheme.MYCOSIS || theme == DungeonTheme.DEPTHS || theme == DungeonTheme.GLASSED;
                 case FALLEN -> theme == DungeonTheme.TEMPLE || theme == DungeonTheme.CATHEDRAL || theme == DungeonTheme.RIME;
                 case EYE -> theme == DungeonTheme.DEPTHS || theme == DungeonTheme.SALT_PITS;
+                case MARIONETTE -> theme == DungeonTheme.THEATRE;
             };
         }
     }

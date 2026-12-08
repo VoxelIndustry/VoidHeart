@@ -14,7 +14,8 @@ public enum DungeonTheme implements StringRepresentable
     DEPTHS(6, "depths", DungeonSize.MEDIUM),
     RIME(7, "rime"),
     GLASSED(8, "glassed", DungeonSize.MEDIUM),
-    SALT_PITS(9, "salt_pits");
+    SALT_PITS(9, "salt_pits"),
+    THEATRE(11, "theatre", DungeonSize.MEDIUM);
 
     private final int id;
     private final String name;

@@ -73,6 +73,18 @@
           "name": "voidheart:spark_of_understanding"
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:daedalus_carving_fragment",
+          "modifier": {
+            "type": "voidheart:carving_fragments"
+          }
+        }
+      ]
     }
   ]
 }

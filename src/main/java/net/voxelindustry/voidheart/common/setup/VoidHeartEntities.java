@@ -1,5 +1,10 @@
 package net.voxelindustry.voidheart.common.setup;
 
+import net.voxelindustry.voidheart.common.content.marionette.MarionetteDancer;
+import net.voxelindustry.voidheart.common.content.marionette.MarionetteJester;
+import net.voxelindustry.voidheart.common.content.marionette.MarionetteKnife;
+import net.voxelindustry.voidheart.common.content.marionette.MarionetteSoldier;
+import net.voxelindustry.voidheart.common.content.marionette.MarionetteString;
 import net.voxelindustry.voidheart.common.content.sanctum.VeilGate;
 import net.voxelindustry.voidheart.common.content.sanctum.BilePool;
 import net.voxelindustry.voidheart.common.content.sanctum.BileGlob;
@@ -115,6 +120,11 @@ public class VoidHeartEntities
     public static EntityType<RamCart> RAM_CART;
     public static EntityType<Sapper> SAPPER;
     public static EntityType<Fitter> FITTER;
+    public static EntityType<MarionetteSoldier> MARIONETTE_SOLDIER;
+    public static EntityType<MarionetteDancer> MARIONETTE_DANCER;
+    public static EntityType<MarionetteJester> MARIONETTE_JESTER;
+    public static EntityType<MarionetteString> MARIONETTE_STRING;
+    public static EntityType<MarionetteKnife> MARIONETTE_KNIFE;
 
     public static void registerEntities()
     {
@@ -267,6 +277,7 @@ public class VoidHeartEntities
         registerEyes();
         registerDaedalusMobs();
         registerSanctum();
+        registerMarionettes();
     }
 
     private static void registerSanctum()
@@ -475,6 +486,47 @@ public class VoidHeartEntities
                 .clientTrackingRange(10)
                 .updateInterval(1));
         FabricDefaultAttributeRegistry.register(KERNACIAN_MESS, net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess.createAttributes());
+    }
+
+    private static void registerMarionettes()
+    {
+        MARIONETTE_SOLDIER = register("marionette_soldier", EntityType.Builder.of(MarionetteSoldier::new, MobCategory.MONSTER)
+                .sized(0.7F, 2.3F)
+                .eyeHeight(1.85F)
+                .clientTrackingRange(8)
+                .updateInterval(2));
+        FabricDefaultAttributeRegistry.register(MARIONETTE_SOLDIER, MarionetteSoldier.createAttributes());
+
+        MARIONETTE_DANCER = register("marionette_dancer", EntityType.Builder.of(MarionetteDancer::new, MobCategory.MONSTER)
+                .sized(0.6F, 1.8F)
+                .eyeHeight(1.55F)
+                .clientTrackingRange(8)
+                .updateInterval(2));
+        FabricDefaultAttributeRegistry.register(MARIONETTE_DANCER, MarionetteDancer.createAttributes());
+
+        MARIONETTE_JESTER = register("marionette_jester", EntityType.Builder.of(MarionetteJester::new, MobCategory.MONSTER)
+                .sized(0.7F, 2.0F)
+                .eyeHeight(1.65F)
+                .clientTrackingRange(8)
+                .updateInterval(2));
+        FabricDefaultAttributeRegistry.register(MARIONETTE_JESTER, MarionetteJester.createAttributes());
+
+        MARIONETTE_STRING = register("marionette_string", EntityType.Builder.<MarionetteString>of(MarionetteString::new, MobCategory.MISC)
+                .sized(0.3F, 0.3F)
+                .clientTrackingRange(8)
+                .updateInterval(20)
+                .fireImmune()
+                .noSave()
+                .noSummon()
+                .noLootTable());
+
+        MARIONETTE_KNIFE = register("marionette_knife", EntityType.Builder.<MarionetteKnife>of(MarionetteKnife::new, MobCategory.MISC)
+                .sized(0.25F, 0.25F)
+                .clientTrackingRange(8)
+                .updateInterval(1)
+                .noSave()
+                .noSummon()
+                .noLootTable());
     }
 
     private static void registerEyes()

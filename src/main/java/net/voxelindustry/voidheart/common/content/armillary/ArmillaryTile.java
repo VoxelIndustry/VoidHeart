@@ -28,6 +28,8 @@ import net.voxelindustry.voidheart.common.config.VoidHeartConfig;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeState;
+import net.voxelindustry.voidheart.common.content.carving.CarvingKind;
+import net.voxelindustry.voidheart.common.content.carving.CarvingReading;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
 import net.voxelindustry.voidheart.common.energy.machine.DrawCredit;
 import net.voxelindustry.voidheart.common.energy.machine.MachineEnergy;
@@ -151,9 +153,16 @@ public class ArmillaryTile extends TileBase
         return VoidHeartConfig.get().armillaryDaedalusPearls;
     }
 
-    public static boolean knowsDaedalus(ServerPlayer player)
+    /** Whether the player has studied the Daedalus, which teaches them to read its carving. */
+    public static boolean studiedDaedalus(ServerPlayer player)
     {
         return KnowledgeState.get(player.level().getServer()).of(player.getUUID()).getCompleted().contains(DAEDALUS_RESEARCH);
+    }
+
+    /** Whether the player can make out the strata and reach for it: studied, and a carving of it read whole. */
+    public static boolean knowsDaedalus(ServerPlayer player)
+    {
+        return studiedDaedalus(player) && CarvingReading.hasRead(player, CarvingKind.DAEDALUS);
     }
 
     public static void tick(Level world, BlockPos pos, BlockState state, ArmillaryTile armillary)
@@ -548,7 +557,7 @@ public class ArmillaryTile extends TileBase
         boolean reveal = known && sawStrata.add(player.getUUID());
         if (reveal)
             setChanged();
-        var strata = ArmillaryPayloads.StrataView.of(chart, rules(), known, reveal, daedalusCost(), server.overworld().getSeed());
+        var strata = ArmillaryPayloads.StrataView.of(chart, rules(), known, studiedDaedalus(player), reveal, daedalusCost(), server.overworld().getSeed());
         int charged = chart.getPhase() == ArmillaryChart.Phase.REACHED ? MachineEnergy.percent(charge, openingCost()) : ArmillaryPayloads.View.NO_CHARGE;
         ServerPlayNetworking.send(player, ArmillaryPayloads.View.of(chart, rules(), stage, pearls, left, total, strata, charged, power, mayCommand(player)));
     }

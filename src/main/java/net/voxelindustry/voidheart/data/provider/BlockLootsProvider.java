@@ -2,6 +2,10 @@ package net.voxelindustry.voidheart.data.provider;
 
 import net.voxelindustry.voidheart.common.content.rime.RimeContent;
 import net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent;
+import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
+import net.voxelindustry.voidheart.common.content.theatre.TheatreProp;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusProp;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierProp;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
@@ -41,6 +45,9 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
     public void generate()
     {
         this.dropSelf(VoidHeartBlocks.VOID_SKELETON_HEAD);
+        this.dropSelf(VoidHeartBlocks.MARIONETTE_SOLDIER_HEAD);
+        this.dropSelf(VoidHeartBlocks.MARIONETTE_DANCER_HEAD);
+        this.dropSelf(VoidHeartBlocks.MARIONETTE_JESTER_HEAD);
         this.dropSelf(VoidHeartBlocks.LEY_SEARED_SOIL);
         this.dropSelf(VoidHeartBlocks.LEY_SEARED_STONE);
         this.add(VoidHeartBlocks.LEY_VEINED_STONE, block -> createSilkTouchDispatchTable(block, applyExplosionDecay(block,
@@ -91,6 +98,7 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         dropDepths();
         dropGlassed();
         dropSaltPits();
+        dropTheatre();
         dropDaedalusDecor();
         EnergyDatagen.loot(this);
 
@@ -169,6 +177,35 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
     {
         return createSingleItemTable(SaltPitsContent.COVETOUS_COPPER_NUGGET, ContextIntProviders.between(1, 3))
                 .apply(ApplyBonusCount.addOreBonusCount(enchantments.getOrThrow(Enchantments.FORTUNE)));
+    }
+
+    /**
+     * The theatre's building blocks and props come away whole. A trap is only a stage board once out of its frame, a lift's boards likewise, and what is
+     * left of a fallen chandelier is its gilding, a few nuggets of Ravenous Gold. Chandeliers and limelights give nothing: they come down or break.
+     */
+    private void dropTheatre()
+    {
+        for (var block : List.of(TheatreContent.THEATRE_PLASTER, TheatreContent.THEATRE_PLASTER_STAIRS, TheatreContent.THEATRE_PLASTER_WALL,
+                TheatreContent.PLASTER_PANEL, TheatreContent.GILT_CORNICE, TheatreContent.PLASTER_PILASTER, TheatreContent.CRIMSON_VELVET,
+                TheatreContent.STAGE_BOARDS, TheatreContent.STAGE_BOARD_STAIRS, TheatreContent.FLY_TIMBER, TheatreContent.FLY_TIMBER_BEAM,
+                TheatreContent.THEATRE_MARBLE, TheatreContent.THEATRE_MARBLE_STAIRS, TheatreContent.MARBLE_INLAY, TheatreContent.LIFT_WINCH))
+            dropSelf(block);
+        for (var slab : List.of(TheatreContent.THEATRE_PLASTER_SLAB, TheatreContent.STAGE_BOARD_SLAB, TheatreContent.THEATRE_MARBLE_SLAB))
+            add(slab, this::createSlabItemTable);
+        // A ceiling tile drops as the piece the item shows; placed again it takes the piece its new position calls for
+        dropSelf(TheatreContent.PAINTED_CEILING);
+        dropOther(TheatreContent.STAGE_TRAP, TheatreContent.STAGE_BOARDS);
+        dropOther(TheatreContent.STAGE_LIFT, TheatreContent.STAGE_BOARDS);
+        add(TheatreContent.CHANDELIER, noDrop());
+        add(TheatreContent.LIMELIGHT, noDrop());
+        for (var prop : TheatreProp.values())
+        {
+            if (prop != TheatreProp.CHANDELIER_WRECK)
+                dropSelf(TheatreContent.prop(prop));
+        }
+        add(TheatreContent.prop(TheatreProp.CHANDELIER_WRECK), block -> LootTable.lootTable().withPool(applyExplosionCondition(block, LootPool.lootPool()
+                .add(LootItem.lootTableItem(VoidHeartItems.RAVENOUS_GOLD_NUGGET)
+                        .apply(SetItemCountFunction.setCount(ContextIntProviders.between(2, 5)))))));
     }
 
     private void dropDaedalusDecor()

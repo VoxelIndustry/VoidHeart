@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_stage_boards": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:stage_boards"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:stage_board_slab"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_stage_boards"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:stage_board_slab"
+    ]
+  }
+}

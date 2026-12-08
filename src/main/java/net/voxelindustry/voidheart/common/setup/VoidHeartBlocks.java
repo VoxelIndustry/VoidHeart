@@ -151,6 +151,9 @@ public class VoidHeartBlocks
     public static Block BARNACLE_NEST;
     public static Block DORMANT_TREANT;
     public static Block VOID_SKELETON_HEAD;
+    public static Block MARIONETTE_SOLDIER_HEAD;
+    public static Block MARIONETTE_DANCER_HEAD;
+    public static Block MARIONETTE_JESTER_HEAD;
     public static Block VOIDSTONE;
     public static Block VOIDSTONE_STAIRS;
     public static Block VOIDSTONE_SLAB;
@@ -654,6 +657,9 @@ public class VoidHeartBlocks
                 .sound(SoundType.BONE_BLOCK),
                 (block, properties) -> new BlockItem(block, properties.component(DataComponents.EQUIPPABLE,
                         Equippable.builder(EquipmentSlot.HEAD).setSwappable(false).build())));
+        MARIONETTE_SOLDIER_HEAD = registerPuppetHead("marionette_soldier_head");
+        MARIONETTE_DANCER_HEAD = registerPuppetHead("marionette_dancer_head");
+        MARIONETTE_JESTER_HEAD = registerPuppetHead("marionette_jester_head");
 
         EXPERIENCE_SKULL = registerBlock("experience_skull", ExperienceSkullBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_BLACK)
@@ -1460,6 +1466,21 @@ public class VoidHeartBlocks
             MINEABLE_BLOCKS.add(block);
 
         return block;
+    }
+
+    /** A Marionette's painted wooden head, worn or set down like a vanilla head. */
+    private static Block registerPuppetHead(String name)
+    {
+        return registerBlock(name, VoidSkeletonHeadBlock::new, BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.WOOD)
+                        .instrument(NoteBlockInstrument.XYLOPHONE)
+                        .strength(1)
+                        .noOcclusion()
+                        .pushReaction(PushReaction.POPPED)
+                        .sound(SoundType.WOOD)
+                        .ignitedByLava(),
+                (block, properties) -> new BlockItem(block, properties.component(DataComponents.EQUIPPABLE,
+                        Equippable.builder(EquipmentSlot.HEAD).setSwappable(false).build())));
     }
 
     private static Block registerSmallBundle(String crystal, MapColor color, int light, float height)

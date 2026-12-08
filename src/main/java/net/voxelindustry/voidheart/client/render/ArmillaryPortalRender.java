@@ -75,6 +75,7 @@ public final class ArmillaryPortalRender
             case RIME -> 0xDCEFFA;
             case GLASSED -> 0xD9A08A;
             case SALT_PITS -> 0xEBC3CF;
+            case THEATRE -> 0xA3203A;
         };
     }
 

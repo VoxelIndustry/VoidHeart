@@ -66,6 +66,12 @@
         "biome": "voidheart:dungeon_temple"
       },
       "trigger": "voidheart:biome_visit"
+    },
+    "theatre": {
+      "conditions": {
+        "biome": "voidheart:dungeon_theatre"
+      },
+      "trigger": "voidheart:biome_visit"
     }
   },
   "display": {
@@ -114,6 +120,9 @@
     ],
     [
       "temple"
+    ],
+    [
+      "theatre"
     ]
   ],
   "sends_telemetry_event": true

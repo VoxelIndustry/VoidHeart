@@ -1,0 +1,23 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "voidheart:block/theatre_marble_slab"
+    },
+    "type=double": [
+      {
+        "model": "voidheart:block/theatre_marble",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/theatre_marble_1",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/theatre_marble_2"
+      }
+    ],
+    "type=top": {
+      "model": "voidheart:block/theatre_marble_slab_top"
+    }
+  }
+}

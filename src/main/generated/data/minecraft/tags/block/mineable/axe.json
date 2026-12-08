@@ -1,6 +1,14 @@
 {
   "values": [
     "voidheart:dormant_treant",
+    "voidheart:stage_boards",
+    "voidheart:stage_board_stairs",
+    "voidheart:stage_board_slab",
+    "voidheart:stage_trap",
+    "voidheart:stage_lift",
+    "voidheart:lift_winch",
+    "voidheart:fly_timber",
+    "voidheart:fly_timber_beam",
     "voidheart:rotten_timber",
     "voidheart:ore_cart",
     "voidheart:cart_wreck"
