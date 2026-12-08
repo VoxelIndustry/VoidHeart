@@ -412,6 +412,14 @@ public class RecipesProvider extends FabricRecipeProvider
             offerAltarRecipe("void_pearl", VoidHeartItems.VOID_PEARL, VoidHeartItems.ENDER_SHARD, eight(VoidHeartItems.OBSIDIAN_SHARD));
             // A slow way to ender shards that never runs dry, for those with no Endermen or veins near: crying obsidian weeps into the shards around it
             offerAltarRecipe("ender_shard", ENDER_SHARD_TIME, new ItemStack(VoidHeartItems.ENDER_SHARD, 2), Items.CRYING_OBSIDIAN, eight(VoidHeartItems.OBSIDIAN_SHARD));
+            // Shards fused back into a pearl around a lapis seed, so the slow shard rite above can feed what wants whole pearls
+            offerAltarRecipe("ender_pearl", Items.ENDER_PEARL, Items.LAPIS_LAZULI,
+                    VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD,
+                    VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD);
+            // A plain stick steeped in magma's heat until it burns like a blaze's own, for those who never find a fortress
+            offerAltarRecipe("blaze_rod", Items.BLAZE_ROD, Items.STICK,
+                    Blocks.MAGMA_BLOCK, Blocks.MAGMA_BLOCK, Blocks.MAGMA_BLOCK, Blocks.MAGMA_BLOCK,
+                    VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD);
             offerAltarRecipe("voidstone", new ItemStack(VoidHeartBlocks.VOIDSTONE, 8), Blocks.OBSIDIAN,
                     VoidHeartItems.ENDER_SHARD,
                     Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.COBBLESTONE);

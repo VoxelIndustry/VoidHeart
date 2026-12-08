@@ -10,7 +10,8 @@ import java.util.Set;
 
 /**
  * The essence each late altar rite drinks, by recipe name. Every rite a tier-3 research unlocks drinks one aspect by its family: Fiery for war and
- * furnaces, Stillness for wards and sight, Suffering for flesh, Contravoid for what the reactor's research brings.
+ * furnaces, Stillness for wards and sight, Suffering for flesh, Contravoid for what the reactor's research brings. The early rites making ender
+ * pearls and blaze rods drink too, so they wait for the relays.
  */
 final class AltarDraughts
 {
@@ -24,6 +25,8 @@ final class AltarDraughts
         fiery(6_000, "void_armor");
         fiery(1_500, "armor_battery_cell");
         fiery(3_000, "armor_exoskeleton_power", "armor_arc_conductor");
+        // A blaze's fire has to come from somewhere when no blaze gives it
+        fiery(1_000, "blaze_rod");
 
         stillness(2_000, "sin_cleansing", "greater_shielding_apparatus", "armor_spectral_lens", "officiant", "memoriam_lens", "underway_key");
         stillness(6_000, "supreme_shielding_apparatus");
@@ -41,6 +44,8 @@ final class AltarDraughts
         suffering(2_000, "graven_mark");
         suffering(8_000, "skin_of_the_void");
         suffering(3_000, "meat_proxy", "fissure_seed");
+        // Shards wrung back into a whole pearl, the way an Enderman's death once gave it
+        suffering(1_000, "ender_pearl");
 
         contravoid(3_000, "void_blight_crossbow", "void_blight_rapier", "void_blight_scythe", "void_blight_spear");
         contravoid(2_000, "contravoid_reactor_core", "tesseract");
