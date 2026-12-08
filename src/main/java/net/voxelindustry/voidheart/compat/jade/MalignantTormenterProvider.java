@@ -1,9 +1,11 @@
 package net.voxelindustry.voidheart.compat.jade;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.voxelindustry.voidheart.common.content.tormenter.MalignantTormenterTile;
+import net.voxelindustry.voidheart.common.content.tormenter.TormenterBalance;
 import net.voxelindustry.voidheart.common.content.tormenter.TormenterSouls;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
@@ -32,6 +34,7 @@ public class MalignantTormenterProvider implements IServerDataProvider<BlockAcce
             tag.putInt("tormenterSouls", souls == null ? 0 : souls.souls());
             if (souls != null)
                 tag.putString("tormenterMob", souls.type().getDescriptionId());
+            tag.putBoolean("tormenterStarved", tormenter.isStarved());
         }
     }
 
@@ -55,6 +58,8 @@ public class MalignantTormenterProvider implements IServerDataProvider<BlockAcce
             tooltip.add(souls >= TormenterSouls.REQUIRED
                     ? Component.translatable(MODID + ".jade.tormenter.sated", mob)
                     : Component.translatable(MODID + ".jade.tormenter.hungering", mob, souls, TormenterSouls.REQUIRED));
+            if (data.getBooleanOr("tormenterStarved", false))
+                tooltip.add(Component.translatable(MODID + ".jade.tormenter.starved", TormenterBalance.DRAW_PER_TICK).withStyle(ChatFormatting.RED));
         }
 
         @Override
