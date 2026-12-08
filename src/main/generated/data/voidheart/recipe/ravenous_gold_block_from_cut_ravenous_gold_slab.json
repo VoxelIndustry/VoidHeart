@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "voidheart:cut_ravenous_gold_slab",
+    "voidheart:cut_ravenous_gold_slab"
+  ],
+  "result": {
+    "id": "voidheart:ravenous_gold_block"
+  }
+}

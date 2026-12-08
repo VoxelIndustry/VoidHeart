@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "voidheart:cut_seething_steel_slab",
+    "voidheart:cut_seething_steel_slab"
+  ],
+  "result": {
+    "id": "voidheart:seething_steel_block"
+  }
+}

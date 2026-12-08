@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "voidheart:cut_listless_lead_slab",
+    "voidheart:cut_listless_lead_slab"
+  ],
+  "result": {
+    "id": "voidheart:listless_lead_block"
+  }
+}

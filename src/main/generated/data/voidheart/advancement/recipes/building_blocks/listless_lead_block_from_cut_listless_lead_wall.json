@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_cut_listless_lead_wall": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:cut_listless_lead_wall"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:listless_lead_block_from_cut_listless_lead_wall"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_cut_listless_lead_wall"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:listless_lead_block_from_cut_listless_lead_wall"
+    ]
+  }
+}
