@@ -314,6 +314,7 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(VoidHeartTiles.ARMILLARY, ArmillaryRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.ARMILLARY_RIFT, ArmillaryRiftRender::new);
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.Snapshot.TYPE, (payload, context) -> ResearchScreen.snapshot = payload);
+        ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.Unlocked.TYPE, (payload, context) -> net.voxelindustry.voidheart.client.ResearchUnlocks.accept(payload));
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.LearnedGlyphs.TYPE, (payload, context) -> ResearchScreen.learnedGlyphs = Set.copyOf(payload.glyphs()));
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.Visit.TYPE, (payload, context) -> ResearchScreen.visit = payload);
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.Finished.TYPE, (payload, context) -> ResearchToast.show(payload));
@@ -464,6 +465,7 @@ public class VoidHeartClient implements ClientModInitializer
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> Litanies.remember(handler.registryAccess()));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
         {
+            net.voxelindustry.voidheart.client.ResearchUnlocks.clear();
             net.voxelindustry.voidheart.client.render.carving.CarvingRender.clear();
             LeyDebugRender.clear();
             LeyDiviningRender.clear();
