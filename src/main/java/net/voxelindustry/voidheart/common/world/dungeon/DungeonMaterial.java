@@ -135,6 +135,21 @@ public enum DungeonMaterial
     FIREDAMP_SEEP,
     LADDER,
     FIREDAMP_LAMP,
+    // Geode Reliquary: the geodes' shell and the crystal lining it, which mines for shards; habited clusters carry a found habit
+    GEODE_RIND,
+    CLUSTER_AZURIUM,
+    CLUSTER_RUBRUM,
+    CLUSTER_AZURIUM_HABITED,
+    CLUSTER_RUBRUM_HABITED,
+    // Its hazards: lone resonant points that shatter in a chain, singing crystals two tall (flipped is the upper half), and floors of spikes
+    RESONANT_AZURIUM,
+    RESONANT_RUBRUM,
+    SINGING_AZURIUM,
+    SINGING_RUBRUM,
+    SPIKES_AZURIUM,
+    SPIKES_RUBRUM,
+    // Leaded glass laid flat over an arcade or a conservatory
+    CANOPY,
 
     // The Grand Theatre: its velvet, boards, marble and painted ceiling
     VELVET,
@@ -202,7 +217,9 @@ public enum DungeonMaterial
         {
             case UNSET, AIR, FILL_LIGHT, FLUID, RUNNER, CANDLE, LANTERN, CHAIN, PLANT, TALL_PLANT, HANGING, COBWEB, RETURN_RIFT,
                  CORAL_GROWTH, GLOW_ALGAE, BARNACLE, ANEMONE, KELP, KELP_TIP, DRIFT_ALGAE, DRIFT_ALGAE_TIP, RIME_CRUST, CRAB_MOUND_SMALL, CRAB_MOUND_MEDIUM,
-                 RAIL, RAIL_SLOPE, TRIP_HOOK, TRIPWIRE, LADDER, FIREDAMP_LAMP, LITTER -> true;
+                 RAIL, RAIL_SLOPE, TRIP_HOOK, TRIPWIRE, LADDER, FIREDAMP_LAMP,
+                 SPIKES_AZURIUM, SPIKES_RUBRUM,
+                 LITTER -> true;
             default -> false;
         };
     }
@@ -217,7 +234,7 @@ public enum DungeonMaterial
         return switch (this)
         {
             case ROCK, ROCK_NATIVE, VEIN, VEIN_WRITHING, WALL, PANEL, FLOOR, CEILING, WALL_TRIM, COLUMN, SOIL, SUBSOIL, POOL_BED, CORAL_BLOCK, WHALE_BONE, VENT_CHIMNEY, VOID_ICE,
-                 TILE, TILE_CRAZED, GLASS_FLOOR, SAND, SALT_GLOW, FIREDAMP_SEEP, VELVET, BOARDS, MARBLE, MARBLE_INLAY, FRESCO -> true;
+                 TILE, TILE_CRAZED, GLASS_FLOOR, SAND, SALT_GLOW, FIREDAMP_SEEP, GEODE_RIND, VELVET, BOARDS, MARBLE, MARBLE_INLAY, FRESCO -> true;
             default -> false;
         };
     }
@@ -231,6 +248,8 @@ public enum DungeonMaterial
                  CORAL_GROWTH, GLOW_ALGAE, BARNACLE, ANEMONE, KELP, KELP_TIP, DRIFT_ALGAE, DRIFT_ALGAE_TIP, RIME_CRUST, CRAB_MOUND_SMALL, CRAB_MOUND_MEDIUM,
                  ICICLE_BASE, ICICLE_MIDDLE, ICICLE_TIP, EFFIGY,
                  RAIL, RAIL_SLOPE, TRIP_HOOK, TRIPWIRE, ORE_CART, LADDER, FIREDAMP_LAMP,
+                 CLUSTER_AZURIUM, CLUSTER_RUBRUM, CLUSTER_AZURIUM_HABITED, CLUSTER_RUBRUM_HABITED, RESONANT_AZURIUM, RESONANT_RUBRUM, SINGING_AZURIUM, SINGING_RUBRUM,
+                 SPIKES_AZURIUM, SPIKES_RUBRUM,
                  LIFT_WINCH, CHANDELIER, LIMELIGHT, SEAT, ORGAN, ORGAN_PIPES, MUSIC_STAND, FOOTLIGHT, SCENERY_FLAT, TRUNK, ROPES, SANDBAG, ROPE_CLEAT, WINCH,
                  DRESSING_TABLE, MIRROR, COSTUME_RACK, DRESS_FORM, CANDELABRA, SCONCE, LITTER,
                  AZURIUM_SMALL, AZURIUM_MEDIUM, AZURIUM_LARGE, RUBRUM_SMALL, RUBRUM_MEDIUM, RUBRUM_LARGE, MEMORIAM_SMALL, MEMORIAM_MEDIUM, MEMORIAM_LARGE -> false;

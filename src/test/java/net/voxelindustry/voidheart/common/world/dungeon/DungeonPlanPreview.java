@@ -148,6 +148,14 @@ class DungeonPlanPreview
             return 0x5A3A1A;
         if (material == STAIRS || material == LADDER)
             return 0xE0E0FF;
+        if (material == GEODE_RIND)
+            return 0x5A3A78;
+        if (material == CANOPY)
+            return 0x8FD8C8;
+        if (material.name().endsWith("AZURIUM") || material.name().endsWith("AZURIUM_HABITED"))
+            return material.name().startsWith("RESONANT") || material.name().startsWith("SINGING") ? 0xA8E0FF : 0x33AAFF;
+        if (material.name().endsWith("RUBRUM") || material.name().endsWith("RUBRUM_HABITED"))
+            return material.name().startsWith("RESONANT") || material.name().startsWith("SINGING") ? 0xFFA0B0 : 0xFF3344;
         if (material == VELVET || material == SEAT)
             return 0xA3203A;
         if (material == BOARDS)

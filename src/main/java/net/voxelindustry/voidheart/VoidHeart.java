@@ -218,6 +218,7 @@ public class VoidHeart implements ModInitializer
         CrystalContent.register();
         net.voxelindustry.voidheart.common.content.rime.RimeContent.register();
         net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent.register();
+        net.voxelindustry.voidheart.common.content.geode.GeodeContent.register();
         net.voxelindustry.voidheart.common.content.theatre.TheatreContent.register();
         RuneContent.register();
         Litanies.register();
@@ -308,6 +309,8 @@ public class VoidHeart implements ModInitializer
         ServerLivingEntityEvents.AFTER_DEATH.register(net.voxelindustry.voidheart.common.world.dungeon.DungeonReinforcements::onDeath);
         net.voxelindustry.voidheart.common.content.mob.EliteMobs.register();
         ServerTickEvents.END_SERVER_TICK.register(VoidDaedalus::tickServer);
+        ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.world.daedalus.DaedalusReinforcements::tickServer);
+        ServerLivingEntityEvents.AFTER_DEATH.register(net.voxelindustry.voidheart.common.world.daedalus.DaedalusReinforcements::onDeath);
         ServerTickEvents.END_SERVER_TICK.register(ArmillaryConnections::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(DaedalusConnections::tickServer);
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ArmillaryConnections.onJoin(handler.getPlayer()));
@@ -354,6 +357,7 @@ public class VoidHeart implements ModInitializer
         {
             AnchorGlints.forget(handler.getPlayer().getUUID());
             AnchorWaypoints.forget(handler.getPlayer().getUUID());
+            Knowledge.forgetUnlocked(handler.getPlayer().getUUID());
         });
         ServerTickEvents.END_LEVEL_TICK.register(UnderwaySecurity::tickLevel);
         ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> UnderwaySecurity.chunkLoaded(level, chunk.getPos()));
@@ -385,6 +389,7 @@ public class VoidHeart implements ModInitializer
             DungeonTeleportLock.clear();
             net.voxelindustry.voidheart.common.content.carving.CarvingReading.clear();
             VoidDaedalus.clear();
+            net.voxelindustry.voidheart.common.world.daedalus.DaedalusReinforcements.clear();
         });
 
         VOID_WORLD_KEY = ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath(MODID, "void"));

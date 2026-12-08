@@ -97,6 +97,15 @@ public record DungeonKit(List<RoomKind> landmarks, List<RoomKind> rooms)
                             RoomKind.of(SaltPitsRooms.STAIR_HALL, 2, 4, 2, 3, 3, SaltPitsRooms::stairHall),
                             RoomKind.of(SaltPitsRooms.LAMP_ROOM, 2, 3, 1, 2, 3, SaltPitsRooms::lampRoom),
                             RoomKind.leaf(SaltPitsRooms.STRONGROOM, 2, 3, 1, 2, 2, SaltPitsRooms::strongroom)))),
+            Map.entry(DungeonTheme.GEODE, new DungeonKit(
+                    List.of(RoomKind.of(GeodeRooms.ARCADE, 4, 8, 3, 5, 3, GeodeRooms::arcade), ATRIUM, KEEP),
+                    List.of(RoomKind.of(GeodeRooms.STORE_ATRIUM, 5, 6, 3, 5, 3, GeodeRooms::storeAtrium),
+                            RoomKind.of(GeodeRooms.METRO_ENTRANCE, 3, 4, 2, 3, 3, GeodeRooms::metroEntrance),
+                            RoomKind.of(GeodeRooms.CONSERVATORY, 3, 5, 2, 3, 3, GeodeRooms::conservatory),
+                            RoomKind.of(GeodeRooms.SALON, 2, 4, 1, 2, 4, GeodeRooms::salon),
+                            RoomKind.of(GeodeRooms.CLOCK_TOWER, 2, 3, 3, 5, 2, GeodeRooms::clockTower),
+                            RoomKind.leaf(GeodeRooms.VAULT, 2, 3, 1, 2, 2, GeodeRooms::vault),
+                            TOWER, SANCTUM, MONOLITH_COURT))),
             Map.entry(DungeonTheme.THEATRE, new DungeonKit(
                     List.of(RoomKind.of(TheatreRooms.AUDITORIUM, 6, 8, 4, 6, 3, TheatreRooms::auditorium),
                             RoomKind.of(TheatreRooms.GRAND_FOYER, 4, 6, 3, 4, 2, TheatreRooms::grandFoyer), KEEP),

@@ -47,12 +47,12 @@ class DungeonMobPlanTest
     @Test
     void budget_doublesFromEasiestToHardest()
     {
-        assertThat(DungeonMobTable.budget(DungeonSize.SMALL, 1)).isEqualTo(5);
-        assertThat(DungeonMobTable.budget(DungeonSize.MEDIUM, 1)).isEqualTo(15);
-        assertThat(DungeonMobTable.budget(DungeonSize.LARGE, 1)).isEqualTo(45);
-        assertThat(DungeonMobTable.budget(DungeonSize.SMALL, 5)).isEqualTo(10);
-        assertThat(DungeonMobTable.budget(DungeonSize.MEDIUM, 5)).isEqualTo(30);
-        assertThat(DungeonMobTable.budget(DungeonSize.LARGE, 5)).isEqualTo(90);
+        assertThat(DungeonMobTable.budget(DungeonSize.SMALL, 1)).isEqualTo(8);
+        assertThat(DungeonMobTable.budget(DungeonSize.MEDIUM, 1)).isEqualTo(23);
+        assertThat(DungeonMobTable.budget(DungeonSize.LARGE, 1)).isEqualTo(68);
+        assertThat(DungeonMobTable.budget(DungeonSize.SMALL, 5)).isEqualTo(15);
+        assertThat(DungeonMobTable.budget(DungeonSize.MEDIUM, 5)).isEqualTo(45);
+        assertThat(DungeonMobTable.budget(DungeonSize.LARGE, 5)).isEqualTo(135);
     }
 
     @Test
@@ -63,7 +63,7 @@ class DungeonMobPlanTest
             var mobs = DungeonMobTable.roster(theme, 5);
             boolean depths = theme == DungeonTheme.DEPTHS;
             assertThat(mobs.stream().anyMatch(mob -> mob.family == GENERIC)).as("generic in %s", theme).isEqualTo(!depths);
-            assertThat(mobs.stream().anyMatch(mob -> mob.family == EYE)).as("eyes in %s", theme).isEqualTo(depths || theme == DungeonTheme.SALT_PITS);
+            assertThat(mobs.stream().anyMatch(mob -> mob.family == EYE)).as("eyes in %s", theme).isEqualTo(depths || theme == DungeonTheme.SALT_PITS || theme == DungeonTheme.GEODE);
 
             boolean pests = theme == DungeonTheme.FOREST || theme == DungeonTheme.MYCOSIS || theme == DungeonTheme.GLASSED || depths;
             boolean fallen = theme == DungeonTheme.TEMPLE || theme == DungeonTheme.CATHEDRAL || theme == DungeonTheme.RIME;

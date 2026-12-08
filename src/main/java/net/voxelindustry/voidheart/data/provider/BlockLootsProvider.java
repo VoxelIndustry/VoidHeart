@@ -11,6 +11,13 @@ import net.voxelindustry.voidheart.common.world.atelier.AtelierProp;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayProp;
 import java.util.List;
+import net.minecraft.advancements.predicates.StatePropertiesPredicate;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.predicates.MatchBlock;
+import net.voxelindustry.voidheart.common.content.geode.GeodeClusterBlock;
+import net.voxelindustry.voidheart.common.content.geode.GeodeContent;
+import net.voxelindustry.voidheart.common.content.geode.GeodeCrystal;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
 import net.minecraft.core.HolderLookup;
@@ -98,6 +105,7 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         dropDepths();
         dropGlassed();
         dropSaltPits();
+        dropGeode();
         dropTheatre();
         dropDaedalusDecor();
         EnergyDatagen.loot(this);
@@ -177,6 +185,34 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
     {
         return createSingleItemTable(SaltPitsContent.COVETOUS_COPPER_NUGGET, ContextIntProviders.between(1, 3))
                 .apply(ApplyBonusCount.addOreBonusCount(enchantments.getOrThrow(Enchantments.FORTUNE)));
+    }
+
+    /**
+     * The city's stone, glass and rind drop themselves. A geode cluster gives one shard of its crystal, in its habit, and never itself; resonant
+     * and singing crystal and spikes give nothing, so nothing found shattered is worth anything.
+     */
+    private void dropGeode()
+    {
+        for (var block : List.of(GeodeContent.NOUVEAU_STONE, GeodeContent.NOUVEAU_STONE_BRICKS, GeodeContent.NOUVEAU_STONE_BRICK_STAIRS,
+                GeodeContent.NOUVEAU_STONE_BRICK_WALL, GeodeContent.CARVED_NOUVEAU_STONE, GeodeContent.NOUVEAU_STONE_PILLAR, GeodeContent.GREEN_BRONZE,
+                GeodeContent.CANOPY_GLASS, GeodeContent.CANOPY_GLASS_PANE, GeodeContent.MOSAIC_TILE, GeodeContent.BROKEN_MOSAIC_TILE, GeodeContent.GEODE_RIND))
+            dropSelf(block);
+        add(GeodeContent.NOUVEAU_STONE_BRICK_SLAB, this::createSlabItemTable);
+
+        var cluster = GeodeContent.GEODE_CLUSTER;
+        var table = LootTable.lootTable();
+        for (var crystal : GeodeCrystal.values())
+        {
+            table.withPool(applyExplosionCondition(cluster, LootPool.lootPool()
+                    .setRolls(ContextIntProviders.exactly(1))
+                    .add(LootItem.lootTableItem(CrystalBundles.shard(crystal.kind()))
+                            .when(MatchBlock.blockMatches(this.blocks, cluster, StatePropertiesPredicate.Builder.properties().hasProperty(GeodeClusterBlock.CRYSTAL, crystal)))
+                            .apply(CopyCrystalHabitFunction.copy()))));
+        }
+        add(cluster, table);
+        add(GeodeContent.RESONANT_CRYSTAL, noDrop());
+        add(GeodeContent.SINGING_CRYSTAL, noDrop());
+        add(GeodeContent.CRYSTAL_SPIKES, noDrop());
     }
 
     /**

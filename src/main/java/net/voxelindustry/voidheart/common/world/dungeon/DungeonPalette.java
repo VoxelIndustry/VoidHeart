@@ -16,7 +16,12 @@ import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.voxelindustry.voidheart.common.block.StateProperties;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
 import net.voxelindustry.voidheart.common.content.depths.StrandPlantBlock;
+import net.voxelindustry.voidheart.common.content.geode.GeodeClusterBlock;
+import net.voxelindustry.voidheart.common.content.geode.GeodeContent;
+import net.voxelindustry.voidheart.common.content.geode.GeodeCrystal;
+import net.voxelindustry.voidheart.common.content.geode.SingingCrystalBlock;
 import net.voxelindustry.voidheart.common.content.rime.RimeContent;
 import net.voxelindustry.voidheart.common.content.rime.RimeIcicleBlock;
 import net.voxelindustry.voidheart.common.content.glassed.CrabMoundBlock;
@@ -49,6 +54,8 @@ public final class DungeonPalette
     private static final int GLASSED_FILL_LIGHT_LEVEL = 13;
     /** The pits are lamplit and dim: the fill light only keeps the halls from going black between lamps. */
     private static final int SALT_PITS_FILL_LIGHT_LEVEL = 8;
+    // The geodes light the rooms, so the air between them stays dark
+    private static final int GEODE_FILL_LIGHT_LEVEL = 9;
     /** Plain glass to each shadow smear in a street, so about one cell in seven carries one. */
     private static final int GLASS_PER_SMEAR = 6;
     private static final int FILL_LIGHT_LEVEL = 12;
@@ -80,6 +87,7 @@ public final class DungeonPalette
             case RIME -> rime();
             case GLASSED -> glassed();
             case SALT_PITS -> saltPits();
+            case GEODE -> geode();
             case THEATRE -> theatre();
         }
         if (options[PANEL.ordinal()] == null)
@@ -405,6 +413,9 @@ public final class DungeonPalette
         set(FIREDAMP_SEEP, VoidHeartBlocks.VOIDSTONE);
         set(LADDER, Blocks.LADDER);
         set(FIREDAMP_LAMP, Blocks.SOUL_LANTERN);
+        for (var material : List.of(GEODE_RIND, CLUSTER_AZURIUM, CLUSTER_RUBRUM, CLUSTER_AZURIUM_HABITED, CLUSTER_RUBRUM_HABITED, RESONANT_AZURIUM, RESONANT_RUBRUM,
+                SINGING_AZURIUM, SINGING_RUBRUM, SPIKES_AZURIUM, SPIKES_RUBRUM, CANOPY))
+            set(material, Blocks.AIR);
         for (var material : new DungeonMaterial[] { VELVET, BOARDS, MARBLE, MARBLE_INLAY, FRESCO, STAGE_TRAP, STAGE_LIFT, LIFT_WINCH, CHANDELIER, LIMELIGHT, SEAT,
                 ORGAN, ORGAN_PIPES, MUSIC_STAND, FOOTLIGHT, SCENERY_FLAT, TRUNK, ROPES, SANDBAG, ROPE_CLEAT, WINCH, DRESSING_TABLE, MIRROR, COSTUME_RACK,
                 DRESS_FORM, CANDELABRA, SCONCE, LITTER })
@@ -772,6 +783,64 @@ public final class DungeonPalette
         set(SANDFALL, VoidHeartBlocks.SANDFALL_SOURCE);
         setStates(CRAB_MOUND_SMALL, List.of(VoidHeartBlocks.CRAB_MOUND.defaultBlockState().setValue(CrabMoundBlock.SIZE, 0)));
         setStates(CRAB_MOUND_MEDIUM, List.of(VoidHeartBlocks.CRAB_MOUND.defaultBlockState().setValue(CrabMoundBlock.SIZE, 1)));
+    }
+
+    /**
+     * Pale limestone and green bronze, leaded glass and floral mosaic, split by geodes of azurium and rubrum. Wrath tore it open, and its gates are
+     * Seething Steel.
+     */
+    private void geode()
+    {
+        metals(seethingSteel());
+        setStates(FILL_LIGHT, List.of(Blocks.LIGHT.defaultBlockState().setValue(BlockStateProperties.LEVEL, GEODE_FILL_LIGHT_LEVEL)));
+        // The ground the crystal grew in keeps the layers of an overworld geode: tuff, then calcite and basalt toward the crystal
+        set(ROCK, Blocks.TUFF);
+        set(ROCK_NATIVE, Blocks.TUFF, Blocks.TUFF, Blocks.CALCITE, Blocks.SMOOTH_BASALT);
+        set(WALL, GeodeContent.NOUVEAU_STONE_BRICKS, GeodeContent.NOUVEAU_STONE_BRICKS, GeodeContent.NOUVEAU_STONE_BRICKS, GeodeContent.NOUVEAU_STONE);
+        set(WALL_TRIM, GeodeContent.CARVED_NOUVEAU_STONE);
+        set(PANEL, GeodeContent.NOUVEAU_STONE, GeodeContent.MOSAIC_TILE);
+        set(FLOOR, GeodeContent.MOSAIC_TILE, GeodeContent.MOSAIC_TILE, GeodeContent.MOSAIC_TILE, GeodeContent.BROKEN_MOSAIC_TILE);
+        set(FLOOR_TRIM, GeodeContent.NOUVEAU_STONE, GeodeContent.NOUVEAU_STONE_BRICKS);
+        set(CEILING, GeodeContent.NOUVEAU_STONE, GeodeContent.NOUVEAU_STONE_BRICKS);
+        set(COLUMN, GeodeContent.NOUVEAU_STONE_PILLAR);
+        set(STAIRS, GeodeContent.NOUVEAU_STONE_BRICK_STAIRS);
+        set(SLAB, GeodeContent.NOUVEAU_STONE_BRICK_SLAB);
+        set(FENCE, vanilla("waxed_oxidized_copper_bars"));
+        set(WINDOW, GeodeContent.CANOPY_GLASS_PANE);
+        set(RUNNER, vanilla("green_carpet"), vanilla("lime_carpet"));
+        set(LANTERN, vanilla("waxed_oxidized_copper_lantern"));
+        set(CHAIN, vanilla("waxed_oxidized_copper_chain"));
+        set(CANDLE, vanilla("white_candle"));
+        set(GLOW, Blocks.PEARLESCENT_FROGLIGHT);
+        // The fountains dried as the crystal drank the ground
+        set(FLUID, Blocks.AIR);
+        set(POOL_BED, GeodeContent.MOSAIC_TILE);
+        set(SOIL, Blocks.ROOTED_DIRT);
+        set(SUBSOIL, Blocks.TUFF);
+        set(PLANT, Blocks.DEAD_BUSH);
+        set(TALL_PLANT, Blocks.DEAD_BUSH);
+        set(FRAME, GeodeContent.GREEN_BRONZE);
+        set(PIPE, GeodeContent.GREEN_BRONZE);
+        set(PIPE_THIN, vanilla("waxed_oxidized_copper_bars"));
+        set(GRATE, vanilla("waxed_oxidized_copper_bars"));
+        set(CANOPY, GeodeContent.CANOPY_GLASS);
+
+        set(GEODE_RIND, GeodeContent.GEODE_RIND);
+        setStates(CLUSTER_AZURIUM, List.of(cluster(GeodeCrystal.AZURIUM, CrystalHabit.NONE)));
+        setStates(CLUSTER_RUBRUM, List.of(cluster(GeodeCrystal.RUBRUM, CrystalHabit.NONE)));
+        setStates(CLUSTER_AZURIUM_HABITED, GeodeCrystal.AZURIUM.foundHabits().stream().map(habit -> cluster(GeodeCrystal.AZURIUM, habit)).toList());
+        setStates(CLUSTER_RUBRUM_HABITED, GeodeCrystal.RUBRUM.foundHabits().stream().map(habit -> cluster(GeodeCrystal.RUBRUM, habit)).toList());
+        setStates(RESONANT_AZURIUM, List.of(GeodeContent.RESONANT_CRYSTAL.defaultBlockState().setValue(GeodeClusterBlock.CRYSTAL, GeodeCrystal.AZURIUM)));
+        setStates(RESONANT_RUBRUM, List.of(GeodeContent.RESONANT_CRYSTAL.defaultBlockState().setValue(GeodeClusterBlock.CRYSTAL, GeodeCrystal.RUBRUM)));
+        setStates(SINGING_AZURIUM, List.of(GeodeContent.SINGING_CRYSTAL.defaultBlockState().setValue(SingingCrystalBlock.CRYSTAL, GeodeCrystal.AZURIUM)));
+        setStates(SINGING_RUBRUM, List.of(GeodeContent.SINGING_CRYSTAL.defaultBlockState().setValue(SingingCrystalBlock.CRYSTAL, GeodeCrystal.RUBRUM)));
+        setStates(SPIKES_AZURIUM, List.of(GeodeContent.CRYSTAL_SPIKES.defaultBlockState().setValue(GeodeClusterBlock.CRYSTAL, GeodeCrystal.AZURIUM)));
+        setStates(SPIKES_RUBRUM, List.of(GeodeContent.CRYSTAL_SPIKES.defaultBlockState().setValue(GeodeClusterBlock.CRYSTAL, GeodeCrystal.RUBRUM)));
+    }
+
+    private static BlockState cluster(GeodeCrystal crystal, CrystalHabit habit)
+    {
+        return GeodeContent.GEODE_CLUSTER.defaultBlockState().setValue(GeodeClusterBlock.CRYSTAL, crystal).setValue(GeodeClusterBlock.HABIT, habit);
     }
 
     /**

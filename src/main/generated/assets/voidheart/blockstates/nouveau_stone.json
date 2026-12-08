@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/nouveau_stone",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/nouveau_stone_1"
+      }
+    ]
+  }
+}

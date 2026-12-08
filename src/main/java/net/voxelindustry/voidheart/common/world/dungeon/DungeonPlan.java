@@ -47,6 +47,8 @@ public final class DungeonPlan
     private static final double VEIN_WIDTH = 0.022;
     private static final double BURIED_ROCK_LIMIT = 0.75;
     private static final double BURIED_CAVERNOUS_ROCK_LIMIT = 0.42;
+    // The reliquary's rock is nearly whole: what is open in it was built or split open by its geodes
+    private static final double BURIED_SEALED_ROCK_LIMIT = 1.15;
     private static final double FLOATING_MASS_LIMIT = 0.78;
     private static final double FLOATING_SEAMOUNT_LIMIT = 0.5;
     private static final int TUNNEL_BITE_ONE_IN = 2;
@@ -108,6 +110,8 @@ public final class DungeonPlan
             new RimeFrost(grid, layout.rooms, this::isSafe, entry, random).grow();
         if (isGlassed())
             new GlassedDunes(blueprint, grid, layout.rooms, this::isSafe, entry, random).grow();
+        if (blueprint.theme() == DungeonTheme.GEODE)
+            new GeodeGrowth(blueprint, grid, layout.rooms, layout.flats.values(), this::isSafe, entry).grow();
         placeNests();
         spreadFillLight();
         firedamp = isSaltPits()
@@ -382,13 +386,20 @@ public final class DungeonPlan
                     // A mine is dug, never found: no caverns open in the rock between its workings
                     boolean rock = isSaltPits()
                                    || (blueprint.isBuried()
-                                       ? low + detail * 0.4 < (isNatural() ? BURIED_CAVERNOUS_ROCK_LIMIT : BURIED_ROCK_LIMIT)
+                                       ? low + detail * 0.4 < buriedRockLimit()
                                        : isCrust(x, y, z, low, detail, scale));
                     if (rock)
                         grid.set(x, y, z, ROCK);
                 }
             }
         }
+    }
+
+    private double buriedRockLimit()
+    {
+        if (isNatural())
+            return BURIED_CAVERNOUS_ROCK_LIMIT;
+        return blueprint.theme() == DungeonTheme.GEODE ? BURIED_SEALED_ROCK_LIMIT : BURIED_ROCK_LIMIT;
     }
 
     private boolean isCrust(int x, int y, int z, double low, double detail, double scale)

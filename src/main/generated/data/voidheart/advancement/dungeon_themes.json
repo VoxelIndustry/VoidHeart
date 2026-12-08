@@ -31,6 +31,12 @@
       },
       "trigger": "voidheart:biome_visit"
     },
+    "geode": {
+      "conditions": {
+        "biome": "voidheart:dungeon_geode"
+      },
+      "trigger": "voidheart:biome_visit"
+    },
     "glassed": {
       "conditions": {
         "biome": "voidheart:dungeon_glassed"
@@ -102,6 +108,9 @@
     ],
     [
       "foundry"
+    ],
+    [
+      "geode"
     ],
     [
       "glassed"
