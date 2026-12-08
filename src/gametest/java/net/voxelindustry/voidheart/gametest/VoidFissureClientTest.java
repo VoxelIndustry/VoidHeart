@@ -30,6 +30,7 @@ import net.voxelindustry.voidheart.common.energy.fissure.SeepCreatures;
 import net.voxelindustry.voidheart.common.energy.fissure.SeepMath;
 import net.voxelindustry.voidheart.common.energy.fissure.VoidFissureContent;
 import net.voxelindustry.voidheart.common.energy.fissure.VoidFissureTile;
+import net.voxelindustry.voidheart.common.energy.fissure.VoidFissureBalance;
 import net.voxelindustry.voidheart.common.energy.fissure.VoidFissures;
 import net.voxelindustry.voidheart.common.energy.ley.LeyWardTile;
 import net.voxelindustry.voidheart.common.energy.ley.WardStrength;
@@ -114,6 +115,7 @@ public class VoidFissureClientTest implements FabricClientGameTest
             checkSeep(context, server, scene, wardedBefore);
             checkCreatures(context, server, scene);
             checkWound(context, server, scene);
+            checkWalledIn(context, server, scene);
             screenshots(context, server, scene);
             checkTaint(server, upstream, taintAtOpening);
 
@@ -348,6 +350,7 @@ public class VoidFissureClientTest implements FabricClientGameTest
     {
         tp(server, scene.ward().getX() + 0.5, FLAT_FEET, scene.ward().getZ() + 0.5);
         server.runCommand("gamerule spawn_mobs true");
+        var sick = new java.util.concurrent.atomic.AtomicReference<Mob>();
         int cap = server.computeOnServer(minecraft ->
         {
             var level = minecraft.overworld();
@@ -357,6 +360,9 @@ public class VoidFissureClientTest implements FabricClientGameTest
             for (int i = 0; i < 20 && first == null; i++)
                 first = SeepCreatures.tryBringThrough(level, fissure, now);
             expect(first != null, "A weak void creature should come through the seep");
+            expect(first.hasEffect(net.voxelindustry.voidheart.common.setup.VoidHeartEffects.VOID_SICKNESS),
+                    "A creature come through in the overworld should have Void Sickness");
+            sick.set(first);
             expect(SeepCreatures.types().contains(first.getType()), "Only skeletons, ghouls and small crabs come through, got " + first.getType());
             double distance = Math.sqrt(first.distanceToSqr(Vec3.atCenterOf(scene.fissure())));
             expect(distance >= 2.5 && distance <= SEEP_RADIUS + 1, "It should come through inside the seep, " + distance + " blocks from the crack");
@@ -365,6 +371,13 @@ public class VoidFissureClientTest implements FabricClientGameTest
             return SeepCreatures.alive(level, fissure, fissure.seepRadius(now));
         });
         expect(cap == SeepMath.maxAlive(3), "A width 3 seep should hold at most " + SeepMath.maxAlive(3) + " creatures, holds " + cap);
+        float healthBefore = server.computeOnServer(minecraft -> sick.get().getHealth());
+        context.waitTicks(VoidFissureBalance.SICKNESS_INTERVAL + 5);
+        server.runOnServer(minecraft ->
+        {
+            var mob = sick.get();
+            expect(mob.getHealth() < healthBefore, "Void Sickness should wear a creature away, health " + healthBefore + " then " + mob.getHealth());
+        });
         var f = scene.fissure();
         aimFrom(context, server, f.getX() + 0.5 - scene.out().x * 12, FLAT_FEET + 9, f.getZ() + 0.5 - scene.out().z * 12, f.getX() + 0.5, FLAT_FEET, f.getZ() + 0.5, 10);
         context.takeScreenshot("fissure-creatures");
@@ -392,6 +405,62 @@ public class VoidFissureClientTest implements FabricClientGameTest
             expect(Math.abs(wound.seepRadius(level.getGameTime()) - 10) < 0.2F, "The wound's seep should be 10 blocks");
             float near = VoidSeep.strengthAt(level, scene.wound().relative(Direction.UP));
             expect(near > 0.8F, "The wound should seep like a fissure, " + near + " beside it");
+        });
+    }
+
+    /**
+     * A crack walled in under a glass box only lets creatures through inside the box, though its seep reaches far past it.
+     */
+    private static void checkWalledIn(ClientGameTestContext context, TestServerContext server, Scene scene)
+    {
+        var w = scene.wound();
+        int half = 4;
+        var ground = server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(w.below()));
+        server.runCommand("fill " + (w.getX() - half) + " " + (w.getY() - 1) + " " + (w.getZ() - half) + " " + (w.getX() + half) + " " + (w.getY() + 4) + " "
+                + (w.getZ() + half) + " minecraft:glass outline");
+        tp(server, scene.ward().getX() + 0.5, FLAT_FEET, scene.ward().getZ() + 0.5);
+        server.runCommand("kill @e[type=!player]");
+        server.runCommand("gamerule spawn_mobs true");
+        context.waitTicks(2);
+
+        int[] counts = server.computeOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            if (!(level.getBlockEntity(w) instanceof VoidFissureTile wound))
+                throw new AssertionError("No wound tile");
+            long now = level.getGameTime();
+            int inside = 0, outside = 0;
+            for (int i = 0; i < 200; i++)
+            {
+                var mob = SeepCreatures.tryBringThrough(level, wound, now);
+                if (mob == null)
+                    continue;
+                if (Math.abs(mob.getBlockX() - w.getX()) < half && Math.abs(mob.getBlockZ() - w.getZ()) < half)
+                    inside++;
+                else
+                    outside++;
+                mob.discard();
+            }
+            return new int[] { inside, outside };
+        });
+        expect(counts[1] == 0, "Nothing should come through outside the walls around the crack, " + counts[1] + " did");
+        expect(counts[0] > 0, "Creatures should still come through inside the walls");
+
+        server.runCommand("gamerule spawn_mobs false");
+        server.runCommand("kill @e[type=!player]");
+        server.runCommand("fill " + (w.getX() - half) + " " + w.getY() + " " + (w.getZ() - half) + " " + (w.getX() + half) + " " + (w.getY() + 4) + " "
+                + (w.getZ() + half) + " minecraft:air replace minecraft:glass");
+        // The box's floor took the ground's place under the wound: lay the ground back
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            for (int x = -half; x <= half; x++)
+                for (int z = -half; z <= half; z++)
+                {
+                    var pos = w.offset(x, -1, z);
+                    if (level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.GLASS))
+                        level.setBlockAndUpdate(pos, ground);
+                }
         });
     }
 
