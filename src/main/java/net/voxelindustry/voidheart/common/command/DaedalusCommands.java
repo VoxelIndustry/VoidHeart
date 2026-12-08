@@ -9,11 +9,18 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.voxelindustry.voidheart.common.content.armillary.DaedalusConnections;
+import net.voxelindustry.voidheart.common.content.carving.Carving;
+import net.voxelindustry.voidheart.common.content.carving.CarvingKind;
+import net.voxelindustry.voidheart.common.content.carving.Carvings;
+import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.voxelindustry.voidheart.common.content.research.KnowledgeState;
+import net.voxelindustry.voidheart.common.world.daedalus.DaedalusReinforcements;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusTheme;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 
 import java.util.Arrays;
+import java.util.UUID;
 
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
@@ -34,10 +41,112 @@ final class DaedalusCommands
                 .then(literal("leave").executes(DaedalusCommands::leave))
                 .then(literal("where").executes(DaedalusCommands::where))
                 .then(literal("shroud").executes(DaedalusCommands::shroud))
+                .then(literal("party").executes(DaedalusCommands::party)
+                        .then(literal("newcomer").executes(DaedalusCommands::newcomer)))
+                .then(literal("carving")
+                        .then(literal("complete").executes(context -> carving(context, true)))
+                        .then(literal("almost").executes(context -> carving(context, false)))
+                        .then(literal("clear").executes(DaedalusCommands::clearCarving))
+                        .then(literal("read").executes(DaedalusCommands::readCarving))
+                        .then(literal("forget").executes(DaedalusCommands::forgetCarving)))
                 .then(literal("visit")
                         .then(argument("theme", StringArgumentType.word())
                                 .suggests((context, suggestions) -> SharedSuggestionProvider.suggest(Arrays.stream(DaedalusTheme.values()).map(DaedalusTheme::getSerializedName), suggestions))
                                 .executes(DaedalusCommands::visit))));
+    }
+
+    private static final double CARVING_RANGE = 16;
+
+    private static DistrictPos district(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        if (player.level().dimension() != VoidDaedalus.WORLD_KEY || player.getBlockY() < 0 || !DistrictPos.isInsideDistrict(player.getBlockX(), player.getBlockZ()))
+            throw new SimpleCommandExceptionType(Component.literal("Not inside a district")).create();
+        return DistrictPos.at(player.getBlockX(), player.getBlockZ());
+    }
+
+    private static int party(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var pos = district(context);
+        var state = DaedalusReinforcements.state(context.getSource().getServer());
+        var party = state.party(pos);
+        if (party == null)
+        {
+            context.getSource().sendSuccess(() -> Component.literal("No one has walked into this district yet"), false);
+            return 0;
+        }
+        int pending = state.pending(pos).size();
+        context.getSource().sendSuccess(() -> Component.literal(party.arrivals().size() + " arrived, " + party.killed() + " of " + party.held() + " fallen, "
+                                                                + party.waves() + " waves, " + pending + " waiting to take shape" + (party.isCleared() ? ", cleared" : "")), false);
+        return party.killed();
+    }
+
+    /**
+     * Arrives as a made-up player, as a party member walking in would.
+     */
+    private static int newcomer(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var pos = district(context);
+        int brought = DaedalusReinforcements.arrive(context.getSource().getServer(), UUID.randomUUID(), pos);
+        context.getSource().sendSuccess(() -> Component.literal(brought == 0 ? "The newcomer brought nothing" : "The newcomer brought " + brought + " mobs"), false);
+        return brought;
+    }
+
+    /** Fills the nearest carving, or all of it but one fragment, so laying the last can be reviewed. */
+    private static int carving(CommandContext<CommandSourceStack> context, boolean whole) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var carvings = Carvings.get(player.level());
+        var carving = carvings.nearest(player.position(), CARVING_RANGE);
+        if (carving == null)
+        {
+            context.getSource().sendFailure(Component.literal("No carving within " + (int) CARVING_RANGE + " blocks"));
+            return 0;
+        }
+        if (whole)
+            carvings.complete(player.level(), carving);
+        else
+        {
+            var almost = Carving.begun(carving.id(), carving.kind(), carving.frame(), 1);
+            for (int cell = 2; cell < carving.kind().pieces(); cell++)
+                almost = almost.with(cell);
+            carvings.put(player.level(), almost);
+        }
+        context.getSource().sendSuccess(() -> Component.literal(whole ? "Carving made whole" : "Carving short of one fragment"), false);
+        return 1;
+    }
+
+    private static int clearCarving(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var carvings = Carvings.get(player.level());
+        var carving = carvings.nearest(player.position(), CARVING_RANGE);
+        if (carving == null)
+        {
+            context.getSource().sendFailure(Component.literal("No carving within " + (int) CARVING_RANGE + " blocks"));
+            return 0;
+        }
+        carvings.remove(player.level(), carving);
+        context.getSource().sendSuccess(() -> Component.literal("Carving cleared"), false);
+        return 1;
+    }
+
+    private static int readCarving(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        Knowledge.of(context.getSource().getServer(), player.getUUID()).read(CarvingKind.DAEDALUS.getSerializedName());
+        KnowledgeState.get(context.getSource().getServer()).setDirty();
+        context.getSource().sendSuccess(() -> Component.literal("Read the Daedalus carving"), false);
+        return 1;
+    }
+
+    private static int forgetCarving(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        boolean forgot = Knowledge.of(context.getSource().getServer(), player.getUUID()).forgetCarving(CarvingKind.DAEDALUS.getSerializedName());
+        KnowledgeState.get(context.getSource().getServer()).setDirty();
+        context.getSource().sendSuccess(() -> Component.literal(forgot ? "Forgot the Daedalus carving" : "The Daedalus carving was not read"), false);
+        return 1;
     }
 
     private static int enter(CommandContext<CommandSourceStack> context) throws CommandSyntaxException

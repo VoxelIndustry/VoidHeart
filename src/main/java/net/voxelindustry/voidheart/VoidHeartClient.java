@@ -127,11 +127,16 @@ import net.voxelindustry.voidheart.client.particle.ShoalSpeckParticle;
 import net.voxelindustry.voidheart.client.particle.SmokerGlowParticle;
 import net.voxelindustry.voidheart.client.particle.rime.RimeFlakeParticle;
 import net.voxelindustry.voidheart.client.particle.rime.RimeGlintParticle;
+import net.voxelindustry.voidheart.client.particle.geode.CrystalShardParticle;
+import net.voxelindustry.voidheart.client.particle.geode.GeodeSparkleParticle;
+import net.voxelindustry.voidheart.common.content.geode.GeodeContent;
+import net.voxelindustry.voidheart.common.content.geode.GeodeCrystal;
 import net.voxelindustry.voidheart.client.particle.rime.RimeGustParticle;
 import net.voxelindustry.voidheart.client.particle.rime.RimeHazeParticle;
 import net.voxelindustry.voidheart.client.render.rime.FrozenEffigyRender;
 import net.voxelindustry.voidheart.client.render.rime.LooseIcicleRender;
 import net.voxelindustry.voidheart.common.content.rime.RimeContent;
+import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
 import net.voxelindustry.voidheart.client.particle.SmokerPlumeParticle;
 import net.voxelindustry.voidheart.client.particle.VoidFireParticle;
 import net.voxelindustry.voidheart.client.particle.FuneraryFlameParticle;
@@ -290,6 +295,10 @@ public class VoidHeartClient implements ClientModInitializer
         ClientPlayNetworking.registerGlobalReceiver(ComplexPayloads.Fire.TYPE, (payload, context) -> ComplexRender.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(ComplexPayloads.Dark.TYPE, (payload, context) -> ComplexRender.receive(payload));
         LevelRenderEvents.COLLECT_SUBMITS.register(ComplexRender::collectSubmits);
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.carving.CarvingPayloads.Laid.TYPE,
+                (payload, context) -> net.voxelindustry.voidheart.client.render.carving.CarvingRender.receive(payload));
+        LevelRenderEvents.COLLECT_SUBMITS.register(net.voxelindustry.voidheart.client.render.carving.CarvingRender::collectSubmits);
+        net.voxelindustry.voidheart.client.render.carving.CarvingRender.register();
         ComplexRender.register();
         net.voxelindustry.voidheart.common.content.rune.face.RuneKeying.gravedOnClient = face -> ComplexRender.shown().stream()
                 .anyMatch(complex -> complex.nodes().stream().anyMatch(node -> node.faces().contains(face)));
@@ -305,6 +314,7 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(VoidHeartTiles.ARMILLARY, ArmillaryRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.ARMILLARY_RIFT, ArmillaryRiftRender::new);
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.Snapshot.TYPE, (payload, context) -> ResearchScreen.snapshot = payload);
+        ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.Unlocked.TYPE, (payload, context) -> net.voxelindustry.voidheart.client.ResearchUnlocks.accept(payload));
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.LearnedGlyphs.TYPE, (payload, context) -> ResearchScreen.learnedGlyphs = Set.copyOf(payload.glyphs()));
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.Visit.TYPE, (payload, context) -> ResearchScreen.visit = payload);
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.Finished.TYPE, (payload, context) -> ResearchToast.show(payload));
@@ -329,6 +339,8 @@ public class VoidHeartClient implements ClientModInitializer
         SkinGlints.register();
         ClientTickEvents.END_CLIENT_TICK.register(ClarityFog::tick);
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.MonasteryFog::tick);
+        net.voxelindustry.voidheart.client.SingingSway.register();
+        ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.SingingSway::tick);
         ClientTickEvents.END_CLIENT_TICK.register(InsightMemory::tick);
         ClientTickEvents.END_CLIENT_TICK.register(ArmorSight::tick);
         ArmorWings.register();
@@ -432,6 +444,10 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(RimeContent.EFFIGY_TILE, FrozenEffigyRender::new);
         FrozenEffigyRender.register();
         EntityRenderers.register(RimeContent.LOOSE_ICICLE, LooseIcicleRender::new);
+        BlockEntityRenderers.register(TheatreContent.LIMELIGHT_TILE, net.voxelindustry.voidheart.client.render.theatre.LimelightRender::new);
+        EntityRenderers.register(TheatreContent.FALLING_CHANDELIER, net.voxelindustry.voidheart.client.render.theatre.FallingChandelierRender::new);
+        HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath(VoidHeart.MODID, "limelight_glare"),
+                net.voxelindustry.voidheart.client.render.theatre.LimelightGlare::extract);
 
         ParticleGroupRegistry.register(GeometryParticle.GEOMETRY, GeometryParticle.Group::new);
 
@@ -450,6 +466,8 @@ public class VoidHeartClient implements ClientModInitializer
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> Litanies.remember(handler.registryAccess()));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
         {
+            net.voxelindustry.voidheart.client.ResearchUnlocks.clear();
+            net.voxelindustry.voidheart.client.render.carving.CarvingRender.clear();
             LeyDebugRender.clear();
             LeyDiviningRender.clear();
             AnchorWaypointRender.clear();
@@ -505,6 +523,7 @@ public class VoidHeartClient implements ClientModInitializer
         ClientBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register(OculusRenderer::onUnload);
         ClientTickEvents.END_CLIENT_TICK.register(OculusRenderer::tick);
         ClientTickEvents.END_CLIENT_TICK.register(DepthsShoals::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.render.theatre.TheatreMusic::tick);
         LevelRenderEvents.COLLECT_SUBMITS.register(LeyDebugRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(LeyDiviningRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(AnchorWaypointRender::collectSubmits);
@@ -604,7 +623,16 @@ public class VoidHeartClient implements ClientModInitializer
                 new net.voxelindustry.voidheart.client.particle.monastery.GustStreakParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
         particles.register(net.voxelindustry.voidheart.common.content.monastery.MonasteryContent.STREAMER_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new net.voxelindustry.voidheart.client.particle.monastery.StreamerParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
+        for (var crystal : GeodeCrystal.values())
+        {
+            particles.register(GeodeContent.sparkleParticle(crystal), spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                    new GeodeSparkleParticle(level, x, y, z, xAux, yAux, zAux, crystal.color(), spriteSet.get(random)));
+            particles.register(GeodeContent.shardParticle(crystal), spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                    new CrystalShardParticle(level, x, y, z, xAux, yAux, zAux, crystal.color(), spriteSet.get(random)));
+        }
         particles.register(SMALL_SOUL_FLAME_PARTICLE, FlameParticle.SmallFlameProvider::new);
+        particles.register(TheatreContent.DUST_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new net.voxelindustry.voidheart.client.particle.TheatreDustParticle(level, x, y, z, spriteSet.get(random)));
         particles.register(VoidHeart.SECOND_HEART_MOTE_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 HeartMoteParticle.lifting(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
         particles.register(VoidHeart.SECOND_HEART_INFALL_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->

@@ -424,9 +424,11 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         toldPlacer = null;
         toldRecipe = null;
 
-        updateBeamState(resolution.segments(), resolution.result(), null);
         if (matching.isEmpty())
+        {
+            updateBeamState(resolution.segments(), resolution.result(), null);
             return false;
+        }
 
         availableExperience = totalExperience(resolution.experienceSources());
         var choice = ForgeSelection.choose(matching, resolution.result(), resolution.totalPairs(), pinned,
@@ -436,11 +438,11 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         var selected = choice.recipe();
         if (selected == null)
         {
-            if (choice.error() != null)
-                updateBeamState(resolution.segments(), resolution.result(), choice.error());
+            updateBeamState(resolution.segments(), resolution.result(), choice.error());
             return false;
         }
 
+        updateBeamState(segmentsFor(selected, resolution.segments()), resolution.result(), null);
         collectLitBlocks(resolution.structureBlocks());
         updateDrainingCollectors(selected, resolution.collectorContributions());
         updateDrainingSkulls(selected, resolution.experienceSources());
@@ -484,7 +486,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
             error = FormationError.NOT_ENOUGH_EXPERIENCE;
 
         availableExperience = totalExperience(resolution.experienceSources());
-        updateBeamState(resolution.segments(), resolution.result(), error);
+        updateBeamState(segmentsFor(currentRecipe, resolution.segments()), resolution.result(), error);
         if (error != null)
             return false;
 
@@ -756,6 +758,17 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         if (source != null && level.getBlockEntity(source) instanceof VoidPillarTile current)
             current.setSourceOfForge(worldPosition);
         setChanged();
+    }
+
+    /**
+     * A collector retunes the whole beam, but only the aspects the craft draws on colour it: the others flow on untuned.
+     */
+    private static List<BeamSegment> segmentsFor(ShatterForgeRecipe recipe, List<BeamSegment> segments)
+    {
+        var drawn = recipe.getAspects().keySet();
+        return segments.stream()
+                .map(segment -> new BeamSegment(segment.from(), segment.to(), segment.composition().untunedExcept(drawn)))
+                .toList();
     }
 
     private void updateBeamState(List<BeamSegment> segments, BeamComposition composition, FormationError error)

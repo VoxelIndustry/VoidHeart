@@ -5,6 +5,9 @@ package net.voxelindustry.voidheart.common.world.dungeon;
  */
 public final class DungeonBalance
 {
+    /** How many mobs a dungeon holds against its base count, before any newcomer's reinforcements. */
+    public static final double POPULATION = 1.5;
+
     /** The share of a dungeon's mobs that are elites, by difficulty from 1 to 5. */
     public static final double[] ELITE_SHARE = { 0, 0.05, 0.08, 0.12, 0.18 };
     public static final double ELITE_HEALTH = 2;
@@ -29,6 +32,9 @@ public final class DungeonBalance
     /** Reinforcements only take shape this far from every player, and out of their sight. */
     public static final double REINFORCEMENT_CLEARANCE = 16;
     public static final double REINFORCEMENT_SIGHT = 48;
+
+    /** Fragments of the Daedalus carving each dungeon holds in its chests, by size from small to large. */
+    public static final int[] CARVING_FRAGMENTS = { 1, 2, 4 };
 
     private DungeonBalance()
     {

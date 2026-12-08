@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.world.daedalus;
 
+import net.voxelindustry.voidheart.common.world.dungeon.DungeonBalance;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -8,15 +10,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.SplittableRandom;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Where a district's mobs stand when it generates, by lattice cell: the spot inside a cell is only found once the chunk is painted, see {@link DaedalusMobSpots}.
  * A district holds one Kernacian Dragoon on guard in a large room far from the bridges, and a few mobs in a small share of its many rooms, with some along corridors.
- * They are placed once and never come back, so a cleared district stays cleared.
+ * They are placed once and never come back, so a cleared district stays cleared; only a newcomer to a district not yet cleared brings more, planned by
+ * {@link #reinforcements} as dungeons plan theirs.
  */
 public final class DaedalusMobPlan
 {
-    public static final int BUDGET = 100;
+    public static final int BUDGET = 150;
     static final int NESTS = 6;
     static final double CORRIDOR_SHARE = 0.15;
     // In cells, counting tiers as cells too
@@ -25,6 +29,7 @@ public final class DaedalusMobPlan
     static final int ANYWHERE = -1;
 
     private static final long SALT = 0x6461656D6F6273L;
+    private static final long REINFORCEMENT_SALT = 0x7265696E666F7263L;
     private static final double SECOND_GROUP_CHANCE = 0.35;
     private static final int CELLS_PER_EXTRA_GROUP = 4;
     private static final int VAULT_BONUS = 6;
@@ -49,14 +54,19 @@ public final class DaedalusMobPlan
         }
     }
 
+    private final DistrictPlan district;
     private final DistrictPos pos;
     private final List<Placement> placements;
+    private final int mobCount;
     private final Map<Long, List<Placement>> byChunk = new HashMap<>();
+    private final Map<Integer, List<Placement>> reinforcements = new ConcurrentHashMap<>();
 
-    private DaedalusMobPlan(DistrictPos pos, List<Placement> placements)
+    private DaedalusMobPlan(DistrictPlan district, List<Placement> placements)
     {
-        this.pos = pos;
+        this.district = district;
+        this.pos = district.pos;
         this.placements = List.copyOf(placements);
+        mobCount = (int) this.placements.stream().filter(placement -> placement.mob().isMob()).count();
         for (var placement : this.placements)
             byChunk.computeIfAbsent(chunkKey(placement.chunkX(pos), placement.chunkZ(pos)), key -> new ArrayList<>()).add(placement);
     }
@@ -64,6 +74,30 @@ public final class DaedalusMobPlan
     public List<Placement> placements()
     {
         return placements;
+    }
+
+    /**
+     * The mobs among the placements, leaving out nests: what the district holds as it generates.
+     */
+    public int mobCount()
+    {
+        return mobCount;
+    }
+
+    /**
+     * The mobs a newcomer brings into a district not yet cleared: a share of its budget spread over its rooms and corridors as the first ones were,
+     * with no Dragoon and no nests. Each wave is its own, so a fourth player brings different mobs than a second.
+     */
+    public List<Placement> reinforcements(int wave)
+    {
+        return reinforcements.computeIfAbsent(wave, this::planReinforcements);
+    }
+
+    private List<Placement> planReinforcements(int wave)
+    {
+        long seed = DaedalusHash.mix(district.worldSeed, pos.x(), pos.z(), REINFORCEMENT_SALT + wave);
+        int budget = (int) Math.round(BUDGET * DungeonBalance.REINFORCEMENT_SHARE);
+        return List.copyOf(new Planner(district, seed, budget, false).plan().placements);
     }
 
     public List<Placement> inChunk(int chunkX, int chunkZ)
@@ -83,7 +117,7 @@ public final class DaedalusMobPlan
 
     static DaedalusMobPlan of(DistrictPlan plan)
     {
-        return new Planner(plan).plan();
+        return new Planner(plan, DaedalusHash.mix(plan.worldSeed, plan.pos.x(), plan.pos.z(), SALT), BUDGET, true).plan();
     }
 
     private static final class Planner
@@ -91,21 +125,26 @@ public final class DaedalusMobPlan
         private final DistrictPlan plan;
         private final DaedalusRoster roster;
         private final SplittableRandom random;
+        private final int budget;
+        // The district's own mobs, with its Dragoon and nests, rather than a wave of reinforcements
+        private final boolean founding;
         private final List<Placement> placed = new ArrayList<>();
         private int mobs;
         private int familyMobs;
         private int groups;
 
-        private Planner(DistrictPlan plan)
+        private Planner(DistrictPlan plan, long seed, int budget, boolean founding)
         {
             this.plan = plan;
+            this.budget = budget;
+            this.founding = founding;
             roster = DaedalusRoster.of(plan.theme);
-            random = new SplittableRandom(DaedalusHash.mix(plan.worldSeed, plan.pos.x(), plan.pos.z(), SALT));
+            random = new SplittableRandom(seed);
         }
 
         private DaedalusMobPlan plan()
         {
-            var dragoonRoom = placeDragoon();
+            var dragoonRoom = founding ? placeDragoon() : null;
             var rooms = new ArrayList<Room>();
             for (var room : plan.rooms())
             {
@@ -114,16 +153,16 @@ public final class DaedalusMobPlan
             }
             Collections.shuffle(rooms, new Random(random.nextLong()));
 
-            placeInCorridors((int) (BUDGET * CORRIDOR_SHARE));
+            placeInCorridors((int) (budget * CORRIDOR_SHARE));
             for (var room : rooms)
             {
-                if (mobs >= BUDGET)
+                if (mobs >= budget)
                     break;
                 placeInRoom(room);
             }
-            if (roster.hasNests())
+            if (founding && roster.hasNests())
                 placeNests(rooms);
-            return new DaedalusMobPlan(plan.pos, placed);
+            return new DaedalusMobPlan(plan, placed);
         }
 
         /**
@@ -250,7 +289,7 @@ public final class DaedalusMobPlan
                 return;
 
             int wanted = 1 + (random.nextDouble() < SECOND_GROUP_CHANCE ? 1 : 0) + room.cellsWide() * room.cellsDeep() / CELLS_PER_EXTRA_GROUP;
-            for (int group = 0; group < wanted && mobs < BUDGET; group++)
+            for (int group = 0; group < wanted && mobs < budget; group++)
             {
                 var mob = roster.pick(random, share());
                 if (mob.placing == DaedalusMob.Placing.AIR)

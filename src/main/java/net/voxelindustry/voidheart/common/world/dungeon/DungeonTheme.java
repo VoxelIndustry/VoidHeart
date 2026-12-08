@@ -14,6 +14,8 @@ public enum DungeonTheme implements StringRepresentable
     DEPTHS(6, "depths", DungeonSize.MEDIUM),
     RIME(7, "rime"),
     GLASSED(8, "glassed", DungeonSize.MEDIUM),
+    GEODE(10, "geode"),
+    THEATRE(11, "theatre", DungeonSize.MEDIUM),
     MONASTERY(12, "monastery");
 
     private final int id;
@@ -44,6 +46,14 @@ public enum DungeonTheme implements StringRepresentable
     public boolean floatsOnly()
     {
         return this == MONASTERY;
+    }
+
+    /**
+     * Whether every dungeon of this theme is buried, never floating: a reliquary is a city sealed in the rock its geodes split.
+     */
+    public boolean isAlwaysBuried()
+    {
+        return this == GEODE;
     }
 
     public boolean comesIn(DungeonSize size)

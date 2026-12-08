@@ -1,0 +1,56 @@
+{
+  "variants": {
+    "crystal=azurium,facing=down": {
+      "model": "voidheart:block/resonant_crystal_azurium",
+      "x": 180
+    },
+    "crystal=azurium,facing=east": {
+      "model": "voidheart:block/resonant_crystal_azurium",
+      "x": 90,
+      "y": 90
+    },
+    "crystal=azurium,facing=north": {
+      "model": "voidheart:block/resonant_crystal_azurium",
+      "x": 90
+    },
+    "crystal=azurium,facing=south": {
+      "model": "voidheart:block/resonant_crystal_azurium",
+      "x": 90,
+      "y": 180
+    },
+    "crystal=azurium,facing=up": {
+      "model": "voidheart:block/resonant_crystal_azurium"
+    },
+    "crystal=azurium,facing=west": {
+      "model": "voidheart:block/resonant_crystal_azurium",
+      "x": 90,
+      "y": 270
+    },
+    "crystal=rubrum,facing=down": {
+      "model": "voidheart:block/resonant_crystal_rubrum",
+      "x": 180
+    },
+    "crystal=rubrum,facing=east": {
+      "model": "voidheart:block/resonant_crystal_rubrum",
+      "x": 90,
+      "y": 90
+    },
+    "crystal=rubrum,facing=north": {
+      "model": "voidheart:block/resonant_crystal_rubrum",
+      "x": 90
+    },
+    "crystal=rubrum,facing=south": {
+      "model": "voidheart:block/resonant_crystal_rubrum",
+      "x": 90,
+      "y": 180
+    },
+    "crystal=rubrum,facing=up": {
+      "model": "voidheart:block/resonant_crystal_rubrum"
+    },
+    "crystal=rubrum,facing=west": {
+      "model": "voidheart:block/resonant_crystal_rubrum",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

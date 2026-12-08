@@ -9,6 +9,7 @@ import net.minecraft.tags.BlockTags;
 import net.voxelindustry.voidheart.common.content.monastery.MonasteryContent;
 import net.voxelindustry.voidheart.common.invasion.InvasionContent;
 import net.minecraft.world.level.block.Blocks;
+import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import net.voxelindustry.voidheart.data.VoidHeartDataGenerator;
@@ -29,15 +30,17 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
         var pickaxeMineable = builder(BlockTags.MINEABLE_WITH_PICKAXE)
                 .setReplace(false);
 
-        builder(BlockTags.MINEABLE_WITH_AXE)
+        var axeMineable = builder(BlockTags.MINEABLE_WITH_AXE)
                 .setReplace(false)
                 .add(VoidHeartBlocks.DORMANT_TREANT.builtInRegistryHolder().key());
-        var axe = builder(BlockTags.MINEABLE_WITH_AXE).setReplace(false);
         for (var block : java.util.List.of(MonasteryContent.GALLERY_PLANKS, MonasteryContent.GALLERY_BEAM, MonasteryContent.GALLERY_FENCE,
                 MonasteryContent.ICON_PANEL, MonasteryContent.BELL_YOKE))
-            axe.add(block.builtInRegistryHolder().key());
+            axeMineable.add(block.builtInRegistryHolder().key());
         builder(BlockTags.WOODEN_FENCES).setReplace(false).add(MonasteryContent.GALLERY_FENCE.builtInRegistryHolder().key());
         builder(BlockTags.PLANKS).setReplace(false).add(MonasteryContent.GALLERY_PLANKS.builtInRegistryHolder().key());
+        for (var timber : java.util.List.of(TheatreContent.STAGE_BOARDS, TheatreContent.STAGE_BOARD_STAIRS, TheatreContent.STAGE_BOARD_SLAB, TheatreContent.STAGE_TRAP,
+                TheatreContent.STAGE_LIFT, TheatreContent.LIFT_WINCH, TheatreContent.FLY_TIMBER, TheatreContent.FLY_TIMBER_BEAM))
+            axeMineable.add(timber.builtInRegistryHolder().key());
 
         builder(BlockTags.MINEABLE_WITH_SHOVEL)
                 .setReplace(false)
@@ -50,6 +53,14 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
         // Glass breaks to any tool, as vanilla's does, but a pickaxe takes it fastest
         for (var glass : java.util.List.of(VoidHeartBlocks.FUSED_GLASS, VoidHeartBlocks.BRITTLE_GLASS, VoidHeartBlocks.SHADOWED_GLASS))
             pickaxeMineable.add(glass.builtInRegistryHolder().key());
+        // The Geode Reliquary's crystal and glass come away fastest to a pickaxe, as amethyst does
+        for (var crystal : java.util.List.of(net.voxelindustry.voidheart.common.content.geode.GeodeContent.GEODE_CLUSTER,
+                net.voxelindustry.voidheart.common.content.geode.GeodeContent.RESONANT_CRYSTAL,
+                net.voxelindustry.voidheart.common.content.geode.GeodeContent.SINGING_CRYSTAL,
+                net.voxelindustry.voidheart.common.content.geode.GeodeContent.CRYSTAL_SPIKES,
+                net.voxelindustry.voidheart.common.content.geode.GeodeContent.CANOPY_GLASS,
+                net.voxelindustry.voidheart.common.content.geode.GeodeContent.CANOPY_GLASS_PANE))
+            pickaxeMineable.add(crystal.builtInRegistryHolder().key());
 
         builder(BlockTags.MINEABLE_WITH_HOE)
                 .setReplace(false)

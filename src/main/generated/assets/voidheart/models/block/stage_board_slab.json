@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "voidheart:block/stage_boards",
+    "side": "voidheart:block/stage_boards",
+    "top": "voidheart:block/stage_boards"
+  }
+}

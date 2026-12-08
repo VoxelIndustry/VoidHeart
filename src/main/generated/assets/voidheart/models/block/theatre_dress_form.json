@@ -1,0 +1,172 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#wood_dark"
+        },
+        "east": {
+          "texture": "#wood_dark"
+        },
+        "north": {
+          "texture": "#wood_dark"
+        },
+        "south": {
+          "texture": "#wood_dark"
+        },
+        "up": {
+          "texture": "#wood_dark"
+        },
+        "west": {
+          "texture": "#wood_dark"
+        }
+      },
+      "from": [
+        5,
+        0,
+        5
+      ],
+      "to": [
+        11,
+        1,
+        11
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#wood_dark"
+        },
+        "east": {
+          "texture": "#wood_dark"
+        },
+        "north": {
+          "texture": "#wood_dark"
+        },
+        "south": {
+          "texture": "#wood_dark"
+        },
+        "up": {
+          "texture": "#wood_dark"
+        },
+        "west": {
+          "texture": "#wood_dark"
+        }
+      },
+      "from": [
+        7,
+        1,
+        7
+      ],
+      "to": [
+        9,
+        6,
+        9
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#costume_red"
+        },
+        "east": {
+          "texture": "#costume_red"
+        },
+        "north": {
+          "texture": "#costume_red"
+        },
+        "south": {
+          "texture": "#costume_red"
+        },
+        "up": {
+          "texture": "#costume_red"
+        },
+        "west": {
+          "texture": "#costume_red"
+        }
+      },
+      "from": [
+        5,
+        6,
+        5
+      ],
+      "to": [
+        11,
+        14,
+        11
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#costume_gold"
+        },
+        "east": {
+          "texture": "#costume_gold"
+        },
+        "north": {
+          "texture": "#costume_gold"
+        },
+        "south": {
+          "texture": "#costume_gold"
+        },
+        "up": {
+          "texture": "#costume_gold"
+        },
+        "west": {
+          "texture": "#costume_gold"
+        }
+      },
+      "from": [
+        4,
+        9,
+        4
+      ],
+      "to": [
+        12,
+        11,
+        12
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#canvas"
+        },
+        "east": {
+          "texture": "#canvas"
+        },
+        "north": {
+          "texture": "#canvas"
+        },
+        "south": {
+          "texture": "#canvas"
+        },
+        "up": {
+          "texture": "#canvas"
+        },
+        "west": {
+          "texture": "#canvas"
+        }
+      },
+      "from": [
+        6,
+        14,
+        6
+      ],
+      "to": [
+        10,
+        16,
+        10
+      ]
+    }
+  ],
+  "textures": {
+    "canvas": "voidheart:block/theatre/canvas",
+    "costume_gold": "voidheart:block/theatre/costume_gold",
+    "costume_red": "voidheart:block/theatre/costume_red",
+    "particle": "voidheart:block/theatre/wood_dark",
+    "wood_dark": "voidheart:block/theatre/wood_dark"
+  }
+}

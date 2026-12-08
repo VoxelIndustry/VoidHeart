@@ -1,0 +1,196 @@
+{
+  "variants": {
+    "part=0": {
+      "model": "voidheart:block/painted_ceiling_0"
+    },
+    "part=1": {
+      "model": "voidheart:block/painted_ceiling_1"
+    },
+    "part=10": {
+      "model": "voidheart:block/painted_ceiling_10"
+    },
+    "part=11": {
+      "model": "voidheart:block/painted_ceiling_11"
+    },
+    "part=12": {
+      "model": "voidheart:block/painted_ceiling_12"
+    },
+    "part=13": {
+      "model": "voidheart:block/painted_ceiling_13"
+    },
+    "part=14": {
+      "model": "voidheart:block/painted_ceiling_14"
+    },
+    "part=15": {
+      "model": "voidheart:block/painted_ceiling_15"
+    },
+    "part=16": {
+      "model": "voidheart:block/painted_ceiling_16"
+    },
+    "part=17": {
+      "model": "voidheart:block/painted_ceiling_17"
+    },
+    "part=18": {
+      "model": "voidheart:block/painted_ceiling_18"
+    },
+    "part=19": {
+      "model": "voidheart:block/painted_ceiling_19"
+    },
+    "part=2": {
+      "model": "voidheart:block/painted_ceiling_2"
+    },
+    "part=20": {
+      "model": "voidheart:block/painted_ceiling_20"
+    },
+    "part=21": {
+      "model": "voidheart:block/painted_ceiling_21"
+    },
+    "part=22": {
+      "model": "voidheart:block/painted_ceiling_22"
+    },
+    "part=23": {
+      "model": "voidheart:block/painted_ceiling_23"
+    },
+    "part=24": {
+      "model": "voidheart:block/painted_ceiling_24"
+    },
+    "part=25": {
+      "model": "voidheart:block/painted_ceiling_25"
+    },
+    "part=26": {
+      "model": "voidheart:block/painted_ceiling_26"
+    },
+    "part=27": {
+      "model": "voidheart:block/painted_ceiling_27"
+    },
+    "part=28": {
+      "model": "voidheart:block/painted_ceiling_28"
+    },
+    "part=29": {
+      "model": "voidheart:block/painted_ceiling_29"
+    },
+    "part=3": {
+      "model": "voidheart:block/painted_ceiling_3"
+    },
+    "part=30": {
+      "model": "voidheart:block/painted_ceiling_30"
+    },
+    "part=31": {
+      "model": "voidheart:block/painted_ceiling_31"
+    },
+    "part=32": {
+      "model": "voidheart:block/painted_ceiling_32"
+    },
+    "part=33": {
+      "model": "voidheart:block/painted_ceiling_33"
+    },
+    "part=34": {
+      "model": "voidheart:block/painted_ceiling_34"
+    },
+    "part=35": {
+      "model": "voidheart:block/painted_ceiling_35"
+    },
+    "part=36": {
+      "model": "voidheart:block/painted_ceiling_36"
+    },
+    "part=37": {
+      "model": "voidheart:block/painted_ceiling_37"
+    },
+    "part=38": {
+      "model": "voidheart:block/painted_ceiling_38"
+    },
+    "part=39": {
+      "model": "voidheart:block/painted_ceiling_39"
+    },
+    "part=4": {
+      "model": "voidheart:block/painted_ceiling_4"
+    },
+    "part=40": {
+      "model": "voidheart:block/painted_ceiling_40"
+    },
+    "part=41": {
+      "model": "voidheart:block/painted_ceiling_41"
+    },
+    "part=42": {
+      "model": "voidheart:block/painted_ceiling_42"
+    },
+    "part=43": {
+      "model": "voidheart:block/painted_ceiling_43"
+    },
+    "part=44": {
+      "model": "voidheart:block/painted_ceiling_44"
+    },
+    "part=45": {
+      "model": "voidheart:block/painted_ceiling_45"
+    },
+    "part=46": {
+      "model": "voidheart:block/painted_ceiling_46"
+    },
+    "part=47": {
+      "model": "voidheart:block/painted_ceiling_47"
+    },
+    "part=48": {
+      "model": "voidheart:block/painted_ceiling_48"
+    },
+    "part=49": {
+      "model": "voidheart:block/painted_ceiling_49"
+    },
+    "part=5": {
+      "model": "voidheart:block/painted_ceiling_5"
+    },
+    "part=50": {
+      "model": "voidheart:block/painted_ceiling_50"
+    },
+    "part=51": {
+      "model": "voidheart:block/painted_ceiling_51"
+    },
+    "part=52": {
+      "model": "voidheart:block/painted_ceiling_52"
+    },
+    "part=53": {
+      "model": "voidheart:block/painted_ceiling_53"
+    },
+    "part=54": {
+      "model": "voidheart:block/painted_ceiling_54"
+    },
+    "part=55": {
+      "model": "voidheart:block/painted_ceiling_55"
+    },
+    "part=56": {
+      "model": "voidheart:block/painted_ceiling_56"
+    },
+    "part=57": {
+      "model": "voidheart:block/painted_ceiling_57"
+    },
+    "part=58": {
+      "model": "voidheart:block/painted_ceiling_58"
+    },
+    "part=59": {
+      "model": "voidheart:block/painted_ceiling_59"
+    },
+    "part=6": {
+      "model": "voidheart:block/painted_ceiling_6"
+    },
+    "part=60": {
+      "model": "voidheart:block/painted_ceiling_60"
+    },
+    "part=61": {
+      "model": "voidheart:block/painted_ceiling_61"
+    },
+    "part=62": {
+      "model": "voidheart:block/painted_ceiling_62"
+    },
+    "part=63": {
+      "model": "voidheart:block/painted_ceiling_63"
+    },
+    "part=7": {
+      "model": "voidheart:block/painted_ceiling_7"
+    },
+    "part=8": {
+      "model": "voidheart:block/painted_ceiling_8"
+    },
+    "part=9": {
+      "model": "voidheart:block/painted_ceiling_9"
+    }
+  }
+}

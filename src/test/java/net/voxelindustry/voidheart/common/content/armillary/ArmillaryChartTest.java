@@ -20,7 +20,7 @@ class ArmillaryChartTest
     /** Never scans, so bubbles can fade without new ones taking their place. */
     private static final ArmillaryChart.Rules NO_SCANS = new ArmillaryChart.Rules(Integer.MAX_VALUE, Integer.MAX_VALUE, 3, 500, 40, 200, 300);
     // Grows with the number of themes: each one more is another to wait through
-    private static final int LONGEST_THEME_WAIT = 44;
+    private static final int LONGEST_THEME_WAIT = 50;
 
     private final RandomSource random = RandomSource.create(42);
 

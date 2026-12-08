@@ -12,14 +12,22 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.voxelindustry.voidheart.common.block.StateProperties;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
 import net.voxelindustry.voidheart.common.content.depths.StrandPlantBlock;
 import net.voxelindustry.voidheart.common.content.monastery.IconPanelBlock;
 import net.voxelindustry.voidheart.common.content.monastery.MonasteryContent;
+import net.voxelindustry.voidheart.common.content.geode.GeodeClusterBlock;
+import net.voxelindustry.voidheart.common.content.geode.GeodeContent;
+import net.voxelindustry.voidheart.common.content.geode.GeodeCrystal;
+import net.voxelindustry.voidheart.common.content.geode.SingingCrystalBlock;
 import net.voxelindustry.voidheart.common.content.rime.RimeContent;
 import net.voxelindustry.voidheart.common.content.rime.RimeIcicleBlock;
 import net.voxelindustry.voidheart.common.content.glassed.CrabMoundBlock;
 import net.voxelindustry.voidheart.common.content.glassed.ShadowedGlassBlock;
 import net.voxelindustry.voidheart.common.content.glassed.ShadowedSandstoneBlock;
+import net.voxelindustry.voidheart.common.content.theatre.PaintedCeilingBlock;
+import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
+import net.voxelindustry.voidheart.common.content.theatre.TheatreProp;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 
 import java.util.ArrayList;
@@ -43,10 +51,16 @@ public final class DungeonPalette
     private static final int OVERGROWN_ONE_IN = 7;
     private static final int GLASSED_FILL_LIGHT_LEVEL = 13;
     private static final int MONASTERY_FILL_LIGHT_LEVEL = 13;
+    // The geodes light the rooms, so the air between them stays dark
+    private static final int GEODE_FILL_LIGHT_LEVEL = 9;
     /** Plain glass to each shadow smear in a street, so about one cell in seven carries one. */
     private static final int GLASS_PER_SMEAR = 6;
     private static final int FILL_LIGHT_LEVEL = 12;
     private static final int DARK_STONE_FILL_LIGHT_LEVEL = 15;
+    /** The house is kept dark, so the stage's lamps and the limelights carry the light. */
+    private static final int THEATRE_FILL_LIGHT_LEVEL = 8;
+    /** Whole seats to each tipped and each broken one. */
+    private static final int WHOLE_SEATS = 6;
     private static final int ORIENTATIONS = Direction.values().length * 2;
     private static final Map<DungeonTheme, DungeonPalette> PALETTES = new EnumMap<>(DungeonTheme.class);
 
@@ -70,6 +84,8 @@ public final class DungeonPalette
             case RIME -> rime();
             case GLASSED -> glassed();
             case MONASTERY -> monastery();
+            case GEODE -> geode();
+            case THEATRE -> theatre();
         }
         if (options[PANEL.ordinal()] == null)
             options[PANEL.ordinal()] = options[WALL_TRIM.ordinal()];
@@ -149,7 +165,11 @@ public final class DungeonPalette
         int orientation = DungeonCell.facing(cell).ordinal() * 2 + (flipped ? 1 : 0);
         // A shadow's upper half takes its pose from the lower half under it
         int pickY = material == SHADOW && flipped ? y - 1 : y;
-        return variants[pick(material, variants.length, x, pickY, z)][orientation];
+        var state = variants[pick(material, variants.length, x, pickY, z)][orientation];
+        // A painted ceiling shows the piece of its picture its position calls for, so the picture runs on across the ceiling
+        if (material == FRESCO && state.getBlock() instanceof PaintedCeilingBlock)
+            return state.setValue(PaintedCeilingBlock.PART, PaintedCeilingBlock.partAt(x, z));
+        return state;
     }
 
     private static int pick(DungeonMaterial material, int count, int x, int y, int z)
@@ -384,6 +404,13 @@ public final class DungeonPalette
         set(NET, Blocks.AIR);
         set(GUST, Blocks.AIR);
         set(ICON, VoidHeartBlocks.VOIDSTONE_POLISHED);
+        for (var material : List.of(GEODE_RIND, CLUSTER_AZURIUM, CLUSTER_RUBRUM, CLUSTER_AZURIUM_HABITED, CLUSTER_RUBRUM_HABITED, RESONANT_AZURIUM, RESONANT_RUBRUM,
+                SINGING_AZURIUM, SINGING_RUBRUM, SPIKES_AZURIUM, SPIKES_RUBRUM, CANOPY))
+            set(material, Blocks.AIR);
+        for (var material : new DungeonMaterial[] { VELVET, BOARDS, MARBLE, MARBLE_INLAY, FRESCO, STAGE_TRAP, STAGE_LIFT, LIFT_WINCH, CHANDELIER, LIMELIGHT, SEAT,
+                ORGAN, ORGAN_PIPES, MUSIC_STAND, FOOTLIGHT, SCENERY_FLAT, TRUNK, ROPES, SANDBAG, ROPE_CLEAT, WINCH, DRESSING_TABLE, MIRROR, COSTUME_RACK,
+                DRESS_FORM, CANDELABRA, SCONCE, LITTER })
+            set(material, Blocks.AIR);
         set(RETURN_RIFT, VoidHeartBlocks.ARMILLARY_RIFT);
 
         set(AZURIUM_SMALL, VoidHeartBlocks.SMALL_AZURIUM_BUNDLE);
@@ -712,6 +739,135 @@ public final class DungeonPalette
         for (int icon = 0; icon < IconPanelBlock.ICONS; icon++)
             icons.add(MonasteryContent.ICON_PANEL.defaultBlockState().setValue(IconPanelBlock.ICON, icon));
         setStates(ICON, icons);
+    }
+
+    /**
+     * Pale limestone and green bronze, leaded glass and floral mosaic, split by geodes of azurium and rubrum. Wrath tore it open, and its gates are
+     * Seething Steel.
+     */
+    private void geode()
+    {
+        metals(seethingSteel());
+        setStates(FILL_LIGHT, List.of(Blocks.LIGHT.defaultBlockState().setValue(BlockStateProperties.LEVEL, GEODE_FILL_LIGHT_LEVEL)));
+        // The ground the crystal grew in keeps the layers of an overworld geode: tuff, then calcite and basalt toward the crystal
+        set(ROCK, Blocks.TUFF);
+        set(ROCK_NATIVE, Blocks.TUFF, Blocks.TUFF, Blocks.CALCITE, Blocks.SMOOTH_BASALT);
+        set(WALL, GeodeContent.NOUVEAU_STONE_BRICKS, GeodeContent.NOUVEAU_STONE_BRICKS, GeodeContent.NOUVEAU_STONE_BRICKS, GeodeContent.NOUVEAU_STONE);
+        set(WALL_TRIM, GeodeContent.CARVED_NOUVEAU_STONE);
+        set(PANEL, GeodeContent.NOUVEAU_STONE, GeodeContent.MOSAIC_TILE);
+        set(FLOOR, GeodeContent.MOSAIC_TILE, GeodeContent.MOSAIC_TILE, GeodeContent.MOSAIC_TILE, GeodeContent.BROKEN_MOSAIC_TILE);
+        set(FLOOR_TRIM, GeodeContent.NOUVEAU_STONE, GeodeContent.NOUVEAU_STONE_BRICKS);
+        set(CEILING, GeodeContent.NOUVEAU_STONE, GeodeContent.NOUVEAU_STONE_BRICKS);
+        set(COLUMN, GeodeContent.NOUVEAU_STONE_PILLAR);
+        set(STAIRS, GeodeContent.NOUVEAU_STONE_BRICK_STAIRS);
+        set(SLAB, GeodeContent.NOUVEAU_STONE_BRICK_SLAB);
+        set(FENCE, vanilla("waxed_oxidized_copper_bars"));
+        set(WINDOW, GeodeContent.CANOPY_GLASS_PANE);
+        set(RUNNER, vanilla("green_carpet"), vanilla("lime_carpet"));
+        set(LANTERN, vanilla("waxed_oxidized_copper_lantern"));
+        set(CHAIN, vanilla("waxed_oxidized_copper_chain"));
+        set(CANDLE, vanilla("white_candle"));
+        set(GLOW, Blocks.PEARLESCENT_FROGLIGHT);
+        // The fountains dried as the crystal drank the ground
+        set(FLUID, Blocks.AIR);
+        set(POOL_BED, GeodeContent.MOSAIC_TILE);
+        set(SOIL, Blocks.ROOTED_DIRT);
+        set(SUBSOIL, Blocks.TUFF);
+        set(PLANT, Blocks.DEAD_BUSH);
+        set(TALL_PLANT, Blocks.DEAD_BUSH);
+        set(FRAME, GeodeContent.GREEN_BRONZE);
+        set(PIPE, GeodeContent.GREEN_BRONZE);
+        set(PIPE_THIN, vanilla("waxed_oxidized_copper_bars"));
+        set(GRATE, vanilla("waxed_oxidized_copper_bars"));
+        set(CANOPY, GeodeContent.CANOPY_GLASS);
+
+        set(GEODE_RIND, GeodeContent.GEODE_RIND);
+        setStates(CLUSTER_AZURIUM, List.of(cluster(GeodeCrystal.AZURIUM, CrystalHabit.NONE)));
+        setStates(CLUSTER_RUBRUM, List.of(cluster(GeodeCrystal.RUBRUM, CrystalHabit.NONE)));
+        setStates(CLUSTER_AZURIUM_HABITED, GeodeCrystal.AZURIUM.foundHabits().stream().map(habit -> cluster(GeodeCrystal.AZURIUM, habit)).toList());
+        setStates(CLUSTER_RUBRUM_HABITED, GeodeCrystal.RUBRUM.foundHabits().stream().map(habit -> cluster(GeodeCrystal.RUBRUM, habit)).toList());
+        setStates(RESONANT_AZURIUM, List.of(GeodeContent.RESONANT_CRYSTAL.defaultBlockState().setValue(GeodeClusterBlock.CRYSTAL, GeodeCrystal.AZURIUM)));
+        setStates(RESONANT_RUBRUM, List.of(GeodeContent.RESONANT_CRYSTAL.defaultBlockState().setValue(GeodeClusterBlock.CRYSTAL, GeodeCrystal.RUBRUM)));
+        setStates(SINGING_AZURIUM, List.of(GeodeContent.SINGING_CRYSTAL.defaultBlockState().setValue(SingingCrystalBlock.CRYSTAL, GeodeCrystal.AZURIUM)));
+        setStates(SINGING_RUBRUM, List.of(GeodeContent.SINGING_CRYSTAL.defaultBlockState().setValue(SingingCrystalBlock.CRYSTAL, GeodeCrystal.RUBRUM)));
+        setStates(SPIKES_AZURIUM, List.of(GeodeContent.CRYSTAL_SPIKES.defaultBlockState().setValue(GeodeClusterBlock.CRYSTAL, GeodeCrystal.AZURIUM)));
+        setStates(SPIKES_RUBRUM, List.of(GeodeContent.CRYSTAL_SPIKES.defaultBlockState().setValue(GeodeClusterBlock.CRYSTAL, GeodeCrystal.RUBRUM)));
+    }
+
+    private static BlockState cluster(GeodeCrystal crystal, CrystalHabit habit)
+    {
+        return GeodeContent.GEODE_CLUSTER.defaultBlockState().setValue(GeodeClusterBlock.CRYSTAL, crystal).setValue(GeodeClusterBlock.HABIT, habit);
+    }
+
+    /**
+     * Cream and gilt plaster, crimson velvet and dark stage boards of an opera house, a marble foyer and a fly tower of pale timber. Its house is kept
+     * dim, so the stage and its lamps carry the light. Gluttony gilded every rail.
+     */
+    private void theatre()
+    {
+        metals(ravenousGold());
+        setStates(FILL_LIGHT, List.of(Blocks.LIGHT.defaultBlockState().setValue(BlockStateProperties.LEVEL, THEATRE_FILL_LIGHT_LEVEL)));
+        set(WALL, TheatreContent.THEATRE_PLASTER);
+        set(WALL_TRIM, TheatreContent.GILT_CORNICE);
+        set(PANEL, TheatreContent.PLASTER_PANEL);
+        set(FLOOR, TheatreContent.STAGE_BOARDS);
+        set(FLOOR_TRIM, TheatreContent.FLY_TIMBER);
+        set(CEILING, TheatreContent.THEATRE_PLASTER, TheatreContent.THEATRE_PLASTER, TheatreContent.PLASTER_PANEL);
+        set(COLUMN, TheatreContent.PLASTER_PILASTER);
+        set(MONOLITH, TheatreContent.THEATRE_MARBLE);
+        set(STAIRS, TheatreContent.THEATRE_MARBLE_STAIRS);
+        set(SLAB, TheatreContent.THEATRE_MARBLE_SLAB);
+        set(FENCE, TheatreContent.THEATRE_PLASTER_WALL);
+        set(WINDOW, vanilla("red_stained_glass_pane"));
+        set(RUNNER, vanilla("red_carpet"));
+        set(CANDLE, vanilla("white_candle"));
+        // No pools in a theatre: a dry marble basin where a theme would fill one
+        set(FLUID, Blocks.AIR);
+        set(POOL_BED, TheatreContent.THEATRE_MARBLE);
+        set(PLANKS, TheatreContent.FLY_TIMBER);
+        set(FRAME, TheatreContent.FLY_TIMBER_BEAM);
+        set(LOG, TheatreContent.FLY_TIMBER_BEAM);
+        set(ROOF_STAIRS, TheatreContent.STAGE_BOARD_STAIRS);
+        set(ROOF_SLAB, TheatreContent.STAGE_BOARD_SLAB);
+        set(WOOD_FENCE, Blocks.DARK_OAK_FENCE);
+        set(DOOR, Blocks.DARK_OAK_DOOR);
+        set(PLANT, TheatreContent.prop(TheatreProp.LITTER));
+        set(TALL_PLANT, Blocks.AIR);
+        set(LEAVES, TheatreContent.CRIMSON_VELVET);
+
+        set(VELVET, TheatreContent.CRIMSON_VELVET);
+        set(BOARDS, TheatreContent.STAGE_BOARDS);
+        set(MARBLE, TheatreContent.THEATRE_MARBLE);
+        set(MARBLE_INLAY, TheatreContent.MARBLE_INLAY);
+        set(FRESCO, TheatreContent.PAINTED_CEILING);
+        set(STAGE_TRAP, TheatreContent.STAGE_TRAP);
+        set(STAGE_LIFT, TheatreContent.STAGE_LIFT);
+        set(LIFT_WINCH, TheatreContent.LIFT_WINCH);
+        set(CHANDELIER, TheatreContent.CHANDELIER);
+        set(LIMELIGHT, TheatreContent.LIMELIGHT);
+        var seats = new ArrayList<Block>();
+        for (int i = 0; i < WHOLE_SEATS; i++)
+            seats.add(TheatreContent.prop(TheatreProp.SEAT));
+        seats.add(TheatreContent.prop(TheatreProp.SEAT_TIPPED));
+        seats.add(TheatreContent.prop(TheatreProp.SEAT_BROKEN));
+        set(SEAT, seats.toArray(Block[]::new));
+        set(ORGAN, TheatreContent.prop(TheatreProp.ORGAN));
+        set(ORGAN_PIPES, TheatreContent.prop(TheatreProp.ORGAN_PIPES));
+        set(MUSIC_STAND, TheatreContent.prop(TheatreProp.MUSIC_STAND));
+        set(FOOTLIGHT, TheatreContent.prop(TheatreProp.FOOTLIGHT));
+        set(SCENERY_FLAT, TheatreContent.prop(TheatreProp.SCENERY_FLAT));
+        set(TRUNK, TheatreContent.prop(TheatreProp.TRUNK));
+        set(ROPES, TheatreContent.prop(TheatreProp.ROPES));
+        set(SANDBAG, TheatreContent.prop(TheatreProp.SANDBAG));
+        set(ROPE_CLEAT, TheatreContent.prop(TheatreProp.ROPE_CLEAT));
+        set(WINCH, TheatreContent.prop(TheatreProp.WINCH));
+        set(DRESSING_TABLE, TheatreContent.prop(TheatreProp.DRESSING_TABLE));
+        set(MIRROR, TheatreContent.prop(TheatreProp.MIRROR));
+        set(COSTUME_RACK, TheatreContent.prop(TheatreProp.COSTUME_RACK));
+        set(DRESS_FORM, TheatreContent.prop(TheatreProp.DRESS_FORM));
+        set(CANDELABRA, TheatreContent.prop(TheatreProp.CANDELABRA));
+        set(SCONCE, TheatreContent.prop(TheatreProp.SCONCE));
+        set(LITTER, TheatreContent.prop(TheatreProp.LITTER));
     }
 
     private void mycosis()

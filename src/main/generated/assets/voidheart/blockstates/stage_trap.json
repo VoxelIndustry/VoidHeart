@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "facing=east,phase=closed": {
+      "model": "voidheart:block/stage_trap",
+      "y": 90
+    },
+    "facing=east,phase=creaking": {
+      "model": "voidheart:block/stage_trap",
+      "y": 90
+    },
+    "facing=east,phase=open": {
+      "model": "voidheart:block/stage_trap_open",
+      "y": 90
+    },
+    "facing=north,phase=closed": {
+      "model": "voidheart:block/stage_trap"
+    },
+    "facing=north,phase=creaking": {
+      "model": "voidheart:block/stage_trap"
+    },
+    "facing=north,phase=open": {
+      "model": "voidheart:block/stage_trap_open"
+    },
+    "facing=south,phase=closed": {
+      "model": "voidheart:block/stage_trap",
+      "y": 180
+    },
+    "facing=south,phase=creaking": {
+      "model": "voidheart:block/stage_trap",
+      "y": 180
+    },
+    "facing=south,phase=open": {
+      "model": "voidheart:block/stage_trap_open",
+      "y": 180
+    },
+    "facing=west,phase=closed": {
+      "model": "voidheart:block/stage_trap",
+      "y": 270
+    },
+    "facing=west,phase=creaking": {
+      "model": "voidheart:block/stage_trap",
+      "y": 270
+    },
+    "facing=west,phase=open": {
+      "model": "voidheart:block/stage_trap_open",
+      "y": 270
+    }
+  }
+}

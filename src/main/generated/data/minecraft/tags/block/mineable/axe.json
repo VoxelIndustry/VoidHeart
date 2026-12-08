@@ -5,6 +5,14 @@
     "voidheart:gallery_beam",
     "voidheart:gallery_fence",
     "voidheart:icon_panel",
-    "voidheart:bell_yoke"
+    "voidheart:bell_yoke",
+    "voidheart:stage_boards",
+    "voidheart:stage_board_stairs",
+    "voidheart:stage_board_slab",
+    "voidheart:stage_trap",
+    "voidheart:stage_lift",
+    "voidheart:lift_winch",
+    "voidheart:fly_timber",
+    "voidheart:fly_timber_beam"
   ]
 }

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "voidheart:block/singing_crystal_azurium_upper_2"
+  }
+}

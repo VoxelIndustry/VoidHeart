@@ -1,0 +1,40 @@
+{
+  "attributes": {
+    "minecraft:visual/fog_color": "#2a0a10",
+    "minecraft:visual/fog_start_distance": 8.0,
+    "minecraft:visual/fog_end_distance": 64.0,
+    "minecraft:visual/ambient_particles": {
+      "argument": [
+        {
+          "particle": {
+            "type": "voidheart:theatre_dust"
+          },
+          "probability": 0.01
+        }
+      ],
+      "modifier": "append"
+    },
+    "minecraft:audio/ambient_sounds": {
+      "loop": "voidheart:ambient.theatre.loop",
+      "mood": {
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "sound": "voidheart:ambient.theatre.mood",
+        "tick_delay": 6000
+      },
+      "additions": {
+        "sound": "voidheart:ambient.theatre.additions",
+        "tick_chance": 0.006
+      }
+    },
+    "minecraft:visual/ambient_light_color": "#3a1218"
+  },
+  "carvers": [],
+  "downfall": 0.0,
+  "effects": {
+    "water_color": "#5a1a24"
+  },
+  "features": [],
+  "has_precipitation": false,
+  "temperature": 0.5
+}

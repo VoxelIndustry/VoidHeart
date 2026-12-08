@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/carved_nouveau_stone",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/carved_nouveau_stone_1",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/carved_nouveau_stone_2",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/carved_nouveau_stone_3"
+      }
+    ]
+  }
+}

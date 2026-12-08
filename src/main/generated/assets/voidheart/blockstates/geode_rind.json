@@ -1,0 +1,17 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/geode_rind",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/geode_rind_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/geode_rind_banded"
+      }
+    ]
+  }
+}

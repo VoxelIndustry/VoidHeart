@@ -184,6 +184,25 @@ final class ResearchMapView
     private final int                       height;
     private long                            startledAt = -1;
 
+    private static Map<Identifier, Research> lastTree;
+    private static ResearchMapPlan.Frame     lastFrame;
+    private static ResearchMapPlan           lastPlan;
+
+    /**
+     * The plan laid out last time for this tree and frame, which holds until a data pack changes the tree, so that the screen does not settle the whole map
+     * again each time it opens. Kept here rather than in the planner, which stays pure. Only for the render thread.
+     */
+    private static ResearchMapPlan cachedPlan(Map<Identifier, Research> tree, ResearchMapPlan.Frame frame)
+    {
+        if (lastPlan == null || !frame.equals(lastFrame) || !tree.equals(lastTree))
+        {
+            lastPlan = ResearchMapPlan.plan(tree, frame);
+            lastTree = Map.copyOf(tree);
+            lastFrame = frame;
+        }
+        return lastPlan;
+    }
+
     /**
      * @param panX how far the eye was panned from where it rests, carried over from the last time the map was shown
      * @param panY likewise
@@ -201,7 +220,7 @@ final class ResearchMapView
         var nameWidths = new EnumMap<Constellation, Integer>(Constellation.class);
         for (var constellation : Constellation.values())
             nameWidths.put(constellation, SIGIL_SIZE + SIGIL_GAP + font.width(Component.translatable(constellation.nameKey())));
-        this.plan = ResearchMapPlan.plan(tree, new ResearchMapPlan.Frame(eyeHalfWidth(eyeScale), eyeHalfHeight(eyeScale), NODE_SIZE, nameWidths, NAME_HEIGHT));
+        this.plan = cachedPlan(tree,new ResearchMapPlan.Frame(eyeHalfWidth(eyeScale), eyeHalfHeight(eyeScale), NODE_SIZE, nameWidths, NAME_HEIGHT));
         this.paths = plan.links();
         this.maw = new MawView(tree, plan.nodes(), seed);
 

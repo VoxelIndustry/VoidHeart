@@ -47,6 +47,8 @@ public final class DungeonPlan
     private static final double VEIN_WIDTH = 0.022;
     private static final double BURIED_ROCK_LIMIT = 0.75;
     private static final double BURIED_CAVERNOUS_ROCK_LIMIT = 0.42;
+    // The reliquary's rock is nearly whole: what is open in it was built or split open by its geodes
+    private static final double BURIED_SEALED_ROCK_LIMIT = 1.15;
     private static final double FLOATING_MASS_LIMIT = 0.78;
     private static final double FLOATING_SEAMOUNT_LIMIT = 0.5;
     private static final int TUNNEL_BITE_ONE_IN = 2;
@@ -78,6 +80,7 @@ public final class DungeonPlan
     private final List<int[]> treants;
     private final List<RimeHazards.Effigy> effigies;
     private final List<MonasteryHazards.Yoke> yokes;
+    private final List<int[]> chandeliers;
     private final Map<Integer, List<DungeonMobTable.Placement>> reinforcements = new ConcurrentHashMap<>();
     private final SimplexNoise warpX;
     private final SimplexNoise warpY;
@@ -117,6 +120,8 @@ public final class DungeonPlan
             new RimeFrost(grid, layout.rooms, this::isSafe, entry, random).grow();
         if (isGlassed())
             new GlassedDunes(blueprint, grid, layout.rooms, this::isSafe, entry, random).grow();
+        if (blueprint.theme() == DungeonTheme.GEODE)
+            new GeodeGrowth(blueprint, grid, layout.rooms, layout.flats.values(), this::isSafe, entry).grow();
         placeNests();
         spreadFillLight();
         sealShell();
@@ -124,6 +129,9 @@ public final class DungeonPlan
         if (isGlassed())
             GlassedDunes.burrowCrabs(grid, mobs, this::isSafe);
         treants = new TreantTrunks(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).grow();
+        chandeliers = blueprint.theme() == DungeonTheme.THEATRE
+                      ? new TheatreHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).hang()
+                      : List.of();
         effigies = blueprint.theme() == DungeonTheme.RIME
                    ? new RimeHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).lay()
                    : List.of();
@@ -205,11 +213,35 @@ public final class DungeonPlan
     }
 
     /**
+     * How many carving fragments the chest at these grid coordinates holds: the dungeon's fixed count, dealt round its own chests in the order they were placed.
+     */
+    public int fragmentsAt(int x, int y, int z)
+    {
+        int total = DungeonBalance.CARVING_FRAGMENTS[blueprint.size().ordinal()];
+        int count = chests.size();
+        for (int i = 0; i < count; i++)
+        {
+            var chest = chests.get(i);
+            if (chest[0] == x && chest[1] == y && chest[2] == z)
+                return total / count + (i < total % count ? 1 : 0);
+        }
+        return 0;
+    }
+
+    /**
      * Where each Treant waits in the foot of its trunk.
      */
     public List<int[]> treants()
     {
         return treants;
+    }
+
+    /**
+     * Where each of a Grand Theatre's chandeliers hangs, as its hub's x, y and z.
+     */
+    public List<int[]> chandeliers()
+    {
+        return chandeliers;
     }
 
     /**
@@ -346,13 +378,20 @@ public final class DungeonPlan
                     double low = large.get(x / 16.0, y / 16.0, z / 16.0);
                     double detail = fine.get(x / 6.0, y / 6.0, z / 6.0);
                     boolean rock = blueprint.isBuried()
-                                   ? low + detail * 0.4 < (isNatural() ? BURIED_CAVERNOUS_ROCK_LIMIT : BURIED_ROCK_LIMIT)
+                                   ? low + detail * 0.4 < buriedRockLimit()
                                    : isCrust(x, y, z, low, detail, scale);
                     if (rock)
                         grid.set(x, y, z, ROCK);
                 }
             }
         }
+    }
+
+    private double buriedRockLimit()
+    {
+        if (isNatural())
+            return BURIED_CAVERNOUS_ROCK_LIMIT;
+        return blueprint.theme() == DungeonTheme.GEODE ? BURIED_SEALED_ROCK_LIMIT : BURIED_ROCK_LIMIT;
     }
 
     private boolean isCrust(int x, int y, int z, double low, double detail, double scale)

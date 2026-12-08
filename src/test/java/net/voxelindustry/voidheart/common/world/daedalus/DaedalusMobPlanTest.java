@@ -197,6 +197,33 @@ class DaedalusMobPlanTest
     }
 
     @Test
+    void reinforcements_bringAShareOfTheBudget_withNoDragoonOrNests()
+    {
+        int wanted = (int) Math.round(DaedalusMobPlan.BUDGET * net.voxelindustry.voidheart.common.world.dungeon.DungeonBalance.REINFORCEMENT_SHARE);
+        for (var theme : DaedalusTheme.values())
+        {
+            for (var pos : districtsOf(theme, 2))
+            {
+                var plan = DistrictPlanner.generate(SEEDS[1], pos).mobs();
+                var wave = plan.reinforcements(0);
+                assertTrue(wave.size() >= wanted * 0.8 && wave.size() <= wanted + 8, wave.size() + " reinforcements in " + theme + " " + pos);
+                assertTrue(wave.stream().allMatch(placement -> placement.mob().isMob() && placement.mob() != DaedalusMob.KERNACIAN_DRAGOON),
+                        "Dragoon or nest among reinforcements in " + theme + " " + pos);
+                assertTrue(wave.stream().allMatch(placement -> DaedalusRoster.of(theme).holds(placement.mob())), "Stranger among reinforcements in " + theme);
+            }
+        }
+    }
+
+    @Test
+    void reinforcements_differByWave_andRepeatForTheSameWave()
+    {
+        var pos = districtsOf(DaedalusTheme.ARCHIVE, 1).getFirst();
+        var plan = DistrictPlanner.generate(SEEDS[0], pos).mobs();
+        assertNotEquals(plan.reinforcements(0), plan.reinforcements(1));
+        assertEquals(plan.reinforcements(1), DistrictPlanner.generate(SEEDS[0], pos).mobs().reinforcements(1));
+    }
+
+    @Test
     void nestsGrowOnlyWhereBarnaclesLive()
     {
         for (var theme : DaedalusTheme.values())

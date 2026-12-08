@@ -25,10 +25,14 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusBridges;
+import net.voxelindustry.voidheart.common.world.daedalus.DaedalusMobPlan;
+import net.voxelindustry.voidheart.common.world.daedalus.DaedalusMobSpawner;
+import net.voxelindustry.voidheart.common.world.daedalus.DaedalusReinforcements;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusRoster;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusTheme;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
+import net.voxelindustry.voidheart.common.world.dungeon.DungeonBalance;
 
 import java.util.TreeMap;
 
@@ -45,6 +49,7 @@ public class DaedalusSpawningClientTest implements FabricClientGameTest
     private static final int ARRIVAL_TICKS = 40;
     private static final int LANE_CENTRE = 3;
     private static final int MIN_MOBS = 70;
+    private static final int PARTY_TIMEOUT_TICKS = 600;
     private static final int GUARD_X = 0;
     private static final int GROUND = -61;
     private static final int FEET = GROUND + 1;
@@ -86,6 +91,7 @@ public class DaedalusSpawningClientTest implements FabricClientGameTest
             for (var theme : DaedalusTheme.values())
                 checkDistrict(context, world, server, theme);
             checkFence(context, world, server);
+            checkParty(context, server);
 
             context.getInput().pressKey(InputConstants.KEY_F1);
             server.runCommand("execute as @a run voidheart daedalus leave");
@@ -145,7 +151,8 @@ public class DaedalusSpawningClientTest implements FabricClientGameTest
             var name = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).getPath();
             counts.merge(name, 1, Integer::sum);
             expect(level.noCollision(mob), name + " spawned inside a block at " + mob.position() + " in " + theme + ": " + level.getBlockState(mob.blockPosition()) + " / "
-                                          + level.getBlockState(mob.blockPosition().above()) + " / " + level.getBlockState(mob.blockPosition().above(2)) + ", below " + level.getBlockState(mob.blockPosition().below()));
+                                          + level.getBlockState(mob.blockPosition().above()) + " / " + level.getBlockState(mob.blockPosition().above(2)) + ", below " + level.getBlockState(mob.blockPosition().below())
+                                          + ", box " + mob.getBoundingBox() + " hits " + collisions(level, mob));
             expect(!level.getBlockState(mob.blockPosition().below()).isAir() || mob instanceof CrawlerMonster || mob.getType() == VoidHeartEntities.EYE_MAW || mob.getType() == VoidHeartEntities.ARCANE_EYE,
                     name + " spawned over nothing at " + mob.blockPosition() + " in " + theme);
             expect(mob.isPersistenceRequired(), name + " would despawn");
@@ -177,6 +184,16 @@ public class DaedalusSpawningClientTest implements FabricClientGameTest
 
         String summary = theme + " " + pos + ": " + mobs.size() + " mobs, " + nests + " nests " + counts;
         return new Census(mobs.size(), summary, dragoon.blockPosition(), dragoon.getYRot());
+    }
+
+    private static String collisions(ServerLevel level, Mob mob)
+    {
+        var hits = new java.util.ArrayList<String>();
+        for (var shape : level.getBlockCollisions(mob, mob.getBoundingBox()))
+            hits.add(shape.bounds().toString());
+        for (var other : level.getEntities(mob, mob.getBoundingBox(), entity -> entity.canBeCollidedWith(mob)))
+            hits.add(other.toString());
+        return hits.toString();
     }
 
     private static boolean entitiesLoaded(MinecraftServer minecraft, DistrictPos pos)
@@ -222,6 +239,88 @@ public class DaedalusSpawningClientTest implements FabricClientGameTest
         var group = server.computeOnServer(minecraft -> viewOfAMob(minecraft, pos));
         if (group != null)
             shoot(context, world, server, name + "-" + group.name(), group.x(), group.y(), group.z(), group.yaw(), group.pitch());
+    }
+
+    /**
+     * A newcomer to a district not yet cleared brings a wave that takes shape out of sight, and one to a cleared district brings nothing.
+     */
+    private static void checkParty(ClientGameTestContext context, TestServerContext server)
+    {
+        var pos = closestDistrict(DaedalusTheme.ARCHIVE);
+        String area = pos.originX() + " " + pos.originZ() + " " + (pos.originX() + DistrictPos.SIZE - 1) + " " + (pos.originZ() + DistrictPos.SIZE - 1);
+        server.runCommand("execute in voidheart:daedalus run forceload add " + area);
+        boolean loaded = false;
+        for (int waited = 0; waited < CHUNK_TIMEOUT_TICKS && !loaded; waited += 10)
+        {
+            context.waitTicks(10);
+            loaded = server.computeOnServer(minecraft -> entitiesLoaded(minecraft, pos));
+        }
+        expect(loaded, "The entities of the party's district never loaded");
+
+        // Walking in as a player rather than a spectator, by the dragoon, which pays creative players no heed
+        var post = server.computeOnServer(minecraft -> VoidDaedalus.level(minecraft).getEntitiesOfClass(KernacianDragoon.class, bounds(pos), mob -> true).getFirst().blockPosition());
+        server.runCommand("gamemode creative @a");
+        server.runCommand("execute as @a in voidheart:daedalus run tp @s " + (post.getX() + 0.5) + " " + post.getY() + " " + (post.getZ() + 0.5));
+        context.waitTicks(40);
+
+        var standing = server.computeOnServer(minecraft -> tracked(minecraft, pos).stream().map(Mob::getUUID).collect(java.util.stream.Collectors.toSet()));
+        int before = standing.size();
+        int returning = server.computeOnServer(minecraft -> DaedalusReinforcements.arrive(minecraft, player(minecraft).getUUID(), pos));
+        expect(returning == 0, "The first to walk in should bring nothing, brought " + returning);
+        int brought = server.computeOnServer(minecraft -> DaedalusReinforcements.arrive(minecraft, java.util.UUID.randomUUID(), pos));
+        int wanted = (int) Math.round(DaedalusMobPlan.BUDGET * DungeonBalance.REINFORCEMENT_SHARE);
+        expect(brought >= wanted * 0.8, "A newcomer should bring about " + wanted + " mobs, brought " + brought);
+
+        boolean[] done = { false };
+        for (int waited = 0; waited < PARTY_TIMEOUT_TICKS && !done[0]; waited += 20)
+        {
+            context.waitTicks(20);
+            done[0] = server.computeOnServer(minecraft -> DaedalusReinforcements.state(minecraft).pending(pos).isEmpty());
+        }
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var mobs = tracked(minecraft, pos);
+            var state = DaedalusReinforcements.state(minecraft);
+            int pending = state.pending(pos).size();
+            System.out.println("[DaedalusParty] newcomer brought " + brought + ": " + before + " -> " + mobs.size() + " loaded, " + pending + " waiting, party " + state.party(pos));
+            expect(mobs.size() - before >= brought / 2, "Most reinforcements should have taken shape: " + before + " -> " + mobs.size() + " of " + brought);
+            expect(mobs.size() - before + pending <= brought, "No more than the wave should come");
+            for (var mob : mobs)
+            {
+                if (!standing.contains(mob.getUUID()))
+                {
+                    expect(mob.distanceTo(player) >= DungeonBalance.REINFORCEMENT_CLEARANCE - 1, "A reinforcement took shape beside the player: " + mob);
+                    expect(VoidDaedalus.level(minecraft).noCollision(mob), "A reinforcement took shape inside a block: " + mob);
+                }
+            }
+        });
+        server.runCommand("execute as @a run voidheart daedalus party");
+
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            var state = DaedalusReinforcements.state(minecraft);
+            var killedBefore = state.party(pos).killed();
+            var mobs = tracked(minecraft, pos);
+            for (var mob : mobs)
+                mob.kill(level);
+            expect(state.party(pos).killed() - killedBefore == mobs.size(), "Every tracked death should count: " + mobs.size() + " killed, " + state.party(pos));
+            var party = state.party(pos);
+            int needed = (int) Math.ceil(party.held() * DungeonBalance.CLEARED_SHARE) - party.killed();
+            for (int i = 0; i < needed; i++)
+                state.updateParty(pos, 0, net.voxelindustry.voidheart.common.world.dungeon.DungeonParty::kill);
+            expect(state.party(pos).isCleared(), "The district should be cleared");
+            int late = DaedalusReinforcements.arrive(minecraft, java.util.UUID.randomUUID(), pos);
+            expect(late == 0, "A newcomer to a cleared district should bring nothing, brought " + late);
+        });
+        server.runCommand("gamemode spectator @a");
+        server.runCommand("execute in voidheart:daedalus run forceload remove " + area);
+    }
+
+    private static java.util.List<Mob> tracked(MinecraftServer minecraft, DistrictPos pos)
+    {
+        return VoidDaedalus.level(minecraft).getEntitiesOfClass(Mob.class, bounds(pos), mob -> mob.isAlive() && mob.entityTags().contains(DaedalusMobSpawner.TRACKED_TAG));
     }
 
     private record View(String name, double x, double y, double z, float yaw, float pitch)

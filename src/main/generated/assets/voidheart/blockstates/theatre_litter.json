@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "voidheart:block/theatre_litter",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "voidheart:block/theatre_litter"
+    },
+    "facing=south": {
+      "model": "voidheart:block/theatre_litter",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voidheart:block/theatre_litter",
+      "y": 270
+    }
+  }
+}

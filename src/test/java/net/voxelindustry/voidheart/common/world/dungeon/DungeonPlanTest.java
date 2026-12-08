@@ -62,6 +62,22 @@ class DungeonPlanTest
 
     @ParameterizedTest
     @MethodSource("dungeons")
+    void chests_holdTheDungeonsFixedShareOfCarvingFragments(DungeonBlueprint blueprint)
+    {
+        var plan = DungeonPlan.generate(blueprint);
+        assertThat(plan.chests()).as("chests").isNotEmpty();
+        int dealt = 0;
+        for (var chest : plan.chests())
+        {
+            assertThat(plan.grid().material(chest[0], chest[1], chest[2])).isEqualTo(CHEST);
+            dealt += plan.fragmentsAt(chest[0], chest[1], chest[2]);
+        }
+        assertThat(dealt).isEqualTo(DungeonBalance.CARVING_FRAGMENTS[blueprint.size().ordinal()]);
+        assertThat(plan.fragmentsAt(-1, -1, -1)).isZero();
+    }
+
+    @ParameterizedTest
+    @MethodSource("dungeons")
     void shell_isSealedByUnbreakableWall(DungeonBlueprint blueprint)
     {
         var grid = DungeonPlan.generate(blueprint).grid();

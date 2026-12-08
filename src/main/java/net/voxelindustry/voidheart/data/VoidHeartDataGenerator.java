@@ -7,6 +7,7 @@ import net.minecraft.data.BlockFamilies;
 import net.minecraft.data.BlockFamily;
 import net.voxelindustry.voidheart.common.content.monastery.MonasteryContent;
 import net.voxelindustry.voidheart.common.content.rime.RimeContent;
+import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.data.provider.AdvancementsProvider;
 import net.voxelindustry.voidheart.data.provider.BlockLootsProvider;
@@ -88,6 +89,13 @@ public class VoidHeartDataGenerator implements DataGeneratorEntrypoint
         BlockFamilies.familyBuilder(MonasteryContent.GALLERY_PLANKS)
                 .fence(MonasteryContent.GALLERY_FENCE)
                 .getFamily();
+        // Its bricks are laid in several drawings at random, so GeodeModels draws the family itself
+        BlockFamilies.familyBuilder(net.voxelindustry.voidheart.common.content.geode.GeodeContent.NOUVEAU_STONE_BRICKS)
+                .stairs(net.voxelindustry.voidheart.common.content.geode.GeodeContent.NOUVEAU_STONE_BRICK_STAIRS)
+                .slab(net.voxelindustry.voidheart.common.content.geode.GeodeContent.NOUVEAU_STONE_BRICK_SLAB)
+                .wall(net.voxelindustry.voidheart.common.content.geode.GeodeContent.NOUVEAU_STONE_BRICK_WALL)
+                .dontGenerateModel()
+                .getFamily();
 
         BlockFamilies.familyBuilder(VoidHeartBlocks.ABYSSAL_ROCK)
                 .stairs(VoidHeartBlocks.ABYSSAL_ROCK_STAIRS)
@@ -105,6 +113,24 @@ public class VoidHeartDataGenerator implements DataGeneratorEntrypoint
                 .stairs(VoidHeartBlocks.SUN_SANDSTONE_BRICK_STAIRS)
                 .slab(VoidHeartBlocks.SUN_SANDSTONE_BRICK_SLAB)
                 .wall(VoidHeartBlocks.SUN_SANDSTONE_BRICK_WALL)
+                .dontGenerateModel()
+                .getFamily();
+
+        // The theatre's plaster, boards and marble come in several drawings at random, so TheatreModels draws their families itself
+        BlockFamilies.familyBuilder(TheatreContent.THEATRE_PLASTER)
+                .stairs(TheatreContent.THEATRE_PLASTER_STAIRS)
+                .slab(TheatreContent.THEATRE_PLASTER_SLAB)
+                .wall(TheatreContent.THEATRE_PLASTER_WALL)
+                .dontGenerateModel()
+                .getFamily();
+        BlockFamilies.familyBuilder(TheatreContent.STAGE_BOARDS)
+                .stairs(TheatreContent.STAGE_BOARD_STAIRS)
+                .slab(TheatreContent.STAGE_BOARD_SLAB)
+                .dontGenerateModel()
+                .getFamily();
+        BlockFamilies.familyBuilder(TheatreContent.THEATRE_MARBLE)
+                .stairs(TheatreContent.THEATRE_MARBLE_STAIRS)
+                .slab(TheatreContent.THEATRE_MARBLE_SLAB)
                 .dontGenerateModel()
                 .getFamily();
 

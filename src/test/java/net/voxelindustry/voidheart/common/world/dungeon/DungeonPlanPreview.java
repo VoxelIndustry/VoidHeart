@@ -32,6 +32,8 @@ class DungeonPlanPreview
 
                 for (var layout : DungeonLayout.values())
                 {
+                    if (theme.isAlwaysBuried() && layout == DungeonLayout.FLOATING)
+                        continue;
                     long start = System.nanoTime();
                     var plan = DungeonPlan.generate(new DungeonBlueprint(size, theme, 3, layout, 1234L + theme.ordinal()));
                     System.out.printf("%s %s %s: %d ms, %d rooms, %d chests%n", size, theme, layout, (System.nanoTime() - start) / 1_000_000, plan.rooms().size(), plan.chests().size());
@@ -142,6 +144,30 @@ class DungeonPlanPreview
             return 0xE0E0E0;
         if (material == GUST)
             return 0x40FFC0;
+        if (material == GEODE_RIND)
+            return 0x5A3A78;
+        if (material == CANOPY)
+            return 0x8FD8C8;
+        if (material.name().endsWith("AZURIUM") || material.name().endsWith("AZURIUM_HABITED"))
+            return material.name().startsWith("RESONANT") || material.name().startsWith("SINGING") ? 0xA8E0FF : 0x33AAFF;
+        if (material.name().endsWith("RUBRUM") || material.name().endsWith("RUBRUM_HABITED"))
+            return material.name().startsWith("RESONANT") || material.name().startsWith("SINGING") ? 0xFFA0B0 : 0xFF3344;
+        if (material == VELVET || material == SEAT)
+            return 0xA3203A;
+        if (material == BOARDS)
+            return 0x6A4428;
+        if (material == MARBLE || material == MARBLE_INLAY)
+            return 0xE8E4DC;
+        if (material == FRESCO)
+            return 0xD89AA0;
+        if (material == STAGE_TRAP)
+            return 0xFF7A1A;
+        if (material == STAGE_LIFT || material == LIFT_WINCH)
+            return 0x40E0C0;
+        if (material == CHANDELIER)
+            return 0xFFE060;
+        if (material == LIMELIGHT)
+            return 0xFFFFFF;
         return 0x9A9AA6;
     }
 }

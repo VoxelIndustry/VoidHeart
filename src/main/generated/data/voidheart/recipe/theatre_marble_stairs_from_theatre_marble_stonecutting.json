@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "voidheart:theatre_marble",
+  "result": {
+    "id": "voidheart:theatre_marble_stairs"
+  }
+}

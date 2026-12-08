@@ -2,11 +2,22 @@ package net.voxelindustry.voidheart.data.provider;
 
 import net.voxelindustry.voidheart.common.content.monastery.MonasteryContent;
 import net.voxelindustry.voidheart.common.content.rime.RimeContent;
+import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
+import net.voxelindustry.voidheart.common.content.theatre.TheatreProp;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusProp;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierProp;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayProp;
 import java.util.List;
+import net.minecraft.advancements.predicates.StatePropertiesPredicate;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.predicates.MatchBlock;
+import net.voxelindustry.voidheart.common.content.geode.GeodeClusterBlock;
+import net.voxelindustry.voidheart.common.content.geode.GeodeContent;
+import net.voxelindustry.voidheart.common.content.geode.GeodeCrystal;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
 import net.minecraft.core.HolderLookup;
@@ -41,6 +52,9 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
     public void generate()
     {
         this.dropSelf(VoidHeartBlocks.VOID_SKELETON_HEAD);
+        this.dropSelf(VoidHeartBlocks.MARIONETTE_SOLDIER_HEAD);
+        this.dropSelf(VoidHeartBlocks.MARIONETTE_DANCER_HEAD);
+        this.dropSelf(VoidHeartBlocks.MARIONETTE_JESTER_HEAD);
         this.dropSelf(VoidHeartBlocks.LEY_SEARED_SOIL);
         this.dropSelf(VoidHeartBlocks.LEY_SEARED_STONE);
         this.add(VoidHeartBlocks.LEY_VEINED_STONE, block -> createSilkTouchDispatchTable(block, applyExplosionDecay(block,
@@ -90,6 +104,8 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
 
         dropDepths();
         dropGlassed();
+        dropGeode();
+        dropTheatre();
         dropDaedalusDecor();
         EnergyDatagen.loot(this);
 
@@ -153,6 +169,63 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         dropOther(VoidHeartBlocks.BRITTLE_GLASS, VoidHeartBlocks.FUSED_GLASS);
         add(VoidHeartBlocks.SANDFALL_SOURCE, block -> createSingleItemTableWithSilkTouch(block, VoidHeartBlocks.SUN_SANDSTONE));
         add(VoidHeartBlocks.SINKING_SAND, block -> createSingleItemTableWithSilkTouch(block, VoidHeartBlocks.VOID_SAND));
+    }
+
+    /**
+     * The city's stone, glass and rind drop themselves. A geode cluster gives one shard of its crystal, in its habit, and never itself; resonant
+     * and singing crystal and spikes give nothing, so nothing found shattered is worth anything.
+     */
+    private void dropGeode()
+    {
+        for (var block : List.of(GeodeContent.NOUVEAU_STONE, GeodeContent.NOUVEAU_STONE_BRICKS, GeodeContent.NOUVEAU_STONE_BRICK_STAIRS,
+                GeodeContent.NOUVEAU_STONE_BRICK_WALL, GeodeContent.CARVED_NOUVEAU_STONE, GeodeContent.NOUVEAU_STONE_PILLAR, GeodeContent.GREEN_BRONZE,
+                GeodeContent.CANOPY_GLASS, GeodeContent.CANOPY_GLASS_PANE, GeodeContent.MOSAIC_TILE, GeodeContent.BROKEN_MOSAIC_TILE, GeodeContent.GEODE_RIND))
+            dropSelf(block);
+        add(GeodeContent.NOUVEAU_STONE_BRICK_SLAB, this::createSlabItemTable);
+
+        var cluster = GeodeContent.GEODE_CLUSTER;
+        var table = LootTable.lootTable();
+        for (var crystal : GeodeCrystal.values())
+        {
+            table.withPool(applyExplosionCondition(cluster, LootPool.lootPool()
+                    .setRolls(ContextIntProviders.exactly(1))
+                    .add(LootItem.lootTableItem(CrystalBundles.shard(crystal.kind()))
+                            .when(MatchBlock.blockMatches(this.blocks, cluster, StatePropertiesPredicate.Builder.properties().hasProperty(GeodeClusterBlock.CRYSTAL, crystal)))
+                            .apply(CopyCrystalHabitFunction.copy()))));
+        }
+        add(cluster, table);
+        add(GeodeContent.RESONANT_CRYSTAL, noDrop());
+        add(GeodeContent.SINGING_CRYSTAL, noDrop());
+        add(GeodeContent.CRYSTAL_SPIKES, noDrop());
+    }
+
+    /**
+     * The theatre's building blocks and props come away whole. A trap is only a stage board once out of its frame, a lift's boards likewise, and what is
+     * left of a fallen chandelier is its gilding, a few nuggets of Ravenous Gold. Chandeliers and limelights give nothing: they come down or break.
+     */
+    private void dropTheatre()
+    {
+        for (var block : List.of(TheatreContent.THEATRE_PLASTER, TheatreContent.THEATRE_PLASTER_STAIRS, TheatreContent.THEATRE_PLASTER_WALL,
+                TheatreContent.PLASTER_PANEL, TheatreContent.GILT_CORNICE, TheatreContent.PLASTER_PILASTER, TheatreContent.CRIMSON_VELVET,
+                TheatreContent.STAGE_BOARDS, TheatreContent.STAGE_BOARD_STAIRS, TheatreContent.FLY_TIMBER, TheatreContent.FLY_TIMBER_BEAM,
+                TheatreContent.THEATRE_MARBLE, TheatreContent.THEATRE_MARBLE_STAIRS, TheatreContent.MARBLE_INLAY, TheatreContent.LIFT_WINCH))
+            dropSelf(block);
+        for (var slab : List.of(TheatreContent.THEATRE_PLASTER_SLAB, TheatreContent.STAGE_BOARD_SLAB, TheatreContent.THEATRE_MARBLE_SLAB))
+            add(slab, this::createSlabItemTable);
+        // A ceiling tile drops as the piece the item shows; placed again it takes the piece its new position calls for
+        dropSelf(TheatreContent.PAINTED_CEILING);
+        dropOther(TheatreContent.STAGE_TRAP, TheatreContent.STAGE_BOARDS);
+        dropOther(TheatreContent.STAGE_LIFT, TheatreContent.STAGE_BOARDS);
+        add(TheatreContent.CHANDELIER, noDrop());
+        add(TheatreContent.LIMELIGHT, noDrop());
+        for (var prop : TheatreProp.values())
+        {
+            if (prop != TheatreProp.CHANDELIER_WRECK)
+                dropSelf(TheatreContent.prop(prop));
+        }
+        add(TheatreContent.prop(TheatreProp.CHANDELIER_WRECK), block -> LootTable.lootTable().withPool(applyExplosionCondition(block, LootPool.lootPool()
+                .add(LootItem.lootTableItem(VoidHeartItems.RAVENOUS_GOLD_NUGGET)
+                        .apply(SetItemCountFunction.setCount(ContextIntProviders.between(2, 5)))))));
     }
 
     private void dropDaedalusDecor()

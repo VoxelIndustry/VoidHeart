@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "voidheart:block/nouveau_stone_bricks",
+    "side": "voidheart:block/nouveau_stone_bricks",
+    "top": "voidheart:block/nouveau_stone_bricks"
+  }
+}
