@@ -90,6 +90,21 @@ public class VoidHeartRenderTypes
     public static final RenderType GLOW = RenderType.create(MODID + "_glow", RenderSetup.builder(GLOW_PIPELINE).setOitPipelines(OIT_GLOW).createRenderSetup());
 
     /**
+     * Particles added to what is behind them instead of laid over it, so a cloud of them glows brighter where it is thick, as burning gas does,
+     * and needs no sorting. They test depth without writing it.
+     */
+    private static final RenderPipeline GLOW_PARTICLE_PIPELINE = RenderPipeline.builder(RenderPipelines.PARTICLE_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/glow_particle"))
+            .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+            .build();
+    private static final OitPipelineSet OIT_GLOW_PARTICLE = OitPipelineSet.builder(MODID + "_glow_particle",
+            RenderPipeline.builder(RenderPipelines.OIT_PARTICLE_SNIPPET).withShaderDefine("OIT_ADDITIVE")).build();
+
+    public static final net.minecraft.client.particle.SingleQuadParticle.Layer GLOW_PARTICLES = new net.minecraft.client.particle.SingleQuadParticle.Layer(true,
+            net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_PARTICLES, GLOW_PARTICLE_PIPELINE, OIT_GLOW_PARTICLE);
+
+    /**
      * Same glow, seen through terrain: for what is hidden by definition, such as a relay link a wall blocks.
      */
     private static final RenderPipeline GLOW_THROUGH_PIPELINE = RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET)

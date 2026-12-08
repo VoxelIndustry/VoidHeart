@@ -13,7 +13,8 @@ public enum DungeonTheme implements StringRepresentable
     MYCOSIS(5, "mycosis"),
     DEPTHS(6, "depths", DungeonSize.MEDIUM),
     RIME(7, "rime"),
-    GLASSED(8, "glassed", DungeonSize.MEDIUM);
+    GLASSED(8, "glassed", DungeonSize.MEDIUM),
+    SALT_PITS(9, "salt_pits");
 
     private final int id;
     private final String name;
@@ -35,6 +36,14 @@ public enum DungeonTheme implements StringRepresentable
     public int id()
     {
         return id;
+    }
+
+    /**
+     * A mine sunk into the void's rock, never a ruin floating in it.
+     */
+    public boolean isAlwaysBuried()
+    {
+        return this == SALT_PITS;
     }
 
     public boolean comesIn(DungeonSize size)

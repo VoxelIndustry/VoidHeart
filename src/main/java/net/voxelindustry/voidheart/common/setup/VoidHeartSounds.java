@@ -145,6 +145,19 @@ public final class VoidHeartSounds
     public static final SoundEvent BREACH_HOWL           = register("block.rime_breach.howl");
     public static final SoundEvent EFFIGY_CRACK          = register("block.frozen_effigy.crack");
     public static final SoundEvent EFFIGY_SHATTER        = register("block.frozen_effigy.shatter");
+    public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");
+    public static final SoundEvent SALT_PITS_MOOD        = register("ambient.salt_pits.mood");
+    public static final SoundEvent SALT_PITS_ADDITIONS   = register("ambient.salt_pits.additions");
+    public static final SoundEvent ROTTEN_TIMBER_CREAK   = register("block.rotten_timber.creak");
+    public static final SoundEvent ROTTEN_TIMBER_GIVE    = register("block.rotten_timber.give");
+    public static final SoundEvent ROTTEN_TIMBER_SPLINTER= register("block.rotten_timber.splinter");
+    public static final SoundEvent FIREDAMP_HISS         = register("block.firedamp_seep.hiss");
+    public static final SoundEvent FIREDAMP_IGNITE       = register("block.firedamp_seep.ignite");
+    public static final SoundEvent FIREDAMP_ROAR         = register("block.firedamp_seep.roar");
+    public static final SoundEvent CART_RELEASE          = register("entity.runaway_cart.release");
+    public static final SoundEvent CART_RUMBLE           = register("entity.runaway_cart.rumble");
+    public static final SoundEvent CART_HIT              = register("entity.runaway_cart.hit");
+    public static final SoundEvent CART_CRASH            = register("entity.runaway_cart.crash");
 
     private VoidHeartSounds()
     {

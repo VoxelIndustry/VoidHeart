@@ -87,7 +87,16 @@ public record DungeonKit(List<RoomKind> landmarks, List<RoomKind> rooms)
                             RoomKind.of(GlassedRooms.CARAVANSERAI, 3, 5, 2, 3, 3, GlassedRooms::caravanserai),
                             RoomKind.of(GlassedRooms.WIND_TOWER, 2, 2, 3, 5, 2, GlassedRooms::windTower),
                             RoomKind.leaf(GlassedRooms.TREASURY, 2, 3, 1, 2, 2, GlassedRooms::treasury),
-                            TOWER, SANCTUM, MONOLITH_COURT)))));
+                            TOWER, SANCTUM, MONOLITH_COURT))),
+            // Always buried, and close: a labyrinth of workings with no towers, courts or atriums open to the void
+            Map.entry(DungeonTheme.SALT_PITS, new DungeonKit(
+                    List.of(RoomKind.of(SaltPitsRooms.CHAPEL, 3, 5, 2, 3, 3, SaltPitsRooms::chapel)),
+                    List.of(RoomKind.of(SaltPitsRooms.GALLERY, 2, 5, 1, 2, 4, SaltPitsRooms::gallery),
+                            RoomKind.of(SaltPitsRooms.SHAFT, 2, 3, 3, 5, 3, SaltPitsRooms::shaft),
+                            RoomKind.of(SaltPitsRooms.BRINE_CHAMBER, 3, 4, 2, 2, 3, SaltPitsRooms::brineChamber),
+                            RoomKind.of(SaltPitsRooms.STAIR_HALL, 2, 4, 2, 3, 3, SaltPitsRooms::stairHall),
+                            RoomKind.of(SaltPitsRooms.LAMP_ROOM, 2, 3, 1, 2, 3, SaltPitsRooms::lampRoom),
+                            RoomKind.leaf(SaltPitsRooms.STRONGROOM, 2, 3, 1, 2, 2, SaltPitsRooms::strongroom))))));
 
     public static DungeonKit of(DungeonTheme theme)
     {

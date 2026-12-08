@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/salt_bricks",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/salt_bricks_1"
+      }
+    ]
+  }
+}

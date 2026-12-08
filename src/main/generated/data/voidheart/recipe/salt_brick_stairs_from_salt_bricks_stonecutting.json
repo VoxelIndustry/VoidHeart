@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "voidheart:salt_bricks",
+  "result": {
+    "id": "voidheart:salt_brick_stairs"
+  }
+}

@@ -62,8 +62,13 @@ final class DungeonPlanner
     private static final int[] TARGET_FLOATING = { 3, 9, 26 };
     private static final int[] TARGET_BURIED = { 4, 13, 42 };
     private static final int[] LANDMARKS = { 0, 1, 3 };
+    /** The Salt Pits are dug in levels this many cells apart, most rooms standing on one, joined by shafts, stair halls and the corridors' flights. */
+    static final int MINE_LEVEL = 4;
+    private static final int LEVEL_STRAY_ONE_IN = 4;
     private static final int[] MAX_LEAVES = { 1, 3, 7 };
     private static final double LOOP_CHANCE = 0.3;
+    /** A mine's workings cross and rejoin, a labyrinth of tunnels more than a string of halls. */
+    private static final double MINE_LOOP_CHANCE = 0.65;
 
     final List<DungeonRoom> rooms = new ArrayList<>();
     final Map<Integer, Flat> flats = new LinkedHashMap<>();
@@ -136,6 +141,8 @@ final class DungeonPlanner
             int i = random.nextInt(cells - width + 1);
             int j = random.nextInt(cells - height + 1);
             int k = random.nextInt(cells - depth + 1);
+            if (blueprint.theme() == DungeonTheme.SALT_PITS && random.nextInt(LEVEL_STRAY_ONE_IN) != 0)
+                j = j / MINE_LEVEL * MINE_LEVEL;
             if (tryPlace(kind, i, j, k, width, height, depth) && kind.isLeaf())
                 leaves++;
         }
@@ -312,7 +319,7 @@ final class DungeonPlanner
         var regular = rooms.stream().filter(room -> !room.kind.isLeaf()).toList();
         for (var room : regular)
         {
-            if (random.nextDouble() >= LOOP_CHANCE)
+            if (random.nextDouble() >= (blueprint.theme() == DungeonTheme.SALT_PITS ? MINE_LOOP_CHANCE : LOOP_CHANCE))
                 continue;
 
             regular.stream()

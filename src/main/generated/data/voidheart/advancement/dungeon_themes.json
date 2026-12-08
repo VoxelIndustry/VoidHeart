@@ -55,6 +55,12 @@
       },
       "trigger": "voidheart:biome_visit"
     },
+    "salt_pits": {
+      "conditions": {
+        "biome": "voidheart:dungeon_salt_pits"
+      },
+      "trigger": "voidheart:biome_visit"
+    },
     "temple": {
       "conditions": {
         "biome": "voidheart:dungeon_temple"
@@ -102,6 +108,9 @@
     ],
     [
       "rime"
+    ],
+    [
+      "salt_pits"
     ],
     [
       "temple"

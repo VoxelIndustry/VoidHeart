@@ -123,6 +123,19 @@ public enum DungeonMaterial
     SANDFALL,
     CRAB_MOUND_SMALL,
     CRAB_MOUND_MEDIUM,
+    // Salt Pits: salt lit by the lamp beside it, the mine's track and the trip across it, a loaded cart waiting at the top of a slope (facing the way it
+    // runs), rotten scaffolding, the hidden source of a firedamp pocket, ladders, the salt chandeliers and the lamps burning blue over firedamp
+    SALT_GLOW,
+    RAIL,
+    RAIL_SLOPE,
+    TRIP_HOOK,
+    TRIPWIRE,
+    ORE_CART,
+    ROTTEN_TIMBER,
+    FIREDAMP_SEEP,
+    LADDER,
+    CHANDELIER,
+    FIREDAMP_LAMP,
 
     AZURIUM_SMALL,
     AZURIUM_MEDIUM,
@@ -157,7 +170,8 @@ public enum DungeonMaterial
         return switch (this)
         {
             case UNSET, AIR, FILL_LIGHT, FLUID, RUNNER, CANDLE, LANTERN, CHAIN, PLANT, TALL_PLANT, HANGING, COBWEB, RETURN_RIFT,
-                 CORAL_GROWTH, GLOW_ALGAE, BARNACLE, ANEMONE, KELP, KELP_TIP, DRIFT_ALGAE, DRIFT_ALGAE_TIP, RIME_CRUST, CRAB_MOUND_SMALL, CRAB_MOUND_MEDIUM -> true;
+                 CORAL_GROWTH, GLOW_ALGAE, BARNACLE, ANEMONE, KELP, KELP_TIP, DRIFT_ALGAE, DRIFT_ALGAE_TIP, RIME_CRUST, CRAB_MOUND_SMALL, CRAB_MOUND_MEDIUM,
+                 RAIL, RAIL_SLOPE, TRIP_HOOK, TRIPWIRE, LADDER, FIREDAMP_LAMP -> true;
             default -> false;
         };
     }
@@ -172,7 +186,7 @@ public enum DungeonMaterial
         return switch (this)
         {
             case ROCK, ROCK_NATIVE, VEIN, VEIN_WRITHING, WALL, PANEL, FLOOR, CEILING, WALL_TRIM, COLUMN, SOIL, SUBSOIL, POOL_BED, CORAL_BLOCK, WHALE_BONE, VENT_CHIMNEY, VOID_ICE,
-                 TILE, TILE_CRAZED, GLASS_FLOOR, SAND -> true;
+                 TILE, TILE_CRAZED, GLASS_FLOOR, SAND, SALT_GLOW, FIREDAMP_SEEP -> true;
             default -> false;
         };
     }
@@ -185,6 +199,7 @@ public enum DungeonMaterial
                  WOOD_FENCE, DOOR, HANGING, PLANT, TALL_PLANT, LECTERN, ANVIL, CAULDRON, COBWEB, BELL, PIPE_THIN, GRATE, CHEST, NEST, FLUID,
                  CORAL_GROWTH, GLOW_ALGAE, BARNACLE, ANEMONE, KELP, KELP_TIP, DRIFT_ALGAE, DRIFT_ALGAE_TIP, RIME_CRUST, CRAB_MOUND_SMALL, CRAB_MOUND_MEDIUM,
                  ICICLE_BASE, ICICLE_MIDDLE, ICICLE_TIP, EFFIGY,
+                 RAIL, RAIL_SLOPE, TRIP_HOOK, TRIPWIRE, ORE_CART, LADDER, CHANDELIER, FIREDAMP_LAMP,
                  AZURIUM_SMALL, AZURIUM_MEDIUM, AZURIUM_LARGE, RUBRUM_SMALL, RUBRUM_MEDIUM, RUBRUM_LARGE, MEMORIAM_SMALL, MEMORIAM_MEDIUM, MEMORIAM_LARGE -> false;
             default -> true;
         };

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "voidheart:block/spilled_ore",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "voidheart:block/spilled_ore"
+    },
+    "facing=south": {
+      "model": "voidheart:block/spilled_ore",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voidheart:block/spilled_ore",
+      "y": 270
+    }
+  }
+}

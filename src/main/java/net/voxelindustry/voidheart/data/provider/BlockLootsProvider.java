@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.data.provider;
 
 import net.voxelindustry.voidheart.common.content.rime.RimeContent;
+import net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusProp;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierProp;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
@@ -89,6 +90,7 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
 
         dropDepths();
         dropGlassed();
+        dropSaltPits();
         dropDaedalusDecor();
         EnergyDatagen.loot(this);
 
@@ -143,6 +145,30 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         dropOther(VoidHeartBlocks.BRITTLE_GLASS, VoidHeartBlocks.FUSED_GLASS);
         add(VoidHeartBlocks.SANDFALL_SOURCE, block -> createSingleItemTableWithSilkTouch(block, VoidHeartBlocks.SUN_SANDSTONE));
         add(VoidHeartBlocks.SINKING_SAND, block -> createSingleItemTableWithSilkTouch(block, VoidHeartBlocks.VOID_SAND));
+    }
+
+    /**
+     * Salt blocks keep as they are and give no salt for alchemy. Rotten timber and a wreck come apart into nothing, a seep is only cut salt, and spilled
+     * ore, or a cart broken before it runs, gives Covetous Copper nuggets.
+     */
+    private void dropSaltPits()
+    {
+        for (var block : List.of(SaltPitsContent.ROCK_SALT, SaltPitsContent.PIT_ROCK, SaltPitsContent.SALT_BRICKS, SaltPitsContent.SALT_BRICK_STAIRS,
+                SaltPitsContent.SALT_BRICK_WALL, SaltPitsContent.CUT_SALT, SaltPitsContent.CARVED_SALT, SaltPitsContent.SALT_PILLAR, SaltPitsContent.SALT_GLOW,
+                SaltPitsContent.SALT_CHANDELIER))
+            dropSelf(block);
+        add(SaltPitsContent.SALT_BRICK_SLAB, this::createSlabItemTable);
+        add(SaltPitsContent.ROTTEN_TIMBER, noDrop());
+        add(SaltPitsContent.CART_WRECK, noDrop());
+        dropOther(SaltPitsContent.FIREDAMP_SEEP, SaltPitsContent.CUT_SALT);
+        add(SaltPitsContent.SPILLED_ORE, this::nuggets);
+        add(SaltPitsContent.ORE_CART, this::nuggets);
+    }
+
+    private net.minecraft.world.level.storage.loot.LootTable.Builder nuggets(net.minecraft.world.level.block.Block block)
+    {
+        return createSingleItemTable(SaltPitsContent.COVETOUS_COPPER_NUGGET, ContextIntProviders.between(1, 3))
+                .apply(ApplyBonusCount.addOreBonusCount(enchantments.getOrThrow(Enchantments.FORTUNE)));
     }
 
     private void dropDaedalusDecor()

@@ -12,7 +12,7 @@ public record DungeonBlueprint(DungeonSize size, DungeonTheme theme, int difficu
     {
         // Dungeons lie close together in position, and the first roll of nearly equal seeds is nearly equal
         long seed = HashCommon.murmurHash3(worldSeed * 31 + address.origin().asLong());
-        var layout = RandomSource.create(seed).nextDouble() < BURIED_CHANCE[address.difficulty() - DungeonAddress.MIN_DIFFICULTY]
+        var layout = address.theme().isAlwaysBuried() || RandomSource.create(seed).nextDouble() < BURIED_CHANCE[address.difficulty() - DungeonAddress.MIN_DIFFICULTY]
                      ? DungeonLayout.BURIED
                      : DungeonLayout.FLOATING;
         return new DungeonBlueprint(address.size(), address.theme(), address.difficulty(), layout, seed);

@@ -67,6 +67,7 @@ public final class DungeonPlan
     private final List<DungeonMobTable.Placement> mobs = new ArrayList<>();
     private final List<int[]> treants;
     private final List<RimeHazards.Effigy> effigies;
+    private final List<SaltPitsHazards.Pocket> firedamp;
     private final Map<Integer, List<DungeonMobTable.Placement>> reinforcements = new ConcurrentHashMap<>();
     private final SimplexNoise warpX;
     private final SimplexNoise warpY;
@@ -108,6 +109,9 @@ public final class DungeonPlan
             new GlassedDunes(blueprint, grid, layout.rooms, this::isSafe, entry, random).grow();
         placeNests();
         spreadFillLight();
+        firedamp = isSaltPits()
+                   ? new SaltPitsHazards(blueprint, grid, layout.rooms, layout.entry, this::isSafe, entry).lay()
+                   : List.of();
         sealShell();
         placeMobs();
         if (isGlassed())
@@ -216,6 +220,27 @@ public final class DungeonPlan
         return null;
     }
 
+    /**
+     * The Salt Pits' firedamp pockets, each held by the seep in its floor.
+     */
+    public List<SaltPitsHazards.Pocket> firedamp()
+    {
+        return firedamp;
+    }
+
+    /**
+     * The cells of the pocket whose seep lies here, local to the dungeon's corner, or null.
+     */
+    public List<int[]> firedampAt(int x, int y, int z)
+    {
+        for (var pocket : firedamp)
+        {
+            if (pocket.x() == x && pocket.y() == y && pocket.z() == z)
+                return pocket.cells();
+        }
+        return null;
+    }
+
     public List<DungeonMobTable.Placement> mobs()
     {
         return mobs;
@@ -258,6 +283,14 @@ public final class DungeonPlan
     private boolean isGlassed()
     {
         return blueprint.theme() == DungeonTheme.GLASSED;
+    }
+
+    /**
+     * A mine: corridors are tunnels through the pit rock between the salt halls, held up by timber sets.
+     */
+    private boolean isSaltPits()
+    {
+        return blueprint.theme() == DungeonTheme.SALT_PITS;
     }
 
     private DungeonMaterial built(DungeonMaterial material)
@@ -318,9 +351,11 @@ public final class DungeonPlan
                 {
                     double low = large.get(x / 16.0, y / 16.0, z / 16.0);
                     double detail = fine.get(x / 6.0, y / 6.0, z / 6.0);
-                    boolean rock = blueprint.isBuried()
-                                   ? low + detail * 0.4 < (isNatural() ? BURIED_CAVERNOUS_ROCK_LIMIT : BURIED_ROCK_LIMIT)
-                                   : isCrust(x, y, z, low, detail, scale);
+                    // A mine is dug, never found: no caverns open in the rock between its workings
+                    boolean rock = isSaltPits()
+                                   || (blueprint.isBuried()
+                                       ? low + detail * 0.4 < (isNatural() ? BURIED_CAVERNOUS_ROCK_LIMIT : BURIED_ROCK_LIMIT)
+                                       : isCrust(x, y, z, low, detail, scale));
                     if (rock)
                         grid.set(x, y, z, ROCK);
                 }
@@ -462,7 +497,8 @@ public final class DungeonPlan
 
     private void stampWarped(RoomCanvas canvas, DungeonRoom room)
     {
-        boolean rigid = canvas.rigid || room.kind.template() != null || canvas.h <= CELL;
+        // The pits' halls are cut true into the salt
+        boolean rigid = canvas.rigid || room.kind.template() != null || canvas.h <= CELL || isSaltPits();
         double amplitude = rigid ? 0 : (blueprint.isBuried() ? WARP_BURIED : WARP_FLOATING) * WARP_STRENGTHS[random.nextInt(WARP_STRENGTHS.length)];
         double[][] fade = warpFade(canvas);
         int rawHeight = canvas.h + 1 + RoomCanvas.BELOW;
@@ -559,7 +595,7 @@ public final class DungeonPlan
                 if (!isSafe(x, y0, z))
                     grid.set(x, y0, z, gridLine ? FLOOR_TRIM : FLOOR);
                 if (enclosed)
-                    setUnlessSafe(x, y0 + CELL, z, built(CEILING));
+                    setUnlessSafe(x, y0 + CELL, z, isSaltPits() ? ROCK : built(CEILING));
             }
         }
 
@@ -576,7 +612,12 @@ public final class DungeonPlan
                 {
                     boolean pilaster = along == 0 || along == CELL;
                     for (int y = 1; y < CELL; y++)
-                        setUnlessSafe(x, y0 + y, z, built(pilaster ? WALL_TRIM : WALL));
+                    {
+                        if (isSaltPits())
+                            setUnlessSafe(x, y0 + y, z, along == CELL / 2 ? FRAME : ROCK);
+                        else
+                            setUnlessSafe(x, y0 + y, z, built(pilaster ? WALL_TRIM : WALL));
+                    }
                 }
                 else
                     setUnlessSafe(x, y0 + 1, z, FENCE);
@@ -605,7 +646,9 @@ public final class DungeonPlan
             biteTunnel(x0, y0, z0);
             return;
         }
-        if (enclosed)
+        if (isSaltPits())
+            stampMineSet(flat, x0, y0, z0);
+        else if (enclosed)
             stampCorridorRib(flat, x0, y0, z0);
 
         if ((flat.i + flat.j + flat.k) % LIGHT_EVERY_CELLS == 0)
@@ -645,6 +688,25 @@ public final class DungeonPlan
                 grid.set(x, y, z, STAIRS, firstSide.getOpposite(), true);
             else
                 grid.set(x, y, z, SLAB, Direction.DOWN, true);
+        }
+    }
+
+    /**
+     * A timber cap across a straight tunnel's roof between the posts in its walls, in the room the roof leaves over a walkway's headroom.
+     */
+    private void stampMineSet(DungeonPlanner.Flat flat, int x0, int y0, int z0)
+    {
+        boolean alongX = flat.openings.equals(java.util.Set.of(Direction.EAST, Direction.WEST));
+        boolean alongZ = flat.openings.equals(java.util.Set.of(Direction.NORTH, Direction.SOUTH));
+        if (!alongX && !alongZ)
+            return;
+        var across = alongX ? Direction.SOUTH : Direction.EAST;
+        for (int lateral = 1; lateral < CELL; lateral++)
+        {
+            int x = x0 + (alongX ? CELL / 2 : lateral);
+            int z = z0 + (alongX ? lateral : CELL / 2);
+            if (isInner(x, y0 + CELL, z) && !isSafe(x, y0 + CELL, z))
+                grid.set(x, y0 + CELL, z, LOG, across);
         }
     }
 
@@ -746,6 +808,9 @@ public final class DungeonPlan
      */
     private void scatterFragments()
     {
+        // Nothing was torn loose into a mine's rock
+        if (isSaltPits())
+            return;
         var kinds = DungeonKit.of(blueprint.theme()).rooms().stream().filter(kind -> !kind.isLeaf()).toList();
         int count = FRAGMENTS[blueprint.size().ordinal()] / (blueprint.isBuried() ? 2 : 1);
         for (int fragment = 0; fragment < count; fragment++)

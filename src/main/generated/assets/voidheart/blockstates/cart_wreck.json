@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "voidheart:block/cart_wreck",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "voidheart:block/cart_wreck"
+    },
+    "facing=south": {
+      "model": "voidheart:block/cart_wreck",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voidheart:block/cart_wreck",
+      "y": 270
+    }
+  }
+}

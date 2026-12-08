@@ -131,6 +131,9 @@ import net.voxelindustry.voidheart.client.particle.rime.RimeGustParticle;
 import net.voxelindustry.voidheart.client.particle.rime.RimeHazeParticle;
 import net.voxelindustry.voidheart.client.render.rime.FrozenEffigyRender;
 import net.voxelindustry.voidheart.client.render.rime.LooseIcicleRender;
+import net.voxelindustry.voidheart.client.particle.saltpits.SaltPitsParticle;
+import net.voxelindustry.voidheart.common.content.saltpits.RunawayCart;
+import net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent;
 import net.voxelindustry.voidheart.common.content.rime.RimeContent;
 import net.voxelindustry.voidheart.client.particle.SmokerPlumeParticle;
 import net.voxelindustry.voidheart.client.particle.VoidFireParticle;
@@ -431,6 +434,9 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(RimeContent.EFFIGY_TILE, FrozenEffigyRender::new);
         FrozenEffigyRender.register();
         EntityRenderers.register(RimeContent.LOOSE_ICICLE, LooseIcicleRender::new);
+        EntityRenderers.register(SaltPitsContent.FALLING_TIMBER, net.voxelindustry.voidheart.client.render.saltpits.FallingTimberRender::new);
+        EntityRenderers.register(SaltPitsContent.RUNAWAY_CART, net.voxelindustry.voidheart.client.render.saltpits.RunawayCartRender::new);
+        RunawayCart.clientStart = net.voxelindustry.voidheart.client.render.saltpits.RunawayCartSound::start;
 
         ParticleGroupRegistry.register(GeometryParticle.GEOMETRY, GeometryParticle.Group::new);
 
@@ -599,6 +605,14 @@ public class VoidHeartClient implements ClientModInitializer
                 new RimeHazeParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
         particles.register(RimeContent.GLINT_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new RimeGlintParticle(level, x, y, z, spriteSet.get(random)));
+        particles.register(SaltPitsContent.DUST_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new SaltPitsParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random), SaltPitsParticle.Kind.DUST));
+        particles.register(SaltPitsContent.SHIMMER_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new SaltPitsParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random), SaltPitsParticle.Kind.SHIMMER));
+        particles.register(SaltPitsContent.FLAME_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new SaltPitsParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random), SaltPitsParticle.Kind.FLAME));
+        particles.register(SaltPitsContent.SPARK_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new SaltPitsParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random), SaltPitsParticle.Kind.SPARK));
         particles.register(SMALL_SOUL_FLAME_PARTICLE, FlameParticle.SmallFlameProvider::new);
         particles.register(VoidHeart.SECOND_HEART_MOTE_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 HeartMoteParticle.lifting(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));

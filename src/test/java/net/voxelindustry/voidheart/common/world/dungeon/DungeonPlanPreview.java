@@ -32,10 +32,12 @@ class DungeonPlanPreview
 
                 for (var layout : DungeonLayout.values())
                 {
+                    if (theme.isAlwaysBuried() && layout == DungeonLayout.FLOATING)
+                        continue;
                     long start = System.nanoTime();
                     var plan = DungeonPlan.generate(new DungeonBlueprint(size, theme, 3, layout, 1234L + theme.ordinal()));
                     System.out.printf("%s %s %s: %d ms, %d rooms, %d chests%n", size, theme, layout, (System.nanoTime() - start) / 1_000_000, plan.rooms().size(), plan.chests().size());
-                    if (size != DungeonSize.LARGE || theme == DungeonTheme.TEMPLE || theme == DungeonTheme.FOREST)
+                    if (size != DungeonSize.LARGE || theme == DungeonTheme.TEMPLE || theme == DungeonTheme.FOREST || theme == DungeonTheme.SALT_PITS)
                         draw(plan, new File(folder, size.getSerializedName() + "_" + theme.getSerializedName() + "_" + layout.name().toLowerCase() + ".png"));
                 }
             }
@@ -136,6 +138,16 @@ class DungeonPlanPreview
             return 0x40C0FF;
         if (material == EFFIGY)
             return 0x7A5CFF;
+        if (material == SALT_GLOW)
+            return 0xF6D2B8;
+        if (material == FIREDAMP_SEEP || material == FIREDAMP_LAMP)
+            return 0x4AD0FF;
+        if (material == ORE_CART || material == RAIL || material == RAIL_SLOPE)
+            return 0xC3713F;
+        if (material == ROTTEN_TIMBER)
+            return 0x5A3A1A;
+        if (material == STAIRS || material == LADDER)
+            return 0xE0E0FF;
         return 0x9A9AA6;
     }
 }

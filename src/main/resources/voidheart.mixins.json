@@ -8,6 +8,7 @@
     "MixinAbstractContainerMenuVoidArmor",
     "MixinBlockStateRuneSignal",
     "MixinBlockBehaviourPathfinding",
+    "MixinServerExplosionFiredamp",
     "MixinPlayerRuneFall",
     "MixinAbstractArrowRuneStrike",
     "MixinFallingBlockRuneHold",

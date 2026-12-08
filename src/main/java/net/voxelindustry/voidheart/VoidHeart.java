@@ -215,6 +215,7 @@ public class VoidHeart implements ModInitializer
         TwinVentricleContent.register();
         CrystalContent.register();
         net.voxelindustry.voidheart.common.content.rime.RimeContent.register();
+        net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent.register();
         RuneContent.register();
         Litanies.register();
         KleinStarLitany.register();

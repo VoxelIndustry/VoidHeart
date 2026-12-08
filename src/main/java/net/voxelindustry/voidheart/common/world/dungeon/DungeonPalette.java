@@ -5,11 +5,15 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RailBlock;
+import net.minecraft.world.level.block.TripWireBlock;
+import net.minecraft.world.level.block.TripWireHookBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BellAttachType;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.voxelindustry.voidheart.common.block.StateProperties;
 import net.voxelindustry.voidheart.common.content.depths.StrandPlantBlock;
@@ -18,6 +22,7 @@ import net.voxelindustry.voidheart.common.content.rime.RimeIcicleBlock;
 import net.voxelindustry.voidheart.common.content.glassed.CrabMoundBlock;
 import net.voxelindustry.voidheart.common.content.glassed.ShadowedGlassBlock;
 import net.voxelindustry.voidheart.common.content.glassed.ShadowedSandstoneBlock;
+import net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 
 import java.util.ArrayList;
@@ -39,6 +44,8 @@ public final class DungeonPalette
     private static final int DEPTHS_FILL_LIGHT_LEVEL = 11;
     private static final int OVERGROWN_ONE_IN = 7;
     private static final int GLASSED_FILL_LIGHT_LEVEL = 13;
+    /** The pits are lamplit and dim: the fill light only keeps the halls from going black between lamps. */
+    private static final int SALT_PITS_FILL_LIGHT_LEVEL = 8;
     /** Plain glass to each shadow smear in a street, so about one cell in seven carries one. */
     private static final int GLASS_PER_SMEAR = 6;
     private static final int FILL_LIGHT_LEVEL = 12;
@@ -65,6 +72,7 @@ public final class DungeonPalette
             case DEPTHS -> depths();
             case RIME -> rime();
             case GLASSED -> glassed();
+            case SALT_PITS -> saltPits();
         }
         if (options[PANEL.ordinal()] == null)
             options[PANEL.ordinal()] = options[WALL_TRIM.ordinal()];
@@ -375,6 +383,17 @@ public final class DungeonPalette
         set(SANDFALL, Blocks.AIR);
         set(CRAB_MOUND_SMALL, Blocks.AIR);
         set(CRAB_MOUND_MEDIUM, Blocks.AIR);
+        set(SALT_GLOW, VoidHeartBlocks.VOIDSTONE);
+        set(RAIL, Blocks.AIR);
+        set(RAIL_SLOPE, Blocks.AIR);
+        set(TRIP_HOOK, Blocks.AIR);
+        set(TRIPWIRE, Blocks.AIR);
+        set(ORE_CART, Blocks.AIR);
+        set(ROTTEN_TIMBER, Blocks.AIR);
+        set(FIREDAMP_SEEP, VoidHeartBlocks.VOIDSTONE);
+        set(LADDER, Blocks.LADDER);
+        set(CHANDELIER, Blocks.AIR);
+        set(FIREDAMP_LAMP, Blocks.SOUL_LANTERN);
         set(RETURN_RIFT, VoidHeartBlocks.ARMILLARY_RIFT);
 
         set(AZURIUM_SMALL, VoidHeartBlocks.SMALL_AZURIUM_BUNDLE);
@@ -596,6 +615,91 @@ public final class DungeonPalette
         setStates(ICICLE_TIP, List.of(icicle(RimeIcicleBlock.Segment.TIP)));
         set(BREACH, RimeContent.BREACH);
         set(EFFIGY, RimeContent.FROZEN_EFFIGY);
+    }
+
+    /**
+     * Rock salt carved into halls, cut salt underfoot and spruce mine timber, lit by copper lamps that the salt around them glows back. The track, its
+     * cart and its trip, the rotten scaffolding and the firedamp all come from here.
+     */
+    private void saltPits()
+    {
+        metals(covetousCopper());
+        setStates(FILL_LIGHT, List.of(Blocks.LIGHT.defaultBlockState().setValue(BlockStateProperties.LEVEL, SALT_PITS_FILL_LIGHT_LEVEL)));
+        set(ROCK, SaltPitsContent.PIT_ROCK);
+        set(ROCK_NATIVE, SaltPitsContent.ROCK_SALT, SaltPitsContent.ROCK_SALT, SaltPitsContent.PIT_ROCK);
+        set(WALL, SaltPitsContent.ROCK_SALT);
+        set(WALL_TRIM, SaltPitsContent.CARVED_SALT);
+        set(PANEL, SaltPitsContent.CARVED_SALT);
+        set(FLOOR, SaltPitsContent.CUT_SALT);
+        set(FLOOR_TRIM, SaltPitsContent.SALT_BRICKS);
+        set(CEILING, SaltPitsContent.ROCK_SALT);
+        set(COLUMN, SaltPitsContent.SALT_PILLAR);
+        set(MONOLITH, SaltPitsContent.SALT_PILLAR);
+        set(STAIRS, SaltPitsContent.SALT_BRICK_STAIRS);
+        set(SLAB, SaltPitsContent.SALT_BRICK_SLAB);
+        set(FENCE, SaltPitsContent.SALT_BRICK_WALL);
+        set(WINDOW, vanilla("waxed_exposed_copper_bars"));
+        set(RUNNER, vanilla("brown_carpet"));
+        set(LANTERN, vanilla("waxed_exposed_copper_lantern"));
+        set(CHAIN, vanilla("waxed_exposed_copper_chain"));
+        set(CANDLE, vanilla("white_candle"));
+        set(GLOW, SaltPitsContent.SALT_GLOW);
+        set(POOL_BED, SaltPitsContent.CUT_SALT);
+        set(SOIL, SaltPitsContent.ROCK_SALT);
+        set(SUBSOIL, SaltPitsContent.PIT_ROCK);
+        set(PLANKS, Blocks.SPRUCE_PLANKS);
+        set(FRAME, Blocks.SPRUCE_LOG);
+        set(ROOF_STAIRS, Blocks.SPRUCE_STAIRS);
+        set(ROOF_SLAB, Blocks.SPRUCE_SLAB);
+        set(WOOD_FENCE, Blocks.SPRUCE_FENCE);
+        set(DOOR, Blocks.SPRUCE_DOOR);
+        set(LOG, Blocks.STRIPPED_SPRUCE_LOG);
+        set(LEAVES, SaltPitsContent.CUT_SALT);
+        // Nothing grows down the mine
+        set(PLANT, Blocks.AIR);
+        set(TALL_PLANT, Blocks.AIR);
+        set(HANGING, Blocks.AIR);
+
+        set(SALT_GLOW, SaltPitsContent.SALT_GLOW);
+        byFacing(RAIL, facing -> Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE,
+                facing.getAxis() == Direction.Axis.X ? RailShape.EAST_WEST : RailShape.NORTH_SOUTH));
+        byFacing(RAIL_SLOPE, facing -> Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, switch (facing)
+        {
+            case EAST -> RailShape.ASCENDING_EAST;
+            case WEST -> RailShape.ASCENDING_WEST;
+            case SOUTH -> RailShape.ASCENDING_SOUTH;
+            default -> RailShape.ASCENDING_NORTH;
+        }));
+        byFacing(TRIP_HOOK, facing -> Blocks.TRIPWIRE_HOOK.defaultBlockState()
+                .setValue(TripWireHookBlock.FACING, facing.getAxis().isHorizontal() ? facing : Direction.NORTH)
+                .setValue(TripWireHookBlock.ATTACHED, true));
+        // The wire runs along its facing's axis, between the two hooks
+        byFacing(TRIPWIRE, facing -> Blocks.TRIPWIRE.defaultBlockState()
+                .setValue(TripWireBlock.ATTACHED, true)
+                .setValue(TripWireBlock.EAST, facing.getAxis() == Direction.Axis.X)
+                .setValue(TripWireBlock.WEST, facing.getAxis() == Direction.Axis.X)
+                .setValue(TripWireBlock.NORTH, facing.getAxis() == Direction.Axis.Z)
+                .setValue(TripWireBlock.SOUTH, facing.getAxis() == Direction.Axis.Z));
+        set(ORE_CART, SaltPitsContent.ORE_CART);
+        set(ROTTEN_TIMBER, SaltPitsContent.ROTTEN_TIMBER);
+        set(FIREDAMP_SEEP, SaltPitsContent.FIREDAMP_SEEP);
+        set(LADDER, Blocks.LADDER);
+        set(CHANDELIER, SaltPitsContent.SALT_CHANDELIER);
+        set(FIREDAMP_LAMP, Blocks.SOUL_LANTERN);
+    }
+
+    /**
+     * A material whose block takes another shape for each facing, beyond what {@link #oriented} sets.
+     */
+    private void byFacing(DungeonMaterial material, java.util.function.Function<Direction, BlockState> state)
+    {
+        var variants = new BlockState[1][ORIENTATIONS];
+        for (var facing : Direction.values())
+        {
+            variants[0][facing.ordinal() * 2] = state.apply(facing);
+            variants[0][facing.ordinal() * 2 + 1] = state.apply(facing);
+        }
+        options[material.ordinal()] = variants;
     }
 
     private static BlockState icicle(RimeIcicleBlock.Segment segment)
