@@ -1814,6 +1814,8 @@
   "voidheart.page.void_amalgam": "Eat it while you have no Void Pocket: it hurts, and leaves a {{void_heart}} bearing your name in your hand.",
   "voidheart.page.void_heart": "Your heart, made in eating a {{void_amalgam}}. Offered on a {{void_altar}}, it opens your Void Pocket, and three {{void_pearl}}s come back to you.",
   "voidheart.page.ender_shard": "A splinter of ender pearl, and what most rites are paid in. A crafting grid breaks a pearl into four. Without Endermen, dig the Ley-Veined Stone buried around ley nodes, which a {{ley_divining_rod}} shows. Slowest of all, the altar draws two from eight obsidian shards around a weeping Crying Obsidian.",
+  "voidheart.page.ender_pearl": "Without Endermen, an altar fuses four {{ender_shard}}s and two obsidian shards around a Lapis Lazuli into a whole pearl, drinking Suffering through the Ravenous Relays linked to it once the shards are eaten.",
+  "voidheart.page.blaze_rod": "Without a blaze, an altar steeps a Stick among four Magma Blocks and two obsidian shards until it burns like one, drinking Fiery through the Ravenous Relays linked to it once the offerings are eaten.",
   "voidheart.page.void_pearl": "Eat it to go to your Void Pocket, a few seconds later. You need a pocket first, which a {{void_heart}} opens. Both come from [[void_flesh]].",
   "voidheart.page.eye_bottle": "Place it, then \ue101 it to go to the Void Pocket of whoever placed it.",
   "voidheart.page.void_lamp": "A light that answers to the hand: \ue101 to turn it on or off.",

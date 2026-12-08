@@ -8,7 +8,9 @@
   "unlocks": [
     "voidheart:void_altar",
     "voidheart:ley_divining_rod",
-    "voidheart:ender_shard"
+    "voidheart:ender_shard",
+    "minecraft:ender_pearl",
+    "minecraft:blaze_rod"
   ],
   "recipes": [
     "voidheart:void_altar",

@@ -10,7 +10,8 @@ import java.util.Set;
 
 /**
  * The essence each late altar rite drinks, by recipe name. Every rite a tier-3 research unlocks drinks one aspect by its family: Fiery for war and
- * furnaces, Stillness for wards and sight, Suffering for flesh, Contravoid for what the reactor's research brings.
+ * furnaces, Stillness for wards and sight, Suffering for flesh, Contravoid for what the reactor's research brings. The early rites making ender
+ * pearls and blaze rods drink too, so they wait for the relays.
  */
 final class AltarDraughts
 {
