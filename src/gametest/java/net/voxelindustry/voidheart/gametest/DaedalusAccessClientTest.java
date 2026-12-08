@@ -184,7 +184,7 @@ public class DaedalusAccessClientTest implements FabricClientGameTest
         expect(told.contains("the deepest reach of an armillary"), "The player should be told they noticed something, the overlay says " + told);
         clickStrata(context);
         var tablet = String.join(" ", tablet(context));
-        expect(tablet.contains("The Floor of the Void would bring it into focus."), "A deep chart's tablet should say what to study, it says " + tablet);
+        expect(tablet.contains("The Floor of the Void, and a carving of it read whole, would bring it into focus."), "A deep chart's tablet should say what to study, it says " + tablet);
         context.getInput().setCursorPos(2, 2);
         context.waitTicks(2);
         // The chart stays open for the study that follows
@@ -208,11 +208,18 @@ public class DaedalusAccessClientTest implements FabricClientGameTest
     }
 
     /**
-     * Studied, it comes into focus, and a search reaches for it by a real click like for any bubble. The district it comes down on is named once the root gets there.
+     * Studied and its carving read, it comes into focus, and a search reaches for it by a real click like for any bubble. The district it comes down on is named once the root gets there.
      */
     private static void checkStudied(ClientGameTestContext context, TestServerContext server)
     {
         server.runCommand("execute as @a at @a run voidheart research grant voidheart:daedalus");
+        // The study alone only teaches how to read its carving: the strata stays a shadow until one is read
+        context.waitTicks(VIEW_TICKS * 2);
+        expect(!context.computeOnClient(minecraft -> screen(minecraft).isRevealing()), "The study alone should not bring the strata into focus");
+        clickStrata(context);
+        var unread = String.join(" ", tablet(context));
+        expect(unread.contains("pieced together and read whole"), "A studied player who has read no carving should be told to read one, the tablet says " + unread);
+        server.runCommand("execute as @a at @a run voidheart daedalus carving read");
         for (int tick = 0; tick < VIEW_TICKS * 2 && !context.computeOnClient(minecraft -> screen(minecraft).isRevealing()); tick++)
             context.waitTicks(1);
         expect(context.computeOnClient(minecraft -> screen(minecraft).isRevealing()), "Studying it should bring the strata into focus on the open chart");

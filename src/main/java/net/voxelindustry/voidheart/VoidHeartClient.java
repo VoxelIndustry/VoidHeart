@@ -290,6 +290,10 @@ public class VoidHeartClient implements ClientModInitializer
         ClientPlayNetworking.registerGlobalReceiver(ComplexPayloads.Fire.TYPE, (payload, context) -> ComplexRender.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(ComplexPayloads.Dark.TYPE, (payload, context) -> ComplexRender.receive(payload));
         LevelRenderEvents.COLLECT_SUBMITS.register(ComplexRender::collectSubmits);
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.carving.CarvingPayloads.Laid.TYPE,
+                (payload, context) -> net.voxelindustry.voidheart.client.render.carving.CarvingRender.receive(payload));
+        LevelRenderEvents.COLLECT_SUBMITS.register(net.voxelindustry.voidheart.client.render.carving.CarvingRender::collectSubmits);
+        net.voxelindustry.voidheart.client.render.carving.CarvingRender.register();
         ComplexRender.register();
         net.voxelindustry.voidheart.common.content.rune.face.RuneKeying.gravedOnClient = face -> ComplexRender.shown().stream()
                 .anyMatch(complex -> complex.nodes().stream().anyMatch(node -> node.faces().contains(face)));
@@ -449,6 +453,7 @@ public class VoidHeartClient implements ClientModInitializer
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> Litanies.remember(handler.registryAccess()));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
         {
+            net.voxelindustry.voidheart.client.render.carving.CarvingRender.clear();
             LeyDebugRender.clear();
             LeyDiviningRender.clear();
             AnchorWaypointRender.clear();

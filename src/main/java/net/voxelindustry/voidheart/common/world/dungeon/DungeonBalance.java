@@ -30,6 +30,9 @@ public final class DungeonBalance
     public static final double REINFORCEMENT_CLEARANCE = 16;
     public static final double REINFORCEMENT_SIGHT = 48;
 
+    /** Fragments of the Daedalus carving each dungeon holds in its chests, by size from small to large. */
+    public static final int[] CARVING_FRAGMENTS = { 1, 2, 4 };
+
     private DungeonBalance()
     {
     }

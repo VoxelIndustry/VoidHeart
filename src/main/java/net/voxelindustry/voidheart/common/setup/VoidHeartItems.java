@@ -102,6 +102,7 @@ public class VoidHeartItems
     public static Item MEMORIAM_SHARD;
     public static Item KERNACIAN_CORE;
     public static Item PORTOLAN;
+    public static Item DAEDALUS_CARVING_FRAGMENT;
     public static Item STUDY_LEAF;
     public static Item SALT;
     public static Item QUICKSILVER;
@@ -186,6 +187,8 @@ public class VoidHeartItems
         KERNACIAN_CORE = registerItem("kernacian_core", properties -> new KernacianCoreItem(properties.rarity(net.minecraft.world.item.Rarity.EPIC)));
         PORTOLAN = registerItem("portolan", properties -> new net.voxelindustry.voidheart.common.item.LoreItem(properties.stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC),
                 "voidheart.portolan.lore", "voidheart.portolan.idle"));
+        DAEDALUS_CARVING_FRAGMENT = registerItem("daedalus_carving_fragment", properties -> new net.voxelindustry.voidheart.common.content.carving.CarvingFragmentItem(
+                properties.rarity(net.minecraft.world.item.Rarity.RARE), net.voxelindustry.voidheart.common.content.carving.CarvingKind.DAEDALUS));
         STUDY_LEAF = registerItem("study_leaf", net.voxelindustry.voidheart.common.content.atelier.StudyLeafItem::new);
 
         SALT = registerItem("salt", properties -> new SaltItem(properties, "voidheart.salt.lore", "voidheart.salt.use"));
