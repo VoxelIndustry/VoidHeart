@@ -139,6 +139,8 @@ public class Knowledge
         Milestone.RESEARCH.reach(player);
         // A research may teach litanies, which the player's client should know at once
         Litanies.tell(player);
+        // Pages the research opens must be readable at once, at the repository or away
+        STALE.add(player.getUUID());
         player.sendSystemMessage(Component.translatable(MODID + ".research.finished", Component.translatable(Research.nameKey(research))));
         var glyphs = data.glyphsOnlyFrom(research, tree);
         if (isAtRepository(player, data))
@@ -154,7 +156,6 @@ public class Knowledge
                 .anyMatch(entry -> !data.getCompleted().contains(entry.getKey()) && data.isDiscoverable(entry.getValue()));
         if (ServerPlayNetworking.canSend(player, KnowledgePayloads.Finished.TYPE))
             ServerPlayNetworking.send(player, new KnowledgePayloads.Finished(research, more, glyphs));
-        STALE.add(player.getUUID());
     }
 
     /** Reading their own repository, or close enough to its block to see it flare. */
@@ -280,9 +281,10 @@ public class Knowledge
         var before = tree.values().stream().filter(data::isDiscoverable).count();
         data.notice(item);
         KnowledgeState.get(player.level().getServer()).setDirty();
+        // Pages shade ingredients never found, so the client learns of each one found
+        STALE.add(player.getUUID());
         if (tree.values().stream().filter(data::isDiscoverable).count() > before)
         {
-            STALE.add(player.getUUID());
             player.sendOverlayMessage(Component.translatable(MODID + ".research.clue_noticed", stack.getHoverName()));
             player.level().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.6F, 0.8F);
         }
@@ -304,9 +306,10 @@ public class Knowledge
         data.notice(sign);
         state.setDirty();
         var online = server.getPlayerList().getPlayer(player);
+        if (online != null)
+            STALE.add(player);
         if (online != null && tree.values().stream().filter(data::isDiscoverable).count() > before)
         {
-            STALE.add(player);
             online.sendOverlayMessage(Component.translatable(MODID + ".research.clue_noticed", where));
             online.level().playSound(null, online.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.6F, 0.8F);
         }

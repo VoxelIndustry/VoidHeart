@@ -642,6 +642,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             }
         }
 
+        if (!before.completed().equals(snapshot.completed()) && !pages.isEmpty())
+            rebuildPages();
+
         // A blueprint learned elsewhere brings its research into sight, and so does a clue found below
         if (!snapshot.blueprints().containsAll(before.blueprints()) || !before.blueprints().containsAll(snapshot.blueprints()))
             grew = true;
@@ -1066,15 +1069,36 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private void openPage(Identifier item)
     {
-        ownerOf(item).ifPresent(owner ->
+        itemPage(item).ifPresent(page ->
+        {
+            pages.push(page);
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.1F));
+        });
+    }
+
+    private java.util.Optional<ResearchItemPage> itemPage(Identifier item)
+    {
+        return ownerOf(item).map(owner ->
         {
             var page = new ResearchItemPage(font, item, owner, tree.get(owner).constellation(), recipeSheets, snapshot.completed(), this::hasPage,
                     () -> described(ResearchItemPage.pageKey(item)), this::concealedIn, this::constellationShown, ResearchScreen::notYetFound);
             // A mate's page would be pinned with what the reader knows, not what was read
             page.pinnable(!visiting());
-            pages.push(page);
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.1F));
+            return page;
         });
+    }
+
+    /** Open pages built before a research finished, rebuilt in place so their recipes show, the order of the stack kept. */
+    private void rebuildPages()
+    {
+        var rebuilt = new ArrayDeque<ResearchItemPage>();
+        for (var it = pages.descendingIterator(); it.hasNext(); )
+        {
+            var page = it.next();
+            rebuilt.push(page.isLitany() ? page : itemPage(page.item()).orElse(page));
+        }
+        pages.clear();
+        pages.addAll(rebuilt);
     }
 
     /**
