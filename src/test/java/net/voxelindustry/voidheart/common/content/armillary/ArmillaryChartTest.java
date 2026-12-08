@@ -5,8 +5,10 @@ import net.minecraft.util.RandomSource;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme;
 import org.junit.jupiter.api.Test;
 
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -14,6 +16,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ArmillaryChartTest
 {
     private static final ArmillaryChart.Rules RULES = new ArmillaryChart.Rules(10, 100, 3, 500, 40, 200, 300);
+
+    private static final int LONGEST_THEME_WAIT = 40;
 
     private final RandomSource random = RandomSource.create(42);
 
@@ -50,13 +54,16 @@ class ArmillaryChartTest
     void finds_theShallowsFirst_thenReachDeeper()
     {
         var chart = new ArmillaryChart();
-        var deepest = new int[10];
-        for (int find = 0; find < 10; find++)
+        var deepest = new int[16];
+        for (int find = 0; find < 16; find++)
             deepest[find] = chart.find(RULES, random).difficulty();
-        for (int find = 0; find < 2; find++)
+        for (int find = 0; find < 4; find++)
             assertThat(deepest[find]).as("find %s", find).isEqualTo(1);
-        for (int find = 2; find < 4; find++)
+        for (int find = 4; find < 8; find++)
             assertThat(deepest[find]).as("find %s", find).isLessThanOrEqualTo(2);
+        for (int find = 8; find < 16; find++)
+            assertThat(deepest[find]).as("find %s", find).isLessThanOrEqualTo(4);
+        assertThat(chart.reachesStrata()).isTrue();
 
         var depths = new HashSet<Integer>();
         for (int find = 0; find < 300; find++)
@@ -76,6 +83,76 @@ class ArmillaryChartTest
             themes.add(found.theme());
         }
         assertThat(themes).containsExactlyInAnyOrder(DungeonTheme.values());
+    }
+
+    @Test
+    void neverFindsTheSameThemeTwiceInARow()
+    {
+        var chart = new ArmillaryChart();
+        DungeonTheme last = null;
+        for (int bubble = 0; bubble < 2000; bubble++)
+        {
+            var theme = chart.find(RULES, random).theme();
+            assertThat(theme).as("find %s", bubble).isNotEqualTo(last);
+            last = theme;
+        }
+    }
+
+    /**
+     * A theme long unseen grows likelier with every find, so none is left out for long. The longest waits are the themes that skip small bubbles.
+     */
+    @Test
+    void longUnseenThemes_growLikelier()
+    {
+        var chart = new ArmillaryChart();
+        var lastSeen = new EnumMap<DungeonTheme, Integer>(DungeonTheme.class);
+        int longestWait = 0;
+        for (int find = 0; find < 2000; find++)
+        {
+            var theme = chart.find(RULES, random).theme();
+            longestWait = Math.max(longestWait, find - lastSeen.getOrDefault(theme, 0));
+            lastSeen.put(theme, find);
+        }
+        System.out.println("Longest wait for a theme: " + longestWait + " finds");
+        assertThat(longestWait).isLessThanOrEqualTo(LONGEST_THEME_WAIT);
+    }
+
+    @Test
+    void themeDraw_justFoundStartsOver_andTheLongUnseenWeighMost()
+    {
+        var themes = List.of(DungeonTheme.CATHEDRAL, DungeonTheme.FOUNDRY, DungeonTheme.PALACE);
+        var lastFound = Map.of(DungeonTheme.CATHEDRAL, 9, DungeonTheme.FOUNDRY, 8, DungeonTheme.PALACE, 2);
+        var counts = new EnumMap<DungeonTheme, Integer>(DungeonTheme.class);
+        for (int draw = 0; draw < 9000; draw++)
+            counts.merge(ThemeDraw.pick(themes, lastFound, 10, random), 1, Integer::sum);
+
+        assertThat(counts).doesNotContainKey(DungeonTheme.CATHEDRAL);
+        // Foundry two finds back weighs 2, Palace eight finds back weighs 8
+        assertThat(counts.get(DungeonTheme.PALACE)).isBetween(6800, 7600);
+        assertThat(counts.get(DungeonTheme.FOUNDRY)).isBetween(1400, 2200);
+    }
+
+    @Test
+    void themeDraw_whenOnlyTheLastThemeFits_stillFindsIt()
+    {
+        var themes = List.of(DungeonTheme.GLASSED);
+        assertThat(ThemeDraw.pick(themes, Map.of(DungeonTheme.GLASSED, 3), 4, random)).isEqualTo(DungeonTheme.GLASSED);
+    }
+
+    @Test
+    void savedChart_remembersTheThemesItFound()
+    {
+        var chart = new ArmillaryChart();
+        for (int find = 0; find < 5; find++)
+            chart.find(RULES, random);
+        var last = chart.bubbles().getLast().theme();
+
+        var decoded = ArmillaryChart.CODEC.parse(JavaOps.INSTANCE, ArmillaryChart.CODEC.encodeStart(JavaOps.INSTANCE, chart).getOrThrow()).getOrThrow();
+        for (int find = 0; find < 50; find++)
+        {
+            var copy = ArmillaryChart.CODEC.parse(JavaOps.INSTANCE, ArmillaryChart.CODEC.encodeStart(JavaOps.INSTANCE, decoded).getOrThrow()).getOrThrow();
+            assertThat(copy.find(RULES, random).theme()).isNotEqualTo(last);
+        }
     }
 
     @Test
