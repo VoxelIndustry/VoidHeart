@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "voidheart:block/theatre_rope_cleat",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "voidheart:block/theatre_rope_cleat"
+    },
+    "facing=south": {
+      "model": "voidheart:block/theatre_rope_cleat",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voidheart:block/theatre_rope_cleat",
+      "y": 270
+    }
+  }
+}

@@ -93,6 +93,7 @@ public class VoidHeartItems
     public static UnderwayKeyItem UNDERWAY_KEY;
     public static Item ARROGANT_IRON_INGOT;
     public static Item RAVENOUS_GOLD_INGOT;
+    public static Item RAVENOUS_GOLD_NUGGET;
     public static Item SEETHING_STEEL_INGOT;
     public static Item VOID_HARDENED_PLATE;
     public static Item COVETOUS_COPPER_INGOT;
@@ -163,6 +164,7 @@ public class VoidHeartItems
         UNDERWAY_KEY = registerItem("underway_key", UnderwayKeyItem::new);
         ARROGANT_IRON_INGOT = registerItem("arrogant_iron_ingot", Item::new);
         RAVENOUS_GOLD_INGOT = registerItem("ravenous_gold_ingot", Item::new);
+        RAVENOUS_GOLD_NUGGET = registerItem("ravenous_gold_nugget", Item::new);
         SEETHING_STEEL_INGOT = registerItem("seething_steel_ingot", Item::new);
         VOID_HARDENED_PLATE = registerItem("void_hardened_plate", Item::new);
         COVETOUS_COPPER_INGOT = registerItem("covetous_copper_ingot", Item::new);
@@ -241,6 +243,9 @@ public class VoidHeartItems
         registerSpawnEgg("lesser_shoggoth", VoidHeartEntities.LESSER_SHOGGOTH);
         registerSpawnEgg("vile_flesh_mass", VoidHeartEntities.VILE_FLESH_MASS);
         registerSpawnEgg("treant", VoidHeartEntities.TREANT);
+        registerSpawnEgg("marionette_soldier", VoidHeartEntities.MARIONETTE_SOLDIER);
+        registerSpawnEgg("marionette_dancer", VoidHeartEntities.MARIONETTE_DANCER);
+        registerSpawnEgg("marionette_jester", VoidHeartEntities.MARIONETTE_JESTER);
     }
 
     private static void registerSpawnEgg(String mob, EntityType<?> type)

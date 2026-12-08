@@ -87,6 +87,15 @@ public record DungeonKit(List<RoomKind> landmarks, List<RoomKind> rooms)
                             RoomKind.of(GlassedRooms.CARAVANSERAI, 3, 5, 2, 3, 3, GlassedRooms::caravanserai),
                             RoomKind.of(GlassedRooms.WIND_TOWER, 2, 2, 3, 5, 2, GlassedRooms::windTower),
                             RoomKind.leaf(GlassedRooms.TREASURY, 2, 3, 1, 2, 2, GlassedRooms::treasury),
+                            TOWER, SANCTUM, MONOLITH_COURT))),
+            Map.entry(DungeonTheme.THEATRE, new DungeonKit(
+                    List.of(RoomKind.of(TheatreRooms.AUDITORIUM, 6, 8, 4, 6, 3, TheatreRooms::auditorium),
+                            RoomKind.of(TheatreRooms.GRAND_FOYER, 4, 6, 3, 4, 2, TheatreRooms::grandFoyer), KEEP),
+                    List.of(RoomKind.of(TheatreRooms.STAGE, 3, 5, 3, 4, 3, TheatreRooms::rehearsalStage),
+                            RoomKind.of(TheatreRooms.FLY_TOWER, 2, 3, 4, 6, 2, TheatreRooms::flyTower),
+                            RoomKind.of(TheatreRooms.DRESSING_ROOMS, 2, 4, 1, 2, 4, TheatreRooms::dressingRooms),
+                            RoomKind.of(TheatreRooms.WARDROBE, 2, 4, 1, 2, 3, TheatreRooms::wardrobe),
+                            RoomKind.leaf(TheatreRooms.ROYAL_BOX, 2, 3, 1, 2, 2, TheatreRooms::royalBox),
                             TOWER, SANCTUM, MONOLITH_COURT)))));
 
     public static DungeonKit of(DungeonTheme theme)

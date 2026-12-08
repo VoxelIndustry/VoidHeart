@@ -13,7 +13,8 @@ public enum DungeonTheme implements StringRepresentable
     MYCOSIS(5, "mycosis"),
     DEPTHS(6, "depths", DungeonSize.MEDIUM),
     RIME(7, "rime"),
-    GLASSED(8, "glassed", DungeonSize.MEDIUM);
+    GLASSED(8, "glassed", DungeonSize.MEDIUM),
+    THEATRE(11, "theatre", DungeonSize.MEDIUM);
 
     private final int id;
     private final String name;

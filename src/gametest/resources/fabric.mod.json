@@ -145,6 +145,8 @@
       "net.voxelindustry.voidheart.gametest.StillDepthsClientTest",
       "net.voxelindustry.voidheart.gametest.RimeBastionClientTest",
       "net.voxelindustry.voidheart.gametest.GlassedWastesClientTest",
+      "net.voxelindustry.voidheart.gametest.MarionetteClientTest",
+      "net.voxelindustry.voidheart.gametest.TheatreClientTest",
       "net.voxelindustry.voidheart.gametest.ArmillaryClientTest",
       "net.voxelindustry.voidheart.gametest.CreativeTabClientTest",
       "net.voxelindustry.voidheart.gametest.VoidDoorAndMendingAltarClientTest",

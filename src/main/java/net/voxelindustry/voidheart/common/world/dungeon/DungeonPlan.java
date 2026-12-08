@@ -67,6 +67,7 @@ public final class DungeonPlan
     private final List<DungeonMobTable.Placement> mobs = new ArrayList<>();
     private final List<int[]> treants;
     private final List<RimeHazards.Effigy> effigies;
+    private final List<int[]> chandeliers;
     private final Map<Integer, List<DungeonMobTable.Placement>> reinforcements = new ConcurrentHashMap<>();
     private final SimplexNoise warpX;
     private final SimplexNoise warpY;
@@ -113,6 +114,9 @@ public final class DungeonPlan
         if (isGlassed())
             GlassedDunes.burrowCrabs(grid, mobs, this::isSafe);
         treants = new TreantTrunks(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).grow();
+        chandeliers = blueprint.theme() == DungeonTheme.THEATRE
+                      ? new TheatreHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).hang()
+                      : List.of();
         effigies = blueprint.theme() == DungeonTheme.RIME
                    ? new RimeHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).lay()
                    : List.of();
@@ -196,6 +200,14 @@ public final class DungeonPlan
     public List<int[]> treants()
     {
         return treants;
+    }
+
+    /**
+     * Where each of a Grand Theatre's chandeliers hangs, as its hub's x, y and z.
+     */
+    public List<int[]> chandeliers()
+    {
+        return chandeliers;
     }
 
     /**

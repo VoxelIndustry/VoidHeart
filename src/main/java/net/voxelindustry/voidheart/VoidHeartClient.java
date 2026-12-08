@@ -132,6 +132,7 @@ import net.voxelindustry.voidheart.client.particle.rime.RimeHazeParticle;
 import net.voxelindustry.voidheart.client.render.rime.FrozenEffigyRender;
 import net.voxelindustry.voidheart.client.render.rime.LooseIcicleRender;
 import net.voxelindustry.voidheart.common.content.rime.RimeContent;
+import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
 import net.voxelindustry.voidheart.client.particle.SmokerPlumeParticle;
 import net.voxelindustry.voidheart.client.particle.VoidFireParticle;
 import net.voxelindustry.voidheart.client.particle.FuneraryFlameParticle;
@@ -431,6 +432,10 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(RimeContent.EFFIGY_TILE, FrozenEffigyRender::new);
         FrozenEffigyRender.register();
         EntityRenderers.register(RimeContent.LOOSE_ICICLE, LooseIcicleRender::new);
+        BlockEntityRenderers.register(TheatreContent.LIMELIGHT_TILE, net.voxelindustry.voidheart.client.render.theatre.LimelightRender::new);
+        EntityRenderers.register(TheatreContent.FALLING_CHANDELIER, net.voxelindustry.voidheart.client.render.theatre.FallingChandelierRender::new);
+        HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath(VoidHeart.MODID, "limelight_glare"),
+                net.voxelindustry.voidheart.client.render.theatre.LimelightGlare::extract);
 
         ParticleGroupRegistry.register(GeometryParticle.GEOMETRY, GeometryParticle.Group::new);
 
@@ -504,6 +509,7 @@ public class VoidHeartClient implements ClientModInitializer
         ClientBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register(OculusRenderer::onUnload);
         ClientTickEvents.END_CLIENT_TICK.register(OculusRenderer::tick);
         ClientTickEvents.END_CLIENT_TICK.register(DepthsShoals::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.render.theatre.TheatreMusic::tick);
         LevelRenderEvents.COLLECT_SUBMITS.register(LeyDebugRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(LeyDiviningRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(AnchorWaypointRender::collectSubmits);
@@ -600,6 +606,8 @@ public class VoidHeartClient implements ClientModInitializer
         particles.register(RimeContent.GLINT_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new RimeGlintParticle(level, x, y, z, spriteSet.get(random)));
         particles.register(SMALL_SOUL_FLAME_PARTICLE, FlameParticle.SmallFlameProvider::new);
+        particles.register(TheatreContent.DUST_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new net.voxelindustry.voidheart.client.particle.TheatreDustParticle(level, x, y, z, spriteSet.get(random)));
         particles.register(VoidHeart.SECOND_HEART_MOTE_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 HeartMoteParticle.lifting(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
         particles.register(VoidHeart.SECOND_HEART_INFALL_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->

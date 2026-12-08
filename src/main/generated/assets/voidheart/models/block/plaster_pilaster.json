@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "voidheart:block/plaster_pilaster_top",
+    "side": "voidheart:block/plaster_pilaster"
+  }
+}

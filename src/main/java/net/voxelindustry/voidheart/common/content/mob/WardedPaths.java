@@ -18,13 +18,13 @@ import java.util.List;
  * Paths that go around the reach of every Ley Ward keeping the mob's kind out, as wraiths go around salt. The wards are gathered once per search, since a
  * node's type is asked thousands of times in one. Wards the mob already stands in are left out, so it can always walk out of one.
  */
-final class WardedPaths
+public final class WardedPaths
 {
     private WardedPaths()
     {
     }
 
-    static GroundPathNavigation ground(Mob mob, Level level)
+    public static GroundPathNavigation ground(Mob mob, Level level)
     {
         return new GroundPathNavigation(mob, level)
         {
@@ -37,7 +37,7 @@ final class WardedPaths
         };
     }
 
-    static FlyingPathNavigation flying(Mob mob, Level level)
+    public static FlyingPathNavigation flying(Mob mob, Level level)
     {
         return new FlyingPathNavigation(mob, level)
         {

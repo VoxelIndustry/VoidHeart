@@ -9,6 +9,7 @@
     "MixinBlockStateRuneSignal",
     "MixinBlockBehaviourPathfinding",
     "MixinPlayerRuneFall",
+    "MixinPlayerSweepStrings",
     "MixinAbstractArrowRuneStrike",
     "MixinFallingBlockRuneHold",
     "MixinItemEntityCarried",
