@@ -8,9 +8,9 @@ import net.voxelindustry.voidheart.common.energy.engine.RavenousEngineBalance;
 public final class TormenterBalance
 {
     /** Ticks between two torments, each rolling the mob's loot once. The guide page voidheart.page.malignant_tormenter names it in seconds. */
-    public static final int    TORMENT_INTERVAL = 80;
-    /** Share of what the mob's death would give in Suffering that one torment gives. */
-    public static final float  SUFFERING_SHARE  = 0.4F;
+    public static final int    TORMENT_INTERVAL = 200;
+    /** Share of what the mob's death would give in Suffering that one torment gives, a whole death's since torments are rare. */
+    public static final float  SUFFERING_SHARE  = 1F;
     /** Drawn while it gathers the next torment, which waits until it is paid in full. */
     public static final long   DRAW_PER_TICK    = 4;
     public static final long   TORMENT_COST     = DRAW_PER_TICK * TORMENT_INTERVAL;
