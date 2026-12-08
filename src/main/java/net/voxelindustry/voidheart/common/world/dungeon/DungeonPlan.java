@@ -11,6 +11,8 @@ import net.voxelindustry.voidheart.common.world.dungeon.rooms.RoomKind;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static net.voxelindustry.voidheart.common.world.dungeon.DungeonMaterial.*;
 import static net.voxelindustry.voidheart.common.world.dungeon.DungeonSize.CELL;
@@ -48,6 +50,10 @@ public final class DungeonPlan
     private static final double FLOATING_MASS_LIMIT = 0.78;
     private static final double FLOATING_SEAMOUNT_LIMIT = 0.5;
     private static final int TUNNEL_BITE_ONE_IN = 2;
+    // Glass floors are rarer than rock, so a nest looks longer for one
+    private static final int GLASS_NEST_ATTEMPTS = 160;
+    private static final long ELITE_SALT = 0x5E1E7EL;
+    private static final long REINFORCEMENT_SALT = 0x2E1F0BCEL;
 
     private final DungeonBlueprint blueprint;
     private final RandomSource random;
@@ -61,6 +67,7 @@ public final class DungeonPlan
     private final List<DungeonMobTable.Placement> mobs = new ArrayList<>();
     private final List<int[]> treants;
     private final List<RimeHazards.Effigy> effigies;
+    private final Map<Integer, List<DungeonMobTable.Placement>> reinforcements = new ConcurrentHashMap<>();
     private final SimplexNoise warpX;
     private final SimplexNoise warpY;
     private final SimplexNoise warpZ;
@@ -97,14 +104,39 @@ public final class DungeonPlan
             new DepthsReef(blueprint, grid, layout.rooms, this::isSafe, entry, random).grow();
         if (blueprint.theme() == DungeonTheme.RIME)
             new RimeFrost(grid, layout.rooms, this::isSafe, entry, random).grow();
+        if (isGlassed())
+            new GlassedDunes(blueprint, grid, layout.rooms, this::isSafe, entry, random).grow();
         placeNests();
         spreadFillLight();
         sealShell();
         placeMobs();
+        if (isGlassed())
+            GlassedDunes.burrowCrabs(grid, mobs, this::isSafe);
         treants = new TreantTrunks(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).grow();
         effigies = blueprint.theme() == DungeonTheme.RIME
                    ? new RimeHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).lay()
                    : List.of();
+        // Elites draw from a random of their own so that choosing them leaves the rest of the plan as it was
+        DungeonElites.assign(mobs, blueprint.difficulty(), RandomSource.create(blueprint.seed() ^ ELITE_SALT));
+    }
+
+    /**
+     * The mobs a newcomer brings into a dungeon not yet cleared: a share of its base count spread over the rooms as the first ones were,
+     * never where players arrive, with elites in the same share. Each wave is its own, so a fourth player brings different mobs than a second.
+     */
+    public List<DungeonMobTable.Placement> reinforcements(int wave)
+    {
+        return reinforcements.computeIfAbsent(wave, this::planReinforcements);
+    }
+
+    private List<DungeonMobTable.Placement> planReinforcements(int wave)
+    {
+        var placed = new ArrayList<DungeonMobTable.Placement>();
+        var waveRandom = RandomSource.create(blueprint.seed() * 31 + wave * REINFORCEMENT_SALT);
+        int budget = (int) Math.round(DungeonMobTable.budget(blueprint.size(), blueprint.difficulty()) * DungeonBalance.REINFORCEMENT_SHARE);
+        new DungeonMobPlacer(blueprint, grid, waveRandom, placed, entry).place(layout.rooms, layout.entry, layout.flats.values(), budget, false);
+        DungeonElites.assign(placed, blueprint.difficulty(), waveRandom);
+        return List.copyOf(placed);
     }
 
     public static DungeonPlan generate(DungeonBlueprint blueprint)
@@ -221,6 +253,11 @@ public final class DungeonPlan
     private boolean isNatural()
     {
         return blueprint.theme() == DungeonTheme.DEPTHS;
+    }
+
+    private boolean isGlassed()
+    {
+        return blueprint.theme() == DungeonTheme.GLASSED;
     }
 
     private DungeonMaterial built(DungeonMaterial material)
@@ -1059,14 +1096,16 @@ public final class DungeonPlan
         for (int nest = 0; nest < wanted; nest++)
         {
             var room = rooms.get(random.nextInt(rooms.size()));
-            for (int attempt = 0; attempt < 40; attempt++)
+            for (int attempt = 0; attempt < (isGlassed() ? GLASS_NEST_ATTEMPTS : 40); attempt++)
             {
                 int x = room.minX() + random.nextInt(room.maxX() - room.minX() + 1);
                 int y = room.minY() + random.nextInt(room.maxY() - room.minY() + 1);
                 int z = room.minZ() + random.nextInt(room.maxZ() - room.minZ() + 1);
-                var facing = Direction.values()[random.nextInt(Direction.values().length)];
-                if (isInner(x, y, z) && !isSafe(x, y, z) && grid.material(x, y, z).isOpen() && !isOverVent(x, y, z)
-                    && grid.material(x - facing.getStepX(), y - facing.getStepY(), z - facing.getStepZ()).isAnchor())
+                var facing = isGlassed() ? Direction.UP : Direction.values()[random.nextInt(Direction.values().length)];
+                var anchor = grid.material(x - facing.getStepX(), y - facing.getStepY(), z - facing.getStepZ());
+                // In the Glassed Wastes, barnacles only take to the glass
+                boolean holds = isGlassed() ? anchor == GLASS_FLOOR : anchor.isAnchor();
+                if (isInner(x, y, z) && !isSafe(x, y, z) && grid.material(x, y, z).isOpen() && !isOverVent(x, y, z) && holds)
                 {
                     grid.set(x, y, z, NEST, facing);
                     break;

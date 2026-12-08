@@ -102,6 +102,7 @@ import net.voxelindustry.voidheart.common.content.repair.MendingAltarTile;
 import net.voxelindustry.voidheart.common.content.wraithveil.WallPassages;
 import net.voxelindustry.voidheart.client.screen.PermeableBarrierScreen;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen;
+import net.voxelindustry.voidheart.client.screen.GlyphToast;
 import net.voxelindustry.voidheart.client.screen.ResearchToast;
 import net.voxelindustry.voidheart.common.content.research.KnowledgePayloads;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
@@ -249,6 +250,10 @@ public class VoidHeartClient implements ClientModInitializer
         // The tool floats where the void altar's item does, the mending altar being its shape in amber
         BlockEntityRenderers.register(VoidHeartTiles.MENDING_ALTAR, ctx -> new FloatingItemRender<MendingAltarTile>(ctx, MendingAltarTile::getTool, 1 + 2 / 16D));
         BlockEntityRenderers.register(VoidHeartTiles.DORMANT_TREANT, DormantTreantRender::new);
+        BlockEntityRenderers.register(VoidHeartTiles.SANDFALL_SOURCE, net.voxelindustry.voidheart.client.render.glassed.SandfallRender::new);
+        BlockEntityRenderers.register(VoidHeartTiles.CRAB_MOUND, net.voxelindustry.voidheart.client.render.glassed.CrabMoundRender::new);
+        HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath(VoidHeart.MODID, "sandfall"),
+                net.voxelindustry.voidheart.client.render.glassed.SandfallOverlay::extract);
         BlockEntityRenderers.register(VoidHeartTiles.ATHANOR, AthanorRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.PLACED_FLASKS, PlacedFlasksRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.CRUCIBLE, ctx -> new FloatingItemRender<CrucibleTile>(ctx, CrucibleTile::getStack, 0.8));
@@ -303,6 +308,7 @@ public class VoidHeartClient implements ClientModInitializer
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.LearnedGlyphs.TYPE, (payload, context) -> ResearchScreen.learnedGlyphs = Set.copyOf(payload.glyphs()));
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.Visit.TYPE, (payload, context) -> ResearchScreen.visit = payload);
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.Finished.TYPE, (payload, context) -> ResearchToast.show(payload));
+        ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.GlyphsGained.TYPE, (payload, context) -> GlyphToast.show(payload));
         ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads.View.TYPE,
                 (payload, context) -> ResearchScreen.covenant = payload);
         ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads.Mates.TYPE,
@@ -580,6 +586,8 @@ public class VoidHeartClient implements ClientModInitializer
                 SmokerGlowParticle.ember(level, x, y, z, yAux, spriteSet.get(random)));
         particles.register(MARINE_SNOW_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new MarineSnowParticle(level, x, y, z, spriteSet.get(random)));
+        particles.register(VoidHeart.DRIFTING_SAND_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new net.voxelindustry.voidheart.client.particle.DriftingSandParticle(level, x, y, z, spriteSet.get(random)));
         particles.register(SHOAL_SPECK_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new ShoalSpeckParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
         particles.register(RimeContent.FLAKE_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->

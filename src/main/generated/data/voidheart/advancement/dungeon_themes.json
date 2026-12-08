@@ -31,6 +31,12 @@
       },
       "trigger": "voidheart:biome_visit"
     },
+    "glassed": {
+      "conditions": {
+        "biome": "voidheart:dungeon_glassed"
+      },
+      "trigger": "voidheart:biome_visit"
+    },
     "mycosis": {
       "conditions": {
         "biome": "voidheart:dungeon_mycosis"
@@ -84,6 +90,9 @@
     ],
     [
       "foundry"
+    ],
+    [
+      "glassed"
     ],
     [
       "mycosis"

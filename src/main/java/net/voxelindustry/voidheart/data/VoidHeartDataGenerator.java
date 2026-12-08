@@ -79,6 +79,19 @@ public class VoidHeartDataGenerator implements DataGeneratorEntrypoint
                 .wall(VoidHeartBlocks.ABYSSAL_ROCK_WALL)
                 .getFamily();
 
+        BlockFamilies.familyBuilder(VoidHeartBlocks.SUN_SANDSTONE)
+                .stairs(VoidHeartBlocks.SUN_SANDSTONE_STAIRS)
+                .slab(VoidHeartBlocks.SUN_SANDSTONE_SLAB)
+                .wall(VoidHeartBlocks.SUN_SANDSTONE_WALL)
+                .getFamily();
+        // Its bricks are laid in several drawings at random, so GlassedModels draws the family itself
+        BlockFamilies.familyBuilder(VoidHeartBlocks.SUN_SANDSTONE_BRICKS)
+                .stairs(VoidHeartBlocks.SUN_SANDSTONE_BRICK_STAIRS)
+                .slab(VoidHeartBlocks.SUN_SANDSTONE_BRICK_SLAB)
+                .wall(VoidHeartBlocks.SUN_SANDSTONE_BRICK_WALL)
+                .dontGenerateModel()
+                .getFamily();
+
         BlockFamilies.familyBuilder(VoidHeartBlocks.VOIDSTONE)
                 .polished(VoidHeartBlocks.VOIDSTONE_POLISHED)
                 .stairs(VoidHeartBlocks.VOIDSTONE_STAIRS)

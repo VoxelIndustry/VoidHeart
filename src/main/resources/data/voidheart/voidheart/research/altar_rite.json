@@ -8,12 +8,16 @@
   "unlocks": [
     "voidheart:void_altar",
     "voidheart:ley_divining_rod",
-    "voidheart:ender_shard"
+    "voidheart:ender_shard",
+    "minecraft:ender_pearl",
+    "minecraft:blaze_rod"
   ],
   "recipes": [
     "voidheart:void_altar",
     "voidheart:ley_divining_rod",
-    "voidheart:altar/ender_shard"
+    "voidheart:altar/ender_shard",
+    "voidheart:altar/ender_pearl",
+    "voidheart:altar/blaze_rod"
   ],
   "golden": 1
 }

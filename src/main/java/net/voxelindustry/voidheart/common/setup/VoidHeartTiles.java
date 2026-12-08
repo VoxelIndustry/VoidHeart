@@ -93,6 +93,8 @@ public class VoidHeartTiles
     public static BlockEntityType<MalignantTormenterTile> MALIGNANT_TORMENTER;
 
     public static BlockEntityType<SmokerVentTile> SMOKER_VENT;
+    public static BlockEntityType<net.voxelindustry.voidheart.common.content.glassed.SandfallSourceTile> SANDFALL_SOURCE;
+    public static BlockEntityType<net.voxelindustry.voidheart.common.content.glassed.CrabMoundTile> CRAB_MOUND;
 
     public static BlockEntityType<AthanorTile> ATHANOR;
     public static BlockEntityType<CrucibleTile> CRUCIBLE;
@@ -107,6 +109,8 @@ public class VoidHeartTiles
         registerTile(PLACED_FLASKS = FabricBlockEntityTypeBuilder.create(PlacedFlasksTile::new, VoidHeartBlocks.PLACED_FLASKS).build(), "placed_flasks");
 
         registerTile(SMOKER_VENT = FabricBlockEntityTypeBuilder.create(SmokerVentTile::new, VoidHeartBlocks.SMOKER_VENT).build(), "smoker_vent");
+        registerTile(SANDFALL_SOURCE = FabricBlockEntityTypeBuilder.create(net.voxelindustry.voidheart.common.content.glassed.SandfallSourceTile::new, VoidHeartBlocks.SANDFALL_SOURCE).build(), "sandfall_source");
+        registerTile(CRAB_MOUND = FabricBlockEntityTypeBuilder.create(net.voxelindustry.voidheart.common.content.glassed.CrabMoundTile::new, VoidHeartBlocks.CRAB_MOUND).build(), "crab_mound");
 
         registerTile(POCKET_PORTAL =
                         FabricBlockEntityTypeBuilder.create(PortalInteriorTile::new, VoidHeartBlocks.PORTAL_INTERIOR).build(),

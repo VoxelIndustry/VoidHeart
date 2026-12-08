@@ -132,6 +132,7 @@ public class ModelsProvider extends FabricModelProvider
 
         registerDepths();
         registerRime();
+        GlassedModels.generate(generator);
         registerAthanor();
         registerDaedalusDecor();
         registerRepairAndDoor();

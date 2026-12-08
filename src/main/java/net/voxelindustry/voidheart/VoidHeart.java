@@ -162,6 +162,7 @@ public class VoidHeart implements ModInitializer
     public static SimpleParticleType VOID_FLAME_PARTICLE;
     public static SimpleParticleType VOID_EMBER_PARTICLE;
     public static SimpleParticleType MARINE_SNOW_PARTICLE;
+    public static SimpleParticleType DRIFTING_SAND_PARTICLE;
     public static SimpleParticleType SHOAL_SPECK_PARTICLE;
     public static SimpleParticleType SMALL_SOUL_FLAME_PARTICLE;
     public static SimpleParticleType SECOND_HEART_MOTE_PARTICLE;
@@ -299,6 +300,8 @@ public class VoidHeart implements ModInitializer
         net.voxelindustry.voidheart.common.content.fight.FightParties.register();
         ServerTickEvents.END_SERVER_TICK.register(Curses::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(VoidDungeons::tickServer);
+        ServerLivingEntityEvents.AFTER_DEATH.register(net.voxelindustry.voidheart.common.world.dungeon.DungeonReinforcements::onDeath);
+        net.voxelindustry.voidheart.common.content.mob.EliteMobs.register();
         ServerTickEvents.END_SERVER_TICK.register(VoidDaedalus::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(ArmillaryConnections::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(DaedalusConnections::tickServer);
@@ -416,6 +419,7 @@ public class VoidHeart implements ModInitializer
         VOID_FLAME_PARTICLE = registerSimpleParticle("void_flame", true);
         VOID_EMBER_PARTICLE = registerSimpleParticle("void_ember", true);
         MARINE_SNOW_PARTICLE = registerSimpleParticle("marine_snow", false);
+        DRIFTING_SAND_PARTICLE = registerSimpleParticle("drifting_sand", false);
         SHOAL_SPECK_PARTICLE = registerSimpleParticle("shoal_speck", true);
         SMALL_SOUL_FLAME_PARTICLE = registerSimpleParticle("small_soul_flame", false);
         SECOND_HEART_MOTE_PARTICLE = registerSimpleParticle("second_heart_mote", true);

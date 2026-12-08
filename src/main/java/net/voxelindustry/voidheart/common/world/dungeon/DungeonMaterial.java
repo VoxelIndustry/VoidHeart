@@ -111,6 +111,18 @@ public enum DungeonMaterial
     ICICLE_TIP,
     BREACH,
     EFFIGY,
+    // Glassed Wastes. Crystals must stay last, as their materials are counted from the first
+    TILE,
+    TILE_CRAZED,
+    GLASS_FLOOR,
+    BRITTLE_GLASS,
+    // A burned shadow on a wall, facing the room, its upper half flipped
+    SHADOW,
+    SAND,
+    SINKING_SAND,
+    SANDFALL,
+    CRAB_MOUND_SMALL,
+    CRAB_MOUND_MEDIUM,
 
     AZURIUM_SMALL,
     AZURIUM_MEDIUM,
@@ -145,7 +157,7 @@ public enum DungeonMaterial
         return switch (this)
         {
             case UNSET, AIR, FILL_LIGHT, FLUID, RUNNER, CANDLE, LANTERN, CHAIN, PLANT, TALL_PLANT, HANGING, COBWEB, RETURN_RIFT,
-                 CORAL_GROWTH, GLOW_ALGAE, BARNACLE, ANEMONE, KELP, KELP_TIP, DRIFT_ALGAE, DRIFT_ALGAE_TIP, RIME_CRUST -> true;
+                 CORAL_GROWTH, GLOW_ALGAE, BARNACLE, ANEMONE, KELP, KELP_TIP, DRIFT_ALGAE, DRIFT_ALGAE_TIP, RIME_CRUST, CRAB_MOUND_SMALL, CRAB_MOUND_MEDIUM -> true;
             default -> false;
         };
     }
@@ -159,7 +171,8 @@ public enum DungeonMaterial
     {
         return switch (this)
         {
-            case ROCK, ROCK_NATIVE, VEIN, VEIN_WRITHING, WALL, PANEL, FLOOR, CEILING, WALL_TRIM, COLUMN, SOIL, SUBSOIL, POOL_BED, CORAL_BLOCK, WHALE_BONE, VENT_CHIMNEY, VOID_ICE -> true;
+            case ROCK, ROCK_NATIVE, VEIN, VEIN_WRITHING, WALL, PANEL, FLOOR, CEILING, WALL_TRIM, COLUMN, SOIL, SUBSOIL, POOL_BED, CORAL_BLOCK, WHALE_BONE, VENT_CHIMNEY, VOID_ICE,
+                 TILE, TILE_CRAZED, GLASS_FLOOR, SAND -> true;
             default -> false;
         };
     }
@@ -170,7 +183,7 @@ public enum DungeonMaterial
         {
             case STAIRS, SLAB, FENCE, WINDOW, RUNNER, LANTERN, CANDLE, FILL_LIGHT, CAMPFIRE, CHAIN, METAL_STAIRS, METAL_SLAB, METAL_WALL, ROOF_STAIRS, ROOF_SLAB,
                  WOOD_FENCE, DOOR, HANGING, PLANT, TALL_PLANT, LECTERN, ANVIL, CAULDRON, COBWEB, BELL, PIPE_THIN, GRATE, CHEST, NEST, FLUID,
-                 CORAL_GROWTH, GLOW_ALGAE, BARNACLE, ANEMONE, KELP, KELP_TIP, DRIFT_ALGAE, DRIFT_ALGAE_TIP, RIME_CRUST,
+                 CORAL_GROWTH, GLOW_ALGAE, BARNACLE, ANEMONE, KELP, KELP_TIP, DRIFT_ALGAE, DRIFT_ALGAE_TIP, RIME_CRUST, CRAB_MOUND_SMALL, CRAB_MOUND_MEDIUM,
                  ICICLE_BASE, ICICLE_MIDDLE, ICICLE_TIP, EFFIGY,
                  AZURIUM_SMALL, AZURIUM_MEDIUM, AZURIUM_LARGE, RUBRUM_SMALL, RUBRUM_MEDIUM, RUBRUM_LARGE, MEMORIAM_SMALL, MEMORIAM_MEDIUM, MEMORIAM_LARGE -> false;
             default -> true;

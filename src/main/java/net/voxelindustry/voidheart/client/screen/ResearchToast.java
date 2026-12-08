@@ -15,6 +15,7 @@ import net.minecraft.util.Mth;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.KnowledgePayloads;
 import net.voxelindustry.voidheart.common.content.research.Research;
+import net.voxelindustry.voidheart.common.content.rune.Glyph;
 
 import org.joml.Vector2f;
 
@@ -54,6 +55,7 @@ public class ResearchToast implements Toast
     private static final float CHIME_PITCH  = 1.4F;
 
     private final Research                    research;
+    private final List<Glyph>                 glyphs;
     private final List<FormattedCharSequence> names;
     private final List<FormattedCharSequence> hints;
     private final int                         width;
@@ -61,10 +63,12 @@ public class ResearchToast implements Toast
 
     private Visibility visibility = Visibility.HIDE;
     private boolean    chimed;
+    private boolean    glyphsQueued;
 
-    public ResearchToast(Font font, Identifier id, Research research, boolean more)
+    public ResearchToast(Font font, Identifier id, Research research, boolean more, List<Glyph> glyphs)
     {
         this.research = research;
+        this.glyphs = List.copyOf(glyphs);
         names = font.split(Component.translatable(Research.nameKey(id)), MAX_TEXT);
         hints = more ? font.split(Component.translatable(MODID + ".research.toast.idle"), MAX_TEXT) : List.of();
 
@@ -84,7 +88,9 @@ public class ResearchToast implements Toast
             return;
         var research = Knowledge.tree(minecraft.level.registryAccess()).get(payload.research());
         if (research != null)
-            minecraft.gui.toastManager().addToast(new ResearchToast(minecraft.font, payload.research(), research, payload.more()));
+            minecraft.gui.toastManager().addToast(new ResearchToast(minecraft.font, payload.research(), research, payload.more(), payload.glyphs()));
+        else if (!payload.glyphs().isEmpty())
+            minecraft.gui.toastManager().addToast(new GlyphToast(payload.glyphs()));
     }
 
     /** Whether it tells the repository stands idle, which it does only while something is left to start. */
@@ -108,6 +114,12 @@ public class ResearchToast implements Toast
     public void update(ToastManager manager, long fullyVisibleForMs)
     {
         visibility = fullyVisibleForMs >= DISPLAY_MILLIS * manager.getNotificationDisplayTimeMultiplier() ? Visibility.HIDE : Visibility.SHOW;
+        // The toast manager shows queued toasts beside one still up when it has room, so the glyphs wait for this one to leave
+        if (visibility == Visibility.HIDE && !glyphsQueued && !glyphs.isEmpty())
+        {
+            glyphsQueued = true;
+            manager.addToast(new GlyphToast(glyphs));
+        }
         if (!chimed && fullyVisibleForMs >= FILL_MILLIS)
         {
             chimed = true;

@@ -203,6 +203,22 @@ class PlayerKnowledgeTest
     }
 
     @Test
+    void glyphsOnlyFrom_leavesOutWhatWasLearnedOrTaughtElsewhere()
+    {
+        var script = Identifier.fromNamespaceAndPath("voidheart", "script");
+        var other = Identifier.fromNamespaceAndPath("voidheart", "other");
+        var tree = Map.of(
+                script, research(1, 10, List.of(), 0, 0).teaching(List.of(Glyph.FIERY, Glyph.TOUCH, Glyph.FALL)),
+                other, research(1, 10, List.of(), 0, 0).teaching(List.of(Glyph.TOUCH)));
+        data.learnGlyph(Glyph.FALL);
+        data.grant(other);
+        data.grant(script);
+
+        assertThat(data.glyphsOnlyFrom(script, tree)).containsExactly(Glyph.FIERY);
+        assertThat(data.glyphsOnlyFrom(Identifier.fromNamespaceAndPath("voidheart", "missing"), tree)).isEmpty();
+    }
+
+    @Test
     void codec_dropsGlyphsItNoLongerKnows()
     {
         data.learnGlyph(Glyph.FIERY);

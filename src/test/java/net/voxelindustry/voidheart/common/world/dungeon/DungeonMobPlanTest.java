@@ -64,7 +64,7 @@ class DungeonMobPlanTest
             assertThat(mobs.stream().anyMatch(mob -> mob.family == GENERIC)).as("generic in %s", theme).isEqualTo(!depths);
             assertThat(mobs.stream().anyMatch(mob -> mob.family == EYE)).as("eyes in %s", theme).isEqualTo(depths);
 
-            boolean pests = theme == DungeonTheme.FOREST || theme == DungeonTheme.MYCOSIS || depths;
+            boolean pests = theme == DungeonTheme.FOREST || theme == DungeonTheme.MYCOSIS || theme == DungeonTheme.GLASSED || depths;
             boolean fallen = theme == DungeonTheme.TEMPLE || theme == DungeonTheme.CATHEDRAL || theme == DungeonTheme.RIME;
             assertThat(mobs.stream().anyMatch(mob -> mob.family == PEST)).as("pests in %s", theme).isEqualTo(pests);
             assertThat(mobs.stream().anyMatch(mob -> mob.family == FALLEN)).as("fallen in %s", theme).isEqualTo(fallen);
@@ -89,7 +89,7 @@ class DungeonMobPlanTest
     {
         for (var theme : DungeonTheme.values())
         {
-            boolean pests = theme == DungeonTheme.FOREST || theme == DungeonTheme.MYCOSIS || theme == DungeonTheme.DEPTHS;
+            boolean pests = theme == DungeonTheme.FOREST || theme == DungeonTheme.MYCOSIS || theme == DungeonTheme.GLASSED || theme == DungeonTheme.DEPTHS;
             assertThat(DungeonMobTable.nests(theme, DungeonSize.MEDIUM, 3) > 0).as("nests in %s", theme).isEqualTo(pests);
         }
     }
@@ -102,9 +102,29 @@ class DungeonMobPlanTest
         int budget = DungeonMobTable.budget(blueprint.size(), blueprint.difficulty());
         var roster = DungeonMobTable.roster(blueprint.theme(), blueprint.difficulty());
 
-        assertThat(plan.mobs()).as("%s", blueprint).hasSizeLessThanOrEqualTo(budget);
-        assertThat(plan.mobs().size()).as("%s", blueprint).isGreaterThanOrEqualTo(budget / 2);
+        // Crabs burrowed into the Glassed Wastes' sand wait as mounds, out of the placements but still spent from the budget
+        int burrowed = burrowedCrabs(plan.grid(), blueprint);
+        assertThat(plan.mobs().size() + burrowed).as("%s", blueprint).isLessThanOrEqualTo(budget);
+        assertThat(plan.mobs().size() + burrowed).as("%s", blueprint).isGreaterThanOrEqualTo(budget / 2);
         assertThat(plan.mobs()).allSatisfy(placement -> assertThat(roster).contains(placement.mob()));
+    }
+
+    private static int burrowedCrabs(DungeonGrid grid, DungeonBlueprint blueprint)
+    {
+        int found = 0;
+        for (int y = 0; y < grid.height; y++)
+        {
+            for (int z = 0; z < blueprint.size().edge(); z++)
+            {
+                for (int x = 0; x < blueprint.size().edge(); x++)
+                {
+                    var material = grid.material(x, y, z);
+                    if (material == DungeonMaterial.CRAB_MOUND_SMALL || material == DungeonMaterial.CRAB_MOUND_MEDIUM)
+                        found++;
+                }
+            }
+        }
+        return found;
     }
 
     @ParameterizedTest
@@ -139,7 +159,8 @@ class DungeonMobPlanTest
     {
         var plan = DungeonPlan.generate(blueprint);
         var grid = plan.grid();
-        boolean pests = blueprint.theme() == DungeonTheme.FOREST || blueprint.theme() == DungeonTheme.MYCOSIS || blueprint.theme() == DungeonTheme.DEPTHS;
+        boolean pests = blueprint.theme() == DungeonTheme.FOREST || blueprint.theme() == DungeonTheme.MYCOSIS || blueprint.theme() == DungeonTheme.GLASSED
+                || blueprint.theme() == DungeonTheme.DEPTHS;
         int found = 0;
         for (int y = 0; y < grid.height; y++)
         {

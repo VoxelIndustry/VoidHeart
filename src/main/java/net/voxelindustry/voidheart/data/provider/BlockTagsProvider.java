@@ -36,7 +36,13 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
                 .setReplace(false)
                 .add(VoidHeartBlocks.ABYSSAL_SILT.builtInRegistryHolder().key())
                 .add(VoidHeartBlocks.LEY_SEARED_SOIL.builtInRegistryHolder().key())
-                .add(VoidHeartBlocks.LEY_SEARED_SAND.builtInRegistryHolder().key());
+                .add(VoidHeartBlocks.LEY_SEARED_SAND.builtInRegistryHolder().key())
+                .add(VoidHeartBlocks.VOID_SAND.builtInRegistryHolder().key())
+                .add(VoidHeartBlocks.SINKING_SAND.builtInRegistryHolder().key())
+                .add(VoidHeartBlocks.CRAB_MOUND.builtInRegistryHolder().key());
+        // Glass breaks to any tool, as vanilla's does, but a pickaxe takes it fastest
+        for (var glass : java.util.List.of(VoidHeartBlocks.FUSED_GLASS, VoidHeartBlocks.BRITTLE_GLASS, VoidHeartBlocks.SHADOWED_GLASS))
+            pickaxeMineable.add(glass.builtInRegistryHolder().key());
 
         builder(BlockTags.MINEABLE_WITH_HOE)
                 .setReplace(false)

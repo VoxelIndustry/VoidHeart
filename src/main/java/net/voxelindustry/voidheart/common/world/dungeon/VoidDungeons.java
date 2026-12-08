@@ -83,6 +83,7 @@ public final class VoidDungeons
     {
         var level = level(player.level().getServer());
         var entry = entry(level, address);
+        DungeonReinforcements.arrive(player, address);
         TeleportUtil.teleport(player, level, Vec3.atBottomCenterOf(entry), player.getYHeadRot(), player.getViewXRot(0));
     }
 
@@ -97,6 +98,7 @@ public final class VoidDungeons
 
         for (var player : level.players())
             poisonInToxicWater(player);
+        DungeonReinforcements.tickServer(level);
     }
 
     private static void poisonInToxicWater(ServerPlayer player)
