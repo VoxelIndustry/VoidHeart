@@ -180,6 +180,7 @@ public class ArmillaryTile extends TileBase
 
         if ((time + worldPosition.hashCode()) % STRUCTURE_INTERVAL == 0)
         {
+            answerReset(level);
             checkStructure(level);
             changed = followConnection(level);
         }
@@ -214,6 +215,38 @@ public class ArmillaryTile extends TileBase
             sendViews(level);
         }
         holdChunks(level);
+    }
+
+    /**
+     * Starts the chart over when its owner was reset for review: back to the shallows with no bubbles, so its finds draw new themes, sizes and seeds.
+     * A connection it held is severed and left to fail on its own, as it would at the chart, for the sake of anyone still inside.
+     */
+    private void answerReset(ServerLevel level)
+    {
+        if (owner == null)
+            return;
+        int wanted = ArmillaryResets.get(level.getServer()).of(owner);
+        if (wanted == resets)
+            return;
+        resets = wanted;
+
+        var server = level.getServer();
+        if (daedalus != ArmillaryRiftTile.NONE)
+            DaedalusConnections.get(server).sever(daedalus, ArmillaryConnections.now(server));
+        else if (connection != null)
+            ArmillaryConnections.get(server).sever(connection, ArmillaryConnections.now(server));
+        connection = null;
+        daedalus = ArmillaryRiftTile.NONE;
+        holdDebt = 0;
+        siphonStore = 0;
+        connectionLeft = 0;
+        stage = ConnectionTimeline.Stage.STABLE;
+        chart = new ArmillaryChart();
+        sawStrata.clear();
+        placeHub(level);
+        setChanged();
+        sync();
+        sendViews(level);
     }
 
     /**
@@ -580,10 +613,14 @@ public class ArmillaryTile extends TileBase
      * owner is claimed by the first player to use it.
      */
     private @Nullable UUID owner;
+    /** The count of its owner's resets ({@link ArmillaryResets}) this chart has answered. */
+    private int resets;
 
     public void setOwner(UUID owner)
     {
         this.owner = owner;
+        if (level instanceof ServerLevel serverLevel)
+            resets = ArmillaryResets.get(serverLevel.getServer()).of(owner);
         setChanged();
     }
 
@@ -987,6 +1024,7 @@ public class ArmillaryTile extends TileBase
         chart = tag.read("chart", ArmillaryChart.CODEC).orElseGet(ArmillaryChart::new);
         sawStrata.clear();
         tag.read("saw_strata", UUIDUtil.CODEC.listOf()).ifPresent(sawStrata::addAll);
+        resets = tag.getIntOr("resets", 0);
         formed = tag.getBooleanOr("formed", false);
         connection = tag.read("connection", DungeonAddress.CODEC).orElse(null);
         daedalus = tag.getIntOr("daedalus", ArmillaryRiftTile.NONE);
@@ -1011,6 +1049,7 @@ public class ArmillaryTile extends TileBase
             tag.store("owner", UUIDUtil.CODEC, owner);
         tag.store("chart", ArmillaryChart.CODEC, chart);
         tag.store("saw_strata", UUIDUtil.CODEC.listOf(), List.copyOf(sawStrata));
+        tag.putInt("resets", resets);
         tag.putBoolean("formed", formed);
         if (connection != null)
             tag.store("connection", DungeonAddress.CODEC, connection);

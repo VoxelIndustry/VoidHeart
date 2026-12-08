@@ -17,7 +17,10 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.marionette.Marionette;
 import net.voxelindustry.voidheart.common.content.marionette.MarionetteBalance;
 import net.voxelindustry.voidheart.common.content.marionette.MarionetteRig;
+import net.voxelindustry.voidheart.common.content.mob.EliteMobs;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
+import net.voxelindustry.voidheart.common.world.dungeon.DungeonBalance;
+import net.voxelindustry.voidheart.common.world.dungeon.EliteAffix;
 
 import java.util.Locale;
 
@@ -114,6 +117,7 @@ public class MarionetteClientTest implements FabricClientGameTest
 
             checkSweep(context, server);
             checkBodyBlow(server);
+            checkEliteStrings(server);
         }
         finally
         {
@@ -284,6 +288,33 @@ public class MarionetteClientTest implements FabricClientGameTest
         });
         context.waitTicks(2);
         return id;
+    }
+
+    /**
+     * An elite's string frays at the first blow and is cut at the second, and a warded elite's ward turns its first blows aside from its strings.
+     */
+    private static void checkEliteStrings(TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var hastened = puppet(minecraft, hang(minecraft, VoidHeartEntities.MARIONETTE_DANCER, X0 + 0.5, FLAT_FEET, 0.5));
+            EliteMobs.make(hastened, EliteAffix.HASTENED);
+            hastened.cutString(0, player);
+            expect(!hastened.isCut(0), "An elite's string should only fray at the first blow");
+            hastened.cutString(0, player);
+            expect(hastened.isCut(0), "An elite's frayed string should be cut at the second blow");
+            hastened.discard();
+
+            var warded = puppet(minecraft, hang(minecraft, VoidHeartEntities.MARIONETTE_DANCER, X0 + 0.5, FLAT_FEET, 0.5));
+            EliteMobs.make(warded, EliteAffix.WARDED);
+            for (int blow = 0; blow < DungeonBalance.WARD_CHARGES + 1; blow++)
+                warded.cutString(0, player);
+            expect(!warded.isCut(0), "A ward should turn aside the first blows on a string, then let it fray");
+            warded.cutString(0, player);
+            expect(warded.isCut(0), "A spent ward should let a frayed string be cut");
+            warded.discard();
+        });
     }
 
     private static void checkBodyBlow(TestServerContext server)

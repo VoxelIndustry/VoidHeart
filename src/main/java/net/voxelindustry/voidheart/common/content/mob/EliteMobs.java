@@ -112,17 +112,31 @@ public final class EliteMobs
         if (entity.damageCooldownTime > INVULNERABLE_THRESHOLD)
             return true;
 
-        long now = entity.level().getGameTime();
-        var ward = entity.getAttachedOrElse(WARD, EliteWard.FULL);
-        entity.setAttached(WARD, ward.struck(now));
-        if (!ward.turnsAside(now))
+        if (!wardTurnsAside(entity))
             return true;
 
         // As though the hit had landed: until the cooldown passes, only a harder blow gets through, and only by what it adds
         entity.damageCooldownTime = WARD_INVULNERABLE_TICKS;
         ((LivingEntityLastHurtAccessor) entity).voidheart$setLastHurt(amount);
-        entity.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 1, 0.6F);
         return false;
+    }
+
+    /**
+     * Strikes a warded elite's ward, by a blow on it or on something it guards, such as a Marionette's strings.
+     *
+     * @return whether a charge turned the blow aside
+     */
+    public static boolean wardTurnsAside(LivingEntity entity)
+    {
+        if (affix(entity) != EliteAffix.WARDED)
+            return false;
+        long now = entity.level().getGameTime();
+        var ward = entity.getAttachedOrElse(WARD, EliteWard.FULL);
+        entity.setAttached(WARD, ward.struck(now));
+        if (!ward.turnsAside(now))
+            return false;
+        entity.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 1, 0.6F);
+        return true;
     }
 
     private static void afterDamage(LivingEntity entity, DamageSource source, float damage)

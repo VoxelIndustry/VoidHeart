@@ -5,9 +5,12 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.players.NameAndId;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryConnections;
+import net.voxelindustry.voidheart.common.content.armillary.ArmillaryResets;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryTile;
 import net.voxelindustry.voidheart.common.content.armillary.DaedalusConnections;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
@@ -36,7 +39,9 @@ final class ArmillaryCommands
                 .then(literal("search")
                         .then(argument("percent", IntegerArgumentType.integer(0, 100)).executes(ArmillaryCommands::search)))
                 .then(literal("decay")
-                        .then(argument("seconds", IntegerArgumentType.integer(1)).executes(ArmillaryCommands::decay))));
+                        .then(argument("seconds", IntegerArgumentType.integer(1)).executes(ArmillaryCommands::decay)))
+                .then(literal("reset")
+                        .then(argument("players", GameProfileArgument.gameProfile()).executes(ArmillaryCommands::reset))));
     }
 
     private static int reveal(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
@@ -99,6 +104,20 @@ final class ArmillaryCommands
         }
         context.getSource().sendSuccess(() -> Component.literal("Connection decays in " + seconds + " seconds"), false);
         return 1;
+    }
+
+    /**
+     * Starts every armillary the players own over, back to the shallows with new finds. Those in unloaded chunks follow when they next load.
+     */
+    private static int reset(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var resets = ArmillaryResets.get(context.getSource().getServer());
+        var players = GameProfileArgument.getGameProfiles(context, "players");
+        for (var player : players)
+            resets.reset(player.id());
+        var names = players.stream().map(NameAndId::name).toList();
+        context.getSource().sendSuccess(() -> Component.literal("Armillaries of " + String.join(", ", names) + " start over as they next tick"), true);
+        return players.size();
     }
 
     private static int noArmillary(CommandContext<CommandSourceStack> context)
