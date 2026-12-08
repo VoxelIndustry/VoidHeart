@@ -11,6 +11,7 @@ import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Energy carried by a beam: an amount per attuned aspect plus an unattuned amount.
@@ -79,6 +80,23 @@ public record BeamComposition(Map<EssenceType, Integer> attuned, int unattuned)
     public BeamComposition retune(EssenceType aspect)
     {
         return of(aspect, total());
+    }
+
+    /**
+     * The same energy with every aspect outside the kept ones untuned.
+     */
+    public BeamComposition untunedExcept(Set<EssenceType> kept)
+    {
+        var tuned = new HashMap<EssenceType, Integer>();
+        var untuned = unattuned;
+        for (var entry : attuned.entrySet())
+        {
+            if (kept.contains(entry.getKey()))
+                tuned.put(entry.getKey(), entry.getValue());
+            else
+                untuned += entry.getValue();
+        }
+        return new BeamComposition(tuned, untuned);
     }
 
     /**
