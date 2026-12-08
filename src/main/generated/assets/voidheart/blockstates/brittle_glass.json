@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "stage=0": {
+      "model": "voidheart:block/brittle_glass"
+    },
+    "stage=1": {
+      "model": "voidheart:block/brittle_glass_crack_1"
+    },
+    "stage=2": {
+      "model": "voidheart:block/brittle_glass_crack_2"
+    },
+    "stage=3": {
+      "model": "voidheart:block/brittle_glass_crack_3"
+    },
+    "stage=4": {
+      "model": "voidheart:block/brittle_glass_broken"
+    },
+    "stage=5": {
+      "model": "voidheart:block/brittle_glass_mend_1"
+    },
+    "stage=6": {
+      "model": "voidheart:block/brittle_glass_mend_2"
+    },
+    "stage=7": {
+      "model": "voidheart:block/brittle_glass_mend_3"
+    }
+  }
+}

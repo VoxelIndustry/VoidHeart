@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "voidheart:carved_sun_sandstone",
+  "result": {
+    "id": "voidheart:sun_sandstone"
+  }
+}

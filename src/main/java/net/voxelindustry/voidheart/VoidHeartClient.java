@@ -243,6 +243,10 @@ public class VoidHeartClient implements ClientModInitializer
         // The tool floats where the void altar's item does, the mending altar being its shape in amber
         BlockEntityRenderers.register(VoidHeartTiles.MENDING_ALTAR, ctx -> new FloatingItemRender<MendingAltarTile>(ctx, MendingAltarTile::getTool, 1 + 2 / 16D));
         BlockEntityRenderers.register(VoidHeartTiles.DORMANT_TREANT, DormantTreantRender::new);
+        BlockEntityRenderers.register(VoidHeartTiles.SANDFALL_SOURCE, net.voxelindustry.voidheart.client.render.glassed.SandfallRender::new);
+        BlockEntityRenderers.register(VoidHeartTiles.CRAB_MOUND, net.voxelindustry.voidheart.client.render.glassed.CrabMoundRender::new);
+        HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath(VoidHeart.MODID, "sandfall"),
+                net.voxelindustry.voidheart.client.render.glassed.SandfallOverlay::extract);
         BlockEntityRenderers.register(VoidHeartTiles.ATHANOR, AthanorRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.PLACED_FLASKS, PlacedFlasksRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.CRUCIBLE, ctx -> new FloatingItemRender<CrucibleTile>(ctx, CrucibleTile::getStack, 0.8));
@@ -572,6 +576,8 @@ public class VoidHeartClient implements ClientModInitializer
                 SmokerGlowParticle.ember(level, x, y, z, yAux, spriteSet.get(random)));
         particles.register(MARINE_SNOW_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new MarineSnowParticle(level, x, y, z, spriteSet.get(random)));
+        particles.register(VoidHeart.DRIFTING_SAND_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new net.voxelindustry.voidheart.client.particle.DriftingSandParticle(level, x, y, z, spriteSet.get(random)));
         particles.register(SHOAL_SPECK_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new ShoalSpeckParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
         particles.register(SMALL_SOUL_FLAME_PARTICLE, FlameParticle.SmallFlameProvider::new);

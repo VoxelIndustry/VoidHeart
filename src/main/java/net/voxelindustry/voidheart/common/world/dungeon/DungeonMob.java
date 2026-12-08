@@ -38,7 +38,7 @@ public enum DungeonMob
             return switch (this)
             {
                 case GENERIC -> theme != DungeonTheme.DEPTHS;
-                case PEST -> theme == DungeonTheme.FOREST || theme == DungeonTheme.MYCOSIS || theme == DungeonTheme.DEPTHS;
+                case PEST -> theme == DungeonTheme.FOREST || theme == DungeonTheme.MYCOSIS || theme == DungeonTheme.DEPTHS || theme == DungeonTheme.GLASSED;
                 case FALLEN -> theme == DungeonTheme.TEMPLE || theme == DungeonTheme.CATHEDRAL;
                 case EYE -> theme == DungeonTheme.DEPTHS;
             };

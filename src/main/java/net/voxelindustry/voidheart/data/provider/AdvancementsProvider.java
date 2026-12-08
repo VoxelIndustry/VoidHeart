@@ -64,7 +64,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  */
 public class AdvancementsProvider extends FabricAdvancementProvider
 {
-    private static final List<String> DUNGEON_THEMES  = List.of("between", "cathedral", "depths", "forest", "foundry", "mycosis", "palace", "temple");
+    private static final List<String> DUNGEON_THEMES  = List.of("between", "cathedral", "depths", "forest", "foundry", "glassed", "mycosis", "palace", "temple");
     private static final List<String> DAEDALUS_THEMES = List.of("archive", "chasm", "cistern", "gallery", "stairwell", "warren", "writhing");
 
     private Consumer<AdvancementHolder> out;

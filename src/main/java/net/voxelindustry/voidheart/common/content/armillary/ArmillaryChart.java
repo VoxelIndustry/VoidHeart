@@ -13,7 +13,9 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -78,7 +80,8 @@ public final class ArmillaryChart
             StringRepresentable.fromEnum(Phase::values).fieldOf("phase").forGetter(chart -> chart.phase),
             Codec.INT.fieldOf("search_ticks").forGetter(chart -> chart.searchTicks),
             Codec.INT.fieldOf("search_duration").forGetter(chart -> chart.searchDuration),
-            StrataPoint.CODEC.optionalFieldOf("strata").forGetter(chart -> Optional.ofNullable(chart.strata))
+            StrataPoint.CODEC.optionalFieldOf("strata").forGetter(chart -> Optional.ofNullable(chart.strata)),
+            Codec.unboundedMap(StringRepresentable.fromEnum(DungeonTheme::values), Codec.INT).optionalFieldOf("theme_found", Map.of()).forGetter(chart -> chart.themeFound)
     ).apply(instance, ArmillaryChart::new));
 
     /** How long a bubble stays on the chart once its connection gave way, empty and falling apart. */
@@ -96,8 +99,8 @@ public final class ArmillaryChart
     private static final float   EDGE_MARGIN         = 0.08F;
     private static final float   MIN_SPACING         = 0.09F;
     private static final int[]   DIFFICULTY_WEIGHTS  = { 35, 28, 20, 12, 5 };
-    // A new armillary only makes out the shallows, and feels one depth further down every this many finds
-    private static final int     FINDS_PER_DEPTH     = 2;
+    // A new armillary only makes out the shallows, and feels one depth further down every this many finds: the deepest after 16, over an hour of scans
+    private static final int     FINDS_PER_DEPTH     = 4;
     private static final int[]   SIZE_WEIGHTS        = { 45, 35, 20 };
 
     private long age;
@@ -105,6 +108,8 @@ public final class ArmillaryChart
     private int  nextId;
 
     private final List<VoidBubble> bubbles;
+    /** The number of the find that last turned up each theme, so the next find leans to those long unseen. */
+    private final Map<DungeonTheme, Integer> themeFound = new EnumMap<>(DungeonTheme.class);
 
     @Getter
     private int   targetId = NONE;
@@ -123,8 +128,16 @@ public final class ArmillaryChart
         bubbles = new ArrayList<>();
     }
 
-    private ArmillaryChart(long age, long nextScanAt, int nextId, List<VoidBubble> bubbles, int targetId, Phase phase, int searchTicks, int searchDuration, Optional<StrataPoint> strata)
+    private ArmillaryChart(long age, long nextScanAt, int nextId, List<VoidBubble> bubbles, int targetId, Phase phase, int searchTicks, int searchDuration, Optional<StrataPoint> strata,
+                           Map<DungeonTheme, Integer> themeFound)
     {
+        this.themeFound.putAll(themeFound);
+        // Charts saved before themes were remembered recall them from the bubbles still on them
+        if (themeFound.isEmpty())
+        {
+            for (var bubble : bubbles)
+                this.themeFound.merge(bubble.theme(), bubble.id(), Math::max);
+        }
         this.age = age;
         this.nextScanAt = nextScanAt;
         this.nextId = nextId;
@@ -208,7 +221,8 @@ public final class ArmillaryChart
     {
         var size = DungeonSize.values()[weighted(SIZE_WEIGHTS, random)];
         var themes = Arrays.stream(DungeonTheme.values()).filter(candidate -> candidate.comesIn(size)).toList();
-        var theme = themes.get(random.nextInt(themes.size()));
+        var theme = ThemeDraw.pick(themes, themeFound, nextId, random);
+        themeFound.put(theme, nextId);
         long seed = random.nextLong();
 
         var bubble = new VoidBubble(nextId++, difficulty, size, theme, freeX(difficulty, seed, size, random), seed, age, age + rules.fadeTicks(), false);

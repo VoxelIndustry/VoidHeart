@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "voidheart:block/shadow_kneel_lower",
+    "side": "voidheart:block/shadowed_sandstone",
+    "top": "voidheart:block/shadowed_sandstone"
+  }
+}

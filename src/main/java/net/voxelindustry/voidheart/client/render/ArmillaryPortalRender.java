@@ -72,6 +72,7 @@ public final class ArmillaryPortalRender
             case FOREST -> 0x86D63E;
             case MYCOSIS -> 0xF04F36;
             case DEPTHS -> 0x4A9CE8;
+            case GLASSED -> 0xD9A08A;
         };
     }
 

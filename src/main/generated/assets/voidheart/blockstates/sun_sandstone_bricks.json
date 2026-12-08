@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/sun_sandstone_bricks",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/sun_sandstone_bricks_1",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/sun_sandstone_bricks_2",
+        "weight": 2
+      }
+    ]
+  }
+}
