@@ -1,0 +1,197 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "voidheart:block/rime_icicle_tip",
+    "ice": "voidheart:block/rime_icicle_tip"
+  },
+  "elements": [
+    {
+      "from": [
+        6,
+        10,
+        6
+      ],
+      "to": [
+        10,
+        16,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6,
+            0,
+            10,
+            6
+          ],
+          "texture": "#ice"
+        },
+        "south": {
+          "uv": [
+            6,
+            0,
+            10,
+            6
+          ],
+          "texture": "#ice"
+        },
+        "east": {
+          "uv": [
+            6,
+            0,
+            10,
+            6
+          ],
+          "texture": "#ice"
+        },
+        "west": {
+          "uv": [
+            6,
+            0,
+            10,
+            6
+          ],
+          "texture": "#ice"
+        },
+        "up": {
+          "uv": [
+            6,
+            6,
+            10,
+            10
+          ],
+          "texture": "#ice",
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [
+            6,
+            6,
+            10,
+            10
+          ],
+          "texture": "#ice"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        6,
+        7
+      ],
+      "to": [
+        9,
+        10,
+        9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            7,
+            6,
+            9,
+            10
+          ],
+          "texture": "#ice"
+        },
+        "south": {
+          "uv": [
+            7,
+            6,
+            9,
+            10
+          ],
+          "texture": "#ice"
+        },
+        "east": {
+          "uv": [
+            7,
+            6,
+            9,
+            10
+          ],
+          "texture": "#ice"
+        },
+        "west": {
+          "uv": [
+            7,
+            6,
+            9,
+            10
+          ],
+          "texture": "#ice"
+        },
+        "down": {
+          "uv": [
+            7,
+            7,
+            9,
+            9
+          ],
+          "texture": "#ice"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        3,
+        7
+      ],
+      "to": [
+        8,
+        6,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            7,
+            10,
+            8,
+            13
+          ],
+          "texture": "#ice"
+        },
+        "south": {
+          "uv": [
+            7,
+            10,
+            8,
+            13
+          ],
+          "texture": "#ice"
+        },
+        "east": {
+          "uv": [
+            7,
+            10,
+            8,
+            13
+          ],
+          "texture": "#ice"
+        },
+        "west": {
+          "uv": [
+            7,
+            10,
+            8,
+            13
+          ],
+          "texture": "#ice"
+        },
+        "down": {
+          "uv": [
+            7,
+            7,
+            8,
+            8
+          ],
+          "texture": "#ice"
+        }
+      }
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.data.provider;
 
+import net.voxelindustry.voidheart.common.content.rime.RimeContent;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusProp;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierProp;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
@@ -96,6 +97,14 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
 
     private void dropDepths()
     {
+        for (var stone : java.util.List.of(RimeContent.RIME_STONE, RimeContent.RIME_STONE_BRICKS, RimeContent.RIME_STONE_BRICKS_STAIRS, RimeContent.RIME_STONE_BRICKS_WALL,
+                RimeContent.CRACKED_RIME_STONE_BRICKS, RimeContent.FROSTED_RIME_STONE_BRICKS, RimeContent.CHISELED_RIME_STONE, RimeContent.POLISHED_RIME_STONE,
+                RimeContent.RIME_FLAGSTONES, RimeContent.RIME_STONE_PILLAR))
+            this.dropSelf(stone);
+        this.add(RimeContent.RIME_STONE_BRICKS_SLAB, this::createSlabItemTable);
+        // Rime is gone the moment it is touched, and void-ice only comes away whole under silk touch
+        this.add(RimeContent.RIME_CRUST, noDrop());
+        this.dropWhenSilkTouch(RimeContent.VOID_ICE);
         this.dropSelf(VoidHeartBlocks.ABYSSAL_ROCK);
         this.dropSelf(VoidHeartBlocks.ABYSSAL_ROCK_STAIRS);
         this.add(VoidHeartBlocks.ABYSSAL_ROCK_SLAB, this::createSlabItemTable);

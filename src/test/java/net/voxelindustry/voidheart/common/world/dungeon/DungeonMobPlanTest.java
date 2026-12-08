@@ -12,6 +12,7 @@ import static net.voxelindustry.voidheart.common.world.dungeon.DungeonMob.Family
 import static net.voxelindustry.voidheart.common.world.dungeon.DungeonMob.Family.FALLEN;
 import static net.voxelindustry.voidheart.common.world.dungeon.DungeonMob.Family.GENERIC;
 import static net.voxelindustry.voidheart.common.world.dungeon.DungeonMob.Family.PEST;
+import static net.voxelindustry.voidheart.common.world.dungeon.DungeonMaterial.RIME_CRUST;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class DungeonMobPlanTest
@@ -64,7 +65,7 @@ class DungeonMobPlanTest
             assertThat(mobs.stream().anyMatch(mob -> mob.family == EYE)).as("eyes in %s", theme).isEqualTo(depths);
 
             boolean pests = theme == DungeonTheme.FOREST || theme == DungeonTheme.MYCOSIS || theme == DungeonTheme.GLASSED || depths;
-            boolean fallen = theme == DungeonTheme.TEMPLE || theme == DungeonTheme.CATHEDRAL;
+            boolean fallen = theme == DungeonTheme.TEMPLE || theme == DungeonTheme.CATHEDRAL || theme == DungeonTheme.RIME;
             assertThat(mobs.stream().anyMatch(mob -> mob.family == PEST)).as("pests in %s", theme).isEqualTo(pests);
             assertThat(mobs.stream().anyMatch(mob -> mob.family == FALLEN)).as("fallen in %s", theme).isEqualTo(fallen);
         }
@@ -140,7 +141,8 @@ class DungeonMobPlanTest
             int x = placement.x();
             int y = placement.y();
             int z = placement.z();
-            assertThat(grid.material(x, y, z).isOpen()).as("%s in %s", placement, blueprint).isTrue();
+            var feet = grid.material(x, y, z);
+            assertThat(feet.isOpen() || feet == RIME_CRUST).as("%s in %s stands in %s", placement, blueprint, feet).isTrue();
 
             if (placement.mob().flies)
                 continue;

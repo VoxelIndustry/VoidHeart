@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "voidheart:block/cracked_rime_stone_bricks"
+  }
+}

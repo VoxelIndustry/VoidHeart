@@ -9,10 +9,12 @@ import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.voxelindustry.voidheart.common.content.rime.FrozenEffigyTile;
 import net.voxelindustry.voidheart.common.world.mausoleum.MausoleumPlacer;
 import net.voxelindustry.voidheart.common.world.sanctum.SanctumPlacer;
 
@@ -93,7 +95,12 @@ final class DungeonPlacer
 
                     var state = palette.state(cell, pos.getX(), worldY, pos.getZ());
                     if (state.hasBlockEntity())
+                    {
                         level.setBlock(pos, state, FLAGS);
+                        // A block holding an entity in some states only, like an icicle's upper segments, leaves a placeholder that warns on load
+                        if (((EntityBlock) state.getBlock()).newBlockEntity(pos, state) == null)
+                            chunk.removeBlockEntity(pos);
+                    }
                     else
                         chunk.setBlockState(pos, state, 0);
 
@@ -101,6 +108,12 @@ final class DungeonPlacer
                         chunk.markPosForPostProcessing(pos);
                     if (material == DungeonMaterial.CHEST)
                         RandomizableContainer.setBlockEntityLootTable(level, random, pos, lootTable);
+                    if (material == DungeonMaterial.EFFIGY && !DungeonCell.flipped(cell) && level.getBlockEntity(pos) instanceof FrozenEffigyTile effigy)
+                    {
+                        var mob = plan.effigyAt(localX + x, y, localZ + z);
+                        if (mob != null)
+                            effigy.hold(mob);
+                    }
                 }
             }
         }

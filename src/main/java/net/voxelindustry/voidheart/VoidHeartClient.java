@@ -125,6 +125,13 @@ import net.voxelindustry.voidheart.client.particle.DepthsShoals;
 import net.voxelindustry.voidheart.client.particle.MarineSnowParticle;
 import net.voxelindustry.voidheart.client.particle.ShoalSpeckParticle;
 import net.voxelindustry.voidheart.client.particle.SmokerGlowParticle;
+import net.voxelindustry.voidheart.client.particle.rime.RimeFlakeParticle;
+import net.voxelindustry.voidheart.client.particle.rime.RimeGlintParticle;
+import net.voxelindustry.voidheart.client.particle.rime.RimeGustParticle;
+import net.voxelindustry.voidheart.client.particle.rime.RimeHazeParticle;
+import net.voxelindustry.voidheart.client.render.rime.FrozenEffigyRender;
+import net.voxelindustry.voidheart.client.render.rime.LooseIcicleRender;
+import net.voxelindustry.voidheart.common.content.rime.RimeContent;
 import net.voxelindustry.voidheart.client.particle.SmokerPlumeParticle;
 import net.voxelindustry.voidheart.client.particle.VoidFireParticle;
 import net.voxelindustry.voidheart.client.particle.FuneraryFlameParticle;
@@ -421,6 +428,9 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(VoidHeartTiles.MEAT_PROXY, MeatProxyRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.VOID_LOOM, VoidLoomRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.KNOWLEDGE_REPOSITORY, KnowledgeRepositoryRender::new);
+        BlockEntityRenderers.register(RimeContent.EFFIGY_TILE, FrozenEffigyRender::new);
+        FrozenEffigyRender.register();
+        EntityRenderers.register(RimeContent.LOOSE_ICICLE, LooseIcicleRender::new);
 
         ParticleGroupRegistry.register(GeometryParticle.GEOMETRY, GeometryParticle.Group::new);
 
@@ -581,6 +591,14 @@ public class VoidHeartClient implements ClientModInitializer
                 new net.voxelindustry.voidheart.client.particle.DriftingSandParticle(level, x, y, z, spriteSet.get(random)));
         particles.register(SHOAL_SPECK_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new ShoalSpeckParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
+        particles.register(RimeContent.FLAKE_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new RimeFlakeParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
+        particles.register(RimeContent.GUST_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new RimeGustParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
+        particles.register(RimeContent.HAZE_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new RimeHazeParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
+        particles.register(RimeContent.GLINT_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new RimeGlintParticle(level, x, y, z, spriteSet.get(random)));
         particles.register(SMALL_SOUL_FLAME_PARTICLE, FlameParticle.SmallFlameProvider::new);
         particles.register(VoidHeart.SECOND_HEART_MOTE_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 HeartMoteParticle.lifting(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));

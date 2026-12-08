@@ -10,6 +10,7 @@ import net.voxelindustry.voidheart.common.world.dungeon.DungeonTemplate;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
+import java.util.function.Consumer;
 
 import static net.voxelindustry.voidheart.common.world.dungeon.DungeonMaterial.AIR;
 import static net.voxelindustry.voidheart.common.world.dungeon.DungeonMaterial.CHAIN;
@@ -42,7 +43,9 @@ public final class RoomCanvas
     public boolean rigid;
 
     private final DungeonGrid cells;
+    private final List<Consumer<RoomCanvas>> afterDoors = new ArrayList<>();
     private final BitSet walkway;
+    private final BitSet kept;
 
     public RoomCanvas(int w, int h, int d, RandomSource random, DungeonBlueprint blueprint, boolean fragment)
     {
@@ -55,6 +58,7 @@ public final class RoomCanvas
         alongX = w >= d;
         cells = new DungeonGrid(w + 1, h + 1 + BELOW, d + 1);
         walkway = new BitSet((w + 1) * (d + 1) * (h + 1 + BELOW));
+        kept = new BitSet((w + 1) * (d + 1) * (h + 1 + BELOW));
     }
 
     public DungeonGrid cells()
@@ -216,6 +220,20 @@ public final class RoomCanvas
     }
 
     /**
+     * Draws a part once the doors' walkways are cut, such as stairs, whose lowest treads a walkway would otherwise cut away.
+     * The part may read {@link #isWalkway} to keep clear of them.
+     */
+    public void afterDoors(Consumer<RoomCanvas> part)
+    {
+        afterDoors.add(part);
+    }
+
+    public void finish()
+    {
+        afterDoors.forEach(part -> part.accept(this));
+    }
+
+    /**
      * Clears a walkable strip from a door to the middle of the room, through whatever was drawn there, which guarantees a dungeon stays connected.
      */
     public void carveWalkway(int doorX, int doorZ)
@@ -329,6 +347,28 @@ public final class RoomCanvas
     public boolean isWalkway(int x, int y, int z)
     {
         return walkway.get(walkwayIndex(x, y, z));
+    }
+
+    /**
+     * Marks a cell the plan must leave as drawn, such as a stair's tread and the headroom over it, so that no later pass fills it.
+     */
+    public void keep(int x, int y, int z)
+    {
+        if (x >= 0 && x <= w && z >= 0 && z <= d && y >= -BELOW && y <= h)
+            kept.set(walkwayIndex(x, y, z));
+    }
+
+    public void keepUV(int u, int y, int v)
+    {
+        if (alongX)
+            keep(u, y, v);
+        else
+            keep(v, y, u);
+    }
+
+    public boolean isKept(int x, int y, int z)
+    {
+        return kept.get(walkwayIndex(x, y, z));
     }
 
     /**
