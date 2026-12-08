@@ -1,0 +1,54 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#fresco",
+          "uv": [
+            4,
+            10,
+            6,
+            12
+          ]
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#plaster"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#plaster"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#plaster"
+        },
+        "up": {
+          "cullface": "up",
+          "texture": "#plaster"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#plaster"
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "fresco": "voidheart:block/painted_ceiling",
+    "particle": "voidheart:block/theatre_plaster",
+    "plaster": "voidheart:block/theatre_plaster"
+  }
+}

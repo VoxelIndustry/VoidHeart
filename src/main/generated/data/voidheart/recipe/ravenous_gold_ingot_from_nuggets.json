@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "voidheart:ravenous_gold_nugget",
+    "voidheart:ravenous_gold_nugget",
+    "voidheart:ravenous_gold_nugget",
+    "voidheart:ravenous_gold_nugget",
+    "voidheart:ravenous_gold_nugget",
+    "voidheart:ravenous_gold_nugget",
+    "voidheart:ravenous_gold_nugget",
+    "voidheart:ravenous_gold_nugget",
+    "voidheart:ravenous_gold_nugget"
+  ],
+  "result": {
+    "id": "voidheart:ravenous_gold_ingot"
+  }
+}

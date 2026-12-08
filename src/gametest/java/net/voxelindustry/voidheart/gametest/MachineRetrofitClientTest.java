@@ -235,6 +235,8 @@ public class MachineRetrofitClientTest implements FabricClientGameTest
     private static void checkDaedalusHold(ClientGameTestContext context, TestServerContext server)
     {
         server.runCommand("execute as @a at @a run voidheart research grant voidheart:daedalus");
+        // The research alone no longer reveals the strata: a carving of it must be read too
+        server.runCommand("execute as @a at @a run voidheart daedalus carving read");
         server.runOnServer(minecraft -> armillary(minecraft).getChart().target(ArmillaryChart.STRATA, ArmillaryTile.rules(), RandomSource.create(11)));
         context.waitTicks(5);
         server.runOnServer(minecraft -> armillary(minecraft).advanceSearch(1));

@@ -6,6 +6,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.BlockFamilies;
 import net.minecraft.data.BlockFamily;
 import net.voxelindustry.voidheart.common.content.rime.RimeContent;
+import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.data.provider.AdvancementsProvider;
 import net.voxelindustry.voidheart.data.provider.BlockLootsProvider;
@@ -97,6 +98,24 @@ public class VoidHeartDataGenerator implements DataGeneratorEntrypoint
                 .stairs(VoidHeartBlocks.SUN_SANDSTONE_BRICK_STAIRS)
                 .slab(VoidHeartBlocks.SUN_SANDSTONE_BRICK_SLAB)
                 .wall(VoidHeartBlocks.SUN_SANDSTONE_BRICK_WALL)
+                .dontGenerateModel()
+                .getFamily();
+
+        // The theatre's plaster, boards and marble come in several drawings at random, so TheatreModels draws their families itself
+        BlockFamilies.familyBuilder(TheatreContent.THEATRE_PLASTER)
+                .stairs(TheatreContent.THEATRE_PLASTER_STAIRS)
+                .slab(TheatreContent.THEATRE_PLASTER_SLAB)
+                .wall(TheatreContent.THEATRE_PLASTER_WALL)
+                .dontGenerateModel()
+                .getFamily();
+        BlockFamilies.familyBuilder(TheatreContent.STAGE_BOARDS)
+                .stairs(TheatreContent.STAGE_BOARD_STAIRS)
+                .slab(TheatreContent.STAGE_BOARD_SLAB)
+                .dontGenerateModel()
+                .getFamily();
+        BlockFamilies.familyBuilder(TheatreContent.THEATRE_MARBLE)
+                .stairs(TheatreContent.THEATRE_MARBLE_STAIRS)
+                .slab(TheatreContent.THEATRE_MARBLE_SLAB)
                 .dontGenerateModel()
                 .getFamily();
 

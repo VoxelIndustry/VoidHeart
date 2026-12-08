@@ -8,6 +8,7 @@ import net.minecraft.data.BlockFamily.Variant;
 import net.minecraft.tags.BlockTags;
 import net.voxelindustry.voidheart.common.invasion.InvasionContent;
 import net.minecraft.world.level.block.Blocks;
+import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import net.voxelindustry.voidheart.data.VoidHeartDataGenerator;
@@ -28,9 +29,12 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
         var pickaxeMineable = builder(BlockTags.MINEABLE_WITH_PICKAXE)
                 .setReplace(false);
 
-        builder(BlockTags.MINEABLE_WITH_AXE)
+        var axeMineable = builder(BlockTags.MINEABLE_WITH_AXE)
                 .setReplace(false)
                 .add(VoidHeartBlocks.DORMANT_TREANT.builtInRegistryHolder().key());
+        for (var timber : java.util.List.of(TheatreContent.STAGE_BOARDS, TheatreContent.STAGE_BOARD_STAIRS, TheatreContent.STAGE_BOARD_SLAB, TheatreContent.STAGE_TRAP,
+                TheatreContent.STAGE_LIFT, TheatreContent.LIFT_WINCH, TheatreContent.FLY_TIMBER, TheatreContent.FLY_TIMBER_BEAM))
+            axeMineable.add(timber.builtInRegistryHolder().key());
 
         builder(BlockTags.MINEABLE_WITH_SHOVEL)
                 .setReplace(false)

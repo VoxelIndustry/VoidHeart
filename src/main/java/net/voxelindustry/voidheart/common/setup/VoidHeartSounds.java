@@ -34,6 +34,7 @@ public final class VoidHeartSounds
     public static final MobSounds CENTURION         = mob("centurion");
     public static final MobSounds LESSER_SHOGGOTH   = mob("lesser_shoggoth");
     public static final MobSounds VILE_FLESH_MASS   = mob("vile_flesh_mass");
+    public static final MobSounds MARIONETTE        = mob("marionette");
     public static final MobSounds DULLAHAN          = mob("dullahan");
     public static final MobSounds MALEFICENT_WISP   = mob("maleficent_wisp");
     public static final SoundEvent DULLAHAN_WINDUP  = register("entity.dullahan.windup");
@@ -87,6 +88,14 @@ public final class VoidHeartSounds
     public static final SoundEvent BOULDER_BREAK    = register("entity.malignant_boulder.break");
     public static final SoundEvent LEGIONARY_FRENZY = register("entity.legionary.frenzy");
     public static final SoundEvent LEGIONARY_CHOP   = register("entity.legionary.chop");
+    public static final SoundEvent MARIONETTE_SNAP        = register("entity.marionette.snap");
+    public static final SoundEvent MARIONETTE_COLLAPSE    = register("entity.marionette.collapse");
+    public static final SoundEvent MARIONETTE_APPLAUSE    = register("entity.marionette.applause");
+    public static final SoundEvent MARIONETTE_SABRE       = register("entity.marionette.sabre");
+    public static final SoundEvent MARIONETTE_PIROUETTE   = register("entity.marionette.pirouette");
+    public static final SoundEvent MARIONETTE_DROP        = register("entity.marionette.drop");
+    public static final SoundEvent MARIONETTE_KNIFE_THROW = register("entity.marionette.knife_throw");
+    public static final SoundEvent MARIONETTE_KNIFE_HIT   = register("entity.marionette.knife_hit");
     public static final SoundEvent CENTURION_BASH   = register("entity.centurion.bash");
     public static final SoundEvent CENTURION_SWEEP  = register("entity.centurion.sweep");
     public static final SoundEvent DRAGOON_OPEN     = register("entity.kernacian_dragoon.open");

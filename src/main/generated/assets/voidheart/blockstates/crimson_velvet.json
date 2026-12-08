@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/crimson_velvet",
+        "weight": 5
+      },
+      {
+        "model": "voidheart:block/crimson_velvet_1"
+      }
+    ]
+  }
+}

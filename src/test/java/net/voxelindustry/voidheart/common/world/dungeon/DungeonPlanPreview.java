@@ -146,6 +146,22 @@ class DungeonPlanPreview
             return material.name().startsWith("RESONANT") || material.name().startsWith("SINGING") ? 0xA8E0FF : 0x33AAFF;
         if (material.name().endsWith("RUBRUM") || material.name().endsWith("RUBRUM_HABITED"))
             return material.name().startsWith("RESONANT") || material.name().startsWith("SINGING") ? 0xFFA0B0 : 0xFF3344;
+        if (material == VELVET || material == SEAT)
+            return 0xA3203A;
+        if (material == BOARDS)
+            return 0x6A4428;
+        if (material == MARBLE || material == MARBLE_INLAY)
+            return 0xE8E4DC;
+        if (material == FRESCO)
+            return 0xD89AA0;
+        if (material == STAGE_TRAP)
+            return 0xFF7A1A;
+        if (material == STAGE_LIFT || material == LIFT_WINCH)
+            return 0x40E0C0;
+        if (material == CHANDELIER)
+            return 0xFFE060;
+        if (material == LIMELIGHT)
+            return 0xFFFFFF;
         return 0x9A9AA6;
     }
 }

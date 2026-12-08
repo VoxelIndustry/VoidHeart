@@ -139,6 +139,38 @@ public enum DungeonMaterial
     // Leaded glass laid flat over an arcade or a conservatory
     CANOPY,
 
+    // The Grand Theatre: its velvet, boards, marble and painted ceiling
+    VELVET,
+    BOARDS,
+    MARBLE,
+    MARBLE_INLAY,
+    FRESCO,
+    // Its hazards: a trap in the stage, the understage lift and the winch that raises it, a chandelier's hub and a limelight on its stand
+    STAGE_TRAP,
+    STAGE_LIFT,
+    LIFT_WINCH,
+    CHANDELIER,
+    LIMELIGHT,
+    // What its company left, each a box-built prop turned to its facing
+    SEAT,
+    ORGAN,
+    ORGAN_PIPES,
+    MUSIC_STAND,
+    FOOTLIGHT,
+    SCENERY_FLAT,
+    TRUNK,
+    ROPES,
+    SANDBAG,
+    ROPE_CLEAT,
+    WINCH,
+    DRESSING_TABLE,
+    MIRROR,
+    COSTUME_RACK,
+    DRESS_FORM,
+    CANDELABRA,
+    SCONCE,
+    LITTER,
+
     AZURIUM_SMALL,
     AZURIUM_MEDIUM,
     AZURIUM_LARGE,
@@ -173,7 +205,8 @@ public enum DungeonMaterial
         {
             case UNSET, AIR, FILL_LIGHT, FLUID, RUNNER, CANDLE, LANTERN, CHAIN, PLANT, TALL_PLANT, HANGING, COBWEB, RETURN_RIFT,
                  CORAL_GROWTH, GLOW_ALGAE, BARNACLE, ANEMONE, KELP, KELP_TIP, DRIFT_ALGAE, DRIFT_ALGAE_TIP, RIME_CRUST, CRAB_MOUND_SMALL, CRAB_MOUND_MEDIUM,
-                 SPIKES_AZURIUM, SPIKES_RUBRUM -> true;
+                 SPIKES_AZURIUM, SPIKES_RUBRUM,
+                 LITTER -> true;
             default -> false;
         };
     }
@@ -188,7 +221,7 @@ public enum DungeonMaterial
         return switch (this)
         {
             case ROCK, ROCK_NATIVE, VEIN, VEIN_WRITHING, WALL, PANEL, FLOOR, CEILING, WALL_TRIM, COLUMN, SOIL, SUBSOIL, POOL_BED, CORAL_BLOCK, WHALE_BONE, VENT_CHIMNEY, VOID_ICE,
-                 TILE, TILE_CRAZED, GLASS_FLOOR, SAND, GEODE_RIND -> true;
+                 TILE, TILE_CRAZED, GLASS_FLOOR, SAND, GEODE_RIND, VELVET, BOARDS, MARBLE, MARBLE_INLAY, FRESCO -> true;
             default -> false;
         };
     }
@@ -203,6 +236,8 @@ public enum DungeonMaterial
                  ICICLE_BASE, ICICLE_MIDDLE, ICICLE_TIP, EFFIGY,
                  CLUSTER_AZURIUM, CLUSTER_RUBRUM, CLUSTER_AZURIUM_HABITED, CLUSTER_RUBRUM_HABITED, RESONANT_AZURIUM, RESONANT_RUBRUM, SINGING_AZURIUM, SINGING_RUBRUM,
                  SPIKES_AZURIUM, SPIKES_RUBRUM,
+                 LIFT_WINCH, CHANDELIER, LIMELIGHT, SEAT, ORGAN, ORGAN_PIPES, MUSIC_STAND, FOOTLIGHT, SCENERY_FLAT, TRUNK, ROPES, SANDBAG, ROPE_CLEAT, WINCH,
+                 DRESSING_TABLE, MIRROR, COSTUME_RACK, DRESS_FORM, CANDELABRA, SCONCE, LITTER,
                  AZURIUM_SMALL, AZURIUM_MEDIUM, AZURIUM_LARGE, RUBRUM_SMALL, RUBRUM_MEDIUM, RUBRUM_LARGE, MEMORIAM_SMALL, MEMORIAM_MEDIUM, MEMORIAM_LARGE -> false;
             default -> true;
         };

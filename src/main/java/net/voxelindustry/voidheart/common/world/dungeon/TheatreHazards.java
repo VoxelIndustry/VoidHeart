@@ -1,0 +1,196 @@
+package net.voxelindustry.voidheart.common.world.dungeon;
+
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static net.voxelindustry.voidheart.common.world.dungeon.DungeonMaterial.*;
+
+/**
+ * The Grand Theatre's chandeliers, hung once its rooms and mobs are settled: each from a ceiling on a short chain, over open floor far enough below to
+ * walk under and near enough to fall on whoever does, with room around its arms. More hang in harder theatres.
+ * <p>
+ * Its stage traps, lifts and limelights are part of the rooms that hold them. It draws from a random of its own, so the rest of a theatre's layout is
+ * the same with or without its chandeliers.
+ */
+final class TheatreHazards
+{
+    /** Open cells under a hub, so a player walks under its arms without touching them. */
+    public static final int MIN_DROP = 5;
+    /** The farthest a hub hangs over the floor, matching how far down a chandelier watches. */
+    public static final int MAX_DROP = 24;
+    /** Cells of open air around a hub, on its level and the one below, where its arms and drops hang. */
+    public static final int ARM_REACH = 1;
+    public static final int SPACING = 6;
+    public static final double ENTRY_CLEARANCE = 10;
+
+    private static final long SALT = 0x7EA7_1E5L;
+    private static final int[] CHANDELIERS_PER_SIZE = { 3, 8, 20 };
+    private static final int ATTEMPTS = 40;
+    private static final int CEILING_SEARCH = 3;
+    private static final int MOST_CHAIN = 3;
+
+    private final DungeonBlueprint blueprint;
+    private final DungeonGrid grid;
+    private final List<DungeonRoom> rooms;
+    private final DepthsReef.CellTest safe;
+    private final int[] entry;
+    private final List<DungeonMobTable.Placement> mobs;
+    private final RandomSource random;
+    private final List<int[]> chandeliers = new ArrayList<>();
+
+    TheatreHazards(DungeonBlueprint blueprint, DungeonGrid grid, List<DungeonRoom> rooms, DepthsReef.CellTest safe, int[] entry,
+                   List<DungeonMobTable.Placement> mobs)
+    {
+        this.blueprint = blueprint;
+        this.grid = grid;
+        this.rooms = rooms;
+        this.safe = safe;
+        this.entry = entry;
+        this.mobs = mobs;
+        random = RandomSource.create(blueprint.seed() ^ SALT);
+    }
+
+    /**
+     * @return each chandelier's hub as x, y, z, with the rooms' own among them
+     */
+    List<int[]> hang()
+    {
+        collectHung();
+        if (rooms.isEmpty())
+            return chandeliers;
+        int wanted = chandeliers.size() + CHANDELIERS_PER_SIZE[blueprint.size().ordinal()] * (2 + Math.max(1, blueprint.difficulty())) / 4;
+        long totalArea = 0;
+        for (var room : rooms)
+            totalArea += area(room);
+
+        for (int attempt = 0; attempt < wanted * ATTEMPTS && chandeliers.size() < wanted; attempt++)
+        {
+            var room = pickByArea(totalArea);
+            int x = room.minX() + 1 + random.nextInt(Math.max(1, room.maxX() - room.minX() - 1));
+            int z = room.minZ() + 1 + random.nextInt(Math.max(1, room.maxZ() - room.minZ() - 1));
+            for (int y = room.maxY() + CEILING_SEARCH; y >= room.minY(); y--)
+            {
+                if (tryHang(x, y, z))
+                    break;
+            }
+        }
+        return chandeliers;
+    }
+
+    /** The chandeliers rooms hung themselves, so new ones keep their distance. */
+    private void collectHung()
+    {
+        for (var room : rooms)
+        {
+            for (int y = room.minY(); y <= room.maxY(); y++)
+            {
+                for (int z = room.minZ(); z <= room.maxZ(); z++)
+                {
+                    for (int x = room.minX(); x <= room.maxX(); x++)
+                    {
+                        if (grid.isInside(x, y, z) && grid.material(x, y, z) == CHANDELIER)
+                            chandeliers.add(new int[] { x, y, z });
+                    }
+                }
+            }
+        }
+    }
+
+    private static long area(DungeonRoom room)
+    {
+        return (long) (room.maxX() - room.minX() + 1) * (room.maxZ() - room.minZ() + 1);
+    }
+
+    private DungeonRoom pickByArea(long totalArea)
+    {
+        long pick = (long) (random.nextDouble() * totalArea);
+        for (var room : rooms)
+        {
+            pick -= area(room);
+            if (pick < 0)
+                return room;
+        }
+        return rooms.getLast();
+    }
+
+    /**
+     * @param top the open cell right under a ceiling, from which the chain hangs
+     */
+    private boolean tryHang(int x, int top, int z)
+    {
+        if (!grid.isInside(x, top + 1, z) || !grid.isInside(x, top - 1, z))
+            return false;
+        var ceiling = grid.material(x, top + 1, z);
+        if (!ceiling.isAnchor() || !ceiling.isCube() || !isFree(x, top, z))
+            return false;
+
+        int chain = random.nextInt(MOST_CHAIN + 1);
+        int hub = top - chain;
+        for (int y = top; y >= hub; y--)
+        {
+            if (!isFree(x, y, z))
+                return false;
+        }
+        for (int dz = -ARM_REACH; dz <= ARM_REACH; dz++)
+        {
+            for (int dx = -ARM_REACH; dx <= ARM_REACH; dx++)
+            {
+                if (!grid.isInside(x + dx, hub - 1, z + dz) || !isFree(x + dx, hub, z + dz) || !isFree(x + dx, hub - 1, z + dz))
+                    return false;
+            }
+        }
+
+        int open = 0;
+        while (open <= MAX_DROP && grid.isInside(x, hub - open - 2, z) && isFree(x, hub - open - 1, z))
+            open++;
+        var floor = grid.material(x, hub - open - 1, z);
+        if (open < MIN_DROP || open > MAX_DROP || !floor.isCube() || floor.isOpen() || floor == STAIRS || floor == SLAB || floor == STAGE_TRAP)
+            return false;
+        int floorY = hub - open;
+        if (!farFromEntry(x, floorY, z) || !clearOfChandeliers(x, z) || !clearOfMobs(x, hub - 1, hub, z))
+            return false;
+
+        for (int y = top; y > hub; y--)
+            grid.set(x, y, z, CHAIN, Direction.UP);
+        grid.set(x, hub, z, CHANDELIER);
+        chandeliers.add(new int[] { x, hub, z });
+        return true;
+    }
+
+    private boolean isFree(int x, int y, int z)
+    {
+        return grid.isInside(x, y, z) && grid.material(x, y, z).isOpen() && !safe.test(x, y, z);
+    }
+
+    private boolean clearOfChandeliers(int x, int z)
+    {
+        for (var other : chandeliers)
+        {
+            if (Math.abs(other[0] - x) < SPACING && Math.abs(other[2] - z) < SPACING)
+                return false;
+        }
+        return true;
+    }
+
+    private boolean clearOfMobs(int x, int bottom, int top, int z)
+    {
+        for (var mob : mobs)
+        {
+            int reach = mob.mob().halfWidth + ARM_REACH;
+            if (Math.abs(mob.x() - x) <= reach && Math.abs(mob.z() - z) <= reach && mob.y() <= top && mob.y() + mob.mob().height >= bottom)
+                return false;
+        }
+        return true;
+    }
+
+    private boolean farFromEntry(int x, int y, int z)
+    {
+        double dx = x - entry[0];
+        double dy = y - entry[1];
+        double dz = z - entry[2];
+        return dx * dx + dy * dy + dz * dz > ENTRY_CLEARANCE * ENTRY_CLEARANCE;
+    }
+}

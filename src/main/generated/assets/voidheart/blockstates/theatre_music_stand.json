@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "voidheart:block/theatre_music_stand",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "voidheart:block/theatre_music_stand"
+    },
+    "facing=south": {
+      "model": "voidheart:block/theatre_music_stand",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voidheart:block/theatre_music_stand",
+      "y": 270
+    }
+  }
+}
