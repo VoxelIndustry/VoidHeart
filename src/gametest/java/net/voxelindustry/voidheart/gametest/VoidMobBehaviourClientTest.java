@@ -172,7 +172,7 @@ public class VoidMobBehaviourClientTest implements FabricClientGameTest
 
             expectDropShare(minecraft, VoidHeartEntities.CORRUPTED_CRAB_SMALL, VoidHeartItems.OBSIDIAN_SHARD, false, 0.25);
             expectDropShare(minecraft, VoidHeartEntities.VOID_SKELETON, VoidHeartBlocks.VOID_SKELETON_HEAD.asItem(), true, 0.08);
-            expectDropShare(minecraft, VoidHeartEntities.VOID_GHOUL, VoidHeartItems.WRIGGLING_BRAIN, true, 0.1);
+            expectDropShare(minecraft, VoidHeartEntities.VOID_GHOUL, VoidHeartItems.WRIGGLING_BRAIN, true, 0.25);
             expectDropShare(minecraft, VoidHeartEntities.VOID_SKELETON, VoidHeartBlocks.VOID_SKELETON_HEAD.asItem(), false, 0);
             expectDropShare(minecraft, VoidHeartEntities.VOID_GHOUL, VoidHeartItems.WRIGGLING_BRAIN, false, 0);
         });

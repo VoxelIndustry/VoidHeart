@@ -92,6 +92,7 @@ public final class TormenterHeads
     private static Optional<Head> copy(Identifier texture, Model<?> model)
     {
         var part = headOf(model);
+        var isHead = part != model.root();
         part.resetPose();
 
         var pieces = new ArrayList<Piece>();
@@ -102,27 +103,64 @@ public final class TormenterHeads
 
         var min = new Vector3f(Float.POSITIVE_INFINITY);
         var max = new Vector3f(Float.NEGATIVE_INFINITY);
-        var corner = new Vector3f();
         for (var piece : pieces)
+            bound(piece, min, max);
+
+        // Horns, ears and snouts would shrink a head and push its face into the flesh, so a head is sized and set by its own box
+        var faceMin = new Vector3f(Float.POSITIVE_INFINITY);
+        var faceMax = new Vector3f(Float.NEGATIVE_INFINITY);
+        if (isHead)
+            bound(skullOf(pieces), faceMin, faceMax);
+        else
         {
-            var cube = piece.cube();
-            for (var at = 0; at < 8; at++)
-            {
-                piece.pose().transformPosition(
-                        ((at & 1) == 0 ? cube.minX : cube.maxX) / 16F,
-                        ((at & 2) == 0 ? cube.minY : cube.maxY) / 16F,
-                        ((at & 4) == 0 ? cube.minZ : cube.maxZ) / 16F, corner);
-                min.min(corner);
-                max.max(corner);
-            }
+            faceMin.set(min);
+            faceMax.set(max);
         }
 
-        var largest = Math.max(max.x - min.x, Math.max(max.y - min.y, max.z - min.z));
+        var largest = Math.max(faceMax.x - faceMin.x, Math.max(faceMax.y - faceMin.y, faceMax.z - faceMin.z));
         if (largest <= 0)
             return Optional.empty();
 
+        // Its face sits where a cube's would, however shallow the head behind it
         return Optional.of(new Head(texture, List.copyOf(pieces),
-                (min.x + max.x) / 2, (min.y + max.y) / 2, (min.z + max.z) / 2, 1 / largest));
+                (faceMin.x + faceMax.x) / 2, (faceMin.y + faceMax.y) / 2, faceMin.z + largest / 2, 1 / largest));
+    }
+
+    /**
+     * The largest box of a head, whatever order its model lists its ears, horns and skull in.
+     */
+    private static Piece skullOf(List<Piece> pieces)
+    {
+        Piece skull = null;
+        var most = -1F;
+        for (var piece : pieces)
+        {
+            var min = new Vector3f(Float.POSITIVE_INFINITY);
+            var max = new Vector3f(Float.NEGATIVE_INFINITY);
+            bound(piece, min, max);
+            var volume = (max.x - min.x) * (max.y - min.y) * (max.z - min.z);
+            if (volume > most)
+            {
+                most = volume;
+                skull = piece;
+            }
+        }
+        return skull;
+    }
+
+    private static void bound(Piece piece, Vector3f min, Vector3f max)
+    {
+        var cube = piece.cube();
+        var corner = new Vector3f();
+        for (var at = 0; at < 8; at++)
+        {
+            piece.pose().transformPosition(
+                    ((at & 1) == 0 ? cube.minX : cube.maxX) / 16F,
+                    ((at & 2) == 0 ? cube.minY : cube.maxY) / 16F,
+                    ((at & 4) == 0 ? cube.minZ : cube.maxZ) / 16F, corner);
+            min.min(corner);
+            max.max(corner);
+        }
     }
 
     private static ModelPart headOf(Model<?> model)

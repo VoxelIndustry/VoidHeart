@@ -51,8 +51,15 @@ final class DungeonMobPlacer
 
     void place(List<DungeonRoom> rooms, DungeonRoom entryRoom, Collection<DungeonPlanner.Flat> flats)
     {
-        int budget = DungeonMobTable.budget(blueprint.size(), blueprint.difficulty());
-        budget -= placeInCorridors(flats, (int) (budget * CORRIDOR_SHARE));
+        place(rooms, entryRoom, flats, DungeonMobTable.budget(blueprint.size(), blueprint.difficulty()), true);
+    }
+
+    /**
+     * @param spillIntoEntry whether what the other rooms cannot hold goes where players arrive; reinforcements never wait there
+     */
+    void place(List<DungeonRoom> rooms, DungeonRoom entryRoom, Collection<DungeonPlanner.Flat> flats, int budget, boolean spillIntoEntry)
+    {
+        budget -=placeInCorridors(flats, (int) (budget * CORRIDOR_SHARE));
 
         var order = new ArrayList<>(rooms.stream().filter(room -> room != entryRoom).toList());
         Collections.shuffle(order, new java.util.Random(random.nextLong()));
@@ -65,7 +72,7 @@ final class DungeonMobPlacer
                 budget -= placeInRoom(room, Math.min(budget, quota(room)), budget);
             }
         }
-        if (budget > 0)
+        if (budget > 0 && spillIntoEntry)
             placeInRoom(entryRoom, budget, budget);
     }
 

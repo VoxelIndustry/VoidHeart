@@ -11,6 +11,8 @@ import net.voxelindustry.voidheart.common.world.dungeon.rooms.RoomKind;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static net.voxelindustry.voidheart.common.world.dungeon.DungeonMaterial.*;
 import static net.voxelindustry.voidheart.common.world.dungeon.DungeonSize.CELL;
@@ -50,6 +52,8 @@ public final class DungeonPlan
     private static final int TUNNEL_BITE_ONE_IN = 2;
     // Glass floors are rarer than rock, so a nest looks longer for one
     private static final int GLASS_NEST_ATTEMPTS = 160;
+    private static final long ELITE_SALT = 0x5E1E7EL;
+    private static final long REINFORCEMENT_SALT = 0x2E1F0BCEL;
 
     private final DungeonBlueprint blueprint;
     private final RandomSource random;
@@ -62,6 +66,7 @@ public final class DungeonPlan
     private final List<int[]> chests = new ArrayList<>();
     private final List<DungeonMobTable.Placement> mobs = new ArrayList<>();
     private final List<int[]> treants;
+    private final Map<Integer, List<DungeonMobTable.Placement>> reinforcements = new ConcurrentHashMap<>();
     private final SimplexNoise warpX;
     private final SimplexNoise warpY;
     private final SimplexNoise warpZ;
@@ -105,6 +110,27 @@ public final class DungeonPlan
         if (isGlassed())
             GlassedDunes.burrowCrabs(grid, mobs, this::isSafe);
         treants = new TreantTrunks(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).grow();
+        // Elites draw from a random of their own so that choosing them leaves the rest of the plan as it was
+        DungeonElites.assign(mobs, blueprint.difficulty(), RandomSource.create(blueprint.seed() ^ ELITE_SALT));
+    }
+
+    /**
+     * The mobs a newcomer brings into a dungeon not yet cleared: a share of its base count spread over the rooms as the first ones were,
+     * never where players arrive, with elites in the same share. Each wave is its own, so a fourth player brings different mobs than a second.
+     */
+    public List<DungeonMobTable.Placement> reinforcements(int wave)
+    {
+        return reinforcements.computeIfAbsent(wave, this::planReinforcements);
+    }
+
+    private List<DungeonMobTable.Placement> planReinforcements(int wave)
+    {
+        var placed = new ArrayList<DungeonMobTable.Placement>();
+        var waveRandom = RandomSource.create(blueprint.seed() * 31 + wave * REINFORCEMENT_SALT);
+        int budget = (int) Math.round(DungeonMobTable.budget(blueprint.size(), blueprint.difficulty()) * DungeonBalance.REINFORCEMENT_SHARE);
+        new DungeonMobPlacer(blueprint, grid, waveRandom, placed, entry).place(layout.rooms, layout.entry, layout.flats.values(), budget, false);
+        DungeonElites.assign(placed, blueprint.difficulty(), waveRandom);
+        return List.copyOf(placed);
     }
 
     public static DungeonPlan generate(DungeonBlueprint blueprint)

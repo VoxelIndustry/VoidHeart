@@ -46,11 +46,12 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          # SteamLayer is not on Modrinth: ship the exact jar this build resolved.
+          # SteamLayer and DejaVuThisChunk are not on Modrinth: ship the exact jars this build resolved.
           cat >"$RUNNER_TEMP/ondemand-deps.gradle" <<'EOF'
           rootProject {
               tasks.register("ondemandShipDeps", Copy) {
-                  def wanted = { id -> id instanceof ModuleComponentIdentifier && id.group == "net.voxelindustry" && id.module == "steamlayer" }
+                  def shipped = [["net.voxelindustry", "steamlayer"], ["dev.dejavuthischunk", "dejavuthischunk"]]
+                  def wanted = { id -> id instanceof ModuleComponentIdentifier && [id.group, id.module] in shipped }
                   from(project.configurations.runtimeClasspath.incoming.artifactView { componentFilter(wanted) }.files)
                   into(project.layout.buildDirectory.dir("ondemand-deps"))
               }
@@ -67,9 +68,12 @@ jobs:
           mod_jar="build/libs/$(prop archives_base_name)-$version.jar"
           ls -l build/libs build/ondemand-deps
           [ -f "$mod_jar" ] || { echo "::error::$mod_jar was not built"; exit 1; }
+          for dep in steamlayer dejavuthischunk; do
+            found=(build/ondemand-deps/$dep-*.jar)
+            [ "${#found[@]}" = 1 ] && [ -f "${found[0]}" ] || { echo "::error::expected exactly one $dep jar in build/ondemand-deps"; exit 1; }
+          done
           deps=(build/ondemand-deps/*.jar)
-          [ "${#deps[@]}" = 1 ] && [ -f "${deps[0]}" ] || { echo "::error::expected exactly one SteamLayer jar in build/ondemand-deps"; exit 1; }
-          echo "list=$mod_jar ${deps[0]}" >>"$GITHUB_OUTPUT"
+          echo "list=$mod_jar ${deps[*]}" >>"$GITHUB_OUTPUT"
           echo "version=$version" >>"$GITHUB_OUTPUT"
 
       - uses: aws-actions/configure-aws-credentials@v4

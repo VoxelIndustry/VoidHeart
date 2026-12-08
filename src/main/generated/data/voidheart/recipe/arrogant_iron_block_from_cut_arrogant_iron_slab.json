@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "voidheart:cut_arrogant_iron_slab",
+    "voidheart:cut_arrogant_iron_slab"
+  ],
+  "result": {
+    "id": "voidheart:arrogant_iron_block"
+  }
+}

@@ -146,7 +146,15 @@ public final class VoidMobRenderers
                 helper.register(memoryLayer(renderer));
             // A Void Armor's spectral lens shows any living thing, wraiths and other players too
             helper.register(spectralLayer(renderer));
+            if (!(renderer instanceof AvatarRenderer<?>))
+                helper.register(eliteLayer(renderer));
         });
+    }
+
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    private static EliteFlameRender<?, ?> eliteLayer(LivingEntityRenderer<?, ?, ?> renderer)
+    {
+        return new EliteFlameRender(renderer);
     }
 
     @SuppressWarnings({ "unchecked", "rawtypes" })
