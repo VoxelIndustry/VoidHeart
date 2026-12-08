@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.content.research;
 
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -324,6 +325,30 @@ public class KnowledgePayloads
     }
 
     /**
+     * Glyphs a player just came to know, from a finished research or a carving read, shown to them as a toast.
+     */
+    public record GlyphsGained(List<Glyph> glyphs) implements CustomPacketPayload
+    {
+        public static final Type<GlyphsGained> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "glyphs_gained"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, GlyphsGained> STREAM_CODEC = ByteBufCodecs.idMapper(index -> Glyph.values()[index], Glyph::ordinal)
+                .apply(ByteBufCodecs.list()).map(GlyphsGained::new, GlyphsGained::glyphs).cast();
+
+        /** Tells a player of the glyphs, if there are any and their client can be told. */
+        public static void send(ServerPlayer player, List<Glyph> glyphs)
+        {
+            if (!glyphs.isEmpty() && ServerPlayNetworking.canSend(player, TYPE))
+                ServerPlayNetworking.send(player, new GlyphsGained(List.copyOf(glyphs)));
+        }
+
+        @Override
+        public Type<? extends CustomPacketPayload> type()
+        {
+            return TYPE;
+        }
+    }
+
+    /**
      * Sent when a player presses something on the repository screen.
      */
     /** @param confirmed whether the player was warned that breaking off a running research loses its momentum, and pressed again */
@@ -376,6 +401,7 @@ public class KnowledgePayloads
         PayloadTypeRegistry.clientboundPlay().register(LearnedGlyphs.TYPE, LearnedGlyphs.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Visit.TYPE, Visit.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Finished.TYPE, Finished.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(GlyphsGained.TYPE, GlyphsGained.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Action.TYPE, Action.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Action.TYPE, KnowledgePayloads::handle);
     }

@@ -137,15 +137,16 @@ public class Knowledge
         Litanies.tell(player);
         player.sendSystemMessage(Component.translatable(MODID + ".research.finished", Component.translatable(Research.nameKey(research))));
         if (isAtRepository(player, data))
-        {
             player.level().playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.5F, 1.2F);
-            return;
+        else
+        {
+            boolean more = tree.entrySet().stream()
+                    .anyMatch(entry -> !data.getCompleted().contains(entry.getKey()) && data.isDiscoverable(entry.getValue()));
+            if (ServerPlayNetworking.canSend(player, KnowledgePayloads.Finished.TYPE))
+                ServerPlayNetworking.send(player, new KnowledgePayloads.Finished(research, more));
         }
-
-        boolean more = tree.entrySet().stream()
-                .anyMatch(entry -> !data.getCompleted().contains(entry.getKey()) && data.isDiscoverable(entry.getValue()));
-        if (ServerPlayNetworking.canSend(player, KnowledgePayloads.Finished.TYPE))
-            ServerPlayNetworking.send(player, new KnowledgePayloads.Finished(research, more));
+        // Queued behind the research's own toast; also at the repository, whose screen does not name the glyphs
+        KnowledgePayloads.GlyphsGained.send(player, data.glyphsOnlyFrom(research, tree));
     }
 
     /** Reading their own repository, or close enough to its block to see it flare. */

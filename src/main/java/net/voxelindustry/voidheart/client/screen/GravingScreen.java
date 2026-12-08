@@ -196,10 +196,10 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private static final Identifier SIDE        = Identifier.fromNamespaceAndPath(MODID, "dynamic/graving_hoard_panel");
     private static final Identifier GRAPH       = Identifier.fromNamespaceAndPath(MODID, "dynamic/graving_graph_panel");
     private static final Identifier FORESIGHT   = Identifier.fromNamespaceAndPath(MODID, "dynamic/graving_foresight_panel");
-    private static final Identifier SCRIPT      = Identifier.fromNamespaceAndPath(MODID, "textures/gui/kernacian_script.png");
-    private static final int        SCRIPT_CELL = RuneCarving.SOURCE;
-    private static final int        SCRIPT_W    = RuneScript.CHARACTERS * SCRIPT_CELL;
-    private static final int        SCRIPT_H    = 4 * SCRIPT_CELL;
+    static final Identifier         SCRIPT      = Identifier.fromNamespaceAndPath(MODID, "textures/gui/kernacian_script.png");
+    static final int                SCRIPT_CELL = RuneCarving.SOURCE;
+    static final int                SCRIPT_W    = RuneScript.CHARACTERS * SCRIPT_CELL;
+    static final int                SCRIPT_H    = 4 * SCRIPT_CELL;
 
     /** Each character of the script cut at each turn. */
     private byte[][][] carvings;

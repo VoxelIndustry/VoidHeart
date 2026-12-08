@@ -1990,6 +1990,8 @@
   "voidheart.research.finished": "Research finished: %s",
   "voidheart.research.toast.title": "Research finished",
   "voidheart.research.toast.idle": "Your repository stands idle",
+  "voidheart.glyph.toast.title": "Glyph learned",
+  "voidheart.glyph.toast.titles": "%s glyphs learned",
   "voidheart.covenant": "Covenant",
   "voidheart.covenant.name": "Covenant name",
   "voidheart.covenant.unnamed": "Unnamed covenant",
