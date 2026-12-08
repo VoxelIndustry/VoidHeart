@@ -207,13 +207,20 @@ final class RimeRooms
                 for (int v = thickness + 1; v <= thickness + RING; v++)
                 {
                     for (int y = 1; y <= HEADROOM; y++)
+                    {
                         c.setUV(from, y, v, AIR);
+                        c.keepUV(from, y, v);
+                    }
                     for (int tread = 1; tread <= top; tread++)
                     {
                         int u = from + step * tread;
                         c.setUV(u, tread, v, STAIRS, heading);
+                        c.keepUV(u, tread, v);
                         for (int y = tread + 1; y <= tread + HEADROOM && y < c.h; y++)
+                        {
                             c.setUV(u, y, v, AIR);
+                            c.keepUV(u, y, v);
+                        }
                     }
                 }
                 for (int v = thickness + 1; v <= thickness + RING; v++)
@@ -330,6 +337,9 @@ final class RimeRooms
             }
             else
                 c.set(step.x, step.y, step.z, STAIRS, step.facing);
+            // Kept from frost, erosion and icicles, which come after the room is stamped
+            for (int y = Math.max(1, step.y); y <= step.y + HEADROOM && y < c.h; y++)
+                c.keep(step.x, y, step.z);
             for (int y = step.y + 1; y <= step.y + HEADROOM && y < c.h; y++)
                 c.set(step.x, y, step.z, AIR);
         }

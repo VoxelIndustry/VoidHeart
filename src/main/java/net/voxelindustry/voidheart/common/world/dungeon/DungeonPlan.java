@@ -499,7 +499,7 @@ public final class DungeonPlan
                         grid.setCell(targetX, targetY, targetZ, cell);
                         if (pass == STAMP_WALKWAY && y == 0)
                             walkwayFloors.set(index(targetX, targetY, targetZ));
-                        if (pass == STAMP_WALKWAY || material == FLUID || material == POOL_BED)
+                        if (pass == STAMP_WALKWAY || canvas.isKept(x, y, z) || material == FLUID || material == POOL_BED)
                             markSafe(targetX, targetY, targetZ);
                         if (material == FLUID)
                             protectAround(targetX, targetY, targetZ);
