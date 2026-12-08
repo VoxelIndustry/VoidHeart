@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "voidheart:block/rime_stone_bricks_slab"
+    },
+    "type=double": {
+      "model": "voidheart:block/rime_stone_bricks"
+    },
+    "type=top": {
+      "model": "voidheart:block/rime_stone_bricks_slab_top"
+    }
+  }
+}

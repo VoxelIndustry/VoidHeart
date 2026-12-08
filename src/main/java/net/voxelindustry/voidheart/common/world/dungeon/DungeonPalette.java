@@ -13,6 +13,8 @@ import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.voxelindustry.voidheart.common.block.StateProperties;
 import net.voxelindustry.voidheart.common.content.depths.StrandPlantBlock;
+import net.voxelindustry.voidheart.common.content.rime.RimeContent;
+import net.voxelindustry.voidheart.common.content.rime.RimeIcicleBlock;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 
 import java.util.ArrayList;
@@ -55,6 +57,7 @@ public final class DungeonPalette
             case FOREST -> forest();
             case MYCOSIS -> mycosis();
             case DEPTHS -> depths();
+            case RIME -> rime();
         }
         if (options[PANEL.ordinal()] == null)
             options[PANEL.ordinal()] = options[WALL_TRIM.ordinal()];
@@ -344,6 +347,13 @@ public final class DungeonPalette
         set(WHALE_BONE, Blocks.BONE_BLOCK);
         set(VENT_CHIMNEY, Blocks.AIR);
         set(SMOKER_VENT, Blocks.AIR);
+        set(VOID_ICE, VoidHeartBlocks.VOIDSTONE);
+        set(RIME_CRUST, Blocks.AIR);
+        set(ICICLE_BASE, Blocks.AIR);
+        set(ICICLE_MIDDLE, Blocks.AIR);
+        set(ICICLE_TIP, Blocks.AIR);
+        set(BREACH, Blocks.AIR);
+        set(EFFIGY, Blocks.AIR);
         set(RETURN_RIFT, VoidHeartBlocks.ARMILLARY_RIFT);
 
         set(AZURIUM_SMALL, VoidHeartBlocks.SMALL_AZURIUM_BUNDLE);
@@ -516,6 +526,60 @@ public final class DungeonPalette
         set(WHALE_BONE, Blocks.BONE_BLOCK);
         set(VENT_CHIMNEY, VoidHeartBlocks.SULFIDE_CRUST);
         set(SMOKER_VENT, VoidHeartBlocks.SMOKER_VENT);
+    }
+
+    /**
+     * A border keep of grey ashlar frozen where it stood, its pools turned to black ice and its braziers burning cold. Pride held its gates.
+     */
+    private void rime()
+    {
+        metals(arrogantIron());
+        set(ROCK, RimeContent.RIME_STONE);
+        set(ROCK_NATIVE, RimeContent.RIME_STONE, RimeContent.RIME_STONE, Blocks.PACKED_ICE);
+        set(WALL, RimeContent.RIME_STONE_BRICKS, RimeContent.RIME_STONE_BRICKS, RimeContent.RIME_STONE_BRICKS, RimeContent.CRACKED_RIME_STONE_BRICKS,
+                RimeContent.FROSTED_RIME_STONE_BRICKS);
+        set(WALL_TRIM, RimeContent.CHISELED_RIME_STONE, RimeContent.POLISHED_RIME_STONE);
+        set(PANEL, RimeContent.POLISHED_RIME_STONE);
+        set(FLOOR, RimeContent.RIME_FLAGSTONES, RimeContent.RIME_FLAGSTONES, RimeContent.RIME_FLAGSTONES, RimeContent.POLISHED_RIME_STONE);
+        set(FLOOR_TRIM, RimeContent.RIME_STONE_BRICKS, RimeContent.CHISELED_RIME_STONE);
+        set(CEILING, RimeContent.RIME_STONE_BRICKS, RimeContent.RIME_STONE);
+        set(COLUMN, RimeContent.RIME_STONE_PILLAR);
+        set(STAIRS, RimeContent.RIME_STONE_BRICKS_STAIRS);
+        set(SLAB, RimeContent.RIME_STONE_BRICKS_SLAB);
+        set(FENCE, RimeContent.RIME_STONE_BRICKS_WALL);
+        set(WINDOW, vanilla("white_stained_glass_pane"), vanilla("light_blue_stained_glass_pane"), Blocks.IRON_BARS);
+        set(RUNNER, vanilla("blue_carpet"));
+        set(LANTERN, Blocks.SOUL_LANTERN);
+        set(CANDLE, vanilla("light_blue_candle"));
+        set(GLOW, Blocks.SEA_LANTERN);
+        set(CAMPFIRE, Blocks.SOUL_CAMPFIRE);
+        set(FLUID, RimeContent.VOID_ICE);
+        set(POOL_BED, RimeContent.RIME_STONE);
+        set(SOIL, Blocks.SNOW_BLOCK);
+        set(SUBSOIL, RimeContent.RIME_STONE);
+        set(PLANKS, Blocks.DARK_OAK_PLANKS, Blocks.DARK_OAK_PLANKS, Blocks.SPRUCE_PLANKS);
+        set(FRAME, Blocks.DARK_OAK_LOG);
+        set(ROOF_STAIRS, Blocks.DARK_OAK_STAIRS);
+        set(ROOF_SLAB, Blocks.DARK_OAK_SLAB);
+        set(WOOD_FENCE, Blocks.DARK_OAK_FENCE);
+        set(DOOR, Blocks.DARK_OAK_DOOR);
+        set(LOG, Blocks.DARK_OAK_LOG);
+        set(LEAVES, Blocks.SPRUCE_LEAVES);
+        // Nothing grows in the cold: where a theme plants something, rime lies instead
+        set(PLANT, RimeContent.RIME_CRUST);
+        set(TALL_PLANT, RimeContent.RIME_CRUST);
+        set(VOID_ICE, RimeContent.VOID_ICE);
+        set(RIME_CRUST, RimeContent.RIME_CRUST);
+        setStates(ICICLE_BASE, List.of(icicle(RimeIcicleBlock.Segment.BASE)));
+        setStates(ICICLE_MIDDLE, List.of(icicle(RimeIcicleBlock.Segment.MIDDLE)));
+        setStates(ICICLE_TIP, List.of(icicle(RimeIcicleBlock.Segment.TIP)));
+        set(BREACH, RimeContent.BREACH);
+        set(EFFIGY, RimeContent.FROZEN_EFFIGY);
+    }
+
+    private static BlockState icicle(RimeIcicleBlock.Segment segment)
+    {
+        return RimeContent.ICICLE.defaultBlockState().setValue(RimeIcicleBlock.SEGMENT, segment);
     }
 
     private void mycosis()

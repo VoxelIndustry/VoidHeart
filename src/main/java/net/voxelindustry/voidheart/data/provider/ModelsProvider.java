@@ -23,6 +23,9 @@ import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.client.data.models.model.TexturedModel;
 import net.minecraft.client.renderer.item.properties.select.ComponentContents;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalDatagen;
+import net.voxelindustry.voidheart.common.content.rime.FrozenEffigyBlock;
+import net.voxelindustry.voidheart.common.content.rime.RimeContent;
+import net.voxelindustry.voidheart.common.content.rime.RimeIcicleBlock;
 import net.minecraft.client.renderer.item.properties.select.DisplayContext;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -72,6 +75,9 @@ public class ModelsProvider extends FabricModelProvider
     /**
      * A cube cut to the table height, hand-written in assets/voidheart/models/block.
      */
+    // A layer two pixels deep, as vanilla's lowest snow
+    private static final ModelTemplate CRUST_TEMPLATE = new ModelTemplate(
+            Optional.of(Identifier.withDefaultNamespace("block/snow_height2")), Optional.empty(), TextureSlot.TEXTURE, TextureSlot.PARTICLE);
     private static final ModelTemplate OCULUS_TABLE_TEMPLATE = new ModelTemplate(
             Optional.of(Identifier.fromNamespaceAndPath(MODID, "block/template_oculus_table")), Optional.empty(),
             TextureSlot.TOP, TextureSlot.SIDE, TextureSlot.BOTTOM);
@@ -125,6 +131,7 @@ public class ModelsProvider extends FabricModelProvider
         registerBeholder(VoidHeartBlocks.BEHOLDER);
 
         registerDepths();
+        registerRime();
         registerAthanor();
         registerDaedalusDecor();
         registerRepairAndDoor();
@@ -234,6 +241,56 @@ public class ModelsProvider extends FabricModelProvider
         var formed = plainVariant(ModelLocationUtils.getModelLocation(core, "_formed"));
         generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(core)
                 .with(PropertyDispatch.initial(ArmillaryCoreBlock.FORMED).select(false, idle).select(true, formed)));
+    }
+
+    private void registerRime()
+    {
+        generator.createTrivialCube(RimeContent.RIME_STONE);
+        generator.createTrivialCube(RimeContent.CHISELED_RIME_STONE);
+        generator.createTrivialCube(RimeContent.POLISHED_RIME_STONE);
+        generator.createTrivialCube(RimeContent.RIME_FLAGSTONES);
+        generator.createTrivialCube(RimeContent.VOID_ICE);
+        var frosted = new TextureMapping()
+                .put(TextureSlot.SIDE, TextureMapping.getBlockTexture(RimeContent.FROSTED_RIME_STONE_BRICKS))
+                .put(TextureSlot.TOP, TextureMapping.getBlockTexture(RimeContent.FROSTED_RIME_STONE_BRICKS, "_top"))
+                .put(TextureSlot.BOTTOM, TextureMapping.getBlockTexture(RimeContent.RIME_STONE_BRICKS));
+        generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(RimeContent.FROSTED_RIME_STONE_BRICKS,
+                plainVariant(ModelTemplates.CUBE_BOTTOM_TOP.create(RimeContent.FROSTED_RIME_STONE_BRICKS, frosted, generator.modelOutput))));
+        registerPillar(RimeContent.RIME_STONE_PILLAR);
+        var crust = new TextureMapping()
+                .put(TextureSlot.TEXTURE, TextureMapping.getBlockTexture(RimeContent.RIME_CRUST))
+                .put(TextureSlot.PARTICLE, TextureMapping.getBlockTexture(RimeContent.RIME_CRUST));
+        generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(RimeContent.RIME_CRUST,
+                plainVariant(CRUST_TEMPLATE.create(RimeContent.RIME_CRUST, crust, generator.modelOutput))));
+        registerRimeHazards();
+    }
+
+    /**
+     * The icicle's three segments and the effigy's two halves are hand-written pixel boxes; the breach is rime bricks with its slit facing the way it blows.
+     */
+    private void registerRimeHazards()
+    {
+        var icicle = RimeContent.ICICLE;
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(icicle)
+                .with(PropertyDispatch.initial(RimeIcicleBlock.SEGMENT)
+                        .generate(segment -> plainVariant(ModelLocationUtils.getModelLocation(icicle, "_" + segment.getSerializedName())))));
+        generator.registerSimpleItemModel(icicle, ModelLocationUtils.getModelLocation(icicle, "_tip"));
+
+        var breach = RimeContent.BREACH;
+        var breachTextures = new TextureMapping()
+                .put(TextureSlot.FRONT, TextureMapping.getBlockTexture(breach))
+                .put(TextureSlot.SIDE, TextureMapping.getBlockTexture(RimeContent.RIME_STONE_BRICKS))
+                .put(TextureSlot.TOP, TextureMapping.getBlockTexture(RimeContent.RIME_STONE_BRICKS));
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(breach,
+                        plainVariant(ModelTemplates.CUBE_ORIENTABLE.create(breach, breachTextures, generator.modelOutput)))
+                .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+
+        var effigy = RimeContent.FROZEN_EFFIGY;
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(effigy)
+                .with(PropertyDispatch.initial(FrozenEffigyBlock.HALF)
+                        .generate(half -> plainVariant(ModelLocationUtils.getModelLocation(effigy, "_" + half.getSerializedName()))))
+                .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+        generator.registerSimpleItemModel(effigy, ModelLocationUtils.getModelLocation(effigy, "_lower"));
     }
 
     private void registerDepths()

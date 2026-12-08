@@ -43,6 +43,12 @@
       },
       "trigger": "voidheart:biome_visit"
     },
+    "rime": {
+      "conditions": {
+        "biome": "voidheart:dungeon_rime"
+      },
+      "trigger": "voidheart:biome_visit"
+    },
     "temple": {
       "conditions": {
         "biome": "voidheart:dungeon_temple"
@@ -84,6 +90,9 @@
     ],
     [
       "palace"
+    ],
+    [
+      "rime"
     ],
     [
       "temple"

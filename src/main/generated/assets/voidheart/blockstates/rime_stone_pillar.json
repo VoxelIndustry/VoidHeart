@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "voidheart:block/rime_stone_pillar",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "voidheart:block/rime_stone_pillar"
+    },
+    "axis=z": {
+      "model": "voidheart:block/rime_stone_pillar",
+      "x": 90
+    }
+  }
+}

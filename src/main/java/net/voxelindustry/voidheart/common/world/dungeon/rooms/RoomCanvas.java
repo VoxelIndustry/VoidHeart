@@ -10,6 +10,7 @@ import net.voxelindustry.voidheart.common.world.dungeon.DungeonTemplate;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
+import java.util.function.Consumer;
 
 import static net.voxelindustry.voidheart.common.world.dungeon.DungeonMaterial.AIR;
 import static net.voxelindustry.voidheart.common.world.dungeon.DungeonMaterial.CHAIN;
@@ -42,6 +43,7 @@ public final class RoomCanvas
     public boolean rigid;
 
     private final DungeonGrid cells;
+    private final List<Consumer<RoomCanvas>> afterDoors = new ArrayList<>();
     private final BitSet walkway;
 
     public RoomCanvas(int w, int h, int d, RandomSource random, DungeonBlueprint blueprint, boolean fragment)
@@ -213,6 +215,20 @@ public final class RoomCanvas
         var size = template.size();
         fill(x, y, z, x + size.getX() - 1, y + size.getY() - 1, z + size.getZ() - 1, DungeonMaterial.TEMPLATE);
         calmSpots.add(new int[] { x + size.getX() / 2, z + size.getZ() / 2, Math.max(size.getX(), size.getZ()) * 3 / 4 + 1 });
+    }
+
+    /**
+     * Draws a part once the doors' walkways are cut, such as stairs, whose lowest treads a walkway would otherwise cut away.
+     * The part may read {@link #isWalkway} to keep clear of them.
+     */
+    public void afterDoors(Consumer<RoomCanvas> part)
+    {
+        afterDoors.add(part);
+    }
+
+    public void finish()
+    {
+        afterDoors.forEach(part -> part.accept(this));
     }
 
     /**

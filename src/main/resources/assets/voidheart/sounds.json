@@ -1969,5 +1969,237 @@
         "volume": 0.9
       }
     ]
+  },
+  "ambient.rime.loop": {
+    "sounds": [
+      {
+        "name": "minecraft:item/elytra/elytra_loop",
+        "pitch": 0.45,
+        "volume": 0.22,
+        "stream": true
+      }
+    ]
+  },
+  "ambient.rime.mood": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/underwater/additions/earth_crack",
+        "pitch": 0.55,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak3",
+        "pitch": 0.5,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak5",
+        "pitch": 0.45,
+        "volume": 0.6
+      }
+    ]
+  },
+  "ambient.rime.additions": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak1",
+        "pitch": 1.35,
+        "volume": 0.3,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak2",
+        "pitch": 1.35,
+        "volume": 0.3,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak3",
+        "pitch": 1.35,
+        "volume": 0.3,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak4",
+        "pitch": 1.35,
+        "volume": 0.3,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak5",
+        "pitch": 1.35,
+        "volume": 0.3,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:block/amethyst/resonate1",
+        "pitch": 0.5,
+        "volume": 0.22
+      },
+      {
+        "name": "minecraft:block/amethyst/resonate2",
+        "pitch": 0.5,
+        "volume": 0.22
+      },
+      {
+        "name": "minecraft:block/amethyst/resonate3",
+        "pitch": 0.5,
+        "volume": 0.22
+      },
+      {
+        "name": "minecraft:block/amethyst/resonate4",
+        "pitch": 0.5,
+        "volume": 0.22
+      },
+      {
+        "name": "minecraft:random/glass1",
+        "pitch": 0.55,
+        "volume": 0.14,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:random/glass2",
+        "pitch": 0.55,
+        "volume": 0.14,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:random/glass3",
+        "pitch": 0.55,
+        "volume": 0.14,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:block/dripstone/break1",
+        "pitch": 0.7,
+        "volume": 0.18
+      },
+      {
+        "name": "minecraft:block/dripstone/break3",
+        "pitch": 0.7,
+        "volume": 0.18
+      },
+      {
+        "name": "minecraft:block/dripstone/break5",
+        "pitch": 0.7,
+        "volume": 0.18
+      },
+      {
+        "name": "minecraft:block/powder_snow/break1",
+        "pitch": 0.8,
+        "volume": 0.2
+      },
+      {
+        "name": "minecraft:block/powder_snow/break4",
+        "pitch": 0.8,
+        "volume": 0.2
+      },
+      {
+        "name": "minecraft:block/powder_snow/break7",
+        "pitch": 0.8,
+        "volume": 0.2
+      },
+      {
+        "name": "minecraft:ambient/nether/soulsand_valley/wind1",
+        "pitch": 0.7,
+        "volume": 0.3,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:ambient/nether/soulsand_valley/wind2",
+        "pitch": 0.7,
+        "volume": 0.3,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:ambient/nether/soulsand_valley/wind3",
+        "pitch": 0.7,
+        "volume": 0.3,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:ambient/nether/soulsand_valley/wind4",
+        "pitch": 0.7,
+        "volume": 0.3,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:block/deadbush/sandblock_version/howlingwind1",
+        "pitch": 0.6,
+        "volume": 0.18
+      }
+    ]
+  },
+  "block.rime_icicle.crackle": {
+    "subtitle": "subtitles.voidheart.block.rime_icicle.crackle",
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.hit",
+        "type": "event"
+      }
+    ]
+  },
+  "block.rime_icicle.loosen": {
+    "subtitle": "subtitles.voidheart.block.rime_icicle.loosen",
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.hit",
+        "type": "event"
+      }
+    ]
+  },
+  "block.rime_icicle.fall": {
+    "subtitle": "subtitles.voidheart.block.rime_icicle.fall",
+    "sounds": [
+      {
+        "name": "minecraft:block.pointed_dripstone.fall",
+        "type": "event"
+      }
+    ]
+  },
+  "block.rime_icicle.shatter": {
+    "subtitle": "subtitles.voidheart.block.rime_icicle.shatter",
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.break",
+        "type": "event"
+      }
+    ]
+  },
+  "block.rime_breach.whistle": {
+    "subtitle": "subtitles.voidheart.block.rime_breach.whistle",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.idle_air",
+        "type": "event"
+      }
+    ]
+  },
+  "block.rime_breach.howl": {
+    "subtitle": "subtitles.voidheart.block.rime_breach.howl",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.whirl",
+        "type": "event"
+      }
+    ]
+  },
+  "block.frozen_effigy.crack": {
+    "subtitle": "subtitles.voidheart.block.frozen_effigy.crack",
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.hit",
+        "type": "event"
+      }
+    ]
+  },
+  "block.frozen_effigy.shatter": {
+    "subtitle": "subtitles.voidheart.block.frozen_effigy.shatter",
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.break",
+        "type": "event"
+      }
+    ]
   }
 }

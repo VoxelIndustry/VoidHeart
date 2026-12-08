@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "blocks",
+  "cookingtime": 200,
+  "experience": 0.1,
+  "ingredient": "voidheart:rime_stone_bricks",
+  "result": {
+    "id": "voidheart:cracked_rime_stone_bricks"
+  }
+}

@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.BlockFamilies;
 import net.minecraft.data.BlockFamily;
+import net.voxelindustry.voidheart.common.content.rime.RimeContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.data.provider.AdvancementsProvider;
 import net.voxelindustry.voidheart.data.provider.BlockLootsProvider;
@@ -63,6 +64,13 @@ public class VoidHeartDataGenerator implements DataGeneratorEntrypoint
                 .stairs(VoidHeartBlocks.CUT_LISTLESS_LEAD_STAIRS)
                 .slab(VoidHeartBlocks.CUT_LISTLESS_LEAD_SLAB)
                 .wall(VoidHeartBlocks.CUT_LISTLESS_LEAD_WALL)
+                .getFamily();
+
+        BlockFamilies.familyBuilder(RimeContent.RIME_STONE_BRICKS)
+                .stairs(RimeContent.RIME_STONE_BRICKS_STAIRS)
+                .slab(RimeContent.RIME_STONE_BRICKS_SLAB)
+                .wall(RimeContent.RIME_STONE_BRICKS_WALL)
+                .cracked(RimeContent.CRACKED_RIME_STONE_BRICKS)
                 .getFamily();
 
         BlockFamilies.familyBuilder(VoidHeartBlocks.ABYSSAL_ROCK)

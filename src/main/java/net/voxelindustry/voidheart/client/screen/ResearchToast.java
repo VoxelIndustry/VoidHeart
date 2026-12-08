@@ -16,6 +16,8 @@ import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.KnowledgePayloads;
 import net.voxelindustry.voidheart.common.content.research.Research;
 
+import org.joml.Vector2f;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -119,6 +121,15 @@ public class ResearchToast implements Toast
         return width;
     }
 
+    /** Whether a rectangle in the toast's frame shows on screen, since a scissor wholly off it, as while the toast slides out, fails the frame. */
+    private static boolean onScreen(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1)
+    {
+        var from = graphics.pose().transformPosition(new Vector2f(x0, y0));
+        var to = graphics.pose().transformPosition(new Vector2f(x1, y1));
+        return Math.min(from.x, to.x) < graphics.guiWidth() && Math.max(from.x, to.x) > 0
+                && Math.min(from.y, to.y) < graphics.guiHeight() && Math.max(from.y, to.y) > 0;
+    }
+
     @Override
     public int height()
     {
@@ -141,14 +152,17 @@ public class ResearchToast implements Toast
             ResearchMapView.sprite(graphics, 2, nodeX, nodeY, 0xFFFFFFFF);
             float rise = Mth.lerp(fullyVisibleForMs / (float) FILL_MILLIS, FILL_FROM, 1);
             int filled = (int) Math.ceil(size * rise);
-            graphics.enableScissor(nodeX, nodeY + size - filled, nodeX + size, nodeY + size);
-            ResearchMapView.sprite(graphics, 5, nodeX, nodeY, ARGB.color(FILL_ALPHA, ResearchScreen.ACTIVE_RGB));
-            graphics.disableScissor();
+            if (onScreen(graphics, nodeX, nodeY + size - filled, nodeX + size, nodeY + size))
+            {
+                graphics.enableScissor(nodeX, nodeY + size - filled, nodeX + size, nodeY + size);
+                ResearchMapView.sprite(graphics, 5, nodeX, nodeY, ARGB.color(FILL_ALPHA, ResearchScreen.ACTIVE_RGB));
+                graphics.disableScissor();
+            }
         }
         graphics.item(ResearchMapView.iconOf(research), nodeX + 4, nodeY + 4);
         ResearchMapView.sigil(graphics, research.constellation(), nodeX + size - ResearchMapView.SIGIL_SIZE + 1, nodeY + size - ResearchMapView.SIGIL_SIZE + 1, 255);
 
-        if (done)
+        if (done && onScreen(graphics, 1, 1, textX() - RING_CLEAR, height - 1))
         {
             // Kept inside the tablet and left of the text, so the light never spills over the world or crosses a letter
             float t = (fullyVisibleForMs - FILL_MILLIS) / (float) RING_MILLIS;

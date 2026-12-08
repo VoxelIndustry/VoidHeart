@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/snow_height2",
+  "textures": {
+    "particle": "voidheart:block/rime_crust",
+    "texture": "voidheart:block/rime_crust"
+  }
+}
