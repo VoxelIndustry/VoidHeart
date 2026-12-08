@@ -13,7 +13,9 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Makes a dungeon grow with the party in it. Each newcomer to a dungeon not yet cleared brings a wave planned by
@@ -22,6 +24,7 @@ import java.util.UUID;
 public final class DungeonReinforcements
 {
     private static final int SPAWN_INTERVAL_TICKS = 20;
+    private static final Map<DungeonAddress, Integer> SKIPPED = new ConcurrentHashMap<>();
 
     private DungeonReinforcements()
     {
@@ -61,12 +64,30 @@ public final class DungeonReinforcements
         return wave.size();
     }
 
+    /**
+     * Placements a chunk could not stand up as it generated, on fire, fluid or with no floor: they never existed, so they cannot die toward the
+     * dungeon being cleared. Called from generation threads, and taken off the party's count on the next server tick that looks.
+     */
+    static void skippedAtGeneration(DungeonAddress address, int mobs)
+    {
+        SKIPPED.merge(address, mobs, Integer::sum);
+    }
+
     public static void tickServer(ServerLevel level)
     {
         if (level.getServer().getTickCount() % SPAWN_INTERVAL_TICKS != 0)
             return;
 
         var state = VoidDungeons.state(level.getServer());
+        for (var address : List.copyOf(SKIPPED.keySet()))
+        {
+            Integer skipped = SKIPPED.remove(address);
+            if (skipped == null)
+                continue;
+            var plan = VoidDungeons.plan(level.getSeed(), address);
+            state.updateParty(address, plan.mobs().size(), party -> party.withdrawn(skipped));
+        }
+
         for (var entry : state.allPending().entrySet())
         {
             var address = entry.getKey();

@@ -21,10 +21,10 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.player.Player;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonBalance;
 import net.voxelindustry.voidheart.common.world.dungeon.EliteAffix;
 import net.voxelindustry.voidheart.common.world.dungeon.EliteWard;
+import net.voxelindustry.voidheart.mixin.LivingEntityLastHurtAccessor;
 import org.jspecify.annotations.Nullable;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -118,7 +118,9 @@ public final class EliteMobs
         if (!ward.turnsAside(now))
             return true;
 
+        // As though the hit had landed: until the cooldown passes, only a harder blow gets through, and only by what it adds
         entity.damageCooldownTime = WARD_INVULNERABLE_TICKS;
+        ((LivingEntityLastHurtAccessor) entity).voidheart$setLastHurt(amount);
         entity.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 1, 0.6F);
         return false;
     }
@@ -139,19 +141,23 @@ public final class EliteMobs
     private static void onDeath(LivingEntity entity, DamageSource source)
     {
         var affix = affix(entity);
-        if (affix == null || !(entity instanceof Mob mob) || !(entity.level() instanceof ServerLevel level))
-            return;
+        if (affix == EliteAffix.SPLITTING && entity instanceof Mob mob && entity.level() instanceof ServerLevel level)
+            split(level, mob);
+    }
 
-        // The mob's own drops already fell; an elite rolls its table again on top
-        boolean byPlayer = source.getEntity() instanceof Player;
-        mob.getLootTable().ifPresent(table ->
+    /**
+     * An elite rolls its loot table again on top of its own drops, when and as the game rolls them: only if mobs drop loot at all, with the
+     * same credit to a player who had hurt it.
+     */
+    public static void dropExtraLoot(LivingEntity entity, ServerLevel level, DamageSource source, boolean playerKilled)
+    {
+        if (!isElite(entity))
+            return;
+        entity.getLootTable().ifPresent(table ->
         {
             for (int roll = 0; roll < DungeonBalance.ELITE_EXTRA_LOOT_ROLLS; roll++)
-                mob.dropFromLootTable(level, source, byPlayer, table);
+                entity.dropFromLootTable(level, source, playerKilled, table);
         });
-
-        if (affix == EliteAffix.SPLITTING)
-            split(level, mob);
     }
 
     /**

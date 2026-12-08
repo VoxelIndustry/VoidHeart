@@ -30,6 +30,7 @@ public final class DungeonMobSpawner
 
     static void spawn(WorldGenLevel level, DungeonPlan plan, BlockPos origin, int minX, int minZ)
     {
+        int skipped = 0;
         for (var placement : plan.mobs())
         {
             int x = origin.getX() + placement.x();
@@ -40,8 +41,14 @@ public final class DungeonMobSpawner
             var pos = new BlockPos(x, origin.getY() + placement.y(), z);
             if (placement.scanHeight() > 0)
                 pos = findFloor(level, pos, placement.scanHeight(), placement.mob());
-            if (pos != null && isSafe(level, pos))
-                spawnAt(level, placement, pos);
+            if (pos == null || !isSafe(level, pos) || !spawnAt(level, placement, pos))
+                skipped++;
+        }
+        if (skipped > 0)
+        {
+            var address = DungeonAddress.at(origin.getX(), origin.getZ());
+            if (address != null)
+                DungeonReinforcements.skippedAtGeneration(address, skipped);
         }
     }
 

@@ -27,6 +27,7 @@
     "MixinLivingEntityBarrierDisguise",
     "MixinLivingEntitySecondHeart",
     "MixinLivingEntityElites",
+    "LivingEntityLastHurtAccessor",
     "MixinLivingEntitySins",
     "MixinLivingEntitySkin",
     "MixinLivingEntityAnchor",

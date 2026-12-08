@@ -156,12 +156,6 @@ public class DungeonPartyClientTest implements FabricClientGameTest
             player.teleportTo(entry.getX() + 0.5, entry.getY(), entry.getZ() + 0.5);
         });
         context.waitTicks(20);
-        server.runOnServer(minecraft ->
-        {
-            var player = player(minecraft);
-            System.out.println("[DungeonParty] at the entry: " + player.level().dimension() + " " + player.blockPosition() + " " + address(minecraft)
-                               + " spectator " + player.isSpectator() + ", all mobs in level " + dungeonLevel(minecraft).getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(Mob.class), mob -> true).size());
-        });
 
         int before = server.computeOnServer(minecraft -> tracked(minecraft).size());
         int returning = server.computeOnServer(minecraft -> DungeonReinforcements.arrive(minecraft, player(minecraft).getUUID(), address(minecraft)));
@@ -241,6 +235,12 @@ public class DungeonPartyClientTest implements FabricClientGameTest
             warded.damageCooldownTime = 0;
             warded.hurtServer(level, level.damageSources().generic(), HIT);
             expect(warded.getHealth() < warded.getMaxHealth(), "A spent ward should let hits through");
+
+            // A second hit right after a block is no harder, so it must not slip through the cooldown the block left
+            var quick = spawn(level, at.add(-6, 0, 0), EliteAffix.WARDED);
+            quick.hurtServer(level, level.damageSources().generic(), HIT);
+            quick.hurtServer(level, level.damageSources().generic(), HIT);
+            expect(quick.getHealth() == quick.getMaxHealth(), "A hit no harder than the one just turned aside should not land, health " + quick.getHealth());
 
             var common = spawn(level, at.add(0, 0, 3), null);
             var hard = spawn(level, at.add(0, 0, -3), EliteAffix.HASTENED);
