@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "voidheart:cut_covetous_copper_slab",
+    "voidheart:cut_covetous_copper_slab"
+  ],
+  "result": {
+    "id": "voidheart:covetous_copper_block"
+  }
+}

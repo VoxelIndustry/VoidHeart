@@ -233,6 +233,12 @@ public class RecipesProvider extends FabricRecipeProvider
             nineBlockStorageRecipes(RecipeCategory.MISC, VoidHeartItems.COVETOUS_COPPER_INGOT, RecipeCategory.BUILDING_BLOCKS, VoidHeartBlocks.COVETOUS_COPPER_BLOCK);
             nineBlockStorageRecipes(RecipeCategory.MISC, VoidHeartItems.LISTLESS_LEAD_INGOT, RecipeCategory.BUILDING_BLOCKS, VoidHeartBlocks.LISTLESS_LEAD_BLOCK);
 
+            uncutSinMetal(VoidHeartBlocks.RAVENOUS_GOLD_BLOCK, VoidHeartBlocks.CUT_RAVENOUS_GOLD, VoidHeartBlocks.CUT_RAVENOUS_GOLD_STAIRS, VoidHeartBlocks.CUT_RAVENOUS_GOLD_SLAB, VoidHeartBlocks.CUT_RAVENOUS_GOLD_WALL);
+            uncutSinMetal(VoidHeartBlocks.ARROGANT_IRON_BLOCK, VoidHeartBlocks.CUT_ARROGANT_IRON, VoidHeartBlocks.CUT_ARROGANT_IRON_STAIRS, VoidHeartBlocks.CUT_ARROGANT_IRON_SLAB, VoidHeartBlocks.CUT_ARROGANT_IRON_WALL);
+            uncutSinMetal(VoidHeartBlocks.SEETHING_STEEL_BLOCK, VoidHeartBlocks.CUT_SEETHING_STEEL, VoidHeartBlocks.CUT_SEETHING_STEEL_STAIRS, VoidHeartBlocks.CUT_SEETHING_STEEL_SLAB, VoidHeartBlocks.CUT_SEETHING_STEEL_WALL);
+            uncutSinMetal(VoidHeartBlocks.COVETOUS_COPPER_BLOCK, VoidHeartBlocks.CUT_COVETOUS_COPPER, VoidHeartBlocks.CUT_COVETOUS_COPPER_STAIRS, VoidHeartBlocks.CUT_COVETOUS_COPPER_SLAB, VoidHeartBlocks.CUT_COVETOUS_COPPER_WALL);
+            uncutSinMetal(VoidHeartBlocks.LISTLESS_LEAD_BLOCK, VoidHeartBlocks.CUT_LISTLESS_LEAD, VoidHeartBlocks.CUT_LISTLESS_LEAD_STAIRS, VoidHeartBlocks.CUT_LISTLESS_LEAD_SLAB, VoidHeartBlocks.CUT_LISTLESS_LEAD_WALL);
+
             smeltingResultFromBase(VoidHeartBlocks.VOIDSTONE_BRICKS_CRACKED, VoidHeartBlocks.VOIDSTONE_BRICKS);
             smeltingResultFromBase(VoidHeartBlocks.VOIDSTONE_WEATHERED_PILLAR, VoidHeartBlocks.VOIDSTONE_PILLAR);
 
@@ -849,6 +855,26 @@ public class RecipesProvider extends FabricRecipeProvider
             new RecipeBaseBuilder(recipe, RecipeCategory.MISC)
                     .unlockedBy(getHasName(unlockedBy), has(unlockedBy))
                     .save(this.output, recipe.getId().toString());
+        }
+
+        /**
+         * Dungeons are built of cut sin metal, so what players quarry there crafts back into the plain block, and from it the ingots. Each
+         * turns back at the rate the stonecutter cut it, so no metal is made going round.
+         */
+        private void uncutSinMetal(ItemLike block, ItemLike cut, ItemLike stairs, ItemLike slab, ItemLike wall)
+        {
+            uncut(block, cut, 1);
+            uncut(block, stairs, 1);
+            uncut(block, slab, 2);
+            uncut(block, wall, 1);
+        }
+
+        private void uncut(ItemLike block, ItemLike shape, int count)
+        {
+            shapeless(RecipeCategory.BUILDING_BLOCKS, block)
+                    .requires(shape, count)
+                    .unlockedBy(getHasName(shape), has(shape))
+                    .save(output, MODID + ":" + getConversionRecipeName(block, shape));
         }
 
         private void offerReversibleStoneCuttingRecipe(ItemLike output, ItemLike input, int outputCount)
