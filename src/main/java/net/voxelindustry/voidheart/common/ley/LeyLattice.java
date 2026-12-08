@@ -20,6 +20,9 @@ public class LeyLattice
 {
     private static final Map<ServerLevel, LeyLattice> BY_LEVEL = new WeakHashMap<>();
 
+    /**
+     * Read from worldgen threads without the lattice's lock, so {@link #get} must be safe alongside a {@link #put}.
+     */
     public interface RegionStore
     {
         LeyRegion get(int regionX, int regionZ);
@@ -43,8 +46,12 @@ public class LeyLattice
         if (level.dimension() != Level.OVERWORLD)
             return Optional.empty();
 
-        return Optional.of(BY_LEVEL.computeIfAbsent(level, key ->
-                new LeyLattice(new LeyLatticeGenerator(level.getSeed(), new StructureAnchorSource(level)), LeyLatticeState.get(level), LeyHeights.of(level))));
+        // Worldgen threads read it too, for the veins around each node
+        synchronized (BY_LEVEL)
+        {
+            return Optional.of(BY_LEVEL.computeIfAbsent(level, key ->
+                    new LeyLattice(new LeyLatticeGenerator(level.getSeed(), new StructureAnchorSource(level)), LeyLatticeState.get(level), LeyHeights.of(level))));
+        }
     }
 
     public LeyHeights heights()
@@ -54,10 +61,23 @@ public class LeyLattice
 
     public static void clear()
     {
-        BY_LEVEL.clear();
+        synchronized (BY_LEVEL)
+        {
+            BY_LEVEL.clear();
+        }
     }
 
     public LeyRegion region(int regionX, int regionZ)
+    {
+        // Frozen regions are read without the lock, so the server thread never waits behind a worldgen thread generating one
+        var region = store.get(regionX, regionZ);
+        return region != null ? region : generate(regionX, regionZ);
+    }
+
+    /**
+     * Generates and freezes a region, under the lock since the generator keeps caches of its own.
+     */
+    private synchronized LeyRegion generate(int regionX, int regionZ)
     {
         var region = store.get(regionX, regionZ);
         if (region != null)
@@ -74,7 +94,12 @@ public class LeyLattice
     public LeyRegion preview(int regionX, int regionZ)
     {
         var region = store.get(regionX, regionZ);
-        return region != null ? region : reconcile(generator.generateRegion(regionX, regionZ), store);
+        return region != null ? region : generatePreview(regionX, regionZ);
+    }
+
+    private synchronized LeyRegion generatePreview(int regionX, int regionZ)
+    {
+        return reconcile(generator.generateRegion(regionX, regionZ), store);
     }
 
     public float pressure(double x, double z)
@@ -106,6 +131,17 @@ public class LeyLattice
     private LeyRegion regionOf(long nodeId)
     {
         return region(LeyLatticeGenerator.regionXOf(nodeId), LeyLatticeGenerator.regionZOf(nodeId));
+    }
+
+    /**
+     * Every node within a square reach of a place, freezing the regions they lie in. Safe from worldgen threads.
+     */
+    public List<LeyNode> nodesNear(int x, int z, int reach)
+    {
+        return regionsAround(x, z, reach, true).stream()
+                .flatMap(region -> region.nodes().stream())
+                .filter(node -> Math.abs(node.x() - x) <= reach && Math.abs(node.z() - z) <= reach)
+                .toList();
     }
 
     public Optional<LeyNode> nearestNode(int x, int z)

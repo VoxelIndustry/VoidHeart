@@ -1,0 +1,75 @@
+package net.voxelindustry.voidheart.common.world.dungeon;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.UUIDUtil;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Who has come into one dungeon and how much of it has fallen. The first to arrive finds it as it generated; everyone after brings a wave of
+ * reinforcements, until most of what it held is dead. Leaving and coming back brings nothing more.
+ *
+ * @param held   how many tracked mobs the dungeon has held: the plan's, then every wave's
+ * @param killed how many of those have died
+ */
+public record DungeonParty(Set<UUID> arrivals, int held, int killed, int waves)
+{
+    public static final Codec<DungeonParty> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            UUIDUtil.CODEC.listOf().<Set<UUID>>xmap(HashSet::new, List::copyOf).fieldOf("arrivals").forGetter(DungeonParty::arrivals),
+            Codec.INT.fieldOf("held").forGetter(DungeonParty::held),
+            Codec.INT.fieldOf("killed").forGetter(DungeonParty::killed),
+            Codec.INT.fieldOf("waves").forGetter(DungeonParty::waves)
+    ).apply(instance, DungeonParty::new));
+
+    public DungeonParty
+    {
+        arrivals = Set.copyOf(arrivals);
+    }
+
+    public static DungeonParty fresh(int planned)
+    {
+        return new DungeonParty(Set.of(), planned, 0, 0);
+    }
+
+    public boolean isCleared()
+    {
+        return held > 0 && killed >= held * DungeonBalance.CLEARED_SHARE;
+    }
+
+    /**
+     * @return whether this arrival brings a wave: a newcomer, not the first, into a dungeon not yet cleared
+     */
+    public boolean bringsWave(UUID player)
+    {
+        return !arrivals.isEmpty() && !arrivals.contains(player) && !isCleared();
+    }
+
+    public DungeonParty arrive(UUID player)
+    {
+        var after = new HashSet<>(arrivals);
+        after.add(player);
+        return new DungeonParty(after, held, killed, waves);
+    }
+
+    /**
+     * A wave whose mobs all took shape. Those that could not find room are left out of what the dungeon held.
+     */
+    public DungeonParty reinforced(int mobs)
+    {
+        return new DungeonParty(arrivals, held + mobs, killed, waves + 1);
+    }
+
+    public DungeonParty withdrawn(int mobs)
+    {
+        return new DungeonParty(arrivals, Math.max(killed, held - mobs), killed, waves);
+    }
+
+    public DungeonParty kill()
+    {
+        return new DungeonParty(arrivals, held, Math.min(held, killed + 1), waves);
+    }
+}

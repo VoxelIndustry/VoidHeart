@@ -9,10 +9,14 @@ import net.voxelindustry.voidheart.common.ley.LeyEdge;
 import net.voxelindustry.voidheart.common.ley.LeyHeights;
 import net.voxelindustry.voidheart.common.ley.LeyLattice;
 import net.voxelindustry.voidheart.common.ley.LeyLatticeGenerator;
+import net.voxelindustry.voidheart.common.ley.LeyNode;
+import net.voxelindustry.voidheart.common.ley.LeyVeins;
 import net.voxelindustry.voidheart.common.ley.flow.LatticeLeyFlow;
 import net.voxelindustry.voidheart.common.ley.flow.LeyFlowBalance;
 import net.voxelindustry.voidheart.common.ley.flow.LeyTopology;
 import net.voxelindustry.voidheart.common.ley.taint.LeyTaint;
+import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.world.overworld.LeyVeinFeature;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -22,7 +26,7 @@ import java.util.Map;
 
 /**
  * Gathers what a Ley Divining Rod reveals: every line passing within {@link #RADIUS} of where it was raised, with its flow at that moment, the nodes
- * within the radius, and every reach of a standing stone's spur passing within it.
+ * within the radius with the ley-veined stone buried around them, and every reach of a standing stone's spur passing within it.
  */
 public final class LeySight
 {
@@ -30,6 +34,10 @@ public final class LeySight
      * How far from the rod lines and nodes show, in blocks.
      */
     public static final int RADIUS = 64;
+    /**
+     * How far from the rod a node may be for its veins to show, since they lie some way around it.
+     */
+    private static final int VEIN_NODE_REACH = RADIUS + LeyVeins.RADIUS + LeyVeins.SPREAD;
 
     private LeySight()
     {
@@ -47,9 +55,10 @@ public final class LeySight
         var lattice = LeyLattice.get(level);
         var topology = LeyTopology.get(level);
         if (lattice.isEmpty() || topology.isEmpty())
-            return new LeySightPayload(origin.x, origin.y, origin.z, List.of(), List.of(), List.of());
+            return new LeySightPayload(origin.x, origin.y, origin.z, List.of(), List.of(), List.of(), List.of());
 
         var heights = lattice.get().heights();
+        var veins = new ArrayList<BlockPos>();
         var seenEdges = new HashSet<EdgeKey>();
         var edgesNear = new HashMap<EdgeKey, LeyEdge>();
         // A region keeps only the edges with an end inside it, so a line passing near the rod may belong to regions as far as its longest length away
@@ -74,13 +83,34 @@ public final class LeySight
 
             for (var node : region.nodes())
             {
+                // A node just out of sight may still have veins within it
+                if (node.distanceSq(origin.x, origin.z) <= VEIN_NODE_REACH * VEIN_NODE_REACH)
+                    veins.addAll(buriedVeins(level, node, origin));
                 if (node.distanceSq(origin.x, origin.z) > RADIUS * RADIUS)
                     continue;
                 nodes.add(new LeySightPayload.Node(node.x(), heights.nodeHeight(node.x(), node.z()), node.z(), node.kind(),
                         (float) LatticeLeyFlow.nodeFlow(level, node.id()), taintShare(level, node.id())));
             }
         }
-        return new LeySightPayload(origin.x, origin.y, origin.z, lines, nodes, spurs(level, origin, heights, edgesNear));
+        return new LeySightPayload(origin.x, origin.y, origin.z, lines, nodes, spurs(level, origin, heights, edgesNear), veins);
+    }
+
+    /**
+     * The node's veins still in the ground within the radius: mined ones are left out, and so are those in chunks not loaded, which no one can be
+     * digging near.
+     */
+    private static List<BlockPos> buriedVeins(ServerLevel level, LeyNode node, Vec3 origin)
+    {
+        return LeyVeinFeature.veinsOf(level, node).stream()
+                .filter(vein -> horizontalDistanceSq(vein, origin) <= RADIUS * RADIUS)
+                .filter(vein -> level.isLoaded(vein) && level.getBlockState(vein).is(VoidHeartBlocks.LEY_VEINED_STONE))
+                .toList();
+    }
+
+    private static double horizontalDistanceSq(BlockPos pos, Vec3 origin)
+    {
+        double dx = pos.getX() + 0.5 - origin.x, dz = pos.getZ() + 0.5 - origin.z;
+        return dx * dx + dz * dz;
     }
 
     /**

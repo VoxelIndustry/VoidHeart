@@ -19,6 +19,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.voxelindustry.voidheart.common.block.StateProperties;
 import net.voxelindustry.voidheart.common.content.mausoleum.Mausoleums;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.voxelindustry.voidheart.common.content.research.KnowledgePayloads;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeState;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayPropBlock;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
@@ -115,6 +116,7 @@ public final class GlyphReading
         learned.forEach(data::learnGlyph);
         KnowledgeState.get(server).setDirty();
         Knowledge.sendSnapshot(player);
+        KnowledgePayloads.GlyphsGained.send(player, learned);
         glow(player.level(), learned, hit);
         player.level().playSound(null, hit.getBlockPos(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1, 0.8F);
         var names = ComponentUtils.formatList(learned, glyph -> Component.translatable(MODID + ".glyph." + glyph.getSerializedName()));

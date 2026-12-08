@@ -136,16 +136,20 @@ public class Knowledge
         // A research may teach litanies, which the player's client should know at once
         Litanies.tell(player);
         player.sendSystemMessage(Component.translatable(MODID + ".research.finished", Component.translatable(Research.nameKey(research))));
+        var glyphs = data.glyphsOnlyFrom(research, tree);
         if (isAtRepository(player, data))
         {
             player.level().playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.5F, 1.2F);
+            // The repository's screen does not name the glyphs, so they come at once in a toast of their own
+            KnowledgePayloads.GlyphsGained.send(player, glyphs);
             return;
         }
 
+        // Away, the research's toast brings its glyphs' toast after it
         boolean more = tree.entrySet().stream()
                 .anyMatch(entry -> !data.getCompleted().contains(entry.getKey()) && data.isDiscoverable(entry.getValue()));
         if (ServerPlayNetworking.canSend(player, KnowledgePayloads.Finished.TYPE))
-            ServerPlayNetworking.send(player, new KnowledgePayloads.Finished(research, more));
+            ServerPlayNetworking.send(player, new KnowledgePayloads.Finished(research, more, glyphs));
     }
 
     /** Reading their own repository, or close enough to its block to see it flare. */

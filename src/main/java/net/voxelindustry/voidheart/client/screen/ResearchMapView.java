@@ -425,6 +425,11 @@ final class ResearchMapView
         blooms.add(new Bloom(id, Util.getMillis(), finished));
     }
 
+    int bloomCount()
+    {
+        return blooms.size();
+    }
+
     void appear(Identifier id)
     {
         appeared.put(id, Util.getMillis());

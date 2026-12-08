@@ -140,6 +140,8 @@ public final class ArmillaryConnections extends SavedData
             if (remaining <= 0)
             {
                 connections.close(connection);
+                // No one is handed this dungeon again, so who came into it need not be kept
+                VoidDungeons.state(server).forget(connection.address());
                 // The dead are already on their way out, and respawn wherever they would have
                 inside.stream().filter(ServerPlayer::isAlive).forEach(player -> eject(player, connection, "voidheart.connection.collapsed"));
             }

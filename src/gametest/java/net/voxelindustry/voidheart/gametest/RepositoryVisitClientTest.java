@@ -131,8 +131,13 @@ public class RepositoryVisitClientTest implements FabricClientGameTest
 
             // Back at their own repository, the player reads their own tree again
             server.runOnServer(minecraft -> ((KnowledgeRepositoryTile) minecraft.overworld().getBlockEntity(REPOSITORY)).setOwner(player(minecraft).getUUID()));
+            // Knowing what the mate's tree, as last read, does not show, so the swap back has something it could wrongly play as news
+            server.runOnServer(minecraft -> knowledge(minecraft, player(minecraft).getUUID()).grant(SHATTER_FORGE));
             open(context, server);
             context.waitFor(client -> !ResearchScreen.visit.visiting(), 60);
+            context.waitFor(client -> ResearchScreen.snapshot.completed().contains(SHATTER_FORGE), 60);
+            expectClient(context, "Coming back from a mate's tree, the player's own research should not play as just learned",
+                    client -> ((ResearchScreen) client.gui.screen()).bloomCount() == 0);
             expectClient(context, "At their own repository, nothing should be veiled", client -> ResearchScreen.visit.veiled().isEmpty());
             close(context);
         }

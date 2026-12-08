@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.setup;
 
 import net.fabricmc.fabric.api.registry.LandPathTypeRegistry;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalBundleBlock;
+import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.voxelindustry.voidheart.common.content.sanctum.BlessedCradleBlock;
 import net.voxelindustry.voidheart.common.content.shroud.ShroudAltarBlock;
@@ -39,6 +40,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.AmethystClusterBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.CarpetBlock;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
@@ -309,6 +311,7 @@ public class VoidHeartBlocks
     /** Overworld ground at the foot of a ley menhir, seared by the current running under it. */
     public static Block LEY_SEARED_SOIL;
     public static Block LEY_SEARED_STONE;
+    public static Block LEY_VEINED_STONE;
     public static Block LEY_SEARED_SAND;
     public static Block LEY_MENHIR;
     public static Block SMOKER_VENT;
@@ -669,17 +672,44 @@ public class VoidHeartBlocks
                         .requiresCorrectToolForDrops().strength(4F, 10.0F), true);
         ARMILLARY_BASE_SIDE = registerArmillaryBase("armillary_base_side", CUT_RAVENOUS_GOLD, false, Shapes.or(
                 Block.box(0, 0, 0, 16, 3, 16),
-                Block.box(0, 3, 2, 16, 9, 16),
-                Block.box(0, 9, 4, 16, 13, 16)));
+                Block.box(0, 3, 1, 16, 4, 16),
+                Block.box(0, 4, 2, 16, 9, 16),
+                Block.box(0, 9, 3, 16, 10, 16),
+                Block.box(0, 10, 4, 16, 13, 16),
+                Block.box(7, 13, 5, 9, 14, 11)));
         ARMILLARY_BASE_CORNER = registerArmillaryBase("armillary_base_corner", VOIDSTONE_CHISELED, true, Shapes.or(
-                Block.box(0, 0, 12, 16, 3, 16),
                 Block.box(0, 0, 0, 4, 3, 16),
-                Block.box(0, 0, 6, 10, 3, 16),
-                Block.box(0, 3, 8, 8, 13, 16),
-                Block.box(0, 3, 12, 12, 13, 16),
-                Block.box(0, 3, 4, 4, 13, 16),
-                Block.box(6, 0, 6, 12, 10, 12),
-                Block.box(7, 10, 7, 11, 21, 11)));
+                Block.box(4, 0, 2, 6, 3, 16),
+                Block.box(6, 0, 4, 12, 3, 16),
+                Block.box(12, 0, 10, 14, 3, 16),
+                Block.box(14, 0, 12, 16, 3, 16),
+                Block.box(0, 3, 1, 2, 4, 16),
+                Block.box(2, 3, 2, 4, 4, 16),
+                Block.box(4, 3, 4, 6, 4, 16),
+                Block.box(6, 3, 4, 12, 10, 10),
+                Block.box(6, 3, 10, 12, 4, 16),
+                Block.box(12, 3, 12, 14, 4, 16),
+                Block.box(14, 3, 14, 15, 4, 16),
+                Block.box(0, 4, 2, 2, 9, 16),
+                Block.box(2, 4, 4, 4, 9, 16),
+                Block.box(4, 4, 6, 6, 9, 16),
+                Block.box(6, 4, 10, 10, 9, 16),
+                Block.box(10, 4, 12, 12, 9, 16),
+                Block.box(12, 4, 14, 14, 9, 16),
+                Block.box(0, 9, 4, 2, 10, 16),
+                Block.box(2, 9, 6, 4, 10, 16),
+                Block.box(4, 9, 8, 6, 10, 16),
+                Block.box(6, 9, 10, 8, 10, 16),
+                Block.box(8, 9, 12, 10, 10, 16),
+                Block.box(10, 9, 14, 12, 10, 16),
+                Block.box(7, 10, 5, 11, 16, 9),
+                Block.box(0, 10, 6, 2, 13, 16),
+                Block.box(2, 10, 8, 4, 13, 16),
+                Block.box(4, 10, 10, 6, 13, 16),
+                Block.box(6, 10, 12, 8, 13, 16),
+                Block.box(8, 10, 14, 10, 13, 16),
+                Block.box(7, 16, 5, 11, 17, 9),
+                Block.box(6, 17, 6, 10, 20, 10)));
         SEETHING_STEEL_BLOCK = registerBlock("seething_steel_block", Block::new, BlockBehaviour.Properties.of()
                         .mapColor(MapColor.COLOR_RED)
                         .instrument(NoteBlockInstrument.BASEDRUM)
@@ -1125,6 +1155,12 @@ public class VoidHeartBlocks
                 .instrument(NoteBlockInstrument.BASEDRUM)
                 .requiresCorrectToolForDrops()
                 .strength(1.5F, 6.0F), true);
+        // Buried near ley nodes (LeyVeinFeature): ender shards for those who dig rather than hunt
+        LEY_VEINED_STONE = registerBlock("ley_veined_stone", properties -> new DropExperienceBlock(UniformInt.of(1, 3), properties), BlockBehaviour.Properties.of()
+                .mapColor(MapColor.STONE)
+                .instrument(NoteBlockInstrument.BASEDRUM)
+                .requiresCorrectToolForDrops()
+                .strength(3.0F, 3.0F), true);
         LEY_SEARED_SAND = registerBlock("ley_seared_sand", Block::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.SAND)
                 .sound(SoundType.SAND)

@@ -85,7 +85,7 @@ public class StructureAnchorSource implements LeyAnchorSource
     }
 
     @Override
-    public List<Anchor> anchorsIn(int minX, int minZ, int maxX, int maxZ)
+    public synchronized List<Anchor> anchorsIn(int minX, int minZ, int maxX, int maxZ)
     {
         long key = (long) minX << 32 | minZ & 0xFFFFFFFFL;
         var cached = cache.get(key);

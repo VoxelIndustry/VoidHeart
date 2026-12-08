@@ -37,6 +37,9 @@
     ],
     "modmenu": [
       "net.voxelindustry.voidheart.compat.modmenu.VoidHeartModMenuPlugin"
+    ],
+    "dejavuthischunk": [
+      "net.voxelindustry.voidheart.compat.dejavu.VoidHeartRetrogen"
     ]
   },
   "mixins": [
@@ -55,6 +58,7 @@
     "java": ">=25"
   },
   "suggests": {
-    "flamingo": "*"
+    "flamingo": "*",
+    "dejavuthischunk": "*"
   }
 }

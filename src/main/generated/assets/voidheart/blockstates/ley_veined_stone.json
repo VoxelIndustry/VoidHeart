@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/ley_veined_stone_0"
+      },
+      {
+        "model": "voidheart:block/ley_veined_stone_1"
+      },
+      {
+        "model": "voidheart:block/ley_veined_stone_2"
+      }
+    ]
+  }
+}
