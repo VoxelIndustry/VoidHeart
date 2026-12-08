@@ -159,14 +159,7 @@ public class VoidFurnaceTile extends TileBase implements WorldlyContainer, IEsse
         }
 
         if (!started)
-        {
-            fast = VoidFurnaceBalance.canBurnFiery(fiery);
-            if (fast)
-                fiery -= VoidFurnaceBalance.FIERY_PER_ITEM;
-            started = true;
-            progress = 0;
-            setChanged();
-        }
+            begin();
 
         var pace = VoidFurnaceBalance.pace(heat, fast);
         var cost = owed + VoidFurnaceBalance.tickEnergy(progress, recipe.value().cookingTime(), pace, fast);
@@ -227,6 +220,22 @@ public class VoidFurnaceTile extends TileBase implements WorldlyContainer, IEsse
         else
             recipesUsed.addTo(recipe.id(), 1);
         started = false;
+        progress = 0;
+        // The next item begins in the same tick, so the menu never sees a tick with nothing cooking between two items
+        if (!input.isEmpty() && fits(result))
+            begin();
+        setChanged();
+    }
+
+    /**
+     * Begins the item in the input, burning Fiery for it if enough is held.
+     */
+    private void begin()
+    {
+        fast = VoidFurnaceBalance.canBurnFiery(fiery);
+        if (fast)
+            fiery -= VoidFurnaceBalance.FIERY_PER_ITEM;
+        started = true;
         progress = 0;
         setChanged();
     }
