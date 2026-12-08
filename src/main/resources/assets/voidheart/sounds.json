@@ -2201,5 +2201,79 @@
         "type": "event"
       }
     ]
+  },
+  "ambient.geode.loop": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient.underwater.loop",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.25
+      }
+    ]
+  },
+  "ambient.geode.mood": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.7
+      }
+    ]
+  },
+  "ambient.geode.additions": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "pitch": 1.4,
+        "volume": 0.3,
+        "weight": 3
+      },
+      {
+        "name": "minecraft:block.amethyst_cluster.step",
+        "type": "event",
+        "pitch": 1.2,
+        "volume": 0.25
+      }
+    ]
+  },
+  "block.resonant_crystal.ring": {
+    "subtitle": "subtitles.voidheart.block.resonant_crystal.ring",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event"
+      }
+    ]
+  },
+  "block.resonant_crystal.shatter": {
+    "subtitle": "subtitles.voidheart.block.resonant_crystal.shatter",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_cluster.break",
+        "type": "event"
+      },
+      {
+        "name": "minecraft:block.glass.break",
+        "type": "event"
+      }
+    ]
+  },
+  "block.singing_crystal.hum": {
+    "subtitle": "subtitles.voidheart.block.singing_crystal.hum",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event"
+      }
+    ]
   }
 }

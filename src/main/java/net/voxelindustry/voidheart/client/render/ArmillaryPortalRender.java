@@ -74,6 +74,7 @@ public final class ArmillaryPortalRender
             case DEPTHS -> 0x4A9CE8;
             case RIME -> 0xDCEFFA;
             case GLASSED -> 0xD9A08A;
+            case GEODE -> 0xE04AA8;
         };
     }
 

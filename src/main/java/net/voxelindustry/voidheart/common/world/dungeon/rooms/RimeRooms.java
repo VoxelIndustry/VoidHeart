@@ -292,14 +292,14 @@ final class RimeRooms
         c.afterDoors(canvas -> towerStairs(canvas, lookout));
     }
 
-    private static boolean isTowerWall(RoomCanvas c, int x, int z)
+    static boolean isTowerWall(RoomCanvas c, int x, int z)
     {
         int fromX = Math.min(x, c.w - x);
         int fromZ = Math.min(z, c.d - z);
         return fromX == 0 || fromZ == 0 || fromX + fromZ <= CHAMFER;
     }
 
-    private static void towerStairs(RoomCanvas c, int lookout)
+    static void towerStairs(RoomCanvas c, int lookout)
     {
         for (int corner = 0; corner < 4; corner++)
         {

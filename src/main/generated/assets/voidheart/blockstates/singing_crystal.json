@@ -1,0 +1,40 @@
+{
+  "variants": {
+    "crystal=azurium,half=lower,pulse=0": {
+      "model": "voidheart:block/singing_crystal_azurium_lower_0"
+    },
+    "crystal=azurium,half=lower,pulse=1": {
+      "model": "voidheart:block/singing_crystal_azurium_lower_1"
+    },
+    "crystal=azurium,half=lower,pulse=2": {
+      "model": "voidheart:block/singing_crystal_azurium_lower_2"
+    },
+    "crystal=azurium,half=upper,pulse=0": {
+      "model": "voidheart:block/singing_crystal_azurium_upper_0"
+    },
+    "crystal=azurium,half=upper,pulse=1": {
+      "model": "voidheart:block/singing_crystal_azurium_upper_1"
+    },
+    "crystal=azurium,half=upper,pulse=2": {
+      "model": "voidheart:block/singing_crystal_azurium_upper_2"
+    },
+    "crystal=rubrum,half=lower,pulse=0": {
+      "model": "voidheart:block/singing_crystal_rubrum_lower_0"
+    },
+    "crystal=rubrum,half=lower,pulse=1": {
+      "model": "voidheart:block/singing_crystal_rubrum_lower_1"
+    },
+    "crystal=rubrum,half=lower,pulse=2": {
+      "model": "voidheart:block/singing_crystal_rubrum_lower_2"
+    },
+    "crystal=rubrum,half=upper,pulse=0": {
+      "model": "voidheart:block/singing_crystal_rubrum_upper_0"
+    },
+    "crystal=rubrum,half=upper,pulse=1": {
+      "model": "voidheart:block/singing_crystal_rubrum_upper_1"
+    },
+    "crystal=rubrum,half=upper,pulse=2": {
+      "model": "voidheart:block/singing_crystal_rubrum_upper_2"
+    }
+  }
+}

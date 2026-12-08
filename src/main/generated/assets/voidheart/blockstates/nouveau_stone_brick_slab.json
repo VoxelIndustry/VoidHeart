@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "voidheart:block/nouveau_stone_brick_slab"
+    },
+    "type=double": [
+      {
+        "model": "voidheart:block/nouveau_stone_bricks",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/nouveau_stone_bricks_1"
+      },
+      {
+        "model": "voidheart:block/nouveau_stone_bricks_2"
+      }
+    ],
+    "type=top": {
+      "model": "voidheart:block/nouveau_stone_brick_slab_top"
+    }
+  }
+}

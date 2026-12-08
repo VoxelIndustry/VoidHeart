@@ -32,6 +32,8 @@ class DungeonPlanPreview
 
                 for (var layout : DungeonLayout.values())
                 {
+                    if (theme.isAlwaysBuried() && layout == DungeonLayout.FLOATING)
+                        continue;
                     long start = System.nanoTime();
                     var plan = DungeonPlan.generate(new DungeonBlueprint(size, theme, 3, layout, 1234L + theme.ordinal()));
                     System.out.printf("%s %s %s: %d ms, %d rooms, %d chests%n", size, theme, layout, (System.nanoTime() - start) / 1_000_000, plan.rooms().size(), plan.chests().size());
@@ -136,6 +138,14 @@ class DungeonPlanPreview
             return 0x40C0FF;
         if (material == EFFIGY)
             return 0x7A5CFF;
+        if (material == GEODE_RIND)
+            return 0x5A3A78;
+        if (material == CANOPY)
+            return 0x8FD8C8;
+        if (material.name().endsWith("AZURIUM") || material.name().endsWith("AZURIUM_HABITED"))
+            return material.name().startsWith("RESONANT") || material.name().startsWith("SINGING") ? 0xA8E0FF : 0x33AAFF;
+        if (material.name().endsWith("RUBRUM") || material.name().endsWith("RUBRUM_HABITED"))
+            return material.name().startsWith("RESONANT") || material.name().startsWith("SINGING") ? 0xFFA0B0 : 0xFF3344;
         return 0x9A9AA6;
     }
 }

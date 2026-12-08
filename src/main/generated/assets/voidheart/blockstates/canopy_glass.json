@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/canopy_glass",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/canopy_glass_cracked"
+      }
+    ]
+  }
+}

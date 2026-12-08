@@ -123,6 +123,21 @@ public enum DungeonMaterial
     SANDFALL,
     CRAB_MOUND_SMALL,
     CRAB_MOUND_MEDIUM,
+    // Geode Reliquary: the geodes' shell and the crystal lining it, which mines for shards; habited clusters carry a found habit
+    GEODE_RIND,
+    CLUSTER_AZURIUM,
+    CLUSTER_RUBRUM,
+    CLUSTER_AZURIUM_HABITED,
+    CLUSTER_RUBRUM_HABITED,
+    // Its hazards: lone resonant points that shatter in a chain, singing crystals two tall (flipped is the upper half), and floors of spikes
+    RESONANT_AZURIUM,
+    RESONANT_RUBRUM,
+    SINGING_AZURIUM,
+    SINGING_RUBRUM,
+    SPIKES_AZURIUM,
+    SPIKES_RUBRUM,
+    // Leaded glass laid flat over an arcade or a conservatory
+    CANOPY,
 
     AZURIUM_SMALL,
     AZURIUM_MEDIUM,
@@ -157,7 +172,8 @@ public enum DungeonMaterial
         return switch (this)
         {
             case UNSET, AIR, FILL_LIGHT, FLUID, RUNNER, CANDLE, LANTERN, CHAIN, PLANT, TALL_PLANT, HANGING, COBWEB, RETURN_RIFT,
-                 CORAL_GROWTH, GLOW_ALGAE, BARNACLE, ANEMONE, KELP, KELP_TIP, DRIFT_ALGAE, DRIFT_ALGAE_TIP, RIME_CRUST, CRAB_MOUND_SMALL, CRAB_MOUND_MEDIUM -> true;
+                 CORAL_GROWTH, GLOW_ALGAE, BARNACLE, ANEMONE, KELP, KELP_TIP, DRIFT_ALGAE, DRIFT_ALGAE_TIP, RIME_CRUST, CRAB_MOUND_SMALL, CRAB_MOUND_MEDIUM,
+                 SPIKES_AZURIUM, SPIKES_RUBRUM -> true;
             default -> false;
         };
     }
@@ -172,7 +188,7 @@ public enum DungeonMaterial
         return switch (this)
         {
             case ROCK, ROCK_NATIVE, VEIN, VEIN_WRITHING, WALL, PANEL, FLOOR, CEILING, WALL_TRIM, COLUMN, SOIL, SUBSOIL, POOL_BED, CORAL_BLOCK, WHALE_BONE, VENT_CHIMNEY, VOID_ICE,
-                 TILE, TILE_CRAZED, GLASS_FLOOR, SAND -> true;
+                 TILE, TILE_CRAZED, GLASS_FLOOR, SAND, GEODE_RIND -> true;
             default -> false;
         };
     }
@@ -185,6 +201,8 @@ public enum DungeonMaterial
                  WOOD_FENCE, DOOR, HANGING, PLANT, TALL_PLANT, LECTERN, ANVIL, CAULDRON, COBWEB, BELL, PIPE_THIN, GRATE, CHEST, NEST, FLUID,
                  CORAL_GROWTH, GLOW_ALGAE, BARNACLE, ANEMONE, KELP, KELP_TIP, DRIFT_ALGAE, DRIFT_ALGAE_TIP, RIME_CRUST, CRAB_MOUND_SMALL, CRAB_MOUND_MEDIUM,
                  ICICLE_BASE, ICICLE_MIDDLE, ICICLE_TIP, EFFIGY,
+                 CLUSTER_AZURIUM, CLUSTER_RUBRUM, CLUSTER_AZURIUM_HABITED, CLUSTER_RUBRUM_HABITED, RESONANT_AZURIUM, RESONANT_RUBRUM, SINGING_AZURIUM, SINGING_RUBRUM,
+                 SPIKES_AZURIUM, SPIKES_RUBRUM,
                  AZURIUM_SMALL, AZURIUM_MEDIUM, AZURIUM_LARGE, RUBRUM_SMALL, RUBRUM_MEDIUM, RUBRUM_LARGE, MEMORIAM_SMALL, MEMORIAM_MEDIUM, MEMORIAM_LARGE -> false;
             default -> true;
         };

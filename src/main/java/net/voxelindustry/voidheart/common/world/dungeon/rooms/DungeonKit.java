@@ -87,6 +87,15 @@ public record DungeonKit(List<RoomKind> landmarks, List<RoomKind> rooms)
                             RoomKind.of(GlassedRooms.CARAVANSERAI, 3, 5, 2, 3, 3, GlassedRooms::caravanserai),
                             RoomKind.of(GlassedRooms.WIND_TOWER, 2, 2, 3, 5, 2, GlassedRooms::windTower),
                             RoomKind.leaf(GlassedRooms.TREASURY, 2, 3, 1, 2, 2, GlassedRooms::treasury),
+                            TOWER, SANCTUM, MONOLITH_COURT))),
+            Map.entry(DungeonTheme.GEODE, new DungeonKit(
+                    List.of(RoomKind.of(GeodeRooms.ARCADE, 4, 8, 3, 5, 3, GeodeRooms::arcade), ATRIUM, KEEP),
+                    List.of(RoomKind.of(GeodeRooms.STORE_ATRIUM, 5, 6, 3, 5, 3, GeodeRooms::storeAtrium),
+                            RoomKind.of(GeodeRooms.METRO_ENTRANCE, 3, 4, 2, 3, 3, GeodeRooms::metroEntrance),
+                            RoomKind.of(GeodeRooms.CONSERVATORY, 3, 5, 2, 3, 3, GeodeRooms::conservatory),
+                            RoomKind.of(GeodeRooms.SALON, 2, 4, 1, 2, 4, GeodeRooms::salon),
+                            RoomKind.of(GeodeRooms.CLOCK_TOWER, 2, 3, 3, 5, 2, GeodeRooms::clockTower),
+                            RoomKind.leaf(GeodeRooms.VAULT, 2, 3, 1, 2, 2, GeodeRooms::vault),
                             TOWER, SANCTUM, MONOLITH_COURT)))));
 
     public static DungeonKit of(DungeonTheme theme)

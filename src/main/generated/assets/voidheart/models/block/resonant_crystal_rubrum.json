@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "voidheart:block/resonant_crystal_rubrum"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "attributes": {
+    "minecraft:visual/fog_color": "#2a1f38",
+    "minecraft:visual/fog_start_distance": 6.0,
+    "minecraft:visual/fog_end_distance": 56.0,
+    "minecraft:visual/ambient_particles": {
+      "argument": [
+        {
+          "particle": {
+            "type": "voidheart:azurium_sparkle"
+          },
+          "probability": 0.004
+        },
+        {
+          "particle": {
+            "type": "voidheart:rubrum_sparkle"
+          },
+          "probability": 0.003
+        }
+      ],
+      "modifier": "append"
+    },
+    "minecraft:audio/ambient_sounds": {
+      "loop": "voidheart:ambient.geode.loop",
+      "mood": {
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "sound": "voidheart:ambient.geode.mood",
+        "tick_delay": 6000
+      },
+      "additions": {
+        "sound": "voidheart:ambient.geode.additions",
+        "tick_chance": 0.006
+      }
+    },
+    "minecraft:audio/background_music": {
+      "default": {
+        "max_delay": 24000,
+        "min_delay": 12000,
+        "sound": "minecraft:music.overworld.dripstone_caves"
+      }
+    },
+    "minecraft:visual/ambient_light_color": "#3a2c4c"
+  },
+  "carvers": [],
+  "downfall": 0.0,
+  "effects": {
+    "water_color": "#5a3f8a"
+  },
+  "features": [],
+  "has_precipitation": false,
+  "temperature": 0.5
+}

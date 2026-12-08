@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "voidheart:carved_nouveau_stone",
+  "result": {
+    "id": "voidheart:nouveau_stone"
+  }
+}
