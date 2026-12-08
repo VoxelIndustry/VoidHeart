@@ -306,15 +306,17 @@ public class KnowledgePayloads
     /**
      * A research finished while its player was away from the repository, shown to them as a toast.
      *
-     * @param more whether something is left to start, so the repository standing idle is worth telling
+     * @param more   whether something is left to start, so the repository standing idle is worth telling
+     * @param glyphs the glyphs only this research taught, told in a toast of their own once the research's has gone
      */
-    public record Finished(Identifier research, boolean more) implements CustomPacketPayload
+    public record Finished(Identifier research, boolean more, List<Glyph> glyphs) implements CustomPacketPayload
     {
         public static final Type<Finished> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "knowledge_finished"));
 
         public static final StreamCodec<RegistryFriendlyByteBuf, Finished> STREAM_CODEC = StreamCodec.composite(
                 Identifier.STREAM_CODEC, Finished::research,
                 ByteBufCodecs.BOOL, Finished::more,
+                GLYPHS, Finished::glyphs,
                 Finished::new);
 
         @Override
@@ -324,6 +326,9 @@ public class KnowledgePayloads
         }
     }
 
+    private static final StreamCodec<RegistryFriendlyByteBuf, List<Glyph>> GLYPHS = ByteBufCodecs.idMapper(index -> Glyph.values()[index], Glyph::ordinal)
+            .apply(ByteBufCodecs.list()).cast();
+
     /**
      * Glyphs a player just came to know, from a finished research or a carving read, shown to them as a toast.
      */
@@ -331,8 +336,7 @@ public class KnowledgePayloads
     {
         public static final Type<GlyphsGained> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "glyphs_gained"));
 
-        public static final StreamCodec<RegistryFriendlyByteBuf, GlyphsGained> STREAM_CODEC = ByteBufCodecs.idMapper(index -> Glyph.values()[index], Glyph::ordinal)
-                .apply(ByteBufCodecs.list()).map(GlyphsGained::new, GlyphsGained::glyphs).cast();
+        public static final StreamCodec<RegistryFriendlyByteBuf, GlyphsGained> STREAM_CODEC = GLYPHS.map(GlyphsGained::new, GlyphsGained::glyphs);
 
         /** Tells a player of the glyphs, if there are any and their client can be told. */
         public static void send(ServerPlayer player, List<Glyph> glyphs)
