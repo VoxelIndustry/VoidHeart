@@ -89,13 +89,14 @@ Throw `AssertionError` for anything checkable through `server.computeOnServer` o
 Send the output to a file in the scratchpad, since the log is long:
 
 ```bash
-./gradlew runClientGameTest --console=plain > "<scratchpad>/gametest.log" 2>&1
+./gradlew runClientGameTest -PgameTest=ShatterForge --console=plain > "<scratchpad>/gametest.log" 2>&1
 ```
 
-The tests run on a virtual clock (see `FastGameTests`): each tick is one frame and exactly 50 ms of game time, about ten times faster than real time. The full suite takes about 4 minutes and one test class usually under a minute, Gradle included. Run the full suite in the background.
+The tests run on a virtual clock (see `FastGameTests`): each tick is one frame and exactly 50 ms of game time, about ten times faster than real time. One test class usually takes under a minute, Gradle included.
 
-- **While iterating,** run the tests for what you changed: `-PgameTest=ShatterForge`, or several with `-PgameTest=Omen,Vigil`.
-- **Before reporting,** run the full suite if the change touches anything shared, such as render types, registration, mixins, curses or the void dimension, so regressions and leftover client settings show up. A change confined to one feature needs only that feature's tests. Always run the full suite before opening a PR, and say in the report which runs you did.
+- **Run only the tests the change affects,** while iterating and before a commit or PR alike: `-PgameTest=ShatterForge`, or several with `-PgameTest=Omen,Vigil`. Pick the tests of the feature you changed and of any feature that uses the code you touched.
+- **The full suite is only for wide-reaching changes,** such as render types, registration, shared mixins or the void dimension, where you can't name the affected tests. It's slow and tends to freeze in a large batch, so don't run it by default, not even before a commit or PR. If you do, run it in the background.
+- **Say in the report** which tests you ran and why those.
 - **At real speed,** add `-PgameTestRealtime`, on the tests involved only, since the full suite takes over 30 minutes that way. Use it when judging a scene that depends on work off the game thread: shots framed off whatever loaded first, such as the nearest mobs of a freshly opened dungeon, can differ from real speed. A test that passes at real speed and fails fast is waiting a fixed number of ticks for real-time work, so make it wait for the condition instead.
 
 Don't edit `fabric.mod.json` to narrow a run.
