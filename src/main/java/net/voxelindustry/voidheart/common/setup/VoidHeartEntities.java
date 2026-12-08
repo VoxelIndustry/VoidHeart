@@ -128,6 +128,7 @@ public class VoidHeartEntities
     public static EntityType<MarionetteKnife> MARIONETTE_KNIFE;
     public static EntityType<net.voxelindustry.voidheart.common.content.palace.SentinelStatue> SENTINEL_STATUE;
     public static EntityType<Foreman> FOREMAN;
+    public static EntityType<net.voxelindustry.voidheart.common.content.palace.Seneschal> SENESCHAL;
 
     public static void registerEntities()
     {
@@ -526,6 +527,12 @@ public class VoidHeartEntities
                 .fireImmune()
                 .clientTrackingRange(10));
         FabricDefaultAttributeRegistry.register(FOREMAN, Foreman.createAttributes());
+
+        SENESCHAL = register("seneschal", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.palace.Seneschal::new, MobCategory.MONSTER)
+                .sized(net.voxelindustry.voidheart.common.content.palace.Seneschal.WIDTH, net.voxelindustry.voidheart.common.content.palace.Seneschal.HEIGHT)
+                .eyeHeight(2.15F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(SENESCHAL, net.voxelindustry.voidheart.common.content.palace.Seneschal.createAttributes());
 
         MARIONETTE_STRING = register("marionette_string", EntityType.Builder.<MarionetteString>of(MarionetteString::new, MobCategory.MISC)
                 .sized(0.3F, 0.3F)

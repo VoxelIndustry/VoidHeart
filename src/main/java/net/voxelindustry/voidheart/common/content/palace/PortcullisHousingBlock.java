@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.AABB;
 
@@ -30,15 +31,21 @@ import java.util.Locale;
  * whoever stands in the doorway out to the side they stood more on. The gate stays down {@link #DOWN_TICKS}, then winds back up a row at a time.
  * <p>
  * Its {@code facing} is the way through the doorway, which the bars stand across. It can't be broken while its gate is moving or down.
+ * <p>
+ * A Seneschal sealing the room {@link #hold holds} its gate: once down it then only waits {@link #HOLD_TICKS} at a time, rising unless the hold was
+ * renewed meanwhile, so the gate stays down while the Seneschal keeps it and rises soon after it stops, whether it died, gave up or was taken away.
  */
 public class PortcullisHousingBlock extends Block
 {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final EnumProperty<Phase> PHASE = EnumProperty.create("phase", Phase.class);
+    public static final BooleanProperty HELD = BooleanProperty.create("held");
 
     public static final int WARNING_TICKS = 10;
     public static final int ROW_TICKS = 2;
     public static final int DOWN_TICKS = 400;
+    /** How long a held gate waits down before it rises, unless its hold is renewed. */
+    public static final int HOLD_TICKS = 40;
     /** The most rows a gate drops, a doorway's height with room for one the void stretched. */
     public static final int MOST_ROWS = 6;
     private static final int DUST_PER_TICK = 2;
@@ -61,13 +68,13 @@ public class PortcullisHousingBlock extends Block
     public PortcullisHousingBlock(Properties properties)
     {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(PHASE, Phase.RAISED));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(PHASE, Phase.RAISED).setValue(HELD, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
     {
-        builder.add(FACING, PHASE);
+        builder.add(FACING, PHASE, HELD);
     }
 
     @Override
@@ -92,6 +99,38 @@ public class PortcullisHousingBlock extends Block
         return true;
     }
 
+    /**
+     * Drops the gate under {@code pos} if it is wound up, and holds it down: it stays down while the hold is renewed within {@link #HOLD_TICKS}. A gate
+     * on its way back up can't be held until it is up again.
+     *
+     * @return whether the gate is now held
+     */
+    public static boolean hold(ServerLevel level, BlockPos pos)
+    {
+        var state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof PortcullisHousingBlock))
+            return false;
+        var phase = state.getValue(PHASE);
+        if (phase == Phase.RAISING)
+            return false;
+        if (phase == Phase.RAISED)
+        {
+            spring(level, pos);
+            state = level.getBlockState(pos);
+        }
+        if (!state.getValue(HELD))
+            level.setBlock(pos, state.setValue(HELD, true), Block.UPDATE_CLIENTS);
+        return true;
+    }
+
+    /** Lets go of a held gate: it rises at its next wait's end, within {@link #HOLD_TICKS} once down. */
+    public static void release(ServerLevel level, BlockPos pos)
+    {
+        var state = level.getBlockState(pos);
+        if (state.getBlock() instanceof PortcullisHousingBlock && state.getValue(HELD))
+            level.setBlock(pos, state.setValue(HELD, false), Block.UPDATE_CLIENTS);
+    }
+
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random)
     {
@@ -105,6 +144,13 @@ public class PortcullisHousingBlock extends Block
             case LOWERING -> lower(level, pos, state);
             case DOWN ->
             {
+                if (state.getValue(HELD))
+                {
+                    // Held: wait again, and rise next time unless the hold is renewed meanwhile
+                    level.setBlock(pos, state.setValue(HELD, false), Block.UPDATE_CLIENTS);
+                    level.scheduleTick(pos, this, HOLD_TICKS);
+                    return;
+                }
                 level.setBlock(pos, state.setValue(PHASE, Phase.RAISING), Block.UPDATE_CLIENTS);
                 level.scheduleTick(pos, this, ROW_TICKS);
                 level.playSound(null, pos, PalaceSounds.PORTCULLIS_RAISE, SoundSource.BLOCKS, 0.7F, 0.9F + random.nextFloat() * 0.2F);
@@ -129,7 +175,7 @@ public class PortcullisHousingBlock extends Block
         if (rows >= MOST_ROWS || !canDropInto(level.getBlockState(cursor)))
         {
             level.setBlock(pos, state.setValue(PHASE, Phase.DOWN), Block.UPDATE_CLIENTS);
-            level.scheduleTick(pos, this, DOWN_TICKS);
+            level.scheduleTick(pos, this, state.getValue(HELD) ? HOLD_TICKS : DOWN_TICKS);
             level.playSound(null, cursor, PalaceSounds.PORTCULLIS_SLAM, SoundSource.BLOCKS, 0.8F, 0.85F + level.getRandom().nextFloat() * 0.2F);
             return;
         }

@@ -21,7 +21,7 @@ public final class DungeonElites
     public static boolean canBeElite(DungeonMob mob)
     {
         // A head mob is one of its kind as it stands, never made more of
-        return mob != DungeonMob.EYE_MAW && mob != DungeonMob.CRAB_SMALL && mob != DungeonMob.BARNACLE && mob != DungeonMob.FOREMAN;
+        return mob != DungeonMob.EYE_MAW && mob != DungeonMob.CRAB_SMALL && mob != DungeonMob.BARNACLE && mob != DungeonMob.FOREMAN && mob != DungeonMob.SENESCHAL;
     }
 
     public static List<EliteAffix> affixes(DungeonMob mob)

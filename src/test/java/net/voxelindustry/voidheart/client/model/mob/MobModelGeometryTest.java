@@ -73,6 +73,7 @@ class MobModelGeometryTest
             new Model("stalking_wraith_mouth", StalkingWraithMouthModel::createMouthLayer, "stalking_wraith"),
             new Model("treant", TreantModel::createBodyLayer, "treant"),
             new Model("foreman", ForemanModel::createBodyLayer, "foreman"),
+            new Model("seneschal", SeneschalModel::createBodyLayer, "seneschal"),
             new Model("void_ghoul", VoidGhoulModel::createBodyLayer, "void_ghoul"),
             new Model("void_skeleton", VoidSkeletonModel::createBodyLayer, "void_skeleton"),
             new Model("wraith", WraithModel::createBodyLayer, "wraith"),

@@ -73,6 +73,7 @@ public final class DungeonPlan
     private final List<int[]> chandeliers;
     private final List<int[]> presses;
     private final List<PalaceHazards.Trap> traps;
+    private final List<PalaceHazards.GatedRoom> gatedRooms;
     private final Map<Integer, List<DungeonMobTable.Placement>> reinforcements = new ConcurrentHashMap<>();
     private final SimplexNoise warpX;
     private final SimplexNoise warpY;
@@ -133,10 +134,18 @@ public final class DungeonPlan
         effigies = blueprint.theme() == DungeonTheme.RIME
                    ? new RimeHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).lay()
                    : List.of();
-        traps = blueprint.theme() == DungeonTheme.PALACE
-                ? new PalaceHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe,
-                                    (x, y, z) -> grid.isInside(x, y, z) && walkwayFloors.get(index(x, y, z)), entry, mobs, chests).lay()
-                : List.of();
+        if (blueprint.theme() == DungeonTheme.PALACE)
+        {
+            var palace = new PalaceHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe,
+                    (x, y, z) -> grid.isInside(x, y, z) && walkwayFloors.get(index(x, y, z)), entry, mobs, chests);
+            traps = palace.lay();
+            gatedRooms = palace.gatedRooms();
+        }
+        else
+        {
+            traps = List.of();
+            gatedRooms = List.of();
+        }
         // Elites draw from a random of their own so that choosing them leaves the rest of the plan as it was
         DungeonElites.assign(mobs, blueprint.difficulty(), RandomSource.create(blueprint.seed() ^ ELITE_SALT));
     }
@@ -293,6 +302,12 @@ public final class DungeonPlan
     /**
      * A Palace's trap tiles, under its floors and its trapped coffers, each with the housings over its room's doorways that it drops.
      */
+    /** A Palace's trapped rooms, which its Seneschals walk and seal. */
+    public List<PalaceHazards.GatedRoom> gatedRooms()
+    {
+        return gatedRooms;
+    }
+
     public List<PalaceHazards.Trap> traps()
     {
         return traps;
