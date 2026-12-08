@@ -19,6 +19,9 @@
   "recipes": [
     "voidheart:altar/cogitant"
   ],
+  "pages": [
+    "voidheart:wriggling_brain"
+  ],
   "clues": [
     "voidheart:wriggling_brain"
   ]

@@ -800,6 +800,19 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
         return source == Source.THOUGHT ? thoughtFrom : null;
     }
 
+    /**
+     * What growth on thought waits on, read from its last tick so nothing is drawn: "reach" when the grower's repository is out of reach, "unfed" when
+     * nothing powers it, "knowledge" when the grower holds none to drink; null when it grows or does not grow on thought.
+     */
+    @Nullable String thoughtWait()
+    {
+        if (!thought || source == Source.THOUGHT)
+            return null;
+        if (thoughtFrom == null)
+            return "reach";
+        return supply <= 0 ? "unfed" : "knowledge";
+    }
+
     public Source source()
     {
         return source;

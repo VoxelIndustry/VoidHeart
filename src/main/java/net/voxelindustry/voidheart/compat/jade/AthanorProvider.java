@@ -59,7 +59,8 @@ public class AthanorProvider implements StreamServerDataProvider<BlockAccessor, 
                 required,
                 gathered,
                 athanor.getPower().ordinal(),
-                athanor.drawRate());
+                athanor.drawRate(),
+                recipe == null && !athanor.isBrewing() ? athanor.getStall().ordinal() : AthanorTile.Stall.NONE.ordinal());
     }
 
     @Override
@@ -69,10 +70,10 @@ public class AthanorProvider implements StreamServerDataProvider<BlockAccessor, 
     }
 
     /**
-     * A negative progress means the athanor is not brewing.
+     * A negative progress means the athanor is not brewing. The stall says why one without a recipe starts none.
      */
     public record Data(ItemStack base, ItemStack output, float progress, boolean alembic, boolean intake, Map<Identifier, Integer> required,
-                       Map<Identifier, Integer> gathered, int power, long draw)
+                       Map<Identifier, Integer> gathered, int power, long draw, int stall)
     {
         private static final StreamCodec<RegistryFriendlyByteBuf, Map<Identifier, Integer>> ASPECTS =
                 ByteBufCodecs.map(LinkedHashMap::new, Identifier.STREAM_CODEC, ByteBufCodecs.VAR_INT);
@@ -87,6 +88,7 @@ public class AthanorProvider implements StreamServerDataProvider<BlockAccessor, 
                 ASPECTS, Data::gathered,
                 ByteBufCodecs.VAR_INT, Data::power,
                 ByteBufCodecs.VAR_LONG, Data::draw,
+                ByteBufCodecs.VAR_INT, Data::stall,
                 Data::new);
     }
 
@@ -125,6 +127,11 @@ public class AthanorProvider implements StreamServerDataProvider<BlockAccessor, 
 
                 if (!data.alembic())
                     tooltip.add(Component.translatable("voidheart.jade.athanor.no_alembic").withStyle(ChatFormatting.RED));
+
+                if (data.stall() == AthanorTile.Stall.NO_MATCH.ordinal())
+                    tooltip.add(Component.translatable("voidheart.jade.athanor.no_match").withStyle(ChatFormatting.RED));
+                else if (data.stall() == AthanorTile.Stall.LOCKED.ordinal())
+                    tooltip.add(Component.translatable("voidheart.jade.athanor.locked").withStyle(ChatFormatting.RED));
 
                 if (data.progress() < 0 && !data.required().isEmpty())
                 {

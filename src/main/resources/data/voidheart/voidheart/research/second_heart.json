@@ -24,6 +24,9 @@
     "voidheart:azurium_veined_voidstone",
     "voidheart:ravenous_gold_valve"
   ],
+  "pages": [
+    "voidheart:dark_amalgam"
+  ],
   "glyphs": [
     "heartbreak"
   ]

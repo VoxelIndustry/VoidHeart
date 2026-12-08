@@ -103,6 +103,8 @@ public class VoidFurnaceTile extends TileBase implements WorldlyContainer, IEsse
     private       double     owed;
     private final PowerMeter meter  = new PowerMeter();
     private       MachinePower power = MachinePower.IDLE;
+    /** Whether the last tick had something to smelt but no room in the output for it, for Jade. */
+    private       boolean    outputFull;
 
     private final ContainerData data = new ContainerData()
     {
@@ -150,7 +152,8 @@ public class VoidFurnaceTile extends TileBase implements WorldlyContainer, IEsse
             touched();
         var recipe = input.isEmpty() ? null : CHECK.getRecipeFor(new SingleRecipeInput(input), level).orElse(null);
         var result = recipe == null ? ItemStack.EMPTY : recipe.value().assemble(new SingleRecipeInput(input));
-        if (recipe == null || result.isEmpty() || !fits(result))
+        outputFull = !result.isEmpty() && !fits(result);
+        if (recipe == null || result.isEmpty() || outputFull)
         {
             resetCook();
             cool(level);
@@ -287,6 +290,14 @@ public class VoidFurnaceTile extends TileBase implements WorldlyContainer, IEsse
     public boolean isFast()
     {
         return started && fast;
+    }
+
+    /**
+     * @return whether it holds something it could smelt but has no room in the output for the result
+     */
+    public boolean isOutputFull()
+    {
+        return outputFull;
     }
 
     public double heat()

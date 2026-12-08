@@ -19,5 +19,10 @@
     "voidheart:altar/ender_pearl",
     "voidheart:altar/blaze_rod"
   ],
+  "pages": [
+    "voidheart:obsidian_shard",
+    "voidheart:ley_veined_stone",
+    "voidheart:void_pillar"
+  ],
   "golden": 1
 }

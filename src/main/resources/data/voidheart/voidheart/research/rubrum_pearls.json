@@ -15,5 +15,9 @@
   "recipes": [
     "voidheart:shatterforge/kindled_fractal_seed_from_fractal_rubrum_seed",
     "voidheart:altar/large_rubrum_cell"
+  ],
+  "pages": [
+    "voidheart:fractal_rubrum_seed",
+    "voidheart:collapsing_rubrum_pearl"
   ]
 }

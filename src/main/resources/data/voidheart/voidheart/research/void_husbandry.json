@@ -19,5 +19,8 @@
     "voidheart:altar/inventory_inserter",
     "voidheart:altar/mending_altar",
     "voidheart:altar/malignant_tormenter"
+  ],
+  "pages": [
+    "voidheart:void_skeleton_head"
   ]
 }
