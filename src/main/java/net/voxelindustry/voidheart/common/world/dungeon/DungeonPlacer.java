@@ -14,6 +14,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.voxelindustry.voidheart.common.content.palace.PalaceTrapTile;
 import net.voxelindustry.voidheart.common.content.rime.FrozenEffigyTile;
 import net.voxelindustry.voidheart.common.world.mausoleum.MausoleumPlacer;
 import net.voxelindustry.voidheart.common.world.sanctum.SanctumPlacer;
@@ -106,8 +107,10 @@ final class DungeonPlacer
 
                     if (material.connects())
                         chunk.markPosForPostProcessing(pos);
-                    if (material == DungeonMaterial.CHEST)
+                    if (material == DungeonMaterial.CHEST || material == DungeonMaterial.TRAPPED_CHEST)
                         RandomizableContainer.setBlockEntityLootTable(level, random, pos, lootTable);
+                    if (material == DungeonMaterial.TRAP_TILE && level.getBlockEntity(pos) instanceof PalaceTrapTile trap)
+                        trap.link(plan.trapAt(localX + x, y, localZ + z).stream().map(housing -> origin.offset(housing[0], housing[1], housing[2])).toList());
                     if (material == DungeonMaterial.EFFIGY && !DungeonCell.flipped(cell) && level.getBlockEntity(pos) instanceof FrozenEffigyTile effigy)
                     {
                         var mob = plan.effigyAt(localX + x, y, localZ + z);

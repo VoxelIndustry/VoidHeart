@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.data.provider;
 
 import net.voxelindustry.voidheart.common.content.rime.RimeContent;
+import net.voxelindustry.voidheart.common.content.palace.PalaceContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreProp;
 import net.minecraft.world.level.storage.loot.LootPool;
@@ -105,6 +106,7 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         dropGlassed();
         dropGeode();
         dropTheatre();
+        dropFoundry();
         dropDaedalusDecor();
         EnergyDatagen.loot(this);
 
@@ -216,6 +218,23 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         add(TheatreContent.prop(TheatreProp.CHANDELIER_WRECK), block -> LootTable.lootTable().withPool(applyExplosionCondition(block, LootPool.lootPool()
                 .add(LootItem.lootTableItem(VoidHeartItems.RAVENOUS_GOLD_NUGGET)
                         .apply(SetItemCountFunction.setCount(ContextIntProviders.between(2, 5)))))));
+
+        // A trap tile is cut sandstone to whoever lifts it; the gates' gold stays where it was set
+        dropOther(PalaceContent.TRAP_TILE, net.minecraft.world.level.block.Blocks.CUT_SANDSTONE);
+        add(PalaceContent.PORTCULLIS_HOUSING, noDrop());
+        add(PalaceContent.PORTCULLIS, noDrop());
+    }
+
+    /**
+     * The Foundry's machines only come away whole under silk touch. A die otherwise breaks back into the basalt bed it was cast on, and a press or belt
+     * into nothing, so a Foundry is never a mine of parts.
+     */
+    private void dropFoundry()
+    {
+        dropWhenSilkTouch(net.voxelindustry.voidheart.common.content.foundry.FoundryContent.DROP_PRESS);
+        add(net.voxelindustry.voidheart.common.content.foundry.FoundryContent.PRESS_DIE,
+                block -> createSingleItemTableWithSilkTouch(block, net.minecraft.world.level.block.Blocks.SMOOTH_BASALT));
+        dropWhenSilkTouch(net.voxelindustry.voidheart.common.content.foundry.FoundryContent.CONVEYOR);
     }
 
     private void dropDaedalusDecor()

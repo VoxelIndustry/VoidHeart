@@ -2632,5 +2632,165 @@
         "volume": 0.6
       }
     ]
+  },
+  "block.palace_trap.click": {
+    "subtitle": "subtitles.voidheart.block.palace_trap.click",
+    "sounds": [
+      {
+        "name": "minecraft:block.stone_pressure_plate.click_on",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.9
+      }
+    ]
+  },
+  "block.portcullis.grind": {
+    "subtitle": "subtitles.voidheart.block.portcullis.grind",
+    "sounds": [
+      {
+        "name": "minecraft:block.grindstone.use",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 0.8
+      }
+    ]
+  },
+  "block.portcullis.slam": {
+    "subtitle": "subtitles.voidheart.block.portcullis.slam",
+    "sounds": [
+      {
+        "name": "minecraft:block.anvil.land",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:block.iron_door.close",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.portcullis.raise": {
+    "subtitle": "subtitles.voidheart.block.portcullis.raise",
+    "sounds": [
+      {
+        "name": "minecraft:block.grindstone.use",
+        "type": "event",
+        "pitch": 0.75,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:block.iron_trapdoor.open",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.8
+      }
+    ]
+  },
+  "entity.sentinel_statue.grind": {
+    "subtitle": "subtitles.voidheart.entity.sentinel_statue.grind",
+    "sounds": [
+      {
+        "name": "minecraft:block.grindstone.use",
+        "type": "event",
+        "pitch": 0.45,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:block.stone.place",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.sentinel_statue.ambient": {
+    "subtitle": "subtitles.voidheart.entity.sentinel_statue.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:block.sand.fall",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.5
+      }
+    ]
+  },
+  "entity.sentinel_statue.hurt": {
+    "subtitle": "subtitles.voidheart.entity.sentinel_statue.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:block.stone.hit",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.sentinel_statue.death": {
+    "subtitle": "subtitles.voidheart.entity.sentinel_statue.death",
+    "sounds": [
+      {
+        "name": "minecraft:block.decorated_pot.shatter",
+        "type": "event",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.stone.break",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.sentinel_statue.step": {
+    "subtitle": "subtitles.voidheart.entity.sentinel_statue.step",
+    "sounds": [
+      {
+        "name": "minecraft:block.stone.step",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "block.drop_press.warn": {
+    "subtitle": "subtitles.voidheart.block.drop_press.warn",
+    "sounds": [
+      {
+        "name": "minecraft:block.fire.extinguish",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "block.drop_press.slam": {
+    "subtitle": "subtitles.voidheart.block.drop_press.slam",
+    "sounds": [
+      {
+        "name": "minecraft:block.anvil.land",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "block.drop_press.lift": {
+    "subtitle": "subtitles.voidheart.block.drop_press.lift",
+    "sounds": [
+      {
+        "name": "minecraft:block.piston.contract",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "block.conveyor.run": {
+    "subtitle": "subtitles.voidheart.block.conveyor.run",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.step",
+        "type": "event",
+        "volume": 0.4,
+        "pitch": 0.6
+      }
+    ]
   }
 }

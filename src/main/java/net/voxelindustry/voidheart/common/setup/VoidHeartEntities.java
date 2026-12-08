@@ -125,6 +125,7 @@ public class VoidHeartEntities
     public static EntityType<MarionetteJester> MARIONETTE_JESTER;
     public static EntityType<MarionetteString> MARIONETTE_STRING;
     public static EntityType<MarionetteKnife> MARIONETTE_KNIFE;
+    public static EntityType<net.voxelindustry.voidheart.common.content.palace.SentinelStatue> SENTINEL_STATUE;
 
     public static void registerEntities()
     {
@@ -510,6 +511,12 @@ public class VoidHeartEntities
                 .clientTrackingRange(8)
                 .updateInterval(2));
         FabricDefaultAttributeRegistry.register(MARIONETTE_JESTER, MarionetteJester.createAttributes());
+
+        SENTINEL_STATUE = register("sentinel_statue", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.palace.SentinelStatue::new, MobCategory.MONSTER)
+                .sized(0.7F, 2.1F)
+                .eyeHeight(1.85F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(SENTINEL_STATUE, net.voxelindustry.voidheart.common.content.palace.SentinelStatue.createAttributes());
 
         MARIONETTE_STRING = register("marionette_string", EntityType.Builder.<MarionetteString>of(MarionetteString::new, MobCategory.MISC)
                 .sized(0.3F, 0.3F)

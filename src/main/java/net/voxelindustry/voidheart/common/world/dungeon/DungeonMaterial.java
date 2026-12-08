@@ -171,6 +171,15 @@ public enum DungeonMaterial
     SCONCE,
     LITTER,
 
+    // The Foundry's machines: a drop press's housing hung in the ceiling, the die it beats on set in the floor, and a belt facing the way it runs
+    DROP_PRESS,
+    PRESS_DIE,
+    CONVEYOR,
+    // Palace: a seamed floor tile that springs its room's gates, a gate's housing over a doorway (facing the way through it), and a coffer that tells on its thief
+    TRAP_TILE,
+    PORTCULLIS_HOUSING,
+    TRAPPED_CHEST,
+
     AZURIUM_SMALL,
     AZURIUM_MEDIUM,
     AZURIUM_LARGE,
@@ -231,7 +240,7 @@ public enum DungeonMaterial
         return switch (this)
         {
             case STAIRS, SLAB, FENCE, WINDOW, RUNNER, LANTERN, CANDLE, FILL_LIGHT, CAMPFIRE, CHAIN, METAL_STAIRS, METAL_SLAB, METAL_WALL, ROOF_STAIRS, ROOF_SLAB,
-                 WOOD_FENCE, DOOR, HANGING, PLANT, TALL_PLANT, LECTERN, ANVIL, CAULDRON, COBWEB, BELL, PIPE_THIN, GRATE, CHEST, NEST, FLUID,
+                 WOOD_FENCE, DOOR, HANGING, PLANT, TALL_PLANT, LECTERN, ANVIL, CAULDRON, COBWEB, BELL, PIPE_THIN, GRATE, CHEST, TRAPPED_CHEST, NEST, FLUID,
                  CORAL_GROWTH, GLOW_ALGAE, BARNACLE, ANEMONE, KELP, KELP_TIP, DRIFT_ALGAE, DRIFT_ALGAE_TIP, RIME_CRUST, CRAB_MOUND_SMALL, CRAB_MOUND_MEDIUM,
                  ICICLE_BASE, ICICLE_MIDDLE, ICICLE_TIP, EFFIGY,
                  CLUSTER_AZURIUM, CLUSTER_RUBRUM, CLUSTER_AZURIUM_HABITED, CLUSTER_RUBRUM_HABITED, RESONANT_AZURIUM, RESONANT_RUBRUM, SINGING_AZURIUM, SINGING_RUBRUM,

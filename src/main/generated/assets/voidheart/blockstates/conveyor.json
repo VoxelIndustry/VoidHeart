@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "voidheart:block/conveyor",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "voidheart:block/conveyor"
+    },
+    "facing=south": {
+      "model": "voidheart:block/conveyor",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voidheart:block/conveyor",
+      "y": 270
+    }
+  }
+}
