@@ -69,6 +69,7 @@ If `python .claude/tools/api.py status` reports no Minecraft sources, run `./gra
 ## Rules
 
 - Passing compilation and unit tests doesn't show that gameplay or rendering works. Report what was actually observed and what wasn't.
+- Before a commit or PR, run only the client game tests the change affects, with `-PgameTest`. Run the full suite only for wide-reaching changes, such as render types, registration, shared mixins or the void dimension: it's slow and tends to freeze in a large batch.
 - Client game tests run locally only. CI runs `./gradlew build`, and they won't be added to it, because headless runners can't run them and they'd be too expensive.
 - Commit or push only when asked. Commit messages look like `feat: Add void beams to the Shatter Forge`, using `feat`, `fix`, `perf`, `refactor`, `test`, `ci` or `chore`.
 - Altar and Shatter Forge recipes go through datagen in `RecipesProvider`, not hand-written JSON.
@@ -76,6 +77,47 @@ If `python .claude/tools/api.py status` reports no Minecraft sources, run `./gra
 - Generated stairs need a stair for every block of rise, the top one level with the floor it leads onto, never a full block to jump. Every tread needs three blocks clear over it, except the top one, which needs two. Nothing placed later, such as a lamp, chain or growth, may take that room. Test it by climbing the flight, not only walking down it, as `AtelierPlanTest`, `DungeonPlanTest` and `HatchOpeningTest` do.
 - Keep `en_us.json` line endings as they are, and check `git diff --stat` after editing it.
 - Other sessions may share this checkout. Do temporary source changes and repeated test runs in your own worktree.
+- The owner also edits worktree files by hand. A change in a diff that none of your edits made may be theirs: say what you found and ask before reverting it, even when a review bot calls it a mistake.
+- A game test that passes with `-PgameTestRealtime` but fails at normal speed is waiting a fixed number of ticks for real-time work such as disk, chunk generation, packets or Jade. Make it wait for the condition instead.
+
+## Public text
+
+The repository is public. Commit messages, PR titles and descriptions, branch names and new file, class and resource names are public text. Comments, translations and identifiers already in the code are not bound by this.
+
+- Never put a person's name in public text, the owner's included, even where an attribution template asks for one. Search the diff and the message before every push.
+- Never describe what a curse does. Use its codename and neutral nouns, as in `feat: Let another curse take hold`.
+- Some late-game content keeps a secret: the hidden research constellation, the powers behind the temple, the sanctum, the flesh invasion and the warp blights, and how the story of the atelier's maker ends. Public text calls them by neutral nouns such as "a hidden late-game constellation", "sanctum", "flesh mass", "breach", "warp blight" or "forge master", and never uses their in-game names or reveals the twist. New names follow the same rule, like `TEETH_IDOL`. Ask before adding a new public name that might give one away.
+- Write PR descriptions by hand rather than from the diff, and give subagents the exact commit message to use.
+
+## Design rules
+
+- Pockets keep their size. Pocket work adds variety inside the original volume. Large spaces belong to the dungeons and the Daedalus.
+- Players build their bases anywhere, mostly in the overworld. Design machines, energy and defences for the overworld first, and never make the pocket required or the best place for them.
+- No tedious upkeep: no parts that decay and need tending. Put a system's cost in placement, fuel, risk or trade-offs.
+- No numbers for hidden progression: no XP bars or percentages in tooltips or HUDs. Show it through staged lore lines, sounds or looks. Gear should change how you play, not add another material tier.
+- Give lore lines sparingly. Basic ingredients and intermediates get none, while machines and notable results may have one. Usage hints are separate from lore.
+- No two recipes in one machine share a catalyst, so a player always picks the craft. Move a shared item onto the pillars.
+- Team play: solo is a covenant of one. Research, repositories and pockets stay per player, and a mate's completed research only makes yours cheaper. Each participant in a fight gets their own blessed contraption. The Klein Star hurts everyone, as lava does.
+
+## Look
+
+- New screens start from `ResearchScreen` and reuse `client/screen/`: `ResearchVoid` for the slab, `ResearchButton` plates and the tablet beside the selection. Use its state colours: teal can act, gold is running, lilac is done, rose is lacking. Never build a vanilla grey panel. Flesh, teeth and eyes drawn on screen use `MawFlesh`'s two-unit pixel blocks, palette, Bayer dither and dark outlines, never smooth shapes.
+- Machines and logistics blocks sit quietly: start from `voidstone_polished.png` or `bronze_inlaid_voidstone.png`, keep metal to thin muted inlays, and keep colour to a small glint.
+- Textures tile without repeating. Give each place's stone one module, such as 16x8 running-bond courses, and never put bricks of different sizes side by side. Let features span blocks, break up repeats with weighted random blockstate variants and keep rare features rare. Judge a texture on a randomly tiled 10x10 sample.
+
+## 26.3 traps
+
+These fail silently, with no error in the log:
+
+- Loot pools and entries read one `condition` (combine with `minecraft:all_of`) and `modifier`. Old `conditions` and `functions` lists are silently dropped. Copy hand-written tables from `src/main/generated/data/voidheart/loot_table/`, and test drops by killing or breaking.
+- `BlockTags.DIRT` no longer covers grass, podzol or mycelium. Use `BlockTags.SUBSTRATE_OVERWORLD` for natural soil, and test on real terrain.
+- `MOTION_BLOCKING` heightmaps skip mod blocks missing from `#minecraft:blocks_motion_no_leaves`. Tag them in `BlockTagsProvider`, or read `WORLD_SURFACE`.
+- The server checks a player's move with a placement `CollisionContext` that still carries the entity. A collision shape that varies by entity must answer for players before checking `isPlacement()`, or players snap back every tick. NoAI mobs never travel, so `stepOn` never fires for them.
+
+## GitHub
+
+- CodeRabbit gives the repo one review an hour, shared across PRs, the automatic one at opening included. Space requests an hour apart, and keep trying after refusals. A PR whose branch and title say `chore` skips it. If an old CHANGES_REQUESTED review still blocks after a clean incremental review, ask for `@coderabbitai full review`. If the only unresolved threads are ones you dismissed, resolve them and post `@coderabbitai approve`.
+- Rebasing a `gh stack` branch drops merge commits, along with any fix made while merging the base in. Check that the rebased tip's tree matches the expected tree before pushing. A rebase runs in whichever worktree has the branch checked out, so other worktrees need `git switch --detach` first.
 
 ## Hooks
 
