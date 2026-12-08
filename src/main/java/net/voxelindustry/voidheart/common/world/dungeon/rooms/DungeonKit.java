@@ -69,6 +69,15 @@ public record DungeonKit(List<RoomKind> landmarks, List<RoomKind> rooms)
                             RoomKind.of(DepthsRooms.VENT_FIELD, 3, 6, 2, 3, 3, DepthsRooms::ventField),
                             RoomKind.of(DepthsRooms.GROTTO, 2, 4, 1, 2, 4, DepthsRooms::grotto),
                             RoomKind.of(DepthsRooms.WHALE_FALL, 4, 6, 2, 3, 2, DepthsRooms::whaleFall),
+                            TOWER, SANCTUM, MONOLITH_COURT)),
+            DungeonTheme.GLASSED, new DungeonKit(
+                    List.of(RoomKind.of(GlassedRooms.MOSQUE, 4, 8, 4, 6, 3, GlassedRooms::mosque), ATRIUM, KEEP),
+                    List.of(RoomKind.of(GlassedRooms.BAZAAR, 2, 6, 2, 3, 4, GlassedRooms::bazaar),
+                            RoomKind.of(GlassedRooms.WALLED_GARDEN, 3, 5, 2, 3, 3, GlassedRooms::walledGarden),
+                            RoomKind.of(GlassedRooms.BATHHOUSE, 2, 4, 2, 2, 3, GlassedRooms::bathhouse),
+                            RoomKind.of(GlassedRooms.CARAVANSERAI, 3, 5, 2, 3, 3, GlassedRooms::caravanserai),
+                            RoomKind.of(GlassedRooms.WIND_TOWER, 2, 2, 3, 5, 2, GlassedRooms::windTower),
+                            RoomKind.leaf(GlassedRooms.TREASURY, 2, 3, 1, 2, 2, GlassedRooms::treasury),
                             TOWER, SANCTUM, MONOLITH_COURT))));
 
     public static DungeonKit of(DungeonTheme theme)

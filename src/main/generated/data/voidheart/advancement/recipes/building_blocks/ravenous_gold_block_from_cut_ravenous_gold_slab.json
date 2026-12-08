@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_cut_ravenous_gold_slab": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:cut_ravenous_gold_slab"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:ravenous_gold_block_from_cut_ravenous_gold_slab"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_cut_ravenous_gold_slab"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:ravenous_gold_block_from_cut_ravenous_gold_slab"
+    ]
+  }
+}

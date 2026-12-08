@@ -9,9 +9,10 @@ EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 SHELL_TOOLS = {"Bash", "PowerShell"}
 
 REASON = (
-    "src/main changed this turn and no client game test has run since. Use the verify-in-game skill, "
-    "with -PgameTest=<name> for a quick run. If the change can't affect the game, or the user said not "
-    "to test, skip it and say so in your final message, along with what remains unverified."
+    "src/main changed this turn and no client game test has run since. Use the verify-in-game skill and "
+    "run only the tests the change affects, with -PgameTest=<name>[,<name>]. Run the full suite only for "
+    "wide-reaching changes. If the change can't affect the game, or the user said not to test, skip it "
+    "and say so in your final message, along with what remains unverified."
 )
 
 

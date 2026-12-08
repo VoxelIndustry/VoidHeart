@@ -125,6 +125,7 @@ public class ModelsProvider extends FabricModelProvider
         registerBeholder(VoidHeartBlocks.BEHOLDER);
 
         registerDepths();
+        GlassedModels.generate(generator);
         registerAthanor();
         registerDaedalusDecor();
         registerRepairAndDoor();

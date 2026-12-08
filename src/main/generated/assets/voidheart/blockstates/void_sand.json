@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/void_sand"
+      },
+      {
+        "model": "voidheart:block/void_sand_1"
+      }
+    ]
+  }
+}

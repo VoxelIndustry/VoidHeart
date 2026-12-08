@@ -23,12 +23,13 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.steamlayer.tile.TileBase;
 import net.voxelindustry.voidheart.common.content.essence.SufferingHarvest;
+import net.voxelindustry.voidheart.common.energy.VoidEnergy;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 import org.jetbrains.annotations.Nullable;
 
 public class MalignantTormenterTile extends TileBase
 {
-    public static final int LOOT_INTERVAL_TICKS = 40;
+    public static final int LOOT_INTERVAL_TICKS = TormenterBalance.TORMENT_INTERVAL;
 
     // The droplet fills everything above, so loot comes out around the tip and is thrown clear of the belly
     private static final double LOOT_HEIGHT       = 0.3;
@@ -44,6 +45,11 @@ public class MalignantTormenterTile extends TileBase
     @Nullable
     private EntityType<?> soulType;
     private int           soulCount;
+    /** Void energy gathered toward the next torment. */
+    private long          credit;
+    private boolean       starved;
+    /** Its tick to torment came, it waits on payment. */
+    private boolean       due;
 
     /**
      * Never added to the world: it only stands in for the mob when asking for its loot and voice.
@@ -62,16 +68,34 @@ public class MalignantTormenterTile extends TileBase
         if (!isSated())
             return;
 
+        if (credit < TormenterBalance.TORMENT_COST)
+        {
+            var wanted = Math.min(TormenterBalance.DRAW_PER_TICK, TormenterBalance.TORMENT_COST - credit);
+            var drawn = VoidEnergy.draw(level, worldPosition, wanted);
+            starved = drawn < wanted;
+            if (drawn > 0)
+            {
+                credit += drawn;
+                setChanged();
+            }
+        }
+
         // Spread across tormenters so that a farm does not drop and scream all on one tick
-        if (Math.floorMod(level.getGameTime() + worldPosition.asLong(), LOOT_INTERVAL_TICKS) != 0)
+        if (Math.floorMod(level.getGameTime() + worldPosition.asLong(), LOOT_INTERVAL_TICKS) == 0)
+            due = true;
+        // Unpaid on its tick, it torments as soon as it is paid
+        if (!due || credit < TormenterBalance.TORMENT_COST)
             return;
 
         var mob = victim(level);
         if (mob == null)
             return;
 
+        due = false;
+        credit = 0;
+        setChanged();
         dropLoot(level, mob);
-        SufferingHarvest.emit(level, worldPosition, SufferingHarvest.yieldOf(mob.getMaxHealth()));
+        SufferingHarvest.emit(level, worldPosition, TormenterBalance.sufferingOf(SufferingHarvest.yieldOf(mob.getMaxHealth())));
         scream(level, mob);
     }
 
@@ -193,6 +217,14 @@ public class MalignantTormenterTile extends TileBase
         return soulType == null ? null : new TormenterSouls(soulType, soulCount);
     }
 
+    /**
+     * Whether its last draw of void energy came up short, so torments come slower or not at all.
+     */
+    public boolean isStarved()
+    {
+        return isSated() && starved;
+    }
+
     public boolean isSated()
     {
         return soulCount >= TormenterSouls.REQUIRED;
@@ -205,6 +237,7 @@ public class MalignantTormenterTile extends TileBase
 
         // A mob from a mod since removed leaves an empty tormenter, rather than one with souls of nothing
         setSouls(nbt.read("soulType", BuiltInRegistries.ENTITY_TYPE.byNameCodec()).orElse(null), nbt.getIntOr("soulCount", 0));
+        credit = nbt.getLongOr("voidCredit", 0);
     }
 
     @Override
@@ -217,5 +250,7 @@ public class MalignantTormenterTile extends TileBase
             nbt.store("soulType", BuiltInRegistries.ENTITY_TYPE.byNameCodec(), soulType);
             nbt.putInt("soulCount", soulCount);
         }
+        if (credit > 0)
+            nbt.putLong("voidCredit", credit);
     }
 }

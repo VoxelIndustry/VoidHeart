@@ -87,6 +87,7 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
                 VoidHeartBlocks.CUT_LISTLESS_LEAD_STAIRS, VoidHeartBlocks.CUT_LISTLESS_LEAD_SLAB, VoidHeartBlocks.CUT_LISTLESS_LEAD_WALL);
 
         dropDepths();
+        dropGlassed();
         dropDaedalusDecor();
         EnergyDatagen.loot(this);
 
@@ -115,6 +116,24 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         this.dropSelf(VoidHeartBlocks.STILL_ANEMONE);
         this.dropSelf(VoidHeartBlocks.BARNACLE_CRUST);
         add(VoidHeartBlocks.GIANT_TUBE_WORMS, block -> createSinglePropConditionTable(block, DoublePlantBlock.HALF, DoubleBlockHalf.LOWER));
+    }
+
+    /**
+     * Glass and glaze keep without silk touch, as the heat that made them already set them. Brittle glass lifted whole is only fused glass, and a
+     * sandfall's lip or a patch of sinking sand is plain stone and sand unless silk touch takes it.
+     */
+    private void dropGlassed()
+    {
+        for (var block : List.of(VoidHeartBlocks.SUN_SANDSTONE, VoidHeartBlocks.SUN_SANDSTONE_STAIRS, VoidHeartBlocks.SUN_SANDSTONE_WALL,
+                VoidHeartBlocks.SUN_SANDSTONE_BRICKS, VoidHeartBlocks.SUN_SANDSTONE_BRICK_STAIRS, VoidHeartBlocks.SUN_SANDSTONE_BRICK_WALL,
+                VoidHeartBlocks.CUT_SUN_SANDSTONE, VoidHeartBlocks.CARVED_SUN_SANDSTONE, VoidHeartBlocks.GLASSED_SANDSTONE, VoidHeartBlocks.SHADOWED_SANDSTONE,
+                VoidHeartBlocks.TURQUOISE_TILE, VoidHeartBlocks.LAPIS_TILE, VoidHeartBlocks.FUSED_GLASS, VoidHeartBlocks.SHADOWED_GLASS, VoidHeartBlocks.VOID_SAND))
+            dropSelf(block);
+        add(VoidHeartBlocks.SUN_SANDSTONE_SLAB, this::createSlabItemTable);
+        add(VoidHeartBlocks.SUN_SANDSTONE_BRICK_SLAB, this::createSlabItemTable);
+        dropOther(VoidHeartBlocks.BRITTLE_GLASS, VoidHeartBlocks.FUSED_GLASS);
+        add(VoidHeartBlocks.SANDFALL_SOURCE, block -> createSingleItemTableWithSilkTouch(block, VoidHeartBlocks.SUN_SANDSTONE));
+        add(VoidHeartBlocks.SINKING_SAND, block -> createSingleItemTableWithSilkTouch(block, VoidHeartBlocks.VOID_SAND));
     }
 
     private void dropDaedalusDecor()

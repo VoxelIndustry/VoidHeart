@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "smear=0": {
+      "model": "voidheart:block/shadowed_glass_0"
+    },
+    "smear=1": {
+      "model": "voidheart:block/shadowed_glass_1"
+    },
+    "smear=2": {
+      "model": "voidheart:block/shadowed_glass_2"
+    }
+  }
+}

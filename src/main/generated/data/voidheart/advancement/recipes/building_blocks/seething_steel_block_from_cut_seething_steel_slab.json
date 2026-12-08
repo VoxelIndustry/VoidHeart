@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_cut_seething_steel_slab": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:cut_seething_steel_slab"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:seething_steel_block_from_cut_seething_steel_slab"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_cut_seething_steel_slab"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:seething_steel_block_from_cut_seething_steel_slab"
+    ]
+  }
+}

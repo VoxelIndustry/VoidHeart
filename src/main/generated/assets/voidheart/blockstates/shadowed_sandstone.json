@@ -1,0 +1,184 @@
+{
+  "variants": {
+    "facing=east,half=lower,pose=0": {
+      "model": "voidheart:block/shadowed_sandstone_walk_lower",
+      "y": 90
+    },
+    "facing=east,half=lower,pose=1": {
+      "model": "voidheart:block/shadowed_sandstone_reach_lower",
+      "y": 90
+    },
+    "facing=east,half=lower,pose=2": {
+      "model": "voidheart:block/shadowed_sandstone_sit_lower",
+      "y": 90
+    },
+    "facing=east,half=lower,pose=3": {
+      "model": "voidheart:block/shadowed_sandstone_pair_lower",
+      "y": 90
+    },
+    "facing=east,half=lower,pose=4": {
+      "model": "voidheart:block/shadowed_sandstone_kneel_lower",
+      "y": 90
+    },
+    "facing=east,half=lower,pose=5": {
+      "model": "voidheart:block/shadowed_sandstone_raised_lower",
+      "y": 90
+    },
+    "facing=east,half=upper,pose=0": {
+      "model": "voidheart:block/shadowed_sandstone_walk_upper",
+      "y": 90
+    },
+    "facing=east,half=upper,pose=1": {
+      "model": "voidheart:block/shadowed_sandstone_reach_upper",
+      "y": 90
+    },
+    "facing=east,half=upper,pose=2": {
+      "model": "voidheart:block/shadowed_sandstone_sit_upper",
+      "y": 90
+    },
+    "facing=east,half=upper,pose=3": {
+      "model": "voidheart:block/shadowed_sandstone_pair_upper",
+      "y": 90
+    },
+    "facing=east,half=upper,pose=4": {
+      "model": "voidheart:block/shadowed_sandstone_kneel_upper",
+      "y": 90
+    },
+    "facing=east,half=upper,pose=5": {
+      "model": "voidheart:block/shadowed_sandstone_raised_upper",
+      "y": 90
+    },
+    "facing=north,half=lower,pose=0": {
+      "model": "voidheart:block/shadowed_sandstone_walk_lower"
+    },
+    "facing=north,half=lower,pose=1": {
+      "model": "voidheart:block/shadowed_sandstone_reach_lower"
+    },
+    "facing=north,half=lower,pose=2": {
+      "model": "voidheart:block/shadowed_sandstone_sit_lower"
+    },
+    "facing=north,half=lower,pose=3": {
+      "model": "voidheart:block/shadowed_sandstone_pair_lower"
+    },
+    "facing=north,half=lower,pose=4": {
+      "model": "voidheart:block/shadowed_sandstone_kneel_lower"
+    },
+    "facing=north,half=lower,pose=5": {
+      "model": "voidheart:block/shadowed_sandstone_raised_lower"
+    },
+    "facing=north,half=upper,pose=0": {
+      "model": "voidheart:block/shadowed_sandstone_walk_upper"
+    },
+    "facing=north,half=upper,pose=1": {
+      "model": "voidheart:block/shadowed_sandstone_reach_upper"
+    },
+    "facing=north,half=upper,pose=2": {
+      "model": "voidheart:block/shadowed_sandstone_sit_upper"
+    },
+    "facing=north,half=upper,pose=3": {
+      "model": "voidheart:block/shadowed_sandstone_pair_upper"
+    },
+    "facing=north,half=upper,pose=4": {
+      "model": "voidheart:block/shadowed_sandstone_kneel_upper"
+    },
+    "facing=north,half=upper,pose=5": {
+      "model": "voidheart:block/shadowed_sandstone_raised_upper"
+    },
+    "facing=south,half=lower,pose=0": {
+      "model": "voidheart:block/shadowed_sandstone_walk_lower",
+      "y": 180
+    },
+    "facing=south,half=lower,pose=1": {
+      "model": "voidheart:block/shadowed_sandstone_reach_lower",
+      "y": 180
+    },
+    "facing=south,half=lower,pose=2": {
+      "model": "voidheart:block/shadowed_sandstone_sit_lower",
+      "y": 180
+    },
+    "facing=south,half=lower,pose=3": {
+      "model": "voidheart:block/shadowed_sandstone_pair_lower",
+      "y": 180
+    },
+    "facing=south,half=lower,pose=4": {
+      "model": "voidheart:block/shadowed_sandstone_kneel_lower",
+      "y": 180
+    },
+    "facing=south,half=lower,pose=5": {
+      "model": "voidheart:block/shadowed_sandstone_raised_lower",
+      "y": 180
+    },
+    "facing=south,half=upper,pose=0": {
+      "model": "voidheart:block/shadowed_sandstone_walk_upper",
+      "y": 180
+    },
+    "facing=south,half=upper,pose=1": {
+      "model": "voidheart:block/shadowed_sandstone_reach_upper",
+      "y": 180
+    },
+    "facing=south,half=upper,pose=2": {
+      "model": "voidheart:block/shadowed_sandstone_sit_upper",
+      "y": 180
+    },
+    "facing=south,half=upper,pose=3": {
+      "model": "voidheart:block/shadowed_sandstone_pair_upper",
+      "y": 180
+    },
+    "facing=south,half=upper,pose=4": {
+      "model": "voidheart:block/shadowed_sandstone_kneel_upper",
+      "y": 180
+    },
+    "facing=south,half=upper,pose=5": {
+      "model": "voidheart:block/shadowed_sandstone_raised_upper",
+      "y": 180
+    },
+    "facing=west,half=lower,pose=0": {
+      "model": "voidheart:block/shadowed_sandstone_walk_lower",
+      "y": 270
+    },
+    "facing=west,half=lower,pose=1": {
+      "model": "voidheart:block/shadowed_sandstone_reach_lower",
+      "y": 270
+    },
+    "facing=west,half=lower,pose=2": {
+      "model": "voidheart:block/shadowed_sandstone_sit_lower",
+      "y": 270
+    },
+    "facing=west,half=lower,pose=3": {
+      "model": "voidheart:block/shadowed_sandstone_pair_lower",
+      "y": 270
+    },
+    "facing=west,half=lower,pose=4": {
+      "model": "voidheart:block/shadowed_sandstone_kneel_lower",
+      "y": 270
+    },
+    "facing=west,half=lower,pose=5": {
+      "model": "voidheart:block/shadowed_sandstone_raised_lower",
+      "y": 270
+    },
+    "facing=west,half=upper,pose=0": {
+      "model": "voidheart:block/shadowed_sandstone_walk_upper",
+      "y": 270
+    },
+    "facing=west,half=upper,pose=1": {
+      "model": "voidheart:block/shadowed_sandstone_reach_upper",
+      "y": 270
+    },
+    "facing=west,half=upper,pose=2": {
+      "model": "voidheart:block/shadowed_sandstone_sit_upper",
+      "y": 270
+    },
+    "facing=west,half=upper,pose=3": {
+      "model": "voidheart:block/shadowed_sandstone_pair_upper",
+      "y": 270
+    },
+    "facing=west,half=upper,pose=4": {
+      "model": "voidheart:block/shadowed_sandstone_kneel_upper",
+      "y": 270
+    },
+    "facing=west,half=upper,pose=5": {
+      "model": "voidheart:block/shadowed_sandstone_raised_upper",
+      "y": 270
+    }
+  }
+}

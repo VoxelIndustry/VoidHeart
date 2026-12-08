@@ -63,6 +63,8 @@ public class MalignantTormenterClientTest implements FabricClientGameTest
     private static final BlockPos BLOCKED = new BlockPos(-5, GROUND + 1, 3);
     private static final BlockPos FRAMED  = new BlockPos(3, GROUND + 2, 8);
     private static final int      BREAKER = 778;
+    // Out of reach of the wells, it has no void energy to torment with
+    private static final BlockPos STARVED = new BlockPos(0, GROUND + 1, 36);
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -74,6 +76,9 @@ public class MalignantTormenterClientTest implements FabricClientGameTest
             freezeTime(server, "noon");
             server.runCommand("gamerule spawn_mobs false");
             server.runCommand("gamemode creative @a");
+            // Tormenters run on void energy, these cover every one of them but the starved
+            server.runCommand("setblock 0 " + (GROUND - 1) + " 14 voidheart:creative_void_well");
+            server.runCommand("setblock 16 " + (GROUND - 1) + " 14 voidheart:creative_void_well");
             context.waitTicks(20);
             context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
 
@@ -211,6 +216,7 @@ public class MalignantTormenterClientTest implements FabricClientGameTest
             placeSated(minecraft, ZOMBIES, EntityTypes.ZOMBIE);
             placeSated(minecraft, BLAZES, EntityTypes.BLAZE);
             placeSated(minecraft, HOPPED, EntityTypes.ZOMBIE);
+            placeSated(minecraft, STARVED, EntityTypes.ZOMBIE);
             level(minecraft).setBlockAndUpdate(HOPPED.below(), Blocks.HOPPER.defaultBlockState());
         });
 
@@ -231,6 +237,11 @@ public class MalignantTormenterClientTest implements FabricClientGameTest
             for (var slot = 0; slot < hopper.getContainerSize(); slot++)
                 held += hopper.getItem(slot).getCount();
             expect(held > 0, "a hopper under a tormenter caught nothing");
+
+            expect(countLoot(minecraft, STARVED, Items.ROTTEN_FLESH) == 0, "a tormenter without void energy yielded loot");
+            expect(tile(minecraft, STARVED).isStarved(), "a tormenter without void energy does not say it is starved");
+            expect(!tile(minecraft, ZOMBIES).isStarved(), "a tormenter on a well says it is starved");
+            level(minecraft).setBlockAndUpdate(STARVED, Blocks.AIR.defaultBlockState());
 
             var mobs = level(minecraft).getEntities(EntityTypes.ZOMBIE, new AABB(ZOMBIES).inflate(4), entity -> true);
             expect(mobs.isEmpty(), "a tormenter spawned an actual mob");
