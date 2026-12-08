@@ -117,7 +117,10 @@ public class ResearchToast implements Toast
     /** The research of the toast showing now, which the read key opens on, if any. */
     public static @org.jspecify.annotations.Nullable Identifier showingResearch()
     {
-        return showing == null || net.minecraft.util.Util.getMillis() - showingSeen > SHOWING_STALE_MILLIS ? null : showing.id;
+        // With the HUD hidden the toast still runs but is not drawn, so it names nothing to read
+        if (showing == null || net.minecraft.client.Minecraft.getInstance().gui.hud.isHidden() || net.minecraft.util.Util.getMillis() - showingSeen > SHOWING_STALE_MILLIS)
+            return null;
+        return showing.id;
     }
 
     private static int textX()

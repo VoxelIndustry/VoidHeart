@@ -2035,7 +2035,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                 lines.add(Component.translatable(waiting == 1 ? "voidheart.covenant.waiting_one" : "voidheart.covenant.waiting", waiting).withColor(FRONTIER_COLOR));
             graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
         }
-        else if (mouseX >= insightButton.getX() && mouseX < insightButton.getX() + insightButton.getWidth() && mouseY >= insightButton.getY() && mouseY < insightButton.getY() + insightButton.getHeight())
+        else if (insightButton.visible && mouseX >= insightButton.getX() && mouseX < insightButton.getX() + insightButton.getWidth() && mouseY >= insightButton.getY()
+                 && mouseY < insightButton.getY() + insightButton.getHeight())
             extractInsightTooltip(graphics, mouseX, mouseY);
     }
 
@@ -2131,7 +2132,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
         if (pages.isEmpty() && event.button() == InputConstants.MOUSE_BUTTON_LEFT)
         {
-            boolean taken = search.mouseClicked(event.x(), event.y());
+            boolean taken = search.mouseClicked(event, doubleClick);
             if (search.focused())
                 setFocused(search.field);
             else if (getFocused() == search.field)
@@ -2930,6 +2931,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     {
         if (reading && ClientPlayNetworking.canSend(KnowledgePayloads.Reading.TYPE))
             ClientPlayNetworking.send(new KnowledgePayloads.Reading(false));
+        // A mate's tree must not pass for the reader's own once the visit ends: nothing is read from it until the server sends theirs again
+        if (!reading && visiting())
+        {
+            snapshot = KnowledgePayloads.Snapshot.EMPTY;
+            visit = KnowledgePayloads.Visit.NONE;
+        }
         // Closed onto anything but the screen beneath, that screen closes too, and is told so as it would have been when this one opened
         if (reading && parent != null && !returningToParent)
             parent.removed();

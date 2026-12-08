@@ -59,19 +59,7 @@ public class RavenousRelayProvider implements IServerDataProvider<BlockAccessor>
         {
             if (blocked)
                 return "blocked";
-            // A store and a machine linked together is a relay feeding the machine from the store, idle while the machine wants nothing
-            boolean store = false;
-            boolean machine = false;
-            for (var pos : relay.linkedReceivers())
-            {
-                if (!level.isLoaded(pos) || !(EssenceReceivers.at(level, pos) instanceof IEssenceReceiver receiver))
-                    continue;
-                if (receiver.isStore())
-                    store = true;
-                else
-                    machine = true;
-            }
-            return store && machine ? null : "no_collector";
+            return feedsFromStore(relay) ? null : "no_collector";
         }
 
         if (!relay.linkedCollectors().isEmpty() && relay.linkedRelays().isEmpty())
@@ -79,10 +67,30 @@ public class RavenousRelayProvider implements IServerDataProvider<BlockAccessor>
             boolean allEmpty = relay.linkedCollectors().stream().allMatch(pos -> !level.isLoaded(pos)
                     || !(level.getBlockEntity(pos) instanceof RavenousCollectorTile collector)
                     || collector.storage().isUnattuned() || collector.storage().amount() <= 0);
-            if (allEmpty)
+            if (allEmpty && !feedsFromStore(relay))
                 return "collectors_empty";
         }
         return blocked ? "blocked" : null;
+    }
+
+    /**
+     * A store and a machine linked together is a relay feeding the machine from the store, idle while the machine wants nothing.
+     */
+    private static boolean feedsFromStore(RavenousRelayTile relay)
+    {
+        var level = relay.getLevel();
+        boolean store = false;
+        boolean machine = false;
+        for (var pos : relay.linkedReceivers())
+        {
+            if (!level.isLoaded(pos) || !(EssenceReceivers.at(level, pos) instanceof IEssenceReceiver receiver))
+                continue;
+            if (receiver.isStore())
+                store = true;
+            else
+                machine = true;
+        }
+        return store && machine;
     }
 
     public static class Client implements IBlockComponentProvider

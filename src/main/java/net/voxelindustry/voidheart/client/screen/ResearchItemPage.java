@@ -578,9 +578,11 @@ final class ResearchItemPage
         for (int index = 0; index < making; index++)
         {
             var section = sections.get(index);
-            int needed = LABEL + section.rows(CARD_INNER) * SLOT + (section.note().isPresent() ? LINE : 0) + (index > 0 ? SECTION_GAP : 0);
+            int gap = index > 0 ? SECTION_GAP : 0;
+            int needed = LABEL + section.rows(CARD_INNER) * SLOT + (section.note().isPresent() ? LINE : 0) + gap;
+            // The "more" line is drawn after the gap that follows the last section shown, as extractCard draws it
             if (height + needed > room)
-                return height + (height + LINE <= room ? LINE : 0);
+                return height + (height + gap + LINE <= room ? gap + LINE : 0);
             height += needed;
         }
         return height;

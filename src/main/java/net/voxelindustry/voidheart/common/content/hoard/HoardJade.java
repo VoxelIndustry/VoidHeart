@@ -29,6 +29,7 @@ public final class HoardJade
     {
         registration.registerBlockDataProvider(new AspectFoldServer(), AspectFoldTile.class);
         registration.registerBlockDataProvider(new FoldServer(), FoldTile.class);
+        registration.registerBlockDataProvider(new CofferServer(), HoardCofferTile.class);
     }
 
     public static void registerClient(IWailaClientRegistration registration)
@@ -151,9 +152,30 @@ public final class HoardJade
         }
     }
 
+    private static final Identifier COFFER_UID = Identifier.fromNamespaceAndPath(MODID, "hoard_coffer");
+
+    /**
+     * Whether the hoard has no room left, counted exactly: the synced fill is rounded and only sent once it moves by half a percent.
+     */
+    private static final class CofferServer implements IServerDataProvider<BlockAccessor>
+    {
+        @Override
+        public void appendServerData(CompoundTag tag, BlockAccessor accessor)
+        {
+            if (accessor.getBlockEntity() instanceof HoardCofferTile coffer && coffer.addsRoom() && accessor.getLevel().getServer() != null)
+                coffer.pocketOwner().ifPresent(owner -> tag.putBoolean("full", PocketHoard.get(accessor.getLevel().getServer()).of(owner).room() <= 0));
+        }
+
+        @Override
+        public Identifier getUid()
+        {
+            return COFFER_UID;
+        }
+    }
+
     private static final class CofferClient implements IBlockComponentProvider
     {
-        private static final Identifier UID = Identifier.fromNamespaceAndPath(MODID, "hoard_coffer");
+        private static final Identifier UID = COFFER_UID;
 
         @Override
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config)
@@ -171,12 +193,11 @@ public final class HoardJade
                 return;
             }
             tooltip.add(Component.translatable(MODID + ".jade.hoard_coffer.room", coffer.capacity()).withStyle(ChatFormatting.GRAY));
-            // Fill is only sent once it moves by half a percent, so a hoard that just filled may still read a hair under
-            long percent = Math.round(coffer.getFill() * 100);
-            if (percent >= 100)
+            // Full only on the server's exact count; the synced fill is rounded, so a hoard two items short may read 100
+            if (accessor.getServerData().getBooleanOr("full", false))
                 tooltip.add(Component.translatable(MODID + ".jade.hoard_coffer.full").withStyle(ChatFormatting.RED));
             else
-                tooltip.add(Component.translatable(MODID + ".jade.hoard_coffer.fill", percent).withStyle(ChatFormatting.GRAY));
+                tooltip.add(Component.translatable(MODID + ".jade.hoard_coffer.fill", Math.min(99, Math.round(coffer.getFill() * 100))).withStyle(ChatFormatting.GRAY));
         }
 
         @Override

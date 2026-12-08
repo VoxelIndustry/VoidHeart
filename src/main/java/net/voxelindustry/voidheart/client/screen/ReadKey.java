@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -50,6 +51,8 @@ public final class ReadKey
 
     private static int                  held;
     private static boolean              spent;
+    // A screen takes the mouse's buttons too, so a key bound to one is followed through the screen's own clicks
+    private static boolean              buttonHeld;
     private static @Nullable Target     target;
 
     /** What the key is held over: an item, or a research a toast just announced. */
@@ -68,7 +71,20 @@ public final class ReadKey
         TooltipHints.register();
         PinnedPage.register();
         ScreenEvents.AFTER_INIT.register((minecraft, screen, width, height) ->
-                ScreenEvents.afterExtract(screen).register((shown, graphics, mouseX, mouseY, partialTick) -> extractRing(graphics, mouseX, mouseY, SCREEN_RING_RADIUS, partialTick)));
+        {
+            ScreenEvents.afterExtract(screen).register((shown, graphics, mouseX, mouseY, partialTick) -> extractRing(graphics, mouseX, mouseY, SCREEN_RING_RADIUS, partialTick));
+            ScreenMouseEvents.beforeMouseClick(screen).register((shown, event) ->
+            {
+                if (boundTo(event.button()))
+                    buttonHeld = true;
+            });
+            ScreenMouseEvents.beforeMouseRelease(screen).register((shown, event) ->
+            {
+                if (boundTo(event.button()))
+                    buttonHeld = false;
+            });
+            ScreenEvents.remove(screen).register(shown -> buttonHeld = false);
+        });
         HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, Identifier.fromNamespaceAndPath(MODID, "read_ring"), ReadKey::extractHud);
     }
 
@@ -129,7 +145,15 @@ public final class ReadKey
         if (minecraft.gui.screen() == null)
             return READ.isDown();
         var key = KeyMappingHelper.getBoundKeyOf(READ);
+        if (key.getType() == InputConstants.Type.MOUSE)
+            return buttonHeld;
         return key.getType() == InputConstants.Type.KEYBOARD && key.getValue() != InputConstants.UNKNOWN.getValue() && InputConstants.isKeyDown(key.getValue());
+    }
+
+    private static boolean boundTo(int button)
+    {
+        var key = KeyMappingHelper.getBoundKeyOf(READ);
+        return key.getType() == InputConstants.Type.MOUSE && key.getValue() == button;
     }
 
     /**
@@ -155,7 +179,17 @@ public final class ReadKey
         if (screen instanceof ResearchScreen || screen.getFocused() instanceof EditBox || screen.isInputCaptured() || ReiFocus.typing())
             return null;
         var item = readable(hoveredIn(minecraft, screen));
+        // Over nothing it reads, the page pinned beside the inventory
+        if (item == null && pinnedBeside(screen))
+            item = PinnedPage.readable();
         return item == null ? null : new Target(item, false);
+    }
+
+    /** Whether the pinned card is drawn beside this screen, as PinnedPage draws it: left of a container's panel with room for it. */
+    private static boolean pinnedBeside(Screen screen)
+    {
+        return screen instanceof AbstractContainerScreen<?> container && !(screen instanceof GravingScreen) && !(screen instanceof HoardScreen hoard && hoard.getMenu().isWorks())
+               && ((ContainerScreenHoveredSlotAccessor) container).voidheart$leftPos() >= ResearchItemPage.CARD_WIDTH + 8;
     }
 
     private static ItemStack hoveredIn(Minecraft minecraft, Screen screen)

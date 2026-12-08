@@ -82,6 +82,9 @@ public final class PinnedPage
     {
         card = null;
         cardItem = null;
+        cardSnapshot = null;
+        cardSheets = null;
+        cardLevel = null;
     }
 
     private static @Nullable ResearchItemPage card(Minecraft minecraft)

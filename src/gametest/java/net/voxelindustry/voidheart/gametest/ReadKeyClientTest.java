@@ -47,14 +47,17 @@ public class ReadKeyClientTest implements FabricClientGameTest
     public void runTest(ClientGameTestContext context)
     {
         var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+        boolean readHint = context.computeOnClient(minecraft -> VoidHeartConfig.HANDLER.instance().researchReadHint);
         try
         {
+            context.runOnClient(minecraft -> VoidHeartConfig.HANDLER.instance().researchReadHint = true);
             run(context);
         }
         finally
         {
             context.getInput().releaseKey(options -> ReadKey.READ);
             context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+            context.runOnClient(minecraft -> VoidHeartConfig.HANDLER.instance().researchReadHint = readHint);
         }
     }
 

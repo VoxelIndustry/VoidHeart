@@ -5,6 +5,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen.Bounds;
@@ -91,8 +92,14 @@ final class ResearchSearchPlate
     void forget()
     {
         search = null;
-        if (!field.getValue().isEmpty())
-            refresh();
+        if (field.getValue().isEmpty())
+            return;
+        // The same query found again keeps the result chosen, as long as it is still among them
+        var was = chosen < hits.size() ? hits.get(chosen).entry() : null;
+        refresh();
+        for (int row = 0; was != null && row < hits.size(); row++)
+            if (hits.get(row).entry().equals(was))
+                chosen = row;
     }
 
     boolean focused()
@@ -176,8 +183,10 @@ final class ResearchSearchPlate
      *
      * @return whether the press was taken
      */
-    boolean mouseClicked(double mouseX, double mouseY)
+    boolean mouseClicked(MouseButtonEvent event, boolean doubleClick)
     {
+        double mouseX = event.x();
+        double mouseY = event.y();
         if (resultsShown() && results().contains(mouseX, mouseY))
         {
             int row = (int) (mouseY - results().y() - 2) / ROW;
@@ -188,6 +197,8 @@ final class ResearchSearchPlate
         if (plate().contains(mouseX, mouseY))
         {
             focus();
+            // Within the text, the press places the caret too
+            field.mouseClicked(event, doubleClick);
             return true;
         }
         letGo();
