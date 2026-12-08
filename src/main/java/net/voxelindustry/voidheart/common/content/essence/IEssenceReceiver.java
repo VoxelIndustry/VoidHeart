@@ -25,6 +25,14 @@ public interface IEssenceReceiver
     int extract(EssenceType type, int amount);
 
     /**
+     * Puts back essence just taken out that went nowhere, whole: a store that charges for what it lets in, or keeps a room, must not lose any of it.
+     */
+    default void restore(EssenceType type, int amount)
+    {
+        receive(type, amount);
+    }
+
+    /**
      * @return whether it holds essence for the network, so relays feed machines from it and never fill one store from another
      */
     default boolean isStore()

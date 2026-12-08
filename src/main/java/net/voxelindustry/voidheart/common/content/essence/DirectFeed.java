@@ -20,11 +20,11 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.IntConsumer;
 import java.util.function.IntUnaryOperator;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -92,7 +92,14 @@ public final class DirectFeed
         long           scannedAt = Long.MIN_VALUE;
     }
 
-    private record Source(BlockPos pos, EssenceType aspect, float priority, int available, IntUnaryOperator take, Runnable changed)
+    /**
+     * Essence of one aspect a collector, or every store opening onto one pool, can give this route.
+     *
+     * @param positions where it gives from: one collector, or every store of the pool, each feeding what it sees from the pool's one budget
+     * @param restore   puts back what a machine took less of than was drawn for it, with no toll and past the room if need be
+     */
+    private record Source(List<BlockPos> positions, EssenceType aspect, float priority, int available, IntUnaryOperator take, IntConsumer restore,
+                          Runnable changed)
     {
     }
 
@@ -152,7 +159,17 @@ public final class DirectFeed
         for (var source : sources)
         {
             var aspect = source.aspect();
-            var machines = machinesSeen(level, sights.get(source.pos()), source.pos(), aspect);
+            // Each machine seen from any of the source's positions, beamed to from the first that sees it
+            var machines = new LinkedHashMap<BlockPos, IEssenceReceiver>();
+            var from = new HashMap<BlockPos, BlockPos>();
+            for (var pos : source.positions())
+            {
+                machinesSeen(level, sights.get(pos), pos, aspect).forEach((target, receiver) ->
+                {
+                    if (machines.putIfAbsent(target, receiver) == null)
+                        from.put(target, pos);
+                });
+            }
             if (machines.isEmpty())
                 continue;
 
@@ -165,19 +182,22 @@ public final class DirectFeed
             var sent = 0;
             for (var i = 0; i < shares.length; i++)
             {
-                if (shares[i] <= 0)
+                var machine = machines.get(targets.get(i));
+                // Room is asked again, since feeding one machine can fill another that shares it, such as two intakes before one wound
+                var share = Math.min(shares[i], machine.spaceFor(aspect));
+                if (share <= 0)
                     continue;
-                // Taken out first, so a store that charges for what it gives, or holds less than it said, only passes on what it gave
-                var taken = source.take().applyAsInt(shares[i]);
+                // Taken out first, so a store that holds less than it said only passes on what it gave
+                var taken = source.take().applyAsInt(share);
                 if (taken <= 0)
                     break;
-                var received = machines.get(targets.get(i)).receive(aspect, taken);
+                var received = machine.receive(aspect, taken);
                 if (received < taken)
-                    giveBack(level, source, aspect, taken - received);
+                    source.restore().accept(taken - received);
                 if (received <= 0)
                     continue;
                 sent += received;
-                flows.add(new Flow(source.pos(), targets.get(i), aspect.identifier()));
+                flows.add(new Flow(from.get(targets.get(i)), targets.get(i), aspect.identifier()));
             }
             if (sent > 0)
                 source.changed().run();
@@ -185,23 +205,12 @@ public final class DirectFeed
     }
 
     /**
-     * What a machine took less of than was drawn for it goes back into its source.
-     */
-    private static void giveBack(ServerLevel level, Source source, EssenceType aspect, int amount)
-    {
-        if (level.getBlockEntity(source.pos()) instanceof IEssenceReceiver store)
-            store.receive(aspect, amount);
-        else if (level.getBlockEntity(source.pos()) instanceof RavenousCollectorTile collector)
-            collector.storage().fill(aspect, amount);
-    }
-
-    /**
-     * Every collector with essence to give and every store's stock of each aspect, one per pool.
+     * Every collector with essence to give and every store's stock of each aspect, one per pool gathering every store opening onto it.
      */
     private static List<Source> sources(ServerLevel level, Map<BlockPos, Sight> sights)
     {
         var sources = new ArrayList<Source>();
-        var pools = new HashSet<List<Object>>();
+        var pools = new HashMap<List<Object>, Source>();
         var iterator = sights.keySet().iterator();
         while (iterator.hasNext())
         {
@@ -222,8 +231,8 @@ public final class DirectFeed
                 if (storage.isUnattuned() || storage.amount() <= 0 || collector.isFed())
                     continue;
                 var aspect = storage.type();
-                sources.add(new Source(pos, aspect, storage.amount() / (float) storage.maximumAmount(), storage.amount(),
-                        amount -> storage.drain(aspect, amount), () ->
+                sources.add(new Source(List.of(pos), aspect, storage.amount() / (float) storage.maximumAmount(), storage.amount(),
+                        amount -> storage.drain(aspect, amount), amount -> storage.fill(aspect, amount), () ->
                         {
                             collector.setChanged();
                             collector.sync();
@@ -237,10 +246,19 @@ public final class DirectFeed
             for (var aspect : (Iterable<EssenceType>) EssenceRegistry.ESSENCE_REGISTRY.stream()::iterator)
             {
                 var amount = store.amountOf(aspect);
-                if (aspect == EssenceRegistry.EMPTY || amount <= 0 || !pools.add(List.of(store.essencePool(), aspect)))
+                if (aspect == EssenceRegistry.EMPTY || amount <= 0)
                     continue;
+                var pool = List.of(store.essencePool(), aspect);
+                if (pools.get(pool) instanceof Source shared)
+                {
+                    shared.positions().add(pos);
+                    continue;
+                }
                 var fill = amount / (float) (amount + Math.max(0, store.spaceFor(aspect)));
-                sources.add(new Source(pos, aspect, fill, amount, amount1 -> store.extract(aspect, amount1), tile::setChanged));
+                var source = new Source(new ArrayList<>(List.of(pos)), aspect, fill, amount, taken -> store.extract(aspect, taken),
+                        back -> store.restore(aspect, back), tile::setChanged);
+                pools.put(pool, source);
+                sources.add(source);
             }
         }
         return sources;
