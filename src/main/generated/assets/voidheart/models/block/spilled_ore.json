@@ -1,0 +1,219 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#ore",
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ]
+        },
+        "east": {
+          "texture": "#ore",
+          "uv": [
+            1,
+            14,
+            15,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#ore",
+          "uv": [
+            1,
+            14,
+            15,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#ore",
+          "uv": [
+            1,
+            14,
+            15,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#ore",
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ]
+        },
+        "west": {
+          "texture": "#ore",
+          "uv": [
+            1,
+            14,
+            15,
+            16
+          ]
+        }
+      },
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        2,
+        15
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#ore",
+          "uv": [
+            3,
+            4,
+            13,
+            13
+          ]
+        },
+        "east": {
+          "texture": "#ore",
+          "uv": [
+            4,
+            12,
+            13,
+            14
+          ]
+        },
+        "north": {
+          "texture": "#ore",
+          "uv": [
+            3,
+            12,
+            13,
+            14
+          ]
+        },
+        "south": {
+          "texture": "#ore",
+          "uv": [
+            3,
+            12,
+            13,
+            14
+          ]
+        },
+        "up": {
+          "texture": "#ore",
+          "uv": [
+            3,
+            3,
+            13,
+            12
+          ]
+        },
+        "west": {
+          "texture": "#ore",
+          "uv": [
+            3,
+            12,
+            12,
+            14
+          ]
+        }
+      },
+      "from": [
+        3,
+        2,
+        3
+      ],
+      "to": [
+        13,
+        4,
+        12
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#ore",
+          "uv": [
+            6,
+            7,
+            10,
+            11
+          ]
+        },
+        "east": {
+          "texture": "#ore",
+          "uv": [
+            7,
+            11,
+            11,
+            12
+          ]
+        },
+        "north": {
+          "texture": "#ore",
+          "uv": [
+            6,
+            11,
+            10,
+            12
+          ]
+        },
+        "south": {
+          "texture": "#ore",
+          "uv": [
+            6,
+            11,
+            10,
+            12
+          ]
+        },
+        "up": {
+          "texture": "#ore",
+          "uv": [
+            6,
+            5,
+            10,
+            9
+          ]
+        },
+        "west": {
+          "texture": "#ore",
+          "uv": [
+            5,
+            11,
+            9,
+            12
+          ]
+        }
+      },
+      "from": [
+        6,
+        4,
+        5
+      ],
+      "to": [
+        10,
+        5,
+        9
+      ]
+    }
+  ],
+  "textures": {
+    "flame": "voidheart:block/salt_chandelier_candle",
+    "metal": "voidheart:block/salt_chandelier_stem",
+    "ore": "voidheart:block/spilled_ore",
+    "particle": "voidheart:block/spilled_ore",
+    "salt": "voidheart:block/salt_chandelier",
+    "wheel": "voidheart:block/ore_cart_wheel",
+    "wood": "voidheart:block/ore_cart_wood"
+  }
+}

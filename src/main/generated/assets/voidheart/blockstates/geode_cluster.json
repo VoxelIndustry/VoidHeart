@@ -1,0 +1,472 @@
+{
+  "variants": {
+    "crystal=azurium,facing=down,habit=clear": {
+      "model": "voidheart:block/geode_cluster_azurium_clear",
+      "x": 180
+    },
+    "crystal=azurium,facing=down,habit=deep": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 180
+    },
+    "crystal=azurium,facing=down,habit=fouled": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 180
+    },
+    "crystal=azurium,facing=down,habit=none": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 180
+    },
+    "crystal=azurium,facing=down,habit=plain": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 180
+    },
+    "crystal=azurium,facing=down,habit=scoured": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 180
+    },
+    "crystal=azurium,facing=down,habit=searing": {
+      "model": "voidheart:block/geode_cluster_azurium_searing",
+      "x": 180
+    },
+    "crystal=azurium,facing=down,habit=still": {
+      "model": "voidheart:block/geode_cluster_azurium_still",
+      "x": 180
+    },
+    "crystal=azurium,facing=down,habit=wrung": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 180
+    },
+    "crystal=azurium,facing=east,habit=clear": {
+      "model": "voidheart:block/geode_cluster_azurium_clear",
+      "x": 90,
+      "y": 90
+    },
+    "crystal=azurium,facing=east,habit=deep": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 90,
+      "y": 90
+    },
+    "crystal=azurium,facing=east,habit=fouled": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 90,
+      "y": 90
+    },
+    "crystal=azurium,facing=east,habit=none": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 90,
+      "y": 90
+    },
+    "crystal=azurium,facing=east,habit=plain": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 90,
+      "y": 90
+    },
+    "crystal=azurium,facing=east,habit=scoured": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 90,
+      "y": 90
+    },
+    "crystal=azurium,facing=east,habit=searing": {
+      "model": "voidheart:block/geode_cluster_azurium_searing",
+      "x": 90,
+      "y": 90
+    },
+    "crystal=azurium,facing=east,habit=still": {
+      "model": "voidheart:block/geode_cluster_azurium_still",
+      "x": 90,
+      "y": 90
+    },
+    "crystal=azurium,facing=east,habit=wrung": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 90,
+      "y": 90
+    },
+    "crystal=azurium,facing=north,habit=clear": {
+      "model": "voidheart:block/geode_cluster_azurium_clear",
+      "x": 90
+    },
+    "crystal=azurium,facing=north,habit=deep": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 90
+    },
+    "crystal=azurium,facing=north,habit=fouled": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 90
+    },
+    "crystal=azurium,facing=north,habit=none": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 90
+    },
+    "crystal=azurium,facing=north,habit=plain": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 90
+    },
+    "crystal=azurium,facing=north,habit=scoured": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 90
+    },
+    "crystal=azurium,facing=north,habit=searing": {
+      "model": "voidheart:block/geode_cluster_azurium_searing",
+      "x": 90
+    },
+    "crystal=azurium,facing=north,habit=still": {
+      "model": "voidheart:block/geode_cluster_azurium_still",
+      "x": 90
+    },
+    "crystal=azurium,facing=north,habit=wrung": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 90
+    },
+    "crystal=azurium,facing=south,habit=clear": {
+      "model": "voidheart:block/geode_cluster_azurium_clear",
+      "x": 90,
+      "y": 180
+    },
+    "crystal=azurium,facing=south,habit=deep": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 90,
+      "y": 180
+    },
+    "crystal=azurium,facing=south,habit=fouled": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 90,
+      "y": 180
+    },
+    "crystal=azurium,facing=south,habit=none": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 90,
+      "y": 180
+    },
+    "crystal=azurium,facing=south,habit=plain": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 90,
+      "y": 180
+    },
+    "crystal=azurium,facing=south,habit=scoured": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 90,
+      "y": 180
+    },
+    "crystal=azurium,facing=south,habit=searing": {
+      "model": "voidheart:block/geode_cluster_azurium_searing",
+      "x": 90,
+      "y": 180
+    },
+    "crystal=azurium,facing=south,habit=still": {
+      "model": "voidheart:block/geode_cluster_azurium_still",
+      "x": 90,
+      "y": 180
+    },
+    "crystal=azurium,facing=south,habit=wrung": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 90,
+      "y": 180
+    },
+    "crystal=azurium,facing=up,habit=clear": {
+      "model": "voidheart:block/geode_cluster_azurium_clear"
+    },
+    "crystal=azurium,facing=up,habit=deep": {
+      "model": "voidheart:block/geode_cluster_azurium"
+    },
+    "crystal=azurium,facing=up,habit=fouled": {
+      "model": "voidheart:block/geode_cluster_azurium"
+    },
+    "crystal=azurium,facing=up,habit=none": {
+      "model": "voidheart:block/geode_cluster_azurium"
+    },
+    "crystal=azurium,facing=up,habit=plain": {
+      "model": "voidheart:block/geode_cluster_azurium"
+    },
+    "crystal=azurium,facing=up,habit=scoured": {
+      "model": "voidheart:block/geode_cluster_azurium"
+    },
+    "crystal=azurium,facing=up,habit=searing": {
+      "model": "voidheart:block/geode_cluster_azurium_searing"
+    },
+    "crystal=azurium,facing=up,habit=still": {
+      "model": "voidheart:block/geode_cluster_azurium_still"
+    },
+    "crystal=azurium,facing=up,habit=wrung": {
+      "model": "voidheart:block/geode_cluster_azurium"
+    },
+    "crystal=azurium,facing=west,habit=clear": {
+      "model": "voidheart:block/geode_cluster_azurium_clear",
+      "x": 90,
+      "y": 270
+    },
+    "crystal=azurium,facing=west,habit=deep": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 90,
+      "y": 270
+    },
+    "crystal=azurium,facing=west,habit=fouled": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 90,
+      "y": 270
+    },
+    "crystal=azurium,facing=west,habit=none": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 90,
+      "y": 270
+    },
+    "crystal=azurium,facing=west,habit=plain": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 90,
+      "y": 270
+    },
+    "crystal=azurium,facing=west,habit=scoured": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 90,
+      "y": 270
+    },
+    "crystal=azurium,facing=west,habit=searing": {
+      "model": "voidheart:block/geode_cluster_azurium_searing",
+      "x": 90,
+      "y": 270
+    },
+    "crystal=azurium,facing=west,habit=still": {
+      "model": "voidheart:block/geode_cluster_azurium_still",
+      "x": 90,
+      "y": 270
+    },
+    "crystal=azurium,facing=west,habit=wrung": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 90,
+      "y": 270
+    },
+    "crystal=rubrum,facing=down,habit=clear": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 180
+    },
+    "crystal=rubrum,facing=down,habit=deep": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 180
+    },
+    "crystal=rubrum,facing=down,habit=fouled": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 180
+    },
+    "crystal=rubrum,facing=down,habit=none": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 180
+    },
+    "crystal=rubrum,facing=down,habit=plain": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 180
+    },
+    "crystal=rubrum,facing=down,habit=scoured": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 180
+    },
+    "crystal=rubrum,facing=down,habit=searing": {
+      "model": "voidheart:block/geode_cluster_rubrum_searing",
+      "x": 180
+    },
+    "crystal=rubrum,facing=down,habit=still": {
+      "model": "voidheart:block/geode_cluster_rubrum_still",
+      "x": 180
+    },
+    "crystal=rubrum,facing=down,habit=wrung": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 180
+    },
+    "crystal=rubrum,facing=east,habit=clear": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90,
+      "y": 90
+    },
+    "crystal=rubrum,facing=east,habit=deep": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90,
+      "y": 90
+    },
+    "crystal=rubrum,facing=east,habit=fouled": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90,
+      "y": 90
+    },
+    "crystal=rubrum,facing=east,habit=none": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90,
+      "y": 90
+    },
+    "crystal=rubrum,facing=east,habit=plain": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90,
+      "y": 90
+    },
+    "crystal=rubrum,facing=east,habit=scoured": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90,
+      "y": 90
+    },
+    "crystal=rubrum,facing=east,habit=searing": {
+      "model": "voidheart:block/geode_cluster_rubrum_searing",
+      "x": 90,
+      "y": 90
+    },
+    "crystal=rubrum,facing=east,habit=still": {
+      "model": "voidheart:block/geode_cluster_rubrum_still",
+      "x": 90,
+      "y": 90
+    },
+    "crystal=rubrum,facing=east,habit=wrung": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90,
+      "y": 90
+    },
+    "crystal=rubrum,facing=north,habit=clear": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90
+    },
+    "crystal=rubrum,facing=north,habit=deep": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90
+    },
+    "crystal=rubrum,facing=north,habit=fouled": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90
+    },
+    "crystal=rubrum,facing=north,habit=none": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90
+    },
+    "crystal=rubrum,facing=north,habit=plain": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90
+    },
+    "crystal=rubrum,facing=north,habit=scoured": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90
+    },
+    "crystal=rubrum,facing=north,habit=searing": {
+      "model": "voidheart:block/geode_cluster_rubrum_searing",
+      "x": 90
+    },
+    "crystal=rubrum,facing=north,habit=still": {
+      "model": "voidheart:block/geode_cluster_rubrum_still",
+      "x": 90
+    },
+    "crystal=rubrum,facing=north,habit=wrung": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90
+    },
+    "crystal=rubrum,facing=south,habit=clear": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90,
+      "y": 180
+    },
+    "crystal=rubrum,facing=south,habit=deep": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90,
+      "y": 180
+    },
+    "crystal=rubrum,facing=south,habit=fouled": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90,
+      "y": 180
+    },
+    "crystal=rubrum,facing=south,habit=none": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90,
+      "y": 180
+    },
+    "crystal=rubrum,facing=south,habit=plain": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90,
+      "y": 180
+    },
+    "crystal=rubrum,facing=south,habit=scoured": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90,
+      "y": 180
+    },
+    "crystal=rubrum,facing=south,habit=searing": {
+      "model": "voidheart:block/geode_cluster_rubrum_searing",
+      "x": 90,
+      "y": 180
+    },
+    "crystal=rubrum,facing=south,habit=still": {
+      "model": "voidheart:block/geode_cluster_rubrum_still",
+      "x": 90,
+      "y": 180
+    },
+    "crystal=rubrum,facing=south,habit=wrung": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90,
+      "y": 180
+    },
+    "crystal=rubrum,facing=up,habit=clear": {
+      "model": "voidheart:block/geode_cluster_rubrum"
+    },
+    "crystal=rubrum,facing=up,habit=deep": {
+      "model": "voidheart:block/geode_cluster_rubrum"
+    },
+    "crystal=rubrum,facing=up,habit=fouled": {
+      "model": "voidheart:block/geode_cluster_rubrum"
+    },
+    "crystal=rubrum,facing=up,habit=none": {
+      "model": "voidheart:block/geode_cluster_rubrum"
+    },
+    "crystal=rubrum,facing=up,habit=plain": {
+      "model": "voidheart:block/geode_cluster_rubrum"
+    },
+    "crystal=rubrum,facing=up,habit=scoured": {
+      "model": "voidheart:block/geode_cluster_rubrum"
+    },
+    "crystal=rubrum,facing=up,habit=searing": {
+      "model": "voidheart:block/geode_cluster_rubrum_searing"
+    },
+    "crystal=rubrum,facing=up,habit=still": {
+      "model": "voidheart:block/geode_cluster_rubrum_still"
+    },
+    "crystal=rubrum,facing=up,habit=wrung": {
+      "model": "voidheart:block/geode_cluster_rubrum"
+    },
+    "crystal=rubrum,facing=west,habit=clear": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90,
+      "y": 270
+    },
+    "crystal=rubrum,facing=west,habit=deep": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90,
+      "y": 270
+    },
+    "crystal=rubrum,facing=west,habit=fouled": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90,
+      "y": 270
+    },
+    "crystal=rubrum,facing=west,habit=none": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90,
+      "y": 270
+    },
+    "crystal=rubrum,facing=west,habit=plain": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90,
+      "y": 270
+    },
+    "crystal=rubrum,facing=west,habit=scoured": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90,
+      "y": 270
+    },
+    "crystal=rubrum,facing=west,habit=searing": {
+      "model": "voidheart:block/geode_cluster_rubrum_searing",
+      "x": 90,
+      "y": 270
+    },
+    "crystal=rubrum,facing=west,habit=still": {
+      "model": "voidheart:block/geode_cluster_rubrum_still",
+      "x": 90,
+      "y": 270
+    },
+    "crystal=rubrum,facing=west,habit=wrung": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

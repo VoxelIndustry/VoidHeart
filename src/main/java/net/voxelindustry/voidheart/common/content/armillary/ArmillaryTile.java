@@ -28,6 +28,8 @@ import net.voxelindustry.voidheart.common.config.VoidHeartConfig;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeState;
+import net.voxelindustry.voidheart.common.content.carving.CarvingKind;
+import net.voxelindustry.voidheart.common.content.carving.CarvingReading;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
 import net.voxelindustry.voidheart.common.energy.machine.DrawCredit;
 import net.voxelindustry.voidheart.common.energy.machine.MachineEnergy;
@@ -151,9 +153,16 @@ public class ArmillaryTile extends TileBase
         return VoidHeartConfig.get().armillaryDaedalusPearls;
     }
 
-    public static boolean knowsDaedalus(ServerPlayer player)
+    /** Whether the player has studied the Daedalus, which teaches them to read its carving. */
+    public static boolean studiedDaedalus(ServerPlayer player)
     {
         return KnowledgeState.get(player.level().getServer()).of(player.getUUID()).getCompleted().contains(DAEDALUS_RESEARCH);
+    }
+
+    /** Whether the player can make out the strata and reach for it: studied, and a carving of it read whole. */
+    public static boolean knowsDaedalus(ServerPlayer player)
+    {
+        return studiedDaedalus(player) && CarvingReading.hasRead(player, CarvingKind.DAEDALUS);
     }
 
     public static void tick(Level world, BlockPos pos, BlockState state, ArmillaryTile armillary)
@@ -171,6 +180,7 @@ public class ArmillaryTile extends TileBase
 
         if ((time + worldPosition.hashCode()) % STRUCTURE_INTERVAL == 0)
         {
+            answerReset(level);
             checkStructure(level);
             changed = followConnection(level);
         }
@@ -205,6 +215,38 @@ public class ArmillaryTile extends TileBase
             sendViews(level);
         }
         holdChunks(level);
+    }
+
+    /**
+     * Starts the chart over when its owner was reset for review: back to the shallows with no bubbles, so its finds draw new themes, sizes and seeds.
+     * A connection it held is severed and left to fail on its own, as it would at the chart, for the sake of anyone still inside.
+     */
+    private void answerReset(ServerLevel level)
+    {
+        if (owner == null)
+            return;
+        int wanted = ArmillaryResets.get(level.getServer()).of(owner);
+        if (wanted == resets)
+            return;
+        resets = wanted;
+
+        var server = level.getServer();
+        if (daedalus != ArmillaryRiftTile.NONE)
+            DaedalusConnections.get(server).sever(daedalus, ArmillaryConnections.now(server));
+        else if (connection != null)
+            ArmillaryConnections.get(server).sever(connection, ArmillaryConnections.now(server));
+        connection = null;
+        daedalus = ArmillaryRiftTile.NONE;
+        holdDebt = 0;
+        siphonStore = 0;
+        connectionLeft = 0;
+        stage = ConnectionTimeline.Stage.STABLE;
+        chart = new ArmillaryChart();
+        sawStrata.clear();
+        placeHub(level);
+        setChanged();
+        sync();
+        sendViews(level);
     }
 
     /**
@@ -548,7 +590,7 @@ public class ArmillaryTile extends TileBase
         boolean reveal = known && sawStrata.add(player.getUUID());
         if (reveal)
             setChanged();
-        var strata = ArmillaryPayloads.StrataView.of(chart, rules(), known, reveal, daedalusCost(), server.overworld().getSeed());
+        var strata = ArmillaryPayloads.StrataView.of(chart, rules(), known, studiedDaedalus(player), reveal, daedalusCost(), server.overworld().getSeed());
         int charged = chart.getPhase() == ArmillaryChart.Phase.REACHED ? MachineEnergy.percent(charge, openingCost()) : ArmillaryPayloads.View.NO_CHARGE;
         ServerPlayNetworking.send(player, ArmillaryPayloads.View.of(chart, rules(), stage, pearls, left, total, strata, charged, power, mayCommand(player)));
     }
@@ -571,10 +613,14 @@ public class ArmillaryTile extends TileBase
      * owner is claimed by the first player to use it.
      */
     private @Nullable UUID owner;
+    /** The count of its owner's resets ({@link ArmillaryResets}) this chart has answered. */
+    private int resets;
 
     public void setOwner(UUID owner)
     {
         this.owner = owner;
+        if (level instanceof ServerLevel serverLevel)
+            resets = ArmillaryResets.get(serverLevel.getServer()).of(owner);
         setChanged();
     }
 
@@ -978,6 +1024,7 @@ public class ArmillaryTile extends TileBase
         chart = tag.read("chart", ArmillaryChart.CODEC).orElseGet(ArmillaryChart::new);
         sawStrata.clear();
         tag.read("saw_strata", UUIDUtil.CODEC.listOf()).ifPresent(sawStrata::addAll);
+        resets = tag.getIntOr("resets", 0);
         formed = tag.getBooleanOr("formed", false);
         connection = tag.read("connection", DungeonAddress.CODEC).orElse(null);
         daedalus = tag.getIntOr("daedalus", ArmillaryRiftTile.NONE);
@@ -1002,6 +1049,7 @@ public class ArmillaryTile extends TileBase
             tag.store("owner", UUIDUtil.CODEC, owner);
         tag.store("chart", ArmillaryChart.CODEC, chart);
         tag.store("saw_strata", UUIDUtil.CODEC.listOf(), List.copyOf(sawStrata));
+        tag.putInt("resets", resets);
         tag.putBoolean("formed", formed);
         if (connection != null)
             tag.store("connection", DungeonAddress.CODEC, connection);

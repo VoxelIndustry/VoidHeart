@@ -45,10 +45,10 @@ class DungeonElitesTest
     }
 
     @Test
-    void largeDeepestDungeon_holdsAboutSixteenElites()
+    void largeDeepestDungeon_holdsAboutTwentyFourElites()
     {
         var plan = DungeonPlan.generate(new DungeonBlueprint(DungeonSize.LARGE, DungeonTheme.PALACE, 5, DungeonLayout.values()[0], SEED));
-        assertThat(plan.mobs().stream().filter(placement -> placement.elite() != null).count()).isBetween(13L, 19L);
+        assertThat(plan.mobs().stream().filter(placement -> placement.elite() != null).count()).isBetween(20L, 28L);
     }
 
     @Test

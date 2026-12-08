@@ -1,0 +1,236 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        }
+      },
+      "from": [
+        0,
+        0,
+        7
+      ],
+      "to": [
+        1,
+        16,
+        9
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        }
+      },
+      "from": [
+        15,
+        0,
+        7
+      ],
+      "to": [
+        16,
+        16,
+        9
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        }
+      },
+      "from": [
+        0,
+        15,
+        7
+      ],
+      "to": [
+        16,
+        16,
+        9
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#costume_red"
+        },
+        "east": {
+          "texture": "#costume_red"
+        },
+        "north": {
+          "texture": "#costume_red"
+        },
+        "south": {
+          "texture": "#costume_red"
+        },
+        "up": {
+          "texture": "#costume_red"
+        },
+        "west": {
+          "texture": "#costume_red"
+        }
+      },
+      "from": [
+        1,
+        3,
+        6
+      ],
+      "to": [
+        5,
+        15,
+        10
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#costume_blue"
+        },
+        "east": {
+          "texture": "#costume_blue"
+        },
+        "north": {
+          "texture": "#costume_blue"
+        },
+        "south": {
+          "texture": "#costume_blue"
+        },
+        "up": {
+          "texture": "#costume_blue"
+        },
+        "west": {
+          "texture": "#costume_blue"
+        }
+      },
+      "from": [
+        5,
+        5,
+        6
+      ],
+      "to": [
+        9,
+        15,
+        10
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#costume_gold"
+        },
+        "east": {
+          "texture": "#costume_gold"
+        },
+        "north": {
+          "texture": "#costume_gold"
+        },
+        "south": {
+          "texture": "#costume_gold"
+        },
+        "up": {
+          "texture": "#costume_gold"
+        },
+        "west": {
+          "texture": "#costume_gold"
+        }
+      },
+      "from": [
+        9,
+        2,
+        6
+      ],
+      "to": [
+        13,
+        15,
+        10
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#costume_red"
+        },
+        "east": {
+          "texture": "#costume_red"
+        },
+        "north": {
+          "texture": "#costume_red"
+        },
+        "south": {
+          "texture": "#costume_red"
+        },
+        "up": {
+          "texture": "#costume_red"
+        },
+        "west": {
+          "texture": "#costume_red"
+        }
+      },
+      "from": [
+        13,
+        6,
+        6
+      ],
+      "to": [
+        15,
+        15,
+        10
+      ]
+    }
+  ],
+  "textures": {
+    "brass": "voidheart:block/theatre/brass",
+    "costume_blue": "voidheart:block/theatre/costume_blue",
+    "costume_gold": "voidheart:block/theatre/costume_gold",
+    "costume_red": "voidheart:block/theatre/costume_red",
+    "particle": "voidheart:block/theatre/brass"
+  }
+}

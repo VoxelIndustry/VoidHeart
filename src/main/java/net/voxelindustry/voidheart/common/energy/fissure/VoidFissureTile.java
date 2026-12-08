@@ -42,6 +42,7 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
     private static final double OUTPUT_SMOOTHING   = 0.1;
     private static final int    TARGET_SCAN_TICKS  = 40;
     private static final int    TAINT_TICKS        = 20;
+    private static final int    PROGRESS_SAVE_TICKS = 100;
 
     // Saved and synced
     private float width        = 1;
@@ -57,7 +58,7 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
     private boolean  confined;
 
     // Saved, server only
-    private long nextSpawn = -1;
+    private float spawnProgress;
 
     // Server only
     private long   lastOutput;
@@ -104,19 +105,23 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
             averageOutput += (lastOutput - averageOutput) * OUTPUT_SMOOTHING;
             ticksSinceOutput = lastOutput > 0 ? 0 : Math.min(IDLE_GRACE_TICKS, ticksSinceOutput + 1);
         }
-        updateShown(level, ticksSinceOutput < IDLE_GRACE_TICKS && !isWound());
+        var drawn = ticksSinceOutput < IDLE_GRACE_TICKS && !isWound();
+        updateShown(level, drawn);
 
         if (Math.floorMod(now + worldPosition.hashCode(), TAINT_TICKS) == 0)
             taintNearbyLine(level);
 
-        if (nextSpawn < 0 || nextSpawn > now + SeepMath.spawnIntervalTicks(width))
-            nextSpawn = now + SeepMath.spawnIntervalTicks(width);
-        else if (now >= nextSpawn)
+        // Progress toward the next creature, so a fissure that starts or stops being drawn on mid-wait keeps what it has gathered
+        spawnProgress += 1F / SeepMath.spawnIntervalTicks(width, drawn);
+        if (spawnProgress >= 1)
         {
-            nextSpawn = now + SeepMath.spawnIntervalTicks(width);
+            spawnProgress = 0;
             SeepCreatures.tryBringThrough(level, this, now);
             setChanged();
         }
+        // Saved now and then rather than every tick, so the chunk isn't dirtied and the neighbours updated each tick
+        else if (Math.floorMod(now + worldPosition.hashCode(), PROGRESS_SAVE_TICKS) == 0)
+            setChanged();
     }
 
     /**
@@ -128,7 +133,7 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
         seepFrom = 0;
         seepSince = now;
         tornAt = now;
-        nextSpawn = now + SeepMath.spawnIntervalTicks(this.width);
+        spawnProgress = 0;
         level.playSound(null, worldPosition, SoundEvents.WARDEN_DIG, SoundSource.BLOCKS, 0.8F, 0.55F);
         setChanged();
         sync();
@@ -433,7 +438,8 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
         tornAt = nbt.getLongOr("tornAt", Long.MIN_VALUE);
         closingSince = Math.max(-1, nbt.getLongOr("closingSince", -1));
         paid = Math.clamp(nbt.getIntOr("paid", 0), 0, cost());
-        nextSpawn = nbt.getLongOr("nextSpawn", -1);
+        var progress = nbt.getFloatOr("spawnProgress", 0);
+        spawnProgress = Float.isFinite(progress) ? Math.clamp(progress, 0, 1) : 0;
         outputTarget = nbt.read("outputTarget", BlockPos.CODEC).orElse(null);
         activity = Math.clamp(nbt.getIntOr("activity", 0), 0, ACTIVITY_STEPS);
         confined = nbt.getBooleanOr("confined", false);
@@ -449,7 +455,7 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
         nbt.putLong("tornAt", tornAt);
         nbt.putLong("closingSince", closingSince);
         nbt.putInt("paid", paid);
-        nbt.putLong("nextSpawn", nextSpawn);
+        nbt.putFloat("spawnProgress", spawnProgress);
         if (outputTarget != null)
             nbt.store("outputTarget", BlockPos.CODEC, outputTarget);
         nbt.putInt("activity", activity);

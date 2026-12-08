@@ -243,6 +243,26 @@ public class KnowledgePayloads
     }
 
     /**
+     * The research a player finished and whether research gates recipes, so recipe viewers hide what the player can't use yet. Sent on joining and whenever it
+     * changes.
+     */
+    public record Unlocked(boolean gating, List<Identifier> completed) implements CustomPacketPayload
+    {
+        public static final Type<Unlocked> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "research_unlocked"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, Unlocked> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.BOOL, Unlocked::gating,
+                Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()), Unlocked::completed,
+                Unlocked::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type()
+        {
+            return TYPE;
+        }
+    }
+
+    /**
      * The glyphs a player learned from carvings, which the research screen weighs against what a litany's arrangement asks. Sent with each snapshot.
      */
     public record LearnedGlyphs(List<Glyph> glyphs) implements CustomPacketPayload
@@ -417,6 +437,7 @@ public class KnowledgePayloads
         PayloadTypeRegistry.clientboundPlay().register(Snapshot.TYPE, Snapshot.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Recipes.TYPE, Recipes.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(LearnedGlyphs.TYPE, LearnedGlyphs.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Unlocked.TYPE, Unlocked.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Visit.TYPE, Visit.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Finished.TYPE, Finished.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(GlyphsGained.TYPE, GlyphsGained.STREAM_CODEC);

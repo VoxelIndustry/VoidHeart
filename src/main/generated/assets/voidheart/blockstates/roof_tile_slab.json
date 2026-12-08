@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "voidheart:block/roof_tile_slab"
+    },
+    "type=double": {
+      "model": "voidheart:block/roof_tiles"
+    },
+    "type=top": {
+      "model": "voidheart:block/roof_tile_slab_top"
+    }
+  }
+}

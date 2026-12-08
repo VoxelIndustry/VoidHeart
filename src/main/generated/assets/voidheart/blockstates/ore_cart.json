@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "voidheart:block/ore_cart",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "voidheart:block/ore_cart"
+    },
+    "facing=south": {
+      "model": "voidheart:block/ore_cart",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voidheart:block/ore_cart",
+      "y": 270
+    }
+  }
+}

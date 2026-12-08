@@ -31,6 +31,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeSet;
 import java.util.UUID;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -50,6 +51,9 @@ public class Knowledge
     );
 
     private static final int SETTLE_INTERVAL = 20;
+
+    /** What each player's client was last told of their finished research. */
+    private static final Map<UUID, KnowledgePayloads.Unlocked> SENT_UNLOCKED = new HashMap<>();
     /** How near the repository a player sees its ring flare when a research finishes, and so needs no toast. */
     private static final double REPOSITORY_SIGHT = 16;
 
@@ -170,7 +174,9 @@ public class Knowledge
 
         for (var player : server.getPlayerList().getPlayers())
         {
-            notice(player, of(server, player.getUUID()));
+            var data = of(server, player.getUUID());
+            notice(player, data);
+            sendUnlocked(player, data);
             DiscoveryPlaces.at(player).forEach(place ->
             {
                 Discoveries.visit(player, place);
@@ -309,6 +315,23 @@ public class Knowledge
         data.setMateKnown(mateKnown);
     }
 
+    /**
+     * Tells the player's recipe viewer which research they finished, when it changed since last told.
+     */
+    static void sendUnlocked(ServerPlayer player, PlayerKnowledge data)
+    {
+        var unlocked = new KnowledgePayloads.Unlocked(VoidHeartConfig.get().researchGating, List.copyOf(new TreeSet<>(data.getCompleted())));
+        if (unlocked.equals(SENT_UNLOCKED.get(player.getUUID())) || !ServerPlayNetworking.canSend(player, KnowledgePayloads.Unlocked.TYPE))
+            return;
+        SENT_UNLOCKED.put(player.getUUID(), unlocked);
+        ServerPlayNetworking.send(player, unlocked);
+    }
+
+    public static void forgetUnlocked(UUID player)
+    {
+        SENT_UNLOCKED.remove(player);
+    }
+
     public static void sendSnapshot(ServerPlayer player)
     {
         if (player.containerMenu instanceof KnowledgeRepositoryMenu menu && menu.getVisiting() != null)
@@ -325,6 +348,7 @@ public class Knowledge
         var tree = tree(server.registryAccess());
         var rules = rules();
 
+        sendUnlocked(player, data);
         ServerPlayNetworking.send(player, KnowledgePayloads.Visit.NONE);
         ServerPlayNetworking.send(player, new KnowledgePayloads.Snapshot(
                 data.getKnowledge(),

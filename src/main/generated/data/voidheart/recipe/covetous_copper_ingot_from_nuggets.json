@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "covetous_copper_ingot",
+  "key": {
+    "#": "voidheart:covetous_copper_nugget"
+  },
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "result": {
+    "id": "voidheart:covetous_copper_ingot"
+  }
+}

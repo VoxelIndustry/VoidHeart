@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "voidheart:gilt_cornice",
+  "result": {
+    "id": "voidheart:theatre_plaster"
+  }
+}

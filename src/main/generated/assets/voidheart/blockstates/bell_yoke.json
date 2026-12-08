@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "voidheart:block/bell_yoke",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "voidheart:block/bell_yoke"
+    },
+    "facing=south": {
+      "model": "voidheart:block/bell_yoke",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voidheart:block/bell_yoke",
+      "y": 270
+    }
+  }
+}

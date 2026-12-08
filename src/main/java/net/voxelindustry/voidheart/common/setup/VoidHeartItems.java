@@ -93,6 +93,7 @@ public class VoidHeartItems
     public static UnderwayKeyItem UNDERWAY_KEY;
     public static Item ARROGANT_IRON_INGOT;
     public static Item RAVENOUS_GOLD_INGOT;
+    public static Item RAVENOUS_GOLD_NUGGET;
     public static Item SEETHING_STEEL_INGOT;
     public static Item VOID_HARDENED_PLATE;
     public static Item COVETOUS_COPPER_INGOT;
@@ -102,6 +103,7 @@ public class VoidHeartItems
     public static Item MEMORIAM_SHARD;
     public static Item KERNACIAN_CORE;
     public static Item PORTOLAN;
+    public static Item DAEDALUS_CARVING_FRAGMENT;
     public static Item STUDY_LEAF;
     public static Item SALT;
     public static Item QUICKSILVER;
@@ -163,6 +165,7 @@ public class VoidHeartItems
         UNDERWAY_KEY = registerItem("underway_key", UnderwayKeyItem::new);
         ARROGANT_IRON_INGOT = registerItem("arrogant_iron_ingot", Item::new);
         RAVENOUS_GOLD_INGOT = registerItem("ravenous_gold_ingot", Item::new);
+        RAVENOUS_GOLD_NUGGET = registerItem("ravenous_gold_nugget", Item::new);
         SEETHING_STEEL_INGOT = registerItem("seething_steel_ingot", Item::new);
         VOID_HARDENED_PLATE = registerItem("void_hardened_plate", Item::new);
         COVETOUS_COPPER_INGOT = registerItem("covetous_copper_ingot", Item::new);
@@ -186,6 +189,8 @@ public class VoidHeartItems
         KERNACIAN_CORE = registerItem("kernacian_core", properties -> new KernacianCoreItem(properties.rarity(net.minecraft.world.item.Rarity.EPIC)));
         PORTOLAN = registerItem("portolan", properties -> new net.voxelindustry.voidheart.common.item.LoreItem(properties.stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC),
                 "voidheart.portolan.lore", "voidheart.portolan.idle"));
+        DAEDALUS_CARVING_FRAGMENT = registerItem("daedalus_carving_fragment", properties -> new net.voxelindustry.voidheart.common.content.carving.CarvingFragmentItem(
+                properties.rarity(net.minecraft.world.item.Rarity.RARE), net.voxelindustry.voidheart.common.content.carving.CarvingKind.DAEDALUS));
         STUDY_LEAF = registerItem("study_leaf", net.voxelindustry.voidheart.common.content.atelier.StudyLeafItem::new);
 
         SALT = registerItem("salt", properties -> new SaltItem(properties, "voidheart.salt.lore", "voidheart.salt.use"));
@@ -241,6 +246,9 @@ public class VoidHeartItems
         registerSpawnEgg("lesser_shoggoth", VoidHeartEntities.LESSER_SHOGGOTH);
         registerSpawnEgg("vile_flesh_mass", VoidHeartEntities.VILE_FLESH_MASS);
         registerSpawnEgg("treant", VoidHeartEntities.TREANT);
+        registerSpawnEgg("marionette_soldier", VoidHeartEntities.MARIONETTE_SOLDIER);
+        registerSpawnEgg("marionette_dancer", VoidHeartEntities.MARIONETTE_DANCER);
+        registerSpawnEgg("marionette_jester", VoidHeartEntities.MARIONETTE_JESTER);
     }
 
     private static void registerSpawnEgg(String mob, EntityType<?> type)

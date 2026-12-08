@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "voidheart:block/pillar_rock",
+    "side": "voidheart:block/crumbling_rock",
+    "top": "voidheart:block/crumbling_rock_top"
+  }
+}

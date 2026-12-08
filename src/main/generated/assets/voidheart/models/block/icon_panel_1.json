@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "voidheart:block/icon_panel_1",
+    "side": "voidheart:block/gallery_planks",
+    "top": "voidheart:block/gallery_planks"
+  }
+}

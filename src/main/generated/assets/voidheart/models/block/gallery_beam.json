@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "voidheart:block/gallery_beam_top",
+    "side": "voidheart:block/gallery_beam_side"
+  }
+}

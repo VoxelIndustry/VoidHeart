@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_salt_bricks": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:salt_bricks"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:salt_brick_slab"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_salt_bricks"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:salt_brick_slab"
+    ]
+  }
+}

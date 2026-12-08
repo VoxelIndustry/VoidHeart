@@ -41,6 +41,16 @@ public final class RoomCanvas
     public final List<int[]> calmSpots = new ArrayList<>();
     // Stairs and galleries spanning several floors would come apart if warped
     public boolean rigid;
+    /**
+     * Whether a corridor or stair passes through the layers under the floor beneath this box, in canvas blocks, so that a room cut into them would be
+     * carved through. Set by the plan; a lone canvas has nothing under it.
+     */
+    public Area underTaken = (x0, z0, x1, z1) -> false;
+
+    public interface Area
+    {
+        boolean test(int x0, int z0, int x1, int z1);
+    }
 
     private final DungeonGrid cells;
     private final List<Consumer<RoomCanvas>> afterDoors = new ArrayList<>();

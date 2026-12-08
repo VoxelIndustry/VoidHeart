@@ -87,6 +87,42 @@ public record DungeonKit(List<RoomKind> landmarks, List<RoomKind> rooms)
                             RoomKind.of(GlassedRooms.CARAVANSERAI, 3, 5, 2, 3, 3, GlassedRooms::caravanserai),
                             RoomKind.of(GlassedRooms.WIND_TOWER, 2, 2, 3, 5, 2, GlassedRooms::windTower),
                             RoomKind.leaf(GlassedRooms.TREASURY, 2, 3, 1, 2, 2, GlassedRooms::treasury),
+                            TOWER, SANCTUM, MONOLITH_COURT))),
+            // Always buried, and close: a labyrinth of workings with no towers, courts or atriums open to the void
+            Map.entry(DungeonTheme.SALT_PITS, new DungeonKit(
+                    List.of(RoomKind.of(SaltPitsRooms.CHAPEL, 3, 5, 2, 3, 3, SaltPitsRooms::chapel)),
+                    List.of(RoomKind.of(SaltPitsRooms.GALLERY, 2, 5, 1, 2, 4, SaltPitsRooms::gallery),
+                            RoomKind.of(SaltPitsRooms.SHAFT, 2, 3, 3, 5, 3, SaltPitsRooms::shaft),
+                            RoomKind.of(SaltPitsRooms.BRINE_CHAMBER, 3, 4, 2, 2, 3, SaltPitsRooms::brineChamber),
+                            RoomKind.of(SaltPitsRooms.STAIR_HALL, 2, 4, 2, 3, 3, SaltPitsRooms::stairHall),
+                            RoomKind.of(SaltPitsRooms.LAMP_ROOM, 2, 3, 1, 2, 3, SaltPitsRooms::lampRoom),
+                            RoomKind.leaf(SaltPitsRooms.STRONGROOM, 2, 3, 1, 2, 2, SaltPitsRooms::strongroom)))),
+            Map.entry(DungeonTheme.GEODE, new DungeonKit(
+                    List.of(RoomKind.of(GeodeRooms.ARCADE, 4, 8, 3, 5, 3, GeodeRooms::arcade), ATRIUM, KEEP),
+                    List.of(RoomKind.of(GeodeRooms.STORE_ATRIUM, 5, 6, 3, 5, 3, GeodeRooms::storeAtrium),
+                            RoomKind.of(GeodeRooms.METRO_ENTRANCE, 3, 4, 2, 3, 3, GeodeRooms::metroEntrance),
+                            RoomKind.of(GeodeRooms.CONSERVATORY, 3, 5, 2, 3, 3, GeodeRooms::conservatory),
+                            RoomKind.of(GeodeRooms.SALON, 2, 4, 1, 2, 4, GeodeRooms::salon),
+                            RoomKind.of(GeodeRooms.CLOCK_TOWER, 2, 3, 3, 5, 2, GeodeRooms::clockTower),
+                            RoomKind.leaf(GeodeRooms.VAULT, 2, 3, 1, 2, 2, GeodeRooms::vault),
+                            TOWER, SANCTUM, MONOLITH_COURT))),
+            Map.entry(DungeonTheme.THEATRE, new DungeonKit(
+                    List.of(RoomKind.of(TheatreRooms.AUDITORIUM, 6, 8, 4, 6, 3, TheatreRooms::auditorium),
+                            RoomKind.of(TheatreRooms.GRAND_FOYER, 4, 6, 3, 4, 2, TheatreRooms::grandFoyer), KEEP),
+                    List.of(RoomKind.of(TheatreRooms.STAGE, 3, 5, 3, 4, 3, TheatreRooms::rehearsalStage),
+                            RoomKind.of(TheatreRooms.FLY_TOWER, 2, 3, 4, 6, 2, TheatreRooms::flyTower),
+                            RoomKind.of(TheatreRooms.DRESSING_ROOMS, 2, 4, 1, 2, 4, TheatreRooms::dressingRooms),
+                            RoomKind.of(TheatreRooms.WARDROBE, 2, 4, 1, 2, 3, TheatreRooms::wardrobe),
+                            RoomKind.leaf(TheatreRooms.ROYAL_BOX, 2, 3, 1, 2, 2, TheatreRooms::royalBox),
+                            TOWER, SANCTUM, MONOLITH_COURT))),
+            Map.entry(DungeonTheme.MONASTERY, new DungeonKit(
+                    List.of(RoomKind.of(MonasteryRooms.KATHOLIKON, 4, 7, 3, 4, 3, MonasteryRooms::katholikon), ATRIUM, KEEP),
+                    List.of(RoomKind.of(MonasteryRooms.REFECTORY, 3, 5, 2, 3, 4, MonasteryRooms::refectory),
+                            RoomKind.of(MonasteryRooms.CELLS, 3, 5, 2, 2, 3, MonasteryRooms::cells),
+                            RoomKind.of(MonasteryRooms.WINCH_HOUSE, 3, 4, 2, 2, 3, MonasteryRooms::winchHouse),
+                            RoomKind.of(MonasteryRooms.BELL_TERRACE, 3, 5, 2, 2, 2, MonasteryRooms::bellTerrace),
+                            RoomKind.of(MonasteryRooms.SCRIPTORIUM, 3, 4, 2, 3, 4, MonasteryRooms::scriptorium),
+                            RoomKind.leaf(MonasteryRooms.TREASURY, 2, 3, 1, 2, 2, MonasteryRooms::treasury),
                             TOWER, SANCTUM, MONOLITH_COURT)))));
 
     public static DungeonKit of(DungeonTheme theme)

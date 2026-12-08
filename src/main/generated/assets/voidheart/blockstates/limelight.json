@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=east,head=false": {
+      "model": "voidheart:block/limelight",
+      "y": 90
+    },
+    "facing=east,head=true": {
+      "model": "voidheart:block/limelight_head",
+      "y": 90
+    },
+    "facing=north,head=false": {
+      "model": "voidheart:block/limelight"
+    },
+    "facing=north,head=true": {
+      "model": "voidheart:block/limelight_head"
+    },
+    "facing=south,head=false": {
+      "model": "voidheart:block/limelight",
+      "y": 180
+    },
+    "facing=south,head=true": {
+      "model": "voidheart:block/limelight_head",
+      "y": 180
+    },
+    "facing=west,head=false": {
+      "model": "voidheart:block/limelight",
+      "y": 270
+    },
+    "facing=west,head=true": {
+      "model": "voidheart:block/limelight_head",
+      "y": 270
+    }
+  }
+}

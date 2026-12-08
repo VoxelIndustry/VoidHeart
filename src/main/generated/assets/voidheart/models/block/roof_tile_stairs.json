@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "voidheart:block/roof_tiles",
+    "side": "voidheart:block/roof_tiles",
+    "top": "voidheart:block/roof_tiles"
+  }
+}

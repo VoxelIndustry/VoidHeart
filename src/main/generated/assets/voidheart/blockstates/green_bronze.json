@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/green_bronze",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/green_bronze_1"
+      }
+    ]
+  }
+}

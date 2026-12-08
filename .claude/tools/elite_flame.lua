@@ -21,6 +21,8 @@ local RAMPS = {
   fallen = { "#120E06", "#261E0C", "#6E5418", "#B08A2A", "#DDB848", "#FFE690", "#FFF8DC" },
   -- Eyes of the depths: a cold cyan
   eye = { "#04100E", "#0A201E", "#125A60", "#1E94A0", "#3CCCD8", "#94F2FF", "#E2FDFF" },
+  -- The Grand Theatre's marionettes: the orange of its footlights
+  marionette = { "#140804", "#2A1006", "#7A2E0C", "#C24E14", "#F07A28", "#FFB870", "#FFEEDC" },
 }
 
 local sprite = app.open(root .. "funerary_fireball.png")

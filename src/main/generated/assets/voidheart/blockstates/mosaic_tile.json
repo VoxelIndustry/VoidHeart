@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/mosaic_tile",
+        "weight": 10
+      },
+      {
+        "model": "voidheart:block/mosaic_tile_1",
+        "weight": 10
+      },
+      {
+        "model": "voidheart:block/mosaic_tile_2"
+      },
+      {
+        "model": "voidheart:block/mosaic_tile_3"
+      }
+    ]
+  }
+}

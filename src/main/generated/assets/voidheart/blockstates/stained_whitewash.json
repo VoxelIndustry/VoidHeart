@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/stained_whitewash"
+      },
+      {
+        "model": "voidheart:block/stained_whitewash_1"
+      }
+    ]
+  }
+}

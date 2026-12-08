@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/pit_rock"
+      },
+      {
+        "model": "voidheart:block/pit_rock_1"
+      }
+    ]
+  }
+}
