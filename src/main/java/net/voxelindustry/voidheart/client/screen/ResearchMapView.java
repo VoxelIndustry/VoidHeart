@@ -300,11 +300,23 @@ final class ResearchMapView
     void reveal(Identifier id)
     {
         var node = plan.nodes().get(id);
-        if (node == null)
-            return;
+        if (node != null)
+            revealPoint(node.x(), node.y());
+    }
+
+    /** Glides the map until a constellation's name is in view, if it is not already. */
+    void revealConstellation(Constellation constellation)
+    {
+        var place = plan.names().get(constellation);
+        if (place != null)
+            revealPoint(place.x(), place.y());
+    }
+
+    private void revealPoint(int planX, int planY)
+    {
         int margin = NODE_SIZE / 2 + PAN_MARGIN;
-        double x = originX() + node.x();
-        double y = originY() + node.y();
+        double x = originX() + planX;
+        double y = originY() + planY;
         double towardX = x < left + VIEW_INSET + margin ? left + VIEW_INSET + margin - x : x > right - VIEW_INSET - margin ? right - VIEW_INSET - margin - x : 0;
         double towardY = y < VIEW_INSET + margin ? VIEW_INSET + margin - y : y > height - INSIGHT_TOP - margin ? height - INSIGHT_TOP - margin - y : 0;
         goalX = Math.clamp(eyeX + towardX, rangeX[0], rangeX[1]);

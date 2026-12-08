@@ -54,6 +54,13 @@ public class ResearchToast implements Toast
     private static final float CHIME_VOLUME = 0.7F;
     private static final float CHIME_PITCH  = 1.4F;
 
+    /** The toast showing now, which the read key opens on. */
+    private static @org.jspecify.annotations.Nullable ResearchToast showing;
+    /** When the toast showing was last updated: one the manager dropped while still up, on leaving a world, is no longer updated. */
+    private static long showingSeen;
+    private static final long SHOWING_STALE_MILLIS = 500;
+
+    private final Identifier                  id;
     private final Research                    research;
     private final List<Glyph>                 glyphs;
     private final List<FormattedCharSequence> names;
@@ -64,13 +71,21 @@ public class ResearchToast implements Toast
     private Visibility visibility = Visibility.HIDE;
     private boolean    chimed;
     private boolean    glyphsQueued;
+    private final boolean idle;
 
     public ResearchToast(Font font, Identifier id, Research research, boolean more, List<Glyph> glyphs)
     {
+        this.id = id;
         this.research = research;
         this.glyphs = List.copyOf(glyphs);
         names = font.split(Component.translatable(Research.nameKey(id)), MAX_TEXT);
-        hints = more ? font.split(Component.translatable(MODID + ".research.toast.idle"), MAX_TEXT) : List.of();
+        var hints = new ArrayList<FormattedCharSequence>();
+        if (more)
+            hints.addAll(font.split(Component.translatable(MODID + ".research.toast.idle"), MAX_TEXT));
+        if (!ReadKey.READ.isUnbound())
+            hints.addAll(font.split(Component.translatable(MODID + ".research.toast.read", ReadKey.READ.getTranslatedKeyMessage()), MAX_TEXT));
+        this.hints = hints;
+        idle = more;
 
         var widths = new ArrayList<Integer>();
         widths.add(font.width(Component.translatable(MODID + ".research.toast.title")));
@@ -96,7 +111,13 @@ public class ResearchToast implements Toast
     /** Whether it tells the repository stands idle, which it does only while something is left to start. */
     public boolean showsIdle()
     {
-        return !hints.isEmpty();
+        return idle;
+    }
+
+    /** The research of the toast showing now, which the read key opens on, if any. */
+    public static @org.jspecify.annotations.Nullable Identifier showingResearch()
+    {
+        return showing == null || net.minecraft.util.Util.getMillis() - showingSeen > SHOWING_STALE_MILLIS ? null : showing.id;
     }
 
     private static int textX()
@@ -114,6 +135,13 @@ public class ResearchToast implements Toast
     public void update(ToastManager manager, long fullyVisibleForMs)
     {
         visibility = fullyVisibleForMs >= DISPLAY_MILLIS * manager.getNotificationDisplayTimeMultiplier() ? Visibility.HIDE : Visibility.SHOW;
+        if (visibility == Visibility.SHOW)
+        {
+            showing = this;
+            showingSeen = net.minecraft.util.Util.getMillis();
+        }
+        else if (showing == this)
+            showing = null;
         // The toast manager shows queued toasts beside one still up when it has room, so the glyphs wait for this one to leave
         if (visibility == Visibility.HIDE && !glyphsQueued && !glyphs.isEmpty())
         {

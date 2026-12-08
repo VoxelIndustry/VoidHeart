@@ -165,8 +165,18 @@ public final class HoardJade
                 tooltip.add(Component.translatable(MODID + ".jade.hoard_coffer.empty").withStyle(ChatFormatting.YELLOW));
                 return;
             }
+            if (!coffer.addsRoom())
+            {
+                tooltip.add(Component.translatable(MODID + ".jade.hoard_coffer.outside").withStyle(ChatFormatting.RED));
+                return;
+            }
             tooltip.add(Component.translatable(MODID + ".jade.hoard_coffer.room", coffer.capacity()).withStyle(ChatFormatting.GRAY));
-            tooltip.add(Component.translatable(MODID + ".jade.hoard_coffer.fill", Math.round(coffer.getFill() * 100)).withStyle(ChatFormatting.GRAY));
+            // Fill is only sent once it moves by half a percent, so a hoard that just filled may still read a hair under
+            long percent = Math.round(coffer.getFill() * 100);
+            if (percent >= 100)
+                tooltip.add(Component.translatable(MODID + ".jade.hoard_coffer.full").withStyle(ChatFormatting.RED));
+            else
+                tooltip.add(Component.translatable(MODID + ".jade.hoard_coffer.fill", percent).withStyle(ChatFormatting.GRAY));
         }
 
         @Override

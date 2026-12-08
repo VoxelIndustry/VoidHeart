@@ -43,6 +43,8 @@ public final class EnergyJade
         net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceJade.register(registration);
         PearlJade.register(registration);
         CrystalJade.register(registration);
+        // The altar's client part is registered by the plugin, which reads why its item waits from this
+        registration.registerBlockDataProvider(new AltarProvider.Server(), net.voxelindustry.voidheart.common.content.altar.VoidAltarTile.class);
     }
 
     public static void registerClient(IWailaClientRegistration registration)

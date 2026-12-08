@@ -17,5 +17,9 @@
     "voidheart:ley_stone",
     "voidheart:ley_ward",
     "voidheart:ley_grower"
+  ],
+  "pages": [
+    "voidheart:old_anchor",
+    "voidheart:ley_menhir"
   ]
 }

@@ -145,7 +145,7 @@ class ResearchTreeDataTest
     }
 
     /**
-     * Whatever a research unlocks can be clicked on, so it needs something to say.
+     * Whatever a research unlocks or describes can be clicked on, so it needs something to say.
      */
     @Test
     void tree_everyUnlockHasAPage() throws IOException
@@ -156,6 +156,30 @@ class ResearchTreeDataTest
         {
             for (var unlock : research.unlocks())
                 assertThat(lang.has("voidheart.page." + unlock.getPath())).as("page of %s", unlock).isTrue();
+            for (var page : research.pages())
+                assertThat(lang.has("voidheart.page." + page.getPath())).as("page of %s", page).isTrue();
+        }
+    }
+
+    /**
+     * A page described without being made belongs to one research alone, never one that also makes it, and names an item the mod has.
+     */
+    @Test
+    void tree_describesEachPageOnceAndOnlyRealItems()
+    {
+        var described = new HashSet<Identifier>();
+        var unlocked = TREE.values().stream().flatMap(research -> research.unlocks().stream()).collect(java.util.stream.Collectors.toSet());
+
+        for (var entry : TREE.entrySet())
+        {
+            for (var page : entry.getValue().pages())
+            {
+                assertThat(described.add(page)).as("%s is described by more than one research", page).isTrue();
+                assertThat(unlocked).as("%s describes %s, which a research already unlocks", entry.getKey(), page).doesNotContain(page);
+                assertThat(Files.exists(Path.of("src/main/generated/assets/voidheart/items/" + page.getPath() + ".json"))
+                           || Files.exists(Path.of("src/main/resources/assets/voidheart/items/" + page.getPath() + ".json")))
+                        .as("%s describes %s, which is no item", entry.getKey(), page).isTrue();
+            }
         }
     }
 
@@ -177,14 +201,14 @@ class ResearchTreeDataTest
     }
 
     /**
-     * A mention of an item links to its page, which only what a research unlocks has.
+     * A mention of an item links to its page, which only what a research unlocks or describes has.
      */
     @Test
     void texts_onlyMentionItemsWithPages() throws IOException
     {
         var lang = JsonParser.parseString(Files.readString(Path.of("src/main/resources/assets/voidheart/lang/en_us.json"))).getAsJsonObject();
         var mention = java.util.regex.Pattern.compile("\\{\\{([a-z0-9_]+)}}");
-        var unlocked = TREE.values().stream().flatMap(research -> research.unlocks().stream()).toList();
+        var unlocked = TREE.values().stream().flatMap(research -> java.util.stream.Stream.concat(research.unlocks().stream(), research.pages().stream())).toList();
 
         for (var entry : lang.entrySet())
         {

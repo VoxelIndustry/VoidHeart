@@ -1,7 +1,12 @@
 package net.voxelindustry.voidheart.compat.jade;
 
+import net.minecraft.ChatFormatting;
+import net.voxelindustry.voidheart.common.content.essence.EssenceReceivers;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.essence.IEssenceReceiver;
+import net.voxelindustry.voidheart.common.content.essence.RavenousCollectorTile;
 import net.voxelindustry.voidheart.common.content.essence.RavenousRelayTile;
+import org.jspecify.annotations.Nullable;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.IServerDataProvider;
@@ -31,10 +36,53 @@ public class RavenousRelayProvider implements IServerDataProvider<BlockAccessor>
         {
             if (relay.transmitted() != EssenceRegistry.EMPTY)
                 tag.putString("transmittedName", relay.transmitted().translatableName());
+            else
+            {
+                var reason = idleReason(relay);
+                if (reason != null)
+                    tag.putString("idleReason", reason);
+            }
             tag.putInt("linkedCollectors", relay.linkedCollectors().size());
             tag.putInt("linkedStorages", relay.linkedReceivers().size());
             tag.putInt("linkedRelays", relay.linkedRelays().size());
         }
+    }
+
+    /**
+     * Why an idle relay carries nothing, as far as it can tell from what it links itself, or null when it can't say.
+     */
+    private static @Nullable String idleReason(RavenousRelayTile relay)
+    {
+        boolean blocked = relay.blockedLinks() > 0;
+        var level = relay.getLevel();
+        if (relay.linkedCollectors().isEmpty() && relay.linkedRelays().isEmpty())
+        {
+            if (blocked)
+                return "blocked";
+            // A store and a machine linked together is a relay feeding the machine from the store, idle while the machine wants nothing
+            boolean store = false;
+            boolean machine = false;
+            for (var pos : relay.linkedReceivers())
+            {
+                if (!level.isLoaded(pos) || !(EssenceReceivers.at(level, pos) instanceof IEssenceReceiver receiver))
+                    continue;
+                if (receiver.isStore())
+                    store = true;
+                else
+                    machine = true;
+            }
+            return store && machine ? null : "no_collector";
+        }
+
+        if (!relay.linkedCollectors().isEmpty() && relay.linkedRelays().isEmpty())
+        {
+            boolean allEmpty = relay.linkedCollectors().stream().allMatch(pos -> !level.isLoaded(pos)
+                    || !(level.getBlockEntity(pos) instanceof RavenousCollectorTile collector)
+                    || collector.storage().isUnattuned() || collector.storage().amount() <= 0);
+            if (allEmpty)
+                return "collectors_empty";
+        }
+        return blocked ? "blocked" : null;
     }
 
     public static class Client implements IBlockComponentProvider
@@ -48,6 +96,8 @@ public class RavenousRelayProvider implements IServerDataProvider<BlockAccessor>
 
             if (data.contains("transmittedName"))
                 tooltip.add(Component.translatable(MODID + ".jade.relay.transmitting", Component.translatable(data.getStringOr("transmittedName", ""))));
+            else if (data.contains("idleReason"))
+                tooltip.add(Component.translatable(MODID + ".jade.relay.idle." + data.getStringOr("idleReason", "")).withStyle(ChatFormatting.YELLOW));
             else
                 tooltip.add(Component.translatable(MODID + ".jade.relay.idle"));
 

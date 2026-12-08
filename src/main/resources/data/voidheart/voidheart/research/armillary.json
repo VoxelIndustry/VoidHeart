@@ -14,6 +14,14 @@
   "recipes": [
     "voidheart:altar/armillary_core"
   ],
+  "pages": [
+    "voidheart:memoriam_shard",
+    "voidheart:small_memoriam_bundle",
+    "voidheart:medium_memoriam_bundle",
+    "voidheart:large_memoriam_bundle",
+    "voidheart:idea_about_the_void",
+    "voidheart:spark_of_understanding"
+  ],
   "golden": 5,
   "beacon": true
 }

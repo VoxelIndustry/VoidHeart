@@ -4,6 +4,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -25,6 +26,7 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
 
 /**
  * What the repository knows about one thing: what it is for, how it is made, and what it goes into. Whatever else has a page is one click away from here.
@@ -38,6 +40,7 @@ final class ResearchItemPage
     private static final int ICON        = 9;
     private static final int ICON_V      = 141;
     private static final int CLOSE_U     = 50;
+    private static final int PIN_U       = 96;
     private static final int CLOSE_SIZE  = 16;
     private static final int SLOT        = 18;
     private static final int LABEL       = 12;
@@ -52,6 +55,14 @@ final class ResearchItemPage
     private static final int LITANY_SIDE = 112;
     private static final int BARE_CELL   = 0xFF241E2C;
     private static final int NOT_FOUND_SHADE = 0xC8050308;
+
+    // The card a pinned page leaves on the screen: wide enough for an altar rite with four pillars a row
+    static final int         CARD_WIDTH       = 134;
+    private static final int CARD_PAD         = 5;
+    private static final int CARD_HEADER      = 20;
+    private static final int CARD_TEXT_LINES  = 8;
+    private static final int CARD_INNER       = CARD_WIDTH - CARD_PAD * 2;
+    private static final int CARD_COLOR       = 0xE00B0810;
 
     private static final int ALTAR_U       = 70;
     private static final int ALTAR_WIDTH   = 13;
@@ -165,6 +176,10 @@ final class ResearchItemPage
     private Rect tablet = new Rect(0, 0, 0, 0);
     private Rect close  = new Rect(0, 0, 0, 0);
     private Rect button = new Rect(0, 0, 0, 0);
+    private Rect pin    = new Rect(0, 0, 0, 0);
+    private boolean pinnable;
+    /** How many of the sections tell how the item is made, ahead of what it goes into. */
+    private int making;
 
     /**
      * @param owner   the research this page belongs to
@@ -189,6 +204,7 @@ final class ResearchItemPage
         shapeNotes = List.of();
 
         addMaking(RecipeSheet.making(sheets, item, completed));
+        making = sections.size();
 
         var used = RecipeSheet.usedFor(sheets, item, completed);
         if (!used.isEmpty())
@@ -356,6 +372,12 @@ final class ResearchItemPage
         graphics.text(font, title, tablet.x() + PAD + 18, tablet.y() + 8, TEXT_COLOR);
         int tint = close.contains(mouseX, mouseY) ? ICON_HOVER : ICON_COLOR;
         graphics.blit(RenderPipelines.GUI_TEXTURED, ResearchMapView.SPRITES, close.x() + (CLOSE_SIZE - ICON) / 2, close.y() + (CLOSE_SIZE - ICON) / 2, CLOSE_U, ICON_V, ICON, ICON, ResearchMapView.ATLAS, ResearchMapView.ATLAS, tint);
+        pin = pinnable ? new Rect(close.x() - CLOSE_SIZE, close.y(), CLOSE_SIZE, CLOSE_SIZE) : new Rect(0, 0, 0, 0);
+        if (pinnable)
+        {
+            int pinTint = PinnedPage.isPinned(item) ? ResearchScreen.FRONTIER_COLOR : pin.contains(mouseX, mouseY) ? ICON_HOVER : ICON_COLOR;
+            graphics.blit(RenderPipelines.GUI_TEXTURED, ResearchMapView.SPRITES, pin.x() + (CLOSE_SIZE - ICON) / 2, pin.y() + (CLOSE_SIZE - ICON) / 2, PIN_U, ICON_V, ICON, ICON, ResearchMapView.ATLAS, ResearchMapView.ATLAS, pinTint);
+        }
         graphics.fill(tablet.x() + 1, tablet.y() + HEADER - 1, tablet.x() + tablet.width() - 1, tablet.y() + HEADER, RULE_COLOR);
 
         int x = tablet.x() + PAD;
@@ -431,49 +453,64 @@ final class ResearchItemPage
                 graphics.text(font, Component.translatable("voidheart.page.more"), x, Math.min(y, bottom - LINE), MUTED_COLOR, false);
                 return;
             }
-
-            graphics.text(font, section.label(), x, y, MUTED_COLOR);
-            y += LABEL;
-            if (section.rite())
-                extractRiteFrame(graphics, x, y, rows, section.cells().size() > 1, mouseX, mouseY);
-            for (int index = 0; index < section.cells().size(); index++)
-            {
-                var bounds = section.cellBounds(index, x, y, width);
-                if (section.cells().get(index).isEmpty())
-                {
-                    graphics.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), BARE_CELL);
-                    continue;
-                }
-
-                var part = section.cells().get(index).get();
-                var shown = new ItemStack(BuiltInRegistries.ITEM.getValue(part.item()), part.count());
-                boolean hovered = bounds.contains(mouseX, mouseY);
-                graphics.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), SLOT_PLATE);
-                if (hovered && hasPage.test(part.item()))
-                    graphics.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), (LINK_TINT << 24) | (look & 0xFFFFFF));
-                var concealed = concealedIn.apply(part.item());
-                // A constellation not yet named on the map leaves its slot blank, giving nothing away
-                if (concealed.isPresent() && constellationShown.test(concealed.get()))
-                    ResearchMapView.sigil(graphics, concealed.get(), bounds.x() + (bounds.width() - ResearchMapView.SIGIL_SIZE) / 2, bounds.y() + (bounds.height() - ResearchMapView.SIGIL_SIZE) / 2, 255);
-                else if (concealed.isEmpty())
-                {
-                    graphics.item(shown, bounds.x(), bounds.y());
-                    if (part.count() > 1)
-                        graphics.itemDecorations(font, shown, bounds.x(), bounds.y());
-                    if (notYetFound.test(part.item()))
-                        graphics.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), NOT_FOUND_SHADE);
-                }
-                slots.add(new Slot(part.item(), bounds));
-            }
-            y += rows * SLOT;
-
-            if (section.note().isPresent())
-            {
-                graphics.text(font, section.note().get(), x, y, MUTED_COLOR, false);
-                y += LINE;
-            }
-            y += SECTION_GAP;
+            y = extractSection(graphics, section, x, y, width, mouseX, mouseY, look, null) + SECTION_GAP;
         }
+    }
+
+    /**
+     * @param held how many of each item the player carries, to mark what is short, or null on the page itself
+     * @return the height just below the section
+     */
+    private int extractSection(GuiGraphicsExtractor graphics, Section section, int x, int y, int width, int mouseX, int mouseY, int look, @Nullable ToIntFunction<Identifier> held)
+    {
+        int rows = section.rows(width);
+        var wanted = new LinkedHashMap<Identifier, Integer>();
+        if (held != null)
+            section.cells().forEach(cell -> cell.ifPresent(part -> wanted.merge(part.item(), part.count(), Integer::sum)));
+
+        graphics.text(font, fitted(section.label(), width), x, y, MUTED_COLOR, true);
+        y += LABEL;
+        if (section.rite())
+            extractRiteFrame(graphics, x, y, rows, section.cells().size() > 1, mouseX, mouseY);
+        for (int index = 0; index < section.cells().size(); index++)
+        {
+            var bounds = section.cellBounds(index, x, y, width);
+            if (section.cells().get(index).isEmpty())
+            {
+                graphics.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), BARE_CELL);
+                continue;
+            }
+
+            var part = section.cells().get(index).get();
+            var shown = new ItemStack(BuiltInRegistries.ITEM.getValue(part.item()), part.count());
+            boolean hovered = bounds.contains(mouseX, mouseY);
+            graphics.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), SLOT_PLATE);
+            if (hovered && hasPage.test(part.item()))
+                graphics.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), (LINK_TINT << 24) | (look & 0xFFFFFF));
+            var concealed = concealedIn.apply(part.item());
+            // A constellation not yet named on the map leaves its slot blank, giving nothing away
+            if (concealed.isPresent() && constellationShown.test(concealed.get()))
+                ResearchMapView.sigil(graphics, concealed.get(), bounds.x() + (bounds.width() - ResearchMapView.SIGIL_SIZE) / 2, bounds.y() + (bounds.height() - ResearchMapView.SIGIL_SIZE) / 2, 255);
+            else if (concealed.isEmpty())
+            {
+                graphics.item(shown, bounds.x(), bounds.y());
+                if (part.count() > 1)
+                    graphics.itemDecorations(font, shown, bounds.x(), bounds.y());
+                if (notYetFound.test(part.item()))
+                    graphics.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), NOT_FOUND_SHADE);
+            }
+            if (held != null && concealed.isEmpty() && held.applyAsInt(part.item()) < wanted.get(part.item()))
+                graphics.fill(bounds.x(), bounds.y() + bounds.height() - 1, bounds.x() + bounds.width(), bounds.y() + bounds.height(), ResearchScreen.LACK_COLOR);
+            slots.add(new Slot(part.item(), bounds));
+        }
+        y += rows * SLOT;
+
+        if (section.note().isPresent())
+        {
+            graphics.text(font, section.note().get(), x, y, MUTED_COLOR, false);
+            y += LINE;
+        }
+        return y;
     }
 
     /**
@@ -495,6 +532,126 @@ final class ResearchItemPage
         int tint = bounds.contains(mouseX, mouseY) ? ICON_HOVER : ICON_COLOR;
         graphics.blit(RenderPipelines.GUI_TEXTURED, ResearchMapView.SPRITES, bounds.x(), bounds.y(), u, RITE_ICON_V, width, RITE_ICON_H, ResearchMapView.ATLAS, ResearchMapView.ATLAS, tint);
         riteIcons.add(new RiteIcon(Component.translatable(tooltipKey), bounds));
+    }
+
+    /**
+     * Whether the page offers to pin itself to the screen.
+     */
+    void pinnable(boolean pinnable)
+    {
+        this.pinnable = pinnable;
+    }
+
+    boolean overPin(double mouseX, double mouseY)
+    {
+        return pinnable && pin.contains(mouseX, mouseY);
+    }
+
+    int[] pinPosition()
+    {
+        return new int[] { pin.x() + pin.width() / 2, pin.y() + pin.height() / 2 };
+    }
+
+    /**
+     * How tall the card is: how the item is made, or with nothing to make, what the page says of it, both cut short to fit.
+     */
+    int cardHeight(int maxHeight, @Nullable Component footer)
+    {
+        int height = CARD_HEADER + CARD_PAD + cardBody(maxHeight - CARD_HEADER - CARD_PAD * 2 - footerHeight(footer)) + footerHeight(footer) + CARD_PAD;
+        return Math.min(height, maxHeight);
+    }
+
+    private int footerHeight(@Nullable Component footer)
+    {
+        return footer == null ? 0 : LINE + 2;
+    }
+
+    /** The height of the sections that fit in the room, or of the lines of text that stand in for them. */
+    private int cardBody(int room)
+    {
+        int height = 0;
+        if (making == 0)
+        {
+            int lines = Math.min(CARD_TEXT_LINES, font.split(cardText(), CARD_INNER).size());
+            return Math.max(0, Math.min(lines, room / LINE)) * LINE;
+        }
+        for (int index = 0; index < making; index++)
+        {
+            var section = sections.get(index);
+            int needed = LABEL + section.rows(CARD_INNER) * SLOT + (section.note().isPresent() ? LINE : 0) + (index > 0 ? SECTION_GAP : 0);
+            if (height + needed > room)
+                return height + (height + LINE <= room ? LINE : 0);
+            height += needed;
+        }
+        return height;
+    }
+
+    private Component cardText()
+    {
+        return lockedNote != null && making == 0 ? lockedNote : description.get();
+    }
+
+    /**
+     * A compact card of the page, read at a glance while building: its title, then how it is made, marking in rose what the player carries too little of.
+     *
+     * @param held   how many of each item the player carries
+     * @param footer a quiet line at its foot, if any
+     */
+    void extractCard(GuiGraphicsExtractor graphics, int x, int y, int maxHeight, ToIntFunction<Identifier> held, @Nullable Component footer)
+    {
+        int height = cardHeight(maxHeight, footer);
+        int right = x + CARD_WIDTH;
+        graphics.fill(x, y, right, y + height, CARD_COLOR);
+        graphics.outline(x, y, CARD_WIDTH, height, RULE_COLOR);
+
+        graphics.fill(x + CARD_PAD - 2, y + 2, x + CARD_PAD + 14, y + 18, SLOT_PLATE);
+        graphics.item(stack, x + CARD_PAD - 2, y + 2);
+        int titleX = x + CARD_PAD + 18;
+        int pinX = right - CARD_PAD - ICON;
+        graphics.text(font, Language.getInstance().getVisualOrder(font.substrByWidth(title, pinX - 3 - titleX)), titleX, y + 6, TEXT_COLOR, false);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, ResearchMapView.SPRITES, pinX, y + 5, PIN_U, ICON_V, ICON, ICON, ResearchMapView.ATLAS, ResearchMapView.ATLAS, ResearchScreen.FRONTIER_COLOR);
+        graphics.fill(x + 1, y + CARD_HEADER - 1, right - 1, y + CARD_HEADER, RULE_COLOR);
+
+        int inner = x + CARD_PAD;
+        int top = y + CARD_HEADER + CARD_PAD;
+        int bottom = y + height - CARD_PAD - footerHeight(footer);
+        int look = 0xFF000000 | ConstellationLook.of(constellation).rgb();
+        slots.clear();
+        riteIcons.clear();
+        if (making == 0)
+        {
+            int lines = 0;
+            for (var line : font.split(cardText(), CARD_INNER))
+            {
+                if (lines++ >= CARD_TEXT_LINES || top + LINE > bottom)
+                    break;
+                graphics.text(font, line, inner, top, MUTED_COLOR, false);
+                top += LINE;
+            }
+        }
+        for (int index = 0; index < making; index++)
+        {
+            var section = sections.get(index);
+            int needed = LABEL + section.rows(CARD_INNER) * SLOT + (section.note().isPresent() ? LINE : 0);
+            if (top + needed > bottom)
+            {
+                if (top + LINE <= bottom)
+                    graphics.text(font, Component.translatable("voidheart.page.more"), inner, top, MUTED_COLOR, false);
+                break;
+            }
+            top = extractSection(graphics, section, inner, top, CARD_INNER, -1, -1, look, held) + SECTION_GAP;
+        }
+        if (footer != null)
+            graphics.text(font, Language.getInstance().getVisualOrder(font.substrByWidth(footer, CARD_INNER)), inner, y + height - CARD_PAD - LINE + 1, MUTED_COLOR, false);
+    }
+
+    /** The text cut to the width, ending on an ellipsis if it had to be cut. */
+    private net.minecraft.util.FormattedCharSequence fitted(Component text, int width)
+    {
+        if (font.width(text) <= width)
+            return text.getVisualOrderText();
+        var ellipsis = Component.literal("…");
+        return Language.getInstance().getVisualOrder(net.minecraft.network.chat.FormattedText.composite(font.substrByWidth(text, width - font.width(ellipsis)), ellipsis));
     }
 
     static String pageKey(Identifier item)
@@ -524,6 +681,8 @@ final class ResearchItemPage
     {
         if (close.contains(mouseX, mouseY))
             return List.of(Component.translatable("voidheart.page.back"));
+        if (overPin(mouseX, mouseY))
+            return List.of(Component.translatable(PinnedPage.isPinned(item) ? "voidheart.page.unpin" : "voidheart.page.pin"));
         var mention = mentionAt(mouseX, mouseY);
         if (mention.isPresent())
             return List.of(mention.get().tooltip().copy().withColor(MUTED_COLOR));

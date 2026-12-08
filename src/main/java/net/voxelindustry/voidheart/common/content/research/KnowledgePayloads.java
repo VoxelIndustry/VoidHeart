@@ -385,6 +385,20 @@ public class KnowledgePayloads
         }
     }
 
+    /** The research screen opened or closed away from any repository: while it is open, the reader's snapshot is kept current, though nothing can be worked. */
+    public record Reading(boolean open) implements CustomPacketPayload
+    {
+        public static final Type<Reading> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "knowledge_reading"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, Reading> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, Reading::open, Reading::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type()
+        {
+            return TYPE;
+        }
+    }
+
     /** Breaking off a research with momentum built must be confirmed, so a stray click never throws it away. */
     private static boolean losesMomentum(PlayerKnowledge data, Identifier id)
     {
@@ -408,6 +422,8 @@ public class KnowledgePayloads
         PayloadTypeRegistry.clientboundPlay().register(GlyphsGained.TYPE, GlyphsGained.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Action.TYPE, Action.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Action.TYPE, KnowledgePayloads::handle);
+        PayloadTypeRegistry.serverboundPlay().register(Reading.TYPE, Reading.STREAM_CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Reading.TYPE, (payload, context) -> Knowledge.setReading(context.player(), payload.open()));
     }
 
     private static void handle(Action action, ServerPlayNetworking.Context context)

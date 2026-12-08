@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen.Bounds;
 import net.voxelindustry.voidheart.common.content.hoard.HoardMenu;
 import net.voxelindustry.voidheart.common.content.hoard.HoardPayloads;
@@ -39,7 +40,7 @@ import static net.voxelindustry.voidheart.client.screen.ResearchScreen.MUTED_COL
  * Per frame: one blit for the baked slab, 36 slot plates, up to 45 item plates with their counts, a gauge and a few lines of text. The slab is baked
  * once per resize, and the listing is sorted and filtered only when it or the search changes.
  */
-public class HoardScreen extends AbstractContainerScreen<HoardMenu>
+public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements HoveredItem
 {
     static final int PAD     = 8;
     static final int COLUMNS = 9;
@@ -442,6 +443,16 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu>
     private boolean overWell(double mouseX, double mouseY)
     {
         return mouseX >= leftPos + WELL_X && mouseX < leftPos + WELL_X + WELL_W && mouseY >= topPos + WELL_Y && mouseY < topPos + WELL_Y + WELL_H;
+    }
+
+    @Override
+    public ItemStack hoveredItem()
+    {
+        if (worksTab)
+            return works.hovered == null ? ItemStack.EMPTY : works.hovered.toStack();
+        var window = minecraft.getWindow();
+        var entry = entryAt(minecraft.mouseHandler.getScaledXPos(window), minecraft.mouseHandler.getScaledYPos(window));
+        return entry == null ? ItemStack.EMPTY : entry.variant().toStack();
     }
 
     private @Nullable HoardPayloads.Entry entryAt(double mouseX, double mouseY)

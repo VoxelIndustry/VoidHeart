@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -9,6 +10,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.resources.Identifier;
+import net.voxelindustry.voidheart.client.screen.ReadKey;
+import net.voxelindustry.voidheart.client.screen.ResearchScreen;
 import net.voxelindustry.voidheart.client.screen.ResearchToast;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeRepositoryBlock;
@@ -106,6 +109,29 @@ public class ResearchToastClientTest implements FabricClientGameTest
                 throw new AssertionError("With nothing left to start, the toast should not tell the repository stands idle");
             context.waitTicks(60);
             context.takeScreenshot("research-toast-last");
+
+            // While it shows, the read key opens the research it announces
+            if (!NEAR.equals(context.computeOnClient(client -> ResearchToast.showingResearch())))
+                throw new AssertionError("The toast showing should be the one the key reads, not " + context.computeOnClient(client -> ResearchToast.showingResearch()));
+            context.getInput().holdKey(options -> ReadKey.READ);
+            try
+            {
+                context.waitFor(client -> client.gui.screen() instanceof ResearchScreen, 40);
+            }
+            finally
+            {
+                context.getInput().releaseKey(options -> ReadKey.READ);
+            }
+            for (int tick = 0; tick < 40 && !context.computeOnClient(client -> NEAR.equals(((ResearchScreen) client.gui.screen()).selected())); tick++)
+                context.waitTicks(1);
+            if (!context.computeOnClient(client -> NEAR.equals(((ResearchScreen) client.gui.screen()).selected())))
+                throw new AssertionError("The read key should open the finished research from its toast, selected " + context.computeOnClient(client -> ((ResearchScreen) client.gui.screen()).selected()) + ", page " + context.computeOnClient(client -> ((ResearchScreen) client.gui.screen()).pageItem()));
+            context.takeScreenshot("research-toast-read");
+            for (int press = 0; press < 4 && context.computeOnClient(client -> client.gui.screen() != null); press++)
+            {
+                context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+                context.waitTicks(3);
+            }
         }
         finally
         {

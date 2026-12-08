@@ -60,6 +60,7 @@ public final class PearlJade
             tag.putBoolean("thirsty", pearl.isFieryShort());
             tag.putInt("power", pearl.power().ordinal());
             tag.putInt("superfluid", pearl.superfluid());
+            tag.putInt("vesselBelow", pearl.vesselBelow());
             if (pearl.pressEssence() != null)
             {
                 tag.putString("pressEssence", pearl.pressEssence().toString());
@@ -104,6 +105,12 @@ public final class PearlJade
                             Component.translatable("voidheart.aspect." + essence.getPath()),
                             Component.translatable("voidheart.jade.pearl.press." + amount)).withStyle(ChatFormatting.LIGHT_PURPLE));
                 }
+                // Only a pearl set up to press, with essence in its press or a vessel under it, says what it lacks to go on
+                boolean vessel = data.getIntOr("vesselBelow", 0) > 0;
+                if (!pressed.isEmpty() && !vessel)
+                    tooltip.add(Component.translatable("voidheart.jade.pearl.no_vessel").withStyle(ChatFormatting.RED));
+                if ((!pressed.isEmpty() || vessel) && data.getIntOr("superfluid", 0) < SuperfluidBalance.RING_UNITS)
+                    tooltip.add(Component.translatable("voidheart.jade.pearl.no_ring").withStyle(ChatFormatting.RED));
                 return;
             }
             tooltip.add(line("stage." + stage.name().toLowerCase(Locale.ROOT)));

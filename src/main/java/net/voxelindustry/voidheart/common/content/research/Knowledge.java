@@ -183,7 +183,53 @@ public class Knowledge
                 // Who is online to invite changes as players come and go
                 net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads.send(player);
             }
+            else if (READERS.contains(player.getUUID()))
+                sendSnapshot(player);
         }
+    }
+
+    /** Players reading their research away from any repository, whose snapshot is kept current as if they stood at it. */
+    private static final java.util.Set<UUID> READERS = new java.util.HashSet<>();
+
+    /** Opening the research screen away from a repository reads it, and nothing more: actions still need a repository's menu. */
+    public static void setReading(ServerPlayer player, boolean open)
+    {
+        if (!open)
+        {
+            READERS.remove(player.getUUID());
+            return;
+        }
+        READERS.add(player.getUUID());
+        sendSnapshot(player);
+    }
+
+    public static boolean isReading(ServerPlayer player)
+    {
+        return READERS.contains(player.getUUID());
+    }
+
+    public static void forgetReader(UUID player)
+    {
+        READERS.remove(player);
+    }
+
+    public static void clearReaders()
+    {
+        READERS.clear();
+    }
+
+    /** Every recipe sheet an item page may show. They are the same for every player, and only change with the server's data. */
+    public static void sendRecipes(ServerPlayer player)
+    {
+        sendRecipes(List.of(player), RecipeSheet.collect(player.level().getServer()));
+    }
+
+    public static void sendRecipes(java.util.Collection<ServerPlayer> players, List<RecipeSheet> sheets)
+    {
+        var payload = new KnowledgePayloads.Recipes(sheets);
+        for (var player : players)
+            if (ServerPlayNetworking.canSend(player, KnowledgePayloads.Recipes.TYPE))
+                ServerPlayNetworking.send(player, payload);
     }
 
     /**
