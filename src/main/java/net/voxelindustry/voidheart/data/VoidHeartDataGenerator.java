@@ -6,6 +6,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.BlockFamilies;
 import net.minecraft.data.BlockFamily;
 import net.voxelindustry.voidheart.common.content.rime.RimeContent;
+import net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.data.provider.AdvancementsProvider;
@@ -72,6 +73,13 @@ public class VoidHeartDataGenerator implements DataGeneratorEntrypoint
                 .slab(RimeContent.RIME_STONE_BRICKS_SLAB)
                 .wall(RimeContent.RIME_STONE_BRICKS_WALL)
                 .cracked(RimeContent.CRACKED_RIME_STONE_BRICKS)
+                .getFamily();
+
+        BlockFamilies.familyBuilder(SaltPitsContent.SALT_BRICKS)
+                .stairs(SaltPitsContent.SALT_BRICK_STAIRS)
+                .slab(SaltPitsContent.SALT_BRICK_SLAB)
+                .wall(SaltPitsContent.SALT_BRICK_WALL)
+                .dontGenerateModel()
                 .getFamily();
 
         // Its bricks are laid in several drawings at random, so GeodeModels draws the family itself

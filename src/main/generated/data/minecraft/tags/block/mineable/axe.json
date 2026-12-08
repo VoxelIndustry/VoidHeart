@@ -8,6 +8,9 @@
     "voidheart:stage_lift",
     "voidheart:lift_winch",
     "voidheart:fly_timber",
-    "voidheart:fly_timber_beam"
+    "voidheart:fly_timber_beam",
+    "voidheart:rotten_timber",
+    "voidheart:ore_cart",
+    "voidheart:cart_wreck"
   ]
 }

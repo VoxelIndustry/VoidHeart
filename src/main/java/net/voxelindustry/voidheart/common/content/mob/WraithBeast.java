@@ -24,6 +24,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.salt.SaltWard;
+import net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
@@ -353,7 +354,7 @@ public class WraithBeast extends VoidMonster
     private static boolean isUncrossable(Level level, BlockPos pos)
     {
         var state = level.getBlockState(pos);
-        return state.is(VoidHeartBlocks.POCKET_WALL) || state.getDestroySpeed(level, pos) < 0;
+        return state.is(VoidHeartBlocks.POCKET_WALL) || state.is(SaltPitsContent.WRAITH_PROOF) || state.getDestroySpeed(level, pos) < 0;
     }
 
     /**

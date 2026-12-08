@@ -8,6 +8,7 @@ import net.minecraft.data.BlockFamily.Variant;
 import net.minecraft.tags.BlockTags;
 import net.voxelindustry.voidheart.common.invasion.InvasionContent;
 import net.minecraft.world.level.block.Blocks;
+import net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
@@ -109,6 +110,17 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
         for (var block : java.util.List.of(VoidHeartBlocks.LEY_SEARED_SOIL, VoidHeartBlocks.LEY_SEARED_STONE, VoidHeartBlocks.LEY_SEARED_SAND,
                 VoidHeartBlocks.LEY_VEINED_STONE))
             motion.add(block.builtInRegistryHolder().key());
+        // Salt Pits: salt bars a wraith's way through walls, timber and carts come away to an axe, spilled ore to a shovel
+        var wraithProof = builder(SaltPitsContent.WRAITH_PROOF).setReplace(false);
+        for (var block : java.util.List.of(SaltPitsContent.ROCK_SALT, SaltPitsContent.SALT_BRICKS, SaltPitsContent.SALT_BRICK_STAIRS, SaltPitsContent.SALT_BRICK_SLAB,
+                SaltPitsContent.SALT_BRICK_WALL, SaltPitsContent.CUT_SALT, SaltPitsContent.CARVED_SALT, SaltPitsContent.SALT_PILLAR, SaltPitsContent.SALT_GLOW,
+                SaltPitsContent.FIREDAMP_SEEP))
+            wraithProof.add(block.builtInRegistryHolder().key());
+        var axe = builder(BlockTags.MINEABLE_WITH_AXE).setReplace(false);
+        for (var block : java.util.List.of(SaltPitsContent.ROTTEN_TIMBER, SaltPitsContent.ORE_CART, SaltPitsContent.CART_WRECK))
+            axe.add(block.builtInRegistryHolder().key());
+        builder(BlockTags.MINEABLE_WITH_SHOVEL).setReplace(false).add(SaltPitsContent.SPILLED_ORE.builtInRegistryHolder().key());
+        pickaxeMineable.add(SaltPitsContent.SALT_CHANDELIER.builtInRegistryHolder().key());
         var hoe = builder(BlockTags.MINEABLE_WITH_HOE).setReplace(false);
         for (var block : java.util.List.of(InvasionContent.BREACH_FLESH, InvasionContent.BREACH_MEMBRANE, InvasionContent.RIB_SINEW, InvasionContent.BREACH_TENTACLE,
                 InvasionContent.BREACH_VEIN, InvasionContent.BREACH_PUSTULE, InvasionContent.FLESH_NEXUS))

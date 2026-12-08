@@ -33,6 +33,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
@@ -333,7 +334,8 @@ public class Wraith extends VoidMonster
         {
             pos.set(at.x, at.y, at.z);
             var state = level.getBlockState(pos);
-            if (state.is(VoidHeartBlocks.POCKET_WALL) || state.getDestroySpeed(level, pos) < 0)
+            // Salt bars the way, so in the Salt Pits a wraith only comes through the seams of pit rock between the halls
+            if (state.is(VoidHeartBlocks.POCKET_WALL) || state.is(SaltPitsContent.WRAITH_PROOF) || state.getDestroySpeed(level, pos) < 0)
                 return false;
             at = at.add(step);
         }

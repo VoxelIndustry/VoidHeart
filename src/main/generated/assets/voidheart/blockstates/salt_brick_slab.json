@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "voidheart:block/salt_brick_slab"
+    },
+    "type=double": [
+      {
+        "model": "voidheart:block/salt_bricks",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/salt_bricks_1"
+      }
+    ],
+    "type=top": {
+      "model": "voidheart:block/salt_brick_slab_top"
+    }
+  }
+}

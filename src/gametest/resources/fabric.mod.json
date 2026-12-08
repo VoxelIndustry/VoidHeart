@@ -147,6 +147,7 @@
       "net.voxelindustry.voidheart.gametest.RimeBastionClientTest",
       "net.voxelindustry.voidheart.gametest.GeodeReliquaryClientTest",
       "net.voxelindustry.voidheart.gametest.GlassedWastesClientTest",
+      "net.voxelindustry.voidheart.gametest.SaltPitsClientTest",
       "net.voxelindustry.voidheart.gametest.MarionetteClientTest",
       "net.voxelindustry.voidheart.gametest.TheatreClientTest",
       "net.voxelindustry.voidheart.gametest.ArmillaryClientTest",
