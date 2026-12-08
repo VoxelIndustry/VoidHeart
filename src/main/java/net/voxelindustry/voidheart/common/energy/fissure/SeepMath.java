@@ -101,9 +101,14 @@ public final class SeepMath
         return (float) (TAINT_PER_WIDTH * clampWidth(width) * (1 - Math.max(0, distanceToLine) / LINE_REACH));
     }
 
-    public static int spawnIntervalTicks(float width)
+    /**
+     * Ticks between creature attempts: the base rate while the network draws on it, {@link VoidFissureBalance#IDLE_SPAWN_SLOWDOWN} times slower
+     * otherwise.
+     */
+    public static int spawnIntervalTicks(float width, boolean drawn)
     {
-        return Math.max(1, Math.round(SPAWN_SECONDS * 20 / clampWidth(width)));
+        var seconds = SPAWN_SECONDS * (drawn ? 1 : IDLE_SPAWN_SLOWDOWN);
+        return Math.max(1, Math.round(seconds * 20 / clampWidth(width)));
     }
 
     public static int maxAlive(float width)
