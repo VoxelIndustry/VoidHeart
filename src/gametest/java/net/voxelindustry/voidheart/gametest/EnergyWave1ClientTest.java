@@ -78,7 +78,7 @@ public class EnergyWave1ClientTest implements FabricClientGameTest
     private static final BlockPos CONSTRUCT = new BlockPos(34, F + 1, 10);
 
     private static final int STILLNESS = RavenousCollectorTile.CAPACITY;
-    // What the construct banks before the brew starts: the half of a searing oil's 60 VE a tick a Stillness engine can't give, over its 200 ticks
+    // What the construct banks before the brew starts: the half of a searing oil's 60 VE a tick a Fiery engine can't give, over its 200 ticks
     private static final long BANKED   = 6_500;
     private static final int MEASURED  = 40;
 
@@ -180,15 +180,15 @@ public class EnergyWave1ClientTest implements FabricClientGameTest
             level.setBlockAndUpdate(COLLECTOR, VoidHeartBlocks.RAVENOUS_COLLECTOR.defaultBlockState());
             if (!(level.getBlockEntity(COLLECTOR) instanceof RavenousCollectorTile collector))
                 throw new AssertionError("No collector at " + COLLECTOR.toShortString());
-            collector.storage().attune(EssenceRegistry.STILLNESS);
-            collector.storage().fill(EssenceRegistry.STILLNESS, STILLNESS);
+            collector.storage().attune(EssenceRegistry.FIERY);
+            collector.storage().fill(EssenceRegistry.FIERY, STILLNESS);
             level.setBlockAndUpdate(RELAY, VoidHeartBlocks.RAVENOUS_RELAY.defaultBlockState());
         });
     }
 
     private static void checkEngineFed(ClientGameTestContext context, TestServerContext server)
     {
-        waitFor(context, server, 400, "The relay should carry the collector's Stillness into the engine", minecraft -> engineStillness(minecraft) > 0);
+        waitFor(context, server, 400, "The relay should carry the collector's Fiery into the engine", minecraft -> engineStillness(minecraft) > 0);
         waitFor(context, server, 80, "The engine should burn once the construct has room", minecraft -> engine(minecraft).lastOutput() > 0);
         server.runOnServer(minecraft ->
         {
@@ -212,16 +212,16 @@ public class EnergyWave1ClientTest implements FabricClientGameTest
         context.waitTicks(MEASURED);
         long[] end = server.computeOnServer(minecraft -> new long[]{minecraft.overworld().getGameTime(), construct(minecraft).stored(), stillnessLeft(minecraft)});
         long ticks = end[0] - start[0];
-        long full = EngineFuel.STILLNESS.fullOutput();
+        long full = EngineFuel.FIERY.fullOutput();
         long charged = end[1] - start[1];
-        expect(end[2] < start[2], "The engine should burn Stillness while the construct has room, it went from " + start[2] + " to " + end[2]);
+        expect(end[2] < start[2], "The engine should burn Fiery while the construct has room, it went from " + start[2] + " to " + end[2]);
         expect(charged >= full * (ticks - 2) && charged <= full * (ticks + 2), "The construct should take all " + full + " VE a tick the engine gives, took "
                 + charged + " in " + ticks + " ticks");
         waitFor(context, server, 400, "The construct should bank " + BANKED + " VE before the brew", minecraft -> construct(minecraft).stored() >= BANKED);
     }
 
     /**
-     * The athanor brews at full speed at the far end of the chain. It draws more than a Stillness engine gives, so the construct makes up the rest.
+     * The athanor brews at full speed at the far end of the chain. It draws more than a Fiery engine gives, so the construct makes up the rest.
      */
     private static void checkChainPowersBrew(ClientGameTestContext context, TestServerContext server)
     {
@@ -251,7 +251,7 @@ public class EnergyWave1ClientTest implements FabricClientGameTest
         long draw = end[4];
         long given = end[5];
         expect(brewed >= ticks - 1, "The brew should advance every tick on the chain's energy, it advanced " + brewed + " in " + ticks + " ticks");
-        expect(end[3] < start[3] && given == EngineFuel.STILLNESS.fullOutput(), "The engine should burn at full while the brew draws, it gives " + given);
+        expect(end[3] < start[3] && given == EngineFuel.FIERY.fullOutput(), "The engine should burn at full while the brew draws, it gives " + given);
         long expected = (given - draw) * ticks;
         expect(Math.abs(stored - expected) <= Math.max(draw, given) * 3, "The construct should change by what the engine gives less what the brew draws, "
                 + expected + ", it changed by " + stored + " (" + given + " given, " + draw + " drawn a tick)");
@@ -259,7 +259,7 @@ public class EnergyWave1ClientTest implements FabricClientGameTest
         {
             expect(athanor(minecraft).getPower() == MachinePower.POWERED, "The brew should be POWERED, it is " + athanor(minecraft).getPower());
             expect(minecraft.overworld().getBlockState(ATHANOR).getValue(BlockStateProperties.LIT), "A powered brew should be lit");
-            expect(engine(minecraft).shownFuel() == EngineFuel.STILLNESS, "The engine should show Stillness burning");
+            expect(engine(minecraft).shownFuel() == EngineFuel.FIERY, "The engine should show Fiery burning");
         });
     }
 
@@ -459,7 +459,7 @@ public class EnergyWave1ClientTest implements FabricClientGameTest
 
     private static long engineStillness(MinecraftServer minecraft)
     {
-        return engine(minecraft).amounts()[EngineFuel.STILLNESS.ordinal()];
+        return engine(minecraft).amounts()[EngineFuel.FIERY.ordinal()];
     }
 
     /**

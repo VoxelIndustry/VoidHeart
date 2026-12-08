@@ -45,7 +45,6 @@ public class RavenousEngineRender implements BlockEntityRenderer<RavenousEngineT
     private static final Identifier VEIL_TEXTURE = Identifier.fromNamespaceAndPath(MODID, "textures/entity/void_veil.png");
 
     // Aspect colors from VoidBeamRender, which energy-looks.md names
-    private static final int STILLNESS_COLOR = 0x7FB8FF;
     private static final int FIERY_COLOR     = 0xFF8A3D;
     private static final int SUFFERING_COLOR = 0xC0182F;
 
@@ -70,7 +69,6 @@ public class RavenousEngineRender implements BlockEntityRenderer<RavenousEngineT
     private static final float CORE_ALPHA       = 1F;
     private static final float CORE_WHITE       = 0.45F;
 
-    private static final float STILLNESS_SCROLL = 0.025F;
     private static final float FIERY_SCROLL     = 0.07F;
     private static final float FLARE_ALPHA      = 0.45F;
     private static final float FLARE_WIDTH      = 0.75F * PIXEL;
@@ -174,7 +172,7 @@ public class RavenousEngineRender implements BlockEntityRenderer<RavenousEngineT
     }
 
     /**
-     * The essence burning, pulled down into the maw: Stillness in a slow steady draw, Fiery quick and flaring, Suffering thick and dark in heavy gulps.
+     * The essence burning, pulled down into the maw: Fiery quick and flaring, Suffering thick and dark in heavy gulps.
      */
     private static void column(PoseStack.Pose pose, VertexConsumer buffer, State state)
     {
@@ -186,7 +184,7 @@ public class RavenousEngineRender implements BlockEntityRenderer<RavenousEngineT
         int color;
         switch (state.fuel)
         {
-            case FIERY ->
+            default ->
             {
                 var flare = (1 - state.pulse) * (1 - state.pulse);
                 glow = FLARE_ALPHA * flare;
@@ -203,11 +201,6 @@ public class RavenousEngineRender implements BlockEntityRenderer<RavenousEngineT
                 scroll = (state.pulses - 1 + gulp) * GULP_DISTANCE;
                 color = ARGB.srgbLerp(SUFFERING_DARK + GULP_DARK * Mth.sin(state.pulse * Mth.PI), SUFFERING_COLOR, 0x000000);
                 glow = SUFFERING_ALPHA;
-            }
-            default ->
-            {
-                scroll = state.time * STILLNESS_SCROLL;
-                color = STILLNESS_COLOR;
             }
         }
 

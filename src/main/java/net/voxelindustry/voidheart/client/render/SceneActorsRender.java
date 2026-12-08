@@ -141,7 +141,7 @@ final class SceneActorsRender
             return state;
 
         state.open = Math.min(1, actor.working() / ENGINE_OPEN_TICKS);
-        state.fuel = EngineFuel.STILLNESS;
+        state.fuel = EngineFuel.FIERY;
         state.time = worldTime;
         state.pulse = actor.working() % ENGINE_PULSE / ENGINE_PULSE;
         state.pulses = (int) (actor.working() / ENGINE_PULSE);

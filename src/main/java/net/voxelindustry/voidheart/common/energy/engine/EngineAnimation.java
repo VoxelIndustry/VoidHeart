@@ -11,7 +11,7 @@ import java.util.List;
 
 /**
  * Client side rhythm of a Ravenous Engine, ticked by its tile and read by its renderer: how open the maw is, the flares and gulps of the burning aspect, and the
- * leaps along the output arc. Fiery flares often and briefly, Stillness has no pulses, and Suffering gulps rarely and heavily.
+ * leaps along the output arc. Fiery flares often and briefly, and Suffering gulps rarely and heavily.
  */
 public class EngineAnimation
 {
@@ -22,7 +22,6 @@ public class EngineAnimation
     public static final int FLARE_TICKS     = 4;
     public static final int GULP_TICKS      = 12;
 
-    private static final int HUM_PERIOD_TICKS = 80;
 
     // About 3 leaps a second at a full burn, none while idle
     private static final float LEAPS_PER_TICK_AT_FULL = 3 / 20F;
@@ -90,7 +89,7 @@ public class EngineAnimation
         if (shown != null && target != null && random.nextFloat() < this.activity * LEAPS_PER_TICK_AT_FULL)
             leaps.add(new Leap(time, LEAP_MIN_TICKS + random.nextInt(LEAP_MAX_TICKS - LEAP_MIN_TICKS + 1)));
 
-        if (shown == null || shown == EngineFuel.STILLNESS || time < nextPulse)
+        if (shown == null || time < nextPulse)
             return false;
         lastPulse = time;
         pulses++;
@@ -104,13 +103,7 @@ public class EngineAnimation
         {
             case FIERY -> FLARE_MIN_TICKS + random.nextInt(FLARE_MAX_TICKS - FLARE_MIN_TICKS + 1);
             case SUFFERING -> GULP_MIN_TICKS + random.nextInt(GULP_MAX_TICKS - GULP_MIN_TICKS + 1);
-            case STILLNESS -> Integer.MAX_VALUE / 2;
         };
-    }
-
-    public boolean humDue(long gameTime, BlockPos pos)
-    {
-        return Math.floorMod(gameTime + pos.hashCode(), HUM_PERIOD_TICKS) == 0;
     }
 
     /**
@@ -127,7 +120,7 @@ public class EngineAnimation
      */
     public float pulse(float partialTicks)
     {
-        if (displayedFuel == null || displayedFuel == EngineFuel.STILLNESS)
+        if (displayedFuel == null)
             return 1;
         var length = displayedFuel == EngineFuel.FIERY ? FLARE_TICKS : GULP_TICKS;
         return Mth.clamp((time - lastPulse + partialTicks) / length, 0, 1);
