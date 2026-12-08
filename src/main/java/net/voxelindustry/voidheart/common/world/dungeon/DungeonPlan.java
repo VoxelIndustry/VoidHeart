@@ -74,6 +74,8 @@ public final class DungeonPlan
     private final List<PalaceHazards.Trap> traps;
     private final CathedralHazards.Laid cathedral;
     private final TempleHazards.Laid temple;
+    private final ForestHazards.Laid forest;
+    private final MycosisHazards.Laid mycosis;
     private final Map<Integer, List<DungeonMobTable.Placement>> reinforcements = new ConcurrentHashMap<>();
     private final SimplexNoise warpX;
     private final SimplexNoise warpY;
@@ -142,6 +144,12 @@ public final class DungeonPlan
                  ? new TempleHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe,
                                      (x, y, z) -> grid.isInside(x, y, z) && walkwayFloors.get(index(x, y, z)), entry, mobs).lay()
                  : TempleHazards.Laid.NONE;
+        forest = blueprint.theme() == DungeonTheme.FOREST
+                 ? new ForestHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), entry, mobs).lay()
+                 : ForestHazards.Laid.NONE;
+        mycosis = blueprint.theme() == DungeonTheme.MYCOSIS
+                  ? new MycosisHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).lay()
+                  : MycosisHazards.Laid.NONE;
         // Elites draw from a random of their own so that choosing them leaves the rest of the plan as it was
         DungeonElites.assign(mobs, blueprint.difficulty(), RandomSource.create(blueprint.seed() ^ ELITE_SALT));
     }
@@ -307,6 +315,30 @@ public final class DungeonPlan
     public TempleHazards.Laid templeHazards()
     {
         return temple;
+    }
+
+    /**
+     * Each spring under a Corrupted Forest pool that floods, as its x, y and z.
+     */
+    public List<int[]> tideSprings()
+    {
+        return forest.springs();
+    }
+
+    /**
+     * Each of a Corrupted Forest's snare roots, as its x, y and z.
+     */
+    public List<int[]> snareRoots()
+    {
+        return forest.snares();
+    }
+
+    /**
+     * A Mycosis Hell's spore puffballs and ember mycelium.
+     */
+    public MycosisHazards.Laid mycosisHazards()
+    {
+        return mycosis;
     }
 
     public List<PalaceHazards.Trap> traps()

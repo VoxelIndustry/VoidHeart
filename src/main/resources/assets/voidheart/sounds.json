@@ -2909,5 +2909,107 @@
         "pitch": 0.6
       }
     ]
+  },
+  "block.tide_spring.stir": {
+    "subtitle": "subtitles.voidheart.block.tide_spring.stir",
+    "sounds": [
+      {
+        "name": "minecraft:block.bubble_column.upwards_ambient",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "block.tide_spring.rise": {
+    "subtitle": "subtitles.voidheart.block.tide_spring.rise",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.splash",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.8
+      }
+    ]
+  },
+  "block.tide_spring.drain": {
+    "subtitle": "subtitles.voidheart.block.tide_spring.drain",
+    "sounds": [
+      {
+        "name": "minecraft:block.bubble_column.whirlpool_ambient",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.9
+      }
+    ]
+  },
+  "block.snare_root.rustle": {
+    "subtitle": "subtitles.voidheart.block.snare_root.rustle",
+    "sounds": [
+      {
+        "name": "minecraft:block.azalea_leaves.break",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "block.snare_root.lash": {
+    "subtitle": "subtitles.voidheart.block.snare_root.lash",
+    "sounds": [
+      {
+        "name": "minecraft:block.big_dripleaf.tilt_down",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "block.spore_puffball.swell": {
+    "subtitle": "subtitles.voidheart.block.spore_puffball.swell",
+    "sounds": [
+      {
+        "name": "minecraft:entity.puffer_fish.blow_up",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "block.spore_puffball.burst": {
+    "subtitle": "subtitles.voidheart.block.spore_puffball.burst",
+    "sounds": [
+      {
+        "name": "minecraft:block.fungus.break",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "block.spore_puffball.flash": {
+    "subtitle": "subtitles.voidheart.block.spore_puffball.flash",
+    "sounds": [
+      {
+        "name": "minecraft:item.firecharge.use",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "block.ember_mycelium.smoulder": {
+    "subtitle": "subtitles.voidheart.block.ember_mycelium.smoulder",
+    "sounds": [
+      {
+        "name": "minecraft:block.campfire.crackle",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "block.ember_mycelium.catch": {
+    "subtitle": "subtitles.voidheart.block.ember_mycelium.catch",
+    "sounds": [
+      {
+        "name": "minecraft:item.flintandsteel.use",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
   }
 }

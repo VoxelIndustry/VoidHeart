@@ -152,6 +152,8 @@
       "net.voxelindustry.voidheart.gametest.CathedralClientTest",
       "net.voxelindustry.voidheart.gametest.PalaceClientTest",
       "net.voxelindustry.voidheart.gametest.TempleClientTest",
+      "net.voxelindustry.voidheart.gametest.ForestClientTest",
+      "net.voxelindustry.voidheart.gametest.MycosisClientTest",
       "net.voxelindustry.voidheart.gametest.ArmillaryClientTest",
       "net.voxelindustry.voidheart.gametest.CreativeTabClientTest",
       "net.voxelindustry.voidheart.gametest.VoidDoorAndMendingAltarClientTest",

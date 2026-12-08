@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "voidheart:scalding_jet"
+    "voidheart:scalding_jet",
+    "voidheart:spore_flash"
   ]
 }

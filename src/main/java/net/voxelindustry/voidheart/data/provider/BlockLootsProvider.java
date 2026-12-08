@@ -108,6 +108,8 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         dropTheatre();
         dropFoundry();
         dropCathedral();
+        dropForest();
+        dropMycosis();
         dropDaedalusDecor();
         EnergyDatagen.loot(this);
 
@@ -247,6 +249,23 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
                 block -> createSingleItemTableWithSilkTouch(block, net.minecraft.world.level.block.Blocks.STONE_BRICKS));
         dropWhenSilkTouch(net.voxelindustry.voidheart.common.content.cathedral.CathedralContent.BROKEN_LANCET);
         dropSelf(net.voxelindustry.voidheart.common.content.cathedral.CathedralContent.VOTIVE_RACK);
+    }
+
+    private void dropForest()
+    {
+        add(net.voxelindustry.voidheart.common.content.forest.ForestContent.TIDE_SPRING,
+                block -> createSingleItemTableWithSilkTouch(block, net.minecraft.world.level.block.Blocks.MUD));
+        dropWhenSilkTouch(net.voxelindustry.voidheart.common.content.forest.ForestContent.SNARE_ROOT);
+    }
+
+    /**
+     * A puffball only comes away under silk touch, and ember mycelium otherwise breaks into the netherrack it grew over.
+     */
+    private void dropMycosis()
+    {
+        dropWhenSilkTouch(net.voxelindustry.voidheart.common.content.mycosis.MycosisContent.SPORE_PUFFBALL);
+        add(net.voxelindustry.voidheart.common.content.mycosis.MycosisContent.EMBER_MYCELIUM,
+                block -> createSingleItemTableWithSilkTouch(block, net.minecraft.world.level.block.Blocks.NETHERRACK));
     }
 
     private void dropFoundry()

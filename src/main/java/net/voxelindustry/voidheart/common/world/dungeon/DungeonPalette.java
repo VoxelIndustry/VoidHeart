@@ -27,6 +27,8 @@ import net.voxelindustry.voidheart.common.content.glassed.ShadowedSandstoneBlock
 import net.voxelindustry.voidheart.common.content.theatre.PaintedCeilingBlock;
 import net.voxelindustry.voidheart.common.content.palace.PalaceContent;
 import net.voxelindustry.voidheart.common.content.cathedral.CathedralContent;
+import net.voxelindustry.voidheart.common.content.forest.ForestContent;
+import net.voxelindustry.voidheart.common.content.mycosis.MycosisContent;
 import net.voxelindustry.voidheart.common.content.voidtemple.VoidTempleContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreProp;
@@ -408,7 +410,7 @@ public final class DungeonPalette
                 DRESS_FORM, CANDELABRA, SCONCE, LITTER })
             set(material, Blocks.AIR);
         for (var material : List.of(DROP_PRESS, PRESS_DIE, CONVEYOR, TRAP_TILE, PORTCULLIS_HOUSING, TRAPPED_CHEST, CENSER, BROKEN_LANCET, VOTIVE_RACK,
-                BREATHING_VEIN, WATCHING_MONOLITH, PHASING_TILE))
+                BREATHING_VEIN, WATCHING_MONOLITH, PHASING_TILE, TIDE_SPRING, SNARE_ROOT, SPORE_PUFFBALL, EMBER_CARPET))
             set(material, Blocks.AIR);
         set(RETURN_RIFT, VoidHeartBlocks.ARMILLARY_RIFT);
 
@@ -553,6 +555,8 @@ public final class DungeonPalette
         set(TALL_PLANT, Blocks.LARGE_FERN, Blocks.TALL_GRASS);
         set(GLOW, Blocks.VERDANT_FROGLIGHT);
         set(POOL_BED, Blocks.MUD);
+        set(TIDE_SPRING, ForestContent.TIDE_SPRING);
+        set(SNARE_ROOT, ForestContent.SNARE_ROOT);
     }
 
     /**
@@ -857,5 +861,7 @@ public final class DungeonPalette
         set(GLOW, Blocks.SHROOMLIGHT);
         set(FLUID, Blocks.LAVA);
         set(POOL_BED, Blocks.BLACKSTONE);
+        set(SPORE_PUFFBALL, MycosisContent.SPORE_PUFFBALL);
+        set(EMBER_CARPET, MycosisContent.EMBER_MYCELIUM);
     }
 }

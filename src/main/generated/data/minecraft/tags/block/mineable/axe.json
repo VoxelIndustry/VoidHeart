@@ -8,6 +8,8 @@
     "voidheart:stage_lift",
     "voidheart:lift_winch",
     "voidheart:fly_timber",
-    "voidheart:fly_timber_beam"
+    "voidheart:fly_timber_beam",
+    "voidheart:snare_root",
+    "voidheart:snare_tangle"
   ]
 }

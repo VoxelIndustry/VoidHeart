@@ -36,8 +36,16 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
                 TheatreContent.STAGE_LIFT, TheatreContent.LIFT_WINCH, TheatreContent.FLY_TIMBER, TheatreContent.FLY_TIMBER_BEAM))
             axeMineable.add(timber.builtInRegistryHolder().key());
 
+        // A snare's roots and its tangle are cut quickest with an axe, and a sword goes through a tangle at once
+        axeMineable.add(net.voxelindustry.voidheart.common.content.forest.ForestContent.SNARE_ROOT.builtInRegistryHolder().key());
+        axeMineable.add(net.voxelindustry.voidheart.common.content.forest.ForestContent.SNARE_TANGLE.builtInRegistryHolder().key());
+        builder(BlockTags.SWORD_INSTANTLY_MINES)
+                .setReplace(false)
+                .add(net.voxelindustry.voidheart.common.content.forest.ForestContent.SNARE_TANGLE.builtInRegistryHolder().key());
+
         builder(BlockTags.MINEABLE_WITH_SHOVEL)
                 .setReplace(false)
+                .add(net.voxelindustry.voidheart.common.content.forest.ForestContent.TIDE_SPRING.builtInRegistryHolder().key())
                 .add(VoidHeartBlocks.ABYSSAL_SILT.builtInRegistryHolder().key())
                 .add(VoidHeartBlocks.LEY_SEARED_SOIL.builtInRegistryHolder().key())
                 .add(VoidHeartBlocks.LEY_SEARED_SAND.builtInRegistryHolder().key())
