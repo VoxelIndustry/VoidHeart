@@ -450,6 +450,7 @@ public class VoidHeartClient implements ClientModInitializer
         EntityRenderers.register(SaltPitsContent.RUNAWAY_CART, net.voxelindustry.voidheart.client.render.saltpits.RunawayCartRender::new);
         RunawayCart.clientStart = net.voxelindustry.voidheart.client.render.saltpits.RunawayCartSound::start;
         BlockEntityRenderers.register(TheatreContent.LIMELIGHT_TILE, net.voxelindustry.voidheart.client.render.theatre.LimelightRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.foundry.FoundryContent.DROP_PRESS_TILE, net.voxelindustry.voidheart.client.render.foundry.DropPressRender::new);
         EntityRenderers.register(TheatreContent.FALLING_CHANDELIER, net.voxelindustry.voidheart.client.render.theatre.FallingChandelierRender::new);
         HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath(VoidHeart.MODID, "limelight_glare"),
                 net.voxelindustry.voidheart.client.render.theatre.LimelightGlare::extract);

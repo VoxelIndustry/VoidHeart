@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "part=hammer": {
+      "model": "voidheart:block/drop_press_hammer"
+    },
+    "part=housing": {
+      "model": "voidheart:block/drop_press"
+    },
+    "part=ram": {
+      "model": "voidheart:block/drop_press_ram"
+    }
+  }
+}

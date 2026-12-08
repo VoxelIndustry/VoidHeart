@@ -71,6 +71,8 @@ public final class DungeonPlan
     private final List<RimeHazards.Effigy> effigies;
     private final List<SaltPitsHazards.Pocket> firedamp;
     private final List<int[]> chandeliers;
+    private final List<int[]> presses;
+    private final List<PalaceHazards.Trap> traps;
     private final Map<Integer, List<DungeonMobTable.Placement>> reinforcements = new ConcurrentHashMap<>();
     private final SimplexNoise warpX;
     private final SimplexNoise warpY;
@@ -125,9 +127,16 @@ public final class DungeonPlan
         chandeliers = blueprint.theme() == DungeonTheme.THEATRE
                       ? new TheatreHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).hang()
                       : List.of();
+        presses = blueprint.theme() == DungeonTheme.FOUNDRY
+                  ? new FoundryHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).build()
+                  : List.of();
         effigies = blueprint.theme() == DungeonTheme.RIME
                    ? new RimeHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).lay()
                    : List.of();
+        traps = blueprint.theme() == DungeonTheme.PALACE
+                ? new PalaceHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe,
+                                    (x, y, z) -> grid.isInside(x, y, z) && walkwayFloors.get(index(x, y, z)), entry, mobs, chests).lay()
+                : List.of();
         // Elites draw from a random of their own so that choosing them leaves the rest of the plan as it was
         DungeonElites.assign(mobs, blueprint.difficulty(), RandomSource.create(blueprint.seed() ^ ELITE_SALT));
     }
@@ -235,6 +244,14 @@ public final class DungeonPlan
     }
 
     /**
+     * Where each of a Foundry's drop presses hangs, as its housing's x, y and z.
+     */
+    public List<int[]> presses()
+    {
+        return presses;
+    }
+
+    /**
      * The mobs frozen into a Rime Bastion's walls, each at its effigy's lower half. They are not among {@link #mobs()}.
      */
     public List<RimeHazards.Effigy> effigies()
@@ -271,6 +288,27 @@ public final class DungeonPlan
                 return pocket.cells();
         }
         return null;
+    }
+
+    /**
+     * A Palace's trap tiles, under its floors and its trapped coffers, each with the housings over its room's doorways that it drops.
+     */
+    public List<PalaceHazards.Trap> traps()
+    {
+        return traps;
+    }
+
+    /**
+     * @return the grid coordinates of the housings the trap tile at these grid coordinates drops, or none if it is no trap tile
+     */
+    public List<int[]> trapAt(int x, int y, int z)
+    {
+        for (var trap : traps)
+        {
+            if (trap.x() == x && trap.y() == y && trap.z() == z)
+                return trap.housings();
+        }
+        return List.of();
     }
 
     public List<DungeonMobTable.Placement> mobs()

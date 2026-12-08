@@ -30,7 +30,10 @@ public enum DungeonMob
     MARIONETTE_SOLDIER(Family.MARIONETTE, 1, 7, 0, 3, 3, false),
     MARIONETTE_DANCER(Family.MARIONETTE, 2, 10, 0, 2, 1, false),
     // Set down on the floor like the rest, it draws itself up to hang once it wakes
-    MARIONETTE_JESTER(Family.MARIONETTE, 3, 5, 0, 3, 1, false);
+    MARIONETTE_JESTER(Family.MARIONETTE, 3, 5, 0, 3, 1, false),
+
+    // Never drawn with the others: only the Palace's hazards set them up, against its walls and columns, facing into the room
+    SENTINEL_STATUE(Family.SENTINEL, 1, 0, 0, 2, 1, false);
 
     public enum Family
     {
@@ -38,7 +41,8 @@ public enum DungeonMob
         PEST,
         FALLEN,
         EYE,
-        MARIONETTE;
+        MARIONETTE,
+        SENTINEL;
 
         public boolean livesIn(DungeonTheme theme)
         {
@@ -49,6 +53,7 @@ public enum DungeonMob
                 case FALLEN -> theme == DungeonTheme.TEMPLE || theme == DungeonTheme.CATHEDRAL || theme == DungeonTheme.RIME;
                 case EYE -> theme == DungeonTheme.DEPTHS || theme == DungeonTheme.SALT_PITS || theme == DungeonTheme.GEODE;
                 case MARIONETTE -> theme == DungeonTheme.THEATRE;
+                case SENTINEL -> theme == DungeonTheme.PALACE;
             };
         }
     }

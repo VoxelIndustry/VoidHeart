@@ -68,7 +68,7 @@ class DungeonPlanTest
         int dealt = 0;
         for (var chest : plan.chests())
         {
-            assertThat(plan.grid().material(chest[0], chest[1], chest[2])).isEqualTo(CHEST);
+            assertThat(plan.grid().material(chest[0], chest[1], chest[2])).isIn(CHEST, TRAPPED_CHEST);
             dealt += plan.fragmentsAt(chest[0], chest[1], chest[2]);
         }
         assertThat(dealt).isEqualTo(DungeonBalance.CARVING_FRAGMENTS[blueprint.size().ordinal()]);

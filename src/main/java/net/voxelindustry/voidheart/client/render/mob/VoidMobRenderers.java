@@ -30,6 +30,7 @@ import net.voxelindustry.voidheart.client.model.mob.FallenElderModel;
 import net.voxelindustry.voidheart.client.model.mob.KernacianDragoonModel;
 import net.voxelindustry.voidheart.client.model.mob.FallenModel;
 import net.voxelindustry.voidheart.client.model.mob.LegionaryModel;
+import net.voxelindustry.voidheart.client.model.mob.SentinelStatueModel;
 import net.voxelindustry.voidheart.client.model.mob.MarionetteDancerModel;
 import net.voxelindustry.voidheart.client.model.mob.MarionetteJesterModel;
 import net.voxelindustry.voidheart.client.model.mob.MarionetteSoldierModel;
@@ -60,6 +61,7 @@ public final class VoidMobRenderers
         ModelLayerRegistry.registerModelLayer(VoidArmorModel.LAYER, VoidArmorModel::createLayer);
         ModelLayerRegistry.registerModelLayer(VoidGhoulModel.LAYER, VoidGhoulModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(WraithModel.LAYER, WraithModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(SentinelStatueModel.LAYER, SentinelStatueModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(WraithScarabModel.LAYER, WraithScarabModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(WraithBeastModel.LAYER, WraithBeastModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(DullahanModel.LAYER, DullahanModel::createBodyLayer);
@@ -146,6 +148,7 @@ public final class VoidMobRenderers
         // A string's thread is drawn by its puppet's renderer
         EntityRenderers.register(VoidHeartEntities.MARIONETTE_STRING, NoopRenderer::new);
         EntityRenderers.register(VoidHeartEntities.MARIONETTE_KNIFE, MarionetteKnifeRender::new);
+        EntityRenderers.register(VoidHeartEntities.SENTINEL_STATUE, SentinelStatueRender::new);
         EntityRenderers.register(VoidHeartEntities.UNDERWAY_KEY, UnderwayKeyRender::new);
         UnderwaySecurityRenderers.register();
 

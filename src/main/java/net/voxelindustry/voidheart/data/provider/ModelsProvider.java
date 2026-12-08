@@ -136,6 +136,8 @@ public class ModelsProvider extends FabricModelProvider
         SaltPitsModels.generate(generator);
         GeodeModels.generate(generator);
         TheatreModels.generate(generator);
+        FoundryModels.generate(generator);
+        PalaceModels.generate(generator);
         registerAthanor();
         registerDaedalusDecor();
         registerRepairAndDoor();

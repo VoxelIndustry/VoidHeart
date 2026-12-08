@@ -249,6 +249,7 @@ public class VoidHeartItems
         registerSpawnEgg("marionette_soldier", VoidHeartEntities.MARIONETTE_SOLDIER);
         registerSpawnEgg("marionette_dancer", VoidHeartEntities.MARIONETTE_DANCER);
         registerSpawnEgg("marionette_jester", VoidHeartEntities.MARIONETTE_JESTER);
+        registerSpawnEgg("sentinel_statue", VoidHeartEntities.SENTINEL_STATUE);
     }
 
     private static void registerSpawnEgg(String mob, EntityType<?> type)

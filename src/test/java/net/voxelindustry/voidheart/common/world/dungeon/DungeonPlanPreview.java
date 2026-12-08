@@ -36,7 +36,8 @@ class DungeonPlanPreview
                         continue;
                     long start = System.nanoTime();
                     var plan = DungeonPlan.generate(new DungeonBlueprint(size, theme, 3, layout, 1234L + theme.ordinal()));
-                    System.out.printf("%s %s %s: %d ms, %d rooms, %d chests%n", size, theme, layout, (System.nanoTime() - start) / 1_000_000, plan.rooms().size(), plan.chests().size());
+                    System.out.printf("%s %s %s: %d ms, %d rooms, %d chests, %d traps, %d sentinels%n", size, theme, layout, (System.nanoTime() - start) / 1_000_000, plan.rooms().size(), plan.chests().size(),
+                            plan.traps().size(), plan.mobs().stream().filter(mob -> mob.mob() == DungeonMob.SENTINEL_STATUE).count());
                     if (size != DungeonSize.LARGE || theme == DungeonTheme.TEMPLE || theme == DungeonTheme.FOREST || theme == DungeonTheme.SALT_PITS)
                         draw(plan, new File(folder, size.getSerializedName() + "_" + theme.getSerializedName() + "_" + layout.name().toLowerCase() + ".png"));
                 }
@@ -112,6 +113,10 @@ class DungeonPlanPreview
             return 0x2FBF6F;
         if (material == CHEST)
             return 0xFF9900;
+        if (material == TRAPPED_CHEST || material == TRAP_TILE)
+            return 0xFF2244;
+        if (material == PORTCULLIS_HOUSING)
+            return 0xFFF040;
         if (material == TREANT)
             return 0xE02060;
         if (material == LANTERN || material == GLOW || material == CANDLE || material == CAMPFIRE)
