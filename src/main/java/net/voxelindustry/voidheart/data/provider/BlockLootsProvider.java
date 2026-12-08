@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.data.provider;
 
+import net.voxelindustry.voidheart.common.content.monastery.MonasteryContent;
 import net.voxelindustry.voidheart.common.content.rime.RimeContent;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusProp;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierProp;
@@ -105,6 +106,15 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         // Rime is gone the moment it is touched, and void-ice only comes away whole under silk touch
         this.add(RimeContent.RIME_CRUST, noDrop());
         this.dropWhenSilkTouch(RimeContent.VOID_ICE);
+        for (var block : java.util.List.of(MonasteryContent.PILLAR_ROCK, MonasteryContent.PILLAR_ROCK_STAIRS, MonasteryContent.PILLAR_ROCK_WALL,
+                MonasteryContent.PILLAR_FLAGSTONES, MonasteryContent.WHITEWASH, MonasteryContent.STAINED_WHITEWASH, MonasteryContent.FLAKING_WHITEWASH,
+                MonasteryContent.ROOF_TILES, MonasteryContent.ROOF_TILE_STAIRS, MonasteryContent.GALLERY_PLANKS, MonasteryContent.GALLERY_BEAM,
+                MonasteryContent.GALLERY_FENCE, MonasteryContent.ICON_PANEL, MonasteryContent.NETTING, MonasteryContent.BELL_YOKE))
+            this.dropSelf(block);
+        this.add(MonasteryContent.PILLAR_ROCK_SLAB, this::createSlabItemTable);
+        this.add(MonasteryContent.ROOF_TILE_SLAB, this::createSlabItemTable);
+        // Crumbling rock that holds when mined is only the pillar's rock
+        this.dropOther(MonasteryContent.CRUMBLING_ROCK, MonasteryContent.PILLAR_ROCK);
         this.dropSelf(VoidHeartBlocks.ABYSSAL_ROCK);
         this.dropSelf(VoidHeartBlocks.ABYSSAL_ROCK_STAIRS);
         this.add(VoidHeartBlocks.ABYSSAL_ROCK_SLAB, this::createSlabItemTable);

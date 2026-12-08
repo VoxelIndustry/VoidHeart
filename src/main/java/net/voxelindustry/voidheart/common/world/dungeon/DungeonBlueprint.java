@@ -8,6 +8,12 @@ public record DungeonBlueprint(DungeonSize size, DungeonTheme theme, int difficu
     // Harder dungeons tend to be buried, without either layout being certain
     private static final double[] BURIED_CHANCE = { 0.05, 0.25, 0.5, 0.75, 0.95 };
 
+    public DungeonBlueprint
+    {
+        if (theme.floatsOnly())
+            layout = DungeonLayout.FLOATING;
+    }
+
     public static DungeonBlueprint of(long worldSeed, DungeonAddress address)
     {
         // Dungeons lie close together in position, and the first roll of nearly equal seeds is nearly equal

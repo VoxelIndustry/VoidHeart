@@ -328,6 +328,7 @@ public class VoidHeartClient implements ClientModInitializer
         net.voxelindustry.voidheart.client.render.altar.AltarChoiceHint.register();
         SkinGlints.register();
         ClientTickEvents.END_CLIENT_TICK.register(ClarityFog::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.MonasteryFog::tick);
         ClientTickEvents.END_CLIENT_TICK.register(InsightMemory::tick);
         ClientTickEvents.END_CLIENT_TICK.register(ArmorSight::tick);
         ArmorWings.register();
@@ -599,6 +600,10 @@ public class VoidHeartClient implements ClientModInitializer
                 new RimeHazeParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
         particles.register(RimeContent.GLINT_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new RimeGlintParticle(level, x, y, z, spriteSet.get(random)));
+        particles.register(net.voxelindustry.voidheart.common.content.monastery.MonasteryContent.GUST_STREAK_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new net.voxelindustry.voidheart.client.particle.monastery.GustStreakParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
+        particles.register(net.voxelindustry.voidheart.common.content.monastery.MonasteryContent.STREAMER_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new net.voxelindustry.voidheart.client.particle.monastery.StreamerParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
         particles.register(SMALL_SOUL_FLAME_PARTICLE, FlameParticle.SmallFlameProvider::new);
         particles.register(VoidHeart.SECOND_HEART_MOTE_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 HeartMoteParticle.lifting(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));

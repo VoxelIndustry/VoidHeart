@@ -6,6 +6,7 @@ import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.data.BlockFamilies;
 import net.minecraft.data.BlockFamily.Variant;
 import net.minecraft.tags.BlockTags;
+import net.voxelindustry.voidheart.common.content.monastery.MonasteryContent;
 import net.voxelindustry.voidheart.common.invasion.InvasionContent;
 import net.minecraft.world.level.block.Blocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
@@ -31,6 +32,12 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
         builder(BlockTags.MINEABLE_WITH_AXE)
                 .setReplace(false)
                 .add(VoidHeartBlocks.DORMANT_TREANT.builtInRegistryHolder().key());
+        var axe = builder(BlockTags.MINEABLE_WITH_AXE).setReplace(false);
+        for (var block : java.util.List.of(MonasteryContent.GALLERY_PLANKS, MonasteryContent.GALLERY_BEAM, MonasteryContent.GALLERY_FENCE,
+                MonasteryContent.ICON_PANEL, MonasteryContent.BELL_YOKE))
+            axe.add(block.builtInRegistryHolder().key());
+        builder(BlockTags.WOODEN_FENCES).setReplace(false).add(MonasteryContent.GALLERY_FENCE.builtInRegistryHolder().key());
+        builder(BlockTags.PLANKS).setReplace(false).add(MonasteryContent.GALLERY_PLANKS.builtInRegistryHolder().key());
 
         builder(BlockTags.MINEABLE_WITH_SHOVEL)
                 .setReplace(false)

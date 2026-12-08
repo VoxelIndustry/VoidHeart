@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "voidheart:pillar_rock",
+  "result": {
+    "id": "voidheart:pillar_rock_stairs"
+  }
+}

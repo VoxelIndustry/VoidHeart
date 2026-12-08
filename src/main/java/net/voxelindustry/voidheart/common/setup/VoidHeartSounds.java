@@ -146,6 +146,15 @@ public final class VoidHeartSounds
     public static final SoundEvent EFFIGY_CRACK          = register("block.frozen_effigy.crack");
     public static final SoundEvent EFFIGY_SHATTER        = register("block.frozen_effigy.shatter");
 
+    // The Windward Monastery: its air, and its hazards
+    public static final SoundEvent MONASTERY_LOOP        = register("ambient.monastery.loop");
+    public static final SoundEvent MONASTERY_MOOD        = register("ambient.monastery.mood");
+    public static final SoundEvent MONASTERY_ADDITIONS   = register("ambient.monastery.additions");
+    public static final SoundEvent YOKE_STREAMERS        = register("block.bell_yoke.streamers");
+    public static final SoundEvent YOKE_GUST             = register("block.bell_yoke.gust");
+    public static final SoundEvent CRUMBLE_TRICKLE       = register("block.crumbling_rock.trickle");
+    public static final SoundEvent CRUMBLE_FALL          = register("block.crumbling_rock.fall");
+
     private VoidHeartSounds()
     {
     }

@@ -34,6 +34,7 @@ public final class DungeonBiomeSource extends BiomeSource implements BiomeResolv
     private static final ResourceKey<Biome> MYCOSIS = key("dungeon_mycosis");
     private static final ResourceKey<Biome> DEPTHS = key("dungeon_depths");
     private static final ResourceKey<Biome> RIME = key("dungeon_rime");
+    public static final ResourceKey<Biome> MONASTERY = key("dungeon_monastery");
     private static final ResourceKey<Biome> GLASSED = key("dungeon_glassed");
 
     public static final MapCodec<DungeonBiomeSource> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
@@ -46,6 +47,7 @@ public final class DungeonBiomeSource extends BiomeSource implements BiomeResolv
                     RegistryOps.retrieveElement(MYCOSIS),
                     RegistryOps.retrieveElement(DEPTHS),
                     RegistryOps.retrieveElement(RIME),
+                    RegistryOps.retrieveElement(MONASTERY),
                     RegistryOps.retrieveElement(GLASSED))
             .apply(instance, instance.stable(DungeonBiomeSource::new)));
 
@@ -61,6 +63,7 @@ public final class DungeonBiomeSource extends BiomeSource implements BiomeResolv
                                Holder<Biome> mycosis,
                                Holder<Biome> depths,
                                Holder<Biome> rime,
+                               Holder<Biome> monastery,
                                Holder<Biome> glassed)
     {
         this.between = between;
@@ -72,6 +75,7 @@ public final class DungeonBiomeSource extends BiomeSource implements BiomeResolv
         byTheme.put(DungeonTheme.MYCOSIS, mycosis);
         byTheme.put(DungeonTheme.DEPTHS, depths);
         byTheme.put(DungeonTheme.RIME, rime);
+        byTheme.put(DungeonTheme.MONASTERY, monastery);
         byTheme.put(DungeonTheme.GLASSED, glassed);
     }
 

@@ -35,7 +35,7 @@ class DungeonPlanPreview
                     long start = System.nanoTime();
                     var plan = DungeonPlan.generate(new DungeonBlueprint(size, theme, 3, layout, 1234L + theme.ordinal()));
                     System.out.printf("%s %s %s: %d ms, %d rooms, %d chests%n", size, theme, layout, (System.nanoTime() - start) / 1_000_000, plan.rooms().size(), plan.chests().size());
-                    if (size != DungeonSize.LARGE || theme == DungeonTheme.TEMPLE || theme == DungeonTheme.FOREST)
+                    if (size != DungeonSize.LARGE || theme == DungeonTheme.TEMPLE || theme == DungeonTheme.FOREST || theme == DungeonTheme.MONASTERY)
                         draw(plan, new File(folder, size.getSerializedName() + "_" + theme.getSerializedName() + "_" + layout.name().toLowerCase() + ".png"));
                 }
             }
@@ -136,6 +136,12 @@ class DungeonPlanPreview
             return 0x40C0FF;
         if (material == EFFIGY)
             return 0x7A5CFF;
+        if (material == CRUMBLE)
+            return 0xFF40A0;
+        if (material == NET)
+            return 0xE0E0E0;
+        if (material == GUST)
+            return 0x40FFC0;
         return 0x9A9AA6;
     }
 }

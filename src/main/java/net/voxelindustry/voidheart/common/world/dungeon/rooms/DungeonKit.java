@@ -87,6 +87,15 @@ public record DungeonKit(List<RoomKind> landmarks, List<RoomKind> rooms)
                             RoomKind.of(GlassedRooms.CARAVANSERAI, 3, 5, 2, 3, 3, GlassedRooms::caravanserai),
                             RoomKind.of(GlassedRooms.WIND_TOWER, 2, 2, 3, 5, 2, GlassedRooms::windTower),
                             RoomKind.leaf(GlassedRooms.TREASURY, 2, 3, 1, 2, 2, GlassedRooms::treasury),
+                            TOWER, SANCTUM, MONOLITH_COURT))),
+            Map.entry(DungeonTheme.MONASTERY, new DungeonKit(
+                    List.of(RoomKind.of(MonasteryRooms.KATHOLIKON, 4, 7, 3, 4, 3, MonasteryRooms::katholikon), ATRIUM, KEEP),
+                    List.of(RoomKind.of(MonasteryRooms.REFECTORY, 3, 5, 2, 3, 4, MonasteryRooms::refectory),
+                            RoomKind.of(MonasteryRooms.CELLS, 3, 5, 2, 2, 3, MonasteryRooms::cells),
+                            RoomKind.of(MonasteryRooms.WINCH_HOUSE, 3, 4, 2, 2, 3, MonasteryRooms::winchHouse),
+                            RoomKind.of(MonasteryRooms.BELL_TERRACE, 3, 5, 2, 2, 2, MonasteryRooms::bellTerrace),
+                            RoomKind.of(MonasteryRooms.SCRIPTORIUM, 3, 4, 2, 3, 4, MonasteryRooms::scriptorium),
+                            RoomKind.leaf(MonasteryRooms.TREASURY, 2, 3, 1, 2, 2, MonasteryRooms::treasury),
                             TOWER, SANCTUM, MONOLITH_COURT)))));
 
     public static DungeonKit of(DungeonTheme theme)

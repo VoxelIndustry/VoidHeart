@@ -13,7 +13,8 @@ public enum DungeonTheme implements StringRepresentable
     MYCOSIS(5, "mycosis"),
     DEPTHS(6, "depths", DungeonSize.MEDIUM),
     RIME(7, "rime"),
-    GLASSED(8, "glassed", DungeonSize.MEDIUM);
+    GLASSED(8, "glassed", DungeonSize.MEDIUM),
+    MONASTERY(12, "monastery");
 
     private final int id;
     private final String name;
@@ -35,6 +36,14 @@ public enum DungeonTheme implements StringRepresentable
     public int id()
     {
         return id;
+    }
+
+    /**
+     * Whether its dungeons are always floating ruins, never buried, like monasteries on pillars adrift in cloud.
+     */
+    public boolean floatsOnly()
+    {
+        return this == MONASTERY;
     }
 
     public boolean comesIn(DungeonSize size)

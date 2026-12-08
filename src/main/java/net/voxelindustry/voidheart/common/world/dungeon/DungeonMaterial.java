@@ -123,6 +123,11 @@ public enum DungeonMaterial
     SANDFALL,
     CRAB_MOUND_SMALL,
     CRAB_MOUND_MEDIUM,
+    // Windward Monastery: rock that gives way at a terrace's edge, nets slung under the edges, a bell frame's beam that keeps a terrace's wind, and painted icons
+    CRUMBLE,
+    NET,
+    GUST,
+    ICON,
 
     AZURIUM_SMALL,
     AZURIUM_MEDIUM,
@@ -172,7 +177,7 @@ public enum DungeonMaterial
         return switch (this)
         {
             case ROCK, ROCK_NATIVE, VEIN, VEIN_WRITHING, WALL, PANEL, FLOOR, CEILING, WALL_TRIM, COLUMN, SOIL, SUBSOIL, POOL_BED, CORAL_BLOCK, WHALE_BONE, VENT_CHIMNEY, VOID_ICE,
-                 TILE, TILE_CRAZED, GLASS_FLOOR, SAND -> true;
+                 TILE, TILE_CRAZED, GLASS_FLOOR, SAND, ICON -> true;
             default -> false;
         };
     }
@@ -184,7 +189,7 @@ public enum DungeonMaterial
             case STAIRS, SLAB, FENCE, WINDOW, RUNNER, LANTERN, CANDLE, FILL_LIGHT, CAMPFIRE, CHAIN, METAL_STAIRS, METAL_SLAB, METAL_WALL, ROOF_STAIRS, ROOF_SLAB,
                  WOOD_FENCE, DOOR, HANGING, PLANT, TALL_PLANT, LECTERN, ANVIL, CAULDRON, COBWEB, BELL, PIPE_THIN, GRATE, CHEST, NEST, FLUID,
                  CORAL_GROWTH, GLOW_ALGAE, BARNACLE, ANEMONE, KELP, KELP_TIP, DRIFT_ALGAE, DRIFT_ALGAE_TIP, RIME_CRUST, CRAB_MOUND_SMALL, CRAB_MOUND_MEDIUM,
-                 ICICLE_BASE, ICICLE_MIDDLE, ICICLE_TIP, EFFIGY,
+                 ICICLE_BASE, ICICLE_MIDDLE, ICICLE_TIP, EFFIGY, NET, GUST,
                  AZURIUM_SMALL, AZURIUM_MEDIUM, AZURIUM_LARGE, RUBRUM_SMALL, RUBRUM_MEDIUM, RUBRUM_LARGE, MEMORIAM_SMALL, MEMORIAM_MEDIUM, MEMORIAM_LARGE -> false;
             default -> true;
         };

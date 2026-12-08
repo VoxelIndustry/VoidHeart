@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.BlockFamilies;
 import net.minecraft.data.BlockFamily;
+import net.voxelindustry.voidheart.common.content.monastery.MonasteryContent;
 import net.voxelindustry.voidheart.common.content.rime.RimeContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.data.provider.AdvancementsProvider;
@@ -71,6 +72,21 @@ public class VoidHeartDataGenerator implements DataGeneratorEntrypoint
                 .slab(RimeContent.RIME_STONE_BRICKS_SLAB)
                 .wall(RimeContent.RIME_STONE_BRICKS_WALL)
                 .cracked(RimeContent.CRACKED_RIME_STONE_BRICKS)
+                .getFamily();
+
+        // Its rock is laid in several drawings at random, so MonasteryModels draws the family itself
+        BlockFamilies.familyBuilder(MonasteryContent.PILLAR_ROCK)
+                .stairs(MonasteryContent.PILLAR_ROCK_STAIRS)
+                .slab(MonasteryContent.PILLAR_ROCK_SLAB)
+                .wall(MonasteryContent.PILLAR_ROCK_WALL)
+                .dontGenerateModel()
+                .getFamily();
+        BlockFamilies.familyBuilder(MonasteryContent.ROOF_TILES)
+                .stairs(MonasteryContent.ROOF_TILE_STAIRS)
+                .slab(MonasteryContent.ROOF_TILE_SLAB)
+                .getFamily();
+        BlockFamilies.familyBuilder(MonasteryContent.GALLERY_PLANKS)
+                .fence(MonasteryContent.GALLERY_FENCE)
                 .getFamily();
 
         BlockFamilies.familyBuilder(VoidHeartBlocks.ABYSSAL_ROCK)

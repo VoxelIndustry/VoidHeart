@@ -39,7 +39,7 @@ public enum DungeonMob
             {
                 case GENERIC -> theme != DungeonTheme.DEPTHS;
                 case PEST -> theme == DungeonTheme.FOREST || theme == DungeonTheme.MYCOSIS || theme == DungeonTheme.DEPTHS || theme == DungeonTheme.GLASSED;
-                case FALLEN -> theme == DungeonTheme.TEMPLE || theme == DungeonTheme.CATHEDRAL || theme == DungeonTheme.RIME;
+                case FALLEN -> theme == DungeonTheme.TEMPLE || theme == DungeonTheme.CATHEDRAL || theme == DungeonTheme.RIME || theme == DungeonTheme.MONASTERY;
                 case EYE -> theme == DungeonTheme.DEPTHS;
             };
         }

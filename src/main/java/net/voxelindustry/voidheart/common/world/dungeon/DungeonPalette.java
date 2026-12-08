@@ -13,6 +13,8 @@ import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.voxelindustry.voidheart.common.block.StateProperties;
 import net.voxelindustry.voidheart.common.content.depths.StrandPlantBlock;
+import net.voxelindustry.voidheart.common.content.monastery.IconPanelBlock;
+import net.voxelindustry.voidheart.common.content.monastery.MonasteryContent;
 import net.voxelindustry.voidheart.common.content.rime.RimeContent;
 import net.voxelindustry.voidheart.common.content.rime.RimeIcicleBlock;
 import net.voxelindustry.voidheart.common.content.glassed.CrabMoundBlock;
@@ -21,6 +23,7 @@ import net.voxelindustry.voidheart.common.content.glassed.ShadowedSandstoneBlock
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -39,6 +42,7 @@ public final class DungeonPalette
     private static final int DEPTHS_FILL_LIGHT_LEVEL = 11;
     private static final int OVERGROWN_ONE_IN = 7;
     private static final int GLASSED_FILL_LIGHT_LEVEL = 13;
+    private static final int MONASTERY_FILL_LIGHT_LEVEL = 13;
     /** Plain glass to each shadow smear in a street, so about one cell in seven carries one. */
     private static final int GLASS_PER_SMEAR = 6;
     private static final int FILL_LIGHT_LEVEL = 12;
@@ -65,6 +69,7 @@ public final class DungeonPalette
             case DEPTHS -> depths();
             case RIME -> rime();
             case GLASSED -> glassed();
+            case MONASTERY -> monastery();
         }
         if (options[PANEL.ordinal()] == null)
             options[PANEL.ordinal()] = options[WALL_TRIM.ordinal()];
@@ -375,6 +380,10 @@ public final class DungeonPalette
         set(SANDFALL, Blocks.AIR);
         set(CRAB_MOUND_SMALL, Blocks.AIR);
         set(CRAB_MOUND_MEDIUM, Blocks.AIR);
+        set(CRUMBLE, VoidHeartBlocks.VOIDSTONE);
+        set(NET, Blocks.AIR);
+        set(GUST, Blocks.AIR);
+        set(ICON, VoidHeartBlocks.VOIDSTONE_POLISHED);
         set(RETURN_RIFT, VoidHeartBlocks.ARMILLARY_RIFT);
 
         set(AZURIUM_SMALL, VoidHeartBlocks.SMALL_AZURIUM_BUNDLE);
@@ -653,6 +662,56 @@ public final class DungeonPalette
         set(SANDFALL, VoidHeartBlocks.SANDFALL_SOURCE);
         setStates(CRAB_MOUND_SMALL, List.of(VoidHeartBlocks.CRAB_MOUND.defaultBlockState().setValue(CrabMoundBlock.SIZE, 0)));
         setStates(CRAB_MOUND_MEDIUM, List.of(VoidHeartBlocks.CRAB_MOUND.defaultBlockState().setValue(CrabMoundBlock.SIZE, 1)));
+    }
+
+    /**
+     * Whitewashed walls and red tile on pillars of grey conglomerate, galleries of weathered timber hung over the drop. Sloth kept its lead.
+     */
+    private void monastery()
+    {
+        metals(listlessLead());
+        setStates(FILL_LIGHT, List.of(Blocks.LIGHT.defaultBlockState().setValue(BlockStateProperties.LEVEL, MONASTERY_FILL_LIGHT_LEVEL)));
+        set(ROCK, MonasteryContent.PILLAR_ROCK);
+        set(ROCK_NATIVE, MonasteryContent.PILLAR_ROCK, MonasteryContent.PILLAR_ROCK, Blocks.TUFF);
+        // Stains and flaking stay rare, so a wall reads as one fresh coat with a few weathered patches
+        var wash = new ArrayList<Block>(Collections.nCopies(10, MonasteryContent.WHITEWASH));
+        wash.add(MonasteryContent.STAINED_WHITEWASH);
+        wash.add(MonasteryContent.FLAKING_WHITEWASH);
+        set(WALL, wash.toArray(Block[]::new));
+        set(WALL_TRIM, MonasteryContent.PILLAR_ROCK, MonasteryContent.PILLAR_FLAGSTONES);
+        set(PANEL, MonasteryContent.WHITEWASH);
+        set(FLOOR, MonasteryContent.PILLAR_FLAGSTONES, MonasteryContent.PILLAR_FLAGSTONES, MonasteryContent.PILLAR_FLAGSTONES, MonasteryContent.PILLAR_ROCK);
+        set(FLOOR_TRIM, MonasteryContent.PILLAR_ROCK);
+        set(CEILING, MonasteryContent.GALLERY_PLANKS);
+        set(COLUMN, MonasteryContent.GALLERY_BEAM);
+        set(STAIRS, MonasteryContent.PILLAR_ROCK_STAIRS);
+        set(SLAB, MonasteryContent.PILLAR_ROCK_SLAB);
+        set(FENCE, MonasteryContent.GALLERY_FENCE);
+        set(WINDOW, Blocks.GLASS_PANE, vanilla("brown_stained_glass_pane"));
+        set(RUNNER, vanilla("red_carpet"));
+        set(LANTERN, Blocks.LANTERN);
+        set(CANDLE, vanilla("yellow_candle"), Blocks.CANDLE);
+        set(GLOW, Blocks.SHROOMLIGHT);
+        set(POOL_BED, MonasteryContent.PILLAR_ROCK);
+        set(SOIL, Blocks.GRASS_BLOCK, Blocks.GRASS_BLOCK, Blocks.COARSE_DIRT);
+        set(SUBSOIL, Blocks.DIRT, MonasteryContent.PILLAR_ROCK);
+        set(PLANKS, MonasteryContent.GALLERY_PLANKS);
+        set(FRAME, MonasteryContent.GALLERY_BEAM);
+        set(LOG, MonasteryContent.GALLERY_BEAM);
+        set(ROOF_STAIRS, MonasteryContent.ROOF_TILE_STAIRS);
+        set(ROOF_SLAB, MonasteryContent.ROOF_TILE_SLAB);
+        set(WOOD_FENCE, MonasteryContent.GALLERY_FENCE);
+        set(DOOR, Blocks.SPRUCE_DOOR);
+        set(LEAVES, Blocks.OAK_LEAVES);
+        set(PLANT, Blocks.SHORT_GRASS, Blocks.SHORT_GRASS, Blocks.FERN, Blocks.DEAD_BUSH);
+        set(TALL_PLANT, Blocks.TALL_GRASS);
+        set(CRUMBLE, MonasteryContent.CRUMBLING_ROCK);
+        set(NET, MonasteryContent.NETTING);
+        set(GUST, MonasteryContent.BELL_YOKE);
+        var icons = new ArrayList<BlockState>();
+        for (int icon = 0; icon < IconPanelBlock.ICONS; icon++)
+            icons.add(MonasteryContent.ICON_PANEL.defaultBlockState().setValue(IconPanelBlock.ICON, icon));
+        setStates(ICON, icons);
     }
 
     private void mycosis()
