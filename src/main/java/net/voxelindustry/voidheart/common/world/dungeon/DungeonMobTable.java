@@ -2,12 +2,14 @@ package net.voxelindustry.voidheart.common.world.dungeon;
 
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.List;
 
 /**
- * How many mobs a dungeon holds and which ones. Difficulty only adds to their number and unlocks tougher types, as their stats never change.
+ * How many mobs a dungeon holds and which ones. Difficulty adds to their number, unlocks tougher types and raises the share of elites
+ * ({@link DungeonElites}); the stats of a common mob never change.
  */
 public final class DungeonMobTable
 {
@@ -16,8 +18,17 @@ public final class DungeonMobTable
     private static final int[] BASE_TREANTS = { 1, 2, 6 };
 
     // A scan height above zero is for a prepared structure the plan cannot see into: the floor must be looked for that far up
-    public record Placement(DungeonMob mob, int x, int y, int z, Direction surface, int scanHeight)
+    public record Placement(DungeonMob mob, int x, int y, int z, Direction surface, int scanHeight, @Nullable EliteAffix elite)
     {
+        public Placement(DungeonMob mob, int x, int y, int z, Direction surface, int scanHeight)
+        {
+            this(mob, x, y, z, surface, scanHeight, null);
+        }
+
+        public Placement asElite(EliteAffix affix)
+        {
+            return new Placement(mob, x, y, z, surface, scanHeight, affix);
+        }
     }
 
     private DungeonMobTable()

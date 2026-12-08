@@ -6,17 +6,22 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.WorldGenLevel;
+import net.voxelindustry.voidheart.common.content.mob.EliteMobs;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.world.level.block.Blocks;
 import net.voxelindustry.voidheart.common.content.mob.CorruptedBarnacle;
 import net.voxelindustry.voidheart.common.content.mob.CrawlerMonster;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 
 /**
- * Creates the mobs a plan holds in one chunk, only once as that chunk generates. A cleared dungeon therefore stays cleared.
+ * Creates the mobs a plan holds in one chunk, only once as that chunk generates, and the reinforcements newcomers bring
+ * ({@link DungeonReinforcements}). Nothing else comes back, so a cleared dungeon stays cleared.
  */
 public final class DungeonMobSpawner
 {
+    public static final String TRACKED_TAG = "voidheart_dungeon_mob";
     private static final int STAGES = CorruptedBarnacle.GROWN + 1;
 
     private DungeonMobSpawner()
@@ -40,7 +45,20 @@ public final class DungeonMobSpawner
         }
     }
 
-    private static BlockPos findFloor(WorldGenLevel level, BlockPos from, int height, DungeonMob mob)
+    /**
+     * Where a placement would take shape in a dungeon already standing, or null if there is no safe room for it.
+     */
+    static @Nullable BlockPos resolve(ServerLevelAccessor level, DungeonMobTable.Placement placement, BlockPos origin)
+    {
+        var pos = origin.offset(placement.x(), placement.y(), placement.z());
+        if (placement.scanHeight() > 0)
+            pos = findFloor(level, pos, placement.scanHeight(), placement.mob());
+        else if (!hasRoom(level, pos, placement.mob()))
+            return null;
+        return pos != null && isSafe(level, pos) ? pos : null;
+    }
+
+    private static @Nullable BlockPos findFloor(ServerLevelAccessor level, BlockPos from, int height, DungeonMob mob)
     {
         var pos = new BlockPos.MutableBlockPos();
         for (int up = 0; up < height; up++)
@@ -52,7 +70,7 @@ public final class DungeonMobSpawner
         return null;
     }
 
-    private static boolean hasRoom(WorldGenLevel level, BlockPos pos, DungeonMob mob)
+    private static boolean hasRoom(ServerLevelAccessor level, BlockPos pos, DungeonMob mob)
     {
         for (int up = 0; up < mob.height; up++)
         {
@@ -71,17 +89,20 @@ public final class DungeonMobSpawner
     /**
      * Prepared structures hold fire and magma the plan knows nothing of, and a mob left there would be dead before anyone came.
      */
-    private static boolean isSafe(WorldGenLevel level, BlockPos pos)
+    private static boolean isSafe(ServerLevelAccessor level, BlockPos pos)
     {
         var ground = level.getBlockState(pos.below());
         return !ground.is(Blocks.MAGMA_BLOCK) && !ground.is(BlockTags.CAMPFIRES) && level.getFluidState(pos).isEmpty() && level.getFluidState(pos.above()).isEmpty();
     }
 
-    private static void spawnAt(WorldGenLevel level, DungeonMobTable.Placement placement, BlockPos pos)
+    /**
+     * @return whether the mob took shape
+     */
+    static boolean spawnAt(ServerLevelAccessor level, DungeonMobTable.Placement placement, BlockPos pos)
     {
         var mob = type(placement.mob()).create(level.getLevel(), EntitySpawnReason.STRUCTURE);
         if (mob == null)
-            return;
+            return false;
 
         float yaw = Math.floorMod(pos.getX() * 31 + pos.getZ() * 17, 360);
         mob.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, 0);
@@ -94,7 +115,12 @@ public final class DungeonMobSpawner
 
         mob.setPersistenceRequired();
         mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.STRUCTURE, null);
+        if (placement.elite() != null)
+            EliteMobs.make(mob, placement.elite());
+        // Counted when it dies, so that a party knows how much of the dungeon has fallen
+        mob.addTag(TRACKED_TAG);
         level.addFreshEntityWithPassengers(mob);
+        return true;
     }
 
     public static EntityType<? extends Mob> type(DungeonMob mob)
