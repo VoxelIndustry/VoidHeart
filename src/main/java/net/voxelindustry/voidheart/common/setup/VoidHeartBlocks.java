@@ -998,12 +998,13 @@ public class VoidHeartBlocks
             };
             var properties = BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_BLACK)
-                    .requiresCorrectToolForDrops()
                     .strength(1.5F, 6.0F)
                     .sound(sound)
                     .noOcclusion()
                     .lightLevel(state -> light)
                     .pushReaction(PushReaction.POPPED);
+            if (!handHarvested(sound))
+                properties.requiresCorrectToolForDrops();
             DAEDALUS_PROPS.put(prop, registerBlock(prop.id(), blockProperties -> new DaedalusPropBlock(blockProperties, prop, shape), properties, true));
         }
     }
@@ -1080,12 +1081,13 @@ public class VoidHeartBlocks
             };
             var properties = BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_GRAY)
-                    .requiresCorrectToolForDrops()
                     .strength(1.5F, 6.0F)
                     .sound(sound)
                     .noOcclusion()
                     .lightLevel(state -> prop.light())
                     .pushReaction(PushReaction.POPPED);
+            if (!handHarvested(sound))
+                properties.requiresCorrectToolForDrops();
             // A cabinet belongs to its section, so it cannot be carried off
             if (prop == UnderwayProp.BREAKER_CABINET || prop == UnderwayProp.BREAKER_CABINET_LIVE)
                 UNDERWAY_PROPS.put(prop, registerBlock(prop.id(), blockProperties -> new UnderwayCabinetBlock(blockProperties, prop), properties.strength(-1.0F, 3600000.0F), true));
@@ -1504,11 +1506,18 @@ public class VoidHeartBlocks
                 .mapColor(color)
                 .forceSolidOn()
                 .noOcclusion()
-                .requiresCorrectToolForDrops()
                 .strength(1.5F)
                 .lightLevel(state -> light)
                 .pushReaction(PushReaction.POPPED)
                 .sound(sound), true);
+    }
+
+    /**
+     * Wood, cloth, glass, flesh and bone props come away in the hand; only stone and metal ask for a pickaxe before they drop.
+     */
+    public static boolean handHarvested(SoundType sound)
+    {
+        return sound == SoundType.WOOD || sound == SoundType.WOOL || sound == SoundType.GLASS || sound == SoundType.SLIME_BLOCK || sound == SoundType.BONE_BLOCK;
     }
 
     private static Block generateStairs(Block block, String name)

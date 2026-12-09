@@ -122,6 +122,7 @@
       "net.voxelindustry.voidheart.gametest.OverworldTracesClientTest",
       "net.voxelindustry.voidheart.gametest.SinMetalsClientTest",
       "net.voxelindustry.voidheart.gametest.CrystalBundleClientTest",
+      "net.voxelindustry.voidheart.gametest.HandHarvestClientTest",
       "net.voxelindustry.voidheart.gametest.PylonModelClientTest",
       "net.voxelindustry.voidheart.gametest.CrystalCradleClientTest",
       "net.voxelindustry.voidheart.gametest.CrystalScouringClientTest",
