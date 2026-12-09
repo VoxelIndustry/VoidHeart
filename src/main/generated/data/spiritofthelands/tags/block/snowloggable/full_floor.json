@@ -1,0 +1,33 @@
+{
+  "values": [
+    "voidheart:void_skeleton_head",
+    "voidheart:marionette_soldier_head",
+    "voidheart:marionette_dancer_head",
+    "voidheart:marionette_jester_head",
+    "voidheart:small_azurium_bundle",
+    "voidheart:medium_azurium_bundle",
+    "voidheart:large_azurium_bundle",
+    "voidheart:small_rubrum_bundle",
+    "voidheart:medium_rubrum_bundle",
+    "voidheart:large_rubrum_bundle",
+    "voidheart:small_memoriam_bundle",
+    "voidheart:medium_memoriam_bundle",
+    "voidheart:large_memoriam_bundle",
+    "voidheart:geode_cluster",
+    "voidheart:resonant_crystal",
+    "voidheart:crystal_spikes",
+    "voidheart:eye_bottle",
+    "voidheart:placed_flasks",
+    "voidheart:votive_rack",
+    "voidheart:salt_ward",
+    "voidheart:gnawing_stake",
+    "voidheart:ley_ward",
+    "voidheart:broken_lancet",
+    "voidheart:portcullis",
+    "voidheart:chandelier",
+    "voidheart:limelight",
+    "voidheart:ravenous_relay",
+    "voidheart:knowledge_column",
+    "voidheart:void_loom"
+  ]
+}
