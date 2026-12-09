@@ -1,20 +1,13 @@
 package net.voxelindustry.voidheart.common.world.shores;
 
 import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
-import net.minecraft.resources.RegistryOps;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.util.Util;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
-import net.minecraft.world.level.biome.FixedBiomeSource;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -26,28 +19,20 @@ import org.jspecify.annotations.Nullable;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
-import static net.voxelindustry.voidheart.VoidHeart.MODID;
-
 /**
- * A stand-in for the coast until it is built: the strand alone, a band of pale ground along the sea of nothing the whole length of the eight dominions,
- * with nothing under it, nothing inland and nothing to the south.
+ * The coast, written from {@link ShoresTerrain} at the terrain step. Every later step is empty, so a chunk costs no more than its columns.
  */
 public final class ShoresChunkGenerator extends EmptyChunkGenerator
 {
-    public static final ResourceKey<Biome> STRAND = ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath(MODID, "shores_strand"));
-
-    public static final MapCodec<ShoresChunkGenerator> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(RegistryOps.retrieveElement(STRAND))
-            .apply(instance, instance.stable(ShoresChunkGenerator::new)));
+    public static final MapCodec<ShoresChunkGenerator> CODEC = ShoresBiomeSource.CODEC
+            .xmap(ShoresChunkGenerator::new, generator -> (ShoresBiomeSource) generator.getBiomeSource())
+            .stable();
 
     private static final int GEN_DEPTH = 256;
-    /** How far the strand runs inland from the surf at z 0. */
-    static final int STRAND_DEPTH = 96;
-    /** How deep the strand's ground goes under what is walked on. */
-    private static final int GROUND = 6;
 
-    public ShoresChunkGenerator(Holder.Reference<Biome> strand)
+    private ShoresChunkGenerator(ShoresBiomeSource biomeSource)
     {
-        super(new FixedBiomeSource(strand), GEN_DEPTH);
+        super(biomeSource, GEN_DEPTH);
     }
 
     @Override
@@ -56,10 +41,16 @@ public final class ShoresChunkGenerator extends EmptyChunkGenerator
         return CODEC;
     }
 
-    /** Whether the strand covers a column. */
-    static boolean isStrand(int x, int z)
+    /** The seed orders the pilgrims along the coast, and with them the biomes, so chunks are filled knowing it. */
+    @Override
+    public CompletableFuture<ChunkAccess> createBiomes(RandomState randomState, Blender blender, StructureManager structureManager, ChunkAccess chunk)
     {
-        return z < 0 && z >= -STRAND_DEPTH && x >= VoidShores.dominionWest(0) && x < VoidShores.dominionWest(VoidShores.DOMINIONS);
+        var resolver = ((ShoresBiomeSource) getBiomeSource()).resolver(randomState.seed());
+        return CompletableFuture.supplyAsync(() ->
+        {
+            chunk.fillBiomesFromNoise(resolver);
+            return chunk;
+        }, Util.backgroundExecutor().forName("createBiomes"));
     }
 
     @Override
@@ -71,26 +62,14 @@ public final class ShoresChunkGenerator extends EmptyChunkGenerator
                                                        @Nullable WorldGenRegion carverBiomeRegion,
                                                        Set<Holder<Biome>> possibleBiomes)
     {
-        var pos = new BlockPos.MutableBlockPos();
-        var ground = Blocks.CALCITE.defaultBlockState();
-        int minX = chunk.getPos().getMinBlockX();
-        int minZ = chunk.getPos().getMinBlockZ();
-        for (int dx = 0; dx < 16; dx++)
-        {
-            for (int dz = 0; dz < 16; dz++)
-            {
-                if (!isStrand(minX + dx, minZ + dz))
-                    continue;
-                for (int y = VoidShores.STRAND_Y - GROUND; y < VoidShores.STRAND_Y; y++)
-                    chunk.setBlockState(pos.set(minX + dx, y, minZ + dz), ground);
-            }
-        }
+        ShoresChunkWriter.write(chunk, randomState.seed());
         return CompletableFuture.completedFuture(chunk);
     }
 
     @Override
     public int getBaseHeight(int x, int z, Heightmap.Types heightmap, LevelHeightAccessor world, RandomState noiseConfig)
     {
-        return isStrand(x, z) ? VoidShores.STRAND_Y : 0;
+        int top = ShoresTerrain.top(noiseConfig.seed(), x, z);
+        return top == ShoresTerrain.NONE ? world.getMinY() : top + 1;
     }
 }

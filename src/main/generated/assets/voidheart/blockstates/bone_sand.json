@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/bone_sand_0",
+        "weight": 10
+      },
+      {
+        "model": "voidheart:block/bone_sand_1",
+        "weight": 10
+      },
+      {
+        "model": "voidheart:block/bone_sand_2",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/bone_sand_3"
+      }
+    ]
+  }
+}

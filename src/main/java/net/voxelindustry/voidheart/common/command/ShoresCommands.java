@@ -11,6 +11,7 @@ import net.voxelindustry.voidheart.common.content.carving.CarvingKind;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeState;
 import net.voxelindustry.voidheart.common.world.shores.ShoresLanding;
+import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 
 import static net.minecraft.commands.Commands.argument;
@@ -73,8 +74,10 @@ final class ShoresCommands
             return 0;
         }
         int dominion = VoidShores.dominionAt(player.getBlockX());
+        var plan = ShoresPlan.of(player.level().getSeed());
+        int inland = -player.getBlockZ();
         context.getSource().sendSuccess(() -> Component.literal(dominion < 0 ? "Past the ends of the coast" : "Dominion " + dominion
-                + (dominion == ShoresLanding.SEALED ? ", sealed" : "")), false);
+                + ", " + plan.pilgrim(dominion).getSerializedName() + "'s, " + inland + " blocks inland"), false);
         return 1;
     }
 

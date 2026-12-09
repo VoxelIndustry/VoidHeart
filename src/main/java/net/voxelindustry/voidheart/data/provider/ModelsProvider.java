@@ -160,6 +160,7 @@ public class ModelsProvider extends FabricModelProvider
         MonasteryModels.generate(generator);
         GlassedModels.generate(generator);
         SaltPitsModels.generate(generator);
+        ShoresModels.generate(generator);
         GeodeModels.generate(generator);
         TheatreModels.generate(generator);
         FoundryModels.generate(generator);

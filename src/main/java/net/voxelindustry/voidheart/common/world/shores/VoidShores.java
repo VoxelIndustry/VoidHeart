@@ -15,8 +15,8 @@ import org.jspecify.annotations.Nullable;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * The Shores: one finite coast running east to west on the sea of nothing, eight dominions of 512 blocks, the sea to the south. Until the coast itself is
- * built this is its strand alone, standing over nothing.
+ * The Shores: one finite coast running east to west on the sea of nothing, eight dominions of 512 blocks, the sea to the south. Its land is shaped by
+ * {@link ShoresTerrain} and each dominion's pilgrim picked by {@link ShoresPlan}.
  */
 public final class VoidShores
 {

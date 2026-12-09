@@ -1,0 +1,182 @@
+package net.voxelindustry.voidheart.common.world.shores;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+
+import javax.imageio.ImageIO;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import java.util.Locale;
+
+import static net.voxelindustry.voidheart.common.world.shores.ShoresTerrain.*;
+
+/**
+ * Draws the coast to review it without starting a game: the whole coast from above, one dominion at a block a pixel, and cuts from the sea to the headlands
+ * and along a border. Run with {@code DUNGEON_PREVIEW=true}, images go to build/shores-preview.
+ */
+@EnabledIfEnvironmentVariable(named = "DUNGEON_PREVIEW", matches = "true")
+class ShoresPreview
+{
+    private static final File FOLDER = new File("build/shores-preview");
+    private static final long SEED = 42;
+    private static final int  OVERVIEW_STEP = 4;
+    private static final int  VOID = 0x07050A;
+    private static final int  UNDERSIDE = 0x2A2030;
+
+    @Test
+    void draw() throws IOException
+    {
+        FOLDER.mkdirs();
+        var plan = ShoresPlan.of(SEED);
+        ImageIO.write(overview(plan), "png", new File(FOLDER, "coast.png"));
+        int dominion = 2;
+        ImageIO.write(dominion(dominion), "png", new File(FOLDER, "dominion_" + dominion + ".png"));
+        ImageIO.write(dominion(ShoresPlan.DOMINIONS - 1), "png", new File(FOLDER, "dominion_east_end.png"));
+        int middle = VoidShores.landing(dominion).getX();
+        ImageIO.write(cutInland(middle), "png", new File(FOLDER, "cut_inland.png"));
+        for (int border = 1; border <= 2; border++)
+        {
+            int x = WEST + border * VoidShores.DOMINION_WIDTH;
+            ImageIO.write(cutAlong(-400, x - 120, x + 120), "png",
+                    new File(FOLDER, "cut_border_" + plan.borderWest(border).name().toLowerCase(Locale.ROOT) + ".png"));
+        }
+        ImageIO.write(cutAlong(-(int) PASS_AT, WEST + VoidShores.DOMINION_WIDTH - 120, WEST + VoidShores.DOMINION_WIDTH + 120), "png",
+                new File(FOLDER, "cut_border_pass.png"));
+    }
+
+    private static BufferedImage overview(ShoresPlan plan)
+    {
+        int west = WEST - FRAY;
+        int width = (EAST + FRAY - west) / OVERVIEW_STEP;
+        int height = (DEPTH + 40 + 20) / OVERVIEW_STEP;
+        var image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        for (int px = 0; px < width; px++)
+        {
+            for (int py = 0; py < height; py++)
+            {
+                int x = west + px * OVERVIEW_STEP;
+                int z = -(DEPTH + 40) + py * OVERVIEW_STEP;
+                image.setRGB(px, py, shade(x, z, OVERVIEW_STEP));
+            }
+        }
+        var graphics = image.createGraphics();
+        graphics.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 11));
+        for (int dominion = 0; dominion < ShoresPlan.DOMINIONS; dominion++)
+        {
+            int px = (VoidShores.dominionWest(dominion) - west) / OVERVIEW_STEP;
+            graphics.setColor(new Color(0x80FFFFFF, true));
+            graphics.drawLine(px, 0, px, 6);
+            graphics.setColor(Color.WHITE);
+            graphics.drawString(plan.pilgrim(dominion).getSerializedName(), px + 4, 12);
+            var landing = VoidShores.landing(dominion);
+            graphics.setColor(new Color(0x4FC86A));
+            graphics.fillRect((landing.getX() - west) / OVERVIEW_STEP - 1, (landing.getZ() + DEPTH + 40) / OVERVIEW_STEP - 1, 3, 3);
+        }
+        graphics.dispose();
+        return image;
+    }
+
+    private static BufferedImage dominion(int dominion)
+    {
+        int west = VoidShores.dominionWest(dominion) - 64;
+        int width = VoidShores.DOMINION_WIDTH + 128 + (dominion == ShoresPlan.DOMINIONS - 1 ? FRAY : 0);
+        int height = DEPTH + 60;
+        var image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        for (int px = 0; px < width; px++)
+        {
+            for (int py = 0; py < height; py++)
+                image.setRGB(px, py, shade(west + px, -(DEPTH + 40) + py, 1));
+        }
+        return image;
+    }
+
+    /** A column's ground shaded by its height and lit from the north-west, so slopes and cliffs read. */
+    private static int shade(int x, int z, int step)
+    {
+        int top = top(SEED, x, z);
+        if (top == NONE)
+            return VOID;
+        int north = top(SEED, x, z - step);
+        int west = top(SEED, x - step, z);
+        int steep = 0;
+        for (int[] offset : new int[][] { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } })
+        {
+            int other = top(SEED, x + offset[0], z + offset[1]);
+            if (other != NONE)
+                steep = Math.max(steep, Math.abs(other - top));
+        }
+        int color = switch (ground(SEED, x, z, steep))
+        {
+            case BONE_SAND -> 0xCFC3A4;
+            case BLACK_GLASS -> 0x1A1622;
+            case ASH -> 0x77727A;
+            case ROCK -> 0x4A3D56;
+        };
+        float light = 0.55F + (top - STRAND_TOP) / 160F;
+        if (north != NONE && west != NONE)
+            light += ((north - top) + (west - top)) * -0.06F / step;
+        return scale(color, Math.clamp(light, 0.25F, 1.4F));
+    }
+
+    private static BufferedImage cutInland(int x)
+    {
+        int height = 200;
+        int width = DEPTH + 60;
+        var image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        for (int px = 0; px < width; px++)
+        {
+            int z = 20 - px;
+            column(image, px, x, z, height);
+        }
+        return image;
+    }
+
+    private static BufferedImage cutAlong(int z, int fromX, int toX)
+    {
+        int height = 200;
+        var image = new BufferedImage(toX - fromX, height, BufferedImage.TYPE_INT_RGB);
+        for (int px = 0; px < toX - fromX; px++)
+            column(image, px, fromX + px, z, height);
+        return image;
+    }
+
+    private static void column(BufferedImage image, int px, int x, int z, int height)
+    {
+        int top = top(SEED, x, z);
+        for (int py = 0; py < height; py++)
+            image.setRGB(px, py, VOID);
+        if (top == NONE)
+            return;
+        int bottom = bottom(SEED, x, z, top);
+        var ground = ground(SEED, x, z, 0);
+        for (int y = bottom; y <= top; y++)
+        {
+            int py = height - 1 - y;
+            if (py < 0 || py >= height)
+                continue;
+            int depth = top - y;
+            int color = depth < ground.depth ? switch (ground)
+            {
+                case BONE_SAND -> 0xCFC3A4;
+                case BLACK_GLASS -> 0x1A1622;
+                case ASH -> 0x77727A;
+                case ROCK -> 0x4A3D56;
+            } : y == bottom ? UNDERSIDE : 0x3A2F44;
+            image.setRGB(px, py, color);
+        }
+        int strand = height - 1 - VoidShores.STRAND_Y;
+        if ((image.getRGB(px, strand) & 0xFFFFFF) == VOID && px % 4 == 0)
+            image.setRGB(px, strand, 0x302838);
+    }
+
+    private static int scale(int color, float light)
+    {
+        int r = Math.min(255, Math.round((color >> 16 & 0xFF) * light));
+        int g = Math.min(255, Math.round((color >> 8 & 0xFF) * light));
+        int b = Math.min(255, Math.round((color & 0xFF) * light));
+        return r << 16 | g << 8 | b;
+    }
+}

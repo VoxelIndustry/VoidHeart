@@ -21,6 +21,7 @@ import net.voxelindustry.voidheart.common.world.daedalus.DaedalusBiomeSource;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusChunkGenerator;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonBiomeSource;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonChunkGenerator;
+import net.voxelindustry.voidheart.common.world.shores.ShoresBiomeSource;
 import net.voxelindustry.voidheart.common.world.shores.ShoresChunkGenerator;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -44,6 +45,7 @@ public class VoidHeartWorld
         Registry.register(BuiltInRegistries.CHUNK_GENERATOR, Identifier.fromNamespaceAndPath(MODID, "daedalus_gen"), DaedalusChunkGenerator.CODEC);
         Registry.register(BuiltInRegistries.BIOME_SOURCE, Identifier.fromNamespaceAndPath(MODID, "daedalus_biomes"), DaedalusBiomeSource.CODEC);
         Registry.register(BuiltInRegistries.CHUNK_GENERATOR, Identifier.fromNamespaceAndPath(MODID, "shores_gen"), ShoresChunkGenerator.CODEC);
+        Registry.register(BuiltInRegistries.BIOME_SOURCE, Identifier.fromNamespaceAndPath(MODID, "shores_biomes"), ShoresBiomeSource.CODEC);
 
         var voidMonolithPlacedRegistryKey = ResourceKey.create(Registries.PLACED_FEATURE, Identifier.fromNamespaceAndPath(MODID, "void_monolith"));
         var withoutVoidMonolith = TagKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath(MODID, "without_void_monolith"));

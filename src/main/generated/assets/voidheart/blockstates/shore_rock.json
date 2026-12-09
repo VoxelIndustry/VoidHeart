@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/shore_rock_0",
+        "weight": 8
+      },
+      {
+        "model": "voidheart:block/shore_rock_1",
+        "weight": 8
+      },
+      {
+        "model": "voidheart:block/shore_rock_2",
+        "weight": 5
+      },
+      {
+        "model": "voidheart:block/shore_rock_3",
+        "weight": 3
+      }
+    ]
+  }
+}
