@@ -15,5 +15,8 @@
   "recipes": [
     "voidheart:altar/underway_key"
   ],
+  "pages": [
+    "voidheart:kernacian_core"
+  ],
   "golden": 9
 }

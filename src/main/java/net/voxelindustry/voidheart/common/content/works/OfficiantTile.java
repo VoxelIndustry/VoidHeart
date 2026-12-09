@@ -145,6 +145,50 @@ public class OfficiantTile extends TileBase
         return fielded ? Energy.GATHERING : Energy.NO_FIELD;
     }
 
+    /** What keeps an Officiant from working, for Jade. */
+    public enum Blocker
+    {
+        /** Its dimension is one no hoard reaches. */
+        FORBIDDEN,
+        /** Its owner has no pocket, so no hoard. */
+        NO_POCKET,
+        /** It holds what came back, but the hoard has no room left for it. */
+        HOARD_FULL,
+        /** Orders wait for its altar, which lacks some of its eight pillars. */
+        ALTAR_PILLARS,
+        /** Orders wait for its station, which is in use. */
+        STATION_BUSY
+    }
+
+    /**
+     * @return what keeps it from working now, or null when nothing does or it simply has nothing to do. Server only, read without changing anything but
+     * an altar's cached pillars
+     */
+    public @Nullable Blocker blocker()
+    {
+        if (owner == null || !(level instanceof ServerLevel serverLevel))
+            return null;
+        if (HoardReach.forbidden(level))
+            return Blocker.FORBIDDEN;
+        if (!VoidPocketState.getVoidPocketState(serverLevel).hasPocket(owner))
+            return Blocker.NO_POCKET;
+        if (!held.isEmpty())
+            return PocketHoard.get(serverLevel.getServer()).of(owner).room() <= 0 ? Blocker.HOARD_FULL : null;
+        if (claim != null || isLaying() || BuildProjectorTile.above(serverLevel, worldPosition) != null)
+            return null;
+        var station = Stations.above(level, worldPosition);
+        if (station == null || station.isFree())
+            return null;
+        var kind = station.kind();
+        boolean ordered = WorksState.get(serverLevel.getServer()).of(owner).jobs().stream()
+                .anyMatch(job -> job.tasks().stream().anyMatch(task -> task.station() == kind && task.remaining() > 0));
+        if (!ordered)
+            return null;
+        if (level.getBlockEntity(worldPosition.above()) instanceof net.voxelindustry.voidheart.common.content.altar.VoidAltarTile altar && altar.pillarsAround().size() != 8)
+            return Blocker.ALTAR_PILLARS;
+        return Blocker.STATION_BUSY;
+    }
+
     public void setOwner(UUID owner)
     {
         this.owner = owner;

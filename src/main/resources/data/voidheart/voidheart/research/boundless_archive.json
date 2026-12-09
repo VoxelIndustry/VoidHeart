@@ -10,5 +10,9 @@
   ],
   "hidden_until": [
     "voidheart:crystal_cradle"
+  ],
+  "pages": [
+    "voidheart:boundless_memoriam",
+    "voidheart:boundless_knowledge_column"
   ]
 }

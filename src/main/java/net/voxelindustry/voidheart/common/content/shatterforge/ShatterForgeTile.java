@@ -117,6 +117,8 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     private int connectedMonolithCount;
     private Direction trackDirection;
     private BlockPos sourcePillarPos;
+    // Not saved, only told to Jade: whether the item on the source pillar matched no recipe at the last look
+    private boolean noRecipe;
 
     private static final int PREVIEW_DURATION_TICKS = 30 * 20;
 
@@ -396,6 +398,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         connectedBlocks.clear();
         candidatePillar = null;
         currentRecipe = null;
+        noRecipe = false;
 
         var resolution = BeamResolver.resolve(level, worldPosition);
         markSourcePillar(resolution);
@@ -413,6 +416,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
 
         var inputStack = pillarTile.getStack();
         var found = inputStack.isEmpty() ? List.<ShatterForgeRecipe>of() : VoidHeartRecipes.SHATTER_FORGE_CATEGORY.findRecipes(inputStack).toList();
+        noRecipe = !inputStack.isEmpty() && found.isEmpty();
         // Only what whoever set the item knows how to forge, as an altar asks of whoever lays its catalyst
         var matching = found.stream().filter(recipe -> mayForge(recipe, pillarTile.getPlacer())).toList();
         if (!found.isEmpty() && matching.isEmpty())
@@ -828,6 +832,23 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     public FormationError getFormationError()
     {
         return formationError;
+    }
+
+    /**
+     * @return whether the item on the source pillar matched no recipe at the last look, while the forge was free to start
+     */
+    public boolean hasNoRecipe()
+    {
+        return !isCrafting && stack.isEmpty() && noRecipe;
+    }
+
+    /**
+     * @return whether a result still lies in the output while another item waits on the source pillar
+     */
+    public boolean isOutputBlocking()
+    {
+        return !isCrafting && !stack.isEmpty() && sourcePillarPos != null
+               && level.getBlockEntity(sourcePillarPos) instanceof VoidPillarTile source && !source.getStack().isEmpty();
     }
 
     public Map<EssenceType, Integer> getRequiredAspects()

@@ -332,7 +332,7 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
     }
 
     /**
-     * A bundle always comes away whole under a pickaxe, keeping its habit and what it soaked. Shards come only from breaking it in the grid, into exactly
+     * A bundle always comes away whole, in the hand or under any tool, keeping its habit and what it soaked. Shards come only from breaking it in the grid, into exactly
      * its worth, so neither a slip of the pickaxe nor fortune ever changes how much crystal there is.
      */
     private void dropBundles()

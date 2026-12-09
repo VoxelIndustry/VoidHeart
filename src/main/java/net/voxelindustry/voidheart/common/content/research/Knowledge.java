@@ -139,6 +139,8 @@ public class Knowledge
         Milestone.RESEARCH.reach(player);
         // A research may teach litanies, which the player's client should know at once
         Litanies.tell(player);
+        // Pages the research opens must be readable at once, at the repository or away
+        STALE.add(player.getUUID());
         player.sendSystemMessage(Component.translatable(MODID + ".research.finished", Component.translatable(Research.nameKey(research))));
         var glyphs = data.glyphsOnlyFrom(research, tree);
         if (isAtRepository(player, data))
@@ -189,7 +191,60 @@ public class Knowledge
                 // Who is online to invite changes as players come and go
                 net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads.send(player);
             }
+            else if (READERS.contains(player.getUUID()) || STALE.contains(player.getUUID()))
+                sendSnapshot(player);
         }
+    }
+
+    /** Players reading their research away from any repository, whose snapshot is kept current as if they stood at it. */
+    private static final java.util.Set<UUID> READERS = new java.util.HashSet<>();
+    /**
+     * Players whose client holds a snapshot that is no longer theirs as it stands: a mate's tree they visited, or their own before a clue or a finished
+     * research changed what they may read. Sent their own once, so pinned cards and pages read later are built from it.
+     */
+    private static final java.util.Set<UUID> STALE   = new java.util.HashSet<>();
+
+    /** Opening the research screen away from a repository reads it, and nothing more: actions still need a repository's menu. */
+    public static void setReading(ServerPlayer player, boolean open)
+    {
+        if (!open)
+        {
+            READERS.remove(player.getUUID());
+            return;
+        }
+        READERS.add(player.getUUID());
+        sendSnapshot(player);
+    }
+
+    public static boolean isReading(ServerPlayer player)
+    {
+        return READERS.contains(player.getUUID());
+    }
+
+    public static void forgetReader(UUID player)
+    {
+        READERS.remove(player);
+        STALE.remove(player);
+    }
+
+    public static void clearReaders()
+    {
+        READERS.clear();
+        STALE.clear();
+    }
+
+    /** Every recipe sheet an item page may show. They are the same for every player, and only change with the server's data. */
+    public static void sendRecipes(ServerPlayer player)
+    {
+        sendRecipes(List.of(player), RecipeSheet.collect(player.level().getServer()));
+    }
+
+    public static void sendRecipes(java.util.Collection<ServerPlayer> players, List<RecipeSheet> sheets)
+    {
+        var payload = new KnowledgePayloads.Recipes(sheets);
+        for (var player : players)
+            if (ServerPlayNetworking.canSend(player, KnowledgePayloads.Recipes.TYPE))
+                ServerPlayNetworking.send(player, payload);
     }
 
     /**
@@ -226,6 +281,8 @@ public class Knowledge
         var before = tree.values().stream().filter(data::isDiscoverable).count();
         data.notice(item);
         KnowledgeState.get(player.level().getServer()).setDirty();
+        // Pages shade ingredients never found, so the client learns of each one found
+        STALE.add(player.getUUID());
         if (tree.values().stream().filter(data::isDiscoverable).count() > before)
         {
             player.sendOverlayMessage(Component.translatable(MODID + ".research.clue_noticed", stack.getHoverName()));
@@ -249,6 +306,8 @@ public class Knowledge
         data.notice(sign);
         state.setDirty();
         var online = server.getPlayerList().getPlayer(player);
+        if (online != null)
+            STALE.add(player);
         if (online != null && tree.values().stream().filter(data::isDiscoverable).count() > before)
         {
             online.sendOverlayMessage(Component.translatable(MODID + ".research.clue_noticed", where));
@@ -303,6 +362,7 @@ public class Knowledge
         var rules = rules();
 
         sendUnlocked(player, data);
+        STALE.remove(player.getUUID());
         ServerPlayNetworking.send(player, KnowledgePayloads.Visit.NONE);
         ServerPlayNetworking.send(player, new KnowledgePayloads.Snapshot(
                 data.getKnowledge(),
@@ -333,6 +393,7 @@ public class Knowledge
      */
     private static void sendVisit(ServerPlayer player, UUID owner)
     {
+        STALE.add(player.getUUID());
         var server = player.level().getServer();
         var data = of(server, owner);
         var reader = of(server, player.getUUID());

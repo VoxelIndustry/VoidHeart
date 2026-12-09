@@ -276,7 +276,17 @@ public class VoidHeart implements ModInitializer
         ServerTickEvents.END_SERVER_TICK.register(Knowledge::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(RapierStrikes::tickServer);
         AttackEntityCallback.EVENT.register(ChargedSwings::beforeAttack);
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> Knowledge.sendSnapshot(handler.getPlayer()));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+        {
+            Knowledge.sendSnapshot(handler.getPlayer());
+            // Item pages can be read away from any repository, so their recipes come with the player
+            Knowledge.sendRecipes(handler.getPlayer());
+        });
+        ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) ->
+        {
+            if (success)
+                Knowledge.sendRecipes(server.getPlayerList().getPlayers(), net.voxelindustry.voidheart.common.content.research.RecipeSheet.collect(server));
+        });
         ServerLivingEntityEvents.AFTER_DAMAGE.register(ShoulderEyes::onDamage);
         ServerLivingEntityEvents.AFTER_DAMAGE.register(AvengingReach::onDamage);
         ServerTickEvents.END_SERVER_TICK.register(AvengingReach::tickServer);
@@ -364,6 +374,7 @@ public class VoidHeart implements ModInitializer
         {
             AnchorGlints.forget(handler.getPlayer().getUUID());
             AnchorWaypoints.forget(handler.getPlayer().getUUID());
+            Knowledge.forgetReader(handler.getPlayer().getUUID());
             Knowledge.forgetUnlocked(handler.getPlayer().getUUID());
         });
         ServerTickEvents.END_LEVEL_TICK.register(UnderwaySecurity::tickLevel);
@@ -372,6 +383,7 @@ public class VoidHeart implements ModInitializer
         ServerLifecycleEvents.SERVER_STOPPED.register(server ->
         {
             LeyLattice.clear();
+            Knowledge.clearReaders();
             LeyDebugView.clear();
             OldAnchors.clear();
             AnchorWaypoints.clear();

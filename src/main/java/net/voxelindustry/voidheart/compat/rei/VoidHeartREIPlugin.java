@@ -41,10 +41,13 @@ public class VoidHeartREIPlugin implements REIClientPlugin
         registry.add(new AltarRecipeCategory());
         registry.add(new ShatterForgeRecipeCategory());
         registry.add(new AthanorRecipeCategory());
+        registry.add(new ApparatusComponentsCategory());
 
         registry.addWorkstations(AltarRecipeCategory.IDENTIFIER, EntryStacks.of(VoidHeartBlocks.VOID_ALTAR));
         registry.addWorkstations(ShatterForgeRecipeCategory.IDENTIFIER, EntryStacks.of(VoidHeartBlocks.SHATTER_FORGE));
         registry.addWorkstations(AthanorRecipeCategory.IDENTIFIER, EntryStacks.of(VoidHeartBlocks.ATHANOR));
+        registry.addWorkstations(ApparatusComponentsCategory.IDENTIFIER, EntryStacks.of(VoidHeartItems.LESSER_SHIELDING_APPARATUS),
+                EntryStacks.of(VoidHeartItems.GREATER_SHIELDING_APPARATUS), EntryStacks.of(VoidHeartItems.SUPREME_SHIELDING_APPARATUS));
         EnergyRei.registerCategories(registry);
     }
 
@@ -71,6 +74,7 @@ public class VoidHeartREIPlugin implements REIClientPlugin
                     Component.translatable(vessel.traitKey()),
                     Component.translatable("voidheart.rei.refinement.holds_" + holds)));
         }
+        registry.add(ApparatusComponentsDisplay.all());
         EnergyRei.registerDisplays(registry);
         RuneRei.registerDisplays();
         // A recipe a research still locks is refused by the server, so it stays out of sight until that research is done

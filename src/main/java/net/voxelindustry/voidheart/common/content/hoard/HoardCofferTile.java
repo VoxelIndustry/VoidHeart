@@ -66,6 +66,14 @@ public class HoardCofferTile extends TileBase
         return VoidPocketState.getVoidPocketState(serverLevel).ownerAt(worldPosition);
     }
 
+    /**
+     * @return whether its bundle adds room to a pocket's hoard, known on clients too since the owner it registered with is synced
+     */
+    public boolean addsRoom()
+    {
+        return owner != null;
+    }
+
     public long capacity()
     {
         var block = CrystalBundles.bundleOf(bundle);

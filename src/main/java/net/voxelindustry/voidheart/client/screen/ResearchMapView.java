@@ -319,13 +319,31 @@ final class ResearchMapView
     void reveal(Identifier id)
     {
         var node = plan.nodes().get(id);
-        if (node == null)
-            return;
-        int margin = NODE_SIZE / 2 + PAN_MARGIN;
-        double x = originX() + node.x();
-        double y = originY() + node.y();
-        double towardX = x < left + VIEW_INSET + margin ? left + VIEW_INSET + margin - x : x > right - VIEW_INSET - margin ? right - VIEW_INSET - margin - x : 0;
-        double towardY = y < VIEW_INSET + margin ? VIEW_INSET + margin - y : y > height - INSIGHT_TOP - margin ? height - INSIGHT_TOP - margin - y : 0;
+        if (node != null)
+            revealBox(node.x() - NODE_SIZE / 2, node.y() - NODE_SIZE / 2, node.x() + NODE_SIZE / 2, node.y() + NODE_SIZE / 2);
+    }
+
+    /** Glides the map until a constellation's name is in view, if it is not already. */
+    void revealConstellation(Constellation constellation)
+    {
+        var place = plan.names().get(constellation);
+        if (place != null)
+            revealBox(place.x(), place.y(), place.x() + place.width(), place.y() + place.height());
+    }
+
+    /** Glides the map until this box of the plan is in view, its top left first if it cannot all be. */
+    private void revealBox(int planLeft, int planTop, int planRight, int planBottom)
+    {
+        double x0 = originX() + planLeft;
+        double y0 = originY() + planTop;
+        double x1 = originX() + planRight;
+        double y1 = originY() + planBottom;
+        double minX = left + VIEW_INSET + PAN_MARGIN;
+        double maxX = right - VIEW_INSET - PAN_MARGIN;
+        double minY = VIEW_INSET + PAN_MARGIN;
+        double maxY = height - INSIGHT_TOP - PAN_MARGIN;
+        double towardX = x0 < minX ? minX - x0 : x1 > maxX ? Math.max(maxX - x1, minX - x0) : 0;
+        double towardY = y0 < minY ? minY - y0 : y1 > maxY ? Math.max(maxY - y1, minY - y0) : 0;
         goalX = Math.clamp(eyeX + towardX, rangeX[0], rangeX[1]);
         goalY = Math.clamp(eyeY + towardY, rangeY[0], rangeY[1]);
         glidedAt = Util.getMillis();

@@ -35,6 +35,20 @@ public final class DungeonBalance
 
     /** Fragments of the Daedalus carving each dungeon holds in its chests, by size from small to large. */
     public static final int[] CARVING_FRAGMENTS = { 1, 2, 4 };
+    /** Dungeons of the first depth hold no fragments, so the carving starts once players go deeper. */
+    public static final int FIRST_CARVING_DIFFICULTY = 2;
+    /** From this depth on, a dungeon holds one fragment more than its size gives. */
+    public static final int BONUS_CARVING_DIFFICULTY = 4;
+
+    /**
+     * Fragments of the Daedalus carving a dungeon of this size and difficulty holds in its chests.
+     */
+    public static int carvingFragments(DungeonSize size, int difficulty)
+    {
+        if (difficulty < FIRST_CARVING_DIFFICULTY)
+            return 0;
+        return CARVING_FRAGMENTS[size.ordinal()] + (difficulty >= BONUS_CARVING_DIFFICULTY ? 1 : 0);
+    }
 
     private DungeonBalance()
     {

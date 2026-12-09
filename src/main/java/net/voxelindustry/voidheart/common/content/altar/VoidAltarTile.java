@@ -141,6 +141,10 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
 
     private final List<VoidPillarTile> pillars = new ArrayList<>();
 
+    // Only told to Jade: whether the item on the altar is a rite's result, kept so a reload leaves it unblamed, and whether the last look for a skull to drain found none
+    private boolean resultLying;
+    private boolean noSkull;
+
     private final Collection<Identifier> syncElements = singletonList(AltarCraftingSyncElement.IDENTIFIER);
 
     ////////////
@@ -200,6 +204,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         int previousCoolProgress = coolProgress;
         coolProgress = tag.getIntOr("coolProgress", 0);
         isCrafting = tag.getBooleanOr("isCrafting", false);
+        resultLying = tag.getBooleanOr("resultLying", false);
         // A sync can land on the end of the cooling before the client's own count reaches it, and the rift still closes in its flash
         if (isClient() && previousCoolProgress > 0 && coolProgress == 0 && !isCrafting)
             closedAt = clientTime();
@@ -309,6 +314,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         tag.putInt("warmProgress", warmProgress);
         tag.putInt("coolProgress", coolProgress);
         tag.putBoolean("isCrafting", isCrafting);
+        tag.putBoolean("resultLying", resultLying);
 
         if (isServer())
         {
@@ -364,6 +370,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         owner = stack.isEmpty() ? null : player.getUUID();
         pinned = null;
         ticket = null;
+        resultLying = false;
 
         if (!stack.isEmpty())
         {
@@ -497,6 +504,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         this.owner = owner;
         pinned = recipe;
         this.ticket = ticket;
+        resultLying = false;
 
         searchPillars();
         if (pillars.size() == 8)
@@ -520,6 +528,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         owner = null;
         pinned = null;
         ticket = null;
+        resultLying = false;
         setChanged();
         sync();
         return taken;
@@ -872,6 +881,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         if (consumingSkullPos == BlockPos.ZERO)
         {
             var skull = findSkullToDrain();
+            noSkull = skull == null;
             if (skull != null)
             {
                 consumingSkullPos = skull.getBlockPos().immutable();
@@ -1060,6 +1070,54 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
     }
 
     /**
+     * Why an item set on the altar does nothing, told by Jade.
+     */
+    public enum Stall
+    {
+        NONE, PILLARS, NO_RITE, RESEARCH, INGREDIENTS, ITEM, SKULL
+    }
+
+    /**
+     * @return why the item on the altar waits, worked out on the server from what the last tick left
+     */
+    public Stall stall()
+    {
+        if (stack.isEmpty() || coolProgress > 0 || !(getLevel() instanceof ServerLevel))
+            return Stall.NONE;
+
+        if (isCrafting)
+        {
+            if (currentRecipe == null || recipeState == null || warmProgress < WARMING_TIME)
+                return Stall.NONE;
+            var next = getNextItemToEat();
+            if (!next.isEmpty())
+                return consumingPillarIndex == -1 && cachedToConsume.isEmpty() ? Stall.ITEM : Stall.NONE;
+            return !drinking && noSkull && experienceConsumed < currentRecipe.getExperience() ? Stall.SKULL : Stall.NONE;
+        }
+
+        if (resultLying)
+            return Stall.NONE;
+        if (pillars.size() != 8)
+            return Stall.PILLARS;
+        var candidates = pinnedTo(choices(), pinned);
+        if (candidates.isEmpty())
+            return Stall.NO_RITE;
+        if (candidates.stream().noneMatch(recipe -> canStart(null, recipe)))
+            return Stall.RESEARCH;
+        return Stall.INGREDIENTS;
+    }
+
+    /**
+     * @return the ingredient the rite waits to find on a pillar, or empty when it waits for none
+     */
+    public ItemStack awaitedItem()
+    {
+        if (!isCrafting || recipeState == null)
+            return ItemStack.EMPTY;
+        return getNextItemToEat();
+    }
+
+    /**
      * @return the pillars standing around the altar now, looked for afresh
      */
     public List<VoidPillarTile> pillarsAround()
@@ -1136,6 +1194,8 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         pillars.forEach(pillar -> pillar.addAltar(getBlockPos()));
 
         warmProgress = 0;
+        noSkull = false;
+        resultLying = false;
     }
 
     private void stopCrafting()
@@ -1176,6 +1236,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         consumingSkullPos = BlockPos.ZERO;
         skullConsumeProgress = 0;
         isCrafting = false;
+        resultLying = true;
         sync();
 
         if (getBlockState().getValue(BlockStateProperties.LIT))
