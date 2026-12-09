@@ -72,7 +72,7 @@ class DungeonPlanTest
             assertThat(plan.grid().material(chest[0], chest[1], chest[2])).isEqualTo(CHEST);
             dealt += plan.fragmentsAt(chest[0], chest[1], chest[2]);
         }
-        assertThat(dealt).isEqualTo(DungeonBalance.CARVING_FRAGMENTS[blueprint.size().ordinal()]);
+        assertThat(dealt).isEqualTo(DungeonBalance.carvingFragments(blueprint.size(), blueprint.difficulty()));
         assertThat(plan.fragmentsAt(-1, -1, -1)).isZero();
     }
 

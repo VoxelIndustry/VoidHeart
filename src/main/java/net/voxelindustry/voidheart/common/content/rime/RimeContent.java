@@ -81,7 +81,6 @@ public final class RimeContent
         VOID_ICE = VoidHeartBlocks.registerBlock("void_ice", VoidIceBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_BLACK)
                 .instrument(NoteBlockInstrument.CHIME)
-                .requiresCorrectToolForDrops()
                 .friction(0.98F)
                 .noOcclusion()
                 .isValidSpawn(VoidHeartBlocks::never)

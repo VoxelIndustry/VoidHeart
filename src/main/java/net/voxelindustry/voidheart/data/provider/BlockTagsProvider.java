@@ -90,6 +90,32 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
         {
             pickaxeMineable.add(block.builtInRegistryHolder().key());
         }
+        // Crystal bundles and void ice drop in the hand, as amethyst and ice do, but a pickaxe takes them fastest
+        for (var block : java.util.List.of(VoidHeartBlocks.SMALL_AZURIUM_BUNDLE, VoidHeartBlocks.MEDIUM_AZURIUM_BUNDLE, VoidHeartBlocks.LARGE_AZURIUM_BUNDLE,
+                VoidHeartBlocks.SMALL_RUBRUM_BUNDLE, VoidHeartBlocks.MEDIUM_RUBRUM_BUNDLE, VoidHeartBlocks.LARGE_RUBRUM_BUNDLE,
+                VoidHeartBlocks.SMALL_MEMORIAM_BUNDLE, VoidHeartBlocks.MEDIUM_MEMORIAM_BUNDLE, VoidHeartBlocks.LARGE_MEMORIAM_BUNDLE,
+                net.voxelindustry.voidheart.common.content.rime.RimeContent.VOID_ICE))
+            pickaxeMineable.add(block.builtInRegistryHolder().key());
+        // Props that drop in the hand still come away fastest to the tool their material suits
+        var props = new java.util.ArrayList<net.minecraft.world.level.block.Block>();
+        for (var prop : net.voxelindustry.voidheart.common.world.daedalus.DaedalusProp.values())
+            props.add(VoidHeartBlocks.daedalusProp(prop));
+        for (var prop : net.voxelindustry.voidheart.common.world.underway.UnderwayProp.values())
+            props.add(VoidHeartBlocks.underwayProp(prop));
+        for (var prop : net.voxelindustry.voidheart.common.world.atelier.AtelierProp.values())
+            props.add(net.voxelindustry.voidheart.common.content.atelier.AtelierContent.prop(prop));
+        for (var prop : props)
+        {
+            if (prop.defaultBlockState().requiresCorrectToolForDrops() || prop.defaultDestroyTime() < 0)
+                continue;
+            var sound = prop.defaultBlockState().getSoundType();
+            if (sound == net.minecraft.world.level.block.SoundType.WOOD)
+                axeMineable.add(prop.builtInRegistryHolder().key());
+            else if (sound == net.minecraft.world.level.block.SoundType.GLASS || sound == net.minecraft.world.level.block.SoundType.BONE_BLOCK)
+                pickaxeMineable.add(prop.builtInRegistryHolder().key());
+            else if (sound == net.minecraft.world.level.block.SoundType.SLIME_BLOCK)
+                builder(BlockTags.MINEABLE_WITH_HOE).setReplace(false).add(prop.builtInRegistryHolder().key());
+        }
 
         BlockFamilies.getAllFamilies().filter(VoidHeartDataGenerator::isVoidHeartFamily).forEachOrdered(family ->
         {
