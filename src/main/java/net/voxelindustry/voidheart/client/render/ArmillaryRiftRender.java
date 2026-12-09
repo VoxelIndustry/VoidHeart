@@ -7,6 +7,8 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryRiftTile;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusTheme;
@@ -44,13 +46,7 @@ public class ArmillaryRiftRender implements BlockEntityRenderer<ArmillaryRiftTil
         BlockEntityRenderer.super.extractRenderState(rift, state, partialTicks, cameraPosition, breakProgress);
 
         var pos = rift.getBlockPos();
-        if (rift.getLevel().dimension().equals(VoidDaedalus.WORLD_KEY))
-            state.rgb = DaedalusTheme.at(DistrictPos.at(pos.getX(), pos.getZ())).color();
-        else
-        {
-            var address = DungeonAddress.at(pos.getX(), pos.getZ());
-            state.rgb = ArmillaryPortalRender.themeColor(address == null ? null : address.theme());
-        }
+        state.rgb = colorAt(rift.getLevel(), pos);
         state.toCamera = cameraPosition.subtract(Vec3.atCenterOf(pos));
         state.time = ArmillaryPortalRender.animationTime(rift.getLevel().getGameTime(), partialTicks);
     }
@@ -59,6 +55,17 @@ public class ArmillaryRiftRender implements BlockEntityRenderer<ArmillaryRiftTil
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera)
     {
         ArmillaryPortalRender.submit(poseStack, collector, CENTER, state.toCamera, RADIUS, 1, state.rgb, state.time);
+    }
+
+    /**
+     * A rift takes the colour of the theme around it: its district's in the Daedalus, its dungeon's anywhere else.
+     */
+    public static int colorAt(Level level, BlockPos pos)
+    {
+        if (level.dimension().equals(VoidDaedalus.WORLD_KEY))
+            return DaedalusTheme.at(DistrictPos.at(pos.getX(), pos.getZ())).color();
+        var address = DungeonAddress.at(pos.getX(), pos.getZ());
+        return ArmillaryPortalRender.themeColor(address == null ? null : address.theme());
     }
 
     @Override
