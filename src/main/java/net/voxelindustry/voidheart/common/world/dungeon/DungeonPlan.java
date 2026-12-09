@@ -221,7 +221,7 @@ public final class DungeonPlan
      */
     public int fragmentsAt(int x, int y, int z)
     {
-        int total = DungeonBalance.CARVING_FRAGMENTS[blueprint.size().ordinal()];
+        int total = DungeonBalance.carvingFragments(blueprint.size(), blueprint.difficulty());
         int count = chests.size();
         for (int i = 0; i < count; i++)
         {

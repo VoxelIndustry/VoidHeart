@@ -106,14 +106,14 @@ public class DaedalusCarvingClientTest implements FabricClientGameTest
             {
                 for (int index = 0; index < 3; index++)
                 {
-                    var address = new DungeonAddress(size, DungeonTheme.CATHEDRAL, DungeonAddress.MIN_DIFFICULTY + index, index);
+                    var address = new DungeonAddress(size, DungeonTheme.CATHEDRAL, DungeonAddress.MIN_DIFFICULTY + index * 2, index);
                     var plan = VoidDungeons.plan(dungeons.getSeed(), address);
                     var origin = address.origin();
                     int found = 0;
                     for (var chest : plan.chests())
                         found += fragments(table, dungeons, Vec3.atCenterOf(origin.offset(chest[0], chest[1], chest[2])));
-                    int expected = DungeonBalance.CARVING_FRAGMENTS[size.ordinal()];
-                    expect(found == expected, "A " + size + " dungeon's " + plan.chests().size() + " chests should hold " + expected + " fragments, held " + found);
+                    int expected = DungeonBalance.carvingFragments(size, address.difficulty());
+                    expect(found == expected, "A " + size + " dungeon of difficulty " + address.difficulty() + "'s " + plan.chests().size() + " chests should hold " + expected + " fragments, held " + found);
                     expect(fragments(table, dungeons, Vec3.atCenterOf(origin.offset(7, 7, 7))) == 0, "A chest the plan did not place should hold no fragment");
                 }
             }
