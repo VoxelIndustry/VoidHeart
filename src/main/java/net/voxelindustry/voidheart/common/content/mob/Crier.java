@@ -271,7 +271,14 @@ public class Crier extends Automaton
     {
         var struck = new HashSet<Integer>();
         long time = level.getGameTime();
-        for (var mouth : mouths(level))
+        var mouths = mouths(level);
+        // Every mouth is heard before anyone is deafened, or those it catches would never hear the cry that deafened them
+        for (var mouth : mouths)
+        {
+            level.playSound(null, mouth.at().x, mouth.at().y, mouth.at().z, VoidHeartSounds.CRIER_CRY, SoundSource.HOSTILE,
+                    mouth.horn() == null ? CRY_VOLUME : HORN_VOLUME, 0.9F + random.nextFloat() * 0.2F);
+        }
+        for (var mouth : mouths)
         {
             double reach = mouth.reach() + 1;
             var around = new AABB(mouth.at(), mouth.at()).inflate(reach, CrierCry.VERTICAL + 1, reach);
@@ -289,8 +296,6 @@ public class Crier extends Automaton
                 creature.needsSync = true;
                 creature.addEffect(new MobEffectInstance(VoidHeartEffects.DEAFENED, CrierCry.DEAF_TICKS, 0, false, false, true), this);
             }
-            level.playSound(null, mouth.at().x, mouth.at().y, mouth.at().z, VoidHeartSounds.CRIER_CRY, SoundSource.HOSTILE,
-                    mouth.horn() == null ? CRY_VOLUME : HORN_VOLUME, 0.9F + random.nextFloat() * 0.2F);
             gusts(level, mouth);
             if (mouth.horn() != null && level.getBlockEntity(mouth.horn()) instanceof SpeakingHornTile horn)
             {

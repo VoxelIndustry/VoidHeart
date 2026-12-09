@@ -294,6 +294,8 @@ public class Ingrown extends VoidMonster
                 creature.hurtServer(level, damageSources().source(RIDGE_DAMAGE, Ingrown.this), IngrownRidge.DAMAGE);
                 double[] velocity = IngrownRidge.throwOf(from.x, from.z, toward.x, toward.z, creature.getX(), creature.getZ());
                 creature.setDeltaMovement(velocity[0], velocity[1], velocity[2]);
+                // Only a velocity marked so reaches a player's own client, which moves them, even when the blow itself was refused
+                creature.syncVelocity = true;
                 creature.needsSync = true;
             }
         }
