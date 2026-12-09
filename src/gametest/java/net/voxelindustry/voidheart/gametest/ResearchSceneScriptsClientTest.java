@@ -69,11 +69,17 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
     private static final Identifier RIFT    = id("rift_key");
     private static final Identifier HATCH   = id("underway_key");
     private static final Identifier WOVEN   = id("woven_runes");
+    private static final Identifier BOUNDLESS  = id("boundless_archive");
+    private static final Identifier PEARLS     = id("rubrum_pearls");
+    private static final Identifier SUPERFLUID = id("superfluid_azurium");
+    private static final Identifier COALESCENCE = id("coalescence");
 
     private static final Map<Identifier, String> NAMES = Map.ofEntries(Map.entry(GRID, "grid"), Map.entry(REACTOR, "reactor"), Map.entry(SPIKE, "spike"),
             Map.entry(FISSURE, "fissure"), Map.entry(STONES, "stones"), Map.entry(PORTAL, "portal"), Map.entry(BARRIER, "barrier"), Map.entry(HEART, "heart"),
-            Map.entry(DOORS, "doors"), Map.entry(RIFT, "rift"), Map.entry(HATCH, "hatch"));
-    private static final List<Identifier> ORDER = List.of(GRID, REACTOR, SPIKE, FISSURE, STONES, PORTAL, BARRIER, HEART, DOORS, RIFT, HATCH);
+            Map.entry(DOORS, "doors"), Map.entry(RIFT, "rift"), Map.entry(HATCH, "hatch"), Map.entry(BOUNDLESS, "boundless"), Map.entry(PEARLS, "pearls"),
+            Map.entry(SUPERFLUID, "superfluid"), Map.entry(COALESCENCE, "coalescence"));
+    private static final List<Identifier> ORDER = List.of(GRID, REACTOR, SPIKE, FISSURE, STONES, PORTAL, BARRIER, HEART, DOORS, RIFT, HATCH, BOUNDLESS, PEARLS,
+            SUPERFLUID, COALESCENCE);
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -92,6 +98,7 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
             server.runOnServer(ResearchSceneScriptsClientTest::assertEveryScenePlaysThrough);
             server.runOnServer(ResearchSceneScriptsClientTest::assertStonesStandInReach);
             server.runOnServer(ResearchSceneScriptsClientTest::assertPortalFrameForms);
+            server.runOnServer(ResearchSceneScriptsClientTest::assertCrystalsGrowAsTheGameLets);
 
             // The fissure stays out of the world: nothing breaks one, and what it gives is read from the game's own numbers
             server.runOnServer(minecraft ->
@@ -158,6 +165,31 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
                     assertHatch(context);
                 if (research.equals(BARRIER))
                     captureMoment(context, "barrier-first-corner", 1, 34);
+                if (research.equals(BOUNDLESS))
+                {
+                    captureMoment(context, "boundless-seeded", 1, 40);
+                    captureMoment(context, "boundless-thinking", 2, 90);
+                    captureMoment(context, "boundless-pressed", 4, 60);
+                }
+                if (research.equals(PEARLS))
+                {
+                    captureMoment(context, "pearls-shed", 0, 70);
+                    captureMoment(context, "pearls-kindled", 1, 70);
+                    captureMoment(context, "pearls-fed", 3, 140);
+                    captureMoment(context, "pearls-choir", 4, 150);
+                    captureMoment(context, "pearls-picked", 5, 70);
+                }
+                if (research.equals(SUPERFLUID))
+                {
+                    captureMoment(context, "superfluid-pouring", 2, 60);
+                    captureMoment(context, "superfluid-wound", 2, 215);
+                    captureMoment(context, "superfluid-drawing", 3, 44);
+                }
+                if (research.equals(COALESCENCE))
+                {
+                    captureMoment(context, "coalescence-pressing", 2, 150);
+                    captureMoment(context, "coalescence-bound", 3, 60);
+                }
                 if (research.equals(HEART))
                 {
                     captureMoment(context, "heart-offering", 4, 60);
@@ -523,6 +555,81 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
             expect(way.containsAll(inside) && !inside.isEmpty(), "The way shown inside " + core.pos() + " should be the opening its frame floods to, " + inside);
             expect(facing == Direction.SOUTH, "The core should face the side the scene clicks it from");
         }
+    }
+
+    /**
+     * The crystal scenes stand their pieces where the game would let them grow, and show what they teach: the memoriam grown and its column made
+     * boundless, the first pearl ripe and its choir together, and the ring wound from the whole bundle then drawn off.
+     */
+    private static void assertCrystalsGrowAsTheGameLets(MinecraftServer minecraft)
+    {
+        var boundless = scene(BOUNDLESS);
+        var cradle = boundless.cues().stream().filter(Scene.Cradle.class::isInstance).map(Scene.Cradle.class::cast).findFirst().orElseThrow();
+        int radius = net.voxelindustry.voidheart.common.content.research.Knowledge.columnRadius();
+        expect(Math.abs(cradle.pos().getX()) <= radius && Math.abs(cradle.pos().getZ()) <= radius,
+                "The boundless scene's cradle should stand within the repository's reach");
+        var timeline = boundless.timeline(key -> 0);
+        var thought = net.voxelindustry.voidheart.client.scene.SceneFrame.of(boundless, timeline, timeline.at(3, 0));
+        expect(thought.cradles().size() == 1 && thought.cradles().getFirst().grown() >= cradle.held().getLast().level() - 1E-3,
+                "The boundless scene's memoriam should be fully grown before the harvest");
+        var end = net.voxelindustry.voidheart.client.scene.SceneFrame.of(boundless, timeline, timeline.total());
+        expect(end.cradles().isEmpty(), "The boundless scene's cradle should be harvested by the end");
+        expect(boundless.finished().stream().anyMatch(place -> place.state().is(VoidHeartBlocks.KNOWLEDGE_COLUMN)
+                        && net.voxelindustry.voidheart.common.content.research.KnowledgeColumnBlock.boundlessMaskOf(place.state()) != 0),
+                "The boundless scene should leave a column boundless");
+
+        var pearls = scene(PEARLS);
+        var hung = pearls.cues().stream().filter(Scene.Pearl.class::isInstance).map(Scene.Pearl.class::cast).toList();
+        expect(hung.size() == net.voxelindustry.voidheart.common.energy.pearl.PearlBalance.MAX_CHOIR, "The pearl scene should hang a full choir");
+        for (var pearl : hung)
+        {
+            expect(pearls.finished().stream().anyMatch(place -> place.pos().equals(pearl.pos().above()) && place.state().is(Blocks.IRON_CHAIN))
+                    || pearls.floor().stream().anyMatch(place -> place.pos().equals(pearl.pos().above()) && place.state().is(Blocks.IRON_CHAIN)),
+                    "Every pearl of the scene should hang under a chain, " + pearl.pos());
+            expect(hung.stream().anyMatch(other -> other != pearl
+                            && other.pos().distSqr(pearl.pos()) <= net.voxelindustry.voidheart.common.energy.pearl.PearlBalance.REACH * net.voxelindustry.voidheart.common.energy.pearl.PearlBalance.REACH),
+                    "Every pearl of the scene's choir should reach another, " + pearl.pos());
+        }
+        var pearlTimeline = pearls.timeline(key -> 0);
+        var picking = net.voxelindustry.voidheart.client.scene.SceneFrame.of(pearls, pearlTimeline, pearlTimeline.at(5, 30));
+        expect(picking.pearls().stream().anyMatch(pearl -> pearl.pos().equals(hung.getFirst().pos()) && pearl.share() >= 1),
+                "The first pearl should be ripe when it is picked");
+        expect(picking.pearls().stream().filter(pearl -> pearl.sync() >= 1).count() == hung.size(), "The choir should all be in step by the pick");
+
+        var superfluid = scene(SUPERFLUID);
+        var pearl = superfluid.cues().stream().filter(Scene.Pearl.class::isInstance).map(Scene.Pearl.class::cast).findFirst().orElseThrow();
+        var pouring = superfluid.cues().stream().filter(Scene.Cradle.class::isInstance).map(Scene.Cradle.class::cast).findFirst().orElseThrow();
+        expect(Math.sqrt(pearl.pos().distSqr(pouring.pos())) <= net.voxelindustry.voidheart.common.energy.superfluid.SuperfluidBalance.REACH,
+                "The superfluid scene's cradle should stand within pouring reach of the pearl");
+        var fluidTimeline = superfluid.timeline(key -> 0);
+        var wound = net.voxelindustry.voidheart.client.scene.SceneFrame.of(superfluid, fluidTimeline, fluidTimeline.at(3, 0));
+        expect(Math.abs(wound.pearls().getFirst().units() - net.voxelindustry.voidheart.common.energy.superfluid.SuperfluidBalance.RING_UNITS) < 1,
+                "A large bundle's worth should wind exactly one ring");
+        expect(wound.cradles().isEmpty(), "The cradle should have poured all it held");
+        var drawn = net.voxelindustry.voidheart.client.scene.SceneFrame.of(superfluid, fluidTimeline, fluidTimeline.total());
+        expect(drawn.pearls().getFirst().units() < 1, "The tesseract should draw the ring off");
+
+        var coalescence = scene(COALESCENCE);
+        var presser = coalescence.cues().stream().filter(Scene.Pearl.class::isInstance).map(Scene.Pearl.class::cast).findFirst().orElseThrow();
+        var lens = coalescence.cues().stream().filter(Scene.Lens.class::isInstance).map(Scene.Lens.class::cast).findFirst().orElseThrow();
+        var vessel = presser.pos().below(lens.below());
+        expect(lens.below() > 1 && lens.below() <= net.voxelindustry.voidheart.common.energy.pearl.PearlBalance.VESSEL_REACH,
+                "The coalescence scene's vessel should stand one to three blocks of air under the pearl");
+        for (int depth = 1; depth < lens.below(); depth++)
+        {
+            var between = presser.pos().below(depth);
+            expect(coalescence.finished().stream().noneMatch(place -> place.pos().equals(between))
+                   && coalescence.floor().stream().noneMatch(place -> place.pos().equals(between)), "Only air should lie between the pearl and its vessel");
+        }
+        expect(coalescence.finished().stream().anyMatch(place -> place.pos().equals(vessel)
+                        && place.state().getValue(net.voxelindustry.voidheart.common.content.coalescence.BoundlessVesselBlock.FILL)
+                           != net.voxelindustry.voidheart.common.content.coalescence.VesselFill.EMPTY),
+                "The coalescence scene's vessel should end full");
+        var pressTimeline = coalescence.timeline(key -> 0);
+        double before = net.voxelindustry.voidheart.client.scene.SceneFrame.of(coalescence, pressTimeline, pressTimeline.at(3, 0)).pearls().getFirst().units();
+        double after = net.voxelindustry.voidheart.client.scene.SceneFrame.of(coalescence, pressTimeline, pressTimeline.total()).pearls().getFirst().units();
+        expect(Math.abs(before - after - net.voxelindustry.voidheart.common.energy.superfluid.SuperfluidBalance.RING_UNITS) < 1,
+                "Binding should unwind exactly one ring");
     }
 
     /**

@@ -38,8 +38,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 /**
  * The scenes a finished research can show. The scripts name real blocks and a real recipe: the Shatter Forge item at the altar, and gold ingots at the forge.
  * They are built on first use since blocks only exist once the game has registered them. Those of the energy system are in EnergyScenes, and those of
- * what is set down in the land in LandScenes, the Twin Ventricle's in SecondHeartScenes, the Underway key's in UnderwayScenes, and what rune complexes
- * can run unattended in ComplexScenes.
+ * what is set down in the land in LandScenes, the Twin Ventricle's in SecondHeartScenes, the Underway key's in UnderwayScenes, what rune complexes
+ * can run unattended in ComplexScenes, and how the advanced crystals are made in CrystalScenes.
  */
 public final class ResearchScenes
 {
@@ -79,6 +79,10 @@ public final class ResearchScenes
         script("second_heart", SecondHeartScenes::ventricle, "heart_cradle", "ventricle_basin", "rubrum_veined_voidstone", "azurium_veined_voidstone",
                 "ravenous_gold_valve");
         scripts("woven_runes", List.of(ComplexScenes::treeFarm, ComplexScenes::quarry), "graven_tablet");
+        script("boundless_archive", CrystalScenes::boundless, "boundless_memoriam", "boundless_knowledge_column");
+        script("rubrum_pearls", CrystalScenes::pearls, "fractal_rubrum_seed", "kindled_fractal_seed", "collapsing_rubrum_pearl");
+        script("superfluid_azurium", CrystalScenes::superfluid, "tesseract");
+        script("coalescence", CrystalScenes::coalescence, "boundless_vessel", "coalesced_stillness", "coalesced_fiery", "coalesced_suffering");
     }
 
     private static final float ITEM_HEIGHT = 1.25F;

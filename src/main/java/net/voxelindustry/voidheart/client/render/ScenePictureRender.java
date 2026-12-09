@@ -93,6 +93,7 @@ public class ScenePictureRender extends PictureInPictureRenderer<ScenePictureRen
 
     private final SceneActorsRender       actors    = new SceneActorsRender();
     private final SceneCreaturesRender    creatures = new SceneCreaturesRender();
+    private final SceneCrystalsRender     crystals  = new SceneCrystalsRender();
     private final ShatterForgeRenderState beam   = new ShatterForgeRenderState();
     private final VoidAltarRenderState    altar  = new VoidAltarRenderState();
     private static final long             SCENE_RIFT_SEED = 31100L;
@@ -160,6 +161,7 @@ public class ScenePictureRender extends PictureInPictureRenderer<ScenePictureRen
         SceneMarksRender.submit(poseStack, collector, state.frame(), state.view(), shadows(state, floor), state.glowRgb(), state.worldTime());
         submitItems(poseStack, collector, state);
         actors.submit(poseStack, collector, state.frame().actors(), toViewer(state.view()), state.worldTime());
+        crystals.submit(poseStack, collector, state.frame(), toViewer(state.view()), state.worldTime());
         creatures.submit(poseStack, collector, state.frame().creatures(), state.frame().keys(), toViewer(state.view()));
         ComplexRender.submitStaged(poseStack, collector, state.frame().complexes(), state.worldTime());
         SceneRunesRender.submit(poseStack, collector, state.frame(), state.view());
