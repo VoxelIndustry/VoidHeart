@@ -9,10 +9,15 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryMotion;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalCradleTile;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
 import net.voxelindustry.voidheart.common.content.rune.complex.GravingSpread;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
 import net.voxelindustry.voidheart.common.content.underway.KeyDefence;
 import net.voxelindustry.voidheart.common.content.underway.KeyMotion;
+import net.voxelindustry.voidheart.common.energy.pearl.HangingPearlTile;
+import net.voxelindustry.voidheart.common.energy.pearl.PearlTremor;
+import net.voxelindustry.voidheart.common.energy.superfluid.SuperfluidBalance;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -35,6 +40,9 @@ import java.util.Map;
  * @param particles every particle alive just now
  * @param complexes rune complexes lying on the scene's faces, or shown by a tablet
  * @param seeThroughs points the blocks before them fade to show
+ * @param pearls   Collapsing Rubrum Pearls on their chains
+ * @param cradles  Crystal Cradles with what grows in them
+ * @param lenses   pearls pressing essence onto a vessel
  * @param beam     how formed the beam is, 0 when there is none to draw
  * @param forming  whether the beam is coming or going, which it draws differently
  * @param warm     ticks since the altar's void began warming, 0 when it does not show
@@ -44,7 +52,7 @@ import java.util.Map;
 public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<Lit> highlights, List<ShownItem> items,
                          List<ShownReach> reaches, List<ShownLink> links, List<ShownOutline> outlines, List<ShownLabel> labels, List<ShownClick> clicks, List<ShownActor> actors,
                          List<ShownKey> keys, List<ShownCreature> creatures, List<ShownSpell> spells, List<ShownParticle> particles,
-                         List<ShownComplex> complexes, List<ShownSeeThrough> seeThroughs, float beam, boolean forming, int warm, int cool, @Nullable ShownRings rings)
+                         List<ShownComplex> complexes, List<ShownSeeThrough> seeThroughs, List<ShownPearl> pearls, List<ShownCradle> cradles, List<Scene.Lens> lenses, float beam, boolean forming, int warm, int cool, @Nullable ShownRings rings)
 {
     private static final float APPEAR_TICKS    = 10;
     private static final float GHOST_FADE      = 12;
@@ -74,6 +82,43 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
     private static final float GHOST_WAVER_SPEED   = 0.25F;
     // Longer than a message takes along the longest edge of a scene, and its glyphs' light after
     private static final float FIRING_SHOWN_TICKS  = 100;
+    // A scene's pearls fall into step with their choir faster than the minute the game takes, since it shows hours in seconds
+    private static final float CHOIR_SYNC_TICKS    = 40;
+    // As a cradle's pool eases toward its supply
+    private static final float POOL_TICKS          = 20;
+
+    /**
+     * A pearl as its renderer needs it.
+     *
+     * @param share     how far it has grown, from 0 to 1
+     * @param choirSeed the seed of the pearl its choir keeps pace with, its own while alone
+     * @param sync      how far it has fallen into step with its choir, from 0 to 1
+     * @param units     superfluid wound about it, in the game's units
+     * @param draw      how far its rings have unspooled into a tesseract, from 0 to 1, or negative while they aren't
+     */
+    public record ShownPearl(BlockPos pos, float appear, float share, boolean fed, long seed, long choirSeed, float sync, double units, float draw,
+                             @Nullable Vec3 drawTo, List<ShownPour> pours)
+    {
+    }
+
+    /**
+     * @param shown   how far the stream has formed or faded, from 0 to 1
+     * @param forming true while it pours
+     */
+    public record ShownPour(BlockPos cradle, float shown, boolean forming)
+    {
+    }
+
+    /**
+     * A cradle as its renderer needs it.
+     *
+     * @param held  shards' worth laid in it, grown or not
+     * @param grown shards' worth grown into its bundle
+     * @param pool  how full the pool of what feeds it stands, from 0 to 1
+     */
+    public record ShownCradle(BlockPos pos, CrystalKind kind, double held, double grown, boolean draining, CrystalCradleTile.Source source, float pool)
+    {
+    }
 
     /**
      * @param appear how far along its arrival it is, 1 when it has settled. For a ghost, how visible it is
@@ -248,6 +293,9 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
         var particles = new ArrayList<ShownParticle>();
         var complexes = new ArrayList<ShownComplex>();
         var seeThroughs = new ArrayList<ShownSeeThrough>();
+        var pearls = new ArrayList<ShownPearl>();
+        var cradles = new ArrayList<ShownCradle>();
+        var lenses = new ArrayList<Scene.Lens>();
 
         for (int index = 0; index < scene.cues().size(); index++)
         {
@@ -371,6 +419,23 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
                     if (amount > 0)
                         seeThroughs.add(new ShownSeeThrough(through.focus(), through.radius(), amount));
                 }
+                case Scene.Pearl pearl ->
+                {
+                    var shown = pearl(pearl, timeline, ticks);
+                    if (shown != null)
+                        pearls.add(shown);
+                }
+                case Scene.Lens lens ->
+                {
+                    if (ticks >= lens.from().resolve(timeline) && ticks < lens.to().resolve(timeline))
+                        lenses.add(lens);
+                }
+                case Scene.Cradle cradle ->
+                {
+                    var shown = cradle(cradle, timeline, ticks);
+                    if (shown != null)
+                        cradles.add(shown);
+                }
             }
         }
 
@@ -399,7 +464,72 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
         }
 
         var rings = scene.rings() == null ? null : rings(scene.rings(), timeline, ticks);
-        return new SceneFrame(List.copyOf(blocks.values()), ghosts, highlights, items, reaches, links, outlines, labels, clicks, actors, keys, creatures, spells, particles, complexes, seeThroughs, beam, forming, warm, cool, rings);
+        return new SceneFrame(List.copyOf(blocks.values()), ghosts, highlights, items, reaches, links, outlines, labels, clicks, actors, keys, creatures, spells, particles, complexes, seeThroughs, pearls, cradles, lenses, beam, forming, warm, cool,
+                rings);
+    }
+
+    /**
+     * Where a level stands at this tick: each change takes it on from where the ones before left it, and before the first it is 0.
+     */
+    static float level(List<Scene.Change> changes, SceneTimeline timeline, float ticks)
+    {
+        float level = 0;
+        for (var change : changes)
+        {
+            int from = change.from().resolve(timeline);
+            if (ticks < from)
+                break;
+            int to = change.to().resolve(timeline);
+            float t = to <= from ? 1 : Math.min(1, (ticks - from) / (to - from));
+            level = Mth.lerp(t, level, change.level());
+        }
+        return level;
+    }
+
+    static @Nullable ShownPearl pearl(Scene.Pearl pearl, SceneTimeline timeline, float ticks)
+    {
+        float since = ticks - pearl.from().resolve(timeline);
+        if (since < 0 || ticks >= pearl.to().resolve(timeline))
+            return null;
+
+        float share = level(pearl.growth(), timeline, ticks);
+        boolean fed = ticks >= pearl.fed().resolve(timeline) && ticks < pearl.starves().resolve(timeline) && share < 1;
+        long seed = PearlTremor.seedOf(pearl.pos().asLong());
+        long choirSeed = pearl.choir() == null ? seed : PearlTremor.seedOf(pearl.choir().asLong());
+        float joined = ticks - pearl.joins().resolve(timeline);
+        float sync = pearl.choir() == null || joined < 0 ? 0 : Math.min(1, joined / CHOIR_SYNC_TICKS);
+
+        double units = level(pearl.rings(), timeline, ticks) * (double) SuperfluidBalance.PEARL_CAPACITY;
+        float drawing = (ticks - pearl.draws().resolve(timeline)) / HangingPearlTile.DRAW_TICKS;
+        float draw = drawing >= 0 && drawing < 1 ? drawing : -1;
+
+        var pours = new ArrayList<ShownPour>();
+        for (var pour : pearl.pours())
+        {
+            float poured = ticks - pour.starts().resolve(timeline);
+            float stopped = ticks - pour.stops().resolve(timeline);
+            if (poured < 0)
+                continue;
+            if (stopped < 0)
+                pours.add(new ShownPour(pour.cradle(), Math.min(1, poured / CrystalCradleTile.POUR_FORM_TICKS), true));
+            else if (stopped < CrystalCradleTile.POUR_FORM_TICKS)
+                pours.add(new ShownPour(pour.cradle(), 1 - stopped / CrystalCradleTile.POUR_FORM_TICKS, false));
+        }
+        return new ShownPearl(pearl.pos(), Math.min(1, since / APPEAR_TICKS), share, fed, seed, choirSeed, sync, units, draw, pearl.drawTo(), pours);
+    }
+
+    static @Nullable ShownCradle cradle(Scene.Cradle cradle, SceneTimeline timeline, float ticks)
+    {
+        if (ticks < cradle.from().resolve(timeline) || ticks >= cradle.to().resolve(timeline))
+            return null;
+        double held = level(cradle.held(), timeline, ticks);
+        double grown = Math.min(held, level(cradle.grown(), timeline, ticks));
+        // A pour takes the bundle down as it goes, so what it holds is what is left of what grew
+        boolean draining = cradle.source() == CrystalCradleTile.Source.POURING && ticks >= cradle.feeds().resolve(timeline);
+        float fed = ticks - cradle.feeds().resolve(timeline);
+        float stopped = ticks - cradle.stops().resolve(timeline);
+        float pool = draining || fed < 0 ? 0 : stopped < 0 ? Math.min(1, fed / POOL_TICKS) : Math.max(0, 1 - stopped / POOL_TICKS);
+        return new ShownCradle(cradle.pos(), cradle.kind(), held, grown, draining, cradle.source(), pool);
     }
 
     /** Played from the moment the key is set in, as the rings are, since the key carries its turn, posts and panes from tick to tick. */
