@@ -106,8 +106,9 @@ class TrawlerGeometryTest
         return true;
     }
 
+    /** Every box lies in one block: its own, or for a leg's bracket a neighbour toward the collar, never further than the bracket reaches. */
     @Test
-    void everyBox_liesInItsBlockWithSomeSize()
+    void everyBox_liesInOneBlockWithSomeSize()
     {
         for (var piece : Piece.values())
         {
@@ -115,12 +116,22 @@ class TrawlerGeometryTest
             {
                 for (var box : TrawlerGeometry.boxes(piece, facing))
                 {
-                    assertThat(box.x0()).as("%s %s", piece, box).isBetween(0, 15);
+                    assertThat(box.x1()).as("%s %s", piece, box).isGreaterThan(box.x0());
+                    assertThat(box.y1()).as("%s %s", piece, box).isGreaterThan(box.y0());
+                    assertThat(box.z1()).as("%s %s", piece, box).isGreaterThan(box.z0());
+                    assertThat(Math.floorDiv(box.x0(), 16)).as("%s %s", piece, box).isEqualTo(Math.floorDiv(box.x1() - 1, 16));
+                    assertThat(Math.floorDiv(box.z0(), 16)).as("%s %s", piece, box).isEqualTo(Math.floorDiv(box.z1() - 1, 16));
                     assertThat(box.y0()).as("%s %s", piece, box).isBetween(0, 15);
-                    assertThat(box.z0()).as("%s %s", piece, box).isBetween(0, 15);
-                    assertThat(box.x1()).as("%s %s", piece, box).isBetween(box.x0() + 1, 16);
-                    assertThat(box.y1()).as("%s %s", piece, box).isBetween(box.y0() + 1, 16);
-                    assertThat(box.z1()).as("%s %s", piece, box).isBetween(box.z0() + 1, 16);
+                    assertThat(box.y1()).as("%s %s", piece, box).isBetween(1, 16);
+                    if (piece == Piece.LEG_HEAD)
+                    {
+                        assertThat(box.x0()).as("%s %s", piece, box).isGreaterThanOrEqualTo(-TrawlerGeometry.BRACKET_REACH);
+                        assertThat(box.x1()).as("%s %s", piece, box).isLessThanOrEqualTo(16 + TrawlerGeometry.BRACKET_REACH);
+                        assertThat(box.z0()).as("%s %s", piece, box).isGreaterThanOrEqualTo(-TrawlerGeometry.BRACKET_REACH);
+                        assertThat(box.z1()).as("%s %s", piece, box).isLessThanOrEqualTo(16 + TrawlerGeometry.BRACKET_REACH);
+                    }
+                    else
+                        assertThat(TrawlerGeometry.isOwn(box)).as("%s %s", piece, box).isTrue();
                 }
             }
         }
@@ -207,6 +218,88 @@ class TrawlerGeometryTest
         var boxes = new ArrayList<>(crown());
         boxes.addAll(placed(null, null));
         assertThat(connected(boxes, Placed::touches)).isTrue();
+    }
+
+    /** Boxes of two blocks that overlap, as a leg's bracket does the collar's slab, must not have a face on one plane, or the two fight. */
+    @Test
+    void overlappingBoxes_shareNoPlane()
+    {
+        var boxes = new ArrayList<>(crown());
+        boxes.addAll(placed(null, null));
+        for (int i = 0; i < boxes.size(); i++)
+        {
+            for (int j = i + 1; j < boxes.size(); j++)
+            {
+                var a = boxes.get(i);
+                var b = boxes.get(j);
+                boolean overlaps = true;
+                for (int axis = 0; axis < 3; axis++)
+                    overlaps &= Math.max(a.min(axis), b.min(axis)) < Math.min(a.max(axis), b.max(axis));
+                if (!overlaps)
+                    continue;
+                for (int axis = 0; axis < 3; axis++)
+                {
+                    assertThat(a.min(axis)).as("%s and %s", a, b).isNotEqualTo(b.min(axis));
+                    assertThat(a.max(axis)).as("%s and %s", a, b).isNotEqualTo(b.max(axis));
+                }
+            }
+        }
+    }
+
+    /** Each leg stands on the ground and its bracket bites into the slab of the collar's corner beside it. */
+    @Test
+    void eachLeg_standsOnTheGroundAndBitesTheCollar()
+    {
+        var collar = placed(Kind.COLLAR, Piece.COLLAR_CORNER);
+        for (var part : TrawlerLayout.parts())
+        {
+            if (part.piece() == Piece.LEG_FOOT)
+            {
+                var foot = placed(Kind.RIB, Piece.LEG_FOOT).stream().filter(box -> box.part().equals(part.offset().toShortString())).toList();
+                assertThat(foot.stream().mapToInt(Placed::y0).min().orElseThrow()).isEqualTo(-TrawlerLayout.CROWN_HEIGHT * 16);
+            }
+            if (part.piece() != Piece.LEG_HEAD)
+                continue;
+            var head = placed(Kind.RIB, Piece.LEG_HEAD).stream().filter(box -> box.part().equals(part.offset().toShortString())).toList();
+            boolean bites = head.stream().anyMatch(box -> collar.stream().anyMatch(slab ->
+            {
+                for (int axis = 0; axis < 3; axis++)
+                {
+                    if (Math.max(box.min(axis), slab.min(axis)) >= Math.min(box.max(axis), slab.max(axis)))
+                        return false;
+                }
+                return true;
+            }));
+            assertThat(bites).as("leg at %s bites its collar corner", part.offset()).isTrue();
+        }
+        var legs = new ArrayList<Placed>();
+        for (var piece : Piece.values())
+        {
+            if (piece.name().startsWith("LEG"))
+                legs.addAll(placed(Kind.RIB, piece));
+        }
+        // With the whole collar ring, every leg's blocks join into one body: no leg breaks between its blocks
+        legs.addAll(placed(Kind.COLLAR, null));
+        assertThat(connected(legs, Placed::touches)).isTrue();
+    }
+
+    /** Nothing of the trawler comes within the reach of the armillary's turning rings. */
+    @Test
+    void nothing_comesIntoTheRings()
+    {
+        double cx = TrawlerLayout.RINGS_MIDDLE_X * 16;
+        double cy = (TrawlerLayout.RINGS_MIDDLE_Y - TrawlerLayout.CROWN_HEIGHT) * 16;
+        double cz = TrawlerLayout.RINGS_MIDDLE_Z * 16;
+        double reach = TrawlerLayout.RINGS_REACH * 16;
+        var boxes = new ArrayList<>(crown());
+        boxes.addAll(placed(null, null));
+        for (var box : boxes)
+        {
+            double dx = Math.max(0, Math.max(box.x0() - cx, cx - box.x1()));
+            double dy = Math.max(0, Math.max(box.y0() - cy, cy - box.y1()));
+            double dz = Math.max(0, Math.max(box.z0() - cz, cz - box.z1()));
+            assertThat(Math.sqrt(dx * dx + dy * dy + dz * dz)).as("%s from the rings' middle", box).isGreaterThan(reach);
+        }
     }
 
     /** The grapple's line hangs from the glint, so nothing may stand under it down to the collar's layer. */

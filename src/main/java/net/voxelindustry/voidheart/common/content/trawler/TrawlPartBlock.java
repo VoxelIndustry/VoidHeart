@@ -36,7 +36,12 @@ public class TrawlPartBlock extends Block
         COLLAR_EDGE(TrawlerGeometry.Piece.COLLAR_EDGE),
         COLLAR_CORNER(TrawlerGeometry.Piece.COLLAR_CORNER),
         RIB_POST(TrawlerGeometry.Piece.RIB_POST),
-        RIB_ARCH(TrawlerGeometry.Piece.RIB_ARCH);
+        RIB_ARCH(TrawlerGeometry.Piece.RIB_ARCH),
+        LEG_FOOT(TrawlerGeometry.Piece.LEG_FOOT),
+        LEG_LOW(TrawlerGeometry.Piece.LEG_LOW),
+        LEG_MID(TrawlerGeometry.Piece.LEG_MID),
+        LEG_HIGH(TrawlerGeometry.Piece.LEG_HIGH),
+        LEG_HEAD(TrawlerGeometry.Piece.LEG_HEAD);
 
         private final TrawlerGeometry.@Nullable Piece piece;
 

@@ -270,11 +270,12 @@ public class TrawlHaulClientTest implements FabricClientGameTest
     {
         hideGui(context, true);
         double globeY = CORE.getY() + 2.5;
-        aimFrom(context, server, CORE.getX() + 5.5, CORE.getY() + 1, CORE.getZ() + 5.5, CORE.getX() + 0.5, globeY, CORE.getZ() + 0.5, 20);
+        // From the south, between two legs
+        aimFrom(context, server, CORE.getX() + 0.5, CORE.getY() + 1, CORE.getZ() + 6.5, CORE.getX() + 0.5, globeY, CORE.getZ() + 0.5, 20);
         waitForClient(context, 60, "the crown should show the globe", minecraft ->
                 minecraft.level.getBlockEntity(CROWN) instanceof TrawlerCrownTile crown && crown.globeTheme() >= 0);
         context.takeScreenshot("trawl-harvest-globe");
-        aimFrom(context, server, CORE.getX() + 3.5, CORE.getY() + 3, CORE.getZ() - 2.5, CORE.getX() + 0.5, globeY + 1, CORE.getZ() + 0.5, 20);
+        aimFrom(context, server, CORE.getX() + 4.5, CORE.getY() + 3, CORE.getZ() + 0.5, CORE.getX() + 0.5, globeY + 1, CORE.getZ() + 0.5, 20);
         context.takeScreenshot("trawl-harvest-threads");
 
         server.runCommand("execute as @p at @p run voidheart trawler harvest finish");

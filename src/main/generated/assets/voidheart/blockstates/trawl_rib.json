@@ -8,6 +8,26 @@
       "model": "voidheart:block/trawl_collar_collar_edge",
       "y": 90
     },
+    "facing=east,part=leg_foot": {
+      "model": "voidheart:block/trawl_rib_leg_foot",
+      "y": 90
+    },
+    "facing=east,part=leg_head": {
+      "model": "voidheart:block/trawl_rib_leg_head",
+      "y": 90
+    },
+    "facing=east,part=leg_high": {
+      "model": "voidheart:block/trawl_rib_leg_high",
+      "y": 90
+    },
+    "facing=east,part=leg_low": {
+      "model": "voidheart:block/trawl_rib_leg_low",
+      "y": 90
+    },
+    "facing=east,part=leg_mid": {
+      "model": "voidheart:block/trawl_rib_leg_mid",
+      "y": 90
+    },
     "facing=east,part=loose": {
       "model": "voidheart:block/trawl_rib"
     },
@@ -25,6 +45,21 @@
     "facing=north,part=collar_edge": {
       "model": "voidheart:block/trawl_collar_collar_edge"
     },
+    "facing=north,part=leg_foot": {
+      "model": "voidheart:block/trawl_rib_leg_foot"
+    },
+    "facing=north,part=leg_head": {
+      "model": "voidheart:block/trawl_rib_leg_head"
+    },
+    "facing=north,part=leg_high": {
+      "model": "voidheart:block/trawl_rib_leg_high"
+    },
+    "facing=north,part=leg_low": {
+      "model": "voidheart:block/trawl_rib_leg_low"
+    },
+    "facing=north,part=leg_mid": {
+      "model": "voidheart:block/trawl_rib_leg_mid"
+    },
     "facing=north,part=loose": {
       "model": "voidheart:block/trawl_rib"
     },
@@ -40,6 +75,26 @@
     },
     "facing=south,part=collar_edge": {
       "model": "voidheart:block/trawl_collar_collar_edge",
+      "y": 180
+    },
+    "facing=south,part=leg_foot": {
+      "model": "voidheart:block/trawl_rib_leg_foot",
+      "y": 180
+    },
+    "facing=south,part=leg_head": {
+      "model": "voidheart:block/trawl_rib_leg_head",
+      "y": 180
+    },
+    "facing=south,part=leg_high": {
+      "model": "voidheart:block/trawl_rib_leg_high",
+      "y": 180
+    },
+    "facing=south,part=leg_low": {
+      "model": "voidheart:block/trawl_rib_leg_low",
+      "y": 180
+    },
+    "facing=south,part=leg_mid": {
+      "model": "voidheart:block/trawl_rib_leg_mid",
       "y": 180
     },
     "facing=south,part=loose": {
@@ -59,6 +114,26 @@
     },
     "facing=west,part=collar_edge": {
       "model": "voidheart:block/trawl_collar_collar_edge",
+      "y": 270
+    },
+    "facing=west,part=leg_foot": {
+      "model": "voidheart:block/trawl_rib_leg_foot",
+      "y": 270
+    },
+    "facing=west,part=leg_head": {
+      "model": "voidheart:block/trawl_rib_leg_head",
+      "y": 270
+    },
+    "facing=west,part=leg_high": {
+      "model": "voidheart:block/trawl_rib_leg_high",
+      "y": 270
+    },
+    "facing=west,part=leg_low": {
+      "model": "voidheart:block/trawl_rib_leg_low",
+      "y": 270
+    },
+    "facing=west,part=leg_mid": {
+      "model": "voidheart:block/trawl_rib_leg_mid",
       "y": 270
     },
     "facing=west,part=loose": {

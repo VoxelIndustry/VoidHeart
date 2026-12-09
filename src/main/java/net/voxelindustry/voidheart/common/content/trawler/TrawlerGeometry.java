@@ -13,12 +13,14 @@ import java.util.Map;
  * The boxes a formed trawler is drawn and shaped with, in whole pixels of each block. Shared by the blocks' shapes and their generated models.
  * <p>
  * The cage is a ribcage of polished voidstone over the armillary's rings. A low collar lips the open middle; from its corners four posts climb, stepping
- * inward, to the top layer, where four arches carry them to the crown in the middle like a sternum. Ravenous Gold shows only as thin inlays at the
- * joints: along the collar's inner lip, at each knuckle where a post meets its arches and as a ring round the crown's socket, which holds the one small
- * void glint.
+ * inward, to the top layer, where four arches carry them to the crown in the middle like a sternum. Four legs hold it up from the ground, one at each
+ * corner two blocks out from the core, clear of the rings: each leans inward a pixel every half block and ends in a bracket that bites the collar's
+ * corner. Ravenous Gold shows only as thin inlays at the joints: along the collar's inner lip, at each knuckle where a post meets its arches, a band
+ * round each leg's foot and a pin on its bracket, and as a ring round the crown's socket, which holds the one small void glint.
  * <p>
  * Each piece is laid out once, for its place north of the middle or at its north-west corner, and turned to the others: the blocks' facing turns them the
- * way a blockstate's y rotation does.
+ * way a blockstate's y rotation does. Every box lies in one block: its own, or for a leg's bracket the neighbours it reaches into toward the collar,
+ * which only its model draws; its shape keeps to its own block.
  */
 public final class TrawlerGeometry
 {
@@ -66,10 +68,23 @@ public final class TrawlerGeometry
         RIB_POST,
         /** An arch carrying two posts to the crown. */
         RIB_ARCH,
+        /** A leg's foot on the ground, beside the armillary's base corner. */
+        LEG_FOOT,
+        /** A leg's second block up. */
+        LEG_LOW,
+        /** A leg's third block up. */
+        LEG_MID,
+        /** A leg's fourth block up, level with the rings' top. */
+        LEG_HIGH,
+        /** A leg's head beside the collar's corner, its bracket reaching into the collar's block. */
+        LEG_HEAD,
         CROWN
     }
 
     private static final Map<Piece, List<Box>> CANONICAL = new EnumMap<>(Piece.class);
+
+    /** How far a leg's bracket reaches past its block's inner corner, in pixels: into the collar's slab, which starts three pixels in. */
+    public static final int BRACKET_REACH = 4;
 
     static
     {
@@ -106,6 +121,26 @@ public final class TrawlerGeometry
                 new Box(12, 0, 11, 16, 4, 16, Skin.VOID),
                 new Box(5, 11, 11, 11, 14, 16, Skin.VOID)));
 
+        // The legs stand at the north-west corner, the collar's corner block diagonally south-east of them. Each leans a pixel inward every half block
+        CANONICAL.put(Piece.LEG_FOOT, List.of(
+                new Box(0, 0, 0, 10, 2, 10, Skin.VOID),
+                new Box(2, 2, 2, 8, 5, 8, Skin.VOID),
+                new Box(2, 5, 2, 8, 6, 8, Skin.GOLD),
+                new Box(2, 6, 2, 8, 8, 8, Skin.VOID),
+                new Box(3, 8, 3, 9, 16, 9, Skin.VOID)));
+        CANONICAL.put(Piece.LEG_LOW, leg(4));
+        CANONICAL.put(Piece.LEG_MID, leg(6));
+        CANONICAL.put(Piece.LEG_HIGH, leg(8));
+
+        // The bracket leaves the leg's head as a plate and reaches over the block's corner into the collar's slab, a pixel up from its underside so no
+        // face lies on one of the slab's
+        CANONICAL.put(Piece.LEG_HEAD, List.of(
+                new Box(10, 0, 10, 16, 4, 16, Skin.VOID),
+                new Box(16, 1, 10, 16 + BRACKET_REACH, 4, 16, Skin.VOID),
+                new Box(10, 1, 16, 16, 4, 16 + BRACKET_REACH, Skin.VOID),
+                new Box(16, 1, 16, 16 + BRACKET_REACH, 4, 16 + BRACKET_REACH, Skin.VOID),
+                new Box(12, 4, 12, 15, 5, 15, Skin.GOLD)));
+
         // A knot with an arm to each arch, a cap, and under it the socket: a gold ring round the glint the grapple's line hangs from
         CANONICAL.put(Piece.CROWN, List.of(
                 new Box(4, 4, 4, 12, 14, 12, Skin.VOID),
@@ -122,6 +157,20 @@ public final class TrawlerGeometry
     }
 
     private static final Map<Piece, Map<Direction, VoxelShape>> SHAPES = new EnumMap<>(Piece.class);
+
+    /** A leg's block of shaft, its lower half {@code inset} pixels in from the outer faces and its upper half one more. */
+    private static List<Box> leg(int inset)
+    {
+        return List.of(
+                new Box(inset, 0, inset, inset + 6, 8, inset + 6, Skin.VOID),
+                new Box(inset + 1, 8, inset + 1, inset + 7, 16, inset + 7, Skin.VOID));
+    }
+
+    /** Whether a box lies in its own block, not a neighbour a bracket reaches into. */
+    public static boolean isOwn(Box box)
+    {
+        return box.x0() >= 0 && box.x1() <= 16 && box.y0() >= 0 && box.y1() <= 16 && box.z0() >= 0 && box.z1() <= 16;
+    }
 
     private TrawlerGeometry()
     {
@@ -160,7 +209,8 @@ public final class TrawlerGeometry
         {
             var shape = Shapes.empty();
             for (var box : boxes(piece, key))
-                shape = Shapes.or(shape, Shapes.box(box.x0() / 16D, box.y0() / 16D, box.z0() / 16D, box.x1() / 16D, box.y1() / 16D, box.z1() / 16D));
+                if (isOwn(box))
+                    shape = Shapes.or(shape, Shapes.box(box.x0() / 16D, box.y0() / 16D, box.z0() / 16D, box.x1() / 16D, box.y1() / 16D, box.z1() / 16D));
             return shape.optimize();
         });
     }

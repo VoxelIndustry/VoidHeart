@@ -130,6 +130,9 @@ public final class TrawlerDatagen
             {
                 var json = new JsonObject();
                 json.addProperty("texture", "#" + box.skin().name().toLowerCase(Locale.ROOT));
+                // Vanilla takes a box's UVs from its place in the block, which a box in a neighbour's block lies outside of, so give it its place there
+                if (!TrawlerGeometry.isOwn(box))
+                    json.add("uv", neighbourUv(box, face));
                 faces.add(face.getSerializedName(), json);
             }
             element.add("faces", faces);
@@ -141,6 +144,22 @@ public final class TrawlerDatagen
         model.add("textures", textures);
         model.add("elements", elements);
         return model;
+    }
+
+    /** The UVs vanilla would give a box laid in the neighbour's block it lies in, read as if that were its own. */
+    private static JsonArray neighbourUv(TrawlerGeometry.Box box, Direction face)
+    {
+        int sx = Math.floorDiv(box.x0(), 16) * 16, sy = Math.floorDiv(box.y0(), 16) * 16, sz = Math.floorDiv(box.z0(), 16) * 16;
+        int x0 = box.x0() - sx, y0 = box.y0() - sy, z0 = box.z0() - sz, x1 = box.x1() - sx, y1 = box.y1() - sy, z1 = box.z1() - sz;
+        return switch (face)
+        {
+            case DOWN -> vector(x0, 16 - z1, x1, 16 - z0);
+            case UP -> vector(x0, z0, x1, z1);
+            case NORTH -> vector(16 - x1, 16 - y1, 16 - x0, 16 - y0);
+            case SOUTH -> vector(x0, 16 - y1, x1, 16 - y0);
+            case WEST -> vector(z0, 16 - y1, z1, 16 - y0);
+            case EAST -> vector(16 - z1, 16 - y1, 16 - z0, 16 - y0);
+        };
     }
 
     private static JsonArray vector(int... values)
