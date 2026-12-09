@@ -145,7 +145,6 @@ import net.voxelindustry.voidheart.client.particle.VoidFireParticle;
 import net.voxelindustry.voidheart.client.particle.FuneraryFlameParticle;
 import net.voxelindustry.voidheart.client.render.mausoleum.FuneraryOrbRender;
 import net.voxelindustry.voidheart.client.render.mausoleum.SarcophagusRender;
-import net.voxelindustry.voidheart.client.particle.AltarExperienceParticle;
 import net.voxelindustry.voidheart.client.particle.AltarItemParticle;
 import net.voxelindustry.voidheart.client.particle.AltarVoidFillingParticle;
 import net.voxelindustry.voidheart.client.particle.EyeBeamParticle;
@@ -582,12 +581,6 @@ public class VoidHeartClient implements ClientModInitializer
                 ALTAR_ITEM_PARTICLE,
                 (options, level, x, y, z, xAux, yAux, zAux, random) ->
                         new AltarItemParticle(level, x, y, z, xAux, yAux, zAux, options.getStack(), options.getFirstPointBezier(), options.getSecondPointBezier()));
-
-        particles.register(
-                ALTAR_EXPERIENCE_PARTICLE,
-                spriteSet ->
-                        (options, level, x, y, z, xAux, yAux, zAux, random) ->
-                                new AltarExperienceParticle(level, x, y, z, xAux, yAux, zAux, options.firstPointBezier(), options.secondPointBezier(), spriteSet.get(random)));
 
         particles.register(
                 PORTAL_FRAME_PARTICLE,
