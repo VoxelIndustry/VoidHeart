@@ -8,6 +8,8 @@ import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.client.render.VoidBeamRender;
+import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.research.Constellation;
 import net.voxelindustry.voidheart.common.content.research.RecipeSheet;
 import net.voxelindustry.voidheart.common.content.research.Research;
@@ -73,6 +75,9 @@ final class ResearchItemPage
     private static final int RITE_ICON_GAP = 2;
     private static final int RITE_RULE_GAP = 4;
     private static final int CATALYST_X    = ALTAR_WIDTH + RITE_ICON_GAP;
+    /** Where each crucible's reagent sits from the base, in cells, in the order the recipe names them, as the athanor's REI view lays them. */
+    private static final int[][] ATHANOR_REAGENTS = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } };
+    private static final int     ATHANOR_NOTES_X  = GRID * SLOT + 4;
     private static final int RITE_RULE_X   = CATALYST_X + SLOT - 1 + RITE_RULE_GAP;
     private static final int PILLAR_ICON_X = RITE_RULE_X + 1 + RITE_RULE_GAP;
     private static final int PILLARS_X     = PILLAR_ICON_X + PILLAR_WIDTH + RITE_ICON_GAP;
@@ -102,22 +107,30 @@ final class ResearchItemPage
     {
     }
 
+    private enum Shape
+    {
+        FLOW,
+        RITE,
+        /** The base in the middle and the reagents around it, as the crucibles stand around the core: above, right, below, left. */
+        ATHANOR
+    }
+
     /**
-     * One titled group of things, with a line beneath it when there is more to say.
+     * One titled group of things, with lines beneath it when there is more to say.
      *
      * @param cells   an empty one is a place left bare, as in a crafting pattern
      * @param columns how many cells make a row, 0 to fill the column's width
      */
-    private record Section(Component label, List<Optional<RecipeSheet.Part>> cells, Optional<Component> note, int columns, boolean rite)
+    private record Section(Component label, List<Optional<RecipeSheet.Part>> cells, List<Component> notes, int columns, Shape shape)
     {
         static Section flow(Component label, List<RecipeSheet.Part> parts, Optional<Component> note)
         {
-            return new Section(label, parts.stream().map(Optional::of).toList(), note, 0, false);
+            return new Section(label, parts.stream().map(Optional::of).toList(), note.stream().toList(), 0, Shape.FLOW);
         }
 
         static Section grid(Component label, List<Optional<Identifier>> cells)
         {
-            return new Section(label, cells.stream().map(cell -> cell.map(item -> new RecipeSheet.Part(item, 1))).toList(), Optional.empty(), GRID, false);
+            return new Section(label, cells.stream().map(cell -> cell.map(item -> new RecipeSheet.Part(item, 1))).toList(), List.of(), GRID, Shape.FLOW);
         }
 
         /**
@@ -125,31 +138,68 @@ final class ResearchItemPage
          */
         static Section rite(Component label, List<RecipeSheet.Part> parts, Optional<Component> note)
         {
-            return new Section(label, parts.stream().map(Optional::of).toList(), note, 0, true);
+            return new Section(label, parts.stream().map(Optional::of).toList(), note.stream().toList(), 0, Shape.RITE);
+        }
+
+        /**
+         * @param parts the base first, then a reagent for each crucible, no more than four
+         * @param notes the aspects the intake gathers, a line each, drawn beside the crucibles
+         */
+        static Section athanor(Component label, List<RecipeSheet.Part> parts, List<Component> notes)
+        {
+            return new Section(label, parts.stream().limit(1 + ATHANOR_REAGENTS.length).map(Optional::of).toList(), notes, 0, Shape.ATHANOR);
+        }
+
+        boolean rite()
+        {
+            return shape == Shape.RITE;
+        }
+
+        /** How much the lines beneath add: the athanor's stand beside its crucibles instead, and only add what runs past them, so a pinned card keeps room for them. */
+        int notesHeight()
+        {
+            if (shape == Shape.ATHANOR)
+                return Math.max(0, notes.size() * LINE - athanorRows() * SLOT);
+            return notes.size() * LINE;
         }
 
         int rows(int width)
         {
+            if (shape == Shape.ATHANOR)
+                return athanorRows();
             int perRow = columnsIn(width);
-            int flowing = rite ? cells.size() - 1 : cells.size();
-            return Math.max(rite ? 1 : 0, (flowing + perRow - 1) / perRow);
+            int flowing = rite() ? cells.size() - 1 : cells.size();
+            return Math.max(rite() ? 1 : 0, (flowing + perRow - 1) / perRow);
         }
 
         int columnsIn(int width)
         {
-            if (rite)
+            if (rite())
                 return Math.max(1, (width - PILLARS_X) / SLOT);
             return columns > 0 ? columns : Math.max(1, width / SLOT);
         }
 
+        /** The row below the core is only needed for a third reagent, and the core's row is the first when it has none. */
+        private int athanorRows()
+        {
+            int reagents = cells.size() - 1;
+            return reagents >= 3 ? 3 : reagents >= 1 ? 2 : 1;
+        }
+
         Rect cellBounds(int index, int x, int y, int width)
         {
-            if (rite && index == 0)
+            if (shape == Shape.ATHANOR)
+            {
+                int coreRow = athanorRows() > 1 ? 1 : 0;
+                int[] offset = index == 0 ? new int[] { 0, 0 } : ATHANOR_REAGENTS[index - 1];
+                return new Rect(x + (1 + offset[0]) * SLOT, y + (coreRow + offset[1]) * SLOT, SLOT - 1, SLOT - 1);
+            }
+            if (rite() && index == 0)
                 return new Rect(x + CATALYST_X, y, SLOT - 1, SLOT - 1);
 
             int perRow = columnsIn(width);
-            int flowing = rite ? index - 1 : index;
-            return new Rect(x + (rite ? PILLARS_X : 0) + flowing % perRow * SLOT, y + flowing / perRow * SLOT, SLOT - 1, SLOT - 1);
+            int flowing = rite() ? index - 1 : index;
+            return new Rect(x + (rite() ? PILLARS_X : 0) + flowing % perRow * SLOT, y + flowing / perRow * SLOT, SLOT - 1, SLOT - 1);
         }
     }
 
@@ -289,6 +339,8 @@ final class ResearchItemPage
                 alternatives.computeIfAbsent(sheet.monoliths(), monoliths -> new ArrayList<>()).add(sheet);
             else if (!sheet.gridCells().isEmpty())
                 sections.add(Section.grid(Component.translatable("voidheart.page.made.crafting"), sheet.gridCells()));
+            else if (sheet.kind() == RecipeSheet.Kind.ATHANOR)
+                sections.add(Section.athanor(Component.translatable("voidheart.page.made.athanor"), sheet.inputs(), aspectNotes(sheet)));
             else if (sheet.kind() == RecipeSheet.Kind.CRAFTING)
                 sections.add(Section.flow(Component.translatable("voidheart.page.made.crafting_any"), sheet.inputs(), noteOf(sheet)));
             else
@@ -299,6 +351,23 @@ final class ResearchItemPage
                 Component.translatable(group.size() > 1 ? "voidheart.page.made.forge_any" : "voidheart.page.made.forge"),
                 group.stream().flatMap(sheet -> sheet.inputs().stream()).toList(),
                 noteOf(group.getFirst()))));
+    }
+
+    /**
+     * A line for each aspect the brew gathers, in that aspect's colour.
+     */
+    private static List<Component> aspectNotes(RecipeSheet sheet)
+    {
+        var notes = new ArrayList<Component>();
+        sheet.aspects().forEach((id, amount) ->
+        {
+            if (!EssenceRegistry.ESSENCE_REGISTRY.containsKey(id))
+                return;
+            var aspect = EssenceRegistry.ESSENCE_REGISTRY.getValue(id);
+            notes.add(Component.translatable("voidheart.page.athanor.aspect", amount, Component.translatable(aspect.translatableName()))
+                    .withColor(VoidBeamRender.aspectColor(aspect)));
+        });
+        return notes;
     }
 
     private static Optional<Component> noteOf(RecipeSheet sheet)
@@ -327,8 +396,7 @@ final class ResearchItemPage
         for (var section : sections)
         {
             total += LABEL + section.rows(width) * SLOT + SECTION_GAP;
-            if (section.note().isPresent())
-                total += LINE;
+            total += section.notesHeight();
         }
         return total;
     }
@@ -447,7 +515,7 @@ final class ResearchItemPage
         for (var section : sections)
         {
             int rows = section.rows(width);
-            int needed = LABEL + rows * SLOT + (section.note().isPresent() ? LINE : 0);
+            int needed = LABEL + rows * SLOT + section.notesHeight();
             if (y + needed > bottom)
             {
                 graphics.text(font, Component.translatable("voidheart.page.more"), x, Math.min(y, bottom - LINE), MUTED_COLOR, false);
@@ -503,11 +571,22 @@ final class ResearchItemPage
                 graphics.fill(bounds.x(), bounds.y() + bounds.height() - 1, bounds.x() + bounds.width(), bounds.y() + bounds.height(), ResearchScreen.LACK_COLOR);
             slots.add(new Slot(part.item(), bounds));
         }
+        if (section.shape() == Shape.ATHANOR)
+        {
+            int noteX = x + ATHANOR_NOTES_X;
+            int noteY = y + Math.max(0, (rows * SLOT - section.notes().size() * LINE) / 2) + 1;
+            for (var note : section.notes())
+            {
+                graphics.text(font, fitted(note, width - ATHANOR_NOTES_X), noteX, noteY, MUTED_COLOR, false);
+                noteY += LINE;
+            }
+            return y + rows * SLOT + section.notesHeight();
+        }
         y += rows * SLOT;
 
-        if (section.note().isPresent())
+        for (var note : section.notes())
         {
-            graphics.text(font, section.note().get(), x, y, MUTED_COLOR, false);
+            graphics.text(font, fitted(note, width), x, y, MUTED_COLOR, false);
             y += LINE;
         }
         return y;
@@ -579,7 +658,7 @@ final class ResearchItemPage
         {
             var section = sections.get(index);
             int gap = index > 0 ? SECTION_GAP : 0;
-            int needed = LABEL + section.rows(CARD_INNER) * SLOT + (section.note().isPresent() ? LINE : 0) + gap;
+            int needed = LABEL + section.rows(CARD_INNER) * SLOT + section.notesHeight() + gap;
             // The "more" line is drawn after the gap that follows the last section shown, as extractCard draws it
             if (height + needed > room)
                 return height + (height + gap + LINE <= room ? gap + LINE : 0);
@@ -634,7 +713,7 @@ final class ResearchItemPage
         for (int index = 0; index < making; index++)
         {
             var section = sections.get(index);
-            int needed = LABEL + section.rows(CARD_INNER) * SLOT + (section.note().isPresent() ? LINE : 0);
+            int needed = LABEL + section.rows(CARD_INNER) * SLOT + section.notesHeight();
             if (top + needed > bottom)
             {
                 if (top + LINE <= bottom)
