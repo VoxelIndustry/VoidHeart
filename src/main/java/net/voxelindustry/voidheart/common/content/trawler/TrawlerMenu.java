@@ -139,6 +139,12 @@ public class TrawlerMenu extends AbstractContainerMenu
     }
 
     /** Whether an anchor the trawler made last is out of the bay. */
+    /** @return 0 with no harvest, 1 while a bubble comes apart in the rings, 2 while it waits for room in the hold */
+    public int harvest()
+    {
+        return data.get(TrawlerCrownTile.DATA_HARVEST);
+    }
+
     public boolean anchorOut()
     {
         return data.get(TrawlerCrownTile.DATA_OUT) != 0;

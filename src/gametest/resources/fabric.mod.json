@@ -127,6 +127,7 @@
       "net.voxelindustry.voidheart.gametest.VoidFurnaceClientTest",
       "net.voxelindustry.voidheart.gametest.TrawlerClientTest",
       "net.voxelindustry.voidheart.gametest.TrawlAnchorClientTest",
+      "net.voxelindustry.voidheart.gametest.TrawlHaulClientTest",
       "net.voxelindustry.voidheart.gametest.ReckoningClientTest",
       "net.voxelindustry.voidheart.gametest.AspectPassageClientTest",
       "net.voxelindustry.voidheart.gametest.BeamFocusClientTest",

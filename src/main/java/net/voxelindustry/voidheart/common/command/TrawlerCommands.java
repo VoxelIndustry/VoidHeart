@@ -11,6 +11,7 @@ import net.voxelindustry.voidheart.common.content.armillary.ArmillaryConnections
 import net.voxelindustry.voidheart.common.content.trawler.AnchorCharge;
 import net.voxelindustry.voidheart.common.content.trawler.TrawlAnchorEntity;
 import net.voxelindustry.voidheart.common.content.trawler.TrawlAnchorItem;
+import net.voxelindustry.voidheart.common.content.trawler.TrawlHauls;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonAddress;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonSize;
@@ -38,7 +39,7 @@ import static net.minecraft.commands.Commands.literal;
 
 /**
  * Ways to review the World Trawler: raise its cage over the nearest armillary, take a fresh anchor from it and charge it in its bay, dive into a bubble
- * held by its armillary, stand at the bubble's anchor site, and work an anchor set there.
+ * held by its armillary, stand at the bubble's anchor site, work an anchor set there, hook it, move its haul on and finish its harvest.
  */
 final class TrawlerCommands
 {
@@ -69,7 +70,18 @@ final class TrawlerCommands
                 .then(literal("wave").executes(TrawlerCommands::wave))
                 .then(literal("skip")
                         .then(argument("percent", IntegerArgumentType.integer(0, 100)).executes(TrawlerCommands::skip)))
-                .then(literal("strike").executes(TrawlerCommands::strike)));
+                .then(literal("strike").executes(TrawlerCommands::strike))
+                .then(literal("hook").executes(TrawlerCommands::hook))
+                .then(literal("haul")
+                        .then(argument("percent", IntegerArgumentType.integer(0, 100)).executes(TrawlerCommands::haul)))
+                .then(literal("harvest")
+                        .then(literal("finish").executes(TrawlerCommands::finishHarvest))
+                        .then(argument("depth", IntegerArgumentType.integer(DungeonAddress.MIN_DIFFICULTY, DungeonAddress.MAX_DIFFICULTY))
+                                .executes(context -> harvest(context, DungeonTheme.CATHEDRAL))
+                                .then(argument("theme", StringArgumentType.word())
+                                        .suggests((context, suggestions) -> SharedSuggestionProvider.suggest(
+                                                Arrays.stream(DungeonTheme.values()).map(DungeonTheme::getSerializedName), suggestions))
+                                        .executes(context -> harvest(context, theme(context)))))));
     }
 
     private static DungeonTheme theme(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
@@ -165,6 +177,68 @@ final class TrawlerCommands
         var anchor = nearestAnchor(context);
         anchor.strike(player.level(), player.getX() - anchor.getX(), player.getZ() - anchor.getZ());
         context.getSource().sendSuccess(() -> Component.literal("Struck: " + Integer.bitCount(anchor.ribs()) + " ribs, " + anchor.anchorHits() + " hits left"), false);
+        return 1;
+    }
+
+    /** Locks the nearest set anchor and brings its grapple down to bite at once. */
+    private static int hook(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var anchor = nearestAnchor(context);
+        var server = context.getSource().getServer();
+        anchor.lockNow();
+        var address = DungeonAddress.at(anchor.getBlockX(), anchor.getBlockZ());
+        var hauls = TrawlHauls.get(server);
+        if (address == null || hauls.haul(address) == null)
+        {
+            context.getSource().sendFailure(Component.literal("The anchor called no grapple"));
+            return 0;
+        }
+        hauls.hookNow(server, address);
+        context.getSource().sendSuccess(() -> Component.literal("The grapple bites"), false);
+        return 1;
+    }
+
+    /** Moves the haul of the bubble the player stands in on to that share of its length. */
+    private static int haul(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var address = inside(context);
+        int percent = IntegerArgumentType.getInteger(context, "percent");
+        if (!TrawlHauls.get(context.getSource().getServer()).skipHaul(context.getSource().getServer(), address, percent))
+        {
+            context.getSource().sendFailure(Component.literal("This bubble isn't hooked"));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal("The haul is " + percent + "% through"), false);
+        return 1;
+    }
+
+    /** Lays a harvest of a medium bubble of that depth and theme, or the size it comes in, in the nearest trawler's rings. */
+    private static int harvest(CommandContext<CommandSourceStack> context, DungeonTheme theme) throws CommandSyntaxException
+    {
+        var crown = nearestCrown(context);
+        if (crown == null)
+            return noTrawler(context);
+        int depth = IntegerArgumentType.getInteger(context, "depth");
+        var trawler = GlobalPos.of(crown.getLevel().dimension(), crown.getBlockPos());
+        var size = theme.comesIn(DungeonSize.MEDIUM) ? DungeonSize.MEDIUM : Arrays.stream(DungeonSize.values()).filter(theme::comesIn).findFirst().orElseThrow();
+        TrawlHauls.get(context.getSource().getServer()).addHarvest(trawler, new DungeonAddress(size, theme, depth, 0));
+        context.getSource().sendSuccess(() -> Component.literal("A depth " + depth + " " + theme.getSerializedName() + " bubble comes apart in the rings"), false);
+        return 1;
+    }
+
+    /** Brings the nearest trawler's harvest to its end. */
+    private static int finishHarvest(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var crown = nearestCrown(context);
+        if (crown == null)
+            return noTrawler(context);
+        var trawler = GlobalPos.of(crown.getLevel().dimension(), crown.getBlockPos());
+        if (!TrawlHauls.get(context.getSource().getServer()).finishHarvest(trawler))
+        {
+            context.getSource().sendFailure(Component.literal("No harvest in these rings"));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal("The harvest comes to its end"), false);
         return 1;
     }
 

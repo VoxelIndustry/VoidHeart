@@ -1,0 +1,54 @@
+package net.voxelindustry.voidheart.common.content.trawler;
+
+import net.voxelindustry.voidheart.common.world.dungeon.DungeonSize;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
+
+class HarvestYieldTest
+{
+    @Test
+    void threads_holdTheDepthsKnowledge_scaledBySize()
+    {
+        assertThat(HarvestYield.of(1, DungeonSize.SMALL).knowledge()).isEqualTo(2_000);
+        assertThat(HarvestYield.of(5, DungeonSize.SMALL).knowledge()).isEqualTo(10_000);
+        assertThat(HarvestYield.of(1, DungeonSize.MEDIUM).knowledge()).isEqualTo(2_500);
+        assertThat(HarvestYield.of(5, DungeonSize.LARGE).knowledge()).isEqualTo(15_000);
+    }
+
+    @Test
+    void insights_comeCloseToTheDepthsShare()
+    {
+        int[] expected = { 4, 6, 9, 12, 16 };
+        for (var size : DungeonSize.values())
+        {
+            for (int depth = 1; depth <= TrawlBalance.MAX_DEPTH; depth++)
+            {
+                double target = Math.round(expected[depth - 1] * TrawlBalance.harvestScale(size));
+                assertThat(HarvestYield.of(depth, size).insights()).as("depth %s %s", depth, size).isCloseTo(target, within(2.5));
+            }
+        }
+    }
+
+    @Test
+    void deeperBubbles_giveTheLargerInsights()
+    {
+        var shallow = HarvestYield.of(1, DungeonSize.SMALL);
+        assertThat(shallow.sparks()).isZero();
+        assertThat(shallow.breakthroughs()).isZero();
+        assertThat(shallow.ideas()).isPositive();
+
+        assertThat(HarvestYield.of(2, DungeonSize.SMALL).sparks()).isPositive();
+        assertThat(HarvestYield.of(3, DungeonSize.SMALL).breakthroughs()).isZero();
+        assertThat(HarvestYield.of(4, DungeonSize.SMALL).breakthroughs()).isPositive();
+        assertThat(HarvestYield.of(5, DungeonSize.LARGE).breakthroughs()).isGreaterThanOrEqualTo(2);
+    }
+
+    @Test
+    void everyHarvest_givesOneKernel()
+    {
+        for (var size : DungeonSize.values())
+            assertThat(HarvestYield.of(3, size).kernels()).isEqualTo(1);
+    }
+}

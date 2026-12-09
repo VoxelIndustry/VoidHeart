@@ -328,6 +328,10 @@ public class VoidHeartClient implements ClientModInitializer
         MenuScreens.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.AMALGAMATION_ORGAN_MENU, net.voxelindustry.voidheart.client.screen.AmalgamationOrganScreen::new);
         ClientPlayNetworking.registerGlobalReceiver(ArmillaryPayloads.View.TYPE, (payload, context) -> ArmillaryScreen.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(ArmillaryPayloads.Tremor.TYPE, (payload, context) -> ArmillaryTremor.receive(payload));
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.trawler.TrawlPayloads.Loosen.TYPE,
+                (payload, context) -> net.voxelindustry.voidheart.client.render.HaulTearRender.receive(payload));
+        LevelRenderEvents.COLLECT_SUBMITS.register(net.voxelindustry.voidheart.client.render.HaulTearRender::collectSubmits);
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> net.voxelindustry.voidheart.client.render.HaulTearRender.clear());
         ClientPlayNetworking.registerGlobalReceiver(ComplexPayloads.Laid.TYPE, (payload, context) -> ComplexRender.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.rune.RuneStrainSync.Strain.TYPE,
                 (payload, context) -> net.voxelindustry.voidheart.common.content.rune.RuneText.bearable = payload::bearable);

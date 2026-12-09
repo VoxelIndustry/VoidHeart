@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.content.trawler;
 
+import net.voxelindustry.voidheart.common.world.dungeon.DungeonSize;
+
 /**
  * The World Trawler's numbers, guesses to tune in play.
  */
@@ -50,8 +52,62 @@ public final class TrawlBalance
     /** How far a wave's mobs look for their way, so the whole walk to the anchor is one path rather than steps that stall at a wall. */
     public static final int WAVE_FOLLOW_RANGE     = WAVE_WALK + 16;
 
+    /** From the anchor locking to the grapple starting down, then its fall to the anchor and its tines closing, in ticks. */
+    public static final int GRAPPLE_DELAY_TICKS = 3 * 20;
+    public static final int GRAPPLE_DROP_TICKS  = 3 * 20;
+    public static final int GRAPPLE_CLOSE_TICKS = 10;
+    /** The shaft a grapple bores down through a buried bubble's rock, as a reach each way from the anchor's column. */
+    public static final int SHAFT_REACH         = 1;
+
+    /** How long a haul lasts at least for a small bubble, and how much longer for each size up, in ticks. A long way out stretches it, see {@link #FRONT_PACE}. */
+    public static final int HAUL_TICKS          = 2 * 60 * 20;
+    public static final int HAUL_TICKS_PER_SIZE = 30 * 20;
+    /** The haul's first ticks tear nothing, so those at the anchor see the grapple bite before the floor goes. */
+    public static final int HAUL_GRACE_TICKS    = 5 * 20;
+    /** The share of the haul after its grace at which the tear reaches the entry room's doors; rooms past the entry go in the rest. */
+    public static final double HAUL_FRONT_SHARE = 0.92;
+    /** The tear never marches faster than this toward the entry, in blocks a tick: slower than a walk, so one who leaves at once gets out. */
+    public static final double FRONT_PACE       = 0.16;
+    /** How ragged the tear's front is, in blocks of its march. */
+    public static final double TEAR_RAGGED_BLOCKS = 3;
+    /** A block at the front shows a seam this long before it goes, then winds up into a thread for this long, in ticks. */
+    public static final int SEAM_TICKS          = 20;
+    public static final int THREAD_TICKS        = 30;
+    /** Blocks torn in one tick at most; the rest wait for the next. */
+    public static final int TEAR_BUDGET         = 4096;
+
+    /** How long a hauled bubble takes to come apart in the armillary's rings, in ticks. */
+    public static final int HARVEST_TICKS       = 60 * 20;
+    /** Knowledge a harvest gives by depth, as World Threads, and the insights it gives by depth. */
+    private static final int[] HARVEST_KNOWLEDGE = { 2_000, 3_500, 5_000, 7_000, 10_000 };
+    private static final int[] HARVEST_INSIGHTS  = { 4, 6, 9, 12, 16 };
+    /** Knowledge one World Thread holds. */
+    public static final int THREAD_KNOWLEDGE    = 500;
+
     private TrawlBalance()
     {
+    }
+
+    /** How long a haul of a bubble this large lasts at least, in ticks. */
+    public static int haulTicks(DungeonSize size)
+    {
+        return HAUL_TICKS + HAUL_TICKS_PER_SIZE * size.ordinal();
+    }
+
+    /** How much more a harvest gives for a bubble this large: a quarter more for medium, half more for large. */
+    public static double harvestScale(DungeonSize size)
+    {
+        return 1 + 0.25 * size.ordinal();
+    }
+
+    public static int harvestKnowledge(int depth)
+    {
+        return HARVEST_KNOWLEDGE[Math.clamp(depth, 1, MAX_DEPTH) - 1];
+    }
+
+    public static int harvestInsights(int depth)
+    {
+        return HARVEST_INSIGHTS[Math.clamp(depth, 1, MAX_DEPTH) - 1];
     }
 
     /** How long an anchor set at this depth charges, in ticks. */

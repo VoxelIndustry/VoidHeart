@@ -351,6 +351,8 @@ public class VoidHeart implements ModInitializer
         ServerLivingEntityEvents.AFTER_DEATH.register(net.voxelindustry.voidheart.common.world.daedalus.DaedalusReinforcements::onDeath);
         ServerLivingEntityEvents.AFTER_DEATH.register(net.voxelindustry.voidheart.common.world.daedalus.DaedalusGarrisonState::onDeath);
         ServerTickEvents.END_SERVER_TICK.register(ArmillaryConnections::tickServer);
+        ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.content.trawler.TrawlHauls::tickServer);
+        ServerLivingEntityEvents.AFTER_DEATH.register(net.voxelindustry.voidheart.common.content.trawler.TrawlHauls::onDeath);
         ServerTickEvents.END_SERVER_TICK.register(DaedalusConnections::tickServer);
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ArmillaryConnections.onJoin(handler.getPlayer()));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> DaedalusConnections.onJoin(handler.getPlayer()));

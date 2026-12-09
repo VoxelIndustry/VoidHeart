@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.content.trawler;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -44,9 +45,10 @@ import java.util.UUID;
 
 /**
  * A Trawl Anchor set at its site in a bubble. It is a living thing only so that mobs can go for it: it never moves, and it charges while a player
- * stays near, holding the bubble's connection still meanwhile. Six ribs arch over it, see {@link AnchorDefence}: while one stands the anchor is as wide
+ * stays near, holding the bubble's connection still meanwhile. Four ribs arch over it, see {@link AnchorDefence}: while one stands the anchor is as wide
  * as they are, so mobs strike them from outside. It draws waves of the bubble's own mobs, see {@link AnchorWaves}, and keeps turning them back to
- * itself. Only mobs can harm it. Broken, it is lost, and the bubble carries on as before. Charged full, it locks and waits for the grapple.
+ * itself. Only mobs can harm it. Broken, it is lost, and the bubble carries on as before. Charged full, it locks and calls the trawler's grapple
+ * down, see {@link TrawlHauls}, holding the connection until the grapple bites.
  */
 public class TrawlAnchorEntity extends Mob
 {
@@ -57,6 +59,9 @@ public class TrawlAnchorEntity extends Mob
     public static final float RIB_HEIGHT = 37 / 16F;
     /** How high the dark filament reaches at most, for a bubble open to the sky. */
     public static final int MAX_ROOF = 32;
+    /** How far past the top of its bubble the grapple's braid is drawn, into the dark it comes from. */
+    public static final int LINE_PAST_TOP = 8;
+    private static final int GRAPPLE_SYNC_TICKS = 20;
 
     private static final EntityDimensions SHIELDED = EntityDimensions.fixed(RIB_RADIUS * 2 + 0.3F, RIB_HEIGHT);
     private static final double MESSAGE_RANGE = 48;
@@ -71,6 +76,8 @@ public class TrawlAnchorEntity extends Mob
     private static final EntityDataAccessor<Integer> DATA_RINGS = SynchedEntityData.defineId(TrawlAnchorEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> DATA_ROOF = SynchedEntityData.defineId(TrawlAnchorEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> DATA_LOCKED = SynchedEntityData.defineId(TrawlAnchorEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_GRAPPLE = SynchedEntityData.defineId(TrawlAnchorEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> DATA_LINE = SynchedEntityData.defineId(TrawlAnchorEntity.class, EntityDataSerializers.FLOAT);
 
     private final ServerBossEvent bossEvent = new ServerBossEvent(getUUID(), Component.translatable("voidheart.trawl_anchor.charging"), BossEvent.BossBarColor.PURPLE,
             BossEvent.BossBarOverlay.NOTCHED_6);
@@ -87,6 +94,8 @@ public class TrawlAnchorEntity extends Mob
 
     /** Kept by the client for show: ticks since a rib or the anchor was last hit while a rib is down. */
     public int ribLull;
+    /** Kept by the client for show: ticks since the grapple started down, counted on from each sync, or -1 before. */
+    private int grappleSeen = -1;
 
     public TrawlAnchorEntity(EntityType<? extends TrawlAnchorEntity> type, Level level)
     {
@@ -114,6 +123,8 @@ public class TrawlAnchorEntity extends Mob
         entityData.define(DATA_RINGS, 0);
         entityData.define(DATA_ROOF, 4F);
         entityData.define(DATA_LOCKED, false);
+        entityData.define(DATA_GRAPPLE, -1);
+        entityData.define(DATA_LINE, (float) MAX_ROOF);
     }
 
     /**
@@ -199,6 +210,20 @@ public class TrawlAnchorEntity extends Mob
         return entityData.get(DATA_LOCKED);
     }
 
+    /**
+     * @return ticks since the grapple started down to the anchor, as the client sees them, or a negative number before it does
+     */
+    public float grappleAge(float partialTick)
+    {
+        return grappleSeen < 0 ? -1 : grappleSeen + partialTick;
+    }
+
+    /** @return blocks from the anchor's feet up to where the grapple's braid comes from */
+    public float lineTop()
+    {
+        return entityData.get(DATA_LINE);
+    }
+
     public int wavesSent()
     {
         return wavesSent;
@@ -228,6 +253,8 @@ public class TrawlAnchorEntity extends Mob
         super.onSyncedDataUpdated(accessor);
         if (DATA_RIBS.equals(accessor))
             refreshDimensions();
+        if (DATA_GRAPPLE.equals(accessor) && level().isClientSide())
+            grappleSeen = entityData.get(DATA_GRAPPLE);
         if ((DATA_RIBS.equals(accessor) || DATA_ANCHOR_HITS.equals(accessor)) && level().isClientSide())
             ribLull = 0;
     }
@@ -244,8 +271,13 @@ public class TrawlAnchorEntity extends Mob
         super.tick();
         if (level() instanceof ServerLevel level)
             serverTick(level);
-        else if (ribs() != AnchorDefence.ALL_RIBS)
-            ribLull++;
+        else
+        {
+            if (ribs() != AnchorDefence.ALL_RIBS)
+                ribLull++;
+            if (grappleSeen >= 0)
+                grappleSeen++;
+        }
     }
 
     private void serverTick(ServerLevel level)
@@ -263,10 +295,19 @@ public class TrawlAnchorEntity extends Mob
             discard();
             return;
         }
-        connections.hold(address);
+        var haul = TrawlHauls.get(level.getServer()).haul(address);
+        // Hooked, the haul ends the connection in its own time
+        if (haul == null || haul.phase() == TrawlHauls.Phase.GRAPPLE)
+            connections.hold(address);
         bossEvent.setProgress(chargeProgress());
         if (isLocked())
+        {
+            if (haul == null && !connections.isHauled(address))
+                startHaul(level, address);
+            else if (haul != null)
+                syncGrapple(haul.grappleAge(ArmillaryConnections.now(level.getServer())));
             return;
+        }
 
         if (defence.tick())
         {
@@ -284,6 +325,16 @@ public class TrawlAnchorEntity extends Mob
             placePending(level, address);
         if (charge() >= totalCharge())
             lock(level);
+    }
+
+    /** Charges the anchor full and locks it now, calling the grapple down, for commands. */
+    public void lockNow()
+    {
+        if (level() instanceof ServerLevel level && !isLocked())
+        {
+            setCharge(totalCharge());
+            lock(level);
+        }
     }
 
     /** Brings the next wave now, whatever the charge. */
@@ -368,6 +419,26 @@ public class TrawlAnchorEntity extends Mob
         }
     }
 
+    private void syncGrapple(int age)
+    {
+        int synced = entityData.get(DATA_GRAPPLE);
+        int shown = Math.max(-1, age);
+        if (shown != synced && (tickCount % GRAPPLE_SYNC_TICKS == 0 || (synced < 0) != (shown < 0)))
+            entityData.set(DATA_GRAPPLE, shown);
+    }
+
+    /**
+     * Calls the trawler's grapple down: the ribs stand whole for it to close on, and the braid it comes on runs up out of the bubble.
+     */
+    private void startHaul(ServerLevel level, DungeonAddress address)
+    {
+        defence = new AnchorDefence();
+        syncDefence();
+        entityData.set(DATA_LINE, (float) (TrawlHauls.shaftTop(address) + 1 - getY() + LINE_PAST_TOP));
+        var trawler = anchor == null ? GlobalPos.of(Level.OVERWORLD, BlockPos.ZERO) : anchor.trawler();
+        TrawlHauls.get(level.getServer()).start(level.getServer(), address, blockPosition(), trawler);
+    }
+
     private void lock(ServerLevel level)
     {
         entityData.set(DATA_LOCKED, true);
@@ -376,6 +447,9 @@ public class TrawlAnchorEntity extends Mob
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_POWER_SELECT, getSoundSource(), 1.5F, 0.5F);
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.CHAIN_PLACE, getSoundSource(), 1.5F, 0.4F);
         tell(level, "voidheart.trawl_anchor.locked");
+        var address = address();
+        if (address != null)
+            startHaul(level, address);
     }
 
     private void syncDefence()
@@ -454,7 +528,7 @@ public class TrawlAnchorEntity extends Mob
         }
     }
 
-    /** However it goes, broken, torn with its bubble or put away by a command, the connection decays again. Unloading keeps its hold. */
+    /** However it goes, broken, torn with its bubble or put away by a command, the connection decays again, unless a haul has it. Unloading keeps its hold. */
     @Override
     public void remove(RemovalReason reason)
     {
@@ -492,6 +566,7 @@ public class TrawlAnchorEntity extends Mob
         output.putInt("Rings", rings());
         output.putFloat("Roof", roof());
         output.putBoolean("Locked", isLocked());
+        output.putFloat("Line", lineTop());
         output.putInt("Ribs", defence.ribs());
         output.putInt("AnchorHits", defence.anchorHits());
         output.putInt("Lull", defence.lull());
@@ -509,6 +584,7 @@ public class TrawlAnchorEntity extends Mob
         entityData.set(DATA_RINGS, input.getIntOr("Rings", anchor == null ? 0 : anchor.depth()));
         entityData.set(DATA_ROOF, input.getFloatOr("Roof", 4F));
         entityData.set(DATA_LOCKED, input.getBooleanOr("Locked", false));
+        entityData.set(DATA_LINE, input.getFloatOr("Line", (float) MAX_ROOF));
         defence = new AnchorDefence(input.getIntOr("Ribs", AnchorDefence.ALL_RIBS), Math.max(1, input.getIntOr("AnchorHits", TrawlBalance.ANCHOR_HITS)),
                 input.getIntOr("Lull", 0));
         syncDefence();

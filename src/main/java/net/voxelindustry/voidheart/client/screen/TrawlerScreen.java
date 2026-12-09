@@ -204,7 +204,13 @@ public class TrawlerScreen extends AbstractContainerScreen<TrawlerMenu>
             anyMaterial |= !bay.get(TrawlerCrownTile.PEARLS + pearl).getItem().isEmpty();
         String key;
         int color = MUTED_COLOR;
-        if (anchor.has(TrawlerContent.ANCHOR_CHARGE))
+        if (menu.harvest() != 0)
+        {
+            boolean waiting = menu.harvest() == 2;
+            key = waiting ? "waiting" : "harvest";
+            color = waiting ? LACK_COLOR : ACTIVE_COLOR;
+        }
+        else if (anchor.has(TrawlerContent.ANCHOR_CHARGE))
         {
             boolean charged = TrawlAnchorItem.depth(anchor) > 0;
             key = charged ? "ready" : "charge";

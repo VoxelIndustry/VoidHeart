@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
+import net.voxelindustry.voidheart.common.item.LoreItem;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
@@ -28,7 +29,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * Startup registrar for the World Trawler: its cage, crown, anchor and screen.
+ * Startup registrar for the World Trawler: its cage, crown, anchor and screen, and what its harvests give.
  */
 public final class TrawlerContent
 {
@@ -40,6 +41,8 @@ public final class TrawlerContent
     public static Item                                        TRAWL_ANCHOR;
     public static DataComponentType<AnchorCharge>             ANCHOR_CHARGE;
     public static EntityType<TrawlAnchorEntity>               SET_ANCHOR;
+    public static Item                                        WORLD_THREAD;
+    public static Item                                        WORLD_KERNEL;
 
     private TrawlerContent()
     {
@@ -75,6 +78,9 @@ public final class TrawlerContent
                 new ExtendedMenuType<>(TrawlerMenu::new, BlockPos.STREAM_CODEC));
 
         TRAWL_ANCHOR = VoidHeartItems.registerItem("trawl_anchor", properties -> new TrawlAnchorItem(properties.stacksTo(1).rarity(Rarity.RARE)));
+        WORLD_THREAD = VoidHeartItems.registerItem("world_thread", properties -> new WorldThreadItem(properties.rarity(Rarity.UNCOMMON)));
+        WORLD_KERNEL = VoidHeartItems.registerItem("world_kernel", properties -> new LoreItem(properties.rarity(Rarity.EPIC), "voidheart.world_kernel.lore"));
+        TrawlPayloads.register();
 
         var setAnchor = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "set_trawl_anchor"));
         SET_ANCHOR = Registry.register(BuiltInRegistries.ENTITY_TYPE, setAnchor, EntityType.Builder.of(TrawlAnchorEntity::new, MobCategory.MISC)

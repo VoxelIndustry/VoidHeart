@@ -1,4 +1,5 @@
--- World Trawler textures: the loose cage blocks, the formed cage's stone, the crown's glint and the anchor's six states.
+-- World Trawler textures: the loose cage blocks, the formed cage's stone, the crown's glint, the anchor's six states, a harvest's thread and kernel,
+-- the seam a hauled bubble's blocks show before they go and the grain of a harvest's globe.
 -- Run from the repository root:
 --   Aseprite.exe -b --script-param "out=src/main/resources/assets/voidheart/textures" --script .claude/tools/trawler_textures.lua
 -- Everything starts from voidstone_polished, with thin muted Ravenous Gold inlays and one small violet glint.
@@ -186,6 +187,119 @@ local function needle(frame)
   img:saveAs(string.format("%s/item/trawl_anchor_needle_%02d.png", out, frame))
 end
 
+-- A harvest's World Thread: a spool of the torn world's dark thread between voidstone flanges, its loose end trailing to a violet glint
+local THREAD = {
+  "................",
+  "..############..",
+  "..#aAAAAAAAAa#..",
+  "..############..",
+  "...#lttttttd#...",
+  "...#ldddddda#...",
+  "...#lttttttd#...",
+  "...#ldddddda#...",
+  "...#lttttttd#...",
+  "...#ldddddda#...",
+  "...#lttttttdt...",
+  "..###########d..",
+  "..#aAAAAAAAa#.t.",
+  "..###########.d.",
+  "...............v",
+  "...............V",
+}
+
+-- A harvest's World Kernel: what was left of a world, a dark seed split down its middle on a violet core and bound by a band of its thread
+local KERNEL = {
+  "................",
+  ".......##.......",
+  "......#Aa#......",
+  ".....#AAta#.....",
+  "....#AAAtaa#....",
+  "....#AAAvaa#....",
+  "...#AAAAvVaa#...",
+  "...#ttttvVttt#..",
+  "...#ddddvVddd#..",
+  "...#AAAAvVaa#...",
+  "...#aAAAvaaa#...",
+  "....#aAAtaa#....",
+  "....#aAAtaa#....",
+  ".....#aAta#.....",
+  "......####......",
+  "................",
+}
+
+local ITEM_SOLID = {
+  ["#"] = hex("#130D0E"),
+  ["d"] = hex("#261B29"),
+  ["t"] = hex("#3B353E"),
+  ["l"] = hex("#57545E"),
+  ["A"] = hex("#3E3C45"),
+  ["a"] = hex("#2D262F"),
+  ["v"] = VIOLET,
+  ["V"] = VIOLET_LIGHT,
+}
+
+local function pixels(map, name)
+  local img = Image(16, 16, ColorMode.RGB)
+  img:clear(pc.rgba(0, 0, 0, 0))
+  for y = 0, 15 do
+    local row = map[y + 1]
+    for x = 0, 15 do
+      local c = ITEM_SOLID[row:sub(x + 1, x + 1)]
+      if c then
+        img:drawPixel(x, y, c)
+      end
+    end
+  end
+  img:saveAs(out .. "/item/" .. name .. ".png")
+end
+
+-- The seam a hauled bubble's block shows before it goes: four frames of a ragged split opening across the face, drawn over blocks by multiplying,
+-- so only its dark pixels show. It runs in whole-pixel steps, never a smooth curve.
+local SEAM_PATH = { 8, 8, 7, 7, 7, 8, 8, 8, 9, 9, 8, 8, 7, 7, 8, 8 }
+local SEAM_BRANCH = { { 10, 9 }, { 10, 10 }, { 11, 11 }, { 11, 12 }, { 12, 13 } }
+local SEAM_DARK = hex("#1A141C")
+local SEAM_CORE = hex("#08060A")
+local function seam()
+  local img = Image(16, 64, ColorMode.RGB)
+  img:clear(pc.rgba(0, 0, 0, 0))
+  local reach = { 2, 5, 8, 8 }
+  for frame = 0, 3 do
+    local top = frame * 16
+    for x = 0, 15 do
+      if math.abs(x - 7.5) <= reach[frame + 1] then
+        local y = SEAM_PATH[x + 1]
+        img:drawPixel(x, top + y, frame >= 2 and SEAM_CORE or SEAM_DARK)
+        if frame == 3 and math.abs(x - 7.5) < 4 then
+          img:drawPixel(x, top + y + 1, SEAM_DARK)
+        end
+      end
+    end
+    if frame >= 2 then
+      for i, p in ipairs(SEAM_BRANCH) do
+        if frame == 3 or i <= 2 then
+          img:drawPixel(p[1], top + p[2], SEAM_DARK)
+        end
+      end
+    end
+  end
+  img:saveAs(out .. "/misc/haul_seam.png")
+end
+
+-- The grain of a harvest's globe: pale greys in whole pixels, tinted by the bubble's colour, one texel to each pixel cube of the globe
+local GLOBE_SHADES = { hex("#FFFFFF"), hex("#F2F2F2"), hex("#E4E4E4"), hex("#E4E4E4"), hex("#D2D2D2") }
+local function globe()
+  local img = Image(16, 16, ColorMode.RGB)
+  local seed = 7
+  for y = 0, 15 do
+    for x = 0, 15 do
+      seed = (seed * 1103515245 + 12345) % 2147483648
+      local shade = GLOBE_SHADES[(seed // 65536) % #GLOBE_SHADES + 1]
+      img:drawPixel(x, y, shade)
+    end
+  end
+  img:saveAs(out .. "/misc/haul_globe.png")
+end
+
 collar()
 rib()
 crown()
@@ -197,4 +311,8 @@ end
 for frame = 0, 15 do
   needle(frame)
 end
+pixels(THREAD, "world_thread")
+pixels(KERNEL, "world_kernel")
+seam()
+globe()
 print("trawler textures written to " .. out)

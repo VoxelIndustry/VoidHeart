@@ -15,6 +15,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import net.voxelindustry.voidheart.common.content.trawler.TrawlHauls;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
 import net.voxelindustry.voidheart.common.util.VoidVoice;
@@ -51,7 +52,9 @@ public final class ArmillaryConnections extends SavedData
     private static final Codec<ArmillaryConnections> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Connection.CODEC.listOf().fieldOf("open").forGetter(state -> List.copyOf(state.open.values())),
             Connection.CODEC.listOf().fieldOf("closed").forGetter(state -> List.copyOf(state.closed.values())),
-            DungeonAddress.CODEC.listOf().optionalFieldOf("held", List.of()).forGetter(state -> List.copyOf(state.held))
+            DungeonAddress.CODEC.listOf().optionalFieldOf("held", List.of()).forGetter(state -> List.copyOf(state.held)),
+            DungeonAddress.CODEC.listOf().optionalFieldOf("hauled", List.of()).forGetter(state -> List.copyOf(state.hauled)),
+            DungeonAddress.CODEC.listOf().optionalFieldOf("severed", List.of()).forGetter(state -> List.copyOf(state.severed))
     ).apply(instance, ArmillaryConnections::new));
 
     public static final SavedDataType<ArmillaryConnections> TYPE = new SavedDataType<>(
@@ -61,21 +64,29 @@ public final class ArmillaryConnections extends SavedData
             null);
 
     private static final int RUMBLE_FAR_VOLUME = 2;
+    private static final long HAUL_MINUTE = 60 * 20;
 
     private final Map<DungeonAddress, Connection> open   = new HashMap<>();
     private final Map<DungeonAddress, Connection> closed = new HashMap<>();
     // Connections whose decay a set anchor holds still
     private final Set<DungeonAddress> held = new HashSet<>();
+    // Connections whose bubble a World Trawler is hauling home: they end with the haul, and take whoever is still inside
+    private final Set<DungeonAddress> hauled = new HashSet<>();
+    // Connections their opener severed, which no anchor holds still again
+    private final Set<DungeonAddress> severed = new HashSet<>();
 
     public ArmillaryConnections()
     {
     }
 
-    private ArmillaryConnections(List<Connection> open, List<Connection> closed, List<DungeonAddress> held)
+    private ArmillaryConnections(List<Connection> open, List<Connection> closed, List<DungeonAddress> held, List<DungeonAddress> hauled,
+                                 List<DungeonAddress> severed)
     {
         open.forEach(connection -> this.open.put(connection.address(), connection));
         closed.forEach(connection -> this.closed.put(connection.address(), connection));
         held.stream().filter(this.open::containsKey).forEach(this.held::add);
+        hauled.stream().filter(this.open::containsKey).forEach(this.hauled::add);
+        severed.stream().filter(this.open::containsKey).forEach(this.severed::add);
     }
 
     public static ArmillaryConnections get(MinecraftServer server)
@@ -104,11 +115,11 @@ public final class ArmillaryConnections extends SavedData
     /**
      * Holds an open connection's decay still, for as long as a Trawl Anchor stands set in its bubble.
      *
-     * @return whether the connection is open and now held
+     * @return whether the connection is open and now held, which one its opener severed never is
      */
     public boolean hold(DungeonAddress address)
     {
-        if (!open.containsKey(address))
+        if (!open.containsKey(address) || severed.contains(address))
             return false;
         if (held.add(address))
             setDirty();
@@ -127,6 +138,24 @@ public final class ArmillaryConnections extends SavedData
     public boolean isHeld(DungeonAddress address)
     {
         return held.contains(address);
+    }
+
+    /**
+     * A World Trawler has hooked the bubble: its connection now ends with the haul, whatever held it, and nothing shortens or severs it meanwhile.
+     */
+    public boolean haul(DungeonAddress address, long endAt)
+    {
+        if (!open.containsKey(address))
+            return false;
+        held.remove(address);
+        hauled.add(address);
+        decayIn(address, endAt);
+        return true;
+    }
+
+    public boolean isHauled(DungeonAddress address)
+    {
+        return hauled.contains(address);
     }
 
     /**
@@ -149,8 +178,13 @@ public final class ArmillaryConnections extends SavedData
     public boolean sever(DungeonAddress address, long now)
     {
         var connection = open.get(address);
-        // Severing lets go of an anchor's hold too: the one who opened it wants out
+        // A haul can't be called off
+        if (hauled.contains(address))
+            return false;
+        // Severing lets go of an anchor's hold too, for good: the one who opened it wants out
         release(address);
+        if (connection != null && severed.add(address))
+            setDirty();
         if (connection == null || connection.decayAt() - now <= DaedalusConnections.SEVER_TICKS)
             return false;
         return decayIn(address, now + DaedalusConnections.SEVER_TICKS);
@@ -163,7 +197,7 @@ public final class ArmillaryConnections extends SavedData
     {
         var connections = get(server);
         var connection = connections.open.get(address);
-        if (connection == null)
+        if (connection == null || connections.hauled.contains(address))
             return;
 
         long now = now(server);
@@ -201,15 +235,22 @@ public final class ArmillaryConnections extends SavedData
             }
             long remaining = connection.decayAt() - now;
             var inside = playersInside(server, connection.address());
-            warn(inside, remaining);
+            boolean hauling = connections.hauled.contains(connection.address());
+            if (hauling)
+                warnHaul(inside, remaining);
+            else
+                warn(inside, remaining);
 
             if (remaining <= 0)
             {
                 connections.close(connection);
                 // No one is handed this dungeon again, so who came into it need not be kept
                 VoidDungeons.state(server).forget(connection.address());
-                // The dead are already on their way out, and respawn wherever they would have
-                inside.stream().filter(ServerPlayer::isAlive).forEach(player -> eject(player, connection, "voidheart.connection.collapsed"));
+                if (hauling)
+                    TrawlHauls.collapse(server, connection.address(), inside, player -> eject(player, connection, null));
+                else
+                    // The dead are already on their way out, and respawn wherever they would have
+                    inside.stream().filter(ServerPlayer::isAlive).forEach(player -> eject(player, connection, "voidheart.connection.collapsed"));
             }
         }
     }
@@ -218,6 +259,8 @@ public final class ArmillaryConnections extends SavedData
     {
         open.remove(connection.address());
         held.remove(connection.address());
+        hauled.remove(connection.address());
+        severed.remove(connection.address());
         closed.put(connection.address(), connection);
         setDirty();
     }
@@ -250,6 +293,30 @@ public final class ArmillaryConnections extends SavedData
             if (countdown > 0)
                 VoidVoice.sendUrgent(player, Component.translatable("voidheart.connection.countdown", countdown));
             if (nearRumble && warning == null)
+                rumble(player, VoidHeartSounds.CONNECTION_RUMBLE_NEAR, 1 + tremor);
+            if (tremor > 0 && remaining % ConnectionTimeline.TREMOR_INTERVAL == 0)
+                ServerPlayNetworking.send(player, new ArmillaryPayloads.Tremor(tremor));
+        }
+    }
+
+    /**
+     * A haul's own warnings: a minute left, half a minute, then the countdown, with the ground shaking harder all through its last minute.
+     */
+    static void warnHaul(List<ServerPlayer> inside, long remaining)
+    {
+        var warning = remaining == HAUL_MINUTE ? "voidheart.haul.minute" : remaining == HAUL_MINUTE / 2 ? "voidheart.haul.half_minute" : null;
+        int countdown = ConnectionTimeline.countdownAt(remaining);
+        float tremor = ConnectionTimeline.tremor(remaining);
+        for (var player : inside)
+        {
+            if (warning != null)
+            {
+                VoidVoice.sendUrgent(player, Component.translatable(warning));
+                rumble(player, VoidHeartSounds.CONNECTION_RUMBLE_NEAR, RUMBLE_FAR_VOLUME);
+            }
+            if (countdown > 0)
+                VoidVoice.sendUrgent(player, Component.translatable("voidheart.connection.countdown", countdown));
+            if (tremor > 0 && remaining % ConnectionTimeline.NEAR_RUMBLE_INTERVAL == 0 && warning == null)
                 rumble(player, VoidHeartSounds.CONNECTION_RUMBLE_NEAR, 1 + tremor);
             if (tremor > 0 && remaining % ConnectionTimeline.TREMOR_INTERVAL == 0)
                 ServerPlayNetworking.send(player, new ArmillaryPayloads.Tremor(tremor));

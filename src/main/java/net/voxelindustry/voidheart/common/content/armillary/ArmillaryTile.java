@@ -752,8 +752,15 @@ public class ArmillaryTile extends TileBase
         }
         else
         {
-            if (ArmillaryConnections.get(server).get(connection) == null)
+            var connections = ArmillaryConnections.get(server);
+            if (connections.get(connection) == null)
                 return;
+            if (connections.isHauled(connection))
+            {
+                // A bubble being torn loose takes no one more
+                player.sendOverlayMessage(Component.translatable("voidheart.haul.closed"));
+                return;
+            }
             play(VoidHeartSounds.CONNECTION_TRAVEL);
             VoidDungeons.enter(player, connection);
         }

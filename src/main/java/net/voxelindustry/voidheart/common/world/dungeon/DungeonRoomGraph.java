@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.world.dungeon;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -26,12 +28,14 @@ public final class DungeonRoomGraph
     private final double[][] middles;
     private final List<List<Edge>> edges = new ArrayList<>();
     private final Map<DungeonRoom, double[]> walks = new HashMap<>();
+    private final DungeonPlanner layout;
+    private final Map<Long, Integer> flatIndex = new HashMap<>();
 
     private DungeonRoomGraph(DungeonPlanner layout)
     {
+        this.layout = layout;
         rooms = List.copyOf(layout.rooms);
         flats = List.copyOf(layout.flats.values());
-        var flatIndex = new HashMap<Long, Integer>();
         middles = new double[rooms.size() + flats.size()][];
         for (int room = 0; room < rooms.size(); room++)
         {
@@ -177,5 +181,56 @@ public final class DungeonRoomGraph
     public List<DungeonRoom> rooms()
     {
         return rooms;
+    }
+
+    /**
+     * A room or corridor cell as a walk from one room reaches it.
+     *
+     * @param walk   how far it is on foot, infinity if no way joins them
+     * @param room   the room, or null for a corridor cell
+     * @param cell   the corridor cell's lattice cell, i, j and k, or null for a room
+     * @param joined the nodes it opens onto, as indices into the same list
+     */
+    public record Reached(double x, double y, double z, double walk, @Nullable DungeonRoom room, int @Nullable [] cell, int[] joined)
+    {
+    }
+
+    /**
+     * @return every room, then every corridor cell, with the walk to each from that room and the nodes each is joined to
+     */
+    public List<Reached> reached(DungeonRoom from)
+    {
+        var distance = walks.computeIfAbsent(from, this::search);
+        var reached = new ArrayList<Reached>(middles.length);
+        for (int node = 0; node < middles.length; node++)
+        {
+            var joined = edges.get(node).stream().mapToInt(Edge::to).distinct().toArray();
+            var middle = middles[node];
+            if (node < rooms.size())
+                reached.add(new Reached(middle[0], middle[1], middle[2], distance[node], rooms.get(node), null, joined));
+            else
+            {
+                var flat = flats.get(node - rooms.size());
+                reached.add(new Reached(middle[0], middle[1], middle[2], distance[node], null, new int[] { flat.i, flat.j, flat.k }, joined));
+            }
+        }
+        return reached;
+    }
+
+    /**
+     * @return every flight of stairs as its lattice cell, i, j and k at its foot, with the corridor cells below and above it as indices into
+     * {@link #reached}, -1 where none lies
+     */
+    public List<int[]> flights()
+    {
+        var flights = new ArrayList<int[]>();
+        for (var stair : layout.stairs)
+        {
+            var step = stair.ascending();
+            flights.add(new int[] { stair.i(), stair.j(), stair.k(),
+                    flatIndex.getOrDefault(key(stair.i() - step.getStepX(), stair.j(), stair.k() - step.getStepZ()), -1),
+                    flatIndex.getOrDefault(key(stair.i() + step.getStepX(), stair.j() + 1, stair.k() + step.getStepZ()), -1) });
+        }
+        return flights;
     }
 }

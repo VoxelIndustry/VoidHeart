@@ -211,6 +211,15 @@ public final class SecondHeart
     }
 
     /**
+     * Whether the heart would fire on a lethal blow now, for deaths no blow deals, such as being torn away with a hauled bubble.
+     */
+    public static boolean isReady(ServerPlayer player)
+    {
+        var state = state(player);
+        return HeartRules.onLethal(state.owned(), state.recharge(), sequence(player) != null, false, false) == HeartRules.Verdict.HEART;
+    }
+
+    /**
      * Fires the heart as the rite does: its first use, from the chest, whatever the charge.
      */
     public static void fireRite(ServerPlayer player)

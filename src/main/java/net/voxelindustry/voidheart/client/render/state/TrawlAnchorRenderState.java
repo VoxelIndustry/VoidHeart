@@ -14,4 +14,8 @@ public class TrawlAnchorRenderState extends EntityRenderState
     /** How far each rib stands, 1 whole and less while it grows back from the floor. */
     public final float[] ribs = new float[AnchorDefence.RIBS];
     public boolean anyRib;
+    /** Ticks since the trawler's grapple started down, negative before it does. */
+    public float grapple;
+    /** Blocks from the anchor's feet up to where the grapple's braid comes from. */
+    public float lineTop;
 }

@@ -43,7 +43,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 /**
  * The crown of a World Trawler. Every few ticks it looks for its cage and the formed armillary under it, setting the cage's blocks to their pieces
  * when all stand and loose again when one goes. It keeps the trawler's hold, where a harvest lands and hoppers may only draw from, and its anchor bay,
- * which makes an anchor from Ravenous Gold, void pearls and an azurium bundle, then charges it with the Contravoid relays bring.
+ * which makes an anchor from Ravenous Gold, void pearls and an azurium bundle, then charges it with the Contravoid relays bring. A bubble it has hauled
+ * comes apart in the armillary's rings into the hold, see {@link TrawlHauls#tickHarvest}.
  * <p>
  * A trawler only answers to the last anchor it made, see {@link AnchorCharge}.
  */
@@ -64,7 +65,9 @@ public class TrawlerCrownTile extends TileBase implements WorldlyContainer, IEss
     public static final int DATA_PROBLEM = 1;
     /** 1 while an anchor it made is out of the bay. */
     public static final int DATA_OUT     = 2;
-    public static final int DATA_COUNT   = 3;
+    /** 0 with no harvest, 1 while a bubble comes apart in the rings, 2 while it waits for room in the hold. */
+    public static final int DATA_HARVEST = 3;
+    public static final int DATA_COUNT   = 4;
 
     private static final int[] HOLD = IntStream.range(0, HOLD_SLOTS).toArray();
 
@@ -98,9 +101,15 @@ public class TrawlerCrownTile extends TileBase implements WorldlyContainer, IEss
     private int     making;
     /** Counted up with each anchor made; the trawler only answers to the anchor carrying the last one. */
     private int     serial;
+    /** The serial of the last anchor hauled home, spent with its bubble, so it is no longer out. */
+    private int     spentSerial;
     /** Whether the last anchor made has left the bay. */
     private boolean anchorOut;
     private long    previewUntil;
+    /** The theme of the bubble coming apart in the rings, or -1 when none is; with how far it has got, kept for clients to draw. */
+    private int     globeTheme = -1;
+    private int     globeDone;
+    private boolean globeWaiting;
 
     // Server only
     private boolean checkRequested = true;
@@ -115,6 +124,7 @@ public class TrawlerCrownTile extends TileBase implements WorldlyContainer, IEss
                 case DATA_MAKING -> making * 1000 / TrawlBalance.ANCHOR_TICKS;
                 case DATA_PROBLEM -> problem.ordinal();
                 case DATA_OUT -> anchorOut ? 1 : 0;
+                case DATA_HARVEST -> globeTheme < 0 ? 0 : globeWaiting ? 2 : 1;
                 default -> 0;
             };
         }
@@ -184,6 +194,24 @@ public class TrawlerCrownTile extends TileBase implements WorldlyContainer, IEss
     public float makingProgress()
     {
         return making / (float) TrawlBalance.ANCHOR_TICKS;
+    }
+
+    /** @return the theme of the bubble coming apart in the rings, or -1 */
+    public int globeTheme()
+    {
+        return globeTheme;
+    }
+
+    /** @return ticks the bubble in the rings has been coming apart for, as last synced */
+    public int globeDone()
+    {
+        return globeDone;
+    }
+
+    /** Whether the bubble in the rings has come apart and waits for room in the hold. */
+    public boolean isGlobeWaiting()
+    {
+        return globeWaiting;
     }
 
     public boolean isPreviewActive()
@@ -273,7 +301,10 @@ public class TrawlerCrownTile extends TileBase implements WorldlyContainer, IEss
         else if (making > 0)
             making = 0;
 
-        boolean out = serial > 0 && !holdsCurrentAnchor();
+        if (formed)
+            harvest(serverLevel);
+
+        boolean out = serial > 0 && serial != spentSerial && !holdsCurrentAnchor();
         if (out != anchorOut)
         {
             anchorOut = out;
@@ -338,6 +369,31 @@ public class TrawlerCrownTile extends TileBase implements WorldlyContainer, IEss
             var facing = formed ? part.facing() : Direction.NORTH;
             if (state.getValue(TrawlPartBlock.PART) != shown || state.getValue(TrawlPartBlock.FACING) != facing)
                 level.setBlock(pos, state.setValue(TrawlPartBlock.PART, shown).setValue(TrawlPartBlock.FACING, facing), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    // The harvest
+
+    private static final int GLOBE_SYNC_TICKS = 20;
+
+    /** Takes the harvest of a bubble this trawler hauled, as its globe comes apart in the rings, into the hold. */
+    private void harvest(ServerLevel level)
+    {
+        var harvest = TrawlHauls.tickHarvest(this, level);
+        int theme = harvest == null ? -1 : harvest.address().theme().id();
+        int done = harvest == null ? 0 : harvest.done();
+        boolean waiting = harvest != null && harvest.isWaiting();
+        boolean changed = theme != globeTheme || waiting != globeWaiting;
+        // A bubble hauled home took its anchor with it
+        if (harvest != null && globeTheme < 0)
+            spentSerial = serial;
+        globeTheme = theme;
+        globeDone = done;
+        globeWaiting = waiting;
+        if (changed || (harvest != null && level.getGameTime() % GLOBE_SYNC_TICKS == 0))
+        {
+            setChanged();
+            sync();
         }
     }
 
@@ -611,8 +667,12 @@ public class TrawlerCrownTile extends TileBase implements WorldlyContainer, IEss
         problem = Problem.byOrdinal(tag.getIntOr("problem", Problem.INCOMPLETE.ordinal()));
         making = Math.clamp(tag.getIntOr("making", 0), 0, TrawlBalance.ANCHOR_TICKS);
         serial = Math.max(0, tag.getIntOr("serial", 0));
+        spentSerial = tag.getIntOr("spent_serial", 0);
         anchorOut = serial > 0 && tag.getBooleanOr("anchor_out", false);
         previewUntil = tag.getLongOr("preview_until", 0);
+        globeTheme = tag.getIntOr("globe_theme", -1);
+        globeDone = tag.getIntOr("globe_done", 0);
+        globeWaiting = tag.getBooleanOr("globe_waiting", false);
         checkRequested = true;
     }
 
@@ -625,7 +685,11 @@ public class TrawlerCrownTile extends TileBase implements WorldlyContainer, IEss
         tag.putInt("problem", problem.ordinal());
         tag.putInt("making", making);
         tag.putInt("serial", serial);
+        tag.putInt("spent_serial", spentSerial);
         tag.putBoolean("anchor_out", anchorOut);
         tag.putLong("preview_until", previewUntil);
+        tag.putInt("globe_theme", globeTheme);
+        tag.putInt("globe_done", globeDone);
+        tag.putBoolean("globe_waiting", globeWaiting);
     }
 }

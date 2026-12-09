@@ -45,8 +45,11 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * and the ribs stop short of the cap, so no two faces that show share a plane. Texture coordinates follow the world's pixels, so the stone runs on
  * across a rib's steps. The anchor is its own item model at full light, so its rings glow.
  * <p>
+ * Once the anchor locks, the trawler's grapple comes down on a braid out of the dark above and closes on the ribs, see {@link #grapple}.
+ * <p>
  * Per frame: the arch's pixels are worked out once; each frame turns at most 4 ribs of about 40 rows into boxes, plus 12 socket rows, a cap and a
- * filament of {@value #FILAMENT_SEGMENTS} segments, nothing cached.
+ * filament of {@value #FILAMENT_SEGMENTS} segments, nothing cached. A grapple adds about 30 boxes of hook and 7 for each
+ * {@value #BRAID_STEP} pixels of braid, some 600 for a braid 40 blocks long.
  */
 public class TrawlAnchorRender extends EntityRenderer<TrawlAnchorEntity, TrawlAnchorRenderState>
 {
@@ -90,6 +93,30 @@ public class TrawlAnchorRender extends EntityRenderer<TrawlAnchorEntity, TrawlAn
     private static final float FILAMENT_SWAY_RATE = 0.035F;
     private static final int FILAMENT_TINT = 0xFF7C6E98;
     private static final int WHITE = 0xFFFFFFFF;
+
+    // The grapple's hook at rest, in whole pixels from the anchor's middle and the floor: a shank over a cross of arms on the block grid's axes, a pixel
+    // over the ribs' cap, and at each arm's end a tine forked round its rib, whose feet close under the rib as the grapple bites
+    private static final int HOOK_BASE = RIB_TOP + CAP_OVER_TOP + 1;
+    private static final int ARM_HEIGHT = 3;
+    private static final int ARM_HALF = 2;
+    private static final int SHANK_HALF = 2;
+    private static final int SHANK_HEIGHT = 11;
+    private static final int SHANK_GOLD_ROW = 6;
+    /** Where a tine's inside stands out from the middle, closed over its rib and wide open as it comes down; it is this deep along its arm. */
+    private static final int TINE_CLOSED = 12;
+    private static final int TINE_OPEN = 16;
+    private static final int TINE_DEPTH = 2;
+    /** A tine's prongs stand this far either side of its rib's middle, a pixel clear of the rib, and reach down to this row. */
+    private static final int PRONG_GAP = RIB_HALF_WIDTH + 1;
+    private static final int PRONG_FOOT = 25;
+    /** The hook rises this many pixels for a few ticks as its tines close, a lurch as the slack is taken up. */
+    private static final int LURCH = 1;
+    private static final int LURCH_TICKS = 4;
+    /** The braid the hook comes down on: six strands round a core, stepping one place round every this many pixels, three each way. */
+    private static final int BRAID_STEP = 8;
+    private static final int BRAID_STRANDS = 6;
+    private static final int[][] BRAID_RING = { { -1, -2 }, { 0, -2 }, { 1, -1 }, { 1, 0 }, { 0, 1 }, { -1, 1 }, { -2, 0 }, { -2, -1 } };
+    private static final int BRAID_TINT = 0xFF5E5470;
 
     /** A rib's pixels in its own plane, outward from the middle and up from the floor, in order up the arch. */
     private static final List<ArchPixel> ARCH = arch();
@@ -141,6 +168,8 @@ public class TrawlAnchorRender extends EntityRenderer<TrawlAnchorEntity, TrawlAn
             anchors[depth] = stack;
         }
         Minecraft.getInstance().getItemModelResolver().updateForTopItem(state.anchor, anchors[depth], ItemDisplayContext.FIXED, entity.level(), null, entity.getId());
+        state.grapple = entity.grappleAge(partialTicks);
+        state.lineTop = entity.lineTop();
     }
 
     /** The ribs reach past the bare anchor's own box, and the filament climbs far over it. */
@@ -148,8 +177,8 @@ public class TrawlAnchorRender extends EntityRenderer<TrawlAnchorEntity, TrawlAn
     protected AABB getBoundingBoxForCulling(TrawlAnchorEntity entity, float partialTicks)
     {
         float reach = TrawlAnchorEntity.RIB_RADIUS + 0.5F;
-        return new AABB(entity.getX() - reach, entity.getY() - 0.1, entity.getZ() - reach, entity.getX() + reach, entity.getY() + Math.max(entity.roof(), TrawlAnchorEntity.RIB_HEIGHT) + 0.2,
-                entity.getZ() + reach);
+        float top = Math.max(entity.grappleAge(partialTicks) >= 0 ? entity.lineTop() : entity.roof(), TrawlAnchorEntity.RIB_HEIGHT);
+        return new AABB(entity.getX() - reach, entity.getY() - 0.1, entity.getZ() - reach, entity.getX() + reach, entity.getY() + top + 0.2, entity.getZ() + reach);
     }
 
     @Override
@@ -169,7 +198,9 @@ public class TrawlAnchorRender extends EntityRenderer<TrawlAnchorEntity, TrawlAn
                         socketRow(pose, buffer, rib, row, STONE_TINT, light);
                 }
             }
-            if (state.charge > 0)
+            if (state.grapple >= 0)
+                grapple(pose, buffer, state, false, light);
+            else if (state.charge > 0)
                 filament(pose, buffer, state, light);
         });
         collector.submitCustomGeometry(poseStack, GOLD_TYPE, (pose, buffer) ->
@@ -182,6 +213,8 @@ public class TrawlAnchorRender extends EntityRenderer<TrawlAnchorEntity, TrawlAn
             }
             if (state.anyRib)
                 box(pose, buffer, -CAP_HALF, RIB_TOP - CAP_BELOW_TOP, -CAP_HALF, CAP_HALF, RIB_TOP + CAP_OVER_TOP, CAP_HALF, GOLD_TINT, light);
+            if (state.grapple >= 0)
+                grapple(pose, buffer, state, true, light);
         });
 
         poseStack.pushPose();
@@ -324,6 +357,86 @@ public class TrawlAnchorRender extends EntityRenderer<TrawlAnchorEntity, TrawlAn
     }
 
     /**
+     * The trawler's grapple, in stone or only its gold: the hook dropping out of the dark down its braid to rest a pixel over the ribs' cap, its tines
+     * wide open, then sliding in pixel by pixel to fork round the ribs, their feet closing under them as the slack is taken up with a lurch. The braid's
+     * steps keep to the world's pixels, so the hook is seen to slide down it rather than the braid to come down with the hook.
+     */
+    private static void grapple(PoseStack.Pose pose, VertexConsumer buffer, TrawlAnchorRenderState state, boolean gold, int light)
+    {
+        float age = state.grapple;
+        int drop = TrawlBalance.GRAPPLE_DROP_TICKS;
+        int close = TrawlBalance.GRAPPLE_CLOSE_TICKS;
+        int lineTop = Math.round(state.lineTop * 16);
+        int restTop = HOOK_BASE + ARM_HEIGHT + SHANK_HEIGHT;
+        int lift = age < drop ? Math.round((lineTop - restTop) * (1 - age / drop)) : age >= drop + close && age < drop + close + LURCH_TICKS ? LURCH : 0;
+        int tine = age < drop ? TINE_OPEN : Math.max(TINE_CLOSED, TINE_OPEN - (int) ((age - drop) / close * (TINE_OPEN - TINE_CLOSED + 1)));
+        // The feet turn in once the tines stand round the ribs, a pixel, then meet under them
+        int feet = tine > TINE_CLOSED ? 0 : age < drop + close ? 1 : 2;
+
+        int base = HOOK_BASE + lift;
+        int color = gold ? GOLD_TINT : STONE_TINT;
+        if (!gold)
+        {
+            // The shank, banded with gold, on the cross of arms
+            box(pose, buffer, -SHANK_HALF, base + ARM_HEIGHT, -SHANK_HALF, SHANK_HALF, base + ARM_HEIGHT + SHANK_GOLD_ROW, SHANK_HALF, color, light);
+            box(pose, buffer, -SHANK_HALF, base + ARM_HEIGHT + SHANK_GOLD_ROW + 1, -SHANK_HALF, SHANK_HALF, base + ARM_HEIGHT + SHANK_HEIGHT, SHANK_HALF, color, light);
+            box(pose, buffer, -ARM_HALF, base, -ARM_HALF, ARM_HALF, base + ARM_HEIGHT, ARM_HALF, color, light);
+        }
+        else
+            box(pose, buffer, -SHANK_HALF, base + ARM_HEIGHT + SHANK_GOLD_ROW, -SHANK_HALF, SHANK_HALF, base + ARM_HEIGHT + SHANK_GOLD_ROW + 1, SHANK_HALF, color, light);
+
+        int head = PRONG_GAP + 1;
+        int foot = PRONG_FOOT + lift;
+        for (int rib = 0; rib < AnchorDefence.RIBS; rib++)
+        {
+            if (!gold)
+            {
+                // The arm, the tine's head across it, and its two prongs down either side of the rib
+                ribBox(pose, buffer, rib, ARM_HALF, tine, base, base + ARM_HEIGHT, -ARM_HALF, ARM_HALF, color, light);
+                ribBox(pose, buffer, rib, tine, tine + TINE_DEPTH, base, base + ARM_HEIGHT - 1, -head, head, color, light);
+                ribBox(pose, buffer, rib, tine, tine + TINE_DEPTH, foot, base, -head, -PRONG_GAP, color, light);
+                ribBox(pose, buffer, rib, tine, tine + TINE_DEPTH, foot, base, PRONG_GAP, head, color, light);
+                if (feet == 1)
+                {
+                    ribBox(pose, buffer, rib, tine, tine + TINE_DEPTH, foot, foot + 1, -PRONG_GAP, -PRONG_GAP + 1, color, light);
+                    ribBox(pose, buffer, rib, tine, tine + TINE_DEPTH, foot, foot + 1, PRONG_GAP - 1, PRONG_GAP, color, light);
+                }
+                else if (feet == 2)
+                    ribBox(pose, buffer, rib, tine, tine + TINE_DEPTH, foot - 1, foot, -head, head, color, light);
+            }
+            else
+                // A thin gold inlay along the top of each tine's head
+                ribBox(pose, buffer, rib, tine, tine + TINE_DEPTH, base + ARM_HEIGHT - 1, base + ARM_HEIGHT, -head, head, color, light);
+        }
+
+        if (!gold)
+            braid(pose, buffer, base + ARM_HEIGHT + SHANK_HEIGHT, lineTop, light);
+    }
+
+    /**
+     * Six one-pixel strands round a core, from the hook up to where the braid comes from, each stepping one place round the core every
+     * {@value #BRAID_STEP} pixels of the world's height, half of them one way and half the other.
+     */
+    private static void braid(PoseStack.Pose pose, VertexConsumer buffer, int bottom, int top, int light)
+    {
+        int y = bottom;
+        while (y < top)
+        {
+            int step = Math.floorDiv(y, BRAID_STEP);
+            int y1 = Math.min(top, (step + 1) * BRAID_STEP);
+            box(pose, buffer, -1, y, -1, 1, y1, 1, STONE_TINT, light);
+            for (int strand = 0; strand < BRAID_STRANDS; strand++)
+            {
+                int start = strand / 2 * BRAID_RING.length / 3 + strand % 2;
+                int place = Math.floorMod(strand % 2 == 0 ? start + step : start - step, BRAID_RING.length);
+                var cell = BRAID_RING[place];
+                box(pose, buffer, cell[0], y, cell[1], cell[0] + 1, y1, cell[1] + 1, BRAID_TINT, light);
+            }
+            y = y1;
+        }
+    }
+
+    /**
      * A box given in whole pixels from the anchor's middle and the floor, textured by the world's pixels: the anchor stands in the middle of its block,
      * so its middle is half a block off the texture's grid across, and on it upward.
      */
@@ -366,7 +479,7 @@ public class TrawlAnchorRender extends EntityRenderer<TrawlAnchorEntity, TrawlAn
     /**
      * A face through four corners in order round it, wound counter-clockwise seen from the side its outward normal points to, whichever way they came.
      */
-    private static void quad(PoseStack.Pose pose, VertexConsumer buffer, Vector3f a, Vector3f b, Vector3f c, Vector3f d,
+    static void quad(PoseStack.Pose pose, VertexConsumer buffer, Vector3f a, Vector3f b, Vector3f c, Vector3f d,
                              float u0, float v0, float u1, float v1, Vector3f outward, int color, int light)
     {
         var normal = new Vector3f(outward).normalize();

@@ -176,6 +176,9 @@ public final class TrawlerDatagen
                 new EmptyModel.Unbaked());
 
         generators.itemModelOutput.accept(anchor, ItemModelUtils.composite(ItemModelUtils.rangeSelect(new AnchorDepthProperty(), dark, lit), needle));
+
+        generators.generateFlatItem(TrawlerContent.WORLD_THREAD, ModelTemplates.FLAT_ITEM);
+        generators.generateFlatItem(TrawlerContent.WORLD_KERNEL, ModelTemplates.FLAT_ITEM);
     }
 
     /**
