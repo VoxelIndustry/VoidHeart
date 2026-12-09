@@ -24,7 +24,10 @@ import net.voxelindustry.voidheart.common.world.dungeon.EliteAffix;
 import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * Dungeons that grow with the party in them, and the elites among their mobs, on real chunks.
@@ -161,9 +164,21 @@ public class DungeonPartyClientTest implements FabricClientGameTest
         int returning = server.computeOnServer(minecraft -> DungeonReinforcements.arrive(minecraft, player(minecraft).getUUID(), address(minecraft)));
         expect(returning == 0, "Whoever opened the dungeon should bring nothing coming back, brought " + returning);
 
+        // Where each mob was first seen: mobs wander once they stand, so a newcomer is judged by where it took shape, not where it walked since
+        Map<UUID, Double> firstSeen = new HashMap<>();
+        server.runOnServer(minecraft -> tracked(minecraft).forEach(mob -> firstSeen.put(mob.getUUID(), -1D)));
         int brought = server.computeOnServer(minecraft -> DungeonReinforcements.arrive(minecraft, java.util.UUID.randomUUID(), address(minecraft)));
         expect(brought > 0, "A newcomer should bring reinforcements");
-        context.waitTicks(REINFORCEMENT_TICKS);
+        for (int tick = 0; tick < REINFORCEMENT_TICKS; tick++)
+        {
+            context.waitTick();
+            server.runOnServer(minecraft ->
+            {
+                var player = player(minecraft);
+                for (var mob : tracked(minecraft))
+                    firstSeen.putIfAbsent(mob.getUUID(), (double) mob.distanceTo(player));
+            });
+        }
 
         server.runOnServer(minecraft ->
         {
@@ -176,8 +191,9 @@ public class DungeonPartyClientTest implements FabricClientGameTest
             expect(mobs.size() - before + pending <= brought, "No more than the wave should come");
             for (var mob : mobs)
             {
-                if (mob.tickCount < REINFORCEMENT_TICKS + 10)
-                    expect(mob.distanceTo(player) >= DungeonBalance.REINFORCEMENT_CLEARANCE - 1, "A reinforcement took shape beside the player: " + mob);
+                double shapedAt = firstSeen.getOrDefault(mob.getUUID(), -1D);
+                if (shapedAt >= 0)
+                    expect(shapedAt >= DungeonBalance.REINFORCEMENT_CLEARANCE - 1, "A reinforcement took shape " + shapedAt + " blocks from the player: " + mob);
             }
         });
         server.runCommand("execute as @a run voidheart dungeon party");
