@@ -57,11 +57,20 @@ public class TrawlAnchorRender extends EntityRenderer<TrawlAnchorEntity, TrawlAn
     private static final int RIB_SEGMENTS = 9;
     /** Feet start a little under the floor so no seam shows where they stand. */
     private static final float RIB_SINK = 0.05F;
-    private static final float FOOT_HALF = 2.5F / 16;
-    private static final float FOOT_HEIGHT = 3 / 16F;
-    private static final float JOINT_HALF = 1.5F / 16;
+    // Voidstone sockets the ribs stand in, each with a thin band of gold round its lip, as the cage's inlays
+    private static final float FOOT_HALF = 2F / 16;
+    private static final float FOOT_HEIGHT = 2 / 16F;
+    private static final float BAND_PROUD = 0.25F / 16;
+    private static final float BAND_HEIGHT = 0.75F / 16;
+    // Under the lip rather than flush with it, so the band's top and the socket's don't share a plane
+    private static final float BAND_DROP = 0.25F / 16;
+    // A thin collar of gold round each rib halfway up, only a little proud of it
+    private static final float JOINT_HALF = 1.25F / 16;
+    private static final float JOINT_HEIGHT = 0.6F / 16;
     private static final float JOINT_AT = 0.5F;
-    private static final float CAP_HALF = 2.5F / 16;
+    private static final float CAP_HALF = 1.5F / 16;
+    // Darkens Ravenous Gold to the cage's dull inlay gold
+    private static final int GOLD_TINT = 0xFF9E9E9E;
 
     private static final float FILAMENT_HALF = 0.5F / 16;
     private static final int FILAMENT_SEGMENTS = 10;
@@ -134,26 +143,34 @@ public class TrawlAnchorRender extends EntityRenderer<TrawlAnchorEntity, TrawlAn
             }
             if (state.charge > 0)
                 filament(pose, buffer, state, light);
+            for (int rib = 0; rib < AnchorDefence.RIBS; rib++)
+            {
+                float x = footX(rib);
+                float z = footZ(rib);
+                // The socket stays when its rib is broken, the place it grows back from
+                box(pose, buffer, x - FOOT_HALF, 0, z - FOOT_HALF, x + FOOT_HALF, FOOT_HEIGHT, z + FOOT_HALF, WHITE, light);
+            }
         });
         collector.submitCustomGeometry(poseStack, GOLD_TYPE, (pose, buffer) ->
         {
             for (int rib = 0; rib < AnchorDefence.RIBS; rib++)
             {
-                double angle = AnchorDefence.angleOf(rib);
-                float x = (float) Math.cos(angle) * TrawlAnchorEntity.RIB_RADIUS;
-                float z = (float) Math.sin(angle) * TrawlAnchorEntity.RIB_RADIUS;
-                // The foot stays when its rib is broken, the socket it grows back from
-                box(pose, buffer, x - FOOT_HALF, 0, z - FOOT_HALF, x + FOOT_HALF, FOOT_HEIGHT, z + FOOT_HALF, light);
+                float x = footX(rib);
+                float z = footZ(rib);
+                float band = FOOT_HALF + BAND_PROUD;
+                float bandTop = FOOT_HEIGHT - BAND_DROP;
+                box(pose, buffer, x - band, bandTop - BAND_HEIGHT, z - band, x + band, bandTop, z + band, GOLD_TINT, light);
                 if (state.ribs[rib] >= JOINT_AT)
                 {
                     var joint = arc(rib, JOINT_AT);
-                    box(pose, buffer, joint.x - JOINT_HALF, joint.y - JOINT_HALF, joint.z - JOINT_HALF, joint.x + JOINT_HALF, joint.y + JOINT_HALF, joint.z + JOINT_HALF, light);
+                    box(pose, buffer, joint.x - JOINT_HALF, joint.y - JOINT_HEIGHT, joint.z - JOINT_HALF, joint.x + JOINT_HALF, joint.y + JOINT_HEIGHT, joint.z + JOINT_HALF,
+                        GOLD_TINT, light);
                 }
             }
             if (state.anyRib)
             {
                 float top = TrawlAnchorEntity.RIB_HEIGHT;
-                box(pose, buffer, -CAP_HALF, top - CAP_HALF, -CAP_HALF, CAP_HALF, top + CAP_HALF, CAP_HALF, light);
+                box(pose, buffer, -CAP_HALF, top - CAP_HALF, -CAP_HALF, CAP_HALF, top + CAP_HALF, CAP_HALF, GOLD_TINT, light);
             }
         });
 
@@ -270,7 +287,17 @@ public class TrawlAnchorRender extends EntityRenderer<TrawlAnchorEntity, TrawlAn
             quad(pose, buffer, previous[0], previous[1], previous[2], previous[3], 0, 0, 2 * FILAMENT_HALF, 2 * FILAMENT_HALF, new Vector3f(0, 1, 0), FILAMENT_TINT, light);
     }
 
-    private static void box(PoseStack.Pose pose, VertexConsumer buffer, float x0, float y0, float z0, float x1, float y1, float z1, int light)
+    private static float footX(int rib)
+    {
+        return (float) Math.cos(AnchorDefence.angleOf(rib)) * TrawlAnchorEntity.RIB_RADIUS;
+    }
+
+    private static float footZ(int rib)
+    {
+        return (float) Math.sin(AnchorDefence.angleOf(rib)) * TrawlAnchorEntity.RIB_RADIUS;
+    }
+
+    private static void box(PoseStack.Pose pose, VertexConsumer buffer, float x0, float y0, float z0, float x1, float y1, float z1, int color, int light)
     {
         var a = new Vector3f(x0, y0, z0);
         var b = new Vector3f(x1, y0, z0);
@@ -283,12 +310,12 @@ public class TrawlAnchorRender extends EntityRenderer<TrawlAnchorEntity, TrawlAn
         float du = x1 - x0;
         float dv = y1 - y0;
         float dw = z1 - z0;
-        quad(pose, buffer, a, b, c, d, 0, 0, du, dw, new Vector3f(0, -1, 0), WHITE, light);
-        quad(pose, buffer, e, f, g, h, 0, 0, du, dw, new Vector3f(0, 1, 0), WHITE, light);
-        quad(pose, buffer, a, b, f, e, 0, 0, du, dv, new Vector3f(0, 0, -1), WHITE, light);
-        quad(pose, buffer, d, c, g, h, 0, 0, du, dv, new Vector3f(0, 0, 1), WHITE, light);
-        quad(pose, buffer, a, d, h, e, 0, 0, dw, dv, new Vector3f(-1, 0, 0), WHITE, light);
-        quad(pose, buffer, b, c, g, f, 0, 0, dw, dv, new Vector3f(1, 0, 0), WHITE, light);
+        quad(pose, buffer, a, b, c, d, 0, 0, du, dw, new Vector3f(0, -1, 0), color, light);
+        quad(pose, buffer, e, f, g, h, 0, 0, du, dw, new Vector3f(0, 1, 0), color, light);
+        quad(pose, buffer, a, b, f, e, 0, 0, du, dv, new Vector3f(0, 0, -1), color, light);
+        quad(pose, buffer, d, c, g, h, 0, 0, du, dv, new Vector3f(0, 0, 1), color, light);
+        quad(pose, buffer, a, d, h, e, 0, 0, dw, dv, new Vector3f(-1, 0, 0), color, light);
+        quad(pose, buffer, b, c, g, f, 0, 0, dw, dv, new Vector3f(1, 0, 0), color, light);
     }
 
     /**
