@@ -308,11 +308,14 @@ public class PlayerKnowledge
         return Math.min(boundlessColumns, rules.boundlessColumns());
     }
 
-    /** What a boundless column holds: as much as a plain one for every insight the finished research cost. It grows by the same amount per insight while each
-     * insight costs more than the last, so what can be held never outruns what insights cost. */
+    /** How many insights spent on finished research make a boundless column hold one plain column more. */
+    public static final int INSIGHTS_PER_BOUNDLESS_COLUMN = 10;
+
+    /** What a boundless column holds: as much as a plain one for every ten insights the finished research cost. It grows by the same amount per insight while
+     * each insight costs more than the last, so what can be held never outruns what insights cost. */
     public double boundlessCapacity(Map<Identifier, Research> tree)
     {
-        return columnCapacity(tree) * insightsSpent(tree);
+        return columnCapacity(tree) * insightsSpent(tree) / INSIGHTS_PER_BOUNDLESS_COLUMN;
     }
 
     /** What the finished research cost in insights, by their base prices. */

@@ -117,7 +117,7 @@ class PlayerKnowledgeTest
     }
 
     @Test
-    void cap_givenBoundlessColumns_thenEachHoldsAPlainColumnPerInsightSpent()
+    void cap_givenBoundlessColumns_thenEachHoldsAPlainColumnPerTenInsightsSpent()
     {
         var tree = Map.of(ROOT, research(1, 10, List.of(), 0, 40), CHILD, research(2, 10, List.of(ROOT), 0, 200));
         data.grant(ROOT);
@@ -125,13 +125,13 @@ class PlayerKnowledgeTest
         data.setColumns(6);
         data.setBoundlessColumns(2);
 
-        // Root and child cost 3 insights in all, so each boundless column holds three plain ones
+        // Root and child cost 3 insights in all, so each boundless column holds three tenths of a plain one
         assertThat(data.insightsSpent(tree)).isEqualTo(3);
-        assertThat(data.cap(RULES, tree)).isEqualTo(RULES.baseCap() + 6 * 200 + 2 * 200 * 3);
+        assertThat(data.cap(RULES, tree)).isEqualTo(RULES.baseCap() + 6 * 200 + 2 * 200 * 3 / 10D);
 
         data.setBoundlessColumns(9);
         assertThat(data.countedBoundless(RULES)).isEqualTo(RULES.boundlessColumns());
-        assertThat(data.cap(RULES, tree)).isEqualTo(RULES.baseCap() + 6 * 200 + RULES.boundlessColumns() * 200 * 3);
+        assertThat(data.cap(RULES, tree)).isEqualTo(RULES.baseCap() + 6 * 200 + RULES.boundlessColumns() * 200 * 3 / 10D);
     }
 
     @Test
