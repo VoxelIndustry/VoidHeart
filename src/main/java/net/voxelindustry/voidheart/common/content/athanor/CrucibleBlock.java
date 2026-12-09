@@ -13,16 +13,18 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class CrucibleBlock extends Block implements EntityBlock
 {
+    // The model's foot, its walls round an open bowl with a floor, and the band girdling them
     private static final VoxelShape SHAPE = Shapes.or(
             box(3, 0, 3, 13, 2, 13),
-            box(2, 2, 2, 14, 9, 14),
-            box(3, 9, 3, 13, 10, 13));
+            Shapes.join(box(2, 2, 2, 14, 9, 14), box(4, 3, 4, 12, 9, 12), BooleanOp.ONLY_FIRST),
+            box(1, 5, 1, 15, 6, 15));
 
     public CrucibleBlock(Properties properties)
     {
