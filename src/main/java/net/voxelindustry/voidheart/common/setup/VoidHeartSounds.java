@@ -35,6 +35,7 @@ public final class VoidHeartSounds
     public static final MobSounds CRIER = mob("crier");
     public static final MobSounds DIVER = mob("diver");
     public static final MobSounds REGISTRAR = mob("registrar");
+    public static final MobSounds PENDULUM = mob("pendulum");
     public static final MobSounds LEGIONARY         = mob("legionary");
     public static final MobSounds CENTURION         = mob("centurion");
     public static final MobSounds LESSER_SHOGGOTH   = mob("lesser_shoggoth");
@@ -112,6 +113,10 @@ public final class VoidHeartSounds
     public static final SoundEvent REGISTRAR_STAMP    = register("entity.registrar.stamp");
     public static final SoundEvent REGISTRAR_RIFFLE   = register("entity.registrar.riffle");
     public static final SoundEvent REGISTRAR_FILE     = register("entity.registrar.file");
+    public static final SoundEvent PENDULUM_SWING     = register("entity.pendulum.swing");
+    public static final SoundEvent PENDULUM_LASH      = register("entity.pendulum.lash");
+    public static final SoundEvent PENDULUM_WINCH     = register("entity.pendulum.winch");
+    public static final SoundEvent PENDULUM_TURN      = register("entity.pendulum.turn");
     public static final SoundEvent CATALOGUE_DRAWER_SPRING = register("block.catalogue_drawer.spring");
     public static final SoundEvent LEGIONARY_FRENZY = register("entity.legionary.frenzy");
     public static final SoundEvent LEGIONARY_CHOP   = register("entity.legionary.chop");

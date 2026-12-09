@@ -211,7 +211,9 @@ public final class DaedalusMobPlan
                     placeInOpenAir((int) (budget * DaedalusBalance.OPEN_AIR_SHARE));
                 // The warden picks its spot before its garrison gathers round it, as the Dragoon does
                 var warden = DaedalusWardens.of(plan.theme);
-                if (warden != null)
+                if (warden == DaedalusMob.PENDULUM)
+                    placePendulum();
+                else if (warden != null)
                     placeWarden(warden, dragoonRoom);
                 var garrisons = plan.garrisons().rooms();
                 for (int index = 0; index < garrisons.size(); index++)
@@ -298,6 +300,23 @@ public final class DaedalusMobPlan
                     return new int[] { room.minI() + random.nextInt(room.cellsWide()), room.minK() + random.nextInt(room.maxK() - room.minK() + 1), room.minJ() + random.nextInt(room.cellsDeep()) };
             }
             return null;
+        }
+
+        /**
+         * The Pendulum keeps no garrison room but the atrium its plan gives it, hung over the middle of its well at its middle walkway.
+         */
+        private void placePendulum()
+        {
+            var well = plan.pendulum();
+            if (well == null)
+                return;
+            int k = (well.floors().get(DaedalusPendulum.startFloor(plan, well)) - 1) / DistrictPos.CELL;
+            int x = well.minX() + (well.maxX() - well.minX() + 1) / 2;
+            int z = well.minZ() + (well.maxZ() - well.minZ() + 1) / 2;
+            int i = Math.floorDiv(x - plan.pos.originX(), DistrictPos.CELL);
+            int j = Math.floorDiv(z - plan.pos.originZ(), DistrictPos.CELL);
+            add(new Placement(DaedalusMob.PENDULUM, i, k, j, groups++, ANYWHERE, x - plan.pos.originX() - i * DistrictPos.CELL, z - plan.pos.originZ() - j * DistrictPos.CELL,
+                    random.nextLong()));
         }
 
         /**

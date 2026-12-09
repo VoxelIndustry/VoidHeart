@@ -344,7 +344,7 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
         });
     }
 
-    private static List<Mob> wardensNear(MinecraftServer minecraft, EntityType<? extends Mob> type)
+    static List<Mob> wardensNear(MinecraftServer minecraft, EntityType<? extends Mob> type)
     {
         var player = player(minecraft);
         List<Mob> found = new ArrayList<>();
@@ -550,7 +550,7 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
     // Slain by the player
     // ---------------------------------------------------------------------------------------------
 
-    private static void checkSlain(ClientGameTestContext context, TestServerContext server, EntityType<? extends Mob> type, String name, float health, double armour,
+    static void checkSlain(ClientGameTestContext context, TestServerContext server, EntityType<? extends Mob> type, String name, float health, double armour,
                                    String metal, String trophy)
     {
         var discovery = server.computeOnServer(minecraft -> Discoveries.all(minecraft.registryAccess()).get(id(name)));
@@ -584,7 +584,7 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
         server.runCommand("kill @e[type=minecraft:experience_orb]");
     }
 
-    private static Map<String, Integer> items(MinecraftServer minecraft, AABB box)
+    static Map<String, Integer> items(MinecraftServer minecraft, AABB box)
     {
         var counts = new TreeMap<String, Integer>();
         for (var item : minecraft.overworld().getEntities(EntityTypes.ITEM, box, ItemEntity::isAlive))

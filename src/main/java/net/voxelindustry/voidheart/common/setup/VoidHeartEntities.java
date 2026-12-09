@@ -116,6 +116,7 @@ public class VoidHeartEntities
     public static EntityType<Crier> CRIER;
     public static EntityType<Diver> DIVER;
     public static EntityType<net.voxelindustry.voidheart.common.content.mob.Registrar> REGISTRAR;
+    public static EntityType<net.voxelindustry.voidheart.common.content.mob.Pendulum> PENDULUM;
     public static EntityType<net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess> KERNACIAN_MESS;
     public static EntityType<Treant> TREANT;
     public static EntityType<UnderwayKeyEntity> UNDERWAY_KEY;
@@ -581,6 +582,13 @@ public class VoidHeartEntities
                 .eyeHeight(2.1F)
                 .clientTrackingRange(10));
         FabricDefaultAttributeRegistry.register(REGISTRAR, net.voxelindustry.voidheart.common.content.mob.Registrar.createAttributes());
+        // Its chain runs far up its atrium's well, so the client hears of it from farther, and its swing is sent every tick
+        PENDULUM = register("pendulum", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.mob.Pendulum::new, MobCategory.MONSTER)
+                .sized((float) net.voxelindustry.voidheart.common.world.daedalus.PendulumSwing.WIDTH, (float) net.voxelindustry.voidheart.common.world.daedalus.PendulumSwing.HEIGHT)
+                .eyeHeight(1.4F)
+                .clientTrackingRange(16)
+                .updateInterval(1));
+        FabricDefaultAttributeRegistry.register(PENDULUM, net.voxelindustry.voidheart.common.content.mob.Pendulum.createAttributes());
         KERNACIAN_MESS = register("kernacian_mess", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess::new, MobCategory.MONSTER)
                 .sized(1.4F, 4.5F)
                 .eyeHeight(4F)

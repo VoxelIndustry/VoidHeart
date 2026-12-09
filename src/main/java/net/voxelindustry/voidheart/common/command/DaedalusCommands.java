@@ -17,6 +17,7 @@ import net.voxelindustry.voidheart.common.content.carving.Carving;
 import net.voxelindustry.voidheart.common.content.daedalus.BulkheadLintelTile;
 import net.voxelindustry.voidheart.common.content.mob.Crier;
 import net.voxelindustry.voidheart.common.content.mob.Diver;
+import net.voxelindustry.voidheart.common.content.mob.Pendulum;
 import net.voxelindustry.voidheart.common.content.mob.Registrar;
 import net.voxelindustry.voidheart.common.content.mob.Ingrown;
 import net.minecraft.server.level.ServerPlayer;
@@ -270,7 +271,8 @@ final class DaedalusCommands
     private static Monster nearestWarden(ServerPlayer player) throws CommandSyntaxException
     {
         return player.level().getEntitiesOfClass(Monster.class, player.getBoundingBox().inflate(WARDEN_RANGE), mob -> mob instanceof Ingrown || mob instanceof Conductor || mob instanceof Crier
-                                                                                                                     || mob instanceof Diver || mob instanceof Registrar)
+                                                                                                                     || mob instanceof Diver || mob instanceof Registrar
+                                                                                                                     || mob instanceof Pendulum)
                 .stream()
                 .min(Comparator.comparingDouble(player::distanceToSqr))
                 .orElseThrow(() -> new SimpleCommandExceptionType(Component.literal("No warden within " + (int) WARDEN_RANGE + " blocks")).create());
@@ -278,7 +280,7 @@ final class DaedalusCommands
 
     /** Sets the nearest warden on the player and has it strike as soon as it can: the Ingrown slams the floor, the Conductor plants its staff, the Crier
      * cries wherever the player stands, the Diver hisses and takes hold of the player if they are still in reach, the Registrar opens its ledger and stamps whoever stands
-     * before it. */
+     * before it, the Pendulum goes after the player at once if they stand on one of its walkways. */
     private static int wardenStrike(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
     {
         var player = context.getSource().getPlayerOrException();
@@ -313,6 +315,12 @@ final class DaedalusCommands
             if (!registrar.stampNow())
                 throw new SimpleCommandExceptionType(Component.literal("The Registrar is already stamping")).create();
             context.getSource().sendSuccess(() -> Component.literal("The Registrar opens its ledger, and stamps you if you stand before it within " + RegistrarStamp.REACH + " blocks"), false);
+        }
+        else if (warden instanceof Pendulum pendulum)
+        {
+            if (!pendulum.strikeNow())
+                throw new SimpleCommandExceptionType(Component.literal("The Pendulum hangs over no well, or you are not in its atrium")).create();
+            context.getSource().sendSuccess(() -> Component.literal("The Pendulum swings for the walkway you stand on"), false);
         }
         return 1;
     }

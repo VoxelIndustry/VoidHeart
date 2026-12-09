@@ -68,6 +68,8 @@ class MobModelGeometryTest
             new Model("crier", CrierModel::createBodyLayer, "crier"),
             new Model("diver", DiverModel::createBodyLayer, "diver"),
             new Model("registrar", RegistrarModel::createBodyLayer, "registrar"),
+            new Model("pendulum", PendulumModel::createBodyLayer, "pendulum"),
+            new Model("pendulum_winch", PendulumModel::createWinchLayer, "pendulum"),
             new Model("kernacian_mess", net.voxelindustry.voidheart.client.render.atelier.KernacianMessModel::createBodyLayer, "kernacian_mess"),
             new Model("legionary", LegionaryModel::createBodyLayer, "legionary"),
             new Model("malignant_boulder", MalignantBoulderModel::createBodyLayer, "malignant_boulder"),

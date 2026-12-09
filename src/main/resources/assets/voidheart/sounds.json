@@ -5689,5 +5689,107 @@
         "pitch": 1.2
       }
     ]
+  },
+  "entity.pendulum.ambient": {
+    "subtitle": "subtitles.voidheart.entity.pendulum.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.place",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.9
+      },
+      {
+        "name": "minecraft:block.chain.step",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.pendulum.hurt": {
+    "subtitle": "subtitles.voidheart.entity.pendulum.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.hurt",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.pendulum.death": {
+    "subtitle": "subtitles.voidheart.entity.pendulum.death",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.break",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.pendulum.step": {
+    "subtitle": "subtitles.voidheart.entity.pendulum.step",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.step",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.5
+      }
+    ]
+  },
+  "entity.pendulum.swing": {
+    "subtitle": "subtitles.voidheart.entity.pendulum.swing",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.throw",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.pendulum.lash": {
+    "subtitle": "subtitles.voidheart.entity.pendulum.lash",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.attack",
+        "type": "event",
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.pendulum.winch": {
+    "subtitle": "subtitles.voidheart.entity.pendulum.winch",
+    "sounds": [
+      {
+        "name": "minecraft:block.iron_door.close",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:block.chain.place",
+        "type": "event",
+        "pitch": 0.4,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.pendulum.turn": {
+    "subtitle": "subtitles.voidheart.entity.pendulum.turn",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.hit",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.9
+      }
+    ]
   }
 }

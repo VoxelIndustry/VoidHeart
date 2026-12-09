@@ -490,8 +490,11 @@ final class RoomFurnisher
             case COLONNADE -> furnishColonnade(room);
             case FLOOD -> furnishFlood(room);
             case VAULT -> furnishVault(room);
+            // The Pendulum's winch hangs where its atrium's chandelier would
             case ATRIUM ->
             {
+                if (room.equals(plan.pendulumAtrium()))
+                    break;
                 int top = topAir(room.maxK());
                 int length = (room.maxK() - room.minK()) * CELL / 2;
                 // A chandelier hangs clear of the headroom over a swinging flight's middle
@@ -674,7 +677,7 @@ final class RoomFurnisher
     /**
      * @return the highest air under the ceiling of a tier, which for the top tier is below the world's ceiling
      */
-    private static int topAir(int tier)
+    static int topAir(int tier)
     {
         return Math.min(floorY(tier) + FULL_ROOM_TOP, DistrictPos.TOP_Y - 1);
     }

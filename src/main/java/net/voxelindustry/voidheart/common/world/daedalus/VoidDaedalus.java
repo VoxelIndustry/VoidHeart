@@ -209,6 +209,24 @@ public final class VoidDaedalus
                     var warden = plan.mobs().placements().stream().filter(placement -> DaedalusWardens.isWarden(placement.mob())).findFirst().orElse(null);
                     if (warden == null)
                         continue;
+                    // The Pendulum hangs over its well: the player is stood on its middle walkway, at the rail, facing across
+                    var well = warden.mob() == DaedalusMob.PENDULUM ? plan.pendulum() : null;
+                    if (well != null)
+                    {
+                        int floorY = well.floors().get(DaedalusPendulum.startFloor(plan, well));
+                        for (int direction = 0; direction < Compass.COUNT; direction++)
+                        {
+                            boolean alongX = Compass.isAlongX(direction);
+                            double out = (alongX ? well.halfX() : well.halfZ()) + 1.5;
+                            var stand = new Vec3(well.centreX() + Compass.dx(direction) * out, floorY + 1, well.centreZ() + Compass.dz(direction) * out);
+                            level.getChunk(BlockPos.containing(stand));
+                            if (direction == Compass.COUNT - 1 || level.noCollision(player.getDimensions(player.getPose()).makeBoundingBox(stand)))
+                            {
+                                TeleportUtil.teleport(player, level, stand, Compass.yaw(Compass.opposite(direction)), 0);
+                                return BlockPos.containing(well.centreX(), floorY + 1, well.centreZ());
+                            }
+                        }
+                    }
                     int chunkX = warden.chunkX(pos);
                     int chunkZ = warden.chunkZ(pos);
                     canvas.reset(chunkX * 16, chunkZ * 16);

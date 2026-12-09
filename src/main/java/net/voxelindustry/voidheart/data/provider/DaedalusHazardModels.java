@@ -21,6 +21,7 @@ import net.voxelindustry.voidheart.common.content.daedalus.FlightTurntableBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.ConductorCoilBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.CrierBellBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.IngrownKnotBlock;
+import net.voxelindustry.voidheart.common.content.daedalus.PendulumEyeBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.SpeakingHornBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.StackEndBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.StackRailBlock;
@@ -40,7 +41,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * {@code .claude/tools/horn_textures.lua}, whose throats glow as they sound. Its archives' rolling stacks, drawn by {@code .claude/tools/stack_textures.lua}:
  * the rails under a bay and its carriages' ends, the crank wheel and label holder each split over two blocks. Its stairwells' flight turntables, drawn by
  * {@code .claude/tools/flight_textures.lua}. The Ingrown's ridge, the Writhing's own living stone, and its knot, a warden's trophy; the Conductor's coil and the Crier's
- * bell-mouth, trophies too.
+ * bell-mouth, trophies too, and the Pendulum's eye.
  */
 final class DaedalusHazardModels
 {
@@ -67,6 +68,7 @@ final class DaedalusHazardModels
         diverHelmet(generator);
         catalogueDrawer(generator);
         registrarLedger(generator);
+        pendulumEye(generator);
     }
 
     /** The living stone of the Writhing's walls, turned at random as they are. */
@@ -328,6 +330,70 @@ final class DaedalusHazardModels
         });
         generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block, plainVariant(id)).with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
         generator.registerSimpleItemModel(block, id);
+    }
+
+    /**
+     * The Pendulum's eye in the stub of its bob, standing on its point with the chain's last link in its crown, the eye to the north, drawn by
+     * {@code .claude/tools/pendulum_textures.lua}: shut under its bronze lid, and open on its ember while it is powered.
+     */
+    private static void pendulumEye(BlockModelGenerators generator)
+    {
+        var block = VoidHeartBlocks.PENDULUM_EYE;
+        var shut = pendulumEyeModel(generator, false);
+        var open = pendulumEyeModel(generator, true);
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
+                .with(PropertyDispatch.initial(PendulumEyeBlock.POWERED).generate(on -> plainVariant(on ? open : shut)))
+                .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+        generator.registerSimpleItemModel(block, shut);
+    }
+
+    private static Identifier pendulumEyeModel(BlockModelGenerators generator, boolean open)
+    {
+        var id = ModelLocationUtils.getModelLocation(VoidHeartBlocks.PENDULUM_EYE, open ? "_open" : "");
+        generator.modelOutput.accept(id, () ->
+        {
+            var textures = new JsonObject();
+            textures.addProperty("particle", BLOCKS + "pendulum_eye");
+            textures.addProperty("eye", BLOCKS + "pendulum_eye");
+            var elements = new JsonArray();
+            var point = new JsonObject();
+            for (var side : new String[] { "north", "south", "east", "west" })
+                point.add(side, uv("#eye", 0, 9, 4, 11, null));
+            point.add("down", uv("#eye", 0, 11, 4, 15, "down"));
+            elements.add(element(6, 0, 6, 10, 2, 10, point));
+            var body = new JsonObject();
+            body.add("north", uv("#eye", 0, 0, 8, 9, null));
+            body.add("south", uv("#eye", 0, 0, 8, 9, null));
+            body.add("east", uv("#eye", 1, 0, 7, 9, null));
+            body.add("west", uv("#eye", 1, 0, 7, 9, null));
+            body.add("up", uv("#eye", 8, 0, 16, 6, null));
+            body.add("down", uv("#eye", 8, 0, 16, 6, null));
+            elements.add(element(4, 2, 5, 12, 11, 11, body));
+            var cap = new JsonObject();
+            for (var side : new String[] { "north", "south" })
+                cap.add(side, uv("#eye", 8, 6, 14, 8, null));
+            for (var side : new String[] { "east", "west" })
+                cap.add(side, uv("#eye", 9, 6, 13, 8, null));
+            cap.add("up", uv("#eye", 8, 8, 14, 12, null));
+            elements.add(element(5, 11, 6, 11, 13, 10, cap));
+            var link = new JsonObject();
+            for (var side : new String[] { "north", "south", "east", "west" })
+                link.add(side, uv("#eye", 4, 9, 6, 12, null));
+            link.add("up", uv("#eye", 4, 12, 6, 14, "up"));
+            elements.add(element(7, 13, 7, 9, 16, 9, link));
+            var eye = new JsonObject();
+            eye.add("north", open ? uv("#eye", 12, 12, 16, 16, null) : uv("#eye", 8, 12, 12, 16, null));
+            eye.add("east", uv("#eye", 6, 9, 7, 13, null));
+            eye.add("west", uv("#eye", 6, 9, 7, 13, null));
+            eye.add("up", turned(uv("#eye", 6, 9, 7, 13, null)));
+            eye.add("down", turned(uv("#eye", 6, 9, 7, 13, null)));
+            var lens = element(6, 5, 4, 10, 9, 5, eye);
+            if (open)
+                lens.addProperty("light_emission", 12);
+            elements.add(lens);
+            return model(textures, elements);
+        });
+        return id;
     }
 
     /** A porthole's ring standing out of the dome: its glass on the face looking out, none on the face pressed against the dome. */

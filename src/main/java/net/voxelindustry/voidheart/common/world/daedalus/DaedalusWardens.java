@@ -4,8 +4,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Each theme's warden: one keeper of the old city to a district, fighting through its theme's hazard, in the garrison room where that hazard is thickest.
- * It joins that room's garrison, is never an elite and never comes with reinforcements, since no roster names it. The Writhing, the Gallery, the Warren, the
- * Cistern and the Archive have one yet.
+ * It joins that room's garrison, is never an elite and never comes with reinforcements, since no roster names it. Every theme has one. The Stairwell's
+ * Pendulum alone keeps no garrison room but an atrium, hung over its well ({@link DaedalusPendulum}), and joins no garrison.
  */
 public final class DaedalusWardens
 {
@@ -23,14 +23,14 @@ public final class DaedalusWardens
             case WARREN -> DaedalusMob.CRIER;
             case CISTERN -> DaedalusMob.DIVER;
             case ARCHIVE -> DaedalusMob.REGISTRAR;
-            default -> null;
+            case STAIRWELL -> DaedalusMob.PENDULUM;
         };
     }
 
     public static boolean isWarden(DaedalusMob mob)
     {
         return mob == DaedalusMob.INGROWN || mob == DaedalusMob.CONDUCTOR || mob == DaedalusMob.CRIER || mob == DaedalusMob.DIVER
-               || mob == DaedalusMob.REGISTRAR;
+               || mob == DaedalusMob.REGISTRAR || mob == DaedalusMob.PENDULUM;
     }
 
     /**

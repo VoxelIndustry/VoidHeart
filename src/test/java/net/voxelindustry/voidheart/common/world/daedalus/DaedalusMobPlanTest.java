@@ -121,7 +121,7 @@ class DaedalusMobPlanTest
     }
 
     @Test
-    void eachDistrictHasOneWardenOfItsThemeJoiningAGarrison_andThemesWithoutOneHaveNone()
+    void eachDistrictHasOneWardenOfItsTheme_joiningAGarrisonUnlessItHangsInAnAtrium()
     {
         for (long seed : DRAGOON_SEEDS)
         {
@@ -143,6 +143,14 @@ class DaedalusMobPlanTest
                     var warden = wardens.getFirst();
                     assertEquals(expected, warden.mob(), "The warden of " + where);
                     assertNull(warden.elite(), "An elite warden in " + where);
+                    for (int wave = 0; wave < 3; wave++)
+                        assertTrue(plan.mobs().reinforcements(wave).stream().noneMatch(placement -> DaedalusWardens.isWarden(placement.mob())), "A warden among reinforcements in " + where);
+                    // The Pendulum hangs over its atrium's well and joins no garrison; DaedalusPendulumTest checks where
+                    if (expected == DaedalusMob.PENDULUM)
+                    {
+                        assertEquals(DaedalusMobPlan.NO_GARRISON, warden.garrison(), "The Pendulum keeps a garrison in " + where);
+                        continue;
+                    }
                     assertNotEquals(DaedalusMobPlan.NO_GARRISON, warden.garrison(), "The warden keeps no garrison in " + where);
                     var dragoon = placements.stream().filter(placement -> placement.mob() == DaedalusMob.KERNACIAN_DRAGOON).findFirst().orElseThrow();
                     assertNotEquals(dragoon.garrison(), warden.garrison(), "The warden shares the Dragoon's room in " + where);
@@ -165,9 +173,6 @@ class DaedalusMobPlanTest
                     int[] start = landingPosition(plan, plan.landings().getFirst());
                     walker.walkFrom(start[0], start[1], start[2]);
                     assertTrue(walker.hasReached(spot.x(), spot.y(), spot.z()), "Warden out of reach at " + spot + " in " + where);
-
-                    for (int wave = 0; wave < 3; wave++)
-                        assertTrue(plan.mobs().reinforcements(wave).stream().noneMatch(placement -> DaedalusWardens.isWarden(placement.mob())), "A warden among reinforcements in " + where);
                 }
             }
         }

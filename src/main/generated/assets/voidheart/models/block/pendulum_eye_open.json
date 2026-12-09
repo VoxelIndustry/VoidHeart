@@ -1,0 +1,318 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#eye",
+          "uv": [
+            0,
+            11,
+            4,
+            15
+          ]
+        },
+        "east": {
+          "texture": "#eye",
+          "uv": [
+            0,
+            9,
+            4,
+            11
+          ]
+        },
+        "north": {
+          "texture": "#eye",
+          "uv": [
+            0,
+            9,
+            4,
+            11
+          ]
+        },
+        "south": {
+          "texture": "#eye",
+          "uv": [
+            0,
+            9,
+            4,
+            11
+          ]
+        },
+        "west": {
+          "texture": "#eye",
+          "uv": [
+            0,
+            9,
+            4,
+            11
+          ]
+        }
+      },
+      "from": [
+        6,
+        0,
+        6
+      ],
+      "to": [
+        10,
+        2,
+        10
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#eye",
+          "uv": [
+            8,
+            0,
+            16,
+            6
+          ]
+        },
+        "east": {
+          "texture": "#eye",
+          "uv": [
+            1,
+            0,
+            7,
+            9
+          ]
+        },
+        "north": {
+          "texture": "#eye",
+          "uv": [
+            0,
+            0,
+            8,
+            9
+          ]
+        },
+        "south": {
+          "texture": "#eye",
+          "uv": [
+            0,
+            0,
+            8,
+            9
+          ]
+        },
+        "up": {
+          "texture": "#eye",
+          "uv": [
+            8,
+            0,
+            16,
+            6
+          ]
+        },
+        "west": {
+          "texture": "#eye",
+          "uv": [
+            1,
+            0,
+            7,
+            9
+          ]
+        }
+      },
+      "from": [
+        4,
+        2,
+        5
+      ],
+      "to": [
+        12,
+        11,
+        11
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#eye",
+          "uv": [
+            9,
+            6,
+            13,
+            8
+          ]
+        },
+        "north": {
+          "texture": "#eye",
+          "uv": [
+            8,
+            6,
+            14,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#eye",
+          "uv": [
+            8,
+            6,
+            14,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#eye",
+          "uv": [
+            8,
+            8,
+            14,
+            12
+          ]
+        },
+        "west": {
+          "texture": "#eye",
+          "uv": [
+            9,
+            6,
+            13,
+            8
+          ]
+        }
+      },
+      "from": [
+        5,
+        11,
+        6
+      ],
+      "to": [
+        11,
+        13,
+        10
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#eye",
+          "uv": [
+            4,
+            9,
+            6,
+            12
+          ]
+        },
+        "north": {
+          "texture": "#eye",
+          "uv": [
+            4,
+            9,
+            6,
+            12
+          ]
+        },
+        "south": {
+          "texture": "#eye",
+          "uv": [
+            4,
+            9,
+            6,
+            12
+          ]
+        },
+        "up": {
+          "cullface": "up",
+          "texture": "#eye",
+          "uv": [
+            4,
+            12,
+            6,
+            14
+          ]
+        },
+        "west": {
+          "texture": "#eye",
+          "uv": [
+            4,
+            9,
+            6,
+            12
+          ]
+        }
+      },
+      "from": [
+        7,
+        13,
+        7
+      ],
+      "to": [
+        9,
+        16,
+        9
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "rotation": 90,
+          "texture": "#eye",
+          "uv": [
+            6,
+            9,
+            7,
+            13
+          ]
+        },
+        "east": {
+          "texture": "#eye",
+          "uv": [
+            6,
+            9,
+            7,
+            13
+          ]
+        },
+        "north": {
+          "texture": "#eye",
+          "uv": [
+            12,
+            12,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "rotation": 90,
+          "texture": "#eye",
+          "uv": [
+            6,
+            9,
+            7,
+            13
+          ]
+        },
+        "west": {
+          "texture": "#eye",
+          "uv": [
+            6,
+            9,
+            7,
+            13
+          ]
+        }
+      },
+      "from": [
+        6,
+        5,
+        4
+      ],
+      "light_emission": 12,
+      "to": [
+        10,
+        9,
+        5
+      ]
+    }
+  ],
+  "textures": {
+    "eye": "voidheart:block/pendulum_eye",
+    "particle": "voidheart:block/pendulum_eye"
+  }
+}

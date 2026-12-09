@@ -1,6 +1,9 @@
 package net.voxelindustry.voidheart.common.world.daedalus;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.List;
+import java.util.Optional;
 
 /** What a district is made of, kept compact: a few kilobytes describing the lattice, drawn into blocks only when a chunk asks for it. */
 public final class DistrictPlan
@@ -39,6 +42,7 @@ public final class DistrictPlan
     private volatile List<DaedalusStacks.Bay> stacks;
     private volatile List<DaedalusFlights.Flight> flights;
     private volatile List<DaedalusDrawers.Drawer> drawers;
+    private volatile Optional<Room> pendulumAtrium;
     private final ShroudGate shroudGate;
 
     DistrictPlan(long worldSeed, DistrictPos pos, DaedalusTheme theme, byte[] kinds, byte[] faces, byte[] windows, short[] rooms, Room[] roomList, Room[] voids, List<Landing> landings)
@@ -249,6 +253,29 @@ public final class DistrictPlan
                 flights = DaedalusFlights.of(this);
             return flights;
         }
+    }
+
+    /**
+     * The atrium its Pendulum keeps, if it is a stairwell with one that suits it, picked on first use.
+     */
+    public @Nullable Room pendulumAtrium()
+    {
+        var picked = pendulumAtrium;
+        if (picked != null)
+            return picked.orElse(null);
+        synchronized (this)
+        {
+            if (pendulumAtrium == null)
+                pendulumAtrium = Optional.ofNullable(DaedalusPendulum.atrium(this));
+            return pendulumAtrium.orElse(null);
+        }
+    }
+
+    /** The well its Pendulum keeps, or null. */
+    public DaedalusPendulum.@Nullable Well pendulum()
+    {
+        var atrium = pendulumAtrium();
+        return atrium == null ? null : DaedalusPendulum.wellOf(this, atrium);
     }
 
     /**
