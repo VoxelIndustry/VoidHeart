@@ -24,11 +24,11 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
-import java.util.function.ToIntFunction;
 
 /**
  * What the repository knows about one thing: what it is for, how it is made, and what it goes into. Whatever else has a page is one click away from here.
@@ -88,6 +88,9 @@ final class ResearchItemPage
     private static final int  MUTED_COLOR  = 0xFFA899BC;
     private static final int  ICON_COLOR   = 0xFFA899BC;
     private static final int  ICON_HOVER   = 0xFFEDE6FF;
+    /** A pinned card's mark under what the player carries enough of, and under what the container they opened makes up. */
+    private static final int  CARRIED_COLOR   = ResearchScreen.FRONTIER_COLOR;
+    private static final int  REACHABLE_COLOR = 0xFF6AA6FF;
     // Behind every icon, so that the darkest items in the mod keep an outline against the tablet
     static final int          SLOT_PLATE   = 0xFF6A6178;
 
@@ -101,6 +104,31 @@ final class ResearchItemPage
 
     private record Slot(Identifier item, Rect bounds)
     {
+    }
+
+    /** What the player has of each item for a pinned card: on them, and on them together with the container they opened. */
+    interface Stock
+    {
+        int carried(Identifier item);
+
+        /** What the player carries and the open container holds, the same as carried with no container open. */
+        int reachable(Identifier item);
+    }
+
+    /**
+     * One way the item is made, as a pinned card can act on it: how many of each part it takes, and whether a crafting table lays it out.
+     */
+    record Need(Map<Identifier, Integer> wanted, boolean crafting)
+    {
+        boolean carried(Stock stock)
+        {
+            return wanted.entrySet().stream().allMatch(entry -> stock.carried(entry.getKey()) >= entry.getValue());
+        }
+
+        boolean reachable(Stock stock)
+        {
+            return wanted.entrySet().stream().allMatch(entry -> stock.reachable(entry.getKey()) >= entry.getValue());
+        }
     }
 
     private record RiteIcon(Component tooltip, Rect bounds)
@@ -121,16 +149,39 @@ final class ResearchItemPage
      * @param cells   an empty one is a place left bare, as in a crafting pattern
      * @param columns how many cells make a row, 0 to fill the column's width
      */
-    private record Section(Component label, List<Optional<RecipeSheet.Part>> cells, List<Component> notes, int columns, Shape shape)
+    private record Section(Component label, List<Optional<RecipeSheet.Part>> cells, List<Component> notes, int columns, Shape shape, boolean crafting,
+                           boolean choice)
     {
+        Section(Component label, List<Optional<RecipeSheet.Part>> cells, List<Component> notes, int columns, Shape shape)
+        {
+            this(label, cells, notes, columns, shape, false, false);
+        }
+
+        Section(Component label, List<Optional<RecipeSheet.Part>> cells, List<Component> notes, int columns, Shape shape, boolean crafting)
+        {
+            this(label, cells, notes, columns, shape, crafting, false);
+        }
+
         static Section flow(Component label, List<RecipeSheet.Part> parts, Optional<Component> note)
         {
             return new Section(label, parts.stream().map(Optional::of).toList(), note.stream().toList(), 0, Shape.FLOW);
         }
 
+        /** The forge's alternatives: each part is a way of its own, never all of them together. */
+        static Section choice(Component label, List<RecipeSheet.Part> parts, Optional<Component> note)
+        {
+            return new Section(label, parts.stream().map(Optional::of).toList(), note.stream().toList(), 0, Shape.FLOW, false, true);
+        }
+
+        /** A recipe of the crafting table with no shape, which the table can lay out from the inventory. */
+        static Section crafting(Component label, List<RecipeSheet.Part> parts, Optional<Component> note)
+        {
+            return new Section(label, parts.stream().map(Optional::of).toList(), note.stream().toList(), 0, Shape.FLOW, true);
+        }
+
         static Section grid(Component label, List<Optional<Identifier>> cells)
         {
-            return new Section(label, cells.stream().map(cell -> cell.map(item -> new RecipeSheet.Part(item, 1))).toList(), List.of(), GRID, Shape.FLOW);
+            return new Section(label, cells.stream().map(cell -> cell.map(item -> new RecipeSheet.Part(item, 1))).toList(), List.of(), GRID, Shape.FLOW, true);
         }
 
         /**
@@ -342,12 +393,12 @@ final class ResearchItemPage
             else if (sheet.kind() == RecipeSheet.Kind.ATHANOR)
                 sections.add(Section.athanor(Component.translatable("voidheart.page.made.athanor"), sheet.inputs(), aspectNotes(sheet)));
             else if (sheet.kind() == RecipeSheet.Kind.CRAFTING)
-                sections.add(Section.flow(Component.translatable("voidheart.page.made.crafting_any"), sheet.inputs(), noteOf(sheet)));
+                sections.add(Section.crafting(Component.translatable("voidheart.page.made.crafting_any"), sheet.inputs(), noteOf(sheet)));
             else
                 sections.add(Section.rite(Component.translatable("voidheart.page.made.altar"), sheet.inputs(), noteOf(sheet)));
         }
 
-        alternatives.values().forEach(group -> sections.add(Section.flow(
+        alternatives.values().forEach(group -> sections.add(Section.choice(
                 Component.translatable(group.size() > 1 ? "voidheart.page.made.forge_any" : "voidheart.page.made.forge"),
                 group.stream().flatMap(sheet -> sheet.inputs().stream()).toList(),
                 noteOf(group.getFirst()))));
@@ -526,10 +577,10 @@ final class ResearchItemPage
     }
 
     /**
-     * @param held how many of each item the player carries, to mark what is short, or null on the page itself
+     * @param held what the player has of each item, to mark what they carry, what the open container makes up and what is short, or null on the page itself
      * @return the height just below the section
      */
-    private int extractSection(GuiGraphicsExtractor graphics, Section section, int x, int y, int width, int mouseX, int mouseY, int look, @Nullable ToIntFunction<Identifier> held)
+    private int extractSection(GuiGraphicsExtractor graphics, Section section, int x, int y, int width, int mouseX, int mouseY, int look, @Nullable Stock held)
     {
         int rows = section.rows(width);
         var wanted = new LinkedHashMap<Identifier, Integer>();
@@ -567,8 +618,12 @@ final class ResearchItemPage
                 if (notYetFound.test(part.item()))
                     graphics.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), NOT_FOUND_SHADE);
             }
-            if (held != null && concealed.isEmpty() && held.applyAsInt(part.item()) < wanted.get(part.item()))
-                graphics.fill(bounds.x(), bounds.y() + bounds.height() - 1, bounds.x() + bounds.width(), bounds.y() + bounds.height(), ResearchScreen.LACK_COLOR);
+            if (held != null && concealed.isEmpty())
+            {
+                int needed = wanted.get(part.item());
+                int mark = held.carried(part.item()) >= needed ? CARRIED_COLOR : held.reachable(part.item()) >= needed ? REACHABLE_COLOR : ResearchScreen.LACK_COLOR;
+                graphics.fill(bounds.x(), bounds.y() + bounds.height() - 1, bounds.x() + bounds.width(), bounds.y() + bounds.height(), mark);
+            }
             slots.add(new Slot(part.item(), bounds));
         }
         if (section.shape() == Shape.ATHANOR)
@@ -673,12 +728,13 @@ final class ResearchItemPage
     }
 
     /**
-     * A compact card of the page, read at a glance while building: its title, then how it is made, marking in rose what the player carries too little of.
+     * A compact card of the page, read at a glance while building: its title, then how it is made, marking in green what the player carries enough of, in
+     * blue what the open container makes up and in rose what is short.
      *
      * @param held   how many of each item the player carries
      * @param footer a quiet line at its foot, if any
      */
-    void extractCard(GuiGraphicsExtractor graphics, int x, int y, int maxHeight, ToIntFunction<Identifier> held, @Nullable Component footer)
+    void extractCard(GuiGraphicsExtractor graphics, int x, int y, int maxHeight, Stock held, @Nullable Component footer)
     {
         int height = cardHeight(maxHeight, footer);
         int right = x + CARD_WIDTH;
@@ -724,6 +780,54 @@ final class ResearchItemPage
         }
         if (footer != null)
             graphics.text(font, Language.getInstance().getVisualOrder(font.substrByWidth(footer, CARD_INNER)), inner, y + height - CARD_PAD - LINE + 1, MUTED_COLOR, false);
+    }
+
+    /**
+     * Each way the item is made that a card this tall shows whole, nothing hidden in it and nothing cut off its foot. Each of the forge's alternatives is a way
+     * of its own.
+     */
+    List<Need> needs(int maxHeight)
+    {
+        var needs = new ArrayList<Need>();
+        int room = maxHeight - CARD_HEADER - CARD_PAD * 2;
+        int height = 0;
+        for (int index = 0; index < making; index++)
+        {
+            var section = sections.get(index);
+            // As extractCard lays the sections out, so that a section it leaves off is never offered
+            height += (index > 0 ? SECTION_GAP : 0) + LABEL + section.rows(CARD_INNER) * SLOT + section.notesHeight();
+            if (height > room)
+                break;
+            if (section.shape() == Shape.ATHANOR || section.cells().stream().anyMatch(cell -> cell.isPresent() && concealedIn.apply(cell.get().item()).isPresent()))
+                continue;
+            if (section.choice())
+            {
+                section.cells().forEach(cell -> cell.ifPresent(part -> needs.add(new Need(Map.of(part.item(), part.count()), false))));
+                continue;
+            }
+            var wanted = new LinkedHashMap<Identifier, Integer>();
+            section.cells().forEach(cell -> cell.ifPresent(part -> wanted.merge(part.item(), part.count(), Integer::sum)));
+            if (!wanted.isEmpty())
+                needs.add(new Need(wanted, section.crafting()));
+        }
+        return needs;
+    }
+
+    /** The middle of the first item drawn on the card, for tests. */
+    Optional<int[]> firstSlotCenter()
+    {
+        return slots.stream().findFirst().map(slot -> new int[] { slot.bounds().x() + slot.bounds().width() / 2, slot.bounds().y() + slot.bounds().height() / 2 });
+    }
+
+    /** The item drawn under this point of the card as last drawn, unless it is hidden. */
+    Optional<ItemStack> cardStackAt(double mouseX, double mouseY)
+    {
+        for (var slot : slots)
+        {
+            if (slot.bounds().contains(mouseX, mouseY) && concealedIn.apply(slot.item()).isEmpty())
+                return Optional.of(new ItemStack(BuiltInRegistries.ITEM.getValue(slot.item())));
+        }
+        return Optional.empty();
     }
 
     /** The text cut to the width, ending on an ellipsis if it had to be cut. */

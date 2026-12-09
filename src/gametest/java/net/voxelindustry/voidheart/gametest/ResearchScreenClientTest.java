@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
+import net.voxelindustry.voidheart.client.screen.PinnedPage;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.PlayerKnowledge;
@@ -37,6 +38,7 @@ public class ResearchScreenClientTest implements FabricClientGameTest
     private static final Identifier VAST        = id("vast_archive");
     private static final Identifier PORTAL      = id("portal_flexion");
     private static final Identifier ARMILLARY   = id("armillary");
+    private static final Identifier BOUNDLESS_MEMORIAM = id("boundless_memoriam");
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -361,6 +363,22 @@ public class ResearchScreenClientTest implements FabricClientGameTest
             hover(context, new int[] { 2, 2 });
             context.getInput().pressKey(InputConstants.KEY_ESCAPE);
             context.waitTicks(3);
+
+            // A pinned page shows on its glyph by the covenant's, and a press there unpins it without finding the page again
+            context.runOnClient(client ->
+            {
+                if (!PinnedPage.isPinned(BOUNDLESS_MEMORIAM))
+                    PinnedPage.toggle(BOUNDLESS_MEMORIAM);
+            });
+            hover(context, context.computeOnClient(client -> screen(client).pinnedPosition()));
+            context.waitTicks(3);
+            context.takeScreenshot("research-ui-pinned-glyph");
+            click(context, context.computeOnClient(client -> screen(client).pinnedPosition()));
+            context.waitTicks(3);
+            if (context.computeOnClient(client -> PinnedPage.pinned()) != null)
+                throw new AssertionError("A press on the pinned glyph did not unpin the page");
+            context.takeScreenshot("research-ui-unpinned");
+            hover(context, new int[] { 2, 2 });
 
             // The map keeps its spacing on a small screen and pans instead, by dragging the bare dark and by the wheel
             int[] rest = context.computeOnClient(client -> screen(client).eyePosition());
