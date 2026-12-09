@@ -35,6 +35,11 @@ public final class SaltPitsHazards
     public static final double ENTRY_CLEARANCE = 12;
 
     private static final long SALT = 0x5A17_917L;
+    private static final long PENITENT_SALT = 0x9E_417EL;
+    /** Penitents a pit keeps by size at the hardest difficulty, each in a pocket of its own. */
+    public static final int[] PENITENTS_PER_SIZE = { 1, 2, 3 };
+    /** Air it needs over the floor it stands on. */
+    public static final int PENITENT_HEADROOM = 2;
     private static final int[] POCKETS_PER_SIZE = { 1, 3, 7 };
     private static final int SEEP_ATTEMPTS = 16;
     private static final int[][] SIDES = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
@@ -329,6 +334,71 @@ public final class SaltPitsHazards
                 }
             }
         }
+    }
+
+    // The Penitent ----------------------------------------------------------------------------------------------------------------------
+
+    /**
+     * Stands the pits' Penitents in their firedamp, each in a pocket of its own on the gas's floor, with the pocket's height over it. Run once the mobs are
+     * placed, on a random of its own, so the rest of the plan stays as it was. As many as the size keeps at the hardest, fewer below, never more than
+     * there are pockets, and none where there are none.
+     */
+    static void standPenitents(DungeonBlueprint blueprint, DungeonGrid grid, List<Pocket> pockets, List<DungeonMobTable.Placement> mobs)
+    {
+        if (pockets.isEmpty())
+            return;
+        var penitentRandom = RandomSource.create(blueprint.seed() ^ PENITENT_SALT);
+        int difficulty = Math.max(DungeonAddress.MIN_DIFFICULTY, blueprint.difficulty());
+        int wanted = Math.min(pockets.size(),
+                Math.max(1, PENITENTS_PER_SIZE[blueprint.size().ordinal()] * (1 + difficulty) / (1 + DungeonAddress.MAX_DIFFICULTY)));
+        var order = new ArrayList<>(pockets);
+        for (int i = order.size() - 1; i > 0; i--)
+            java.util.Collections.swap(order, i, penitentRandom.nextInt(i + 1));
+
+        int stood = 0;
+        for (var pocket : order)
+        {
+            if (stood >= wanted)
+                break;
+            var floors = new ArrayList<int[]>();
+            for (int[] cell : pocket.cells())
+            {
+                if (standsIn(grid, pocket, cell) && clearOf(mobs, cell))
+                    floors.add(cell);
+            }
+            if (floors.isEmpty())
+                continue;
+            int[] at = floors.get(penitentRandom.nextInt(floors.size()));
+            mobs.add(new DungeonMobTable.Placement(DungeonMob.PENITENT, at[0], at[1], at[2], net.minecraft.core.Direction.UP, 0));
+            stood++;
+        }
+    }
+
+    /** On the gas's floor, solid under it and the pocket's air over its head. */
+    static boolean standsIn(DungeonGrid grid, Pocket pocket, int[] cell)
+    {
+        if (cell[1] != pocket.y() + 1)
+            return false;
+        var under = grid.material(cell[0], cell[1] - 1, cell[2]);
+        if (!under.isCube() || under.isOpen())
+            return false;
+        for (int up = 0; up < PENITENT_HEADROOM; up++)
+        {
+            if (!grid.material(cell[0], cell[1] + up, cell[2]).isOpen())
+                return false;
+        }
+        return true;
+    }
+
+    private static boolean clearOf(List<DungeonMobTable.Placement> mobs, int[] cell)
+    {
+        for (var mob : mobs)
+        {
+            int reach = mob.mob().halfWidth + 1;
+            if (Math.abs(mob.x() - cell[0]) <= reach && Math.abs(mob.z() - cell[2]) <= reach && Math.abs(mob.y() - cell[1]) <= mob.mob().height)
+                return false;
+        }
+        return true;
     }
 
     private static long key(int x, int y, int z)

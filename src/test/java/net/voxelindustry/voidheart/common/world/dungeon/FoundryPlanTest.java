@@ -92,6 +92,63 @@ class FoundryPlanTest
 
     @ParameterizedTest
     @MethodSource("foundries")
+    void everyForeman_standsOnFloorNearAPressAndClearOfIt(DungeonBlueprint blueprint)
+    {
+        var plan = DungeonPlan.generate(blueprint);
+        var grid = plan.grid();
+        var foremen = plan.mobs().stream().filter(mob -> mob.mob() == DungeonMob.FOREMAN).toList();
+        // A small foundry may be too cramped by its presses for one, which mostlyHaveAForeman counts
+        if (blueprint.size() != DungeonSize.SMALL)
+            assertThat(foremen).as("foremen in %s", blueprint).isNotEmpty();
+        for (var foreman : foremen)
+        {
+            int x = foreman.x(), y = foreman.y(), z = foreman.z();
+            assertThat(foreman.elite()).as("a head mob is never an elite").isNull();
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                for (int dz = -1; dz <= 1; dz++)
+                {
+                    var floor = grid.material(x + dx, y - 1, z + dz);
+                    assertThat(floor).as("floor under the foreman at %d %d %d in %s", x, y, z, blueprint).isNotIn(PRESS_DIE, CONVEYOR);
+                    assertThat(floor.isOpen()).as("floor under the foreman at %d %d %d in %s", x, y, z, blueprint).isFalse();
+                    for (int up = 0; up < DungeonMob.FOREMAN.height; up++)
+                    {
+                        var air = grid.material(x + dx, y + up, z + dz);
+                        assertThat(air.isOpen() || up == 0 && air == RUNNER).as("room for the foreman at %d %d %d in %s", x, y, z, blueprint).isTrue();
+                    }
+                }
+            }
+            boolean nearPress = false;
+            for (var press : plan.presses())
+            {
+                int across = Math.max(Math.abs(press[0] - x), Math.abs(press[2] - z));
+                assertThat(across).as("foreman at %d %d %d clear of the press at %d %d %d", x, y, z, press[0], press[1], press[2])
+                        .isGreaterThanOrEqualTo(FoundryHazards.FOREMAN_OFF_PRESS);
+                nearPress |= across <= FoundryHazards.FOREMAN_FAR_PRESS;
+            }
+            assertThat(nearPress).as("a press near the foreman at %d %d %d in %s", x, y, z, blueprint).isTrue();
+        }
+    }
+
+    @org.junit.jupiter.api.Test
+    void smallFoundries_mostlyHaveAForeman()
+    {
+        int with = 0, total = 0;
+        for (var layout : DungeonLayout.values())
+        {
+            for (int seed = 0; seed < 12; seed++)
+            {
+                var plan = DungeonPlan.generate(new DungeonBlueprint(DungeonSize.SMALL, DungeonTheme.FOUNDRY, 1 + seed % DungeonAddress.MAX_DIFFICULTY, layout, 104729L * seed + 11));
+                total++;
+                if (plan.mobs().stream().anyMatch(mob -> mob.mob() == DungeonMob.FOREMAN))
+                    with++;
+            }
+        }
+        assertThat(with).as("small foundries with a foreman").isGreaterThanOrEqualTo(total * 3 / 4);
+    }
+
+    @ParameterizedTest
+    @MethodSource("foundries")
     void noBelt_runsNearTheArrivalOrUnderAMob(DungeonBlueprint blueprint)
     {
         var plan = DungeonPlan.generate(blueprint);

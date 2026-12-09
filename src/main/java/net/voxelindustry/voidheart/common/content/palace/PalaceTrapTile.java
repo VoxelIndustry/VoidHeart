@@ -13,7 +13,7 @@ import java.util.List;
 
 /**
  * Knows the portcullis housings over its room's doorways, handed to it as the palace is written, and drops them all when its tile is sprung. Once sprung it
- * stays quiet until the gates have been down, wound back up and {@link #REARM_TICKS} more have passed.
+ * stays quiet until the gates have been down, wound back up and {@link #REARM_TICKS} more have passed. A Seneschal's keys disarm it for good.
  */
 public class PalaceTrapTile extends TileBase
 {
@@ -27,6 +27,7 @@ public class PalaceTrapTile extends TileBase
 
     private final List<BlockPos> housings = new ArrayList<>();
     private long armedAt;
+    private boolean disarmed;
 
     public PalaceTrapTile(BlockPos pos, BlockState state)
     {
@@ -58,7 +59,19 @@ public class PalaceTrapTile extends TileBase
 
     public boolean isArmed(long gameTime)
     {
-        return gameTime >= armedAt;
+        return !disarmed && gameTime >= armedAt;
+    }
+
+    public boolean isDisarmed()
+    {
+        return disarmed;
+    }
+
+    /** Never springs again, as a coffer opened with the Seneschal's keys. */
+    public void disarm()
+    {
+        disarmed = true;
+        setChanged();
     }
 
     /**
@@ -89,6 +102,7 @@ public class PalaceTrapTile extends TileBase
         housings.clear();
         input.read("housings", BlockPos.CODEC.listOf()).orElse(List.of()).forEach(this::keep);
         armedAt = input.getLongOr("armed_at", 0);
+        disarmed = input.getBooleanOr("disarmed", false);
     }
 
     @Override
@@ -99,5 +113,7 @@ public class PalaceTrapTile extends TileBase
             output.store("housings", BlockPos.CODEC.listOf(), housings);
         if (armedAt != 0)
             output.putLong("armed_at", armedAt);
+        if (disarmed)
+            output.putBoolean("disarmed", true);
     }
 }

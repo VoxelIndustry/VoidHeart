@@ -19,6 +19,12 @@ public final class PalaceSounds
     public static SoundEvent PORTCULLIS_RAISE;
     public static SoundEvent SENTINEL_GRIND;
     public static MobSounds SENTINEL;
+    public static MobSounds SENESCHAL;
+    public static SoundEvent SENESCHAL_PARRY;
+    public static SoundEvent SENESCHAL_RIPOSTE;
+    public static SoundEvent SENESCHAL_SWING;
+    public static SoundEvent SENESCHAL_SLAM;
+    public static SoundEvent SENESCHAL_OPEN;
 
     private PalaceSounds()
     {
@@ -33,6 +39,13 @@ public final class PalaceSounds
         SENTINEL_GRIND = register("entity.sentinel_statue.grind");
         SENTINEL = new MobSounds(register("entity.sentinel_statue.ambient"), register("entity.sentinel_statue.hurt"), register("entity.sentinel_statue.death"),
                 register("entity.sentinel_statue.step"));
+        SENESCHAL = new MobSounds(register("entity.seneschal.ambient"), register("entity.seneschal.hurt"), register("entity.seneschal.death"),
+                register("entity.seneschal.step"));
+        SENESCHAL_PARRY = register("entity.seneschal.parry");
+        SENESCHAL_RIPOSTE = register("entity.seneschal.riposte");
+        SENESCHAL_SWING = register("entity.seneschal.swing");
+        SENESCHAL_SLAM = register("entity.seneschal.slam");
+        SENESCHAL_OPEN = register("entity.seneschal.open");
     }
 
     private static SoundEvent register(String name)

@@ -421,6 +421,7 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(VoidHeartItems.LISTLESS_LEAD_INGOT, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.WRIGGLING_BRAIN, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.HEARTWOOD_KNOT, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(VoidHeartItems.BANKED_EMBER, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.RIFT_KEY, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.SALT, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.QUICKSILVER, ModelTemplates.FLAT_ITEM);

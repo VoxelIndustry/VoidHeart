@@ -15,7 +15,7 @@ import static net.voxelindustry.voidheart.common.world.dungeon.DungeonSize.CELL;
 /**
  * The Palace's hazards, laid once its rooms, chests and mobs are settled. Some rooms are trapped: a portcullis housing takes the place of each doorway's
  * lintel, and seamed tiles in their floors, or a trapped coffer standing on one, drop every gate of the room at once. Sentinel Statues stand against walls
- * and columns, facing into their rooms.
+ * and columns, facing into their rooms. A Seneschal stands in a trapped room for each of the size's count, to walk the trapped rooms and seal them.
  * <p>
  * It draws from a random of its own, so the rest of a Palace's layout is the same with or without them.
  */
@@ -34,6 +34,11 @@ public final class PalaceHazards
     public static final int OPENING_HEIGHT = CELL - 1;
 
     private static final long SALT = 0x9A1A_CE5L;
+    private static final long SENESCHAL_SALT = 0x5E_4E5C_A1L;
+    private static final int[] SENESCHALS_PER_SIZE = { 1, 2, 3 };
+    private static final int SENESCHAL_ATTEMPTS = 60;
+    /** How far a Seneschal keeps from its room's doorways, so it starts inside and not in a gate's way. */
+    public static final int SENESCHAL_DOOR_CLEARANCE = 3;
     private static final int[] TRAPPED_ROOMS_PER_SIZE = { 1, 3, 6 };
     private static final int[] SENTINELS_PER_SIZE = { 2, 4, 9 };
     private static final int MOST_TILES_PER_ROOM = 3;
@@ -44,6 +49,13 @@ public final class PalaceHazards
 
     /** A tile that springs the gates over its room's doorways, each a housing's grid coordinates. */
     public record Trap(int x, int y, int z, List<int[]> housings)
+    {
+    }
+
+    /**
+     * A trapped room, its walls' bounds, the housings over its doorways and the trap tiles under its coffers, all in grid coordinates.
+     */
+    public record GatedRoom(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, List<int[]> housings, List<int[]> coffers)
     {
     }
 
@@ -59,6 +71,7 @@ public final class PalaceHazards
     private final List<Trap> traps = new ArrayList<>();
     private final List<int[]> sentinels = new ArrayList<>();
     private final Map<DungeonRoom, List<int[]>> trapped = new LinkedHashMap<>();
+    private final List<GatedRoom> gatedRooms = new ArrayList<>();
 
     PalaceHazards(DungeonBlueprint blueprint, DungeonGrid grid, List<DungeonRoom> rooms, DepthsReef.CellTest safe, DepthsReef.CellTest walkwayFloor,
                   int[] entry, List<DungeonMobTable.Placement> mobs, List<int[]> chests)
@@ -83,7 +96,14 @@ public final class PalaceHazards
             return traps;
         setTraps();
         raiseSentinels();
+        gateRooms();
+        standSeneschals();
         return traps;
+    }
+
+    List<GatedRoom> gatedRooms()
+    {
+        return gatedRooms;
     }
 
     List<int[]> sentinels()
@@ -295,6 +315,81 @@ public final class PalaceHazards
         double dy = y - entry[1];
         double dz = z - entry[2];
         return dx * dx + dy * dy + dz * dz > ENTRY_CLEARANCE * ENTRY_CLEARANCE;
+    }
+
+    private void gateRooms()
+    {
+        for (var entry : trapped.entrySet())
+        {
+            var room = entry.getKey();
+            var coffers = new ArrayList<int[]>();
+            for (var trap : traps)
+            {
+                if (trap.housings() == entry.getValue() && grid.isInside(trap.x(), trap.y() + 1, trap.z())
+                        && grid.material(trap.x(), trap.y() + 1, trap.z()) == TRAPPED_CHEST)
+                    coffers.add(new int[] { trap.x(), trap.y(), trap.z() });
+            }
+            gatedRooms.add(new GatedRoom(room.minX(), room.minY(), room.minZ(), room.maxX(), room.maxY(), room.maxZ(), entry.getValue(), coffers));
+        }
+    }
+
+    // Seneschals --------------------------------------------------------------------------------------------------------
+
+    /**
+     * Stands a Seneschal in each of as many trapped rooms as the size counts, on open floor well inside it, on top of the other mobs. It draws from a random
+     * of its own, so the rest of the palace is the same with or without them.
+     */
+    private void standSeneschals()
+    {
+        if (trapped.isEmpty())
+            return;
+        var seneschalRandom = RandomSource.create(blueprint.seed() ^ SENESCHAL_SALT);
+        var order = new ArrayList<>(trapped.entrySet());
+        for (int i = order.size() - 1; i > 0; i--)
+            java.util.Collections.swap(order, i, seneschalRandom.nextInt(i + 1));
+        int wanted = Math.max(1, SENESCHALS_PER_SIZE[blueprint.size().ordinal()] * (2 + difficulty()) / 4);
+        int stood = 0;
+        for (var entry : order)
+        {
+            if (stood >= wanted)
+                break;
+            var room = entry.getKey();
+            for (int attempt = 0; attempt < SENESCHAL_ATTEMPTS; attempt++)
+            {
+                int x = room.minX() + 1 + seneschalRandom.nextInt(Math.max(1, room.maxX() - room.minX() - 1));
+                int z = room.minZ() + 1 + seneschalRandom.nextInt(Math.max(1, room.maxZ() - room.minZ() - 1));
+                int y = seneschalFloor(x, z, room);
+                if (y == Integer.MIN_VALUE || !clearOfDoors(x, z, entry.getValue()))
+                    continue;
+                mobs.add(new DungeonMobTable.Placement(DungeonMob.SENESCHAL, x, y, z, Direction.UP, 0));
+                stood++;
+                break;
+            }
+        }
+    }
+
+    /**
+     * @return where a Seneschal could stand at this column of the room, or {@link Integer#MIN_VALUE}
+     */
+    private int seneschalFloor(int x, int z, DungeonRoom room)
+    {
+        for (int y = room.minY() - FLOOR_REACH + 1; y <= room.minY() + FLOOR_REACH + 1; y++)
+        {
+            if (isStandable(x, y, z) && grid.isInside(x, y + 2, z) && grid.material(x, y + 2, z).isOpen() && !safe.test(x, y + 2, z)
+                    && farFromEntry(x, y, z) && clearOfMobs(x, y, z))
+                return y;
+        }
+        return Integer.MIN_VALUE;
+    }
+
+    private static boolean clearOfDoors(int x, int z, List<int[]> housings)
+    {
+        for (var housing : housings)
+        {
+            if (Math.max(Math.abs(housing[0] - x), Math.abs(housing[2] - z)) < SENESCHAL_DOOR_CLEARANCE)
+                return false;
+        }
+        return true;
     }
 
     // Sentinels ---------------------------------------------------------------------------------------------------------

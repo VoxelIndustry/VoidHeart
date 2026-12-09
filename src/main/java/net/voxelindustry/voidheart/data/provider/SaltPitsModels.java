@@ -28,9 +28,12 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  */
 final class SaltPitsModels
 {
-    /** The tub: a bottom, four walls, an axle's two wheels a side and a heap of ore over its rim. */
+    /**
+     * The tub: a bottom, four walls, an axle's two wheels a side and a heap of ore over its rim. No two boxes show a face on one plane where they overlap, or the
+     * faces fight.
+     */
     private static final int[][] TUB = {
-            { 2, 2, 1, 14, 4, 15 },
+            { 2, 2, 2, 14, 4, 14 },
             { 1, 3, 1, 15, 12, 2 },
             { 1, 3, 14, 15, 12, 15 },
             { 1, 3, 2, 2, 12, 14 },
@@ -54,7 +57,7 @@ final class SaltPitsModels
             { 3, 2, 2, 13, 4, 6 },
             { 2, 3, 9, 4, 9, 14 },
     };
-    private static final int[][] WRECK_WHEEL = { { 11, 2, 9, 15, 4, 13 } };
+    private static final int[][] WRECK_WHEEL = { { 10, 3, 8, 14, 5, 12 } };
     /** Spilled ore lies in low tiers, widest first. */
     private static final int[][] ORE_TIERS = {
             { 1, 0, 1, 15, 2, 15 },
@@ -69,14 +72,16 @@ final class SaltPitsModels
             { 2, 6, 4, 4, 7, 12 },
             { 12, 6, 4, 14, 7, 12 },
             { 4, 7, 7, 12, 8, 9 },
-            { 7, 7, 4, 9, 8, 12 },
+            { 7, 7, 4, 9, 8, 7 },
+            { 7, 7, 9, 9, 8, 12 },
     };
     private static final int[][] CHANDELIER_DROPS = {
             { 2, 3, 2, 4, 6, 4 },
             { 12, 3, 2, 14, 6, 4 },
             { 2, 3, 12, 4, 6, 14 },
             { 12, 3, 12, 14, 6, 14 },
-            { 7, 4, 7, 9, 10, 9 },
+            { 7, 4, 7, 9, 7, 9 },
+            { 7, 8, 7, 9, 10, 9 },
     };
     private static final int[][] CHANDELIER_CANDLES = {
             { 7, 7, 2, 9, 10, 4 },

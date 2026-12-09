@@ -52,6 +52,16 @@ final class GeodeGrowth
     private static final double TUNNEL_RESONANT_CHANCE = 0.12;
     private static final double TUNNEL_CLUSTER_CHANCE = 0.3;
 
+    private static final long PEACOCK_SALT = 0x9EAC0CL;
+    public static final int[] PEACOCKS_PER_SIZE = { 1, 2, 3 };
+    public static final int PEACOCK_HEADROOM = 3;
+    public static final int PEACOCK_FROM_ENTRY = 12;
+    public static final int PEACOCK_MOB_CLEARANCE = 2;
+    /** A Peacock stands within this of a cluster to graze where any room has one. */
+    public static final int PEACOCK_CLUSTER_REACH = 8;
+    private static final int PEACOCK_ATTEMPTS = 40;
+    private static final int PEACOCK_FLOOR_REACH = 2;
+
     private final DungeonBlueprint blueprint;
     private final DungeonGrid grid;
     private final List<DungeonRoom> rooms;
@@ -435,5 +445,145 @@ final class GeodeGrowth
                 }
             }
         }
+    }
+
+    /**
+     * Stands the Geode Reliquary's Peacocks once the mobs are placed, on a random of their own: more in larger and harder reliquaries and never none,
+     * one to a room, on open floor wide enough for it (no spikes underfoot) away from the way in and the other mobs, near clusters to graze where any
+     * room has some.
+     */
+    static void standPeacocks(DungeonBlueprint blueprint, DungeonGrid grid, List<DungeonRoom> rooms, int[] entry, List<DungeonMobTable.Placement> mobs)
+    {
+        var random = RandomSource.create(blueprint.seed() ^ PEACOCK_SALT);
+        int difficulty = Math.max(DungeonAddress.MIN_DIFFICULTY, blueprint.difficulty());
+        int wanted = Math.max(1, PEACOCKS_PER_SIZE[blueprint.size().ordinal()] * (1 + difficulty) / (1 + DungeonAddress.MAX_DIFFICULTY));
+        var order = new ArrayList<>(rooms);
+        for (int i = order.size() - 1; i > 0; i--)
+            java.util.Collections.swap(order, i, random.nextInt(i + 1));
+
+        int stood = 0;
+        for (boolean nearClusters : new boolean[] { true, false })
+        {
+            for (var room : order)
+            {
+                if (stood >= wanted)
+                    return;
+                if (mobs.stream().anyMatch(mob -> mob.mob() == DungeonMob.PEACOCK && inside(room, mob.x(), mob.y(), mob.z())))
+                    continue;
+                int[] at = peacockSite(grid, room, entry, mobs, nearClusters, random);
+                if (at == null)
+                    continue;
+                mobs.add(new DungeonMobTable.Placement(DungeonMob.PEACOCK, at[0], at[1], at[2], Direction.UP, 0));
+                stood++;
+            }
+        }
+        // A small reliquary may be a single street with no room but the way in: it still gets one, on any open floor far enough from it
+        if (stood == 0)
+        {
+            var at = anySite(grid, blueprint.size().edge(), entry, mobs, random);
+            if (at != null)
+                mobs.add(new DungeonMobTable.Placement(DungeonMob.PEACOCK, at[0], at[1], at[2], Direction.UP, 0));
+        }
+    }
+
+    /** One open floor in the whole reliquary away from the way in, near clusters where any is. */
+    private static int @Nullable [] anySite(DungeonGrid grid, int edge, int[] entry, List<DungeonMobTable.Placement> mobs, RandomSource random)
+    {
+        var near = new ArrayList<int[]>();
+        var far = new ArrayList<int[]>();
+        for (int y = 1; y < edge - PEACOCK_HEADROOM; y++)
+        {
+            for (int z = 1; z < edge - 1; z++)
+            {
+                for (int x = 1; x < edge - 1; x++)
+                {
+                    if (Math.abs(x - entry[0]) < PEACOCK_FROM_ENTRY && Math.abs(y - entry[1]) < PEACOCK_FROM_ENTRY && Math.abs(z - entry[2]) < PEACOCK_FROM_ENTRY)
+                        continue;
+                    if (!standsPeacock(grid, x, y, z) || !clearOfMobs(mobs, x, y, z))
+                        continue;
+                    (clusterNear(grid, x, y, z) ? near : far).add(new int[] { x, y, z });
+                }
+            }
+        }
+        var pool = near.isEmpty() ? far : near;
+        return pool.isEmpty() ? null : pool.get(random.nextInt(pool.size()));
+    }
+
+    private static int @Nullable [] peacockSite(DungeonGrid grid, DungeonRoom room, int[] entry, List<DungeonMobTable.Placement> mobs, boolean nearClusters,
+                                                RandomSource random)
+    {
+        for (int attempt = 0; attempt < PEACOCK_ATTEMPTS; attempt++)
+        {
+            int x = room.minX() + random.nextInt(room.maxX() - room.minX() + 1);
+            int z = room.minZ() + random.nextInt(room.maxZ() - room.minZ() + 1);
+            for (int y = room.minY() - PEACOCK_FLOOR_REACH; y <= room.minY() + PEACOCK_FLOOR_REACH + 1; y++)
+            {
+                if (!standsPeacock(grid, x, y, z) || Math.abs(x - entry[0]) < PEACOCK_FROM_ENTRY && Math.abs(y - entry[1]) < PEACOCK_FROM_ENTRY
+                                                     && Math.abs(z - entry[2]) < PEACOCK_FROM_ENTRY)
+                    continue;
+                if (!clearOfMobs(mobs, x, y, z) || nearClusters && !clusterNear(grid, x, y, z))
+                    continue;
+                return new int[] { x, y, z };
+            }
+        }
+        return null;
+    }
+
+    /** Whole floor under the three by three it stands on, no spikes, and open air its whole height over it. */
+    static boolean standsPeacock(DungeonGrid grid, int x, int y, int z)
+    {
+        for (int dz = -1; dz <= 1; dz++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                if (!grid.isInside(x + dx, y - 1, z + dz))
+                    return false;
+                var floor = grid.material(x + dx, y - 1, z + dz);
+                if (floor.isOpen() || !floor.isCube() || !floor.isAnchor())
+                    return false;
+                for (int up = 0; up < PEACOCK_HEADROOM; up++)
+                {
+                    if (!grid.isInside(x + dx, y + up, z + dz) || !grid.material(x + dx, y + up, z + dz).isOpen())
+                        return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static boolean clusterNear(DungeonGrid grid, int x, int y, int z)
+    {
+        int reach = PEACOCK_CLUSTER_REACH;
+        for (int dy = -2; dy <= 3; dy++)
+        {
+            for (int dz = -reach; dz <= reach; dz++)
+            {
+                for (int dx = -reach; dx <= reach; dx++)
+                {
+                    if (!grid.isInside(x + dx, y + dy, z + dz))
+                        continue;
+                    var material = grid.material(x + dx, y + dy, z + dz);
+                    if (material == CLUSTER_AZURIUM || material == CLUSTER_RUBRUM || material == CLUSTER_AZURIUM_HABITED || material == CLUSTER_RUBRUM_HABITED)
+                        return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean clearOfMobs(List<DungeonMobTable.Placement> mobs, int x, int y, int z)
+    {
+        for (var mob : mobs)
+        {
+            int reach = mob.mob().halfWidth + 1 + PEACOCK_MOB_CLEARANCE;
+            if (Math.abs(mob.x() - x) <= reach && Math.abs(mob.z() - z) <= reach && Math.abs(mob.y() - y) <= Math.max(mob.mob().height, PEACOCK_HEADROOM))
+                return false;
+        }
+        return true;
+    }
+
+    private static boolean inside(DungeonRoom room, int x, int y, int z)
+    {
+        return x >= room.minX() && x <= room.maxX() && z >= room.minZ() && z <= room.maxZ() && y >= room.minY() - PEACOCK_FLOOR_REACH && y <= room.maxY();
     }
 }

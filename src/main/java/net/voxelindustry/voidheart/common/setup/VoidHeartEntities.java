@@ -55,6 +55,7 @@ import net.voxelindustry.voidheart.common.content.underway.security.Searchlight;
 import net.voxelindustry.voidheart.common.content.underway.security.Tripwire;
 import net.voxelindustry.voidheart.common.content.underway.security.TurretWell;
 import net.voxelindustry.voidheart.common.content.underway.security.SentinelEye;
+import net.voxelindustry.voidheart.common.content.foundry.Foreman;
 import net.voxelindustry.voidheart.common.content.underway.security.TurretCupola;
 import net.voxelindustry.voidheart.common.content.kleinstar.KleinStar;
 import net.voxelindustry.voidheart.common.content.mob.VoidOrb;
@@ -126,6 +127,21 @@ public class VoidHeartEntities
     public static EntityType<MarionetteString> MARIONETTE_STRING;
     public static EntityType<MarionetteKnife> MARIONETTE_KNIFE;
     public static EntityType<net.voxelindustry.voidheart.common.content.palace.SentinelStatue> SENTINEL_STATUE;
+    public static EntityType<Foreman> FOREMAN;
+    public static EntityType<net.voxelindustry.voidheart.common.content.palace.Seneschal> SENESCHAL;
+    public static EntityType<net.voxelindustry.voidheart.common.content.rime.Aurochs> AUROCHS;
+    public static EntityType<net.voxelindustry.voidheart.common.content.saltpits.Penitent> PENITENT;
+    public static EntityType<net.voxelindustry.voidheart.common.content.glassed.Sandclad> SANDCLAD;
+    public static EntityType<net.voxelindustry.voidheart.common.content.geode.Peacock> PEACOCK;
+    public static EntityType<net.voxelindustry.voidheart.common.content.geode.PeacockGem> PEACOCK_GEM;
+    public static EntityType<net.voxelindustry.voidheart.common.content.theatre.Understudy> UNDERSTUDY;
+    public static EntityType<net.voxelindustry.voidheart.common.content.cathedral.Cantor> CANTOR;
+    public static EntityType<net.voxelindustry.voidheart.common.content.voidtemple.Undertow> UNDERTOW;
+    public static EntityType<net.voxelindustry.voidheart.common.content.mycosis.CapMother> CAP_MOTHER;
+    public static EntityType<net.voxelindustry.voidheart.common.content.mycosis.CapSprout> CAP_SPROUT;
+    public static EntityType<net.voxelindustry.voidheart.common.content.mycosis.CapSpore> CAP_SPORE;
+    public static EntityType<net.voxelindustry.voidheart.common.content.depths.ColonyBell> COLONY_BELL;
+    public static EntityType<net.voxelindustry.voidheart.common.content.monastery.Lammergeier> LAMMERGEIER;
 
     public static void registerEntities()
     {
@@ -168,6 +184,55 @@ public class VoidHeartEntities
                 .noSave()
                 .noSummon()
                 .noLootTable());
+        UNDERSTUDY = register("understudy", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.theatre.Understudy::new, MobCategory.MONSTER)
+                .sized(net.voxelindustry.voidheart.common.content.theatre.Understudy.WIDTH, net.voxelindustry.voidheart.common.content.theatre.Understudy.HEIGHT)
+                .eyeHeight(1.9F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(UNDERSTUDY, net.voxelindustry.voidheart.common.content.theatre.Understudy.createAttributes());
+        CANTOR = register("cantor", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.cathedral.Cantor::new, MobCategory.MONSTER)
+                .sized(net.voxelindustry.voidheart.common.content.cathedral.Cantor.WIDTH, net.voxelindustry.voidheart.common.content.cathedral.Cantor.HEIGHT)
+                .eyeHeight(2.35F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(CANTOR, net.voxelindustry.voidheart.common.content.cathedral.Cantor.createAttributes());
+        UNDERTOW = register("undertow", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.voidtemple.Undertow::new, MobCategory.MONSTER)
+                .sized(net.voxelindustry.voidheart.common.content.voidtemple.Undertow.WIDTH, net.voxelindustry.voidheart.common.content.voidtemple.Undertow.HEIGHT)
+                .eyeHeight(0.65F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(UNDERTOW, net.voxelindustry.voidheart.common.content.voidtemple.Undertow.createAttributes());
+        CAP_MOTHER = register("cap_mother", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.mycosis.CapMother::new, MobCategory.MONSTER)
+                .sized(net.voxelindustry.voidheart.common.content.mycosis.CapMother.WIDTH, net.voxelindustry.voidheart.common.content.mycosis.CapMother.HEIGHT)
+                .eyeHeight(1.75F)
+                .fireImmune()
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(CAP_MOTHER, net.voxelindustry.voidheart.common.content.mycosis.CapMother.createAttributes());
+        CAP_SPROUT = register("cap_sprout", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.mycosis.CapSprout::new, MobCategory.MISC)
+                .sized(net.voxelindustry.voidheart.common.content.mycosis.CapSprout.WIDTH, net.voxelindustry.voidheart.common.content.mycosis.CapSprout.HEIGHT)
+                .eyeHeight(0.3F)
+                .fireImmune()
+                .clientTrackingRange(8)
+                .noSave()
+                .noLootTable());
+        FabricDefaultAttributeRegistry.register(CAP_SPROUT, net.voxelindustry.voidheart.common.content.mycosis.CapSprout.createAttributes());
+        CAP_SPORE = register("cap_spore", EntityType.Builder.<net.voxelindustry.voidheart.common.content.mycosis.CapSpore>of(net.voxelindustry.voidheart.common.content.mycosis.CapSpore::new, MobCategory.MISC)
+                .sized(0.3F, 0.3F)
+                .clientTrackingRange(8)
+                .updateInterval(1)
+                .fireImmune()
+                .noSave()
+                .noSummon()
+                .noLootTable());
+        // Its glow carries far through the trench's fog, so it is followed from further off than most
+        COLONY_BELL = register("colony_bell", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.depths.ColonyBell::new, MobCategory.MONSTER)
+                .sized(net.voxelindustry.voidheart.common.content.depths.ColonyBell.WIDTH, net.voxelindustry.voidheart.common.content.depths.ColonyBell.HEIGHT)
+                .eyeHeight(0.45F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(COLONY_BELL, net.voxelindustry.voidheart.common.content.depths.ColonyBell.createAttributes());
+        // It circles high over the terraces and is watched from far across the cube
+        LAMMERGEIER = register("lammergeier", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.monastery.Lammergeier::new, MobCategory.MONSTER)
+                .sized(net.voxelindustry.voidheart.common.content.monastery.Lammergeier.WIDTH, net.voxelindustry.voidheart.common.content.monastery.Lammergeier.HEIGHT)
+                .eyeHeight(0.7F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(LAMMERGEIER, net.voxelindustry.voidheart.common.content.monastery.Lammergeier.createAttributes());
 
         // Sized as the mob it was raised from, once it knows which
         HARVEST_WRAITH = register("harvest_wraith", EntityType.Builder.of(HarvestWraith::new, MobCategory.MISC)
@@ -517,6 +582,51 @@ public class VoidHeartEntities
                 .eyeHeight(1.85F)
                 .clientTrackingRange(10));
         FabricDefaultAttributeRegistry.register(SENTINEL_STATUE, net.voxelindustry.voidheart.common.content.palace.SentinelStatue.createAttributes());
+
+        FOREMAN = register("foreman", EntityType.Builder.of(Foreman::new, MobCategory.MONSTER)
+                .sized(Foreman.WIDTH, Foreman.HEIGHT)
+                .eyeHeight(2.3F)
+                .fireImmune()
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(FOREMAN, Foreman.createAttributes());
+
+        SENESCHAL = register("seneschal", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.palace.Seneschal::new, MobCategory.MONSTER)
+                .sized(net.voxelindustry.voidheart.common.content.palace.Seneschal.WIDTH, net.voxelindustry.voidheart.common.content.palace.Seneschal.HEIGHT)
+                .eyeHeight(2.15F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(SENESCHAL, net.voxelindustry.voidheart.common.content.palace.Seneschal.createAttributes());
+
+        AUROCHS = register("aurochs", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.rime.Aurochs::new, MobCategory.MONSTER)
+                .sized(net.voxelindustry.voidheart.common.content.rime.Aurochs.WIDTH, net.voxelindustry.voidheart.common.content.rime.Aurochs.HEIGHT)
+                .eyeHeight(1.3F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(AUROCHS, net.voxelindustry.voidheart.common.content.rime.Aurochs.createAttributes());
+
+        PENITENT = register("penitent", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.saltpits.Penitent::new, MobCategory.MONSTER)
+                .sized(net.voxelindustry.voidheart.common.content.saltpits.Penitent.WIDTH, net.voxelindustry.voidheart.common.content.saltpits.Penitent.HEIGHT)
+                .eyeHeight(1.65F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(PENITENT, net.voxelindustry.voidheart.common.content.saltpits.Penitent.createAttributes());
+
+        SANDCLAD = register("sandclad", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.glassed.Sandclad::new, MobCategory.MONSTER)
+                .sized(net.voxelindustry.voidheart.common.content.glassed.Sandclad.WIDTH, net.voxelindustry.voidheart.common.content.glassed.Sandclad.HEIGHT)
+                .eyeHeight(2.0F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(SANDCLAD, net.voxelindustry.voidheart.common.content.glassed.Sandclad.createAttributes());
+
+        PEACOCK = register("peacock", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.geode.Peacock::new, MobCategory.MONSTER)
+                .sized(net.voxelindustry.voidheart.common.content.geode.Peacock.WIDTH, net.voxelindustry.voidheart.common.content.geode.Peacock.HEIGHT)
+                .eyeHeight(1.85F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(PEACOCK, net.voxelindustry.voidheart.common.content.geode.Peacock.createAttributes());
+        PEACOCK_GEM = register("peacock_gem", EntityType.Builder.<net.voxelindustry.voidheart.common.content.geode.PeacockGem>of(net.voxelindustry.voidheart.common.content.geode.PeacockGem::new, MobCategory.MISC)
+                .sized(0.3F, 0.3F)
+                .clientTrackingRange(8)
+                .updateInterval(1)
+                .fireImmune()
+                .noSave()
+                .noSummon()
+                .noLootTable());
 
         MARIONETTE_STRING = register("marionette_string", EntityType.Builder.<MarionetteString>of(MarionetteString::new, MobCategory.MISC)
                 .sized(0.3F, 0.3F)
