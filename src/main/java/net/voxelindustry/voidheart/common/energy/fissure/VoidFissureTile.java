@@ -13,6 +13,7 @@ import net.voxelindustry.steamlayer.tile.TileBase;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.essence.IEssenceReceiver;
+import net.voxelindustry.voidheart.common.content.essence.VoidHarvest;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
 import net.voxelindustry.voidheart.common.energy.grid.VoidGrid;
 import net.voxelindustry.voidheart.common.ley.Ley;
@@ -27,7 +28,7 @@ import java.util.WeakHashMap;
 /**
  * A Void Fissure or Void Wound. A fissure offers void energy through {@link VoidEnergy#offer} by its width, and only what the network takes; a wound
  * offers none. Both seep: the seep spreads from the crack a block a minute up to its width's radius, weakens wards and hastens corruption inside it,
- * lets weak void creatures through, and taints the node of a ley line close by.
+ * lets weak void creatures through, and taints the node of a ley line close by. Both trickle Void essence into collectors attuned to it nearby.
  * <p>
  * Relays link to it as to any receiver and pour Contravoid in. Once its cost is paid it draws shut over {@link VoidFissureBalance#CLOSE_TICKS}, its seep
  * thinning with it, and is gone.
@@ -110,6 +111,8 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
 
         if (Math.floorMod(now + worldPosition.hashCode(), TAINT_TICKS) == 0)
             taintNearbyLine(level);
+        if (VoidHarvest.pours(now, worldPosition))
+            VoidHarvest.emit(level, worldPosition, VoidHarvest.fromFissure(size()));
 
         // Progress toward the next creature, so a fissure that starts or stops being drawn on mid-wait keeps what it has gathered
         spawnProgress += 1F / SeepMath.spawnIntervalTicks(width, drawn);

@@ -782,7 +782,7 @@ final class WorksView
     {
         var key = net.minecraft.resources.Identifier.tryParse(id);
         if (key != null && EssenceRegistry.ESSENCE_REGISTRY.containsKey(key))
-            return Component.translatable(EssenceRegistry.ESSENCE_REGISTRY.getValue(key).translatableName());
+            return EssenceRegistry.ESSENCE_REGISTRY.getValue(key).named();
         return Component.literal(id);
     }
 

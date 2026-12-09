@@ -13,26 +13,30 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.common.content.pillar.VoidPillarTile;
-import net.voxelindustry.voidheart.common.content.repair.ExperienceSkullTile;
+import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.essence.EssenceStorage;
+import net.voxelindustry.voidheart.common.content.essence.OfferingHarvest;
+import net.voxelindustry.voidheart.common.content.essence.RavenousStorageTile;
 import net.voxelindustry.voidheart.common.content.repair.MendingAltarTile;
 import net.voxelindustry.voidheart.common.content.repair.MendingRepair;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
- * A damaged pickaxe laid on the mending altar with a real click is mended by a diamond eaten from a pillar beside it, then by experience drawn from a
- * skull nearby, and taken back with an empty hand.
+ * A damaged pickaxe laid on the mending altar with a real click is mended by a diamond eaten from a pillar beside it, then by Offering fed from a
+ * store beside it, and taken back with an empty hand.
  */
 public class MendingAltarClientTest implements FabricClientGameTest
 {
     private static final BlockPos ALTAR  = new BlockPos(0, FLAT_FEET, 0);
     private static final BlockPos EAST   = ALTAR.east();
     private static final BlockPos WEST   = ALTAR.west();
-    private static final BlockPos SKULL  = ALTAR.offset(2, 0, 2);
+    private static final BlockPos STORE  = ALTAR.offset(2, 0, 2);
 
     private static final int DAMAGE     = 1000;
-    private static final int EXPERIENCE = 1000;
+    private static final int OFFERING   = 20_000;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -69,8 +73,13 @@ public class MendingAltarClientTest implements FabricClientGameTest
             level.setBlockAndUpdate(ALTAR, VoidHeartBlocks.MENDING_ALTAR.defaultBlockState());
             level.setBlockAndUpdate(EAST, VoidHeartBlocks.VOID_PILLAR.defaultBlockState());
             level.setBlockAndUpdate(WEST, VoidHeartBlocks.VOID_PILLAR.defaultBlockState());
-            level.setBlockAndUpdate(SKULL, VoidHeartBlocks.EXPERIENCE_SKULL.defaultBlockState());
-            skull(minecraft).setExperience(EXPERIENCE);
+            // A store of Offering beside the altar feeds it straight, as relays would from farther
+            var stored = new EssenceStorage(EssenceRegistry.OFFERING, RavenousStorageTile.CAPACITY);
+            stored.fill(EssenceRegistry.OFFERING, OFFERING);
+            var stack = new ItemStack(VoidHeartBlocks.RAVENOUS_STORAGE);
+            stack.set(VoidHeartDataComponents.ESSENCE_STORAGE, stored);
+            level.setBlockAndUpdate(STORE, VoidHeartBlocks.RAVENOUS_STORAGE.defaultBlockState());
+            VoidHeartBlocks.RAVENOUS_STORAGE.setPlacedBy(level, STORE, VoidHeartBlocks.RAVENOUS_STORAGE.defaultBlockState(), null, stack);
             pillar(minecraft, EAST).setStack(new ItemStack(Items.DIAMOND));
             player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, damagedPickaxe(DAMAGE));
         });
@@ -95,18 +104,19 @@ public class MendingAltarClientTest implements FabricClientGameTest
         server.runOnServer(minecraft ->
         {
             expect(pillar(minecraft, EAST).getStack().isEmpty(), "the diamond was not eaten");
-            expect(skull(minecraft).getExperience() == EXPERIENCE, "experience was drawn while a repair material was waiting");
+            expect(stored(minecraft) == OFFERING, "Offering was drawn while a repair material was waiting");
         });
 
         context.waitTicks(25);
         context.takeScreenshot("mending-altar-drinking");
 
-        // A diamond laid while the altar drinks is eaten before any more experience is spent
+        // A diamond laid while the altar drinks is eaten before any more Offering is spent
         var laid = server.computeOnServer(minecraft ->
         {
-            expect(skull(minecraft).getExperience() < EXPERIENCE, "the altar was not drinking from the skull yet");
+            expect(stored(minecraft) < OFFERING, "the altar was not drinking from the store yet");
+            expect(altar(minecraft).getTool().getDamageValue() < afterDiamond, "the altar had not spent Offering on the pickaxe yet");
             pillar(minecraft, WEST).setStack(new ItemStack(Items.DIAMOND));
-            return new int[]{altar(minecraft).getTool().getDamageValue(), skull(minecraft).getExperience()};
+            return new int[]{altar(minecraft).getTool().getDamageValue()};
         });
         var afterSecondDiamond = laid[0] - MendingRepair.materialRepair(Items.DIAMOND_PICKAXE.getDefaultInstance().getMaxDamage(), laid[0]);
         waitFor(context, server, 200, "the diamond laid while drinking was not eaten", minecraft -> pillar(minecraft, WEST).getStack().isEmpty());
@@ -114,16 +124,17 @@ public class MendingAltarClientTest implements FabricClientGameTest
         {
             var damage = altar(minecraft).getTool().getDamageValue();
             expect(damage == afterSecondDiamond, "the pickaxe has " + damage + " damage after the second diamond, expected " + afterSecondDiamond);
-            expect(skull(minecraft).getExperience() == laid[1], "experience was drawn while the second diamond waited");
         });
 
-        waitFor(context, server, 600, () -> "the skull did not finish mending the pickaxe", minecraft -> !altar(minecraft).getTool().isDamaged());
+        waitFor(context, server, 900, () -> "Offering did not finish mending the pickaxe", minecraft -> !altar(minecraft).getTool().isDamaged());
         context.waitTicks(2);
         server.runOnServer(minecraft ->
         {
-            var spent = (afterSecondDiamond + MendingRepair.DURABILITY_PER_EXPERIENCE - 1) / MendingRepair.DURABILITY_PER_EXPERIENCE;
-            var left = skull(minecraft).getExperience();
-            expect(left == laid[1] - spent, "the skull holds " + left + ", expected " + (laid[1] - spent));
+            // Every point spent mends two durability, at Offering's price, and what the altar drank and has not spent stays in it
+            var points = (afterDiamond - laid[0]) / MendingRepair.DURABILITY_PER_EXPERIENCE
+                         + (afterSecondDiamond + MendingRepair.DURABILITY_PER_EXPERIENCE - 1) / MendingRepair.DURABILITY_PER_EXPERIENCE;
+            var spent = OFFERING - stored(minecraft) - altar(minecraft).getOffering();
+            expect(spent == points * OfferingHarvest.PRICE_PER_POINT, "the altar spent " + spent + " Offering, expected " + points * OfferingHarvest.PRICE_PER_POINT);
             expect(!altar(minecraft).isRepairing() && !minecraft.overworld().getBlockState(ALTAR).getValue(BlockStateProperties.LIT),
                     "the altar kept mending a whole tool");
         });
@@ -137,8 +148,11 @@ public class MendingAltarClientTest implements FabricClientGameTest
             var held = player(minecraft).getMainHandItem();
             expect(held.is(Items.DIAMOND_PICKAXE) && !held.isDamaged(), "the pickaxe did not come back whole, got " + held);
 
-            // Nothing left to mend with
-            skull(minecraft).setExperience(0);
+            // Nothing left to mend with: the store gone, and a fresh altar holding no Offering left over
+            var level = minecraft.overworld();
+            level.removeBlock(STORE, false);
+            level.removeBlock(ALTAR, false);
+            level.setBlockAndUpdate(ALTAR, VoidHeartBlocks.MENDING_ALTAR.defaultBlockState());
             player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, damagedPickaxe(DAMAGE));
         });
         context.waitTicks(2);
@@ -195,10 +209,10 @@ public class MendingAltarClientTest implements FabricClientGameTest
         throw new AssertionError("No pillar at " + pos);
     }
 
-    private static ExperienceSkullTile skull(MinecraftServer minecraft)
+    private static int stored(MinecraftServer minecraft)
     {
-        if (minecraft.overworld().getBlockEntity(SKULL) instanceof ExperienceSkullTile skull)
-            return skull;
-        throw new AssertionError("No experience skull at " + SKULL);
+        if (minecraft.overworld().getBlockEntity(STORE) instanceof RavenousStorageTile store)
+            return store.amountOf(EssenceRegistry.OFFERING);
+        throw new AssertionError("No store at " + STORE);
     }
 }

@@ -25,7 +25,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * A staff with a memoriam core that holds one slate, set into it at the Graving Table. Used, its rune's glyph lights on its head for a moment, then the rune is
- * cast, paid from the staff's charge of the rune's element, which only a Rune Pedestal refills, or for an Offering from its holder's experience. A Void
+ * cast, paid from the staff's charge of the rune's element, which only a Rune Pedestal refills. A Void
  * rune answers only where the void reaches. A rune heavier than its holder can bear does not answer them. A rune whose arrangement is a litany its holder knows
  * casts that litany instead, at the litany's own cost and pace. After a cast the staff rests a while, on its own: other staves answer meanwhile.
  */

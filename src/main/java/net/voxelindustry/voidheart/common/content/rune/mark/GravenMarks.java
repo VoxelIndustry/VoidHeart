@@ -21,7 +21,6 @@ import net.voxelindustry.voidheart.common.content.research.VoidGrafts;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
-import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
 import net.voxelindustry.voidheart.common.content.rune.RunePayment;
 import net.voxelindustry.voidheart.common.content.rune.RuneSlateItem;
 import net.voxelindustry.voidheart.common.content.rune.RuneText;
@@ -36,8 +35,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * Graven Marks: runes carried in a player's own flesh. One is taken by eating a mark made at the altar from an inscribed Lesser slate, one for each graft
- * the player has taken. A mark is never empty and never left at home: it answers Wound, Brink, Fall or Heartbreak paid in hunger, or in experience for an
- * Offering. Its weight is held back for good from the strain every other rune may use. Marks are kept through death; salt rubbed in at a Void Altar scours
+ * the player has taken. A mark is never empty and never left at home: it answers Wound, Brink, Fall or Heartbreak paid in hunger. Its weight is held back for good from the strain every other rune may use. Marks are kept through death; salt rubbed in at a Void Altar scours
  * the newest away, with no refund.
  */
 public final class GravenMarks
@@ -113,7 +111,7 @@ public final class GravenMarks
     }
 
     /**
-     * Pays a mark's answer: in experience for an Offering, otherwise in hunger, which a starved body can't give. A Void mark answers only where the void
+     * Pays a mark's answer in hunger, which a starved body can't give. A Void mark answers only where the void
      * reaches, and a Fouled one corrupts its bearer each time. A body that no longer bears its marks gets no answer from them.
      *
      * @return whether it was paid; nothing is taken when it can't be
@@ -127,19 +125,9 @@ public final class GravenMarks
             return false;
         if (!player.hasInfiniteMaterials())
         {
-            if (element == Glyph.OFFERING)
-            {
-                int points = RunePayment.experience(RuneBalance.castCost(rune));
-                if (RunePayment.experienceGivable(player) < points)
-                    return false;
-                RunePayment.giveUp(player, points);
-            }
-            else
-            {
-                if (player.getFoodData().getFoodLevel() <= 0)
-                    return false;
-                player.causeFoodExhaustion(MarkRules.exhaustion(rune));
-            }
+            if (player.getFoodData().getFoodLevel() <= 0)
+                return false;
+            player.causeFoodExhaustion(MarkRules.exhaustion(rune));
         }
         RunePayment.foul(player, rune);
         return true;

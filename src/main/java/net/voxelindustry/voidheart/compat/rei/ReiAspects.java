@@ -24,6 +24,8 @@ final class ReiAspects
             case "fiery" -> 0xFFFF8A3D;
             case "suffering" -> 0xFFD8606A;
             case "contravoid" -> 0xFFB48CE6;
+            case "void" -> 0xFF9A7AE8;
+            case "offering" -> 0xFFC9A440;
             default -> 0xFF999999;
         };
     }

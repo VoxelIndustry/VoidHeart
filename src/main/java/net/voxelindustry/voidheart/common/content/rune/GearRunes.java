@@ -44,7 +44,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 /**
  * The game side of weapon and armor runes. A weapon's rune answers on Strike, a charged hit or a full draw landing, or on Kill, leaping from the slain to the
  * next foe; Glut, Kill's profane double, answers the same way and grows stronger with each kill of a spree. An armor piece's answers on Wound when its
- * wearer is hurt by a creature, on Brink when they drop below a third of their health, or on Fall when a landing hurts them. Each answer is paid from the item's own charge, or for an Offering from the holder's experience; a spent rune is dark and waits, and one
+ * wearer is hurt by a creature, on Brink when they drop below a third of their health, or on Fall when a landing hurts them. Each answer is paid from the item's own charge; a spent rune is dark and waits, and one
  * heavier than its holder bears doesn't answer them. Every form answers: a Touch lands on the foe, a Bolt, Beam or Chain goes to it, and a Burst or Ward
  * spreads where the blow fell or around the wearer. An Offering answers the ally most in need instead of a foe. A player's Graven Marks answer Wound, Brink
  * and Fall beside their armor, paid in hunger, and Heartbreak as a broken second heart bursts back.
@@ -541,7 +541,7 @@ public final class GearRunes
     }
 
     /**
-     * Takes the answer's price, refusing a holder who can't bear the rune's weight or can't pay it: too spent, too poor in experience for an Offering, or
+     * Takes the answer's price, refusing a holder who can't bear the rune's weight or can't pay it: too spent, or
      * standing where the void doesn't reach for a Void rune.
      */
     private static boolean pay(ServerPlayer holder, ItemStack stack, Rune rune)

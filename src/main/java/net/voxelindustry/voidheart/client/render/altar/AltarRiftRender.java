@@ -58,7 +58,6 @@ public final class AltarRiftRender
     private static final int CORE_FRAME_TICKS = 5;
 
     public static final int  RIFT_COLOR       = 0x5EF2A6;
-    public static final int  EXPERIENCE_COLOR = 0xB8F25E;
     private static final int WHITE            = 0xFFFFFF;
 
     // How far toward white each layer's color goes, and its alpha
@@ -310,7 +309,7 @@ public final class AltarRiftRender
         float tail = RIBBON_END * (ribbon.endedAt() < 0 ? 0 : Math.clamp((now - ribbon.endedAt()) / RIBBON_DRAW_TICKS, 0, 1));
         if (head <= tail)
             return;
-        int color = ribbon.experience() ? EXPERIENCE_COLOR : RIFT_COLOR;
+        int color = RIFT_COLOR;
 
         var controls = new Vector3fc[]{
                 local(ribbon.from(), originX, originY, originZ), local(ribbon.first(), originX, originY, originZ),

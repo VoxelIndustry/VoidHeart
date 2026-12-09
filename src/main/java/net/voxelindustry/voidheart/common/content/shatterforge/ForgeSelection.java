@@ -61,13 +61,13 @@ public final class ForgeSelection
     }
 
     /**
-     * Unpinned, a build short of essence or experience for its most demanding recipe falls back to the next one it can pay for. Pinned to a recipe, it only
+     * Unpinned, a build short of essence for its most demanding recipe falls back to the next one it can pay for. Pinned to a recipe, it only
      * ever runs that one, and waits for what it lacks.
      *
      * @param matching recipes taking the item on the source pillar
      */
     public static Choice choose(Collection<ShatterForgeRecipe> matching, BeamComposition beam, int totalPairs, @Nullable Identifier pinned,
-                                Predicate<ShatterForgeRecipe> hasEssence, Predicate<ShatterForgeRecipe> hasExperience)
+                                Predicate<ShatterForgeRecipe> hasEssence)
     {
         var candidates = pinned == null ? matching : matching.stream().filter(recipe -> recipe.getId().equals(pinned)).toList();
         if (candidates.isEmpty())
@@ -80,18 +80,11 @@ public final class ForgeSelection
             return Choice.none(aspectsMet ? FormationError.TOO_FEW_MONOLITH : FormationError.MISSING_ASPECTS);
         }
 
-        var lackingExperience = false;
         for (var recipe : passing)
         {
-            if (!hasEssence.test(recipe))
-                continue;
-            if (!hasExperience.test(recipe))
-            {
-                lackingExperience = true;
-                continue;
-            }
-            return Choice.of(recipe);
+            if (hasEssence.test(recipe))
+                return Choice.of(recipe);
         }
-        return Choice.none(lackingExperience ? FormationError.NOT_ENOUGH_EXPERIENCE : FormationError.NOT_ENOUGH_ESSENCE);
+        return Choice.none(FormationError.NOT_ENOUGH_ESSENCE);
     }
 }

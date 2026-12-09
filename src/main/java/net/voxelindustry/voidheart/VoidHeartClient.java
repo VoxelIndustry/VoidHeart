@@ -156,7 +156,6 @@ import net.voxelindustry.voidheart.common.content.shouldereye.ShoulderEyeEntity;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.client.particle.GeometryParticle;
 import net.voxelindustry.voidheart.client.particle.PortalFrameParticle;
-import net.voxelindustry.voidheart.client.particle.ShatterForgeExperienceParticle;
 import net.voxelindustry.voidheart.client.particle.KnowledgeGlyphParticle;
 import net.voxelindustry.voidheart.client.particle.KnowledgeMoteParticle;
 import net.voxelindustry.voidheart.client.particle.ShatterForgeItemParticle;
@@ -687,11 +686,5 @@ public class VoidHeartClient implements ClientModInitializer
                 new ShroudMoteParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
         particles.register(VoidHeart.FUNERARY_FLAME_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new FuneraryFlameParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
-
-        particles.register(
-                SHATTER_FORGE_EXPERIENCE_PARTICLE,
-                spriteSet ->
-                        (options, level, x, y, z, xAux, yAux, zAux, random) ->
-                                new ShatterForgeExperienceParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
     }
 }

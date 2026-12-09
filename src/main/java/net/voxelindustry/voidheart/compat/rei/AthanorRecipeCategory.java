@@ -86,7 +86,7 @@ public class AthanorRecipeCategory implements DisplayCategory<AthanorRecipeDispl
         for (var aspect : display.getAspects().entrySet())
         {
             widgets.add(Widgets.createLabel(new Point(textX, lineY),
-                            Component.translatable(MODID + ".rei.shatter_forge.aspect", Component.translatable(aspect.getKey().translatableName()), aspect.getValue()))
+                            Component.translatable(MODID + ".rei.shatter_forge.aspect", aspect.getKey().named(), aspect.getValue()))
                     .centered().noShadow().color(aspectColor(aspect.getKey()), aspectColor(aspect.getKey())));
             lineY += 10;
         }

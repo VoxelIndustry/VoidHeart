@@ -43,7 +43,7 @@ class ReadingDestinationTest
 
     private static RecipeSheet makes(Identifier item, Identifier research)
     {
-        return new RecipeSheet(RecipeSheet.Kind.FORGE, List.of(), Optional.of(new RecipeSheet.Part(item, 1)), 0, 0, Optional.of(research));
+        return new RecipeSheet(RecipeSheet.Kind.FORGE, List.of(), Optional.of(new RecipeSheet.Part(item, 1)), 0, Optional.of(research));
     }
 
     private static ReadingDestination read(Identifier item, Set<Identifier> hidden, RecipeSheet... sheets)

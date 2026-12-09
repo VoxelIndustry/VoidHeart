@@ -68,7 +68,7 @@ class ForgeSelectionTest
     @Test
     void choose_givenEssenceForAll_thenTheMostDemanding()
     {
-        var choice = ForgeSelection.choose(iron(), BeamComposition.of(FIERY, 3), 2, null, recipe -> true, recipe -> true);
+        var choice = ForgeSelection.choose(iron(), BeamComposition.of(FIERY, 3), 2, null, recipe -> true);
 
         assertThat(choice.recipe()).isSameAs(seethingSteel);
         assertThat(choice.error()).isNull();
@@ -77,7 +77,7 @@ class ForgeSelectionTest
     @Test
     void choose_givenUnpinnedAndShortOfFiery_thenFallsBackToTheNextRecipe()
     {
-        var choice = ForgeSelection.choose(iron(), BeamComposition.of(FIERY, 3), 2, null, recipe -> recipe != seethingSteel, recipe -> true);
+        var choice = ForgeSelection.choose(iron(), BeamComposition.of(FIERY, 3), 2, null, recipe -> recipe != seethingSteel);
 
         assertThat(choice.recipe()).isSameAs(arrogantIron);
     }
@@ -85,25 +85,16 @@ class ForgeSelectionTest
     @Test
     void choose_givenPinnedAndShortOfFiery_thenWaitsForEssence()
     {
-        var choice = ForgeSelection.choose(iron(), BeamComposition.of(FIERY, 3), 2, seethingSteel.getId(), recipe -> recipe != seethingSteel, recipe -> true);
+        var choice = ForgeSelection.choose(iron(), BeamComposition.of(FIERY, 3), 2, seethingSteel.getId(), recipe -> recipe != seethingSteel);
 
         assertThat(choice.recipe()).isNull();
         assertThat(choice.error()).isEqualTo(FormationError.NOT_ENOUGH_ESSENCE);
     }
 
     @Test
-    void choose_givenPinnedAndShortOfExperience_thenWaitsForExperience()
-    {
-        var choice = ForgeSelection.choose(iron(), BeamComposition.of(FIERY, 3), 2, seethingSteel.getId(), recipe -> true, recipe -> false);
-
-        assertThat(choice.recipe()).isNull();
-        assertThat(choice.error()).isEqualTo(FormationError.NOT_ENOUGH_EXPERIENCE);
-    }
-
-    @Test
     void choose_givenPinnedToAnAspectTheBeamLacks_thenMissingAspects()
     {
-        var choice = ForgeSelection.choose(iron(), BeamComposition.of(FIERY, 3), 2, listlessLead.getId(), recipe -> true, recipe -> true);
+        var choice = ForgeSelection.choose(iron(), BeamComposition.of(FIERY, 3), 2, listlessLead.getId(), recipe -> true);
 
         assertThat(choice.recipe()).isNull();
         assertThat(choice.error()).isEqualTo(FormationError.MISSING_ASPECTS);
@@ -112,7 +103,7 @@ class ForgeSelectionTest
     @Test
     void choose_givenPinnedWithTooFewPairs_thenTooFewMonoliths()
     {
-        var choice = ForgeSelection.choose(iron(), BeamComposition.of(FIERY, 3), 1, seethingSteel.getId(), recipe -> true, recipe -> true);
+        var choice = ForgeSelection.choose(iron(), BeamComposition.of(FIERY, 3), 1, seethingSteel.getId(), recipe -> true);
 
         assertThat(choice.error()).isEqualTo(FormationError.TOO_FEW_MONOLITH);
     }
@@ -122,7 +113,7 @@ class ForgeSelectionTest
     {
         var other = Identifier.fromNamespaceAndPath("voidheart", "ravenous_gold");
 
-        var choice = ForgeSelection.choose(iron(), BeamComposition.of(FIERY, 3), 2, other, recipe -> true, recipe -> true);
+        var choice = ForgeSelection.choose(iron(), BeamComposition.of(FIERY, 3), 2, other, recipe -> true);
 
         assertThat(choice.recipe()).isNull();
         assertThat(choice.error()).isNull();

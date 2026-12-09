@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.content.secondheart.ventricle;
 
+import net.voxelindustry.voidheart.common.content.essence.OfferingHarvest;
+
 /**
  * The Twin Ventricle's numbers, all in one place for tuning.
  */
@@ -9,10 +11,8 @@ public final class VentricleBalance
     public static final int DARK_AMALGAMS     = 1;
     public static final int MEMORIAM_SHARDS   = 8;
     public static final int WRAITH_INKS       = 4;
-    /** One full experience skull, about thirty levels. */
-    public static final int EXPERIENCE        = 1395;
-    public static final int EXPERIENCE_PER_TICK = 25;
-    public static final int SKULL_RADIUS      = 5;
+    /** Offering the rite drinks once every item is in: one full experience skull, about thirty levels, at Offering's price. */
+    public static final int RITE_OFFERING     = (int) OfferingHarvest.priceOf(1395);
 
     /** About a lit Contravoid reactor's output, through kindling and beating. */
     public static final long ENERGY_PER_TICK  = 400;

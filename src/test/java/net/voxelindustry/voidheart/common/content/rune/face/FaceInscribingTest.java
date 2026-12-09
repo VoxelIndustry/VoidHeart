@@ -40,9 +40,8 @@ class FaceInscribingTest
         var price = FaceInscribing.Price.of(rune);
 
         assertThat(price.ink()).isEqualTo(RuneBalance.FACE_INK + BURST.shape().size() + APPROACH.shape().size());
-        assertThat(price.levels()).isEqualTo(RuneBalance.ELEMENT_EXPERIENCE);
         assertThat(price.shards()).isEqualTo(Map.of(CrystalHabit.STILL, 1));
-        assertThat(price.essences()).isEmpty();
+        assertThat(price.essences()).isEqualTo(Map.of(EssenceRegistry.OFFERING, RuneBalance.ELEMENT_ESSENCE));
     }
 
     @Test

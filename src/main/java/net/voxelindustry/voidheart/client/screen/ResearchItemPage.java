@@ -423,7 +423,7 @@ final class ResearchItemPage
             if (!EssenceRegistry.ESSENCE_REGISTRY.containsKey(id))
                 return;
             var aspect = EssenceRegistry.ESSENCE_REGISTRY.getValue(id);
-            notes.add(Component.translatable("voidheart.page.athanor.aspect", amount, Component.translatable(aspect.translatableName()))
+            notes.add(Component.translatable("voidheart.page.athanor.aspect", amount, aspect.named())
                     .withColor(VoidBeamRender.aspectColor(aspect)));
         });
         return notes;
@@ -433,8 +433,15 @@ final class ResearchItemPage
     {
         if (sheet.monoliths() > 0)
             return Optional.of(Component.translatable("voidheart.page.monoliths", sheet.monoliths()));
-        if (sheet.experience() > 0)
-            return Optional.of(Component.translatable("voidheart.page.experience", sheet.experience()));
+        // What an altar rite drinks through its relays, each aspect in its colour
+        var drunk = aspectNotes(sheet);
+        if (sheet.kind() == RecipeSheet.Kind.ALTAR && !drunk.isEmpty())
+        {
+            var line = Component.empty();
+            for (int index = 0; index < drunk.size(); index++)
+                line.append(index == 0 ? Component.empty() : Component.literal(", ")).append(drunk.get(index));
+            return Optional.of(Component.translatable("voidheart.page.drinks", line));
+        }
         return Optional.empty();
     }
 

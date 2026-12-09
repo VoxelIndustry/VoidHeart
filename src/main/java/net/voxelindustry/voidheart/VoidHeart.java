@@ -155,7 +155,6 @@ public class VoidHeart implements ModInitializer
     public static SimpleParticleType EYE_BEAM_PARTICLE;
     public static SimpleParticleType KNOWLEDGE_MOTE_PARTICLE;
     public static SimpleParticleType KNOWLEDGE_GLYPH_PARTICLE;
-    public static SimpleParticleType SHATTER_FORGE_EXPERIENCE_PARTICLE;
     public static SimpleParticleType SMOKER_WISP_PARTICLE;
     public static SimpleParticleType SMOKER_PLUME_PARTICLE;
     public static SimpleParticleType SMOKER_CORE_PARTICLE;
@@ -448,8 +447,6 @@ public class VoidHeart implements ModInitializer
                 Identifier.fromNamespaceAndPath(MODID, "knowledge_mote"), KNOWLEDGE_MOTE_PARTICLE = FabricParticleTypes.simple(false));
         Registry.register(BuiltInRegistries.PARTICLE_TYPE,
                 Identifier.fromNamespaceAndPath(MODID, "knowledge_glyph"), KNOWLEDGE_GLYPH_PARTICLE = FabricParticleTypes.simple(false));
-        Registry.register(BuiltInRegistries.PARTICLE_TYPE,
-                Identifier.fromNamespaceAndPath(MODID, "shatter_forge_experience"), SHATTER_FORGE_EXPERIENCE_PARTICLE = FabricParticleTypes.simple(true));
         SMOKER_WISP_PARTICLE = registerSimpleParticle("smoker_wisp", true);
         SMOKER_PLUME_PARTICLE = registerSimpleParticle("smoker_plume", true);
         SMOKER_CORE_PARTICLE = registerSimpleParticle("smoker_core", true);
