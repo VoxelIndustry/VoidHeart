@@ -9,7 +9,6 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -23,6 +22,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -44,6 +44,9 @@ import java.util.UUID;
  * Eats the box its two stakes mark, from the top layer down, paying void energy for each block by its hardness. Kept blocks go into a container beside
  * it, or pile on top of it once that is full. Erased blocks cost half and leave a trickle of Suffering for an essence storage beside it.
  * <p>
+ * A stake placed within reach of an idle Gnawer becomes its first corner, and the next one its opposite corner ({@link GnawingStakeBlock}).
+ * Pulling either stake drops the box.
+ * <p>
  * It breaks as a fake player named for whoever placed it, so claim protection applies, and never takes block entities, unbreakable blocks or its own
  * stakes. It refuses to run in the dungeons and the Daedalus, and pauses while any block it reaches next is unloaded.
  */
@@ -53,13 +56,14 @@ public class GnawerTile extends TileBase
      * Ticks between syncs of the block being eaten, for the tether.
      */
     private static final int TARGET_SYNC_TICKS = 4;
-    /**
-     * Every how many blocks eaten a crunch is heard.
-     */
-    private static final int SOUND_EVERY       = 4;
 
     @Nullable
     private GnawerBox box;
+    /**
+     * The first stake placed for a box not yet closed by a second.
+     */
+    @Nullable
+    private BlockPos pending;
     private final List<BlockPos> stakes = new ArrayList<>();
     private long      cursor;
     private boolean   finished;
@@ -72,7 +76,11 @@ public class GnawerTile extends TileBase
 
     // Server only
     private final PowerMeter meter = new PowerMeter();
-    private int eatenCount;
+    private int bite;
+    @Nullable
+    private BlockPos bitten;
+    @Nullable
+    private BlockState bittenState;
     private long lastTargetSync;
 
     // Synced to clients
@@ -108,64 +116,122 @@ public class GnawerTile extends TileBase
 
     private void gnaw(ServerLevel level)
     {
+        // A stake pulled while this Gnawer was unloaded never told it, so its corners are looked at here too
+        if (pending != null && level.isLoaded(pending) && !level.getBlockState(pending).is(GnawerContent.GNAWING_STAKE))
+            stakeRemoved(level, pending);
+        for (var stake : stakes)
+        {
+            if (level.isLoaded(stake) && !level.getBlockState(stake).is(GnawerContent.GNAWING_STAKE))
+            {
+                finish(level, false);
+                break;
+            }
+        }
+
         if (box == null || refusesToRun(level))
         {
             record(level, 0, 0, null);
             return;
         }
 
-        var erase = getBlockState().getValue(GnawerBlock.ERASE);
-        var budget = GnawerBalance.MAX_DRAW;
-        long wanted = 0;
-        long got = 0;
-        BlockPos eatenLast = null;
-
-        var eaten = 0;
-        var scanned = 0;
+        // Past what it can't eat to the next block it can, a bounded number of positions a tick
         var volume = box.volume();
-        while (eaten < GnawerBalance.BLOCKS_PER_TICK && scanned < GnawerBalance.SCAN_PER_TICK && cursor < volume)
+        var scanned = 0;
+        BlockState state = null;
+        BlockPos pos = null;
+        while (cursor < volume && scanned < GnawerBalance.SCAN_PER_TICK)
         {
-            var pos = box.at(cursor);
+            pos = box.at(cursor);
             if (!level.isLoaded(pos))
+            {
+                record(level, 0, 0, null);
+                return;
+            }
+            state = level.getBlockState(pos);
+            if (edible(level, pos, state))
                 break;
-
-            var state = level.getBlockState(pos);
-            if (!edible(level, pos, state))
-            {
-                cursor++;
-                scanned++;
-                continue;
-            }
-
-            var cost = GnawerBalance.cost(state.getDestroySpeed(level, pos), state.getBlock() instanceof LiquidBlock, erase);
-            if (credit < cost)
-            {
-                var want = Math.min(budget, cost - credit);
-                var drawn = want <= 0 ? 0 : VoidEnergy.draw(level, worldPosition, want);
-                wanted += want;
-                got += drawn;
-                budget -= drawn;
-                credit += drawn;
-                if (credit < cost)
-                    break;
-            }
-
+            stopBiting(level);
             cursor++;
-            if (!eat(level, pos, state, erase))
-            {
-                scanned++;
-                continue;
-            }
-            credit -= cost;
-            eaten++;
-            eatenLast = pos;
+            scanned++;
+            state = null;
         }
 
         if (cursor >= volume)
+        {
             finish(level, true);
-        else if (eaten > 0 || scanned > 0)
+            record(level, 0, 0, null);
+            return;
+        }
+        if (state == null)
+        {
             setChanged();
-        record(level, wanted, got, eatenLast);
+            record(level, 0, 0, null);
+            return;
+        }
+
+        // A new bite, or the block under it changed: protection is asked before anything is paid
+        if (!pos.equals(bitten) || state != bittenState)
+        {
+            // Credit saved from a bite cut short by unloading is kept for this one
+            if (bitten != null)
+                stopBiting(level);
+            if (!PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level, breaker(level), pos, state, null))
+            {
+                cursor++;
+                setChanged();
+                record(level, 0, 0, null);
+                return;
+            }
+            bitten = pos.immutable();
+            bittenState = state;
+        }
+
+        var erase = getBlockState().getValue(GnawerBlock.ERASE);
+        var fluid = state.getBlock() instanceof LiquidBlock;
+        var hardness = state.getDestroySpeed(level, pos);
+        var ticks = GnawerBalance.biteTicks(hardness, fluid);
+        // Each tick of the bite needs its share of the block's whole cost paid, and waits on void energy until it is, MAX_DRAW at most a tick
+        var cost = GnawerBalance.cost(hardness, fluid, erase);
+        var due = Math.ceilDiv(cost * (bite + 1), ticks);
+        var want = Math.clamp(due - credit, 0, GnawerBalance.MAX_DRAW);
+        var got = want <= 0 ? 0 : VoidEnergy.draw(level, worldPosition, want);
+        credit += got;
+        if (credit >= due)
+            bite++;
+
+        if (bite >= ticks)
+        {
+            stopBiting(level);
+            cursor++;
+            eat(level, pos, state, erase);
+        }
+        else if (!fluid)
+            level.destroyBlockProgress(breakerId(), pos, bite * 10 / ticks);
+        setChanged();
+        record(level, want, got, pos);
+    }
+
+    /**
+     * Clears the cracks of a bite left unfinished, or finished.
+     */
+    private void stopBiting(ServerLevel level)
+    {
+        bite = 0;
+        credit = 0;
+        bittenState = null;
+        if (bitten != null)
+        {
+            level.destroyBlockProgress(breakerId(), bitten, -1);
+            bitten = null;
+        }
+    }
+
+    /**
+     * Names this Gnawer's cracks apart from every entity's, whose ids are positive.
+     */
+    private int breakerId()
+    {
+        return -1 - (worldPosition.hashCode() & 0x7FFFFFFF);
     }
 
     private boolean edible(ServerLevel level, BlockPos pos, BlockState state)
@@ -200,17 +266,12 @@ public class GnawerTile extends TileBase
         else if (erase)
             feed(level, GnawerBalance.ERASE_ESSENCE);
 
-        level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-
-        // Crumbs in the block's own colours, and a little dark ink with every crunch heard
-        var center = Vec3.atCenterOf(pos);
+        // A block breaks as a player's would, with its crumbs and sound, and a little dark ink
         if (!(state.getBlock() instanceof LiquidBlock))
-            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), center.x, center.y, center.z, 6, 0.25, 0.25, 0.25, 0.02);
-        if (++eatenCount % SOUND_EVERY == 0)
-        {
-            level.sendParticles(ParticleTypes.SQUID_INK, center.x, center.y, center.z, 1, 0.15, 0.15, 0.15, 0.01);
-            level.playSound(null, pos, state.getSoundType().getBreakSound(), SoundSource.BLOCKS, 0.5F, 0.7F + level.getRandom().nextFloat() * 0.2F);
-        }
+            level.levelEvent(LevelEvent.PARTICLES_AND_SOUND_DESTROY_BLOCK, pos, Block.getId(state));
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        var center = Vec3.atCenterOf(pos);
+        level.sendParticles(ParticleTypes.SQUID_INK, center.x, center.y, center.z, 1, 0.15, 0.15, 0.15, 0.01);
         return true;
     }
 
@@ -292,7 +353,12 @@ public class GnawerTile extends TileBase
 
     private void finish(ServerLevel level, boolean done)
     {
-        for (var stake : stakes)
+        // Forgotten before they're taken up, so taking them up doesn't tell this Gnawer again
+        stopBiting(level);
+        var taken = List.copyOf(stakes);
+        stakes.clear();
+        box = null;
+        for (var stake : taken)
         {
             if (level.isLoaded(stake) && level.getBlockState(stake).is(GnawerContent.GNAWING_STAKE))
             {
@@ -300,8 +366,6 @@ public class GnawerTile extends TileBase
                 store(level, new ItemStack(GnawerContent.GNAWING_STAKE));
             }
         }
-        stakes.clear();
-        box = null;
         cursor = 0;
         finished = done;
         target = null;
@@ -312,32 +376,82 @@ public class GnawerTile extends TileBase
     }
 
     /**
-     * Gives the Gnawer a box, unless it's still eating one. The box is eaten as the player who marked it, so protection is asked about them.
+     * Takes a stake as the first corner of its next box.
      */
-    public boolean link(BlockPos first, BlockPos second, Player marker)
+    public void stakeFirst(BlockPos stake)
     {
-        if (box != null)
-            return false;
+        pending = stake.immutable();
+        setChanged();
+        sync();
+    }
+
+    /**
+     * Closes the box between the pending stake and a second one. It is eaten as the player who placed the second, so protection is asked about them.
+     */
+    public void link(BlockPos second, Player marker)
+    {
+        if (box != null || pending == null)
+            return;
         owner = marker.getUUID();
         ownerName = marker.getGameProfile().name();
-        box = GnawerBox.of(first, second);
+        box = GnawerBox.of(pending, second);
         stakes.clear();
-        stakes.add(first.immutable());
+        stakes.add(pending);
         stakes.add(second.immutable());
+        pending = null;
         cursor = 0;
         finished = false;
         setChanged();
         sync();
-        return true;
     }
 
     /**
-     * Drops the box unfinished, and gives its stakes back.
+     * A stake of this Gnawer is gone: a pending one is forgotten, and one of its box drops the box unfinished, giving the other back.
      */
-    public void clear(ServerLevel level)
+    public void stakeRemoved(ServerLevel level, BlockPos stake)
     {
-        if (box != null)
+        if (stake.equals(pending))
+        {
+            pending = null;
+            setChanged();
+            sync();
+        }
+        else if (stakes.contains(stake))
             finish(level, false);
+    }
+
+    public boolean owns(BlockPos stake)
+    {
+        return stake.equals(pending) || stakes.contains(stake);
+    }
+
+    /**
+     * The Gnawers in loaded chunks within a distance of a position on every axis, nearest first.
+     */
+    public static List<GnawerTile> near(ServerLevel level, BlockPos center, int radius)
+    {
+        var found = new ArrayList<GnawerTile>();
+        for (var cx = (center.getX() - radius) >> 4; cx <= (center.getX() + radius) >> 4; cx++)
+        {
+            for (var cz = (center.getZ() - radius) >> 4; cz <= (center.getZ() + radius) >> 4; cz++)
+            {
+                var chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null)
+                    continue;
+                for (var entity : chunk.getBlockEntities().values())
+                {
+                    if (entity instanceof GnawerTile gnawer && !gnawer.isRemoved() && chebyshev(center, gnawer.getBlockPos()) <= radius)
+                        found.add(gnawer);
+                }
+            }
+        }
+        found.sort(java.util.Comparator.comparingDouble(gnawer -> gnawer.getBlockPos().distSqr(center)));
+        return found;
+    }
+
+    private static int chebyshev(BlockPos a, BlockPos b)
+    {
+        return Math.max(Math.abs(a.getX() - b.getX()), Math.max(Math.abs(a.getY() - b.getY()), Math.abs(a.getZ() - b.getZ())));
     }
 
     public void setOwner(UUID owner, String name)
@@ -366,6 +480,17 @@ public class GnawerTile extends TileBase
             Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, pickaxe);
     }
 
+    /**
+     * Broken or unloaded, it leaves no crack behind on the block it was biting.
+     */
+    @Override
+    public void setRemoved()
+    {
+        if (level instanceof ServerLevel serverLevel)
+            stopBiting(serverLevel);
+        super.setRemoved();
+    }
+
     private void animate()
     {
         var eating = target != null && power != MachinePower.UNPOWERED;
@@ -383,6 +508,12 @@ public class GnawerTile extends TileBase
     public GnawerBox box()
     {
         return box;
+    }
+
+    @Nullable
+    public BlockPos pending()
+    {
+        return pending;
     }
 
     @Nullable
@@ -420,6 +551,7 @@ public class GnawerTile extends TileBase
         super.loadAdditional(nbt);
 
         box = nbt.read("box", GnawerBox.CODEC).orElse(null);
+        pending = nbt.read("pending", BlockPos.CODEC).orElse(null);
         stakes.clear();
         nbt.read("stakes", BlockPos.CODEC.listOf()).ifPresent(stakes::addAll);
         cursor = Math.max(0, nbt.getLongOr("cursor", 0));
@@ -444,6 +576,8 @@ public class GnawerTile extends TileBase
 
         if (box != null)
             nbt.store("box", GnawerBox.CODEC, box);
+        if (pending != null)
+            nbt.store("pending", BlockPos.CODEC, pending);
         nbt.store("stakes", BlockPos.CODEC.listOf(), List.copyOf(stakes));
         nbt.putLong("cursor", cursor);
         nbt.putBoolean("finished", finished);
