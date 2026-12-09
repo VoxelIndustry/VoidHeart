@@ -141,6 +141,23 @@ public class GravingHoardClientTest implements FabricClientGameTest
                         "Without the hoard, a glyph nothing pays for should be refused");
                 expect(hoard(minecraft).reserve().amountOf(EssenceRegistry.FIERY) == RESERVE - RuneBalance.ELEMENT_ESSENCE, "The reserve should be untouched");
             });
+
+            // At the player's own table, a pocket with no coffer, nothing kept and no vessel shows no hoard panel
+            server.runOnServer(minecraft ->
+            {
+                player(minecraft).closeContainer();
+                var hoard = hoard(minecraft);
+                hoard.clear();
+                hoard.setCoffer(BlockPos.ZERO, 0);
+                hoard.removeVessel(new PocketReserve.SlotId(0, 0));
+                table(minecraft).setOwner(player(minecraft).getUUID());
+                GravingTableBlock.open(player(minecraft), TABLE);
+            });
+            waitForClient(context, 40, "The Graving Table's screen should open again", minecraft -> minecraft.gui.screen() instanceof GravingScreen);
+            context.waitTicks(5);
+            expect(!context.computeOnClient(minecraft -> ((GravingScreen) minecraft.gui.screen()).getMenu().linked()),
+                    "A pocket without a hoard should show no hoard panel");
+            context.takeScreenshot("graving-hoard-none");
         }
     }
 

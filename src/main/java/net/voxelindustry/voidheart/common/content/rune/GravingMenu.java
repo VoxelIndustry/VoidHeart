@@ -222,7 +222,9 @@ public class GravingMenu extends AbstractContainerMenu
             countedHoard = hoard;
             countedVersion = version;
             Arrays.fill(hoardCounts, 0);
-            if (hoard == null)
+            // A pocket with no coffer, nothing kept, no vessel and no essence owed back to its reserve has no hoard to show yet
+            if (hoard == null || hoard.cofferCount() == 0 && hoard.total() == 0 && hoard.reserve().slots().isEmpty()
+                    && hoard.reserve().amounts().values().stream().allMatch(amount -> amount <= 0))
                 return;
             hoardCounts[0] = 1;
             for (var entry : hoard.view().entrySet())
