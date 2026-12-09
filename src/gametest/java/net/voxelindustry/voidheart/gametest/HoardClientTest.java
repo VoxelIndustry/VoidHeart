@@ -446,6 +446,8 @@ public class HoardClientTest implements FabricClientGameTest
             expect(carried.is(Items.COBBLESTONE) && carried.getCount() == 64, "the first plate gave " + carried + ", expected 64 cobblestone");
             expect(hoard(minecraft).count(COBBLE) == held - 64, "the hoard still holds " + hoard(minecraft).count(COBBLE) + " cobblestone");
         });
+        checkPlatesHoldStill(context, server);
+        checkSortPlate(context);
 
         click(context, context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).plateCenter(8, 3)));
         context.waitTicks(5);
@@ -456,6 +458,50 @@ public class HoardClientTest implements FabricClientGameTest
         });
         context.runOnClient(minecraft -> minecraft.player.closeContainer());
         context.waitTicks(3);
+    }
+
+    /**
+     * Just after a take, the plates hold still: cobblestone, all but taken, keeps the first plate though it is no longer the most held, and only once the
+     * hold runs out does it move. Every cobblestone taken here is given back.
+     */
+    private static void checkPlatesHoldStill(ClientGameTestContext context, TestServerContext server)
+    {
+        // The hold from the take above may run out before the listing arrives, so the test holds the plates itself
+        context.runOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).holdPlates());
+        var drained = server.computeOnServer(minecraft ->
+        {
+            var hoard = hoard(minecraft);
+            return hoard.extract(COBBLE, hoard.count(COBBLE) - 1);
+        });
+        context.waitFor(minecraft -> minecraft.gui.screen() instanceof HoardScreen screen && screen.getMenu().getEntries().stream()
+                .anyMatch(entry -> entry.variant().equals(COBBLE) && entry.count() == 1), 100);
+        var first = context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).shownPlates().getFirst());
+        expect(first.variant().equals(COBBLE) && first.count() == 1, "while held, the first plate shows " + first + ", expected 1 cobblestone");
+
+        context.runOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).releaseHold());
+        context.waitTicks(2);
+        first = context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).shownPlates().getFirst());
+        expect(!first.variant().equals(COBBLE), "once the hold ran out, cobblestone with 1 left still shows first");
+
+        server.runOnServer(minecraft -> hoard(minecraft).insert(COBBLE, drained));
+        context.waitTicks(5);
+    }
+
+    /**
+     * The plate beside the search sorts the hoard by name once clicked, and the choice stays for the next hoard opened.
+     */
+    private static void checkSortPlate(ClientGameTestContext context)
+    {
+        click(context, context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).sortCenter()));
+        context.waitTicks(2);
+        var names = context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).shownPlates().stream()
+                .map(entry -> entry.variant().toStack().getHoverName().getString()).toList());
+        var sorted = names.stream().sorted(String.CASE_INSENSITIVE_ORDER).toList();
+        expect(names.equals(sorted), "sorted by name, the plates read " + names);
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        context.takeScreenshot("hoard-sorted-by-name");
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        context.runOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).sortBy(net.voxelindustry.voidheart.client.screen.HoardOrder.Sort.COUNT));
     }
 
     /**
