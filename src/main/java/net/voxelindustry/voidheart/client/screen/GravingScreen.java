@@ -1852,6 +1852,39 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         return showsGraph();
     }
 
+    /**
+     * Every slab on screen as x, y, width and height, so a recipe viewer's overlay keeps off them. The Foresight opened wide shades the whole screen, so
+     * then the whole screen is kept clear.
+     */
+    public List<int[]> slabs()
+    {
+        if (foresight.wide())
+            return List.of(new int[] { 0, 0, width, height });
+        var slabs = new ArrayList<int[]>();
+        if (showsGraph())
+            slabs.add(graphSlab());
+        if (tabbed)
+        {
+            slabs.add(tab(false));
+            slabs.add(tab(true));
+        }
+        if (showsTable())
+        {
+            slabs.add(tableSlab());
+            if (showsHoard())
+            {
+                var side = sidePanel();
+                slabs.add(new int[] { side.x(), side.y(), side.width(), side.height() });
+            }
+            if (showsForesight())
+            {
+                var pane = foresightPanel();
+                slabs.add(new int[] { pane.x(), pane.y(), pane.width(), pane.height() });
+            }
+        }
+        return slabs;
+    }
+
     /** The table's slab on screen as x, y, width and height, for tests. */
     public int[] tableSlab()
     {
