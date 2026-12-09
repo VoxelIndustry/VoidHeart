@@ -163,7 +163,7 @@ public final class DaedalusReinforcements
                 continue;
 
             int wanted = drop(state, pos, pending, partner);
-            int stood = DaedalusMobSpawner.spawnAt(level, placement, spot);
+            int stood = DaedalusMobSpawner.spawnAt(level, pos, placement, spot);
             if (stood < wanted)
             {
                 int missing = wanted - stood;

@@ -11,6 +11,8 @@ public enum DaedalusMob
     WRAITH(0, 2, 1),
     // Always a pair
     WRAITH_SCARAB(0, 1, 2),
+    // A horse needs a clear square to take shape on
+    WRAITH_BEAST(1, 2, 1),
     STALKING_WRAITH(0, 3, 1),
     FALLEN_BISHOP(0, 3, 1),
     MALIGNANT_BOULDER(1, 3, 1),

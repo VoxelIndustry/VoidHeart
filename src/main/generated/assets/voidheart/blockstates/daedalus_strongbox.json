@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=east,sealed=false": {
+      "model": "voidheart:block/daedalus_strongbox",
+      "y": 90
+    },
+    "facing=east,sealed=true": {
+      "model": "voidheart:block/daedalus_strongbox_sealed",
+      "y": 90
+    },
+    "facing=north,sealed=false": {
+      "model": "voidheart:block/daedalus_strongbox"
+    },
+    "facing=north,sealed=true": {
+      "model": "voidheart:block/daedalus_strongbox_sealed"
+    },
+    "facing=south,sealed=false": {
+      "model": "voidheart:block/daedalus_strongbox",
+      "y": 180
+    },
+    "facing=south,sealed=true": {
+      "model": "voidheart:block/daedalus_strongbox_sealed",
+      "y": 180
+    },
+    "facing=west,sealed=false": {
+      "model": "voidheart:block/daedalus_strongbox",
+      "y": 270
+    },
+    "facing=west,sealed=true": {
+      "model": "voidheart:block/daedalus_strongbox_sealed",
+      "y": 270
+    }
+  }
+}

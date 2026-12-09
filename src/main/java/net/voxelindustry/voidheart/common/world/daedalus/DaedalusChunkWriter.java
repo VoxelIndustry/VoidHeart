@@ -23,6 +23,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import net.voxelindustry.voidheart.common.content.mob.BarnacleNestBlock;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayChunkWriter;
+import net.voxelindustry.voidheart.common.content.daedalus.DaedalusStrongboxBlock;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -46,7 +47,8 @@ final class DaedalusChunkWriter
     private static final int HATCH = DaedalusMaterial.HATCH.ordinal();
     private static final int  CACHE = DaedalusMaterial.CACHE.ordinal();
     private static final int SHROUD = DaedalusMaterial.SHROUD.ordinal();
-    private static final ResourceKey<LootTable> CACHE_LOOT = ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(MODID, "chests/daedalus_cache"));
+    private static final Map<DaedalusTheme, ResourceKey<LootTable>> CACHE_LOOT = lootByTheme("chests/daedalus_cache/");
+    private static final Map<DaedalusTheme, ResourceKey<LootTable>> STRONGBOX_LOOT = lootByTheme("chests/daedalus_strongbox/");
     private static final ThreadLocal<DaedalusCanvas> CANVAS = ThreadLocal.withInitial(() -> new DaedalusCanvas(SECTION, SECTION));
     private static final ThreadLocal<DaedalusCanvas[]> BORDERS = ThreadLocal.withInitial(() -> new DaedalusCanvas[] {
             new DaedalusCanvas(SECTION, 1), new DaedalusCanvas(1, SECTION), new DaedalusCanvas(SECTION, 1), new DaedalusCanvas(1, SECTION) });
@@ -57,6 +59,29 @@ final class DaedalusChunkWriter
 
     private DaedalusChunkWriter()
     {
+    }
+
+    private static Map<DaedalusTheme, ResourceKey<LootTable>> lootByTheme(String folder)
+    {
+        var tables = new java.util.EnumMap<DaedalusTheme, ResourceKey<LootTable>>(DaedalusTheme.class);
+        for (var theme : DaedalusTheme.values())
+            tables.put(theme, ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(MODID, folder + theme.getSerializedName())));
+        return tables;
+    }
+
+    /**
+     * A cache in a garrison's room is its strongbox, sealed and turned to face across the room; any other is a barrel.
+     */
+    private static BlockState cache(DistrictPlan plan, BlockState barrel, int x, int y, int z)
+    {
+        if (DaedalusGarrisons.at(plan, x, y, z) < 0)
+            return barrel;
+        int i = Math.floorDiv(x - plan.pos.originX(), DistrictPos.CELL);
+        var room = plan.room(i, Math.floorDiv(y - 1, DistrictPos.CELL), Math.floorDiv(z - plan.pos.originZ(), DistrictPos.CELL));
+        int middle = plan.pos.originX() + (room.minI() + room.maxI() + 1) * DistrictPos.CELL / 2;
+        return VoidHeartBlocks.DAEDALUS_STRONGBOX.defaultBlockState()
+                .setValue(DaedalusStrongboxBlock.FACING, x < middle ? Direction.EAST : Direction.WEST)
+                .setValue(DaedalusStrongboxBlock.SEALED, true);
     }
 
     static void write(ChunkAccess chunk, long worldSeed)
@@ -73,6 +98,7 @@ final class DaedalusChunkWriter
         var neighbours = new Neighbours(worldSeed, canvas);
         byte[] cells = canvas.cells();
         ShroudGate gate = null;
+        var district = DistrictPos.isInsideDistrict(minX, minZ) ? DistrictPlans.get(worldSeed, DistrictPos.at(minX, minZ)) : null;
         UnderwayChunkWriter.write(chunk, worldSeed);
         var sections = chunk.getSections();
         int index = 0;
@@ -101,13 +127,15 @@ final class DaedalusChunkWriter
                                         : DaedalusPalette.isRail(material)
                                         ? rail(palette, neighbours.railSides(minX + x, baseY + y, minZ + z, palette), canvas, material, minX + x, baseY + y, minZ + z)
                                         : palette.state(material, below >= 0 ? cells[below] & 0xFF : AIR, minX + x, baseY + y, minZ + z);
+                            if (material == CACHE && district != null)
+                                state = cache(district, state, minX + x, baseY + y, minZ + z);
                             section.setBlockState(x, y, z, state, false);
                             if (state.hasBlockEntity())
                             {
                                 var pos = new BlockPos(minX + x, baseY + y, minZ + z);
                                 addBlockEntity(chunk, pos, state);
-                                if (material == CACHE && chunk.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity cache)
-                                    cache.setLootTable(CACHE_LOOT, worldSeed ^ pos.asLong());
+                                if (material == CACHE && district != null && chunk.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity cache)
+                                    cache.setLootTable((state.is(VoidHeartBlocks.DAEDALUS_STRONGBOX) ? STRONGBOX_LOOT : CACHE_LOOT).get(district.theme), worldSeed ^ pos.asLong());
                             }
                         }
                     }

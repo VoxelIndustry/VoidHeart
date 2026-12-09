@@ -204,7 +204,7 @@ final class RoomFeatures
 
     private void placeProp(int x, int y, int z, DaedalusProp prop, int facing)
     {
-        if (canvas.raw(x, y, z) == DaedalusMaterial.AIR.ordinal() && clearance.isClear(x, z) && !canvas.get(x, y - 1, z).isPassable())
+        if (canvas.raw(x, y, z) == DaedalusMaterial.AIR.ordinal() && clearance.isClear(x, z) && canvas.get(x, y - 1, z).holdsProps())
             canvas.setProp(x, y, z, prop, facing);
     }
 
@@ -219,7 +219,7 @@ final class RoomFeatures
     {
         int raw = canvas.raw(x, y, z);
         boolean open = raw == DaedalusMaterial.AIR.ordinal() || raw == DaedalusMaterial.CARPET.ordinal();
-        if (open && clearance.isClear(x, z) && !canvas.get(x, y - 1, z).isPassable())
+        if (open && clearance.isClear(x, z) && canvas.get(x, y - 1, z).holdsProps())
             canvas.set(x, y, z, material);
     }
 }

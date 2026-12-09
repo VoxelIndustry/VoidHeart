@@ -66,7 +66,7 @@ final class RoomRelics
     /** Cut short where it would touch what stands above, so a block of air always stays over its tip. */
     void monolith(int x, int y, int z, int height)
     {
-        if (!clearance.isClear(x, z) || canvas.get(x, y - 1, z).isPassable())
+        if (!clearance.isClear(x, z) || !canvas.get(x, y - 1, z).holdsProps())
             return;
         int fits = 0;
         while (fits <= height && canvas.raw(x, y + fits, z) == DaedalusMaterial.AIR.ordinal())
@@ -92,7 +92,7 @@ final class RoomRelics
     {
         int raw = canvas.raw(x, y, z);
         boolean open = raw == DaedalusMaterial.AIR.ordinal() || raw == DaedalusMaterial.CARPET.ordinal();
-        return open && clearance.isClear(x, z) && !canvas.get(x, y - 1, z).isPassable();
+        return open && clearance.isClear(x, z) && canvas.get(x, y - 1, z).holdsProps();
     }
 
     private void place(int x, int y, int z, DaedalusMaterial material)

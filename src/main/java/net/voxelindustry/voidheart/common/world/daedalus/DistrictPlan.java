@@ -31,6 +31,7 @@ public final class DistrictPlan
     private final Room[] voids;
     private final List<Landing> landings;
     private volatile DaedalusMobPlan mobs;
+    private volatile DaedalusGarrisons garrisons;
     private final ShroudGate shroudGate;
 
     DistrictPlan(long worldSeed, DistrictPos pos, DaedalusTheme theme, byte[] kinds, byte[] faces, byte[] windows, short[] rooms, Room[] roomList, Room[] voids, List<Landing> landings)
@@ -144,6 +145,22 @@ public final class DistrictPlan
             if (mobs == null)
                 mobs = DaedalusMobPlan.of(this);
             return mobs;
+        }
+    }
+
+    /**
+     * Picked on first use, by the painter for strongboxes and by the mobs' plan for who stands where.
+     */
+    public DaedalusGarrisons garrisons()
+    {
+        var picked = garrisons;
+        if (picked != null)
+            return picked;
+        synchronized (this)
+        {
+            if (garrisons == null)
+                garrisons = DaedalusGarrisons.of(this);
+            return garrisons;
         }
     }
 

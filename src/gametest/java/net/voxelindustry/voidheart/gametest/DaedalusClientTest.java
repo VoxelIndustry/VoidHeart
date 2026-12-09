@@ -17,6 +17,7 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.voxelindustry.voidheart.common.content.altar.VoidAltarTile;
 import net.voxelindustry.voidheart.common.content.pillar.VoidPillarTile;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.world.daedalus.DaedalusGarrisons;
 import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusBridges;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusCanvas;
@@ -267,6 +268,13 @@ public class DaedalusClientTest implements FabricClientGameTest
                     if (nests.contains(at))
                     {
                         expect(found.is(VoidHeartBlocks.BARNACLE_NEST), "At " + at + " a nest should have grown, the chunk has " + found);
+                        continue;
+                    }
+                    // A garrison room's cache is its strongbox
+                    if (canvas.get(x, y, z) == DaedalusMaterial.CACHE && found.is(VoidHeartBlocks.DAEDALUS_STRONGBOX))
+                    {
+                        expect(DaedalusGarrisons.at(DistrictPlans.get(level.getSeed(), DistrictPos.at(minX, minZ)), x, y, z) >= 0,
+                                "At " + at + " a strongbox stands outside any garrison's room");
                         continue;
                     }
                     expect(wanted == found, "At " + at + " the plan has " + wanted + " but the chunk has " + found);

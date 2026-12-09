@@ -106,4 +106,10 @@ public enum DaedalusMaterial
     {
         return this == AIR || this == OPENING || this == WATER || this == CHAIN || this == CARPET;
     }
+
+    /** Whether something may be set on this: a solid block, but never a cache or strongbox, which must stay free to open. */
+    public boolean holdsProps()
+    {
+        return !isPassable() && this != CACHE;
+    }
 }

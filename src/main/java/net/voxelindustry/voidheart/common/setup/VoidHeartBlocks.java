@@ -6,6 +6,7 @@ import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.voxelindustry.voidheart.common.content.sanctum.BlessedCradleBlock;
 import net.voxelindustry.voidheart.common.content.shroud.ShroudAltarBlock;
+import net.voxelindustry.voidheart.common.content.daedalus.DaedalusStrongboxBlock;
 import net.voxelindustry.voidheart.common.content.mausoleum.FuneraryOrbBlock;
 import net.voxelindustry.voidheart.common.content.mausoleum.SarcophagusBlock;
 import net.voxelindustry.voidheart.common.content.salt.SaltWardBlock;
@@ -193,6 +194,7 @@ public class VoidHeartBlocks
     public static Block SHROUD_FRAME;
     public static Block SHROUD_SEAL;
     public static Block SHROUD_ALTAR;
+    public static Block DAEDALUS_STRONGBOX;
     public static Block FUNERARY_ORB;
     public static Block SARCOPHAGUS;
     public static Block VOIDSTONE_GLYPHS;
@@ -530,6 +532,13 @@ public class VoidHeartBlocks
         SHROUD_FRAME = registerBlock("shroud_frame", RotatedPillarBlock::new, shroudStone(), true);
         SHROUD_SEAL = registerBlock("shroud_seal", Block::new, shroudStone(), true);
         SHROUD_ALTAR = registerBlock("shroud_altar", ShroudAltarBlock::new, shroudStone().noOcclusion(), true);
+        // A garrison's strongbox can't be broken while sealed; once open it breaks to nothing but what it still holds
+        DAEDALUS_STRONGBOX = registerBlock("daedalus_strongbox", DaedalusStrongboxBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_BLACK)
+                .instrument(NoteBlockInstrument.BASEDRUM)
+                .sound(SoundType.COPPER)
+                .strength(-1.0F, 3600000.0F)
+                .noLootTable(), true);
         FUNERARY_ORB = registerBlock("funerary_orb", FuneraryOrbBlock::new, shroudStone().noOcclusion().noCollision().lightLevel(state -> 13)
                 .sound(SoundType.AMETHYST), true);
         SARCOPHAGUS = registerBlock("sarcophagus", SarcophagusBlock::new, shroudStone().noOcclusion(), false);

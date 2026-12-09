@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.setup;
 
+import net.voxelindustry.voidheart.common.content.daedalus.DaedalusStrongboxTile;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -66,6 +67,7 @@ public class VoidHeartTiles
     public static BlockEntityType<ArmillaryRiftTile> ARMILLARY_RIFT;
     public static BlockEntityType<BlessedCradleTile> BLESSED_CRADLE;
     public static BlockEntityType<ShroudAltarTile> SHROUD_ALTAR;
+    public static BlockEntityType<DaedalusStrongboxTile> DAEDALUS_STRONGBOX;
     public static BlockEntityType<FuneraryOrbTile> FUNERARY_ORB;
     public static BlockEntityType<SarcophagusTile> SARCOPHAGUS;
     public static BlockEntityType<VoidDoorTile> VOID_DOOR;
@@ -220,6 +222,8 @@ public class VoidHeartTiles
                 "barnacle_nest");
         registerTile(DORMANT_TREANT = FabricBlockEntityTypeBuilder.create(DormantTreantTile::new, VoidHeartBlocks.DORMANT_TREANT).build(),
                 "dormant_treant");
+        registerTile(DAEDALUS_STRONGBOX = FabricBlockEntityTypeBuilder.create(DaedalusStrongboxTile::new, VoidHeartBlocks.DAEDALUS_STRONGBOX).build(),
+                "daedalus_strongbox");
     }
 
     public static void registerTile(BlockEntityType<?> type, String name)

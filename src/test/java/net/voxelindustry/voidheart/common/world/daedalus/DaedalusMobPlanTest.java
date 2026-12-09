@@ -160,7 +160,7 @@ class DaedalusMobPlanTest
     }
 
     @Test
-    void aboutAThirdOfEachDistrictComesFromItsThemesFamily()
+    void aQuarterOfEachDistrictComesFromItsThemesFamily_orItsShareOfTheOpenAirWhenTheFamilyFlies()
     {
         for (var theme : DaedalusTheme.values())
         {
@@ -188,11 +188,14 @@ class DaedalusMobPlanTest
                         family++;
                 }
                 mobs += inDistrict;
-                assertTrue(inDistrict >= DaedalusMobPlan.BUDGET * 0.8 && inDistrict <= DaedalusMobPlan.BUDGET + 8, inDistrict + " mobs in " + theme + " " + pos);
+                // Garrisons fill up whole, so the count runs a little over or under the budget
+                assertTrue(inDistrict >= DaedalusMobPlan.BUDGET * 0.85 && inDistrict <= DaedalusMobPlan.BUDGET * 1.1, inDistrict + " mobs in " + theme + " " + pos);
             }
             System.out.println(theme + " " + counts);
             double share = family / (double) mobs;
-            assertEquals(DaedalusRoster.FAMILY_SHARE, share, 0.05, theme + " family share");
+            // A family of flyers only keeps to the open air over the drops, never to a garrison
+            double wanted = roster.familyOnlyFlies() ? DaedalusBalance.OPEN_AIR_SHARE : DaedalusRoster.FAMILY_SHARE;
+            assertEquals(wanted, share, 0.05, theme + " family share");
         }
     }
 
