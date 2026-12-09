@@ -284,6 +284,8 @@ public class Crier extends Automaton
                 double[] shove = CrierCry.shove(mouth.at().x, mouth.at().z, mouth.dirX(), mouth.dirZ(), creature.getX(), creature.getZ(),
                         creature.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
                 creature.setDeltaMovement(shove[0], shove[1], shove[2]);
+                // Only a velocity marked so reaches a player's own client, which moves them, even when the blow itself was refused
+                creature.syncVelocity = true;
                 creature.needsSync = true;
                 creature.addEffect(new MobEffectInstance(VoidHeartEffects.DEAFENED, CrierCry.DEAF_TICKS, 0, false, false, true), this);
             }

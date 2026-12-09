@@ -248,6 +248,7 @@ public class VoidHeartItems
         registerSpawnEgg("ingrown", VoidHeartEntities.INGROWN);
         registerSpawnEgg("conductor", VoidHeartEntities.CONDUCTOR);
         registerSpawnEgg("crier", VoidHeartEntities.CRIER);
+        registerSpawnEgg("diver", VoidHeartEntities.DIVER);
         registerSpawnEgg("lesser_shoggoth", VoidHeartEntities.LESSER_SHOGGOTH);
         registerSpawnEgg("vile_flesh_mass", VoidHeartEntities.VILE_FLESH_MASS);
         registerSpawnEgg("treant", VoidHeartEntities.TREANT);

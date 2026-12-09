@@ -63,6 +63,7 @@ final class DaedalusHazardModels
         ingrownKnot(generator);
         conductorCoil(generator);
         crierBell(generator);
+        diverHelmet(generator);
     }
 
     /** The living stone of the Writhing's walls, turned at random as they are. */
@@ -179,6 +180,50 @@ final class DaedalusHazardModels
             return model(textures, elements);
         });
         return id;
+    }
+
+    /**
+     * A brass diving helmet on its collar, its front porthole to the north and one to each side, a valve on top and the hose's coupling at its back, drawn
+     * by {@code .claude/tools/diver_textures.lua}. Faces pressed against the dome are left out.
+     */
+    private static void diverHelmet(BlockModelGenerators generator)
+    {
+        var block = VoidHeartBlocks.DIVER_HELMET;
+        var id = ModelLocationUtils.getModelLocation(block);
+        generator.modelOutput.accept(id, () ->
+        {
+            var textures = new JsonObject();
+            textures.addProperty("particle", BLOCKS + "diver_helmet");
+            textures.addProperty("brass", BLOCKS + "diver_helmet");
+            textures.addProperty("collar", BLOCKS + "diver_helmet_collar");
+            textures.addProperty("glass", BLOCKS + "diver_helmet_porthole");
+            var elements = new JsonArray();
+            elements.add(element(2, 0, 2, 14, 2, 14, allFaces("#collar", "down")));
+            var dome = allFaces("#brass", null);
+            dome.remove("down");
+            elements.add(element(3, 2, 3, 13, 12, 13, dome));
+            var valve = allFaces("#collar", null);
+            valve.remove("down");
+            elements.add(element(7, 12, 7, 9, 14, 9, valve));
+            elements.add(element(5, 4, 2, 11, 10, 3, porthole("north", "south")));
+            elements.add(element(13, 4, 5, 14, 10, 11, porthole("east", "west")));
+            elements.add(element(2, 4, 5, 3, 10, 11, porthole("west", "east")));
+            var coupling = allFaces("#collar", null);
+            coupling.remove("north");
+            elements.add(element(6, 6, 13, 10, 9, 14, coupling));
+            return model(textures, elements);
+        });
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block, plainVariant(id)).with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+        generator.registerSimpleItemModel(block, id);
+    }
+
+    /** A porthole's ring standing out of the dome: its glass on the face looking out, none on the face pressed against the dome. */
+    private static JsonObject porthole(String out, String against)
+    {
+        var faces = allFaces("#collar", null);
+        faces.getAsJsonObject(out).addProperty("texture", "#glass");
+        faces.remove(against);
+        return faces;
     }
 
     /** Every face of a box from one texture, its four sides sharing one patch and its top and bottom another. */

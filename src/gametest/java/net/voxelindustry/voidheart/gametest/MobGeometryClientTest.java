@@ -62,7 +62,8 @@ public class MobGeometryClientTest implements FabricClientGameTest
                 new Shot("kernacian-dragoon", VoidHeartEntities.KERNACIAN_DRAGOON),
                 new Shot("ingrown", VoidHeartEntities.INGROWN),
                 new Shot("conductor", VoidHeartEntities.CONDUCTOR),
-                new Shot("crier", VoidHeartEntities.CRIER));
+                new Shot("crier", VoidHeartEntities.CRIER),
+                new Shot("diver", VoidHeartEntities.DIVER));
 
         try (var world = context.worldBuilder().create())
         {

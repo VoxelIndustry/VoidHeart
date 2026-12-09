@@ -209,6 +209,7 @@ public class VoidHeartBlocks
     public static Block INGROWN_KNOT;
     public static Block CONDUCTOR_COIL;
     public static Block CRIER_BELL;
+    public static Block DIVER_HELMET;
     public static Block FUNERARY_ORB;
     public static Block SARCOPHAGUS;
     public static Block VOIDSTONE_GLYPHS;
@@ -656,6 +657,13 @@ public class VoidHeartBlocks
                         .strength(2.0F, 6.0F)
                         .noOcclusion(),
                 (block, properties) -> new LoreBlockItem(block, properties, MODID + ".crier_bell.lore"));
+        DIVER_HELMET = registerBlock("diver_helmet", net.voxelindustry.voidheart.common.content.daedalus.DiverHelmetBlock::new, BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.GOLD)
+                        .requiresCorrectToolForDrops()
+                        .sound(SoundType.COPPER)
+                        .strength(2.0F, 6.0F)
+                        .noOcclusion(),
+                (block, properties) -> new LoreBlockItem(block, properties, MODID + ".diver_helmet.lore"));
         FUNERARY_ORB = registerBlock("funerary_orb", FuneraryOrbBlock::new, shroudStone().noOcclusion().noCollision().lightLevel(state -> 13)
                 .sound(SoundType.AMETHYST), true);
         SARCOPHAGUS = registerBlock("sarcophagus", SarcophagusBlock::new, shroudStone().noOcclusion(), false);

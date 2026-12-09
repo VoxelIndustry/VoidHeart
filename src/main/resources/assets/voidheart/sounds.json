@@ -5495,5 +5495,115 @@
         "pitch": 2.0
       }
     ]
+  },
+  "entity.diver.ambient": {
+    "subtitle": "subtitles.voidheart.entity.diver.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.horse.breathe",
+        "type": "event",
+        "pitch": 0.45,
+        "volume": 0.9
+      },
+      {
+        "name": "minecraft:block.piston.contract",
+        "type": "event",
+        "pitch": 0.4,
+        "volume": 0.25
+      }
+    ]
+  },
+  "entity.diver.hurt": {
+    "subtitle": "subtitles.voidheart.entity.diver.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.hurt",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.diver.death": {
+    "subtitle": "subtitles.voidheart.entity.diver.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.death",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.diver.step": {
+    "subtitle": "subtitles.voidheart.entity.diver.step",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.step",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.7
+      }
+    ]
+  },
+  "entity.diver.hiss": {
+    "subtitle": "subtitles.voidheart.entity.diver.hiss",
+    "sounds": [
+      {
+        "name": "minecraft:block.fire.extinguish",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.diver.grab": {
+    "subtitle": "subtitles.voidheart.entity.diver.grab",
+    "sounds": [
+      {
+        "name": "minecraft:block.piston.extend",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.diver.draw": {
+    "subtitle": "subtitles.voidheart.entity.diver.draw",
+    "sounds": [
+      {
+        "name": "minecraft:block.bubble_column.whirlpool_inside",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.8
+      }
+    ]
+  },
+  "entity.diver.sputter": {
+    "subtitle": "subtitles.voidheart.entity.diver.sputter",
+    "sounds": [
+      {
+        "name": "minecraft:block.bubble_column.bubble_pop",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.diver.release": {
+    "subtitle": "subtitles.voidheart.entity.diver.release",
+    "sounds": [
+      {
+        "name": "minecraft:block.piston.contract",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "block.diver_helmet.wheeze": {
+    "subtitle": "subtitles.voidheart.block.diver_helmet.wheeze",
+    "sounds": [
+      {
+        "name": "minecraft:entity.horse.breathe",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.4
+      }
+    ]
   }
 }

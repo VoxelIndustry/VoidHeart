@@ -4,8 +4,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Each theme's warden: one keeper of the old city to a district, fighting through its theme's hazard, in the garrison room where that hazard is thickest.
- * It joins that room's garrison, is never an elite and never comes with reinforcements, since no roster names it. The Writhing, the Gallery and the Warren
- * have one yet.
+ * It joins that room's garrison, is never an elite and never comes with reinforcements, since no roster names it. The Writhing, the Gallery, the Warren and
+ * the Cistern have one yet.
  */
 public final class DaedalusWardens
 {
@@ -21,19 +21,21 @@ public final class DaedalusWardens
             case WRITHING -> DaedalusMob.INGROWN;
             case GALLERY -> DaedalusMob.CONDUCTOR;
             case WARREN -> DaedalusMob.CRIER;
+            case CISTERN -> DaedalusMob.DIVER;
             default -> null;
         };
     }
 
     public static boolean isWarden(DaedalusMob mob)
     {
-        return mob == DaedalusMob.INGROWN || mob == DaedalusMob.CONDUCTOR || mob == DaedalusMob.CRIER;
+        return mob == DaedalusMob.INGROWN || mob == DaedalusMob.CONDUCTOR || mob == DaedalusMob.CRIER || mob == DaedalusMob.DIVER;
     }
 
     /**
      * How thick the warden's hazard is in the room, the most suited first. The Writhing's living stone lines every wall, so the Ingrown takes the room
      * with the most wall. The Conductor drinks from arc colonnades, so it takes the room with the most collar pairs, and the Crier cries through the
-     * speaking horns, so it takes the room with the most horns in reach, then the most wall.
+     * speaking horns, so it takes the room with the most horns in reach, then the most wall. The Diver walks the pools, so it takes the room nearest the
+     * most intakes, since no flooded room is a garrison's.
      */
     static int score(DaedalusMob warden, DistrictPlan plan, Room room)
     {
@@ -42,13 +44,17 @@ public final class DaedalusWardens
         return hazardIn(warden, plan, room) * HAZARD_WORTH + wall;
     }
 
-    /** How much of the warden's own hazard the room holds, which outweighs its wall: collar pairs for the Conductor, horns in reach for the Crier. */
+    /**
+     * How much of the warden's own hazard the room holds, which outweighs its wall: collar pairs for the Conductor, horns in reach for the Crier, intakes
+     * near it for the Diver.
+     */
     public static int hazardIn(DaedalusMob warden, DistrictPlan plan, Room room)
     {
         return switch (warden)
         {
             case CONDUCTOR -> pairsIn(plan, room);
             case CRIER -> hornsNear(plan, room);
+            case DIVER -> intakesNear(plan, room);
             default -> 0;
         };
     }
@@ -67,6 +73,22 @@ public final class DaedalusWardens
         {
             double dx = horn.x() + 0.5 - x, dy = horn.y() + 0.5 - y, dz = horn.z() + 0.5 - z;
             if (CrierCry.inReach(dx * dx + dy * dy + dz * dz))
+                count++;
+        }
+        return count;
+    }
+
+    /** The intakes within {@link DiverDraw#POOL_REACH} of the middle of the room's floor. */
+    static int intakesNear(DistrictPlan plan, Room room)
+    {
+        double x = plan.pos.originX() + (room.minI() + room.maxI() + 1) * DistrictPos.CELL / 2.0;
+        double z = plan.pos.originZ() + (room.minJ() + room.maxJ() + 1) * DistrictPos.CELL / 2.0;
+        double y = DistrictPos.floorY(room.minK()) + 1;
+        int count = 0;
+        for (var intake : DaedalusIntakes.of(plan))
+        {
+            double dx = intake.x() + 0.5 - x, dy = intake.y() + 0.5 - y, dz = intake.z() + 0.5 - z;
+            if (dx * dx + dy * dy + dz * dz <= DiverDraw.POOL_REACH * DiverDraw.POOL_REACH)
                 count++;
         }
         return count;

@@ -11,6 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -26,12 +27,15 @@ import net.minecraft.world.entity.Mob;
 import net.voxelindustry.voidheart.common.content.daedalus.ArcCollarTile;
 import net.voxelindustry.voidheart.common.content.daedalus.ConductorCoilBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.CrierBellBlock;
+import net.voxelindustry.voidheart.common.content.daedalus.DiverHelmetBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.SpeakingHornBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.SpeakingHornTile;
 import net.voxelindustry.voidheart.common.content.daedalus.IngrownKnotBlock;
 import net.voxelindustry.voidheart.common.content.mob.Automaton;
 import net.voxelindustry.voidheart.common.content.mob.Conductor;
 import net.voxelindustry.voidheart.common.content.mob.Crier;
+import net.voxelindustry.voidheart.common.content.mob.Diver;
+import net.voxelindustry.voidheart.common.content.mob.DiverHold;
 import net.voxelindustry.voidheart.common.content.mob.EliteMobs;
 import net.voxelindustry.voidheart.common.content.mob.Ingrown;
 import net.voxelindustry.voidheart.common.content.research.Discoveries;
@@ -47,6 +51,7 @@ import net.voxelindustry.voidheart.common.world.daedalus.ConductorRing;
 import net.voxelindustry.voidheart.common.world.daedalus.CrierCry;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusArcs;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusMobSpawner;
+import net.voxelindustry.voidheart.common.world.daedalus.DiverDraw;
 import net.voxelindustry.voidheart.common.world.daedalus.IngrownRidge;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 
@@ -72,6 +77,13 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * set on a player standing before a horn twelve blocks off, it draws breath: the horn's throat lights while nothing is yet struck, then the horn blasts
  * the player back, hurting and deafening them, their client muffled under a ringing until hearing comes back; a husk before its own mouth is struck
  * too, one behind a wall is spared. Slain by the player, it drops ravenous gold and its bell, and is remembered; the bell set down moans while powered.
+ * <p>
+ * A cistern district's Diver stands at its post among a garrison. Set on a player across a pool, it sinks rather than swims, walks the pool floor with
+ * its eyes under water and hauls itself up the far wall. A player swimming near it loses air twice as fast as without it. On dry ground, a player in
+ * reach sees its hose hiss and its portholes fog with nothing yet done to them, then is held where they stand, walking nowhere, while their air is drawn
+ * out two bubbles a second and never comes back; with none left they drown on dry floor, until a blow on the Diver frees them and their breath returns.
+ * Water Breathing leaves it nothing to draw, and the hold lets go by itself once spent. Slain by the player, it drops listless lead and its helmet, and
+ * is remembered; the helmet lets bubbles out under water.
  */
 public class DaedalusWardensClientTest implements FabricClientGameTest
 {
@@ -123,6 +135,21 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
     private static final int      CRY_WALL_Z   = 2;
     private static final BlockPos BELL         = new BlockPos(-8, FLAT_FEET, 6);
 
+    /** A pool three deep on the flat arena, between the Diver on one bank and the player on the other. */
+    private static final int      POOL_MIN_X     = 4;
+    private static final int      POOL_MAX_X     = 10;
+    private static final int      POOL_HALF_Z    = 2;
+    private static final int      POOL_DEPTH     = 3;
+    private static final double   POOL_DIVER_X   = 1.5;
+    private static final double   POOL_PLAYER_X  = 14.5;
+    private static final int      POOL_WALK_TICKS = 300;
+    /** How long a swimmer's air is watched, and how much more than water alone the Diver must take in that time. */
+    private static final int      DRAIN_TICKS    = 40;
+    /** The Diver's grab on dry ground: the player two blocks east of it, in reach. */
+    private static final double   GRAB_DIVER_X   = 0.5;
+    private static final double   GRAB_PLAYER_X  = 2.5;
+    private static final BlockPos HELMET         = new BlockPos(-8, FLAT_FEET, -2);
+
     @Override
     public void runTest(ClientGameTestContext context)
     {
@@ -148,6 +175,7 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
             checkPost(context, world, server, "gallery", VoidHeartEntities.CONDUCTOR);
             checkPost(context, world, server, "warren", VoidHeartEntities.CRIER);
             checkHeardFirst(server);
+            checkPost(context, world, server, "cistern", VoidHeartEntities.DIVER);
             checkDrink(context, world, server);
             server.runCommand("execute as @a run voidheart daedalus leave");
             context.waitTicks(10);
@@ -174,6 +202,20 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
             clearScene(server);
             checkSlain(context, server, VoidHeartEntities.CRIER, "crier", 200, 10, "voidheart:ravenous_gold_ingot", "voidheart:crier_bell");
             checkBell(context, server);
+
+            clearArea(server, 0);
+            clearScene(server);
+            digPool(server);
+            checkPoolWalk(context, server);
+            clearScene(server);
+            checkSwimmerDrain(context, server);
+            checkHelmetUnderwater(context, server);
+            fillPool(server);
+            clearScene(server);
+            checkGrab(context, server);
+            clearScene(server);
+            checkSlain(context, server, VoidHeartEntities.DIVER, "diver", 240, 14, "voidheart:listless_lead_ingot", "voidheart:diver_helmet");
+            checkHelmet(context, server);
 
             context.getInput().pressKey(InputConstants.KEY_F1);
             server.runCommand("gamemode creative @a");
@@ -856,5 +898,243 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
     {
         var state = minecraft.overworld().getBlockState(BELL);
         return state.is(VoidHeartBlocks.CRIER_BELL) && state.getValue(CrierBellBlock.POWERED);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // The Diver walks the pools
+    // ---------------------------------------------------------------------------------------------
+
+    /** The pool, between walls running the length of the scene on either side of it, so the only way from bank to bank is through it. */
+    private static void digPool(TestServerContext server)
+    {
+        server.runCommand("fill " + POOL_MIN_X + " " + (FLAT_FEET - POOL_DEPTH) + " " + -POOL_HALF_Z + " " + POOL_MAX_X + " " + (FLAT_FEET - 1) + " " + POOL_HALF_Z
+                          + " minecraft:water");
+        for (int z : new int[] { -POOL_HALF_Z - 1, POOL_HALF_Z + 1 })
+            server.runCommand("fill -2 " + (FLAT_FEET - POOL_DEPTH) + " " + z + " 18 " + (FLAT_FEET + 3) + " " + z + " minecraft:stone_bricks");
+    }
+
+    private static void fillPool(TestServerContext server)
+    {
+        server.runCommand("fill " + POOL_MIN_X + " " + (FLAT_FEET - POOL_DEPTH) + " " + -POOL_HALF_Z + " " + POOL_MAX_X + " " + (FLAT_GROUND - 1) + " " + POOL_HALF_Z
+                          + " minecraft:dirt");
+        server.runCommand("fill " + POOL_MIN_X + " " + FLAT_GROUND + " " + -POOL_HALF_Z + " " + POOL_MAX_X + " " + FLAT_GROUND + " " + POOL_HALF_Z + " minecraft:grass_block");
+        for (int z : new int[] { -POOL_HALF_Z - 1, POOL_HALF_Z + 1 })
+        {
+            server.runCommand("fill -2 " + (FLAT_FEET - POOL_DEPTH) + " " + z + " 18 " + (FLAT_GROUND - 1) + " " + z + " minecraft:dirt");
+            server.runCommand("fill -2 " + FLAT_GROUND + " " + z + " 18 " + FLAT_GROUND + " " + z + " minecraft:grass_block");
+            server.runCommand("fill -2 " + FLAT_FEET + " " + z + " 18 " + (FLAT_FEET + 3) + " " + z + " minecraft:air");
+        }
+    }
+
+    /**
+     * Set on a player across the pool, it walks into it, sinks to the floor and strides across it under water, never rising off it until it reaches the
+     * far wall, which it climbs.
+     */
+    private static void checkPoolWalk(ClientGameTestContext context, TestServerContext server)
+    {
+        double floor = FLAT_FEET - POOL_DEPTH;
+        server.runCommand("gamemode survival @a");
+        server.runCommand("effect give @a minecraft:resistance infinite 4 true");
+        aimCamera(server, POOL_PLAYER_X, FLAT_FEET, 0.5, POOL_MIN_X + 2.5, floor + 1, 0.5);
+        server.runOnServer(minecraft ->
+        {
+            var diver = spawn(minecraft, VoidHeartEntities.DIVER, POOL_DIVER_X, FLAT_FEET, 0.5);
+            diver.setPersistenceRequired();
+            diver.setTarget(player(minecraft));
+        });
+        // Whether it was ever on the pool's floor with its eyes under water, and the highest it stood from then until it came to the far wall
+        double[] highest = { Double.NEGATIVE_INFINITY };
+        double[] lowest = { Double.POSITIVE_INFINITY };
+        boolean[] walkedUnder = { false };
+        var track = new StringBuilder();
+        waitFor(context, server, POOL_WALK_TICKS, "The Diver should cross the pool to the far bank", minecraft ->
+        {
+            var diver = first(minecraft, VoidHeartEntities.DIVER);
+            if (diver.tickCount % 10 == 0)
+                track.append(String.format(java.util.Locale.ROOT, " (%.1f %.1f %.1f%s)", diver.getX(), diver.getY(), diver.getZ(), diver.isInWater() ? " wet" : ""));
+            lowest[0] = Math.min(lowest[0], diver.getY());
+            // Once it has sunk to the floor, until it comes up against the far wall
+            if (walkedUnder[0] && diver.getX() < POOL_MAX_X - 1.2)
+                highest[0] = Math.max(highest[0], diver.getY());
+            if (diver.onGround() && diver.getY() < floor + 0.1 && diver.isEyeInFluid(FluidTags.WATER))
+                walkedUnder[0] = true;
+            return diver.getX() > POOL_MAX_X + 1 && diver.getY() > FLAT_FEET - 0.1;
+        });
+        expect(walkedUnder[0], "The Diver should have walked the pool floor with its eyes under water, went no lower than " + lowest[0] + ", by" + track);
+        expect(highest[0] < floor + 0.6, "Once down, the Diver should never rise off the pool floor short of the far wall, rose to " + highest[0] + " over a floor at "
+                                         + floor + ", by" + track);
+        server.runCommand("gamemode creative @a");
+        server.runCommand("effect clear @a");
+    }
+
+    /** A swimmer's air runs out twice as fast near the Diver as in water alone. */
+    private static void checkSwimmerDrain(ClientGameTestContext context, TestServerContext server)
+    {
+        double floor = FLAT_FEET - POOL_DEPTH;
+        server.runOnServer(minecraft ->
+        {
+            var diver = spawn(minecraft, VoidHeartEntities.DIVER, POOL_MIN_X + 1.5, floor, -0.5);
+            diver.setNoAi(true);
+            diver.setPersistenceRequired();
+        });
+        int nearIt = airLostSwimming(context, server, "near the Diver");
+        server.runCommand("kill @e[type=voidheart:diver]");
+        context.waitTicks(25);
+        int alone = airLostSwimming(context, server, "alone");
+        expect(alone <= DRAIN_TICKS + 2, "Water alone should take a bubble's worth of air a second, took " + alone + " in " + DRAIN_TICKS + " ticks");
+        expect(nearIt >= alone + DRAIN_TICKS * 0.6, "Near the Diver a swimmer's air should run out about twice as fast, lost " + nearIt + " against " + alone + " alone");
+        server.runCommand("gamemode creative @a");
+        server.runCommand("effect clear @a");
+    }
+
+    private static int airLostSwimming(ClientGameTestContext context, TestServerContext server, String where)
+    {
+        server.runCommand("gamemode survival @a");
+        server.runCommand("effect give @a minecraft:resistance infinite 4 true");
+        tp(server, POOL_MAX_X - 1.5, FLAT_FEET - POOL_DEPTH, 0.5);
+        server.runOnServer(minecraft -> player(minecraft).setAirSupply(player(minecraft).getMaxAirSupply()));
+        waitFor(context, server, 20, "The player should be under water " + where, minecraft -> player(minecraft).isEyeInFluid(FluidTags.WATER));
+        int before = server.computeOnServer(minecraft -> player(minecraft).getAirSupply());
+        context.waitTicks(DRAIN_TICKS);
+        return server.computeOnServer(minecraft ->
+        {
+            expect(player(minecraft).isEyeInFluid(FluidTags.WATER), "The player should have stayed under water " + where);
+            return before - player(minecraft).getAirSupply();
+        });
+    }
+
+    /** The helmet set down on the pool floor is waterlogged, and lets bubbles out of its valve. */
+    private static void checkHelmetUnderwater(ClientGameTestContext context, TestServerContext server)
+    {
+        var under = new BlockPos(POOL_MIN_X + 3, FLAT_FEET - POOL_DEPTH, 0);
+        server.runCommand("setblock " + under.getX() + " " + under.getY() + " " + under.getZ() + " voidheart:diver_helmet[facing=east,waterlogged=true]");
+        context.waitTicks(5);
+        server.runOnServer(minecraft ->
+        {
+            var state = minecraft.overworld().getBlockState(under);
+            expect(state.is(VoidHeartBlocks.DIVER_HELMET) && state.getValue(DiverHelmetBlock.WATERLOGGED) && state.getFluidState().is(FluidTags.WATER),
+                    "The helmet on the pool floor should be waterlogged, is " + state);
+        });
+        aimFrom(context, server, under.getX() + 3.5, FLAT_FEET + 0.5, under.getZ() + 0.5, under.getX() + 0.5, under.getY() + 0.5, under.getZ() + 0.5, 30);
+        context.takeScreenshot("diver-helmet-underwater");
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // The Diver's grab
+    // ---------------------------------------------------------------------------------------------
+
+    private static void checkGrab(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("gamemode survival @a");
+        server.runCommand("effect give @a minecraft:resistance infinite 0 true");
+        aimCamera(server, GRAB_PLAYER_X, FLAT_FEET, 0.5, GRAB_DIVER_X, FLAT_FEET + 1.6, 0.5);
+        server.runOnServer(minecraft ->
+        {
+            heal(minecraft);
+            player(minecraft).setAirSupply(player(minecraft).getMaxAirSupply());
+            stand(minecraft, VoidHeartEntities.DIVER, GRAB_DIVER_X, FLAT_FEET, 0.5);
+        });
+        int diverId = server.computeOnServer(minecraft -> first(minecraft, VoidHeartEntities.DIVER).getId());
+        float health = server.computeOnServer(minecraft -> player(minecraft).getHealth());
+
+        // The tell: the hose hisses and the portholes fog, and nothing is done to the player yet
+        waitFor(context, server, 80, "The Diver should reach for the player in reach", minecraft -> first(minecraft, VoidHeartEntities.DIVER).grabTicks() > 0);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            expect(!DiverHold.isHeld(player), "The player should not be held through the tell");
+            expect(player.getAirSupply() == player.getMaxAirSupply() && player.getHealth() == health, "Nothing should be done to the player through the tell");
+        });
+        waitForClient(context, 10, "The client should see the portholes fog", minecraft -> ((Diver) minecraft.level.getEntity(diverId)).isFogged());
+        context.waitTicks(DiverDraw.TELL_TICKS / 2);
+        context.takeScreenshot("diver-tell");
+
+        // The hold: the player is held where they stand and walks nowhere, and their air is drawn out and doesn't come back
+        waitFor(context, server, DiverDraw.TELL_TICKS + 10, "The Diver should take hold of the player", minecraft -> DiverHold.isHeld(player(minecraft)));
+        waitForClient(context, 10, "The player's client should know they are held", minecraft -> DiverHold.isHeld(minecraft.player));
+        var standing = context.computeOnClient(minecraft -> minecraft.player.position());
+        int airBefore = server.computeOnServer(minecraft -> player(minecraft).getAirSupply());
+        context.getInput().holdKey(options -> options.keyUp);
+        context.waitTicks(10);
+        context.getInput().releaseKey(options -> options.keyUp);
+        context.waitTicks(10);
+        context.runOnClient(minecraft -> expect(minecraft.player.position().distanceTo(standing) < 0.05,
+                "A held player should walk nowhere, moved from " + standing + " to " + minecraft.player.position()));
+        server.runOnServer(minecraft ->
+        {
+            int drawn = airBefore - player(minecraft).getAirSupply();
+            expect(drawn >= 50 && drawn <= 70, "The Diver should draw two bubbles of air a second on dry ground, drew " + drawn + " in a second");
+        });
+        context.takeScreenshot("diver-hold");
+
+        // With no air left the held player drowns on dry floor
+        server.runOnServer(minecraft -> player(minecraft).setAirSupply(0));
+        float beforeDrowning = server.computeOnServer(minecraft -> player(minecraft).getHealth());
+        waitFor(context, server, 30, "A held player with no air should drown on dry floor", minecraft -> player(minecraft).getHealth() < beforeDrowning);
+        server.runOnServer(minecraft -> expect(!player(minecraft).isInWater(), "The player should be drowning out of water"));
+
+        // A blow on the Diver frees them, and their breath comes back
+        server.runOnServer(minecraft -> player(minecraft).attack(first(minecraft, VoidHeartEntities.DIVER)));
+        waitFor(context, server, 3, "A blow on the Diver should break its hold", minecraft -> !DiverHold.isHeld(player(minecraft))
+                                                                                                && first(minecraft, VoidHeartEntities.DIVER).heldId() == -1);
+        context.waitTicks(20);
+        server.runOnServer(minecraft -> expect(player(minecraft).getAirSupply() >= 60, "Let go, the player's breath should come back, has " + player(minecraft).getAirSupply()));
+
+        // Water Breathing leaves it nothing to draw, and the hold lets go by itself once spent
+        server.runCommand("effect give @a minecraft:water_breathing infinite 0 true");
+        server.runOnServer(minecraft -> player(minecraft).setAirSupply(player(minecraft).getMaxAirSupply()));
+        server.runCommand("execute as @a run voidheart daedalus warden strike");
+        waitFor(context, server, DiverDraw.TELL_TICKS + 10, "The Diver should take hold again", minecraft -> DiverHold.isHeld(player(minecraft)));
+        int heldAt = server.computeOnServer(minecraft -> minecraft.getTickCount());
+        context.waitTicks(30);
+        server.runOnServer(minecraft -> expect(player(minecraft).getAirSupply() == player(minecraft).getMaxAirSupply(),
+                "Water Breathing should leave the Diver nothing to draw, air is " + player(minecraft).getAirSupply()));
+        waitFor(context, server, DiverDraw.HOLD_TICKS, "The hold should let go by itself once spent", minecraft -> !DiverHold.isHeld(player(minecraft)));
+        int heldFor = server.computeOnServer(minecraft -> minecraft.getTickCount()) - heldAt;
+        expect(heldFor >= DiverDraw.HOLD_TICKS - 5, "The hold should last its full time unstruck, let go after " + heldFor + " ticks");
+
+        // Struck by the player, a killed Diver would count as slain by them: it is taken away instead
+        server.runOnServer(minecraft -> first(minecraft, VoidHeartEntities.DIVER).discard());
+        server.runCommand("gamemode creative @a");
+        server.runCommand("effect clear @a");
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // The helmet
+    // ---------------------------------------------------------------------------------------------
+
+    private static void checkHelmet(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("setblock " + HELMET.getX() + " " + HELMET.getY() + " " + HELMET.getZ() + " voidheart:diver_helmet[facing=east]");
+        context.waitTicks(3);
+        server.runOnServer(minecraft -> expect(!minecraft.overworld().getBlockState(HELMET).getValue(DiverHelmetBlock.WATERLOGGED), "The helmet on dry ground should be dry"));
+        aimFrom(context, server, HELMET.getX() + 2.4, FLAT_FEET + 0.4, HELMET.getZ() + 1.4, HELMET.getX() + 0.5, FLAT_FEET + 0.45, HELMET.getZ() + 0.5, 5);
+        context.takeScreenshot("diver-helmet");
+
+        // Broken by hand, it drops itself
+        server.runCommand("gamemode survival @a");
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE));
+            expect(player.gameMode.destroyBlock(HELMET), "The player should break the helmet");
+        });
+        waitFor(context, server, 20, "The broken helmet should drop itself",
+                minecraft -> items(minecraft, new AABB(HELMET).inflate(3)).getOrDefault("voidheart:diver_helmet", 0) == 1);
+        server.runCommand("kill @e[type=minecraft:item]");
+        server.runCommand("gamemode creative @a");
+
+        // In the hand and the inventory
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartBlocks.DIVER_HELMET)));
+        context.waitFor(minecraft -> minecraft.player.getMainHandItem().is(VoidHeartBlocks.DIVER_HELMET.asItem()), 40);
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        aimFrom(context, server, 0.5, FLAT_FEET + 2, 14.5, 0.5, FLAT_FEET + 4, 30, 6);
+        context.takeScreenshot("diver-helmet-in-hand");
+        context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
+        context.waitTicks(5);
+        context.takeScreenshot("diver-helmet-inventory");
+        context.setScreen(() -> null);
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
     }
 }

@@ -1,0 +1,218 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#collar"
+        },
+        "east": {
+          "texture": "#collar"
+        },
+        "north": {
+          "texture": "#collar"
+        },
+        "south": {
+          "texture": "#collar"
+        },
+        "up": {
+          "texture": "#collar"
+        },
+        "west": {
+          "texture": "#collar"
+        }
+      },
+      "from": [
+        2,
+        0,
+        2
+      ],
+      "to": [
+        14,
+        2,
+        14
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#brass"
+        },
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        }
+      },
+      "from": [
+        3,
+        2,
+        3
+      ],
+      "to": [
+        13,
+        12,
+        13
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#collar"
+        },
+        "north": {
+          "texture": "#collar"
+        },
+        "south": {
+          "texture": "#collar"
+        },
+        "up": {
+          "texture": "#collar"
+        },
+        "west": {
+          "texture": "#collar"
+        }
+      },
+      "from": [
+        7,
+        12,
+        7
+      ],
+      "to": [
+        9,
+        14,
+        9
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#collar"
+        },
+        "east": {
+          "texture": "#collar"
+        },
+        "north": {
+          "texture": "#glass"
+        },
+        "up": {
+          "texture": "#collar"
+        },
+        "west": {
+          "texture": "#collar"
+        }
+      },
+      "from": [
+        5,
+        4,
+        2
+      ],
+      "to": [
+        11,
+        10,
+        3
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#collar"
+        },
+        "east": {
+          "texture": "#glass"
+        },
+        "north": {
+          "texture": "#collar"
+        },
+        "south": {
+          "texture": "#collar"
+        },
+        "up": {
+          "texture": "#collar"
+        }
+      },
+      "from": [
+        13,
+        4,
+        5
+      ],
+      "to": [
+        14,
+        10,
+        11
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#collar"
+        },
+        "north": {
+          "texture": "#collar"
+        },
+        "south": {
+          "texture": "#collar"
+        },
+        "up": {
+          "texture": "#collar"
+        },
+        "west": {
+          "texture": "#glass"
+        }
+      },
+      "from": [
+        2,
+        4,
+        5
+      ],
+      "to": [
+        3,
+        10,
+        11
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#collar"
+        },
+        "east": {
+          "texture": "#collar"
+        },
+        "south": {
+          "texture": "#collar"
+        },
+        "up": {
+          "texture": "#collar"
+        },
+        "west": {
+          "texture": "#collar"
+        }
+      },
+      "from": [
+        6,
+        6,
+        13
+      ],
+      "to": [
+        10,
+        9,
+        14
+      ]
+    }
+  ],
+  "textures": {
+    "brass": "voidheart:block/diver_helmet",
+    "collar": "voidheart:block/diver_helmet_collar",
+    "glass": "voidheart:block/diver_helmet_porthole",
+    "particle": "voidheart:block/diver_helmet"
+  }
+}

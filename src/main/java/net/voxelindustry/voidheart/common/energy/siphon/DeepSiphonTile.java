@@ -341,6 +341,7 @@ public class DeepSiphonTile extends TileBase
             case INGROWN -> VoidHeartEntities.INGROWN;
             case CONDUCTOR -> VoidHeartEntities.CONDUCTOR;
             case CRIER -> VoidHeartEntities.CRIER;
+            case DIVER -> VoidHeartEntities.DIVER;
             case FALLEN_NOVICE -> VoidHeartEntities.FALLEN_NOVICE;
             case FALLEN_ADEPT -> VoidHeartEntities.FALLEN_ADEPT;
             case FALLEN_ELDER -> VoidHeartEntities.FALLEN_ELDER;

@@ -37,6 +37,7 @@ import net.voxelindustry.voidheart.common.content.mob.FallenElder;
 import net.voxelindustry.voidheart.common.content.mob.FallenNovice;
 import net.voxelindustry.voidheart.common.content.mob.Conductor;
 import net.voxelindustry.voidheart.common.content.mob.Crier;
+import net.voxelindustry.voidheart.common.content.mob.Diver;
 import net.voxelindustry.voidheart.common.content.mob.Ingrown;
 import net.voxelindustry.voidheart.common.content.mob.KernacianDragoon;
 import net.voxelindustry.voidheart.common.content.mob.LargeEyeMaw;
@@ -113,6 +114,7 @@ public class VoidHeartEntities
     public static EntityType<Ingrown> INGROWN;
     public static EntityType<Conductor> CONDUCTOR;
     public static EntityType<Crier> CRIER;
+    public static EntityType<Diver> DIVER;
     public static EntityType<net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess> KERNACIAN_MESS;
     public static EntityType<Treant> TREANT;
     public static EntityType<UnderwayKeyEntity> UNDERWAY_KEY;
@@ -568,6 +570,11 @@ public class VoidHeartEntities
                 .eyeHeight(1.6F)
                 .clientTrackingRange(10));
         FabricDefaultAttributeRegistry.register(CRIER, Crier.createAttributes());
+        DIVER = register("diver", EntityType.Builder.of(Diver::new, MobCategory.MONSTER)
+                .sized(1.1F, 2.2F)
+                .eyeHeight(1.75F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(DIVER, Diver.createAttributes());
         KERNACIAN_MESS = register("kernacian_mess", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess::new, MobCategory.MONSTER)
                 .sized(1.4F, 4.5F)
                 .eyeHeight(4F)

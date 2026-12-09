@@ -70,7 +70,8 @@ class DaedalusOutranksDepthFiveTest
             entry("LAMMERGEIER", new double[] { 90, 4 }),
             entry("INGROWN", new double[] { 230, 14 }),
             entry("CONDUCTOR", new double[] { 210, 14 }),
-            entry("CRIER", new double[] { 200, 14 }));
+            entry("CRIER", new double[] { 200, 14 }),
+            entry("DIVER", new double[] { 240, 14 }));
 
     /** A mob a player must take seriously: an elite, or one with this much health to begin with. */
     private static final double STRONG_HEALTH = 60;
