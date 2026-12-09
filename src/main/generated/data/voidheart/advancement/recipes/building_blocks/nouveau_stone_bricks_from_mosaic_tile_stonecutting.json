@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_mosaic_tile": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:mosaic_tile"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:nouveau_stone_bricks_from_mosaic_tile_stonecutting"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_mosaic_tile"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:nouveau_stone_bricks_from_mosaic_tile_stonecutting"
+    ]
+  }
+}

@@ -10,7 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.entity.player.Player;
@@ -41,6 +41,7 @@ import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.recipe.AltarRecipe;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartRecipes;
+import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
@@ -52,6 +53,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.Random;
 import java.util.UUID;
 
@@ -146,6 +148,17 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
     private boolean noSkull;
 
     private final Collection<Identifier> syncElements = singletonList(AltarCraftingSyncElement.IDENTIFIER);
+
+    // How often the altar is heard drinking while relays feed it, and when it last was, in server game time
+    private static final int DRINK_SOUND_TICKS = 20;
+    private long drankSoundAt = -DRINK_SOUND_TICKS;
+
+    /**
+     * The client's sounds, installed by the client registrar so the server never loads them.
+     */
+    public static Consumer<VoidAltarTile> clientSounds = tile ->
+    {
+    };
 
     ////////////
     // CLIENT //
@@ -365,7 +378,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
     {
         // A rite stopped by taking its catalyst off settles while the altar still knows whose it was
         if (stack.isEmpty() && isCrafting)
-            stopCrafting();
+            failCrafting();
         this.stack = stack;
         owner = stack.isEmpty() ? null : player.getUUID();
         pinned = null;
@@ -606,6 +619,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         if (altar.isClient())
         {
             altar.playParticleEffects();
+            clientSounds.accept(altar);
 
             if (altar.isCrafting && altar.warmProgress < WARMING_TIME)
                 altar.warmProgress++;
@@ -624,7 +638,11 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         }
 
         if (altar.coolProgress > 0)
+        {
             altar.coolProgress--;
+            if (altar.coolProgress == 0 && !altar.isCrafting)
+                altar.play(VoidHeartSounds.ALTAR_CLOSE, 1);
+        }
 
         if (!altar.refund.isEmpty() && world.getGameTime() % 20 == 0)
             altar.returnRefund();
@@ -637,7 +655,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
 
         if (altar.currentRecipe == null)
         {
-            altar.stopCrafting();
+            altar.failCrafting();
             altar.sync();
             return;
         }
@@ -696,7 +714,8 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         else
         {
             consumeItemStack();
-            getLevel().playLocalSound(getBlockPos().getX(), getBlockPos().getY(), getBlockPos().getZ(), SoundEvents.PORTAL_TRAVEL, SoundSource.BLOCKS, getLevel().getRandom().nextFloat() * 0.4F + 0.8F, 0.25F, true);
+            play(VoidHeartSounds.ALTAR_SWALLOW, varied());
+            play(VoidHeartSounds.ALTAR_SWALLOW_GLINT, varied());
 
             consumeProgress = 0;
             consumingPillarIndex = -1;
@@ -852,6 +871,11 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
 
         drunk.merge(type, taken, Integer::sum);
         setChanged();
+        if (level != null && level.getGameTime() - drankSoundAt >= DRINK_SOUND_TICKS)
+        {
+            drankSoundAt = level.getGameTime();
+            play(VoidHeartSounds.ALTAR_DRINK, varied());
+        }
         return taken;
     }
 
@@ -886,6 +910,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
             {
                 consumingSkullPos = skull.getBlockPos().immutable();
                 skullConsumeProgress = 0;
+                play(VoidHeartSounds.ALTAR_DRAW, varied());
             }
             return false;
         }
@@ -907,7 +932,8 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         skull.setExperience(skull.getExperience() - taken);
         skull.setChanged();
         experienceConsumed += taken;
-        getLevel().playSound(null, getBlockPos(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.5F, getLevel().getRandom().nextFloat() * 0.4F + 0.8F);
+        play(VoidHeartSounds.ALTAR_DRAIN, varied());
+        play(VoidHeartSounds.ALTAR_DRAIN_SOUL, varied());
 
         consumingSkullPos = BlockPos.ZERO;
         skullConsumeProgress = 0;
@@ -1187,6 +1213,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
     private void startCrafting()
     {
         isCrafting = true;
+        play(VoidHeartSounds.ALTAR_IGNITE, 1);
 
         if (!getBlockState().getValue(BlockStateProperties.LIT))
             getLevel().setBlockAndUpdate(getBlockPos(), getBlockState().setValue(BlockStateProperties.LIT, true));
@@ -1196,6 +1223,29 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         warmProgress = 0;
         noSkull = false;
         resultLying = false;
+    }
+
+    /**
+     * Stops a rite that could not finish, and lets it be heard guttering out.
+     */
+    private void failCrafting()
+    {
+        play(VoidHeartSounds.ALTAR_FAIL, 1);
+        stopCrafting();
+    }
+
+    private void play(SoundEvent sound, float pitch)
+    {
+        if (getLevel() instanceof ServerLevel)
+            getLevel().playSound(null, getBlockPos(), sound, SoundSource.BLOCKS, 1, pitch);
+    }
+
+    /**
+     * A pitch a little off from one, so a sound heard over and over through a rite doesn't drone.
+     */
+    private float varied()
+    {
+        return 0.9F + actualRandom.nextFloat() * 0.2F;
     }
 
     private void stopCrafting()
@@ -1220,7 +1270,12 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         var result = currentRecipe.resultFor(stack);
         if (getLevel() instanceof ServerLevel server && result.has(VoidHeartDataComponents.SIN)
                 && !Objects.equals(result.get(VoidHeartDataComponents.SIN), stack.get(VoidHeartDataComponents.SIN)))
+        {
             Milestone.SIN_INFUSION.reach(server.getServer(), owner);
+            play(VoidHeartSounds.ALTAR_INFUSE, 1);
+        }
+        play(VoidHeartSounds.ALTAR_COMPLETE, 1);
+        play(VoidHeartSounds.ALTAR_COMPLETE_RING, 1);
         recipeState.consumeSlotted(ItemStack.class, stack, 0);
         stack = result;
         recipeState.complete(getLevel(), getBlockPos(), null);
@@ -1285,6 +1340,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
             {
                 consumingPillarIndex = pillars.indexOf(pillar);
                 consumingPillarPos = pillar.getBlockPos();
+                play(VoidHeartSounds.ALTAR_DRAW, varied());
                 return toConsume;
             }
         }

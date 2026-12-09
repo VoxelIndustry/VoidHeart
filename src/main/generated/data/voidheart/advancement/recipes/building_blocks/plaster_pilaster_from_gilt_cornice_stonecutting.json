@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_gilt_cornice": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:gilt_cornice"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:plaster_pilaster_from_gilt_cornice_stonecutting"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_gilt_cornice"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:plaster_pilaster_from_gilt_cornice_stonecutting"
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_painted_ceiling": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:painted_ceiling"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:gilt_cornice_from_painted_ceiling_stonecutting"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_painted_ceiling"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:gilt_cornice_from_painted_ceiling_stonecutting"
+    ]
+  }
+}

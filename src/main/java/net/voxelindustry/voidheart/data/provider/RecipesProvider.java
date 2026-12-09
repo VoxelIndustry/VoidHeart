@@ -24,6 +24,10 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.WallBlock;
+import net.minecraft.world.item.BlockItem;
 import net.voxelindustry.steamlayer.recipe.data.RecipeBaseBuilder;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
@@ -59,6 +63,8 @@ import net.voxelindustry.voidheart.data.VoidHeartDataGenerator;
 import net.voxelindustry.voidheart.data.energy.EnergyDatagen;
 import net.voxelindustry.voidheart.data.energy.EnergyRecipes;
 
+import java.util.ArrayDeque;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -275,9 +281,12 @@ public class RecipesProvider extends FabricRecipeProvider
             // Pride heated into wrath, and a whole block of iron stilled into lead at once, so no two recipes share an input
             offerShatterForgeRecipe(VoidHeartItems.ARROGANT_IRON_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT, 1, 2, 3, 60, 1000, EssenceRegistry.FIERY);
             offerShatterForgeRecipe(Blocks.IRON_BLOCK, VoidHeartItems.LISTLESS_LEAD_INGOT, 9, 2, 3, 540, 9000, EssenceRegistry.STILLNESS);
-            // The principles of alchemy, sulfur being taken as vanilla gives it
+            // The principles of alchemy. Sulfur caves are rare, so gunpowder burns back into the sulfur it was mixed from
             offerShatterForgeRecipe(Blocks.CINNABAR, VoidHeartItems.QUICKSILVER, 2, 2, 3, 60, 1000, EssenceRegistry.FIERY);
+            offerShatterForgeRecipe(Items.GUNPOWDER, Items.SULFUR, 1, 1, 2, 60, 500, EssenceRegistry.FIERY);
             offerShatterForgeRecipe(VoidHeartBlocks.ABYSSAL_SILT, VoidHeartItems.SALT, 2, 1, 2, 60, 500, EssenceRegistry.STILLNESS);
+            // The Salt Pits' rock salt gives salt as readily as the Still Depths' silt
+            offerShatterForgeRecipe(SaltPitsContent.ROCK_SALT, VoidHeartItems.SALT, 2, 1, 2, 60, 500, EssenceRegistry.STILLNESS);
 
             // Tier 2: mixed aspects, requires a Beam Focus
             offerShatterForgeRecipe(Items.DIAMOND, Items.ECHO_SHARD, 1, 100, 5, 3000, Map.of(EssenceRegistry.STILLNESS, 2, EssenceRegistry.FIERY, 2));
@@ -523,6 +532,75 @@ public class RecipesProvider extends FabricRecipeProvider
 
             EnergyDatagen.recipes(energyRecipes());
             draughts.checkAllUsed();
+            saveStonecutting();
+        }
+
+        /**
+         * Cuts are kept as a graph and saved at the end, since the stonecutter only offers one cut at a time: a block cut from polished
+         * voidstone must cut from voidstone and bricks too, as vanilla's chiseled stone bricks cut from stone. Stairs, slabs and walls
+         * only keep their own cuts, so recovering them doesn't fill their list.
+         */
+        private final Map<ItemLike, Map<ItemLike, Integer>> stonecuts = new LinkedHashMap<>();
+        /** The category each cut result was given, kept for the cuts reached through it. */
+        private final Map<ItemLike, RecipeCategory> stonecutCategories = new LinkedHashMap<>();
+
+        @Override
+        public void stonecutterResultFromBase(RecipeCategory category, ItemLike result, ItemLike material)
+        {
+            stonecutterResultFromBase(category, result, material, 1);
+        }
+
+        @Override
+        public void stonecutterResultFromBase(RecipeCategory category, ItemLike result, ItemLike material, int count)
+        {
+            var previous = stonecuts.computeIfAbsent(material.asItem(), m -> new LinkedHashMap<>()).put(result.asItem(), count);
+            if (previous != null)
+                throw new IllegalStateException("Stonecutting " + material + " into " + result + " is given twice");
+            stonecutCategories.put(result.asItem(), category);
+        }
+
+        private void saveStonecutting()
+        {
+            stonecuts.forEach((material, direct) ->
+            {
+                var reached = isShape(material) ? direct : reachableCuts(material);
+                reached.forEach((result, count) ->
+                        super.stonecutterResultFromBase(stonecutCategories.get(result), result, material, count));
+            });
+        }
+
+        /**
+         * Every block a full block reaches through other full blocks, each at the count its path gives. Cuts are one to one between full
+         * blocks, so two paths never disagree unless a recipe would make stone going round.
+         */
+        private Map<ItemLike, Integer> reachableCuts(ItemLike source)
+        {
+            var reached = new LinkedHashMap<ItemLike, Integer>();
+            var queue = new ArrayDeque<ItemLike>();
+            reached.put(source, 1);
+            queue.add(source);
+            while (!queue.isEmpty())
+            {
+                var from = queue.poll();
+                int fromCount = reached.get(from);
+                for (var cut : stonecuts.getOrDefault(from, Map.of()).entrySet())
+                {
+                    int count = fromCount * cut.getValue();
+                    var known = reached.putIfAbsent(cut.getKey(), count);
+                    if (known != null && known != count && cut.getKey() != source)
+                        throw new IllegalStateException("Stonecutting " + source + " into " + cut.getKey() + " gives " + known + " or " + count);
+                    if (known == null && count == 1 && !isShape(cut.getKey()))
+                        queue.add(cut.getKey());
+                }
+            }
+            reached.remove(source);
+            return reached;
+        }
+
+        private static boolean isShape(ItemLike item)
+        {
+            return item.asItem() instanceof BlockItem blockItem
+                    && (blockItem.getBlock() instanceof StairBlock || blockItem.getBlock() instanceof SlabBlock || blockItem.getBlock() instanceof WallBlock);
         }
 
         private EnergyRecipes energyRecipes()

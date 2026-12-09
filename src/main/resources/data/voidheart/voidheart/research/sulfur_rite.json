@@ -9,9 +9,11 @@
     "voidheart:tria_prima"
   ],
   "unlocks": [
-    "voidheart:searing_oil"
+    "voidheart:searing_oil",
+    "minecraft:sulfur"
   ],
   "recipes": [
-    "voidheart:athanor/searing_oil"
+    "voidheart:athanor/searing_oil",
+    "voidheart:shatterforge/sulfur_from_gunpowder"
   ]
 }

@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "voidheart:mosaic_tile",
+  "result": {
+    "count": 2,
+    "id": "voidheart:nouveau_stone_brick_slab"
+  }
+}

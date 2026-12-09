@@ -2,9 +2,11 @@ package net.voxelindustry.voidheart.common.content.armillary;
 
 import com.mojang.serialization.JavaOps;
 import net.minecraft.util.RandomSource;
+import net.voxelindustry.voidheart.common.world.dungeon.DungeonAddress;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -22,17 +24,19 @@ class ArmillaryChartTest
     // Grows with the number of themes: each one more is another to wait through
     private static final int LONGEST_THEME_WAIT = 60;
 
+    private static final int FULL = ArmillaryDepths.STRATA_REACH;
+
     private final RandomSource random = RandomSource.create(42);
 
     private void tick(ArmillaryChart chart, int ticks)
     {
         for (int tick = 0; tick < ticks; tick++)
-            chart.tick(RULES, random);
+            chart.tick(RULES, random, FULL);
     }
 
     private VoidBubble found(ArmillaryChart chart)
     {
-        var bubble = chart.find(RULES, random);
+        var bubble = chart.find(RULES, random, FULL);
         assertThat(chart.bubbles()).contains(bubble);
         return bubble;
     }
@@ -44,34 +48,45 @@ class ArmillaryChartTest
         tick(chart, 9);
         assertThat(chart.bubbles()).isEmpty();
 
-        chart.tick(RULES, random);
+        chart.tick(RULES, random, FULL);
         assertThat(chart.bubbles()).hasSize(1);
 
         tick(chart, 99);
         assertThat(chart.bubbles()).hasSize(1);
-        chart.tick(RULES, random);
+        chart.tick(RULES, random, FULL);
         assertThat(chart.bubbles()).hasSize(2);
     }
 
     @Test
-    void finds_theShallowsFirst_thenReachDeeper()
+    void finds_onlyAsDeepAsItReaches()
     {
         var chart = new ArmillaryChart();
-        var deepest = new int[16];
-        for (int find = 0; find < 16; find++)
-            deepest[find] = chart.find(RULES, random).difficulty();
-        for (int find = 0; find < 4; find++)
-            assertThat(deepest[find]).as("find %s", find).isEqualTo(1);
-        for (int find = 4; find < 8; find++)
-            assertThat(deepest[find]).as("find %s", find).isLessThanOrEqualTo(2);
-        for (int find = 8; find < 16; find++)
-            assertThat(deepest[find]).as("find %s", find).isLessThanOrEqualTo(4);
-        assertThat(chart.reachesStrata()).isTrue();
-
+        for (int reach = 1; reach <= DungeonAddress.MAX_DIFFICULTY; reach++)
+        {
+            var depths = new HashSet<Integer>();
+            for (int find = 0; find < 300; find++)
+                depths.add(chart.find(RULES, random, reach).difficulty());
+            assertThat(depths).as("reach %s", reach).hasSize(reach).contains(1, reach);
+        }
         var depths = new HashSet<Integer>();
         for (int find = 0; find < 300; find++)
-            depths.add(chart.find(RULES, random).difficulty());
+            depths.add(chart.find(RULES, random, FULL).difficulty());
         assertThat(depths).containsExactlyInAnyOrder(1, 2, 3, 4, 5);
+    }
+
+    /**
+     * The deepest depth it reaches is the one to open bubbles in, so it turns up about as often as the shallows until the strata is felt.
+     */
+    @Test
+    void theDepthBeingWorked_turnsUpOften()
+    {
+        for (int reach = 2; reach <= DungeonAddress.MAX_DIFFICULTY; reach++)
+        {
+            var weights = ArmillaryChart.reachableWeights(reach);
+            int total = Arrays.stream(weights).sum();
+            assertThat(weights[reach - 1] / (float) total).as("reach %s", reach).isGreaterThan(0.2F);
+        }
+        assertThat(ArmillaryChart.reachableWeights(FULL)).containsExactly(35, 28, 20, 12, 5);
     }
 
     @Test
@@ -81,7 +96,7 @@ class ArmillaryChartTest
         var themes = new HashSet<DungeonTheme>();
         for (int bubble = 0; bubble < 500; bubble++)
         {
-            var found = chart.find(RULES, random);
+            var found = chart.find(RULES, random, FULL);
             assertThat(found.theme().comesIn(found.size())).as("%s", found).isTrue();
             themes.add(found.theme());
         }
@@ -95,7 +110,7 @@ class ArmillaryChartTest
         DungeonTheme last = null;
         for (int bubble = 0; bubble < 2000; bubble++)
         {
-            var theme = chart.find(RULES, random).theme();
+            var theme = chart.find(RULES, random, FULL).theme();
             assertThat(theme).as("find %s", bubble).isNotEqualTo(last);
             last = theme;
         }
@@ -112,7 +127,7 @@ class ArmillaryChartTest
         int longestWait = 0;
         for (int find = 0; find < 2000; find++)
         {
-            var theme = chart.find(RULES, random).theme();
+            var theme = chart.find(RULES, random, FULL).theme();
             longestWait = Math.max(longestWait, find - lastSeen.getOrDefault(theme, 0));
             lastSeen.put(theme, find);
         }
@@ -147,10 +162,10 @@ class ArmillaryChartTest
     {
         var chart = new ArmillaryChart();
         for (int find = 0; find < 5; find++)
-            chart.find(RULES, random);
+            chart.find(RULES, random, FULL);
         var last = chart.bubbles().getLast().theme();
         for (int tick = 0; tick <= RULES.fadeTicks(); tick++)
-            chart.tick(NO_SCANS, random);
+            chart.tick(NO_SCANS, random, FULL);
         assertThat(chart.bubbles()).isEmpty();
 
         var encoded = (Map<?, ?>) ArmillaryChart.CODEC.encodeStart(JavaOps.INSTANCE, chart).getOrThrow();
@@ -162,7 +177,7 @@ class ArmillaryChartTest
         for (int find = 0; find < 50; find++)
         {
             var copy = ArmillaryChart.CODEC.parse(JavaOps.INSTANCE, encoded).getOrThrow();
-            assertThat(copy.find(RULES, random).theme()).isNotEqualTo(last);
+            assertThat(copy.find(RULES, random, FULL).theme()).isNotEqualTo(last);
         }
     }
 
@@ -171,7 +186,7 @@ class ArmillaryChartTest
     {
         var chart = new ArmillaryChart();
         for (int find = 0; find < 5; find++)
-            chart.find(RULES, random);
+            chart.find(RULES, random, FULL);
         var last = chart.bubbles().getLast().theme();
 
         var legacy = new HashMap<Object, Object>((Map<?, ?>) ArmillaryChart.CODEC.encodeStart(JavaOps.INSTANCE, chart).getOrThrow());
@@ -179,7 +194,7 @@ class ArmillaryChartTest
         for (int find = 0; find < 50; find++)
         {
             var copy = ArmillaryChart.CODEC.parse(JavaOps.INSTANCE, legacy).getOrThrow();
-            assertThat(copy.find(RULES, random).theme()).isNotEqualTo(last);
+            assertThat(copy.find(RULES, random, FULL).theme()).isNotEqualTo(last);
         }
     }
 
@@ -211,8 +226,8 @@ class ArmillaryChartTest
 
         int duration = ArmillaryChart.searchDuration(bubble.difficulty(), RULES);
         for (int tick = 1; tick < duration; tick++)
-            assertThat(chart.tick(RULES, random)).isNotEqualTo(ArmillaryChart.Event.REACHED);
-        assertThat(chart.tick(RULES, random)).isEqualTo(ArmillaryChart.Event.REACHED);
+            assertThat(chart.tick(RULES, random, FULL)).isNotEqualTo(ArmillaryChart.Event.REACHED);
+        assertThat(chart.tick(RULES, random, FULL)).isEqualTo(ArmillaryChart.Event.REACHED);
         assertThat(chart.getPhase()).isEqualTo(ArmillaryChart.Phase.REACHED);
 
         tick(chart, RULES.fadeTicks() * 2);
@@ -332,7 +347,7 @@ class ArmillaryChartTest
         var chart = new ArmillaryChart();
         for (int index = 0; index < 500; index++)
         {
-            var bubble = chart.find(RULES, random);
+            var bubble = chart.find(RULES, random, FULL);
             assertThat(bubble.y()).isBetween(VoidBubble.bandY(bubble.difficulty() - 1), VoidBubble.bandY(bubble.difficulty()));
             assertThat(bubble.y() + bubble.radius()).as("clear of the strata").isLessThan(ArmillaryChart.STRATA_TOP);
             assertThat(bubble.x()).isBetween(0F, 1F);
@@ -353,8 +368,8 @@ class ArmillaryChartTest
         assertThat(first.x()).isBetween(0F, 1F);
 
         for (int tick = 1; tick < RULES.strataSearchTicks(); tick++)
-            assertThat(chart.tick(RULES, random)).isNotEqualTo(ArmillaryChart.Event.REACHED);
-        assertThat(chart.tick(RULES, random)).isEqualTo(ArmillaryChart.Event.REACHED);
+            assertThat(chart.tick(RULES, random, FULL)).isNotEqualTo(ArmillaryChart.Event.REACHED);
+        assertThat(chart.tick(RULES, random, FULL)).isEqualTo(ArmillaryChart.Event.REACHED);
         assertThat(chart.connect()).isTrue();
         assertThat(chart.target(ArmillaryChart.STRATA, RULES, random)).as("held while connected").isFalse();
 
