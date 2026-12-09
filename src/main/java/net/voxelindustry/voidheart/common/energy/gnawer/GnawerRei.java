@@ -27,6 +27,6 @@ public final class GnawerRei
                 line("gnawer.modes"),
                 line("gnawer.skips"));
         page(GnawerContent.GNAWING_STAKE, "gnawer",
-                line("gnawing_stake.marks"));
+                line("gnawing_stake.marks", GnawerBalance.RANGE));
     }
 }

@@ -1,7 +1,6 @@
 package net.voxelindustry.voidheart.common.energy.gnawer;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -26,17 +25,14 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Optional;
 
 import static net.minecraft.world.level.block.BaseEntityBlock.createTickerHelper;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * A squat core of Ravenous Gold with a jaw on top. A Gnawing Stake used on it starts marking a box, and sneaking with one drops the box unfinished. A
- * pickaxe used on it is lent to it, and sneaking with an empty hand takes it back. An empty hand switches between keeping what it eats and erasing it.
+ * A squat core of Ravenous Gold with a jaw on top, eating the box two Gnawing Stakes placed near it mark. A pickaxe used on it is lent to it,
+ * and sneaking with an empty hand takes it back. An empty hand switches between keeping what it eats and erasing it.
  */
 public class GnawerBlock extends Block implements EntityBlock
 {
@@ -73,30 +69,9 @@ public class GnawerBlock extends Block implements EntityBlock
         if (!(level.getBlockEntity(pos) instanceof GnawerTile gnawer))
             return InteractionResult.PASS;
 
+        // A stake is placed as a block, and joins the Gnawer from there
         if (stack.is(GnawerContent.GNAWING_STAKE.asItem()))
-        {
-            if (level instanceof ServerLevel serverLevel)
-            {
-                if (player.isShiftKeyDown())
-                {
-                    if (gnawer.box() != null)
-                    {
-                        gnawer.clear(serverLevel);
-                        player.sendOverlayMessage(message("cleared"));
-                    }
-                }
-                else if (GnawerTile.refusesToRun(level))
-                    player.sendOverlayMessage(message("refused"));
-                else if (gnawer.box() != null)
-                    player.sendOverlayMessage(message("busy"));
-                else
-                {
-                    stack.set(VoidHeartDataComponents.GNAWER_LINK, new GnawerLink(GlobalPos.of(level.dimension(), pos.immutable()), Optional.empty()));
-                    player.sendOverlayMessage(message("marking"));
-                }
-            }
-            return InteractionResult.SUCCESS;
-        }
+            return InteractionResult.PASS;
 
         if (stack.is(ItemTags.PICKAXES))
         {

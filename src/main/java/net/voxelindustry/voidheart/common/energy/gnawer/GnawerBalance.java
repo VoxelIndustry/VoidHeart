@@ -23,13 +23,15 @@ public final class GnawerBalance
      */
     public static final double ERASE_SHARE       = 0.5;
     /**
-     * The most a Gnawer draws a tick, which sets its speed: about 10 stone a second.
+     * The most a Gnawer draws a tick. A bite spreads its cost over its ticks, so this only slows the hardest blocks.
      */
     public static final long   MAX_DRAW          = 64;
     /**
-     * Blocks eaten in a tick at most, for cheap blocks such as sand.
+     * Ticks a bite takes per point of hardness, between {@link #MIN_BITE_TICKS} and {@link #MAX_BITE_TICKS}: stone takes 6, about 3 a second.
      */
-    public static final int    BLOCKS_PER_TICK   = 16;
+    public static final int    BITE_TICKS_PER_HARDNESS = 4;
+    public static final int    MIN_BITE_TICKS    = 2;
+    public static final int    MAX_BITE_TICKS    = 40;
     /**
      * Positions looked at in a tick at most, so a box full of air is crossed quickly without stalling the server.
      */
@@ -41,6 +43,16 @@ public final class GnawerBalance
 
     private GnawerBalance()
     {
+    }
+
+    /**
+     * How many ticks a block takes to eat. A fluid is lapped up in one.
+     */
+    public static int biteTicks(float hardness, boolean fluid)
+    {
+        if (fluid)
+            return 1;
+        return Math.clamp(Math.round(hardness * BITE_TICKS_PER_HARDNESS), MIN_BITE_TICKS, MAX_BITE_TICKS);
     }
 
     /**
