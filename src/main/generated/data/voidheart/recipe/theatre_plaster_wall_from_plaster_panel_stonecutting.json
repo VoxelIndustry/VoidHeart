@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "voidheart:plaster_panel",
+  "result": {
+    "id": "voidheart:theatre_plaster_wall"
+  }
+}
