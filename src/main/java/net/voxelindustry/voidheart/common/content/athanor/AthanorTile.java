@@ -8,7 +8,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
@@ -34,6 +34,8 @@ import net.voxelindustry.voidheart.common.recipe.AthanorRecipe;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.setup.VoidHeartRecipes;
+import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
+import java.util.function.Consumer;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 import org.jetbrains.annotations.Nullable;
 
@@ -113,6 +115,18 @@ public class AthanorTile extends TileBase
     @Getter
     private Stall stall = Stall.NONE;
 
+    // How often the athanor is heard gathering essence, and the chance each tick of a brew that it bubbles
+    private static final int   GATHER_SOUND_TICKS = 20;
+    private static final float BUBBLE_CHANCE      = 1 / 40F;
+    private long gatheredSoundAt = -GATHER_SOUND_TICKS;
+
+    /**
+     * The client's sounds, installed by the client registrar so the server never loads them.
+     */
+    public static Consumer<AthanorTile> clientSounds = tile ->
+    {
+    };
+
     public AthanorTile(BlockPos pos, BlockState state)
     {
         super(VoidHeartTiles.ATHANOR, pos, state);
@@ -191,7 +205,7 @@ public class AthanorTile extends TileBase
         // A new base, perhaps set by someone else, is told about afresh
         toldLocked = null;
 
-        stopBrewing();
+        failBrewing();
         stall = Stall.NONE;
         if (!stack.isEmpty())
             evaluate();
@@ -206,7 +220,7 @@ public class AthanorTile extends TileBase
         {
             if (Math.floorMod(level.getGameTime() + worldPosition.asLong(), CHECK_INTERVAL) == 0 && !stillMatches())
             {
-                stopBrewing();
+                failBrewing();
                 sync();
                 return;
             }
@@ -214,7 +228,7 @@ public class AthanorTile extends TileBase
             var recipe = getCurrentRecipe();
             if (recipe == null)
             {
-                stopBrewing();
+                failBrewing();
                 sync();
                 return;
             }
@@ -229,6 +243,8 @@ public class AthanorTile extends TileBase
             }
 
             progress++;
+            if (level.getRandom().nextFloat() < BUBBLE_CHANCE)
+                play(VoidHeartSounds.ATHANOR_BUBBLE, 0.8F + level.getRandom().nextFloat() * 0.4F);
             if (progress >= recipe.getTime())
             {
                 // The crucibles to empty are only known once matched again, as after a reload
@@ -236,7 +252,7 @@ public class AthanorTile extends TileBase
                     finishBrewing();
                 else
                 {
-                    stopBrewing();
+                    failBrewing();
                     sync();
                 }
             }
@@ -288,6 +304,7 @@ public class AthanorTile extends TileBase
 
     private void clientTick()
     {
+        clientSounds.accept(this);
         if (!brewing || power == MachinePower.UNPOWERED)
             return;
 
@@ -511,7 +528,10 @@ public class AthanorTile extends TileBase
             {
                 int taken = storage.extract(aspect, needed);
                 if (taken > 0)
+                {
                     gathered.merge(aspect, taken, Integer::sum);
+                    gatheredAloud();
+                }
                 needed -= taken;
                 if (needed <= 0)
                     break;
@@ -537,6 +557,7 @@ public class AthanorTile extends TileBase
             return 0;
 
         gathered.merge(type, taken, Integer::sum);
+        gatheredAloud();
         setChanged();
         return taken;
     }
@@ -559,9 +580,36 @@ public class AthanorTile extends TileBase
         brewing = true;
         progress = 0;
         setLit(power != MachinePower.UNPOWERED);
-        level.playSound(null, worldPosition, SoundEvents.BLAZE_SHOOT, SoundSource.BLOCKS, 0.4F, 0.6F);
+        play(VoidHeartSounds.ATHANOR_IGNITE, 1);
         setChanged();
         sync();
+    }
+
+    /**
+     * Stops a brew under way that can't go on, and lets its fire be heard dying. Does nothing while not brewing.
+     */
+    private void failBrewing()
+    {
+        if (brewing)
+            play(VoidHeartSounds.ATHANOR_FAIL, 1);
+        stopBrewing();
+    }
+
+    /**
+     * Lets essence be heard dripping in as it arrives, at most once a second.
+     */
+    private void gatheredAloud()
+    {
+        if (level == null || level.getGameTime() - gatheredSoundAt < GATHER_SOUND_TICKS)
+            return;
+        gatheredSoundAt = level.getGameTime();
+        play(VoidHeartSounds.ATHANOR_GATHER, 0.9F + level.getRandom().nextFloat() * 0.2F);
+    }
+
+    private void play(SoundEvent sound, float pitch)
+    {
+        if (level instanceof ServerLevel)
+            level.playSound(null, worldPosition, sound, SoundSource.BLOCKS, 1, pitch);
     }
 
     private void stopBrewing()
@@ -616,7 +664,8 @@ public class AthanorTile extends TileBase
         {
             serverLevel.sendParticles(ParticleTypes.LARGE_SMOKE, worldPosition.getX() + 0.5, worldPosition.getY() + 2.0, worldPosition.getZ() + 0.5,
                     12, 0.1, 0.1, 0.1, 0.02);
-            serverLevel.playSound(null, worldPosition, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 1F, 0.8F);
+            play(VoidHeartSounds.ATHANOR_FINISH, 1);
+            play(VoidHeartSounds.ATHANOR_FINISH_HISS, 1);
         }
 
         setChanged();

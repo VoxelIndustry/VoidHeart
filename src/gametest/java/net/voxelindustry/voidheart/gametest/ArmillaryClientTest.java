@@ -32,6 +32,7 @@ import net.voxelindustry.voidheart.common.content.armillary.VoidBubble;
 import net.voxelindustry.voidheart.common.energy.creative.CreativeEnergyContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
+import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonAddress;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonSize;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme;
@@ -74,43 +75,47 @@ public class ArmillaryClientTest implements FabricClientGameTest
             server.runOnServer(ArmillaryClientTest::buildGround);
             context.waitTicks(10);
 
-            checkBaseCanBeCrafted(server);
-            checkAssembly(context, server);
-            checkBaseOutlines(context);
-            context.getInput().pressKey(InputConstants.KEY_F1);
-            screenshotRings(context, server, "armillary-idle");
-            server.runCommand("time set midnight");
-            context.waitTicks(5);
-            screenshotRings(context, server, "armillary-idle-night");
-            screenshotBase(context, server, "armillary-base-night");
-            server.runCommand("time set noon");
-            context.waitTicks(5);
-            screenshotBase(context, server, "armillary-base");
-            sweepBase(context, server);
-            context.getInput().pressKey(InputConstants.KEY_F1);
-            checkBaseBlocks(context, server);
-            expect(context.computeOnClient(minecraft -> clientArmillary(minecraft).getDisplay().hud(1)) == 0, "A new armillary should have nothing to show on its dial");
+            try (var sounds = HeardSounds.listen(context, List.of(VoidHeartSounds.ARMILLARY_HUM)))
+            {
+                checkBaseCanBeCrafted(server);
+                checkAssembly(context, server);
+                sounds.expect(List.of(VoidHeartSounds.ARMILLARY_HUM), "a formed armillary scanning");
+                checkBaseOutlines(context);
+                context.getInput().pressKey(InputConstants.KEY_F1);
+                screenshotRings(context, server, "armillary-idle");
+                server.runCommand("time set midnight");
+                context.waitTicks(5);
+                screenshotRings(context, server, "armillary-idle-night");
+                screenshotBase(context, server, "armillary-base-night");
+                server.runCommand("time set noon");
+                context.waitTicks(5);
+                screenshotBase(context, server, "armillary-base");
+                sweepBase(context, server);
+                context.getInput().pressKey(InputConstants.KEY_F1);
+                checkBaseBlocks(context, server);
+                expect(context.computeOnClient(minecraft -> clientArmillary(minecraft).getDisplay().hud(1)) == 0, "A new armillary should have nothing to show on its dial");
 
-            int target = checkChart(context, server);
-            checkDialWhenReached(context, server);
-            checkOpening(context, server);
-            checkDialDraining(context, server);
-            context.getInput().pressKey(InputConstants.KEY_F1);
-            screenshotRings(context, server, "armillary-portal");
-            server.runCommand("time set midnight");
-            context.waitTicks(5);
-            screenshotRings(context, server, "armillary-portal-night");
-            server.runCommand("time set noon");
-            context.getInput().pressKey(InputConstants.KEY_F1);
+                int target = checkChart(context, server);
+                checkDialWhenReached(context, server);
+                checkOpening(context, server);
+                checkDialDraining(context, server);
+                context.getInput().pressKey(InputConstants.KEY_F1);
+                screenshotRings(context, server, "armillary-portal");
+                server.runCommand("time set midnight");
+                context.waitTicks(5);
+                screenshotRings(context, server, "armillary-portal-night");
+                server.runCommand("time set noon");
+                context.getInput().pressKey(InputConstants.KEY_F1);
 
-            checkCrossing(context, server);
-            checkWarningsAndCollapse(context, server, target);
-            checkCollapseOnTheMap(context, server);
-            shootDial(context, server, "armillary-dial-bubbles", 0);
-            checkRejoin(context, server);
-            checkBrokenArmillary(context, server);
-            checkArmillaryInsideDungeon(context, server);
-            prepareReload(context, server);
+                checkCrossing(context, server);
+                checkWarningsAndCollapse(context, server, target);
+                checkCollapseOnTheMap(context, server);
+                shootDial(context, server, "armillary-dial-bubbles", 0);
+                checkRejoin(context, server);
+                checkBrokenArmillary(context, server);
+                checkArmillaryInsideDungeon(context, server);
+                prepareReload(context, server);
+            }
         }
 
         try (var world = save.open())
@@ -590,6 +595,10 @@ public class ArmillaryClientTest implements FabricClientGameTest
         context.waitTicks(25);
         expect(tablet(context).stream().anyMatch(line -> line.endsWith(" left")), "A running search should say how long it has left, the tablet says " + tablet(context));
         context.takeScreenshot("armillary-map-search-tablet");
+        float scanningHum = ArmillaryTile.SCANNING_HUM;
+        float searchingHum = context.computeOnClient(minecraft -> clientArmillary(minecraft).humStrength());
+        expect(searchingHum > scanningHum, "A search should hum louder than a scan, it hums at " + searchingHum);
+        float startPitch = context.computeOnClient(minecraft -> clientArmillary(minecraft).humPitch());
 
         int other = onServer(server, minecraft -> armillary(minecraft).getChart().bubbles().stream().filter(bubble -> bubble.id() != deepest.id()).findFirst().orElseThrow().id());
         var otherCenter = context.computeOnClient(minecraft -> screen(minecraft).bubbleCenter(other));
@@ -617,9 +626,12 @@ public class ArmillaryClientTest implements FabricClientGameTest
             }
         }
 
+        float latePitch = context.computeOnClient(minecraft -> clientArmillary(minecraft).humPitch());
+        expect(latePitch > startPitch, "The hum should climb as the search nears its bubble, it went from " + startPitch + " to " + latePitch);
         act(server, armillary -> armillary.advanceSearch(1));
         context.waitTicks(8);
         expect(onServer(server, minecraft -> armillary(minecraft).getChart().getPhase()) == ArmillaryChart.Phase.REACHED, "A finished search should reach the bubble");
+        expect(context.computeOnClient(minecraft -> clientArmillary(minecraft).humStrength()) == 0, "The hum should stop once the search reaches its bubble");
         context.takeScreenshot("armillary-map-reached-bloom");
         context.waitTicks(60);
         expect(selected(context) == deepest.id(), "Reaching a bubble should bring up its tablet");

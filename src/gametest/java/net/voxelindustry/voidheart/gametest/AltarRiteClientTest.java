@@ -16,6 +16,7 @@ import net.voxelindustry.voidheart.common.content.altar.VoidAltarTile;
 import net.voxelindustry.voidheart.common.content.pillar.VoidPillarTile;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 
 import java.util.List;
 import java.util.function.Predicate;
@@ -25,7 +26,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 /**
  * A rite at the void altar, start to end: the rift opens as a seam over the altar and parts on the void, the offerings stream up into it from the
  * pillars, it pours into the catalyst and flares as it swallows each one, then closes in a flash and a ring across the floor. The result floats over
- * the altar meanwhile, facing whoever looks at it, its front toward them as in the inventory, from every side.
+ * the altar meanwhile, facing whoever looks at it, its front toward them as in the inventory, from every side. Each moment of the rite is heard,
+ * and a rite whose catalyst is taken off gutters out.
  */
 public class AltarRiteClientTest implements FabricClientGameTest
 {
@@ -38,6 +40,14 @@ public class AltarRiteClientTest implements FabricClientGameTest
             "minecraft:diamond", "minecraft:diamond", "voidheart:obsidian_shard", "voidheart:obsidian_shard", "voidheart:obsidian_shard");
     private static final double HOLOGRAM_Y = FEET + 2;
     private static final double RIFT_Y     = FEET + AltarStreams.RIFT_HEIGHT;
+    // What this rite is heard doing; it drinks no essence and drains no skull, so those are only checked to resolve
+    private static final List<net.minecraft.sounds.SoundEvent> RITE_SOUNDS = List.of(VoidHeartSounds.ALTAR_IGNITE, VoidHeartSounds.ALTAR_HUM,
+            VoidHeartSounds.ALTAR_DRAW, VoidHeartSounds.ALTAR_SWALLOW, VoidHeartSounds.ALTAR_SWALLOW_GLINT, VoidHeartSounds.ALTAR_COMPLETE,
+            VoidHeartSounds.ALTAR_COMPLETE_RING, VoidHeartSounds.ALTAR_CLOSE);
+    private static final List<net.minecraft.sounds.SoundEvent> ALL_SOUNDS = List.of(VoidHeartSounds.ALTAR_IGNITE, VoidHeartSounds.ALTAR_HUM,
+            VoidHeartSounds.ALTAR_DRAW, VoidHeartSounds.ALTAR_SWALLOW, VoidHeartSounds.ALTAR_SWALLOW_GLINT, VoidHeartSounds.ALTAR_DRINK,
+            VoidHeartSounds.ALTAR_DRAIN, VoidHeartSounds.ALTAR_DRAIN_SOUL, VoidHeartSounds.ALTAR_COMPLETE, VoidHeartSounds.ALTAR_COMPLETE_RING,
+            VoidHeartSounds.ALTAR_INFUSE, VoidHeartSounds.ALTAR_CLOSE, VoidHeartSounds.ALTAR_FAIL);
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -50,9 +60,9 @@ public class AltarRiteClientTest implements FabricClientGameTest
             server.runCommand("gamemode creative @a");
             context.waitTicks(20);
             var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
-            try
+            try (var sounds = HeardSounds.listen(context, ALL_SOUNDS))
             {
-                captureRite(context, server);
+                captureRite(context, server, sounds);
             }
             finally
             {
@@ -61,7 +71,7 @@ public class AltarRiteClientTest implements FabricClientGameTest
         }
     }
 
-    private static void captureRite(ClientGameTestContext context, TestServerContext server)
+    private static void captureRite(ClientGameTestContext context, TestServerContext server, HeardSounds sounds)
     {
         context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
         hideGui(context, true);
@@ -124,10 +134,20 @@ public class AltarRiteClientTest implements FabricClientGameTest
         context.takeScreenshot(TestScreenshotOptions.of("altar-rift-ring").withSize(1280, 720));
 
         server.runOnServer(minecraft ->
+                expect(altar(minecraft).getStack().is(BuiltInRegistries.ITEM.getValue(id("experience_skull"))), "the rite made " + altar(minecraft).getStack()));
+        sounds.expect(RITE_SOUNDS, "an altar rite");
+
+        // A rite whose catalyst is taken off before it ends gutters out
+        server.runOnServer(minecraft ->
         {
-            expect(altar(minecraft).getStack().is(BuiltInRegistries.ITEM.getValue(id("experience_skull"))), "the rite made " + altar(minecraft).getStack());
-            minecraft.overworld().removeBlock(ALTAR, false);
+            for (int index = 0; index < PILLARS.size(); index++)
+                pillar(minecraft, PILLARS.get(index)).setStack(stack(INGREDIENTS.get(index)));
+            altar(minecraft).setStack(player(minecraft), stack("voidheart:void_skeleton_head"));
+            expect(altar(minecraft).isCrafting(), "the second rite did not start");
+            altar(minecraft).setStack(player(minecraft), ItemStack.EMPTY);
         });
+        sounds.waitFor(VoidHeartSounds.ALTAR_FAIL, 40, "a rite stopped by taking its catalyst was never heard failing");
+        server.runOnServer(minecraft -> minecraft.overworld().removeBlock(ALTAR, false));
         server.runCommand("kill @e[type=item]");
     }
 
