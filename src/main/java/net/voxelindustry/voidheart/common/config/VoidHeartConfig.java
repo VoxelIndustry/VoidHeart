@@ -312,6 +312,11 @@ public class VoidHeartConfig
     public int armillaryConnectionMaxMinutes = 30;
 
     @AutoGen(category = ARMILLARY)
+    @IntSlider(min = 1, max = 10, step = 1)
+    @SerialEntry(value = "armillary_openings_per_depth", comment = "Bubbles a player must open at the deepest depth their armillaries reach before they feel the next one, and past the deepest, the Daedalus")
+    public int armillaryOpeningsPerDepth = 2;
+
+    @AutoGen(category = ARMILLARY)
     @IntSlider(min = 1, max = 60, step = 1)
     @SerialEntry(value = "armillary_daedalus_search_minutes", comment = "Minutes the search for a path down to the Daedalus takes")
     public int armillaryDaedalusSearchMinutes = 10;
@@ -384,6 +389,7 @@ public class VoidHeartConfig
         get().armillarySearchMaxMinutes = Mth.clamp(get().armillarySearchMaxMinutes, 1, 60);
         get().armillaryConnectionMinMinutes = Mth.clamp(get().armillaryConnectionMinMinutes, 1, 240);
         get().armillaryConnectionMaxMinutes = Mth.clamp(get().armillaryConnectionMaxMinutes, 1, 240);
+        get().armillaryOpeningsPerDepth = Mth.clamp(get().armillaryOpeningsPerDepth, 1, 10);
         get().armillaryDaedalusSearchMinutes = Mth.clamp(get().armillaryDaedalusSearchMinutes, 1, 60);
         get().armillaryDaedalusPearls = Mth.clamp(get().armillaryDaedalusPearls, 0, 64);
         get().leyLineTravelAnchorInactiveRate = Mth.clamp(get().leyLineTravelAnchorInactiveRate, 0, 1);

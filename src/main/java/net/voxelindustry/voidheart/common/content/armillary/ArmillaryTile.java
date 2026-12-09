@@ -91,6 +91,8 @@ public class ArmillaryTile extends TileBase
     private @Nullable DungeonAddress connection;
     /** The way into the Daedalus held open, if that is what the rings hold rather than a dungeon. */
     private           int            daedalus = ArmillaryRiftTile.NONE;
+    /** Whether this chart's legacy reach went to its owner, see {@link #carryLegacyReach}. */
+    private           boolean        depthsCarried;
     /** Who has already watched the strata come into focus on this chart since studying it. */
     private final     Set<UUID>      sawStrata = new HashSet<>();
     @Getter
@@ -153,6 +155,33 @@ public class ArmillaryTile extends TileBase
         return VoidHeartConfig.get().armillaryDaedalusPearls;
     }
 
+    /** Bubbles opened at the deepest depth a chart reaches that let it feel the next one. */
+    public static int openingsPerDepth()
+    {
+        return VoidHeartConfig.get().armillaryOpeningsPerDepth;
+    }
+
+    /**
+     * How many depths down the chart can feel, which its owner earns by opening bubbles. An armillary nobody owns yet only feels the shallows.
+     */
+    public int reach(MinecraftServer server)
+    {
+        return owner == null ? 1 : ArmillaryDepths.get(server).reachOf(owner, openingsPerDepth());
+    }
+
+    /**
+     * A chart that went deep from its finds alone, before depth was earned by openings, hands that reach to its owner once.
+     */
+    private void carryLegacyReach(MinecraftServer server)
+    {
+        if (depthsCarried || owner == null)
+            return;
+        depthsCarried = true;
+        if (chart.legacyReach() > 1)
+            ArmillaryDepths.get(server).grantReach(owner, chart.legacyReach(), openingsPerDepth());
+        setChanged();
+    }
+
     /** Whether the player has studied the Daedalus, which teaches them to read its carving. */
     public static boolean studiedDaedalus(ServerPlayer player)
     {
@@ -185,9 +214,10 @@ public class ArmillaryTile extends TileBase
             changed = followConnection(level);
         }
 
+        carryLegacyReach(level.getServer());
         if (drawPower(level) && formed)
         {
-            var event = chart.tick(rules(), level.getRandom());
+            var event = chart.tick(rules(), level.getRandom(), reach(level.getServer()));
             switch (event)
             {
                 case FOUND ->
@@ -552,12 +582,12 @@ public class ArmillaryTile extends TileBase
     }
 
     /**
-     * Once the chart reaches its deepest bubbles, its owner and their covenant notice the strata under them, which brings the Daedalus research into reach.
-     * Checked at every find, and open to tests.
+     * Once its owner has opened enough of the deepest bubbles, they and their covenant notice the strata under them, which brings the Daedalus research
+     * into reach. Checked at every find and opening, and open to tests.
      */
     public void feelStrata(MinecraftServer server)
     {
-        if (owner == null || !chart.reachesStrata())
+        if (owner == null || reach(server) < ArmillaryDepths.STRATA_REACH)
             return;
         var where = Component.translatable(MODID + ".armillary.strata.sign");
         Knowledge.noticeSign(server, owner, DAEDALUS_SIGN, where);
@@ -584,13 +614,14 @@ public class ArmillaryTile extends TileBase
         }
         int pearls = player.isCreative() ? ArmillaryPayloads.View.FREE : pearlsHeld(player, Integer.MAX_VALUE);
         // A mate who joined after the chart went deep notices the strata the first time they look
-        if (chart.reachesStrata() && mayCommand(player))
+        boolean deep = reach(server) >= ArmillaryDepths.STRATA_REACH;
+        if (deep && mayCommand(player))
             Knowledge.noticeSign(server, player.getUUID(), DAEDALUS_SIGN, Component.translatable(MODID + ".armillary.strata.sign"));
         boolean known = knowsDaedalus(player);
         boolean reveal = known && sawStrata.add(player.getUUID());
         if (reveal)
             setChanged();
-        var strata = ArmillaryPayloads.StrataView.of(chart, rules(), known, studiedDaedalus(player), reveal, daedalusCost(), server.overworld().getSeed());
+        var strata = ArmillaryPayloads.StrataView.of(chart, rules(), known, studiedDaedalus(player), reveal, deep, daedalusCost(), server.overworld().getSeed());
         int charged = chart.getPhase() == ArmillaryChart.Phase.REACHED ? MachineEnergy.percent(charge, openingCost()) : ArmillaryPayloads.View.NO_CHARGE;
         ServerPlayNetworking.send(player, ArmillaryPayloads.View.of(chart, rules(), stage, pearls, left, total, strata, charged, power, mayCommand(player)));
     }
@@ -752,7 +783,26 @@ public class ArmillaryTile extends TileBase
         chart.connect();
         placeHub((ServerLevel) level);
         play(VoidHeartSounds.ARMILLARY_OPEN);
+        countOpening(player, target.difficulty());
         return true;
+    }
+
+    /**
+     * Opening bubbles is what lets the owner's charts feel deeper, wherever they stand. Whoever opened it hears the rings feel further down.
+     */
+    private void countOpening(ServerPlayer player, int difficulty)
+    {
+        if (owner == null)
+            return;
+        var server = player.level().getServer();
+        int before = reach(server);
+        ArmillaryDepths.get(server).opened(owner, difficulty);
+        int after = reach(server);
+        if (after == before)
+            return;
+        if (after < ArmillaryDepths.STRATA_REACH)
+            player.sendOverlayMessage(Component.translatable("voidheart.armillary.deeper"));
+        feelStrata(server);
     }
 
     /**
@@ -839,7 +889,7 @@ public class ArmillaryTile extends TileBase
      */
     public void revealBubble()
     {
-        chart.find(rules(), level.getRandom());
+        chart.find(rules(), level.getRandom(), reach(level.getServer()));
         changedByCommand();
     }
 
@@ -1024,6 +1074,7 @@ public class ArmillaryTile extends TileBase
         sawStrata.clear();
         tag.read("saw_strata", UUIDUtil.CODEC.listOf()).ifPresent(sawStrata::addAll);
         resets = tag.getIntOr("resets", 0);
+        depthsCarried = tag.getBooleanOr("depths_carried", false);
         formed = tag.getBooleanOr("formed", false);
         connection = tag.read("connection", DungeonAddress.CODEC).orElse(null);
         daedalus = tag.getIntOr("daedalus", ArmillaryRiftTile.NONE);
@@ -1049,6 +1100,7 @@ public class ArmillaryTile extends TileBase
         tag.store("chart", ArmillaryChart.CODEC, chart);
         tag.store("saw_strata", UUIDUtil.CODEC.listOf(), List.copyOf(sawStrata));
         tag.putInt("resets", resets);
+        tag.putBoolean("depths_carried", depthsCarried);
         tag.putBoolean("formed", formed);
         if (connection != null)
             tag.store("connection", DungeonAddress.CODEC, connection);
