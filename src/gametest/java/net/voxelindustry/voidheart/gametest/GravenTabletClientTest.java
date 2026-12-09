@@ -28,6 +28,7 @@ import net.voxelindustry.voidheart.common.content.rune.GravingMenu;
 import net.voxelindustry.voidheart.common.content.rune.GravingTableBlock;
 import net.voxelindustry.voidheart.common.content.rune.GravingTableTile;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
+import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
 import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
 import net.voxelindustry.voidheart.common.content.rune.SlateSize;
@@ -503,6 +504,8 @@ public class GravenTabletClientTest implements FabricClientGameTest
 
             expect(menu.press(player, GravingMenu.takeNode(0, seen)), "The only node should lift");
             expect(menu.design().isEmpty(), "The tablet should be empty, got " + menu.design());
+            expect(player.getInventory().countItem(VoidHeartItems.MEMORIAM_SHARD) == 4 + RuneBalance.TABLET_NODE_MEMORIAM,
+                    "Lifting the node should give back its memoriam, left " + player.getInventory().countItem(VoidHeartItems.MEMORIAM_SHARD));
             expect(menu.workStack().has(VoidHeartDataComponents.RUNE_COMPLEX), "The emptied tablet should keep its serials");
             expect(menu.clickMenuButton(player, GravingMenu.setSlateButton()), "A slate of the same size should set in its place");
             expect(menu.design().nodes().equals(seen.nodes()), "The new node should match the lifted one, got " + menu.design());

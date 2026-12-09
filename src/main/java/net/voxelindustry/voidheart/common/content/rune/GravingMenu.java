@@ -15,6 +15,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
@@ -844,7 +845,8 @@ public class GravingMenu extends AbstractContainerMenu
     }
 
     /**
-     * Lifts the selected node out of the tablet as its slate, glyphs and all, with its edges. What remembered it is lost.
+     * Lifts the selected node out of the tablet as its slate, glyphs and all, with its edges. The memoriam that remembered it comes back, while its ink is
+     * spent.
      */
     private boolean takeNode(Player player)
     {
@@ -863,9 +865,17 @@ public class GravingMenu extends AbstractContainerMenu
         var left = design.withoutNode(selected);
         workStack().set(VoidHeartDataComponents.RUNE_COMPLEX, left);
         selected = Math.max(0, Math.min(selected, left.size() - 1));
+        returnMemoriam(player, RuneBalance.TABLET_NODE_MEMORIAM);
         work.setChanged();
         sound(player, false);
         return true;
+    }
+
+    /** Gives back the memoriam a lifted slate was remembered with, never to a creative player, who set it in for free. */
+    private static void returnMemoriam(Player player, int count)
+    {
+        if (!player.isCreative() && !player.level().isClientSide())
+            player.getInventory().placeItemBackInInventory(new ItemStack(VoidHeartItems.MEMORIAM_SHARD, count), Prediction.SERVER_ONLY);
     }
 
     /**
@@ -892,8 +902,8 @@ public class GravingMenu extends AbstractContainerMenu
     }
 
     /**
-     * Lifts the slate out of what lies in the slot, glyphs and all, onto the cursor or into the inventory. What a weapon or armor piece was made to remember it
-     * with is lost.
+     * Lifts the slate out of what lies in the slot, glyphs and all, onto the cursor or into the inventory. The memoriam a weapon or armor piece was made to
+     * remember it with comes back, while its ink is spent.
      */
     private boolean takeSlate(Player player)
     {
@@ -909,6 +919,8 @@ public class GravingMenu extends AbstractContainerMenu
         else if (!moveItemStackTo(slate, FIRST_INV, ALL_END, false))
             return false;
         holder.remove(VoidHeartDataComponents.RUNE);
+        if (rememberedBy(RuneHolders.carrierOf(holder)))
+            returnMemoriam(player, RuneBalance.GEAR_MEMORIAM);
         work.setChanged();
         sound(player, false);
         return true;
