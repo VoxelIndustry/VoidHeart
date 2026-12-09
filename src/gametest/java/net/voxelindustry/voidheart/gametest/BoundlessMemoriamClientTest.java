@@ -26,7 +26,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
  * Boundless Memoriam's first step: a memoriam cradle near its owner's repository drinks their stored knowledge and folds into Boundless Memoriam, which set
- * into a Knowledge Column makes it boundless. A boundless column holds a plain one per insight spent, stays boundless when broken and placed again, and
+ * into a Knowledge Column makes it boundless. A boundless column holds a plain one per ten insights spent, stays boundless when broken and placed again, and
  * shows a window onto runes inside it. Knowing the Boundless Archive cuts the growth of insight prices for good.
  */
 public class BoundlessMemoriamClientTest implements FabricClientGameTest
@@ -162,7 +162,7 @@ public class BoundlessMemoriamClientTest implements FabricClientGameTest
             double cap = knowledge.cap(Knowledge.rules(), tree);
             double expected = plainCap - knowledge.columnCapacity(tree) + knowledge.boundlessCapacity(tree);
             expect(Math.abs(cap - expected) < 1E-6 && cap > plainCap,
-                    "A boundless column should hold a plain one per insight spent, the cap is " + cap + " where " + expected + " was expected");
+                    "A boundless column should hold a plain one per ten insights spent, the cap is " + cap + " where " + expected + " was expected");
         });
 
         hideGui(context, true);

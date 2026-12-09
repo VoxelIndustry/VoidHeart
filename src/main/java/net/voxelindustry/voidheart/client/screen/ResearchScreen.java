@@ -793,9 +793,36 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return snapshot.remainingInsightCost() > snapshot.cap() && shownKnowledge() > 0;
     }
 
-    private static String wholeNumber(double value)
+    /** A whole number, shortened to thousands from 10 000 and to millions from 10 000 000. Shortened, it is rounded down so it never shows more than there is. */
+    static String wholeNumber(double value)
     {
+        return compact(value, false);
+    }
+
+    /** A price, shortened as {@link #wholeNumber} but rounded up, so it never shows less than must be paid. */
+    static String priceNumber(double value)
+    {
+        return compact(Math.ceil(value), true);
+    }
+
+    private static String compact(double value, boolean up)
+    {
+        double size = Math.abs(value);
+        if (size >= 10_000_000)
+            return shortened(value, 1_000_000, up) + "M";
+        if (size >= 10_000)
+            return shortened(value, 1_000, up) + "K";
         return String.format(Locale.ROOT, "%.0f", value);
+    }
+
+    /** In units of {@code unit}: one decimal below 100, none above, dropping a trailing ".0". Worked in whole numbers so no rounding error crosses a step. */
+    private static String shortened(double value, long unit, boolean up)
+    {
+        long whole = (long) (up ? Math.ceil(value) : Math.floor(value));
+        long tenths = up ? Math.ceilDiv(whole, unit / 10) : Math.floorDiv(whole, unit / 10);
+        if (Math.abs(tenths) >= 1000)
+            return Long.toString(up ? Math.ceilDiv(whole, unit) : Math.floorDiv(whole, unit));
+        return tenths % 10 == 0 ? Long.toString(tenths / 10) : (tenths / 10) + "." + Math.abs(tenths % 10);
     }
 
     static String duration(double seconds)
@@ -1366,7 +1393,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         rows.add(null);
         double remaining = snapshot.remainingInsightCost();
         rows.add(new CardRow(Component.translatable("voidheart.research.card.next"), nextInsightText(knowledge, remaining, change), knowledge >= remaining ? FRONTIER_COLOR : TEXT_COLOR));
-        rows.add(new CardRow(Component.translatable("voidheart.research.card.cost"), wholeNumber(Math.ceil(cost)), TEXT_COLOR));
+        rows.add(new CardRow(Component.translatable("voidheart.research.card.cost"), priceNumber(cost), TEXT_COLOR));
         if (snapshot.insight().progress() > 0)
             rows.add(new CardRow(Component.translatable("voidheart.research.card.poured"), wholeNumber(Math.floor(snapshot.insight().progress())), KNOWN_COLOR, true));
         rows.add(new CardRow(Component.translatable(upgrades.loom() ? "voidheart.research.card.woven" : "voidheart.research.card.growth"),
@@ -2070,8 +2097,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                 if (done > 0)
                     yield Optional.of(Component.translatable("voidheart.research.row_paused", String.format(Locale.ROOT, "%.0f%%", 100 * done / snapshot.knowledgeCost(id, research))));
                 yield Optional.of(Double.isInfinite(seconds)
-                        ? Component.translatable("voidheart.research.row_cost", wholeNumber(snapshot.knowledgeCost(id, research)))
-                        : Component.translatable("voidheart.research.row_ready", wholeNumber(snapshot.knowledgeCost(id, research)), duration(seconds)));
+                        ? Component.translatable("voidheart.research.row_cost", priceNumber(snapshot.knowledgeCost(id, research)))
+                        : Component.translatable("voidheart.research.row_ready", priceNumber(snapshot.knowledgeCost(id, research)), duration(seconds)));
             }
             default -> Optional.empty();
         };
@@ -2263,7 +2290,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private List<Component> insightTooltip()
     {
-        var cost = wholeNumber(Math.ceil(snapshot.remainingInsightCost()));
+        var cost = priceNumber(snapshot.remainingInsightCost());
         var lines = new ArrayList<Component>();
         lines.add(Component.translatable("voidheart.research.craft"));
         lines.add(Component.translatable("voidheart.research.craft.kept", snapshot.insights()).withColor(MUTED_COLOR));
