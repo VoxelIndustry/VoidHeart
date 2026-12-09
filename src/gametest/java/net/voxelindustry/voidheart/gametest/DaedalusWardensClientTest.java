@@ -25,19 +25,26 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.voxelindustry.voidheart.common.content.daedalus.ArcCollarTile;
 import net.voxelindustry.voidheart.common.content.daedalus.ConductorCoilBlock;
+import net.voxelindustry.voidheart.common.content.daedalus.CrierBellBlock;
+import net.voxelindustry.voidheart.common.content.daedalus.SpeakingHornBlock;
+import net.voxelindustry.voidheart.common.content.daedalus.SpeakingHornTile;
 import net.voxelindustry.voidheart.common.content.daedalus.IngrownKnotBlock;
 import net.voxelindustry.voidheart.common.content.mob.Automaton;
 import net.voxelindustry.voidheart.common.content.mob.Conductor;
+import net.voxelindustry.voidheart.common.content.mob.Crier;
 import net.voxelindustry.voidheart.common.content.mob.EliteMobs;
 import net.voxelindustry.voidheart.common.content.mob.Ingrown;
 import net.voxelindustry.voidheart.common.content.research.Discoveries;
 import net.voxelindustry.voidheart.common.content.research.Discovery;
 import net.voxelindustry.voidheart.common.content.daedalus.ArcCollarBlock;
+import net.voxelindustry.voidheart.client.DeafHearing;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import net.voxelindustry.voidheart.common.world.daedalus.ArcCycle;
 import net.voxelindustry.voidheart.common.world.daedalus.ConductorRing;
+import net.voxelindustry.voidheart.common.world.daedalus.CrierCry;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusArcs;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusMobSpawner;
 import net.voxelindustry.voidheart.common.world.daedalus.IngrownRidge;
@@ -60,6 +67,11 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * unhurt. Charged, it plants its staff, and a ring of current runs out along the floor: a player on it is hurt and slowed, a Legionary overloaded, while
  * a husk on a step and one behind a wall are passed. Slain by the player, it drops covetous copper and its coil, and is remembered; the coil set down
  * is powered by redstone.
+ * <p>
+ * A warren district's Crier stands at its post among a garrison, with speaking horns in reach, and idle its cry comes out of one of them. On open ground,
+ * set on a player standing before a horn twelve blocks off, it draws breath: the horn's throat lights while nothing is yet struck, then the horn blasts
+ * the player back, hurting and deafening them, their client muffled under a ringing until hearing comes back; a husk before its own mouth is struck
+ * too, one behind a wall is spared. Slain by the player, it drops ravenous gold and its bell, and is remembered; the bell set down moans while powered.
  */
 public class DaedalusWardensClientTest implements FabricClientGameTest
 {
@@ -93,6 +105,24 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
     private static final double   AISLE_SLACK  = 1.2;
     private static final int      DRINK_WALK_TICKS = 300;
 
+    /**
+     * The Crier's cry on the flat arena: a horn twelve blocks east of it facing south, the player before the horn's mouth, a husk before the Crier's own
+     * mouth as it turns to the player on one side, and one there too on the other but behind a wall.
+     */
+    private static final double   CRIER_X      = 0.5;
+    private static final double   CRIER_Z      = 0.5;
+    private static final BlockPos HORN         = new BlockPos(12, FLAT_FEET + 1, 0);
+    private static final double   CRY_PLAYER_X = 12.5;
+    private static final double   CRY_PLAYER_Z = 3.5;
+    private static final double   OPEN_HUSK_X  = 5;
+    private static final double   OPEN_HUSK_Z  = -0.6;
+    private static final double   WALLED_HUSK_X = 5;
+    private static final double   WALLED_HUSK_Z = 4;
+    /** The wall shelters the walled husk from the Crier's mouth, and stands clear of the player's view of the Crier. */
+    private static final int      CRY_WALL_X   = 3;
+    private static final int      CRY_WALL_Z   = 2;
+    private static final BlockPos BELL         = new BlockPos(-8, FLAT_FEET, 6);
+
     @Override
     public void runTest(ClientGameTestContext context)
     {
@@ -116,6 +146,8 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
 
             checkPost(context, world, server, "writhing", VoidHeartEntities.INGROWN);
             checkPost(context, world, server, "gallery", VoidHeartEntities.CONDUCTOR);
+            checkPost(context, world, server, "warren", VoidHeartEntities.CRIER);
+            checkHeardFirst(server);
             checkDrink(context, world, server);
             server.runCommand("execute as @a run voidheart daedalus leave");
             context.waitTicks(10);
@@ -135,6 +167,13 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
             clearScene(server);
             checkSlain(context, server, VoidHeartEntities.CONDUCTOR, "conductor", 210, 12, "voidheart:covetous_copper_ingot", "voidheart:conductor_coil");
             checkCoil(context, server);
+
+            clearArea(server, 0);
+            clearScene(server);
+            checkCry(context, server);
+            clearScene(server);
+            checkSlain(context, server, VoidHeartEntities.CRIER, "crier", 200, 10, "voidheart:ravenous_gold_ingot", "voidheart:crier_bell");
+            checkBell(context, server);
 
             context.getInput().pressKey(InputConstants.KEY_F1);
             server.runCommand("gamemode creative @a");
@@ -169,6 +208,22 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
         });
         context.waitTicks(10);
         context.takeScreenshot("daedalus-warden-" + name + "-post");
+    }
+
+    /** The Crier's post has speaking horns in reach, and idle it is heard out of one of them, not out of itself. */
+    private static void checkHeardFirst(TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var crier = (Crier) wardensNear(minecraft, VoidHeartEntities.CRIER).getFirst();
+            var level = VoidDaedalus.level(minecraft);
+            var horns = crier.hornsInReach(level);
+            expect(!horns.isEmpty(), "The Crier's post should have speaking horns within " + CrierCry.REACH + " blocks");
+            expect(crier.getTarget() == null, "The Crier should be idle with a creative player near");
+            var from = crier.ambientFrom(level);
+            expect(from != null && horns.stream().anyMatch(horn -> SpeakingHornTile.mouth(horn, level.getBlockState(horn)).distanceToSqr(from) < 1.0E-6),
+                    "Idle, the Crier should be heard out of a horn's mouth, heard from " + from);
+        });
     }
 
     private static List<Mob> wardensNear(MinecraftServer minecraft, EntityType<? extends Mob> type)
@@ -631,5 +686,175 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
     {
         var state = minecraft.overworld().getBlockState(COIL);
         return state.is(VoidHeartBlocks.CONDUCTOR_COIL) && state.getValue(ConductorCoilBlock.POWERED);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // The Crier's cry
+    // ---------------------------------------------------------------------------------------------
+
+    private static final String OPEN_HUSK = "cry_open";
+    private static final String WALLED_HUSK = "cry_walled";
+
+    private static void checkCry(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("setblock " + HORN.getX() + " " + HORN.getY() + " " + HORN.getZ() + " voidheart:speaking_horn[facing=south]");
+        server.runCommand("fill " + CRY_WALL_X + " " + FLAT_FEET + " " + CRY_WALL_Z + " " + CRY_WALL_X + " " + (FLAT_FEET + 2) + " " + (CRY_WALL_Z + 1) + " minecraft:stone_bricks");
+        server.runOnServer(minecraft ->
+        {
+            stand(minecraft, VoidHeartEntities.CRIER, CRIER_X, FLAT_FEET, CRIER_Z);
+            stand(minecraft, EntityTypes.HUSK, OPEN_HUSK_X, FLAT_FEET, OPEN_HUSK_Z).addTag(OPEN_HUSK);
+            stand(minecraft, EntityTypes.HUSK, WALLED_HUSK_X, FLAT_FEET, WALLED_HUSK_Z).addTag(WALLED_HUSK);
+        });
+        context.waitTicks(10);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var crier = first(minecraft, VoidHeartEntities.CRIER);
+            var mouth = SpeakingHornTile.mouth(HORN, level.getBlockState(HORN));
+            var from = crier.ambientFrom(level);
+            expect(from != null && from.distanceToSqr(mouth) < 1.0E-6, "Idle, the Crier should be heard out of the horn twelve blocks off, heard from " + from);
+            expect(!level.getBlockState(HORN).getValue(SpeakingHornBlock.SOUNDING), "The horn should be quiet before the Crier draws breath");
+        });
+
+        server.runCommand("gamemode survival @a");
+        server.runCommand("effect give @a minecraft:resistance infinite 0 true");
+        aimCamera(server, CRY_PLAYER_X, FLAT_FEET, CRY_PLAYER_Z, CRIER_X, FLAT_FEET + 1.4, CRIER_Z);
+        server.runOnServer(GameTestKit::heal);
+        context.waitTicks(10);
+        float before = server.computeOnServer(minecraft -> player(minecraft).getHealth());
+        double zBefore = server.computeOnServer(minecraft -> player(minecraft).getZ());
+
+        server.runCommand("execute as @a run voidheart daedalus warden strike");
+        waitFor(context, server, 40, "The Crier should draw breath", minecraft -> first(minecraft, VoidHeartEntities.CRIER).cryTicks() > 0);
+        server.runOnServer(minecraft ->
+        {
+            expect(minecraft.overworld().getBlockState(HORN).getValue(SpeakingHornBlock.SOUNDING), "The horn's throat should light as the Crier draws breath");
+            expect(player(minecraft).getHealth() == before, "Nothing should be struck while the Crier draws breath");
+        });
+        waitForClient(context, 10, "The client should see the horn's throat light", minecraft -> minecraft.level.getBlockState(HORN).getValue(SpeakingHornBlock.SOUNDING));
+        // A look round at the horn behind the player, its throat lit, then back to the Crier
+        aimCamera(server, CRY_PLAYER_X, FLAT_FEET, CRY_PLAYER_Z, HORN.getX() + 0.5, HORN.getY() + 0.5, HORN.getZ() + 0.5);
+        context.waitTicks(2);
+        context.takeScreenshot("crier-tell-horn");
+        aimCamera(server, CRY_PLAYER_X, FLAT_FEET, CRY_PLAYER_Z, CRIER_X, FLAT_FEET + 1.4, CRIER_Z);
+        int crierId = server.computeOnServer(minecraft -> first(minecraft, VoidHeartEntities.CRIER).getId());
+        waitForClient(context, CrierCry.TELL_TICKS, "The client should see the tell",
+                minecraft -> ((Crier) minecraft.level.getEntity(crierId)).cryTicks() >= CrierCry.TELL_TICKS - 6);
+        // Spawned facing west, it has turned to face the player east of it
+        float toPlayer = (float) Math.toDegrees(Math.atan2(CRY_PLAYER_Z - CRIER_Z, CRY_PLAYER_X - CRIER_X)) - 90;
+        server.runOnServer(minecraft ->
+        {
+            float body = first(minecraft, VoidHeartEntities.CRIER).yBodyRot;
+            expect(Math.abs(Mth.wrapDegrees(body - toPlayer)) < 8, "The Crier should face the player through its tell, faces " + body + " not " + toPlayer);
+        });
+        waitForClient(context, 5, "The client should draw the Crier facing the player through its tell",
+                minecraft -> Math.abs(Mth.wrapDegrees(((Crier) minecraft.level.getEntity(crierId)).yBodyRot - toPlayer)) < 12);
+        context.takeScreenshot("crier-tell");
+
+        waitFor(context, server, CrierCry.TELL_TICKS + 10, "The horn should blast the player before it", minecraft -> player(minecraft).getHealth() < before);
+        context.waitTicks(1);
+        context.takeScreenshot("crier-cry");
+        context.waitTicks(10);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            float hurt = before - player.getHealth();
+            // Ten, less the fifth that Resistance takes
+            expect(hurt > 7 && hurt < 9, "The cry should hurt the player about 8 through Resistance, took " + hurt);
+            expect(player.getZ() > zBefore + 1, "The cry should shove the player away from the horn's mouth, from z " + zBefore + " to " + player.getZ());
+            var deaf = player.getEffect(VoidHeartEffects.DEAFENED);
+            expect(deaf != null, "The cry should deafen the player");
+            var open = tagged(minecraft, OPEN_HUSK);
+            expect(open.getHealth() < open.getMaxHealth() && open.hasEffect(VoidHeartEffects.DEAFENED), "The husk before the Crier's own mouth should be struck and deafened");
+            var walled = tagged(minecraft, WALLED_HUSK);
+            expect(walled.getHealth() == walled.getMaxHealth() && !walled.hasEffect(VoidHeartEffects.DEAFENED), "The husk behind the wall should be spared, it has " + walled.getHealth());
+        });
+        waitForClient(context, 10, "The client should know the player is deafened", minecraft -> minecraft.player.hasEffect(VoidHeartEffects.DEAFENED));
+        waitForClient(context, 10, "The player's ears should ring", minecraft -> DeafHearing.ringing());
+        context.runOnClient(minecraft ->
+        {
+            int left = DeafHearing.ticksLeft();
+            expect(left > DeafHearing.RETURN_TICKS && DeafHearing.volume(net.minecraft.sounds.SoundSource.HOSTILE, left) == 0,
+                    "While deaf no creature should be heard, " + left + " ticks left");
+        });
+        context.takeScreenshot("crier-deafened");
+        waitForClient(context, CrierCry.DEAF_TICKS + 20, "Hearing should come back and the ringing stop",
+                minecraft -> !minecraft.player.hasEffect(VoidHeartEffects.DEAFENED) && !DeafHearing.ringing());
+
+        server.runCommand("gamemode creative @a");
+        server.runCommand("effect clear @a");
+        server.runCommand("kill @e[type=minecraft:husk]");
+        server.runCommand("fill " + CRY_WALL_X + " " + FLAT_FEET + " " + CRY_WALL_Z + " " + CRY_WALL_X + " " + (FLAT_FEET + 2) + " " + (CRY_WALL_Z + 1) + " minecraft:air");
+        server.runCommand("setblock " + HORN.getX() + " " + HORN.getY() + " " + HORN.getZ() + " minecraft:air");
+        context.waitTicks(50);
+        server.runCommand("kill @e[type=minecraft:item]");
+    }
+
+    private static LivingEntity tagged(MinecraftServer minecraft, String tag)
+    {
+        return minecraft.overworld().getEntitiesOfClass(LivingEntity.class, new AABB(-20, FLAT_FEET - 2, -20, 20, FLAT_FEET + 4, 20),
+                entity -> entity.entityTags().contains(tag)).stream().findFirst().orElseThrow(() -> new AssertionError("No mob tagged " + tag));
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // The bell
+    // ---------------------------------------------------------------------------------------------
+
+    private static void checkBell(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("setblock " + BELL.getX() + " " + BELL.getY() + " " + BELL.getZ() + " voidheart:crier_bell[facing=east]");
+        context.waitTicks(3);
+        server.runOnServer(minecraft ->
+        {
+            expect(!bellPowered(minecraft), "The bell should lie quiet with no redstone");
+            expect(!minecraft.overworld().getBlockTicks().hasScheduledTick(BELL, VoidHeartBlocks.CRIER_BELL), "An unpowered bell should not be waiting to moan");
+        });
+        aimFrom(context, server, BELL.getX() + 2.4, FLAT_FEET + 0.4, BELL.getZ() + 1.4, BELL.getX() + 0.5, FLAT_FEET + 0.5, BELL.getZ() + 0.5, 5);
+        context.takeScreenshot("crier-bell-quiet");
+
+        server.runCommand("setblock " + (BELL.getX() - 1) + " " + BELL.getY() + " " + BELL.getZ() + " minecraft:redstone_block");
+        waitFor(context, server, 10, "Redstone beside the bell should power it", DaedalusWardensClientTest::bellPowered);
+        server.runOnServer(minecraft -> expect(minecraft.overworld().getBlockTicks().hasScheduledTick(BELL, VoidHeartBlocks.CRIER_BELL),
+                "A powered bell should be waiting to moan"));
+        context.waitTicks(8);
+        server.runOnServer(minecraft -> expect(minecraft.overworld().getBlockTicks().hasScheduledTick(BELL, VoidHeartBlocks.CRIER_BELL),
+                "A powered bell should keep moaning after its first moan"));
+        context.takeScreenshot("crier-bell-powered");
+        server.runCommand("setblock " + (BELL.getX() - 1) + " " + BELL.getY() + " " + BELL.getZ() + " minecraft:air");
+        waitFor(context, server, 10, "The bell should go quiet once its redstone is gone", minecraft -> !bellPowered(minecraft));
+        waitFor(context, server, 120, "An unpowered bell should stop moaning",
+                minecraft -> !minecraft.overworld().getBlockTicks().hasScheduledTick(BELL, VoidHeartBlocks.CRIER_BELL));
+
+        // Broken by hand, it drops itself
+        server.runCommand("gamemode survival @a");
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE));
+            expect(player.gameMode.destroyBlock(BELL), "The player should break the bell");
+        });
+        waitFor(context, server, 20, "The broken bell should drop itself",
+                minecraft -> items(minecraft, new AABB(BELL).inflate(3)).getOrDefault("voidheart:crier_bell", 0) == 1);
+        server.runCommand("kill @e[type=minecraft:item]");
+        server.runCommand("gamemode creative @a");
+
+        // In the hand and the inventory
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartBlocks.CRIER_BELL)));
+        context.waitFor(minecraft -> minecraft.player.getMainHandItem().is(VoidHeartBlocks.CRIER_BELL.asItem()), 40);
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        aimFrom(context, server, 0.5, FLAT_FEET + 2, 14.5, 0.5, FLAT_FEET + 4, 30, 6);
+        context.takeScreenshot("crier-bell-in-hand");
+        context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
+        context.waitTicks(5);
+        context.takeScreenshot("crier-bell-inventory");
+        context.setScreen(() -> null);
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
+    }
+
+    private static boolean bellPowered(MinecraftServer minecraft)
+    {
+        var state = minecraft.overworld().getBlockState(BELL);
+        return state.is(VoidHeartBlocks.CRIER_BELL) && state.getValue(CrierBellBlock.POWERED);
     }
 }

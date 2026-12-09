@@ -18,6 +18,7 @@ import net.voxelindustry.voidheart.common.content.daedalus.BulkheadPlateBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.CisternIntakeBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.FlightTurntableBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.ConductorCoilBlock;
+import net.voxelindustry.voidheart.common.content.daedalus.CrierBellBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.IngrownKnotBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.SpeakingHornBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.StackEndBlock;
@@ -37,7 +38,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * drawn by {@code .claude/tools/intake_textures.lua}, whose grate glows as it stirs and draws. Its warrens' speaking horns, drawn by
  * {@code .claude/tools/horn_textures.lua}, whose throats glow as they sound. Its archives' rolling stacks, drawn by {@code .claude/tools/stack_textures.lua}:
  * the rails under a bay and its carriages' ends, the crank wheel and label holder each split over two blocks. Its stairwells' flight turntables, drawn by
- * {@code .claude/tools/flight_textures.lua}. The Ingrown's ridge, the Writhing's own living stone, and its knot, a warden's trophy.
+ * {@code .claude/tools/flight_textures.lua}. The Ingrown's ridge, the Writhing's own living stone, and its knot, a warden's trophy; the Conductor's coil and the Crier's
+ * bell-mouth, trophies too.
  */
 final class DaedalusHazardModels
 {
@@ -60,6 +62,7 @@ final class DaedalusHazardModels
         ingrownRidge(generator);
         ingrownKnot(generator);
         conductorCoil(generator);
+        crierBell(generator);
     }
 
     /** The living stone of the Writhing's walls, turned at random as they are. */
@@ -131,6 +134,48 @@ final class DaedalusHazardModels
             elements.add(element(4, 3, 4, 12, 12, 12, boxFaces("#coil", new int[] { 0, 0, 8, 9 }, new int[] { 8, 0, 16, 8 })));
             elements.add(element(5, 12, 5, 11, 13, 11, boxFaces("#coil", new int[] { 0, 9, 6, 10 }, new int[] { 0, 10, 6, 16 })));
             elements.add(element(7, 13, 7, 9, 16, 9, boxFaces("#coil", new int[] { 6, 9, 8, 12 }, new int[] { 8, 8, 10, 10 })));
+            return model(textures, elements);
+        });
+        return id;
+    }
+
+    /**
+     * A brass bell-mouth on a voidstone foot, its mouth to the north, drawn by {@code .claude/tools/crier_textures.lua}: dark in its throat, and lit violet
+     * there while it is powered.
+     */
+    private static void crierBell(BlockModelGenerators generator)
+    {
+        var block = VoidHeartBlocks.CRIER_BELL;
+        var quiet = bellModel(generator, "");
+        var lit = bellModel(generator, "_lit");
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
+                .with(PropertyDispatch.initial(CrierBellBlock.POWERED).generate(on -> plainVariant(on ? lit : quiet)))
+                .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+        generator.registerSimpleItemModel(block, quiet);
+    }
+
+    private static Identifier bellModel(BlockModelGenerators generator, String suffix)
+    {
+        var id = ModelLocationUtils.getModelLocation(VoidHeartBlocks.CRIER_BELL, suffix);
+        generator.modelOutput.accept(id, () ->
+        {
+            var textures = new JsonObject();
+            textures.addProperty("particle", BLOCKS + "crier_bell");
+            textures.addProperty("brass", BLOCKS + "crier_bell");
+            textures.addProperty("mouth", BLOCKS + "crier_bell_mouth" + suffix);
+            textures.addProperty("foot", BLOCKS + "voidstone_polished");
+            var elements = new JsonArray();
+            elements.add(element(4, 0, 4, 12, 2, 12, allFaces("#foot", "down")));
+            elements.add(element(7, 2, 7, 9, 6, 9, allFaces("#brass", null)));
+            var throat = allFaces("#brass", null);
+            throat.remove("north");
+            elements.add(element(5, 6, 5, 11, 11, 10, throat));
+            var flare = allFaces("#brass", null);
+            flare.remove("north");
+            elements.add(element(3, 4, 2, 13, 14, 5, flare));
+            var rim = allFaces("#brass", null);
+            rim.getAsJsonObject("north").addProperty("texture", "#mouth");
+            elements.add(element(2, 3, 1, 14, 15, 2, rim));
             return model(textures, elements);
         });
         return id;

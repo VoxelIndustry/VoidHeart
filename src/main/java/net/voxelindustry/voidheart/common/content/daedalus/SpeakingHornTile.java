@@ -55,6 +55,21 @@ public class SpeakingHornTile extends BlockEntity implements GameEventListener.P
         quietUntil = gameTime + HornNetwork.QUIET_TICKS;
     }
 
+    /** Where its mouth opens, a little out from the wall. */
+    public static Vec3 mouth(BlockPos pos, BlockState state)
+    {
+        return Vec3.atCenterOf(pos).relative(state.getValue(SpeakingHornBlock.FACING), 0.6);
+    }
+
+    /** Lights its throat until the given time, as when it sounds, without sounding: the Crier draws breath through it. */
+    public void glowUntil(ServerLevel level, long until)
+    {
+        silentAt = Math.max(silentAt, until);
+        var state = getBlockState();
+        if (!state.getValue(SpeakingHornBlock.SOUNDING))
+            level.setBlock(worldPosition, state.setValue(SpeakingHornBlock.SOUNDING, true), Block.UPDATE_CLIENTS);
+    }
+
     /** Lets it hear again at once: for review. */
     void hush()
     {
@@ -78,7 +93,7 @@ public class SpeakingHornTile extends BlockEntity implements GameEventListener.P
         silentAt = time + HornNetwork.SOUNDING_TICKS;
         if (!state.getValue(SpeakingHornBlock.SOUNDING))
             level.setBlock(worldPosition, state.setValue(SpeakingHornBlock.SOUNDING, true), Block.UPDATE_CLIENTS);
-        var mouth = Vec3.atCenterOf(worldPosition).relative(state.getValue(SpeakingHornBlock.FACING), 0.6);
+        var mouth = mouth(worldPosition, state);
         level.playSound(null, mouth.x, mouth.y, mouth.z, VoidHeartSounds.SPEAKING_HORN_SOUND, SoundSource.BLOCKS, 1, 0.85F + level.getRandom().nextFloat() * 0.2F);
         level.blockEvent(worldPosition, state.getBlock(), SpeakingHornBlock.PUFF, 0);
         SpeakingHorns.call(level, worldPosition, noise, time);

@@ -4,7 +4,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Each theme's warden: one keeper of the old city to a district, fighting through its theme's hazard, in the garrison room where that hazard is thickest.
- * It joins that room's garrison, is never an elite and never comes with reinforcements, since no roster names it. The Writhing and the Gallery have one yet.
+ * It joins that room's garrison, is never an elite and never comes with reinforcements, since no roster names it. The Writhing, the Gallery and the Warren
+ * have one yet.
  */
 public final class DaedalusWardens
 {
@@ -19,30 +20,57 @@ public final class DaedalusWardens
         {
             case WRITHING -> DaedalusMob.INGROWN;
             case GALLERY -> DaedalusMob.CONDUCTOR;
+            case WARREN -> DaedalusMob.CRIER;
             default -> null;
         };
     }
 
     public static boolean isWarden(DaedalusMob mob)
     {
-        return mob == DaedalusMob.INGROWN || mob == DaedalusMob.CONDUCTOR;
+        return mob == DaedalusMob.INGROWN || mob == DaedalusMob.CONDUCTOR || mob == DaedalusMob.CRIER;
     }
 
     /**
      * How thick the warden's hazard is in the room, the most suited first. The Writhing's living stone lines every wall, so the Ingrown takes the room
-     * with the most wall. The Conductor drinks from arc colonnades, so it takes the room with the most collar pairs, then the most wall.
+     * with the most wall. The Conductor drinks from arc colonnades, so it takes the room with the most collar pairs, and the Crier cries through the
+     * speaking horns, so it takes the room with the most horns in reach, then the most wall.
      */
     static int score(DaedalusMob warden, DistrictPlan plan, Room room)
     {
         int levels = room.maxK() - room.minK() + 1;
         int wall = 2 * (room.cellsWide() + room.cellsDeep()) * levels;
-        if (warden != DaedalusMob.CONDUCTOR)
-            return wall;
-        return pairsIn(plan, room) * PAIR_WORTH + wall;
+        return hazardIn(warden, plan, room) * HAZARD_WORTH + wall;
     }
 
-    /** Each collar pair outweighs any room's wall. */
-    private static final int PAIR_WORTH = 10_000;
+    /** How much of the warden's own hazard the room holds, which outweighs its wall: collar pairs for the Conductor, horns in reach for the Crier. */
+    public static int hazardIn(DaedalusMob warden, DistrictPlan plan, Room room)
+    {
+        return switch (warden)
+        {
+            case CONDUCTOR -> pairsIn(plan, room);
+            case CRIER -> hornsNear(plan, room);
+            default -> 0;
+        };
+    }
+
+    /** Each piece of a warden's hazard outweighs any room's wall. */
+    private static final int HAZARD_WORTH = 10_000;
+
+    /** The speaking horns whose cry reaches the middle of the room's floor. */
+    static int hornsNear(DistrictPlan plan, Room room)
+    {
+        double x = plan.pos.originX() + (room.minI() + room.maxI() + 1) * DistrictPos.CELL / 2.0;
+        double z = plan.pos.originZ() + (room.minJ() + room.maxJ() + 1) * DistrictPos.CELL / 2.0;
+        double y = DistrictPos.floorY(room.minK()) + 1;
+        int count = 0;
+        for (var horn : DaedalusHorns.of(plan))
+        {
+            double dx = horn.x() + 0.5 - x, dy = horn.y() + 0.5 - y, dz = horn.z() + 0.5 - z;
+            if (CrierCry.inReach(dx * dx + dy * dy + dz * dz))
+                count++;
+        }
+        return count;
+    }
 
     /** The arc pairs whose columns stand in the room. */
     static int pairsIn(DistrictPlan plan, Room room)

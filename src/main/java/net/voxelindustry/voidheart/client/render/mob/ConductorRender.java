@@ -18,7 +18,6 @@ import net.voxelindustry.voidheart.common.world.daedalus.ConductorRing;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusHash;
 
 import java.util.SplittableRandom;
-import java.util.function.Predicate;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -64,10 +63,10 @@ public class ConductorRender extends MobRenderer<Conductor, ConductorRenderState
         for (int coil = 1; coil <= ConductorRing.MAX_CHARGE; coil++)
         {
             int lit = coil;
-            addLayer(new WhenGlow(this, Identifier.fromNamespaceAndPath(MODID, "textures/entity/conductor_coil_" + coil + ".png"),
+            addLayer(new WhenGlowLayer<>(this, Identifier.fromNamespaceAndPath(MODID, "textures/entity/conductor_coil_" + coil + ".png"),
                     state -> state.charge >= lit && !flaring(state)));
         }
-        addLayer(new WhenGlow(this, FLARE, ConductorRender::flaring));
+        addLayer(new WhenGlowLayer<>(this, FLARE, ConductorRender::flaring));
     }
 
     /** From the moment it lifts its staff until the ring has run out, every coil flares. */
@@ -170,24 +169,5 @@ public class ConductorRender extends MobRenderer<Conductor, ConductorRenderState
     private static void vertex(PoseStack.Pose pose, VertexConsumer buffer, Vec3 at, int argb)
     {
         buffer.addVertex(pose, (float) at.x, (float) at.y, (float) at.z).setColor(argb);
-    }
-
-    /** A glow layer drawn only while its condition holds. */
-    private static final class WhenGlow extends VoidGlowLayer<ConductorRenderState, ConductorModel>
-    {
-        private final Predicate<ConductorRenderState> when;
-
-        private WhenGlow(ConductorRender renderer, Identifier texture, Predicate<ConductorRenderState> when)
-        {
-            super(renderer, texture);
-            this.when = when;
-        }
-
-        @Override
-        public void submit(PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, ConductorRenderState state, float yRot, float xRot)
-        {
-            if (when.test(state))
-                super.submit(poseStack, collector, lightCoords, state, yRot, xRot);
-        }
     }
 }

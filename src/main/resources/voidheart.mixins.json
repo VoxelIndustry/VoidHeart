@@ -99,6 +99,8 @@
     "client.MixinGameRendererSingingBlur",
     "client.MixinCameraSinging",
     "client.MixinSoundEngineSinging",
+    "client.MixinSoundEngineDeafened",
+    "client.MixinSubtitleOverlayDeafened",
     "client.MixinHumanoidModelKleinStaff",
     "client.MixinKeyboardInputSecondHeart",
     "client.MixinLocalPlayerVoidArmor",

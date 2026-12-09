@@ -150,16 +150,13 @@ class DaedalusMobPlanTest
                     assertTrue(room.minI() <= warden.i() && warden.i() <= room.maxI() && room.minJ() <= warden.j() && warden.j() <= room.maxJ() && warden.k() == room.minK(),
                             "The warden stands outside its garrison room in " + where);
                     assertTrue(plan.mobs().garrisonSize(warden.garrison()) > 1, "The warden stands alone in " + where);
-                    if (expected == DaedalusMob.CONDUCTOR)
-                    {
-                        // The Dragoon keeps its own room, whether or not it is a garrison room
-                        int best = plan.garrisons().rooms().stream()
-                                .filter(other -> !(other.minI() <= dragoon.i() && dragoon.i() <= other.maxI() && other.minJ() <= dragoon.j() && dragoon.j() <= other.maxJ()
-                                        && other.minK() <= dragoon.k() && dragoon.k() <= other.maxK()))
-                                .mapToInt(other -> DaedalusWardens.pairsIn(plan, other)).max().orElse(0);
-                        if (best > 0)
-                            assertTrue(DaedalusWardens.pairsIn(plan, room) > 0, "The Conductor stands in a room with no arc pair, though one has " + best + ", in " + where);
-                    }
+                    // A warden fighting through its hazard stands where some of it is, if any garrison room has some
+                    int best = plan.garrisons().rooms().stream()
+                            .filter(other -> !(other.minI() <= dragoon.i() && dragoon.i() <= other.maxI() && other.minJ() <= dragoon.j() && dragoon.j() <= other.maxJ()
+                                    && other.minK() <= dragoon.k() && dragoon.k() <= other.maxK()))
+                            .mapToInt(other -> DaedalusWardens.hazardIn(expected, plan, other)).max().orElse(0);
+                    if (best > 0)
+                        assertTrue(DaedalusWardens.hazardIn(expected, plan, room) > 0, "The " + expected + " stands in a room with none of its hazard, though one has " + best + ", in " + where);
 
                     var canvas = painted(plan);
                     var spot = spots(plan, canvas).get(warden);

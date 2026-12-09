@@ -5401,5 +5401,99 @@
         "volume": 0.5
       }
     ]
+  },
+  "entity.crier.ambient": {
+    "subtitle": "subtitles.voidheart.entity.crier.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:item.goat_horn.sound.6",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:item.goat_horn.sound.7",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.crier.hurt": {
+    "subtitle": "subtitles.voidheart.entity.crier.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.hurt",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.crier.death": {
+    "subtitle": "subtitles.voidheart.entity.crier.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.death",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.crier.step": {
+    "subtitle": "subtitles.voidheart.entity.crier.step",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.step",
+        "type": "event",
+        "pitch": 0.9,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.crier.draw": {
+    "subtitle": "subtitles.voidheart.entity.crier.draw",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.inhale",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.crier.cry": {
+    "subtitle": "subtitles.voidheart.entity.crier.cry",
+    "sounds": [
+      {
+        "name": "minecraft:item.goat_horn.sound.6",
+        "type": "event",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:item.goat_horn.sound.7",
+        "type": "event",
+        "pitch": 0.55
+      }
+    ]
+  },
+  "block.crier_bell.moan": {
+    "subtitle": "subtitles.voidheart.block.crier_bell.moan",
+    "sounds": [
+      {
+        "name": "minecraft:item.goat_horn.sound.7",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.4
+      }
+    ]
+  },
+  "effect.deafened.ringing": {
+    "subtitle": "subtitles.voidheart.effect.deafened.ringing",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.ambient",
+        "type": "event",
+        "pitch": 2.0
+      }
+    ]
   }
 }
