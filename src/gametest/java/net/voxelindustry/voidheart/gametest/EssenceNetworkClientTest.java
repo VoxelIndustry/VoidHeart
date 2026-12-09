@@ -174,6 +174,24 @@ public class EssenceNetworkClientTest implements FabricClientGameTest
             expect(collector(minecraft, DEATH_COLLECTOR).storage().type() == EssenceRegistry.SUFFERING, "rotten flesh did not attune the collector to Suffering");
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 
+            // Sneaking with an empty hand clears an empty collector's aspect, never one that holds essence
+            var deathStorage = collector(minecraft, DEATH_COLLECTOR).storage();
+            useOn(player, DEATH_COLLECTOR);
+            expect(deathStorage.type() == EssenceRegistry.SUFFERING, "an empty hand cleared the aspect without sneaking");
+            player.setShiftKeyDown(true);
+            deathStorage.fill(EssenceRegistry.SUFFERING, 1);
+            useOn(player, DEATH_COLLECTOR);
+            expect(deathStorage.type() == EssenceRegistry.SUFFERING, "sneaking cleared the aspect of a collector holding essence");
+            deathStorage.drain(EssenceRegistry.SUFFERING, 1);
+            useOn(player, DEATH_COLLECTOR);
+            expect(collector(minecraft, DEATH_COLLECTOR).storage().isUnattuned(), "sneaking with an empty hand did not clear an empty collector");
+            player.setShiftKeyDown(false);
+
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.ROTTEN_FLESH));
+            useOn(player, DEATH_COLLECTOR);
+            expect(collector(minecraft, DEATH_COLLECTOR).storage().type() == EssenceRegistry.SUFFERING, "a cleared collector did not attune again");
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+
             // An azurium shard attunes a collector to Contravoid through the same interaction
             level.setBlockAndUpdate(CONTRAVOID_COLLECTOR, VoidHeartBlocks.RAVENOUS_COLLECTOR.defaultBlockState());
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartItems.AZURIUM_SHARD));
@@ -246,9 +264,9 @@ public class EssenceNetworkClientTest implements FabricClientGameTest
         context.getInput().pressKey(InputConstants.KEY_F1);
         aimFrom(context, server, TORMENTER.getX() + 1.5, FEET + 1, TORMENTER.getZ() - 5, TORMENTER.getX() + 2, FEET + 1, TORMENTER.getZ() + 0.5, 2);
         // Waits for a fresh draw, then for its strands to reach the collector
-        waitFor(context, server, 80, "the collector never showed drawing from the tormenter",
+        waitFor(context, server, TormenterBalance.TORMENT_INTERVAL * 2 + 40, "the collector never showed drawing from the tormenter",
                 minecraft -> !collector(minecraft, TORMENT_COLLECTOR).isDrawing());
-        waitFor(context, server, 80, "the collector never showed drawing from the tormenter",
+        waitFor(context, server, TormenterBalance.TORMENT_INTERVAL * 2 + 40, "the collector never showed drawing from the tormenter",
                 minecraft -> collector(minecraft, TORMENT_COLLECTOR).isDrawing());
         context.waitTicks(20);
         context.takeScreenshot("suffering-tormenter-strands");
