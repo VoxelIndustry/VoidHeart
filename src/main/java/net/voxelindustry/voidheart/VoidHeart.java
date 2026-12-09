@@ -197,6 +197,7 @@ public class VoidHeart implements ModInitializer
         FuneraryFire.register();
         LevitationBelts.register();
         ShieldPayloads.register();
+        net.voxelindustry.voidheart.common.content.research.PinnedPayloads.register();
         BlueprintPayloads.register();
         net.voxelindustry.voidheart.common.content.atelier.AtelierPayloads.register();
         RapierStrikes.register();

@@ -873,6 +873,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         extractFedGlyph(graphics, mouseX, mouseY);
         extractDiscoveryGlyph(graphics, mouseX, mouseY);
         extractCovenantGlyph(graphics, mouseX, mouseY);
+        extractPinnedGlyph(graphics, mouseX, mouseY);
         extractDetail(graphics, mouseX, mouseY);
         extractFed(graphics);
         extractDiscoveries(graphics);
@@ -1638,6 +1639,30 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             graphics.fill(glyph.x() + GLYPH_SIZE - 4, glyph.y(), glyph.x() + GLYPH_SIZE, glyph.y() + 4, FRONTIER_COLOR);
     }
 
+    /** Left of the covenant glyph: the page pinned to the screen, if any, which a press unpins without finding the page again. */
+    private Bounds pinnedGlyph()
+    {
+        return new Bounds(right - PAD - 6 - GLYPH_SIZE * 4 - 12, height - PAD - GLYPH_SIZE, GLYPH_SIZE, GLYPH_SIZE);
+    }
+
+    /** Whether the pinned page shows on its glyph: only the reader's own, never over a mate's tree. */
+    private boolean pinnedShown()
+    {
+        return !visiting() && PinnedPage.pinned() != null;
+    }
+
+    private void extractPinnedGlyph(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
+    {
+        if (!pinnedShown())
+            return;
+        var glyph = pinnedGlyph();
+        graphics.item(new ItemStack(BuiltInRegistries.ITEM.getValue(PinnedPage.pinned())), glyph.x(), glyph.y());
+        if (!glyph.contains(mouseX, mouseY))
+            graphics.fill(glyph.x(), glyph.y(), glyph.x() + GLYPH_SIZE, glyph.y() + GLYPH_SIZE, GLYPH_DIM);
+        // The pin's teal mark, as on the page that pinned it
+        graphics.fill(glyph.x() + GLYPH_SIZE - 4, glyph.y(), glyph.x() + GLYPH_SIZE, glyph.y() + 4, FRONTIER_COLOR);
+    }
+
     private void extractCovenant(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
     {
         covenantBounds = null;
@@ -2206,6 +2231,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable("voidheart.research.extracted")), mouseX, mouseY);
         else if (!visiting() && !discoveriesOpen && discoveryGlyph().contains(mouseX, mouseY))
             graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable("voidheart.research.discoveries")), mouseX, mouseY);
+        else if (pinnedShown() && pinnedGlyph().contains(mouseX, mouseY))
+            graphics.setComponentTooltipForNextFrame(font, List.of(new ItemStack(BuiltInRegistries.ITEM.getValue(PinnedPage.pinned())).getHoverName(),
+                    Component.translatable("voidheart.page.unpin").withColor(MUTED_COLOR)), mouseX, mouseY);
         else if (!reading && !covenantOpen && covenantGlyph().contains(mouseX, mouseY))
         {
             var lines = new ArrayList<Component>();
@@ -2384,6 +2412,14 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         }
         if (overTablet(event.x(), event.y()))
             return true;
+
+        if (pinnedShown() && pinnedGlyph().contains(event.x(), event.y()))
+        {
+            PinnedPage.toggle(PinnedPage.pinned());
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 0.8F));
+            lastClicked = null;
+            return true;
+        }
 
         if (!reading && covenantGlyph().contains(event.x(), event.y()))
         {
@@ -2766,7 +2802,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             {
                 int x = column;
                 int y = row;
-                if (map.nodeAt(x, y).isEmpty() && !overTablet(x, y) && !covenantGlyph().contains(x, y) && !discoveryGlyph().contains(x, y)
+                if (map.nodeAt(x, y).isEmpty() && !overTablet(x, y) && !covenantGlyph().contains(x, y) && !discoveryGlyph().contains(x, y) && !pinnedGlyph().contains(x, y)
                     && !fedGlyph().contains(x, y) && !insightButton.isMouseOver(x, y)
                     && unlockSlots.stream().noneMatch(slot -> slot.bounds().contains(x, y)))
                     return new int[] { x, y };
@@ -2778,6 +2814,13 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     public boolean discoveriesOpen()
     {
         return discoveriesOpen && discoveryBounds != null;
+    }
+
+    /** The middle of the pinned page's glyph, for tests that unpin it from the repository. */
+    public int[] pinnedPosition()
+    {
+        var glyph = pinnedGlyph();
+        return new int[] { glyph.x() + GLYPH_SIZE / 2, glyph.y() + GLYPH_SIZE / 2 };
     }
 
     public int[] extractedPosition()
