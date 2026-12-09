@@ -172,7 +172,9 @@ public class DaedalusSpawningClientTest implements FabricClientGameTest
                                           + ", box " + mob.getBoundingBox() + " hits " + collisions(level, mob));
             // A mob caught mid-jump stands a block over the ground
             boolean jumping = !mob.onGround() && !level.getBlockState(mob.blockPosition().below(2)).isAir();
-            expect(!level.getBlockState(mob.blockPosition().below()).isAir() || jumping || mob instanceof CrawlerMonster || mob.getType() == VoidHeartEntities.EYE_MAW || mob.getType() == VoidHeartEntities.ARCANE_EYE,
+            // And one that has walked to a ledge stands on its edge, with its middle over the drop
+            boolean onAnEdge = mob.onGround() && !level.noCollision(mob, mob.getBoundingBox().move(0, -0.05, 0));
+            expect(!level.getBlockState(mob.blockPosition().below()).isAir() || jumping || onAnEdge || mob instanceof CrawlerMonster || mob.getType() == VoidHeartEntities.EYE_MAW || mob.getType() == VoidHeartEntities.ARCANE_EYE,
                     name + " spawned over nothing at " + mob.blockPosition() + " in " + theme + ", on ground " + mob.onGround() + ", moving " + mob.getDeltaMovement()
                     + ", two below " + level.getBlockState(mob.blockPosition().below(2)) + ", plates near " + BlockPos.betweenClosedStream(mob.getBoundingBox().inflate(2))
                             .filter(at -> level.getBlockState(at).is(VoidHeartBlocks.BULKHEAD_PLATE)).count());
@@ -444,29 +446,37 @@ public class DaedalusSpawningClientTest implements FabricClientGameTest
         int wanted = (int) Math.round(DaedalusMobPlan.BUDGET * DungeonBalance.REINFORCEMENT_SHARE);
         expect(brought >= wanted * 0.8, "A newcomer should bring about " + wanted + " mobs, brought " + brought);
 
+        // Each newcomer is judged where it first takes shape, since some walk off and a wraith beast passes into walls once it stands
+        var shapedWrong = new java.util.ArrayList<String>();
+        var seen = new java.util.HashSet<java.util.UUID>(standing);
         boolean[] done = { false };
-        for (int waited = 0; waited < PARTY_TIMEOUT_TICKS && !done[0]; waited += 20)
+        for (int waited = 0; waited < PARTY_TIMEOUT_TICKS && !done[0]; waited++)
         {
-            context.waitTicks(20);
-            done[0] = server.computeOnServer(minecraft -> DaedalusReinforcements.state(minecraft).pending(pos).isEmpty());
+            context.waitTicks(1);
+            done[0] = server.computeOnServer(minecraft ->
+            {
+                var player = player(minecraft);
+                for (var mob : tracked(minecraft, pos))
+                {
+                    if (!seen.add(mob.getUUID()))
+                        continue;
+                    if (mob.distanceTo(player) < DungeonBalance.REINFORCEMENT_CLEARANCE - 1)
+                        shapedWrong.add("A reinforcement took shape beside the player: " + mob);
+                    if (!VoidDaedalus.level(minecraft).noCollision(mob))
+                        shapedWrong.add("A reinforcement took shape inside a block: " + mob);
+                }
+                return DaedalusReinforcements.state(minecraft).pending(pos).isEmpty();
+            });
         }
+        expect(shapedWrong.isEmpty(), String.join("; ", shapedWrong));
         server.runOnServer(minecraft ->
         {
-            var player = player(minecraft);
             var mobs = tracked(minecraft, pos);
             var state = DaedalusReinforcements.state(minecraft);
             int pending = state.pending(pos).size();
             System.out.println("[DaedalusParty] newcomer brought " + brought + ": " + before + " -> " + mobs.size() + " loaded, " + pending + " waiting, party " + state.party(pos));
             expect(mobs.size() - before >= brought / 2, "Most reinforcements should have taken shape: " + before + " -> " + mobs.size() + " of " + brought);
             expect(mobs.size() - before + pending <= brought, "No more than the wave should come");
-            for (var mob : mobs)
-            {
-                if (!standing.contains(mob.getUUID()))
-                {
-                    expect(mob.distanceTo(player) >= DungeonBalance.REINFORCEMENT_CLEARANCE - 1, "A reinforcement took shape beside the player: " + mob);
-                    expect(VoidDaedalus.level(minecraft).noCollision(mob), "A reinforcement took shape inside a block: " + mob);
-                }
-            }
         });
         server.runCommand("execute as @a run voidheart daedalus party");
 
