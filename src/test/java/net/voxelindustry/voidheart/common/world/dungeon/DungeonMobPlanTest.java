@@ -139,7 +139,7 @@ class DungeonMobPlanTest
         int drawn = (int) plan.mobs().stream().filter(placement -> placement.mob() != DungeonMob.SENTINEL_STATUE && placement.mob() != DungeonMob.FOREMAN && placement.mob() != DungeonMob.SENESCHAL
                 && placement.mob() != DungeonMob.AUROCHS && placement.mob() != DungeonMob.PENITENT
                 && placement.mob() != DungeonMob.SANDCLAD && placement.mob() != DungeonMob.PEACOCK
-                && placement.mob() != DungeonMob.UNDERSTUDY).count();
+                && placement.mob() != DungeonMob.UNDERSTUDY && placement.mob() != DungeonMob.CANTOR).count();
         assertThat(drawn + burrowed).as("%s", blueprint).isLessThanOrEqualTo(budget);
         assertThat(drawn + burrowed).as("%s", blueprint).isGreaterThanOrEqualTo(budget / 2);
         assertThat(plan.mobs()).allSatisfy(placement -> assertThat(roster).contains(placement.mob()));

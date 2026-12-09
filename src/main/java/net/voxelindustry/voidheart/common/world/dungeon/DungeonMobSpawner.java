@@ -163,6 +163,7 @@ public final class DungeonMobSpawner
             case SANDCLAD -> VoidHeartEntities.SANDCLAD;
             case PEACOCK -> VoidHeartEntities.PEACOCK;
             case UNDERSTUDY -> VoidHeartEntities.UNDERSTUDY;
+            case CANTOR -> VoidHeartEntities.CANTOR;
         };
     }
 }

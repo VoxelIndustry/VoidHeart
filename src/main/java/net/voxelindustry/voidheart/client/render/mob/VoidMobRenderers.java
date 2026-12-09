@@ -69,6 +69,7 @@ public final class VoidMobRenderers
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.SandcladModel.LAYER, net.voxelindustry.voidheart.client.model.mob.SandcladModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.PeacockModel.LAYER, net.voxelindustry.voidheart.client.model.mob.PeacockModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.UnderstudyModel.LAYER, net.voxelindustry.voidheart.client.model.mob.UnderstudyModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.CantorModel.LAYER, net.voxelindustry.voidheart.client.model.mob.CantorModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(WraithScarabModel.LAYER, WraithScarabModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(WraithBeastModel.LAYER, WraithBeastModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(DullahanModel.LAYER, DullahanModel::createBodyLayer);
@@ -164,6 +165,7 @@ public final class VoidMobRenderers
         EntityRenderers.register(VoidHeartEntities.PEACOCK, PeacockRender::new);
         EntityRenderers.register(VoidHeartEntities.PEACOCK_GEM, PeacockGemRender::new);
         EntityRenderers.register(VoidHeartEntities.UNDERSTUDY, UnderstudyRender::new);
+        EntityRenderers.register(VoidHeartEntities.CANTOR, CantorRender::new);
         EntityRenderers.register(VoidHeartEntities.UNDERWAY_KEY, UnderwayKeyRender::new);
         UnderwaySecurityRenderers.register();
 

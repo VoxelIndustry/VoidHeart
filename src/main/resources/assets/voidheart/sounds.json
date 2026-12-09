@@ -4105,5 +4105,92 @@
         "pitch": 0.9
       }
     ]
+  },
+  "entity.cantor.ambient": {
+    "subtitle": "subtitles.voidheart.entity.cantor.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker.ambient",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.cantor.hurt": {
+    "subtitle": "subtitles.voidheart.entity.cantor.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton.hurt",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.cantor.death": {
+    "subtitle": "subtitles.voidheart.entity.cantor.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker.death",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.cantor.step": {
+    "subtitle": "subtitles.voidheart.entity.cantor.step",
+    "sounds": [
+      {
+        "name": "minecraft:block.wool.step",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.cantor.call": {
+    "subtitle": "subtitles.voidheart.entity.cantor.call",
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker.prepare_summon",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.cantor.hold": {
+    "subtitle": "subtitles.voidheart.entity.cantor.hold",
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker.prepare_wololo",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.cantor.answer": {
+    "subtitle": "subtitles.voidheart.entity.cantor.answer",
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker.prepare_attack",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.8
+      }
+    ]
+  },
+  "entity.cantor.break": {
+    "subtitle": "subtitles.voidheart.entity.cantor.break",
+    "sounds": [
+      {
+        "name": "minecraft:block.bell.use",
+        "type": "event",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:entity.evoker.hurt",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
   }
 }

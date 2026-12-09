@@ -190,6 +190,11 @@ public final class VoidHeartSounds
     public static final SoundEvent UNDERSTUDY_THRUST     = register("entity.understudy.thrust");
     public static final SoundEvent UNDERSTUDY_SLAM       = register("entity.understudy.slam");
     public static final SoundEvent UNDERSTUDY_LOOSE      = register("entity.understudy.loose");
+    public static final MobSounds  CANTOR                = mob("cantor");
+    public static final SoundEvent CANTOR_CALL           = register("entity.cantor.call");
+    public static final SoundEvent CANTOR_HOLD           = register("entity.cantor.hold");
+    public static final SoundEvent CANTOR_ANSWER         = register("entity.cantor.answer");
+    public static final SoundEvent CANTOR_BREAK          = register("entity.cantor.break");
     public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");
     public static final SoundEvent SALT_PITS_MOOD        = register("ambient.salt_pits.mood");
     public static final SoundEvent SALT_PITS_ADDITIONS   = register("ambient.salt_pits.additions");

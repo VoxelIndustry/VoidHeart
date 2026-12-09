@@ -48,7 +48,9 @@ public enum DungeonMob
     // The Geode Reliquary's head mob, never drawn with the others: only its geodes stand one on open floor near clusters, on top of the budget
     PEACOCK(Family.PEACOCK, 1, 0, 1, 3, 1, false),
     // The Grand Theatre's head mob, never drawn with the others: only its theatres stand one in the wardrobe or by the stage, on top of the budget
-    UNDERSTUDY(Family.UNDERSTUDY, 1, 0, 0, 3, 1, false);
+    UNDERSTUDY(Family.UNDERSTUDY, 1, 0, 0, 3, 1, false),
+    // A Cathedral's head mob, a Fallen never drawn with the others: only its hazards stand one among the choir, on top of the budget
+    CANTOR(Family.FALLEN, 1, 0, 0, 3, 1, false);
 
     public enum Family
     {
