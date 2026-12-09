@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "voidheart:mosaic_tile",
+  "result": {
+    "id": "voidheart:nouveau_stone_brick_wall"
+  }
+}
