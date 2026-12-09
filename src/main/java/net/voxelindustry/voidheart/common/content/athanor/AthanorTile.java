@@ -101,6 +101,18 @@ public class AthanorTile extends TileBase
     @Getter
     private       MachinePower power      = MachinePower.IDLE;
 
+    /**
+     * Why an athanor with its base and reagents set starts no brew, told by Jade.
+     */
+    public enum Stall
+    {
+        NONE, NO_MATCH, LOCKED
+    }
+
+    /** Not saved, only told to Jade: why the last look found no brew to start. */
+    @Getter
+    private Stall stall = Stall.NONE;
+
     public AthanorTile(BlockPos pos, BlockState state)
     {
         super(VoidHeartTiles.ATHANOR, pos, state);
@@ -180,6 +192,7 @@ public class AthanorTile extends TileBase
         toldLocked = null;
 
         stopBrewing();
+        stall = Stall.NONE;
         if (!stack.isEmpty())
             evaluate();
 
@@ -438,10 +451,12 @@ public class AthanorTile extends TileBase
                 tellLocked(match.recipe());
             else
                 toldLocked = null;
+            stall = match != null ? Stall.LOCKED : unmatchedStall();
             setRecipe(null);
             return;
         }
         toldLocked = null;
+        stall = Stall.NONE;
 
         setRecipe(match.recipe());
         reagentSources = match.sources();
@@ -452,6 +467,23 @@ public class AthanorTile extends TileBase
 
         if (AthanorMath.missing(match.recipe().getAspects(), gathered).isEmpty())
             startBrewing();
+    }
+
+    /**
+     * A sin-metal flask needs the refinement research before any brew matches it; otherwise reagents in a crucible answer no brew.
+     */
+    private Stall unmatchedStall()
+    {
+        if (!layout.canBrew() || stack.isEmpty())
+            return Stall.NONE;
+        if (Brews.vesselOf(stack) != null && !mayRefine())
+            return Stall.LOCKED;
+        for (var side : layout.crucibles())
+        {
+            if (level.getBlockEntity(worldPosition.relative(side)) instanceof CrucibleTile crucible && !crucible.getStack().isEmpty())
+                return Stall.NO_MATCH;
+        }
+        return Stall.NONE;
     }
 
     private void setRecipe(@Nullable AthanorRecipe recipe)

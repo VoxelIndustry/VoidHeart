@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -37,6 +38,7 @@ import net.voxelindustry.voidheart.common.content.essence.RavenousStorageTile;
 import net.voxelindustry.voidheart.common.content.essence.StorageFill;
 import net.voxelindustry.voidheart.common.content.essence.StorageParts;
 import net.voxelindustry.voidheart.common.content.essence.SufferingHarvest;
+import net.voxelindustry.voidheart.common.content.tormenter.TormenterBalance;
 import net.voxelindustry.voidheart.common.content.tormenter.TormenterSouls;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
@@ -172,6 +174,24 @@ public class EssenceNetworkClientTest implements FabricClientGameTest
             expect(collector(minecraft, DEATH_COLLECTOR).storage().type() == EssenceRegistry.SUFFERING, "rotten flesh did not attune the collector to Suffering");
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 
+            // Sneaking with an empty hand clears an empty collector's aspect, never one that holds essence
+            var deathStorage = collector(minecraft, DEATH_COLLECTOR).storage();
+            useOn(player, DEATH_COLLECTOR);
+            expect(deathStorage.type() == EssenceRegistry.SUFFERING, "an empty hand cleared the aspect without sneaking");
+            player.setShiftKeyDown(true);
+            deathStorage.fill(EssenceRegistry.SUFFERING, 1);
+            useOn(player, DEATH_COLLECTOR);
+            expect(deathStorage.type() == EssenceRegistry.SUFFERING, "sneaking cleared the aspect of a collector holding essence");
+            deathStorage.drain(EssenceRegistry.SUFFERING, 1);
+            useOn(player, DEATH_COLLECTOR);
+            expect(collector(minecraft, DEATH_COLLECTOR).storage().isUnattuned(), "sneaking with an empty hand did not clear an empty collector");
+            player.setShiftKeyDown(false);
+
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.ROTTEN_FLESH));
+            useOn(player, DEATH_COLLECTOR);
+            expect(collector(minecraft, DEATH_COLLECTOR).storage().type() == EssenceRegistry.SUFFERING, "a cleared collector did not attune again");
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+
             // An azurium shard attunes a collector to Contravoid through the same interaction
             level.setBlockAndUpdate(CONTRAVOID_COLLECTOR, VoidHeartBlocks.RAVENOUS_COLLECTOR.defaultBlockState());
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartItems.AZURIUM_SHARD));
@@ -217,6 +237,8 @@ public class EssenceNetworkClientTest implements FabricClientGameTest
         {
             var level = level(minecraft);
             var tormenter = VoidHeartBlocks.MALIGNANT_TORMENTER;
+            // A tormenter runs on void energy, and this well reaches none of the other machines here
+            level.setBlockAndUpdate(TORMENTER.below(2), BuiltInRegistries.BLOCK.getValue(id("creative_void_well")).defaultBlockState());
             level.setBlockAndUpdate(TORMENTER, tormenter.defaultBlockState());
             var souls = new ItemStack(tormenter);
             souls.set(VoidHeartDataComponents.TORMENTER_SOULS, new TormenterSouls(EntityTypes.ZOMBIE, TormenterSouls.REQUIRED));
@@ -227,21 +249,24 @@ public class EssenceNetworkClientTest implements FabricClientGameTest
             collector(minecraft, TORMENT_COLLECTOR).storage().attune(EssenceRegistry.SUFFERING);
         });
 
-        waitFor(context, server, 120, "a sated tormenter fed no Suffering to the collector beside it",
+        // Paid over a whole interval, then tormenting on its own tick of the next
+        waitFor(context, server, TormenterBalance.TORMENT_INTERVAL * 2 + 40, "a sated tormenter fed no Suffering to the collector beside it",
                 minecraft -> collector(minecraft, TORMENT_COLLECTOR).storage().amount() > 0);
         server.runOnServer(minecraft ->
         {
             var held = collector(minecraft, TORMENT_COLLECTOR).storage().amount();
-            expect(held % SufferingHarvest.yieldOf(20) == 0, "a tormented zombie gave " + held + " Suffering, not a zombie's worth");
+            // A torment gives a share of what the zombie's death would
+            var torment = TormenterBalance.sufferingOf(SufferingHarvest.yieldOf(20));
+            expect(held % torment == 0, "a tormented zombie gave " + held + " Suffering, not a multiple of a torment's " + torment);
         });
         server.runCommand("kill @e[type=item]");
 
         context.getInput().pressKey(InputConstants.KEY_F1);
         aimFrom(context, server, TORMENTER.getX() + 1.5, FEET + 1, TORMENTER.getZ() - 5, TORMENTER.getX() + 2, FEET + 1, TORMENTER.getZ() + 0.5, 2);
         // Waits for a fresh draw, then for its strands to reach the collector
-        waitFor(context, server, 80, "the collector never showed drawing from the tormenter",
+        waitFor(context, server, TormenterBalance.TORMENT_INTERVAL * 2 + 40, "the collector never showed drawing from the tormenter",
                 minecraft -> !collector(minecraft, TORMENT_COLLECTOR).isDrawing());
-        waitFor(context, server, 80, "the collector never showed drawing from the tormenter",
+        waitFor(context, server, TormenterBalance.TORMENT_INTERVAL * 2 + 40, "the collector never showed drawing from the tormenter",
                 minecraft -> collector(minecraft, TORMENT_COLLECTOR).isDrawing());
         context.waitTicks(20);
         context.takeScreenshot("suffering-tormenter-strands");

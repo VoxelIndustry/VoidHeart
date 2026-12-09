@@ -1,0 +1,49 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#bottom"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#gold"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#front"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#front"
+        },
+        "up": {
+          "cullface": "up",
+          "texture": "#gold"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#gold"
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "bottom": "voidheart:block/portcullis_housing_bottom",
+    "front": "voidheart:block/portcullis_housing_front",
+    "gold": "voidheart:block/cut_ravenous_gold",
+    "particle": "voidheart:block/cut_ravenous_gold"
+  }
+}

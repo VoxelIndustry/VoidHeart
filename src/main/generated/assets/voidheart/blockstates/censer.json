@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "facing=east,part=anchor": {
+      "model": "voidheart:block/censer"
+    },
+    "facing=east,part=censer": {
+      "model": "voidheart:block/censer_swinging"
+    },
+    "facing=north,part=anchor": {
+      "model": "voidheart:block/censer"
+    },
+    "facing=north,part=censer": {
+      "model": "voidheart:block/censer_swinging"
+    },
+    "facing=south,part=anchor": {
+      "model": "voidheart:block/censer"
+    },
+    "facing=south,part=censer": {
+      "model": "voidheart:block/censer_swinging"
+    },
+    "facing=west,part=anchor": {
+      "model": "voidheart:block/censer"
+    },
+    "facing=west,part=censer": {
+      "model": "voidheart:block/censer_swinging"
+    }
+  }
+}

@@ -15,7 +15,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 public class VoidHeartConfig
 {
-    private static final int CONFIG_VERSION = 1;
+    private static final int CONFIG_VERSION = 2;
 
     public static final ConfigClassHandler<VoidHeartConfig> HANDLER = ConfigClassHandler.createBuilder(VoidHeartConfig.class)
             .id(Identifier.fromNamespaceAndPath(MODID, "config"))
@@ -128,6 +128,14 @@ public class VoidHeartConfig
     @TickBox
     @SerialEntry(value = "research_gating", comment = "Refuse the recipes named by research until that research is done")
     public boolean researchGating = true;
+
+    @AutoGen(category = RESEARCH)
+    @TickBox
+    @SerialEntry(value = "research_read_hint", comment = "Remind, at the foot of the tooltip of each item the research describes, which key reads its page")
+    public boolean researchReadHint = true;
+
+    @SerialEntry(value = "research_pinned_page", comment = "The item whose research page is pinned to the screen, set from the page itself, empty for none")
+    public String researchPinnedPage = "";
 
     @AutoGen(category = RESEARCH)
     @FloatSlider(min = 0.01F, max = 5, step = 0.01F, format = "%.2f")
@@ -295,13 +303,13 @@ public class VoidHeartConfig
 
     @AutoGen(category = ARMILLARY)
     @IntSlider(min = 1, max = 240, step = 1)
-    @SerialEntry(value = "armillary_connection_min_minutes", comment = "Shortest time a connection to a dungeon can hold, in minutes")
-    public int armillaryConnectionMinMinutes = 30;
+    @SerialEntry(value = "armillary_connection_min_minutes", comment = "Minutes a connection to the smallest, shallowest dungeon holds; larger and deeper ones hold longer, and each newcomer after the first shortens it")
+    public int armillaryConnectionMinMinutes = 12;
 
     @AutoGen(category = ARMILLARY)
     @IntSlider(min = 1, max = 240, step = 1)
-    @SerialEntry(value = "armillary_connection_max_minutes", comment = "Longest time a connection to a dungeon can hold, in minutes")
-    public int armillaryConnectionMaxMinutes = 40;
+    @SerialEntry(value = "armillary_connection_max_minutes", comment = "Minutes a connection to the largest, deepest dungeon holds")
+    public int armillaryConnectionMaxMinutes = 30;
 
     @AutoGen(category = ARMILLARY)
     @IntSlider(min = 1, max = 60, step = 1)
@@ -329,6 +337,11 @@ public class VoidHeartConfig
         // Version 1: Meat Proxies think slower, so the whole research tree is paced by play rather than by waiting
         if (config.configVersion < 1 && config.meatProxyInsightsPerHour == 2)
             config.meatProxyInsightsPerHour = 1.5F;
+        // Version 2: connections hold by their bubble's size and depth, from the smallest and shallowest to the largest and deepest
+        if (config.configVersion < 2 && config.armillaryConnectionMinMinutes == 30)
+            config.armillaryConnectionMinMinutes = 12;
+        if (config.configVersion < 2 && config.armillaryConnectionMaxMinutes == 40)
+            config.armillaryConnectionMaxMinutes = 30;
         config.configVersion = CONFIG_VERSION;
         HANDLER.save();
     }

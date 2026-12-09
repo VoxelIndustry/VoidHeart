@@ -10,6 +10,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.armillary.ArmillaryConnections;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -49,6 +50,8 @@ public final class DungeonReinforcements
         int planned = plan.mobs().size();
 
         var before = state.updateParty(address, planned, party -> party);
+        if (!before.arrivals().isEmpty() && !before.arrivals().contains(player))
+            ArmillaryConnections.newcomer(server, address);
         if (!before.bringsWave(player))
         {
             state.updateParty(address, planned, party -> party.arrive(player));

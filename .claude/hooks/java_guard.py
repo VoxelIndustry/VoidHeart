@@ -37,6 +37,11 @@ KNOWN_BUGS = [
      "REI display reading its category's id. REI marks DisplayCategory client only, and a dedicated server builds the "
      "displays and can't load it, so every one of them failed to fill and no VoidHeart recipe showed. Keep the id on "
      "the display, as AltarRecipeDisplay.CATEGORY."),
+    (re.compile(r"\bset(?:States)?\(\s*[A-Z_]+\s*,[^;]*?(?:Blocks\.(?:WAXED_)?(?:IRON|GOLD|COPPER|COAL|LAPIS|REDSTONE|DIAMOND|EMERALD|NETHERITE|RAW_[A-Z]+)_BLOCK\b"
+                r"|vanilla\(\s*\"(?:waxed_)?(?:iron|gold|copper|coal|lapis|redstone|diamond|emerald|netherite|raw_[a-z]+)_block\"\s*\))"),
+     "storage block of a vanilla resource in a generated palette. It crafts back into ingots, and the Foundry's iron "
+     "floors and copper tanks made a mine of every dungeon. Use a block that doesn't turn back into a resource, such as "
+     "cut copper or basalt."),
 ]
 
 CLASS_HEADER = re.compile(r"\b(?:class|interface|enum|record)\s+\w+[^{;]*\{")

@@ -165,6 +165,8 @@ import net.voxelindustry.voidheart.client.render.ExperienceSkullRender;
 import net.voxelindustry.voidheart.client.render.EyeBottleRender;
 import net.voxelindustry.voidheart.client.render.FloatingItemRender;
 import net.voxelindustry.voidheart.client.render.AnchorGlintRender;
+import net.voxelindustry.voidheart.client.render.RiftGlintRender;
+import net.voxelindustry.voidheart.common.content.armillary.RiftGlints;
 import net.voxelindustry.voidheart.client.render.AnchorWaypointRender;
 import net.voxelindustry.voidheart.common.ley.anchor.AnchorGlints;
 import net.voxelindustry.voidheart.client.render.LeyDebugRender;
@@ -339,6 +341,7 @@ public class VoidHeartClient implements ClientModInitializer
         ClientTickEvents.END_CLIENT_TICK.register(OilEmbers::tick);
         LevitationClient.register();
         net.voxelindustry.voidheart.client.render.altar.AltarChoiceHint.register();
+        net.voxelindustry.voidheart.client.screen.ReadKey.register();
         SkinGlints.register();
         ClientTickEvents.END_CLIENT_TICK.register(ClarityFog::tick);
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.MonasteryFog::tick);
@@ -451,6 +454,10 @@ public class VoidHeartClient implements ClientModInitializer
         EntityRenderers.register(SaltPitsContent.RUNAWAY_CART, net.voxelindustry.voidheart.client.render.saltpits.RunawayCartRender::new);
         RunawayCart.clientStart = net.voxelindustry.voidheart.client.render.saltpits.RunawayCartSound::start;
         BlockEntityRenderers.register(TheatreContent.LIMELIGHT_TILE, net.voxelindustry.voidheart.client.render.theatre.LimelightRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.foundry.FoundryContent.DROP_PRESS_TILE, net.voxelindustry.voidheart.client.render.foundry.DropPressRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.cathedral.CathedralContent.CENSER_TILE, net.voxelindustry.voidheart.client.render.cathedral.CenserRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.cathedral.CathedralContent.LIGHT_SHAFT_TILE, net.voxelindustry.voidheart.client.render.cathedral.LightShaftRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.voidtemple.VoidTempleContent.WATCHING_MONOLITH_TILE, net.voxelindustry.voidheart.client.render.voidtemple.WatchingMonolithRender::new);
         EntityRenderers.register(TheatreContent.FALLING_CHANDELIER, net.voxelindustry.voidheart.client.render.theatre.FallingChandelierRender::new);
         HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath(VoidHeart.MODID, "limelight_glare"),
                 net.voxelindustry.voidheart.client.render.theatre.LimelightGlare::extract);
@@ -461,6 +468,7 @@ public class VoidHeartClient implements ClientModInitializer
         ClientPlayNetworking.registerGlobalReceiver(LeySightPayload.TYPE, LeyDiviningRender::receive);
         ClientPlayNetworking.registerGlobalReceiver(AnchorPayloads.Waypoints.TYPE, AnchorWaypointRender::receive);
         ClientPlayNetworking.registerGlobalReceiver(AnchorGlints.Payload.TYPE, AnchorGlintRender::receive);
+        ClientPlayNetworking.registerGlobalReceiver(RiftGlints.Payload.TYPE, RiftGlintRender::receive);
         ClientPlayNetworking.registerGlobalReceiver(AnchorPayloads.TravelMap.TYPE,
                 (payload, context) -> context.client().setScreenAndShow(new TravelMapScreen(payload)));
         ClientPlayNetworking.registerGlobalReceiver(AnchorPayloads.Terrain.TYPE, (payload, context) ->
@@ -478,6 +486,7 @@ public class VoidHeartClient implements ClientModInitializer
             LeyDiviningRender.clear();
             AnchorWaypointRender.clear();
             AnchorGlintRender.clear();
+            RiftGlintRender.clear();
             ArmillaryTremor.clear();
             OculusRenderer.clear();
             OculusControls.clear();
@@ -534,6 +543,7 @@ public class VoidHeartClient implements ClientModInitializer
         LevelRenderEvents.COLLECT_SUBMITS.register(LeyDiviningRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(AnchorWaypointRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(AnchorGlintRender::collectSubmits);
+        LevelRenderEvents.COLLECT_SUBMITS.register(RiftGlintRender::collectSubmits);
 
         CurseDirector.register();
         TitheBearers.register();

@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "voidheart:block/portcullis"
+    },
+    "axis=z": {
+      "model": "voidheart:block/portcullis",
+      "y": 90
+    }
+  }
+}

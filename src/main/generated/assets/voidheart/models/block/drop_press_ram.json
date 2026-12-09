@@ -1,0 +1,67 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#drop_press_ram"
+        },
+        "east": {
+          "texture": "#drop_press_ram",
+          "uv": [
+            5,
+            0,
+            11,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#drop_press_ram",
+          "uv": [
+            5,
+            0,
+            11,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#drop_press_ram",
+          "uv": [
+            5,
+            0,
+            11,
+            16
+          ]
+        },
+        "up": {
+          "cullface": "up",
+          "texture": "#drop_press_ram"
+        },
+        "west": {
+          "texture": "#drop_press_ram",
+          "uv": [
+            5,
+            0,
+            11,
+            16
+          ]
+        }
+      },
+      "from": [
+        5,
+        0,
+        5
+      ],
+      "to": [
+        11,
+        16,
+        11
+      ]
+    }
+  ],
+  "textures": {
+    "drop_press_ram": "voidheart:block/drop_press_ram",
+    "particle": "voidheart:block/drop_press_ram"
+  }
+}

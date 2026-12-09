@@ -412,29 +412,28 @@ public class ExcavationClientTest implements FabricClientGameTest
         player.getInventory().setSelectedSlot(0);
     }
 
-    private static void placeStakesAndLink(ClientGameTestContext context, TestServerContext server, BlockPos top, BlockPos low)
+    /**
+     * Places a stake by hand at each corner, the first within reach of the Gnawer, each on whatever stands under it.
+     */
+    private static void placeStakesAndLink(ClientGameTestContext context, TestServerContext server, BlockPos first, BlockPos second)
     {
-        // The upper stake stands on the stone, the lower one replaces the dirt under it
-        server.runCommand("setblock " + low.getX() + " " + low.getY() + " " + low.getZ() + " voidheart:gnawing_stake");
-        server.runOnServer(minecraft ->
-        {
-            var player = player(minecraft);
-            hold(minecraft, new ItemStack(GnawerContent.GNAWING_STAKE, 8));
-            useOn(player, top.below());
-            useOn(player, GNAWER);
-        });
-        context.waitTicks(2);
-        var marking = server.computeOnServer(minecraft -> player(minecraft).getMainHandItem().get(VoidHeartDataComponents.GNAWER_LINK) != null);
-        expect(marking, "Expected the stake to remember the Gnawer");
+        placeStake(context, server, first);
+        expect(server.computeOnServer(minecraft -> first.equals(gnawer(minecraft).pending())), "Expected the first stake to become the Gnawer's pending corner");
+        placeStake(context, server, second);
+        expect(server.computeOnServer(minecraft -> gnawer(minecraft).box() != null && gnawer(minecraft).pending() == null),
+                "Expected the Gnawer to have its box after the second stake");
+    }
 
+    private static void placeStake(ClientGameTestContext context, TestServerContext server, BlockPos pos)
+    {
+        server.runCommand("setblock " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + " air");
         server.runOnServer(minecraft ->
         {
-            useOn(player(minecraft), top);
-            useOn(player(minecraft), low);
+            hold(minecraft, new ItemStack(GnawerContent.GNAWING_STAKE, 8));
+            useOn(player(minecraft), pos.below());
         });
         context.waitTicks(2);
-        var linked = server.computeOnServer(minecraft -> gnawer(minecraft).box() != null);
-        expect(linked, "Expected the Gnawer to have its box after the second stake");
+        expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(pos).is(GnawerContent.GNAWING_STAKE)), "Expected a stake placed at " + pos);
     }
 
     private static void gnawerKeeps(ClientGameTestContext context, TestServerContext server)
@@ -473,15 +472,18 @@ public class ExcavationClientTest implements FabricClientGameTest
 
         placeStakesAndLink(context, server, BOX_TOP, BOX_LOW);
 
-        // A busy Gnawer refuses a new box
+        // A stake placed beside a busy Gnawer, here on top of it, joins nothing
         server.runOnServer(minecraft ->
         {
             hold(minecraft, new ItemStack(GnawerContent.GNAWING_STAKE));
             useOn(player(minecraft), GNAWER);
         });
         context.waitTicks(1);
-        expect(server.computeOnServer(minecraft -> player(minecraft).getMainHandItem().get(VoidHeartDataComponents.GNAWER_LINK) == null),
-                "Expected a busy Gnawer to refuse to be marked again");
+        expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(GNAWER.above()).is(GnawerContent.GNAWING_STAKE)
+                        && gnawer(minecraft).pending() == null && gnawer(minecraft).box() != null && !gnawer(minecraft).owns(GNAWER.above())),
+                "Expected a stake beside a busy Gnawer placed but not taken");
+        server.runCommand("setblock " + GNAWER.getX() + " " + (GNAWER.getY() + 1) + " " + GNAWER.getZ() + " air");
+        expect(server.computeOnServer(minecraft -> gnawer(minecraft).box() != null), "Expected pulling a stranger stake to leave the box alone");
 
         context.waitTicks(40);
         setHudHidden(context, true);
@@ -543,7 +545,35 @@ public class ExcavationClientTest implements FabricClientGameTest
         context.waitTicks(2);
         expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(GNAWER).getValue(GnawerBlock.ERASE)), "Expected an empty hand to switch the Gnawer to erasing");
 
-        placeStakesAndLink(context, server, top, low);
+        // A stake out of every idle Gnawer's reach joins none, and pulling a pending one forgets it
+        var stray = new BlockPos(GX + 20, FLAT_FEET, -20);
+        server.runOnServer(minecraft ->
+        {
+            hold(minecraft, new ItemStack(GnawerContent.GNAWING_STAKE));
+            useOn(player(minecraft), stray.below());
+        });
+        context.waitTicks(1);
+        expect(server.computeOnServer(minecraft -> gnawer(minecraft).pending() == null), "Expected a stake out of reach to join no Gnawer");
+        server.runCommand("setblock " + stray.getX() + " " + stray.getY() + " " + stray.getZ() + " air");
+
+        // The low corner first, since the top one stands farther than reach; pulling a stake drops the box before a bite and gives the other back
+        server.runCommand("tick freeze");
+        placeStake(context, server, low);
+        // Holding a stake over the opposite corner shows the box it would close
+        setHudHidden(context, true);
+        aimFrom(context, server, top.getX() + 0.5, top.getY() + 1, top.getZ() + 3.5, top.getX() + 0.5, top.getY(), top.getZ() + 0.5, 3);
+        context.takeScreenshot("gnawer-stake-preview");
+        setHudHidden(context, false);
+        server.runCommand("setblock " + low.getX() + " " + low.getY() + " " + low.getZ() + " air");
+        expect(server.computeOnServer(minecraft -> gnawer(minecraft).pending() == null), "Expected pulling the pending stake to forget it");
+        placeStakesAndLink(context, server, low, top);
+        server.runCommand("setblock " + top.getX() + " " + top.getY() + " " + top.getZ() + " air");
+        context.waitTicks(1);
+        expect(server.computeOnServer(minecraft -> gnawer(minecraft).box() == null), "Expected pulling a stake to drop the Gnawer's box");
+        expect(server.computeOnServer(minecraft -> !minecraft.overworld().getBlockState(low).is(GnawerContent.GNAWING_STAKE)), "Expected the other stake taken up");
+        server.runCommand("tick unfreeze");
+
+        placeStakesAndLink(context, server, low, top);
         waitFor(context, server, 1200, () -> "Expected the Gnawer to finish erasing", minecraft -> gnawer(minecraft).isFinished());
 
         var erased = server.computeOnServer(minecraft -> airIn(minecraft, new BlockPos(low.getX(), FLAT_FEET, low.getZ()), new BlockPos(top.getX(), top.getY() - 1, top.getZ())));

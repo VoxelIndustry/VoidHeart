@@ -1,24 +1,25 @@
 package net.voxelindustry.voidheart.common.energy.gnawer;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+import org.jspecify.annotations.Nullable;
 
 import static net.voxelindustry.voidheart.common.energy.gnawer.GnawerBlock.message;
 
 /**
- * A thin azurium stake marking a corner of a Gnawer's box. It needs nothing under it, so the upper corner can be set in the air. A stake that remembers a
- * Gnawer, used on two placed stakes, gives that Gnawer the box between them, eaten as the player who marked it.
+ * A thin azurium stake marking a corner of a Gnawer's box. It needs nothing under it, so the upper corner can be set in the air.
+ * <p>
+ * Placed, it closes the box of a Gnawer waiting on a first stake, when the two make a box it may eat, and otherwise becomes the first corner of the
+ * nearest idle Gnawer within {@link GnawerBalance#RANGE} blocks. Pulled, it gives up the box it marks.
  */
 public class GnawingStakeBlock extends Block
 {
@@ -30,58 +31,66 @@ public class GnawingStakeBlock extends Block
     }
 
     @Override
-    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit)
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack)
     {
-        var link = stack.get(VoidHeartDataComponents.GNAWER_LINK);
-        if (!stack.is(asItem()) || link == null)
-            return InteractionResult.TRY_WITH_EMPTY_HAND;
-        if (level.isClientSide())
-            return InteractionResult.SUCCESS;
-        if (!link.gnawer().dimension().equals(level.dimension()))
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (level instanceof ServerLevel serverLevel && placer instanceof Player player)
+            join(serverLevel, pos, player);
+    }
+
+    private static void join(ServerLevel level, BlockPos pos, Player player)
+    {
+        if (GnawerTile.refusesToRun(level))
         {
-            player.sendOverlayMessage(message("elsewhere"));
-            return InteractionResult.SUCCESS;
+            player.sendOverlayMessage(message("refused"));
+            return;
         }
 
-        if (link.first().isEmpty())
+        var waiting = GnawerTile.near(level, pos, GnawerBalance.RANGE + GnawerBalance.MAX_WIDTH).stream()
+                .filter(gnawer -> gnawer.box() == null && gnawer.pending() != null && !gnawer.pending().equals(pos))
+                .toList();
+        for (var gnawer : waiting)
         {
-            stack.set(VoidHeartDataComponents.GNAWER_LINK, link.withFirst(pos));
-            player.sendOverlayMessage(message("first_corner"));
-            return InteractionResult.SUCCESS;
+            if (GnawerBox.check(gnawer.getBlockPos(), gnawer.pending(), pos) == null)
+            {
+                gnawer.link(pos, player);
+                player.sendOverlayMessage(message("linked"));
+                return;
+            }
         }
 
-        var first = link.first().get();
-        if (first.equals(pos))
-            return InteractionResult.SUCCESS;
-
-        if (!(level.getBlockEntity(link.gnawer().pos()) instanceof GnawerTile gnawer))
+        var close = GnawerTile.near(level, pos, GnawerBalance.RANGE);
+        for (var gnawer : close)
         {
-            stack.remove(VoidHeartDataComponents.GNAWER_LINK);
-            player.sendOverlayMessage(message("lost"));
-            return InteractionResult.SUCCESS;
-        }
-        if (!level.getBlockState(first).is(this))
-        {
-            stack.set(VoidHeartDataComponents.GNAWER_LINK, link.withFirst(pos));
-            player.sendOverlayMessage(message("first_corner"));
-            return InteractionResult.SUCCESS;
+            if (gnawer.box() == null && gnawer.pending() == null)
+            {
+                gnawer.stakeFirst(pos);
+                player.sendOverlayMessage(message("first_corner", GnawerBalance.MAX_WIDTH));
+                return;
+            }
         }
 
-        var refusal = GnawerBox.check(link.gnawer().pos(), first, pos);
-        if (refusal != null)
+        if (!waiting.isEmpty())
         {
+            var gnawer = waiting.getFirst();
+            var refusal = GnawerBox.check(gnawer.getBlockPos(), gnawer.pending(), pos);
             player.sendOverlayMessage(message(refusal == GnawerBox.Refusal.TOO_WIDE ? "too_wide" : "too_far", GnawerBalance.MAX_WIDTH, GnawerBalance.RANGE));
-            return InteractionResult.SUCCESS;
         }
-        if (!gnawer.link(first, pos, player))
-        {
+        else if (!close.isEmpty())
             player.sendOverlayMessage(message("busy"));
-            return InteractionResult.SUCCESS;
-        }
+        else
+            player.sendOverlayMessage(message("no_gnawer", GnawerBalance.RANGE));
+    }
 
-        stack.remove(VoidHeartDataComponents.GNAWER_LINK);
-        player.sendOverlayMessage(message("linked"));
-        return InteractionResult.SUCCESS;
+    @Override
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston)
+    {
+        super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
+        for (var gnawer : GnawerTile.near(level, pos, GnawerBalance.RANGE + GnawerBalance.MAX_WIDTH))
+        {
+            if (gnawer.owns(pos))
+                gnawer.stakeRemoved(level, pos);
+        }
     }
 
     @Override

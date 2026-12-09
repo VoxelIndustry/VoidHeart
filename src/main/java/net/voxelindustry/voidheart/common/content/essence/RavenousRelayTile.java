@@ -30,6 +30,8 @@ public class RavenousRelayTile extends TileBase
     private final List<BlockPos> linkedCollectors = new ArrayList<>();
     private final List<BlockPos> linkedReceivers  = new ArrayList<>();
     private long lastScan = -SCAN_INTERVAL_TICKS;
+    // Not saved, only told to Jade: how many blocks it would link but for something in the way, at the last scan
+    private int blockedLinks;
 
     private EssenceType    transmitted = EssenceRegistry.EMPTY;
     /**
@@ -85,6 +87,12 @@ public class RavenousRelayTile extends TileBase
         linkedCollectors.addAll(links.collectors());
         linkedReceivers.clear();
         linkedReceivers.addAll(links.receivers());
+        blockedLinks = links.blocked().size();
+    }
+
+    public int blockedLinks()
+    {
+        return blockedLinks;
     }
 
     /**

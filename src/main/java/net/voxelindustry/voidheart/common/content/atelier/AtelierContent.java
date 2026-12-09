@@ -104,8 +104,12 @@ public final class AtelierContent
                     .isValidSpawn((state, world, pos, type) -> false);
             Block block;
             if (prop.isSingle() && !prop.isFixed())
+            {
+                if (!VoidHeartBlocks.handHarvested(sound))
+                    properties.requiresCorrectToolForDrops();
                 block = VoidHeartBlocks.registerBlock(prop.id(), blockProperties -> AtelierPropBlock.create(blockProperties, prop),
-                        properties.requiresCorrectToolForDrops().strength(1.5F, 6.0F).pushReaction(PushReaction.POPPED), true);
+                        properties.strength(1.5F, 6.0F).pushReaction(PushReaction.POPPED), true);
+            }
             else
                 block = block(prop.id(), blockProperties -> AtelierPropBlock.create(blockProperties, prop),
                         properties.strength(-1.0F, 3600000.0F).noLootTable().pushReaction(PushReaction.IMMOVEABLE));

@@ -15,6 +15,8 @@ import static net.minecraft.world.level.block.BaseEntityBlock.createTickerHelper
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -44,7 +46,7 @@ public class RavenousCollectorBlock extends Block implements EntityBlock
     {
         var stackInHand = player.getItemInHand(hand);
         if (stackInHand.isEmpty())
-            return InteractionResult.PASS;
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
 
         var collector = ((RavenousCollectorTile) world.getBlockEntity(pos));
 
@@ -63,6 +65,19 @@ public class RavenousCollectorBlock extends Block implements EntityBlock
         collector.setChanged();
         collector.sync();
 
+        return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hit)
+    {
+        if (!player.isShiftKeyDown() || !(world.getBlockEntity(pos) instanceof RavenousCollectorTile collector))
+            return InteractionResult.PASS;
+
+        if (!collector.unattune())
+            return InteractionResult.PASS;
+
+        world.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.6F, 0.6F);
         return InteractionResult.SUCCESS;
     }
 

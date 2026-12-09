@@ -82,6 +82,12 @@ public final class DungeonPlan
     private final List<MonasteryHazards.Yoke> yokes;
     private final List<SaltPitsHazards.Pocket> firedamp;
     private final List<int[]> chandeliers;
+    private final List<int[]> presses;
+    private final List<PalaceHazards.Trap> traps;
+    private final CathedralHazards.Laid cathedral;
+    private final TempleHazards.Laid temple;
+    private final ForestHazards.Laid forest;
+    private final MycosisHazards.Laid mycosis;
     private final Map<Integer, List<DungeonMobTable.Placement>> reinforcements = new ConcurrentHashMap<>();
     private final SimplexNoise warpX;
     private final SimplexNoise warpY;
@@ -136,9 +142,29 @@ public final class DungeonPlan
         chandeliers = blueprint.theme() == DungeonTheme.THEATRE
                       ? new TheatreHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).hang()
                       : List.of();
+        presses = blueprint.theme() == DungeonTheme.FOUNDRY
+                  ? new FoundryHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).build()
+                  : List.of();
         effigies = blueprint.theme() == DungeonTheme.RIME
                    ? new RimeHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).lay()
                    : List.of();
+        traps = blueprint.theme() == DungeonTheme.PALACE
+                ? new PalaceHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe,
+                                    (x, y, z) -> grid.isInside(x, y, z) && walkwayFloors.get(index(x, y, z)), entry, mobs, chests).lay()
+                : List.of();
+        cathedral = blueprint.theme() == DungeonTheme.CATHEDRAL
+                    ? new CathedralHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).lay()
+                    : CathedralHazards.Laid.NONE;
+        temple = blueprint.theme() == DungeonTheme.TEMPLE
+                 ? new TempleHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe,
+                                     (x, y, z) -> grid.isInside(x, y, z) && walkwayFloors.get(index(x, y, z)), entry, mobs).lay()
+                 : TempleHazards.Laid.NONE;
+        forest = blueprint.theme() == DungeonTheme.FOREST
+                 ? new ForestHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), entry, mobs).lay()
+                 : ForestHazards.Laid.NONE;
+        mycosis = blueprint.theme() == DungeonTheme.MYCOSIS
+                  ? new MycosisHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).lay()
+                  : MycosisHazards.Laid.NONE;
         yokes = isMonastery()
                 ? new MonasteryHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).lay()
                 : List.of();
@@ -221,7 +247,7 @@ public final class DungeonPlan
      */
     public int fragmentsAt(int x, int y, int z)
     {
-        int total = DungeonBalance.CARVING_FRAGMENTS[blueprint.size().ordinal()];
+        int total = DungeonBalance.carvingFragments(blueprint.size(), blueprint.difficulty());
         int count = chests.size();
         for (int i = 0; i < count; i++)
         {
@@ -249,6 +275,14 @@ public final class DungeonPlan
     }
 
     /**
+     * Where each of a Foundry's drop presses hangs, as its housing's x, y and z.
+     */
+    public List<int[]> presses()
+    {
+        return presses;
+    }
+
+    /**
      * The mobs frozen into a Rime Bastion's walls, each at its effigy's lower half. They are not among {@link #mobs()}.
      */
     public List<RimeHazards.Effigy> effigies()
@@ -272,6 +306,83 @@ public final class DungeonPlan
                 return effigy.mob();
         }
         return null;
+    }
+
+    /**
+     * Each of a Cathedral's censers, as its anchor's x, y and z and the ordinal of the way it swings.
+     */
+    public List<int[]> censers()
+    {
+        return cathedral.censers();
+    }
+
+    /**
+     * Each of a Cathedral's broken lancets, as its x, y and z and the ordinal of the way it faces into its room.
+     */
+    public List<int[]> brokenLancets()
+    {
+        return cathedral.lancets();
+    }
+
+    /**
+     * Each of a Cathedral's votive racks, as its x, y and z.
+     */
+    public List<int[]> votiveRacks()
+    {
+        return cathedral.racks();
+    }
+
+    /**
+     * A Void Temple's watching monoliths, breathing veins and phasing masonry.
+     */
+    public TempleHazards.Laid templeHazards()
+    {
+        return temple;
+    }
+
+    /**
+     * Each spring under a Corrupted Forest pool that floods, as its x, y and z.
+     */
+    public List<int[]> tideSprings()
+    {
+        return forest.springs();
+    }
+
+    /**
+     * Each of a Corrupted Forest's snare roots, as its x, y and z.
+     */
+    public List<int[]> snareRoots()
+    {
+        return forest.snares();
+    }
+
+    /**
+     * A Mycosis Hell's spore puffballs and ember mycelium.
+     */
+    public MycosisHazards.Laid mycosisHazards()
+    {
+        return mycosis;
+    }
+
+    /**
+     * A Palace's trap tiles, under its floors and its trapped coffers, each with the housings over its room's doorways that it drops.
+     */
+    public List<PalaceHazards.Trap> traps()
+    {
+        return traps;
+    }
+
+    /**
+     * @return the grid coordinates of the housings the trap tile at these grid coordinates drops, or none if it is no trap tile
+     */
+    public List<int[]> trapAt(int x, int y, int z)
+    {
+        for (var trap : traps)
+        {
+            if (trap.x() == x && trap.y() == y && trap.z() == z)
+                return trap.housings();
+        }
+        return List.of();
     }
 
     /**

@@ -1,0 +1,72 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#basalt"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#conveyor_side",
+          "uv": [
+            0,
+            0,
+            16,
+            15
+          ]
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#conveyor_side",
+          "uv": [
+            0,
+            0,
+            16,
+            15
+          ]
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#conveyor_side",
+          "uv": [
+            0,
+            0,
+            16,
+            15
+          ]
+        },
+        "up": {
+          "texture": "#conveyor_top"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#conveyor_side",
+          "uv": [
+            0,
+            0,
+            16,
+            15
+          ]
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        15,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "basalt": "minecraft:block/smooth_basalt",
+    "conveyor_side": "voidheart:block/conveyor_side",
+    "conveyor_top": "voidheart:block/conveyor_top",
+    "particle": "voidheart:block/conveyor_side"
+  }
+}

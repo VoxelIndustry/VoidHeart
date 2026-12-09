@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "voidheart:block/watching_monolith",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "voidheart:block/watching_monolith"
+    },
+    "facing=south": {
+      "model": "voidheart:block/watching_monolith",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voidheart:block/watching_monolith",
+      "y": 270
+    }
+  }
+}

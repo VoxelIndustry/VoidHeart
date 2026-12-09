@@ -34,6 +34,8 @@ public class RavenousCollectorTile extends TileBase implements GeoBlockEntity
     private long harvestingTickStart = 0;
 
     private long searchBackoff = 0L;
+    // Not saved, only told to Jade: whether the last search found nothing to harvest in reach
+    private boolean nothingNear;
 
     /**
      * Where the essence last drawn without harvesting came from, a dying mob or a tormenter, and the game time its
@@ -89,6 +91,7 @@ public class RavenousCollectorTile extends TileBase implements GeoBlockEntity
                 return;
 
             var found = collector.findRandomCollectable();
+            collector.nothingNear = found == BlockPos.ZERO;
             if (found == BlockPos.ZERO)
             {
                 collector.searchBackoff = world.getGameTime();
@@ -176,6 +179,21 @@ public class RavenousCollectorTile extends TileBase implements GeoBlockEntity
         harvestingTickStart = 0;
         setChanged();
         sync();
+    }
+
+    /**
+     * Clears the aspect of an empty collector so it can be attuned again.
+     *
+     * @return false when the collector is unattuned or still holds essence
+     */
+    public boolean unattune()
+    {
+        if (storage.isUnattuned() || storage.amount() > 0)
+            return false;
+
+        storage.type(EssenceRegistry.EMPTY);
+        abandonHarvest();
+        return true;
     }
 
     private BlockPos findRandomCollectable()
@@ -284,6 +302,23 @@ public class RavenousCollectorTile extends TileBase implements GeoBlockEntity
     public boolean isHarvesting()
     {
         return harvestingPos != BlockPos.ZERO;
+    }
+
+    /**
+     * Why an attuned collector harvests nothing, told by Jade.
+     */
+    public enum Stall
+    {
+        NONE, FULL, NOTHING_NEAR
+    }
+
+    public Stall stall()
+    {
+        if (storage.isUnattuned() || storage.type().consumables() == null || isHarvesting())
+            return Stall.NONE;
+        if (storage.spaceLeft() < HARVEST_AMOUNT)
+            return Stall.FULL;
+        return nothingNear ? Stall.NOTHING_NEAR : Stall.NONE;
     }
 
     @Override

@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.state.properties.SlabType;
 import net.voxelindustry.voidheart.common.block.StateProperties;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
 import net.voxelindustry.voidheart.common.content.depths.StrandPlantBlock;
+import net.voxelindustry.voidheart.common.content.foundry.FoundryContent;
 import net.voxelindustry.voidheart.common.content.monastery.IconPanelBlock;
 import net.voxelindustry.voidheart.common.content.monastery.MonasteryContent;
 import net.voxelindustry.voidheart.common.content.geode.GeodeClusterBlock;
@@ -31,6 +32,11 @@ import net.voxelindustry.voidheart.common.content.glassed.ShadowedGlassBlock;
 import net.voxelindustry.voidheart.common.content.glassed.ShadowedSandstoneBlock;
 import net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent;
 import net.voxelindustry.voidheart.common.content.theatre.PaintedCeilingBlock;
+import net.voxelindustry.voidheart.common.content.palace.PalaceContent;
+import net.voxelindustry.voidheart.common.content.cathedral.CathedralContent;
+import net.voxelindustry.voidheart.common.content.forest.ForestContent;
+import net.voxelindustry.voidheart.common.content.mycosis.MycosisContent;
+import net.voxelindustry.voidheart.common.content.voidtemple.VoidTempleContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreProp;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
@@ -375,7 +381,8 @@ public final class DungeonPalette
         set(HAY, Blocks.HAY_BLOCK);
         set(COBWEB, Blocks.COBWEB);
         set(BELL, Blocks.BELL);
-        set(PIPE, Blocks.IRON_BLOCK);
+        // Never a block that crafts or smelts back into a vanilla resource, or a ruin would be a mine of ingots
+        set(PIPE, Blocks.POLISHED_DEEPSLATE);
         set(PIPE_THIN, Blocks.IRON_BARS);
         set(GRATE, Blocks.IRON_BARS);
         set(CHEST, Blocks.CHEST);
@@ -429,6 +436,9 @@ public final class DungeonPalette
                 ORGAN, ORGAN_PIPES, MUSIC_STAND, FOOTLIGHT, SCENERY_FLAT, TRUNK, ROPES, SANDBAG, ROPE_CLEAT, WINCH, DRESSING_TABLE, MIRROR, COSTUME_RACK,
                 DRESS_FORM, CANDELABRA, SCONCE, LITTER })
             set(material, Blocks.AIR);
+        for (var material : List.of(DROP_PRESS, PRESS_DIE, CONVEYOR, TRAP_TILE, PORTCULLIS_HOUSING, TRAPPED_CHEST, CENSER, BROKEN_LANCET, VOTIVE_RACK,
+                BREATHING_VEIN, WATCHING_MONOLITH, PHASING_TILE, TIDE_SPRING, SNARE_ROOT, SPORE_PUFFBALL, EMBER_CARPET))
+            set(material, Blocks.AIR);
         set(RETURN_RIFT, VoidHeartBlocks.ARMILLARY_RIFT);
 
         set(AZURIUM_SMALL, VoidHeartBlocks.SMALL_AZURIUM_BUNDLE);
@@ -458,6 +468,9 @@ public final class DungeonPalette
         set(FENCE, Blocks.STONE_BRICK_WALL);
         set(WINDOW, vanilla("purple_stained_glass_pane"), vanilla("red_stained_glass_pane"), vanilla("blue_stained_glass_pane"), vanilla("yellow_stained_glass_pane"));
         set(RUNNER, vanilla("red_carpet"));
+        set(CENSER, CathedralContent.CENSER);
+        set(BROKEN_LANCET, CathedralContent.BROKEN_LANCET);
+        set(VOTIVE_RACK, CathedralContent.VOTIVE_RACK);
     }
 
     private void foundry()
@@ -467,10 +480,11 @@ public final class DungeonPalette
         set(WALL, Blocks.TUFF_BRICKS, Blocks.TUFF_BRICKS, Blocks.POLISHED_TUFF, Blocks.BRICKS);
         set(WALL_TRIM, vanilla("waxed_exposed_cut_copper"), vanilla("waxed_cut_copper"));
         set(PANEL, Blocks.POLISHED_TUFF, Blocks.SMOOTH_BASALT);
-        set(FLOOR, Blocks.SMOOTH_STONE, Blocks.SMOOTH_STONE, Blocks.POLISHED_TUFF, Blocks.IRON_BLOCK);
+        // Cast plates of basalt, not iron blocks, and cut copper rather than whole blocks: nothing here crafts back into ingots
+        set(FLOOR, Blocks.SMOOTH_STONE, Blocks.SMOOTH_STONE, Blocks.POLISHED_TUFF, Blocks.SMOOTH_BASALT);
         set(FLOOR_TRIM, Blocks.CHISELED_TUFF, Blocks.SMOOTH_BASALT);
         set(CEILING, Blocks.SMOOTH_BASALT);
-        set(COLUMN, vanilla("waxed_copper_block"), vanilla("waxed_exposed_copper"));
+        set(COLUMN, vanilla("waxed_cut_copper"), vanilla("waxed_exposed_chiseled_copper"));
         set(STAIRS, Blocks.TUFF_BRICK_STAIRS);
         set(SLAB, Blocks.SMOOTH_STONE_SLAB);
         set(FENCE, Blocks.IRON_BARS);
@@ -479,8 +493,11 @@ public final class DungeonPalette
         set(GLOW, Blocks.OCHRE_FROGLIGHT);
         set(FLUID, Blocks.LAVA);
         set(POOL_BED, Blocks.SMOOTH_BASALT);
-        set(PIPE, vanilla("waxed_copper_block"), vanilla("waxed_exposed_copper"), vanilla("waxed_weathered_copper"));
+        set(PIPE, vanilla("waxed_cut_copper"), vanilla("waxed_exposed_cut_copper"), vanilla("waxed_weathered_cut_copper"));
         set(PIPE_THIN, vanilla("waxed_copper_grate"));
+        set(DROP_PRESS, FoundryContent.DROP_PRESS);
+        set(PRESS_DIE, FoundryContent.PRESS_DIE);
+        set(CONVEYOR, FoundryContent.CONVEYOR);
     }
 
     private void palace()
@@ -502,6 +519,9 @@ public final class DungeonPalette
         set(GLOW, Blocks.SEA_LANTERN);
         set(POOL_BED, vanilla("cyan_terracotta"));
         set(PLANT, Blocks.POTTED_CACTUS);
+        set(TRAP_TILE, PalaceContent.TRAP_TILE);
+        set(PORTCULLIS_HOUSING, PalaceContent.PORTCULLIS_HOUSING);
+        set(TRAPPED_CHEST, Blocks.TRAPPED_CHEST);
     }
 
     private void temple()
@@ -526,6 +546,9 @@ public final class DungeonPalette
         set(CANDLE, vanilla("purple_candle"));
         set(GLOW, Blocks.CRYING_OBSIDIAN);
         set(POOL_BED, VoidHeartBlocks.VOIDSTONE_BRICKS);
+        set(BREATHING_VEIN, VoidTempleContent.BREATHING_VEIN);
+        set(WATCHING_MONOLITH, VoidTempleContent.WATCHING_MONOLITH);
+        set(PHASING_TILE, VoidTempleContent.PHASING_VOIDSTONE);
     }
 
     private void forest()
@@ -559,6 +582,8 @@ public final class DungeonPalette
         set(TALL_PLANT, Blocks.LARGE_FERN, Blocks.TALL_GRASS);
         set(GLOW, Blocks.VERDANT_FROGLIGHT);
         set(POOL_BED, Blocks.MUD);
+        set(TIDE_SPRING, ForestContent.TIDE_SPRING);
+        set(SNARE_ROOT, ForestContent.SNARE_ROOT);
     }
 
     /**
@@ -998,5 +1023,7 @@ public final class DungeonPalette
         set(GLOW, Blocks.SHROOMLIGHT);
         set(FLUID, Blocks.LAVA);
         set(POOL_BED, Blocks.BLACKSTONE);
+        set(SPORE_PUFFBALL, MycosisContent.SPORE_PUFFBALL);
+        set(EMBER_CARPET, MycosisContent.EMBER_MYCELIUM);
     }
 }

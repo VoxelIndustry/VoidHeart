@@ -19,6 +19,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.cathedral.VotiveRacks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
@@ -115,8 +116,8 @@ public class FallenElder extends VoidMonster
         }
         if (raiseCooldown == 0)
         {
-            raiseCooldown = RAISE_INTERVAL;
-            raise(level, target);
+            // A lit votive rack near it hastens the next raising
+            raiseCooldown = raise(level, target) ? (int) (RAISE_INTERVAL * VotiveRacks.INTERVAL_SHARE) : RAISE_INTERVAL;
         }
     }
 
@@ -131,7 +132,10 @@ public class FallenElder extends VoidMonster
         level.addFreshEntity(orb);
     }
 
-    private void raise(ServerLevel level, LivingEntity target)
+    /**
+     * @return whether it drew on a lit votive rack
+     */
+    private boolean raise(ServerLevel level, LivingEntity target)
     {
         raised.removeIf(id ->
         {
@@ -139,9 +143,12 @@ public class FallenElder extends VoidMonster
             return entity == null || !entity.isAlive();
         });
 
-        int count = Math.min(RAISED_AT_ONCE, MAX_RAISED - raised.size());
+        var rack = VotiveRacks.litNear(level, this);
+        int atOnce = rack != null ? VotiveRacks.RAISED_AT_ONCE : RAISED_AT_ONCE;
+        int most = rack != null ? VotiveRacks.MAX_RAISED : MAX_RAISED;
+        int count = Math.min(atOnce, most - raised.size());
         if (count <= 0)
-            return;
+            return rack != null;
 
         boolean any = false;
         for (int i = 0; i < count; i++)
@@ -150,7 +157,10 @@ public class FallenElder extends VoidMonster
         {
             entityData.set(DATA_CAST_TICKS, CAST_SHOW_TICKS);
             playSound(VoidHeartSounds.ELDER_RAISE, 1.2F, 1);
+            if (rack != null)
+                VotiveRacks.flare(level, rack, this);
         }
+        return rack != null;
     }
 
     private boolean raiseOne(ServerLevel level, LivingEntity target)

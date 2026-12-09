@@ -13,5 +13,9 @@
     "voidheart:daedalus_strata"
   ],
   "golden": 8,
-  "beacon": true
+  "beacon": true,
+  "pages": [
+    "voidheart:tainted_breakthrough",
+    "voidheart:blessed_contraption"
+  ]
 }

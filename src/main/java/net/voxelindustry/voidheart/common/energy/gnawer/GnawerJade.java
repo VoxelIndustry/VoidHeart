@@ -62,6 +62,7 @@ public final class GnawerJade
 
             tag.putBoolean("box", gnawer.box() != null);
             tag.putBoolean("finished", gnawer.isFinished());
+            tag.putBoolean("pending", gnawer.pending() != null);
             tag.putFloat("progress", gnawer.progress());
             tag.putInt("power", gnawer.power().ordinal());
             tag.putBoolean("refused", GnawerTile.refusesToRun(gnawer.getLevel()));
@@ -98,6 +99,8 @@ public final class GnawerJade
                 else if (MachinePower.byOrdinal(data.getIntOr("power", 0)) == MachinePower.WEAK)
                     tooltip.add(Component.translatable(MODID + ".jade.gnawer.weak"));
             }
+            else if (data.getBooleanOr("pending", false))
+                tooltip.add(Component.translatable(MODID + ".jade.gnawer.pending"));
             else if (data.getBooleanOr("finished", false))
                 tooltip.add(Component.translatable(MODID + ".jade.gnawer.finished"));
             else

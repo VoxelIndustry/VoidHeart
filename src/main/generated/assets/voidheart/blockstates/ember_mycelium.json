@@ -1,0 +1,72 @@
+{
+  "variants": {
+    "phase=ash": [
+      {
+        "model": "voidheart:block/ember_mycelium_ash"
+      },
+      {
+        "model": "voidheart:block/ember_mycelium_ash",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/ember_mycelium_ash",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/ember_mycelium_ash",
+        "y": 270
+      }
+    ],
+    "phase=burning": [
+      {
+        "model": "voidheart:block/ember_mycelium_burning"
+      },
+      {
+        "model": "voidheart:block/ember_mycelium_burning",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/ember_mycelium_burning",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/ember_mycelium_burning",
+        "y": 270
+      }
+    ],
+    "phase=dormant": [
+      {
+        "model": "voidheart:block/ember_mycelium"
+      },
+      {
+        "model": "voidheart:block/ember_mycelium",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/ember_mycelium",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/ember_mycelium",
+        "y": 270
+      }
+    ],
+    "phase=smouldering": [
+      {
+        "model": "voidheart:block/ember_mycelium_smouldering"
+      },
+      {
+        "model": "voidheart:block/ember_mycelium_smouldering",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/ember_mycelium_smouldering",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/ember_mycelium_smouldering",
+        "y": 270
+      }
+    ]
+  }
+}

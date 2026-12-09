@@ -38,5 +38,9 @@
     "voidheart:bind_medium_rubrum_bundle",
     "voidheart:bind_large_rubrum_bundle"
   ],
+  "pages": [
+    "voidheart:azurium_shard",
+    "voidheart:rubrum_shard"
+  ],
   "golden": 4
 }
