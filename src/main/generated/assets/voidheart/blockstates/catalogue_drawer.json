@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "contents=empty,facing=east": {
+      "model": "voidheart:block/catalogue_drawer",
+      "y": 90
+    },
+    "contents=empty,facing=north": {
+      "model": "voidheart:block/catalogue_drawer"
+    },
+    "contents=empty,facing=south": {
+      "model": "voidheart:block/catalogue_drawer",
+      "y": 180
+    },
+    "contents=empty,facing=west": {
+      "model": "voidheart:block/catalogue_drawer",
+      "y": 270
+    },
+    "contents=filled,facing=east": {
+      "model": "voidheart:block/catalogue_drawer_filled",
+      "y": 90
+    },
+    "contents=filled,facing=north": {
+      "model": "voidheart:block/catalogue_drawer_filled"
+    },
+    "contents=filled,facing=south": {
+      "model": "voidheart:block/catalogue_drawer_filled",
+      "y": 180
+    },
+    "contents=filled,facing=west": {
+      "model": "voidheart:block/catalogue_drawer_filled",
+      "y": 270
+    },
+    "contents=open,facing=east": {
+      "model": "voidheart:block/catalogue_drawer_open",
+      "y": 90
+    },
+    "contents=open,facing=north": {
+      "model": "voidheart:block/catalogue_drawer_open"
+    },
+    "contents=open,facing=south": {
+      "model": "voidheart:block/catalogue_drawer_open",
+      "y": 180
+    },
+    "contents=open,facing=west": {
+      "model": "voidheart:block/catalogue_drawer_open",
+      "y": 270
+    }
+  }
+}

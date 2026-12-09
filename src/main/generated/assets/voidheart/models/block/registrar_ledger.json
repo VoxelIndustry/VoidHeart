@@ -1,0 +1,258 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#ledger",
+          "uv": [
+            0,
+            0,
+            10,
+            10
+          ]
+        },
+        "east": {
+          "texture": "#ledger",
+          "uv": [
+            0,
+            10,
+            10,
+            14
+          ]
+        },
+        "north": {
+          "texture": "#ledger",
+          "uv": [
+            0,
+            10,
+            10,
+            14
+          ]
+        },
+        "south": {
+          "texture": "#ledger",
+          "uv": [
+            0,
+            10,
+            10,
+            14
+          ]
+        },
+        "up": {
+          "texture": "#ledger",
+          "uv": [
+            0,
+            0,
+            10,
+            10
+          ]
+        },
+        "west": {
+          "rotation": 90,
+          "texture": "#ledger",
+          "uv": [
+            10,
+            0,
+            14,
+            10
+          ]
+        }
+      },
+      "from": [
+        1,
+        0,
+        3
+      ],
+      "to": [
+        11,
+        4,
+        13
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#stamp",
+          "uv": [
+            0,
+            0,
+            4,
+            4
+          ]
+        },
+        "east": {
+          "texture": "#stamp",
+          "uv": [
+            0,
+            4,
+            4,
+            6
+          ]
+        },
+        "north": {
+          "texture": "#stamp",
+          "uv": [
+            0,
+            4,
+            4,
+            6
+          ]
+        },
+        "south": {
+          "texture": "#stamp",
+          "uv": [
+            0,
+            4,
+            4,
+            6
+          ]
+        },
+        "up": {
+          "texture": "#stamp",
+          "uv": [
+            0,
+            0,
+            4,
+            4
+          ]
+        }
+      },
+      "from": [
+        11,
+        0,
+        5
+      ],
+      "to": [
+        15,
+        2,
+        9
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#stamp",
+          "uv": [
+            4,
+            0,
+            6,
+            3
+          ]
+        },
+        "north": {
+          "texture": "#stamp",
+          "uv": [
+            4,
+            0,
+            6,
+            3
+          ]
+        },
+        "south": {
+          "texture": "#stamp",
+          "uv": [
+            4,
+            0,
+            6,
+            3
+          ]
+        },
+        "west": {
+          "texture": "#stamp",
+          "uv": [
+            4,
+            0,
+            6,
+            3
+          ]
+        }
+      },
+      "from": [
+        12,
+        2,
+        6
+      ],
+      "to": [
+        14,
+        5,
+        8
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#stamp",
+          "uv": [
+            8,
+            0,
+            12,
+            4
+          ]
+        },
+        "east": {
+          "texture": "#stamp",
+          "uv": [
+            8,
+            4,
+            12,
+            6
+          ]
+        },
+        "north": {
+          "texture": "#stamp",
+          "uv": [
+            8,
+            4,
+            12,
+            6
+          ]
+        },
+        "south": {
+          "texture": "#stamp",
+          "uv": [
+            8,
+            4,
+            12,
+            6
+          ]
+        },
+        "up": {
+          "texture": "#stamp",
+          "uv": [
+            8,
+            0,
+            12,
+            4
+          ]
+        },
+        "west": {
+          "texture": "#stamp",
+          "uv": [
+            8,
+            4,
+            12,
+            6
+          ]
+        }
+      },
+      "from": [
+        11,
+        5,
+        5
+      ],
+      "to": [
+        15,
+        7,
+        9
+      ]
+    }
+  ],
+  "textures": {
+    "ledger": "voidheart:block/registrar_ledger",
+    "particle": "voidheart:block/registrar_ledger",
+    "stamp": "voidheart:block/registrar_stamp"
+  }
+}

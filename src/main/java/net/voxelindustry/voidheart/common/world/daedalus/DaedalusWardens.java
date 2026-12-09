@@ -4,8 +4,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Each theme's warden: one keeper of the old city to a district, fighting through its theme's hazard, in the garrison room where that hazard is thickest.
- * It joins that room's garrison, is never an elite and never comes with reinforcements, since no roster names it. The Writhing, the Gallery, the Warren and
- * the Cistern have one yet.
+ * It joins that room's garrison, is never an elite and never comes with reinforcements, since no roster names it. The Writhing, the Gallery, the Warren, the
+ * Cistern and the Archive have one yet.
  */
 public final class DaedalusWardens
 {
@@ -22,13 +22,15 @@ public final class DaedalusWardens
             case GALLERY -> DaedalusMob.CONDUCTOR;
             case WARREN -> DaedalusMob.CRIER;
             case CISTERN -> DaedalusMob.DIVER;
+            case ARCHIVE -> DaedalusMob.REGISTRAR;
             default -> null;
         };
     }
 
     public static boolean isWarden(DaedalusMob mob)
     {
-        return mob == DaedalusMob.INGROWN || mob == DaedalusMob.CONDUCTOR || mob == DaedalusMob.CRIER || mob == DaedalusMob.DIVER;
+        return mob == DaedalusMob.INGROWN || mob == DaedalusMob.CONDUCTOR || mob == DaedalusMob.CRIER || mob == DaedalusMob.DIVER
+               || mob == DaedalusMob.REGISTRAR;
     }
 
     /**
@@ -36,6 +38,8 @@ public final class DaedalusWardens
      * with the most wall. The Conductor drinks from arc colonnades, so it takes the room with the most collar pairs, and the Crier cries through the
      * speaking horns, so it takes the room with the most horns in reach, then the most wall. The Diver walks the pools, so it takes the room nearest the
      * most intakes, since no flooded room is a garrison's.
+     * The Registrar files into drawers set in its room's walls, which a hall of rolling stacks lays aisles before, so it takes a hall with a bay, then the
+     * most wall.
      */
     static int score(DaedalusMob warden, DistrictPlan plan, Room room)
     {
@@ -46,7 +50,7 @@ public final class DaedalusWardens
 
     /**
      * How much of the warden's own hazard the room holds, which outweighs its wall: collar pairs for the Conductor, horns in reach for the Crier, intakes
-     * near it for the Diver.
+     * near it for the Diver, a bay of rolling stacks for the Registrar.
      */
     public static int hazardIn(DaedalusMob warden, DistrictPlan plan, Room room)
     {
@@ -55,6 +59,7 @@ public final class DaedalusWardens
             case CONDUCTOR -> pairsIn(plan, room);
             case CRIER -> hornsNear(plan, room);
             case DIVER -> intakesNear(plan, room);
+            case REGISTRAR -> DaedalusStacks.inRoom(plan, room) != null ? 1 : 0;
             default -> 0;
         };
     }

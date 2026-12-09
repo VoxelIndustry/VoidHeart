@@ -210,6 +210,8 @@ public class VoidHeartBlocks
     public static Block CONDUCTOR_COIL;
     public static Block CRIER_BELL;
     public static Block DIVER_HELMET;
+    public static Block CATALOGUE_DRAWER;
+    public static Block REGISTRAR_LEDGER;
     public static Block FUNERARY_ORB;
     public static Block SARCOPHAGUS;
     public static Block VOIDSTONE_GLYPHS;
@@ -664,6 +666,23 @@ public class VoidHeartBlocks
                         .strength(2.0F, 6.0F)
                         .noOcclusion(),
                 (block, properties) -> new LoreBlockItem(block, properties, MODID + ".diver_helmet.lore"));
+        REGISTRAR_LEDGER = registerBlock("registrar_ledger", net.voxelindustry.voidheart.common.content.daedalus.RegistrarLedgerBlock::new, BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.COLOR_BROWN)
+                        .sound(SoundType.CHISELED_BOOKSHELF)
+                        .strength(1.5F, 3.0F)
+                        .noOcclusion(),
+                (block, properties) -> new LoreBlockItem(block, properties, MODID + ".registrar_ledger.lore"));
+        // An archive's catalogue drawer breaks like its wall while empty and can't be broken while it holds something; it only comes away whole under silk
+        // touch, and no blast shifts it
+        CATALOGUE_DRAWER = registerBlock("catalogue_drawer", net.voxelindustry.voidheart.common.content.daedalus.CatalogueDrawerBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_BLACK)
+                .instrument(NoteBlockInstrument.BASEDRUM)
+                .requiresCorrectToolForDrops()
+                .sound(SoundType.DEEPSLATE_BRICKS)
+                .strength(3.0F, 3600000.0F)
+                .lightLevel(net.voxelindustry.voidheart.common.content.daedalus.CatalogueDrawerBlock::light)
+                .pushReaction(PushReaction.IMMOVEABLE)
+                .isValidSpawn(VoidHeartBlocks::never), true);
         FUNERARY_ORB = registerBlock("funerary_orb", FuneraryOrbBlock::new, shroudStone().noOcclusion().noCollision().lightLevel(state -> 13)
                 .sound(SoundType.AMETHYST), true);
         SARCOPHAGUS = registerBlock("sarcophagus", SarcophagusBlock::new, shroudStone().noOcclusion(), false);

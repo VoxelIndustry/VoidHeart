@@ -38,6 +38,7 @@ public final class DistrictPlan
     private volatile List<DaedalusArcs.Pair> arcs;
     private volatile List<DaedalusStacks.Bay> stacks;
     private volatile List<DaedalusFlights.Flight> flights;
+    private volatile List<DaedalusDrawers.Drawer> drawers;
     private final ShroudGate shroudGate;
 
     DistrictPlan(long worldSeed, DistrictPos pos, DaedalusTheme theme, byte[] kinds, byte[] faces, byte[] windows, short[] rooms, Room[] roomList, Room[] voids, List<Landing> landings)
@@ -247,6 +248,22 @@ public final class DistrictPlan
             if (flights == null)
                 flights = DaedalusFlights.of(this);
             return flights;
+        }
+    }
+
+    /**
+     * The catalogue drawers set into the walls of its Registrar's room, picked on first use, once the mobs' plan has placed the Registrar.
+     */
+    public List<DaedalusDrawers.Drawer> drawers()
+    {
+        var picked = drawers;
+        if (picked != null)
+            return picked;
+        synchronized (this)
+        {
+            if (drawers == null)
+                drawers = DaedalusDrawers.of(this);
+            return drawers;
         }
     }
 

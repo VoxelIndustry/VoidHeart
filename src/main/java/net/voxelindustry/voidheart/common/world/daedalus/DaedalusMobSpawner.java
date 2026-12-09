@@ -8,6 +8,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.voxelindustry.voidheart.common.content.mob.Registrar;
 import net.voxelindustry.voidheart.common.content.mob.CorruptedBarnacle;
 import net.voxelindustry.voidheart.common.content.mob.EliteMobs;
 import net.voxelindustry.voidheart.common.content.mob.KernacianDragoon;
@@ -80,6 +81,9 @@ public final class DaedalusMobSpawner
                 waitingStood = stood;
                 continue;
             }
+            // A Registrar knows the drawers set in its room's walls, however far across the room they lie
+            if (mob instanceof Registrar registrar)
+                registrar.assignDrawers(plan.drawers().stream().map(drawer -> new BlockPos(drawer.x(), drawer.y(), drawer.z())).toList());
             finish(region, mob, stood.pos(), plan.pos, placement);
             finished++;
         }
@@ -282,6 +286,7 @@ public final class DaedalusMobSpawner
             case CONDUCTOR -> VoidHeartEntities.CONDUCTOR;
             case CRIER -> VoidHeartEntities.CRIER;
             case DIVER -> VoidHeartEntities.DIVER;
+            case REGISTRAR -> VoidHeartEntities.REGISTRAR;
             case FALLEN_NOVICE -> VoidHeartEntities.FALLEN_NOVICE;
             case FALLEN_ADEPT -> VoidHeartEntities.FALLEN_ADEPT;
             case FALLEN_ELDER -> VoidHeartEntities.FALLEN_ELDER;

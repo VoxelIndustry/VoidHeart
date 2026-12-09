@@ -58,6 +58,7 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         this.dropSelf(VoidHeartBlocks.CONDUCTOR_COIL);
         this.dropSelf(VoidHeartBlocks.CRIER_BELL);
         this.dropSelf(VoidHeartBlocks.DIVER_HELMET);
+        this.dropSelf(VoidHeartBlocks.REGISTRAR_LEDGER);
         this.dropSelf(VoidHeartBlocks.MARIONETTE_SOLDIER_HEAD);
         this.dropSelf(VoidHeartBlocks.MARIONETTE_DANCER_HEAD);
         this.dropSelf(VoidHeartBlocks.MARIONETTE_JESTER_HEAD);
@@ -336,6 +337,8 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         // A cistern's intake only comes away whole under silk touch, and keeps drawing wherever it is set
         dropWhenSilkTouch(VoidHeartBlocks.CISTERN_INTAKE);
         dropWhenSilkTouch(VoidHeartBlocks.SPEAKING_HORN);
+        // A catalogue drawer only comes away whole under silk touch, and whatever it held falls out before it
+        dropWhenSilkTouch(VoidHeartBlocks.CATALOGUE_DRAWER);
         dropWhenSilkTouch(VoidHeartBlocks.ARC_COLLAR);
         dropWhenSilkTouch(VoidHeartBlocks.STACK_END);
     }

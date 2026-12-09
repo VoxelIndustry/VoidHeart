@@ -13,6 +13,7 @@ import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.voxelindustry.voidheart.common.content.daedalus.ArcCollarBlock;
+import net.voxelindustry.voidheart.common.content.daedalus.CatalogueDrawerBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.BulkheadLintelBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.BulkheadPlateBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.CisternIntakeBlock;
@@ -64,6 +65,8 @@ final class DaedalusHazardModels
         conductorCoil(generator);
         crierBell(generator);
         diverHelmet(generator);
+        catalogueDrawer(generator);
+        registrarLedger(generator);
     }
 
     /** The living stone of the Writhing's walls, turned at random as they are. */
@@ -211,6 +214,116 @@ final class DaedalusHazardModels
             var coupling = allFaces("#collar", null);
             coupling.remove("north");
             elements.add(element(6, 6, 13, 10, 9, 14, coupling));
+            return model(textures, elements);
+        });
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block, plainVariant(id)).with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+        generator.registerSimpleItemModel(block, id);
+    }
+
+    /**
+     * A block of the archive's polished voidstone with a catalogue drawer in its front, a bronze label holder standing out of the drawer's face over its
+     * pull, drawn by {@code .claude/tools/registrar_textures.lua}. Filled, the label burns; sprung open, the drawer stands pulled out of its slot over the
+     * cards inside.
+     */
+    private static void catalogueDrawer(BlockModelGenerators generator)
+    {
+        var block = VoidHeartBlocks.CATALOGUE_DRAWER;
+        var models = new EnumMap<CatalogueDrawerBlock.Contents, Identifier>(CatalogueDrawerBlock.Contents.class);
+        for (var contents : CatalogueDrawerBlock.Contents.values())
+        {
+            var suffix = contents == CatalogueDrawerBlock.Contents.EMPTY ? "" : "_" + contents.getSerializedName();
+            var id = ModelLocationUtils.getModelLocation(block, suffix);
+            boolean open = contents == CatalogueDrawerBlock.Contents.OPEN;
+            boolean lit = contents == CatalogueDrawerBlock.Contents.FILLED;
+            generator.modelOutput.accept(id, () ->
+            {
+                var textures = new JsonObject();
+                textures.addProperty("particle", BLOCKS + "voidstone_polished");
+                textures.addProperty("stone", BLOCKS + "voidstone_polished");
+                textures.addProperty("front", BLOCKS + (open ? "catalogue_drawer_front_open" : "catalogue_drawer_front"));
+                textures.addProperty("drawer", BLOCKS + "catalogue_drawer_front");
+                textures.addProperty("label", BLOCKS + "catalogue_drawer_label");
+                textures.addProperty("inside", BLOCKS + "catalogue_drawer_inside");
+                var elements = new JsonArray();
+                var cube = new JsonObject();
+                for (var side : new String[] { "north", "south", "east", "west", "up", "down" })
+                    cube.add(side, face(side.equals("north") ? "#front" : "#stone", side));
+                elements.add(element(0, 0, 0, 16, 16, 16, cube));
+                // Pulled out, the drawer's face stands six pixels before the wall's
+                int out = open ? -6 : 0;
+                if (open)
+                {
+                    var drawer = new JsonObject();
+                    drawer.add("north", uv("#drawer", 3, 5, 13, 11, null));
+                    drawer.add("up", uv("#inside", 3, 0, 13, 6, null));
+                    drawer.add("down", uv("#inside", 3, 10, 13, 16, null));
+                    drawer.add("east", uv("#inside", 0, 10, 6, 16, null));
+                    drawer.add("west", uv("#inside", 0, 10, 6, 16, null));
+                    elements.add(element(3, 5, out, 13, 11, 0, drawer));
+                }
+                var holder = new JsonObject();
+                holder.add("north", uv("#label", 0, lit ? 4 : 0, 4, lit ? 6 : 2, null));
+                holder.add("up", uv("#label", 8, 0, 12, 1, null));
+                holder.add("down", uv("#label", 8, 0, 12, 1, null));
+                holder.add("east", uv("#label", 8, 0, 9, 2, null));
+                holder.add("west", uv("#label", 8, 0, 9, 2, null));
+                var label = element(6, 8, out - 1, 10, 10, out, holder);
+                if (lit)
+                    label.addProperty("light_emission", 12);
+                elements.add(label);
+                var json = model(textures, elements);
+                // The pulled drawer stands set back from its block's faces, where ambient occlusion takes the wall round it for shadow and blackens it
+                if (open)
+                    json.addProperty("ambientocclusion", false);
+                return json;
+            });
+            models.put(contents, id);
+        }
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
+                .with(PropertyDispatch.initial(CatalogueDrawerBlock.CONTENTS).generate(contents -> plainVariant(models.get(contents))))
+                .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+        generator.registerSimpleItemModel(block, models.get(CatalogueDrawerBlock.Contents.EMPTY));
+    }
+
+    /**
+     * The Registrar's ledger lying shut, its spine to the west, and its brass stamp standing at its east, drawn by
+     * {@code .claude/tools/registrar_textures.lua}.
+     */
+    private static void registrarLedger(BlockModelGenerators generator)
+    {
+        var block = VoidHeartBlocks.REGISTRAR_LEDGER;
+        var id = ModelLocationUtils.getModelLocation(block);
+        generator.modelOutput.accept(id, () ->
+        {
+            var textures = new JsonObject();
+            textures.addProperty("particle", BLOCKS + "registrar_ledger");
+            textures.addProperty("ledger", BLOCKS + "registrar_ledger");
+            textures.addProperty("stamp", BLOCKS + "registrar_stamp");
+            var elements = new JsonArray();
+            var book = new JsonObject();
+            book.add("up", uv("#ledger", 0, 0, 10, 10, null));
+            book.add("down", uv("#ledger", 0, 0, 10, 10, "down"));
+            book.add("north", uv("#ledger", 0, 10, 10, 14, null));
+            book.add("south", uv("#ledger", 0, 10, 10, 14, null));
+            book.add("east", uv("#ledger", 0, 10, 10, 14, null));
+            book.add("west", turned(uv("#ledger", 10, 0, 14, 10, null)));
+            elements.add(element(1, 0, 3, 11, 4, 13, book));
+            var foot = new JsonObject();
+            foot.add("up", uv("#stamp", 0, 0, 4, 4, null));
+            foot.add("down", uv("#stamp", 0, 0, 4, 4, "down"));
+            for (var side : new String[] { "north", "south", "east" })
+                foot.add(side, uv("#stamp", 0, 4, 4, 6, null));
+            elements.add(element(11, 0, 5, 15, 2, 9, foot));
+            var stem = new JsonObject();
+            for (var side : new String[] { "north", "south", "east", "west" })
+                stem.add(side, uv("#stamp", 4, 0, 6, 3, null));
+            elements.add(element(12, 2, 6, 14, 5, 8, stem));
+            var knob = new JsonObject();
+            knob.add("up", uv("#stamp", 8, 0, 12, 4, null));
+            knob.add("down", uv("#stamp", 8, 0, 12, 4, null));
+            for (var side : new String[] { "north", "south", "east", "west" })
+                knob.add(side, uv("#stamp", 8, 4, 12, 6, null));
+            elements.add(element(11, 5, 5, 15, 7, 9, knob));
             return model(textures, elements);
         });
         generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block, plainVariant(id)).with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));

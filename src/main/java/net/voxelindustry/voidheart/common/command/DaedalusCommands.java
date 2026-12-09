@@ -17,6 +17,7 @@ import net.voxelindustry.voidheart.common.content.carving.Carving;
 import net.voxelindustry.voidheart.common.content.daedalus.BulkheadLintelTile;
 import net.voxelindustry.voidheart.common.content.mob.Crier;
 import net.voxelindustry.voidheart.common.content.mob.Diver;
+import net.voxelindustry.voidheart.common.content.mob.Registrar;
 import net.voxelindustry.voidheart.common.content.mob.Ingrown;
 import net.minecraft.server.level.ServerPlayer;
 import org.jspecify.annotations.Nullable;
@@ -24,6 +25,7 @@ import net.voxelindustry.voidheart.common.world.daedalus.DaedalusWardens;
 import net.voxelindustry.voidheart.common.world.daedalus.ConductorRing;
 import net.voxelindustry.voidheart.common.world.daedalus.CrierCry;
 import net.voxelindustry.voidheart.common.world.daedalus.DiverDraw;
+import net.voxelindustry.voidheart.common.world.daedalus.RegistrarStamp;
 import net.voxelindustry.voidheart.common.content.mob.Conductor;
 import net.minecraft.world.entity.monster.Monster;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -268,14 +270,15 @@ final class DaedalusCommands
     private static Monster nearestWarden(ServerPlayer player) throws CommandSyntaxException
     {
         return player.level().getEntitiesOfClass(Monster.class, player.getBoundingBox().inflate(WARDEN_RANGE), mob -> mob instanceof Ingrown || mob instanceof Conductor || mob instanceof Crier
-                                                                                                                     || mob instanceof Diver)
+                                                                                                                     || mob instanceof Diver || mob instanceof Registrar)
                 .stream()
                 .min(Comparator.comparingDouble(player::distanceToSqr))
                 .orElseThrow(() -> new SimpleCommandExceptionType(Component.literal("No warden within " + (int) WARDEN_RANGE + " blocks")).create());
     }
 
     /** Sets the nearest warden on the player and has it strike as soon as it can: the Ingrown slams the floor, the Conductor plants its staff, the Crier
-     * cries wherever the player stands, the Diver hisses and takes hold of the player if they are still in reach. */
+     * cries wherever the player stands, the Diver hisses and takes hold of the player if they are still in reach, the Registrar opens its ledger and stamps whoever stands
+     * before it. */
     private static int wardenStrike(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
     {
         var player = context.getSource().getPlayerOrException();
@@ -304,6 +307,12 @@ final class DaedalusCommands
             if (!diver.grabNow())
                 throw new SimpleCommandExceptionType(Component.literal("The Diver is already grabbing")).create();
             context.getSource().sendSuccess(() -> Component.literal("The Diver hisses, and takes hold of you if you are still within " + DiverDraw.REACH + " blocks"), false);
+        }
+        else if (warden instanceof Registrar registrar)
+        {
+            if (!registrar.stampNow())
+                throw new SimpleCommandExceptionType(Component.literal("The Registrar is already stamping")).create();
+            context.getSource().sendSuccess(() -> Component.literal("The Registrar opens its ledger, and stamps you if you stand before it within " + RegistrarStamp.REACH + " blocks"), false);
         }
         return 1;
     }

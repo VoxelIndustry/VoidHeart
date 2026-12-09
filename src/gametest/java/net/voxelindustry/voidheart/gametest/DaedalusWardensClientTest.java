@@ -10,6 +10,7 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
@@ -19,12 +20,17 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.voxelindustry.voidheart.common.content.daedalus.ArcCollarTile;
+import net.voxelindustry.voidheart.common.content.daedalus.CatalogueDrawerBlock;
+import net.voxelindustry.voidheart.common.content.daedalus.CatalogueDrawerTile;
 import net.voxelindustry.voidheart.common.content.daedalus.ConductorCoilBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.CrierBellBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.DiverHelmetBlock;
@@ -38,6 +44,7 @@ import net.voxelindustry.voidheart.common.content.mob.Diver;
 import net.voxelindustry.voidheart.common.content.mob.DiverHold;
 import net.voxelindustry.voidheart.common.content.mob.EliteMobs;
 import net.voxelindustry.voidheart.common.content.mob.Ingrown;
+import net.voxelindustry.voidheart.common.content.mob.Registrar;
 import net.voxelindustry.voidheart.common.content.research.Discoveries;
 import net.voxelindustry.voidheart.common.content.research.Discovery;
 import net.voxelindustry.voidheart.common.content.daedalus.ArcCollarBlock;
@@ -50,9 +57,11 @@ import net.voxelindustry.voidheart.common.world.daedalus.ArcCycle;
 import net.voxelindustry.voidheart.common.world.daedalus.ConductorRing;
 import net.voxelindustry.voidheart.common.world.daedalus.CrierCry;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusArcs;
+import net.voxelindustry.voidheart.common.world.daedalus.DaedalusDrawers;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusMobSpawner;
 import net.voxelindustry.voidheart.common.world.daedalus.DiverDraw;
 import net.voxelindustry.voidheart.common.world.daedalus.IngrownRidge;
+import net.voxelindustry.voidheart.common.world.daedalus.RegistrarStamp;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 
 import java.util.ArrayList;
@@ -84,6 +93,13 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * out two bubbles a second and never comes back; with none left they drown on dry floor, until a blow on the Diver frees them and their breath returns.
  * Water Breathing leaves it nothing to draw, and the hold lets go by itself once spent. Slain by the player, it drops listless lead and its helmet, and
  * is remembered; the helmet lets bubbles out under water.
+ * <p>
+ * An archive district's Registrar stands at its post among a garrison, with four to six empty catalogue drawers in the walls about it. On open ground,
+ * before a wall of three drawers, a player in reach sees it open its ledger with nothing yet done to them, then the stamp comes down: they are hurt, and
+ * what they held is filed into the drawer farthest from them, whose label lights, and which can't be mined while it holds it. Left beyond its leash, the
+ * Registrar walks back to stand before that drawer; pulling the drawer gives the player their thing back. With every drawer full it stamps for damage
+ * only, and it never files from a player in creative. At its fall every drawer springs open, whatever it holds still in it to be taken or broken out.
+ * Slain by the player, it drops arrogant iron and its ledger, and is remembered; the ledger set down drops itself when broken.
  */
 public class DaedalusWardensClientTest implements FabricClientGameTest
 {
@@ -150,6 +166,24 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
     private static final double   GRAB_PLAYER_X  = 2.5;
     private static final BlockPos HELMET         = new BlockPos(-8, FLAT_FEET, -2);
 
+    /** The Registrar on the flat arena: a wall north of it with three drawers facing it, the player two blocks east of it, in reach of its stamp. */
+    private static final int        FILING_WALL_Z  = -4;
+    private static final BlockPos[] FILING_DRAWERS = {
+            new BlockPos(-5, FLAT_FEET + 1, FILING_WALL_Z), new BlockPos(0, FLAT_FEET + 1, FILING_WALL_Z), new BlockPos(5, FLAT_FEET + 1, FILING_WALL_Z) };
+    /** The drawer farthest from the player, which the stamp files into. */
+    private static final BlockPos   FARTHEST       = FILING_DRAWERS[0];
+    private static final double     REGISTRAR_X    = 0.5;
+    private static final double     STAMPED_X      = 2.5;
+    /** Where the player watches it keep its drawer from, beyond its leash. */
+    private static final double     WATCH_X        = 6.5;
+    private static final double     WATCH_Z        = 4.5;
+    private static final int        KEEP_WALK_TICKS = 300;
+    /** How near the block before its drawer a Registrar keeping it is counted as standing there, its path being laid for a body two blocks wide. */
+    private static final double     KEPT_SLACK     = 1.5;
+    private static final BlockPos   LEDGER         = new BlockPos(-8, FLAT_FEET, 2);
+    /** How far about a generated Registrar its room's drawers are looked for. */
+    private static final int        DRAWER_SCAN    = 56;
+
     @Override
     public void runTest(ClientGameTestContext context)
     {
@@ -176,6 +210,8 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
             checkPost(context, world, server, "warren", VoidHeartEntities.CRIER);
             checkHeardFirst(server);
             checkPost(context, world, server, "cistern", VoidHeartEntities.DIVER);
+            checkPost(context, world, server, "archive", VoidHeartEntities.REGISTRAR);
+            checkDrawersAtPost(server);
             checkDrink(context, world, server);
             server.runCommand("execute as @a run voidheart daedalus leave");
             context.waitTicks(10);
@@ -216,6 +252,17 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
             clearScene(server);
             checkSlain(context, server, VoidHeartEntities.DIVER, "diver", 240, 14, "voidheart:listless_lead_ingot", "voidheart:diver_helmet");
             checkHelmet(context, server);
+
+            clearArea(server, 0);
+            clearScene(server);
+            buildFilingWall(server);
+            checkStamp(context, server);
+            checkFull(context, server);
+            checkFall(context, server);
+            clearArea(server, 0);
+            clearScene(server);
+            checkSlain(context, server, VoidHeartEntities.REGISTRAR, "registrar", 220, 12, "voidheart:arrogant_iron_ingot", "voidheart:registrar_ledger");
+            checkLedger(context, server);
 
             context.getInput().pressKey(InputConstants.KEY_F1);
             server.runCommand("gamemode creative @a");
@@ -265,6 +312,35 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
             var from = crier.ambientFrom(level);
             expect(from != null && horns.stream().anyMatch(horn -> SpeakingHornTile.mouth(horn, level.getBlockState(horn)).distanceToSqr(from) < 1.0E-6),
                     "Idle, the Crier should be heard out of a horn's mouth, heard from " + from);
+        });
+    }
+
+    /** The Registrar's post has four to six empty catalogue drawers in the walls about it, each with room to stand before it, and it knows them all. */
+    private static void checkDrawersAtPost(TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var registrar = (Registrar) wardensNear(minecraft, VoidHeartEntities.REGISTRAR).getFirst();
+            var level = VoidDaedalus.level(minecraft);
+            var found = new ArrayList<BlockPos>();
+            // Wide enough for the longest room, whose far wall lies well beyond the search a Registrar placed by hand makes
+            for (var pos : BlockPos.betweenClosed(registrar.blockPosition().offset(-DRAWER_SCAN, -8, -DRAWER_SCAN), registrar.blockPosition().offset(DRAWER_SCAN, 8, DRAWER_SCAN)))
+            {
+                if (level.getBlockState(pos).is(VoidHeartBlocks.CATALOGUE_DRAWER))
+                    found.add(pos.immutable());
+            }
+            expect(found.size() >= DaedalusDrawers.MIN && found.size() <= DaedalusDrawers.MAX, "The Registrar's room should have four to six drawers in its walls, found " + found);
+            for (var pos : found)
+            {
+                var state = level.getBlockState(pos);
+                var front = pos.relative(state.getValue(CatalogueDrawerBlock.FACING));
+                expect(state.getValue(CatalogueDrawerBlock.CONTENTS) == CatalogueDrawerBlock.Contents.EMPTY, "A drawer should stand empty at first: " + pos);
+                expect(level.getBlockEntity(pos) instanceof CatalogueDrawerTile, "A drawer should have its block entity: " + pos);
+                expect(level.getBlockState(front).isAir() && level.getBlockState(front.below()).isAir() && !level.getBlockState(front.below(2)).isAir(),
+                        "A drawer should have room to stand before it: " + pos);
+            }
+            var known = registrar.drawers(level).stream().map(drawer -> drawer.getBlockPos()).collect(java.util.stream.Collectors.toSet());
+            expect(known.equals(new java.util.HashSet<>(found)), "The Registrar should know every drawer of its room and no other, knows " + known);
         });
     }
 
@@ -1133,6 +1209,267 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
         context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
         context.waitTicks(5);
         context.takeScreenshot("diver-helmet-inventory");
+        context.setScreen(() -> null);
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // The Registrar's stamp
+    // ---------------------------------------------------------------------------------------------
+
+    private static void buildFilingWall(TestServerContext server)
+    {
+        server.runCommand("fill -7 " + FLAT_FEET + " " + FILING_WALL_Z + " 7 " + (FLAT_FEET + 2) + " " + FILING_WALL_Z + " minecraft:polished_deepslate");
+        for (var drawer : FILING_DRAWERS)
+            server.runCommand("setblock " + drawer.getX() + " " + drawer.getY() + " " + drawer.getZ() + " voidheart:catalogue_drawer[facing=south]");
+    }
+
+    private static Registrar registrar(MinecraftServer minecraft)
+    {
+        return first(minecraft, VoidHeartEntities.REGISTRAR);
+    }
+
+    private static CatalogueDrawerTile drawer(MinecraftServer minecraft, BlockPos pos)
+    {
+        if (minecraft.overworld().getBlockEntity(pos) instanceof CatalogueDrawerTile drawer)
+            return drawer;
+        throw new AssertionError("No catalogue drawer at " + pos);
+    }
+
+    private static CatalogueDrawerBlock.Contents contents(net.minecraft.world.level.Level level, BlockPos pos)
+    {
+        return level.getBlockState(pos).getValue(CatalogueDrawerBlock.CONTENTS);
+    }
+
+    /**
+     * A player in reach sees it open its ledger with nothing done to them yet; the stamp hurts them and files what they hold into the drawer farthest
+     * from them, which lights and can't be mined. Left beyond its leash it goes to stand before that drawer, and pulling the drawer gives the thing back.
+     */
+    private static void checkStamp(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("gamemode survival @a");
+        // Enough to outlast a stamp and a blow of its fist together
+        server.runCommand("effect give @a minecraft:resistance infinite 2 true");
+        aimCamera(server, STAMPED_X, FLAT_FEET, 0.5, REGISTRAR_X, FLAT_FEET + 2, 0.5);
+        double[] speed = new double[1];
+        server.runOnServer(minecraft ->
+        {
+            heal(minecraft);
+            player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_SWORD));
+            var registrar = spawn(minecraft, VoidHeartEntities.REGISTRAR, REGISTRAR_X, FLAT_FEET, 0.5);
+            registrar.setPersistenceRequired();
+            speed[0] = registrar.getAttribute(Attributes.MOVEMENT_SPEED).getBaseValue();
+            registrar.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        });
+        float health = server.computeOnServer(minecraft -> player(minecraft).getHealth());
+        int registrarId = server.computeOnServer(minecraft -> registrar(minecraft).getId());
+
+        // The tell: its ledger opens and its stamp rises, and nothing is done to the player yet
+        waitFor(context, server, 80, "The Registrar should open its ledger at a player in reach", minecraft -> registrar(minecraft).stampTicks() > 0);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            expect(registrar(minecraft).stampTicks() < RegistrarStamp.TELL_TICKS, "The stamp should not have come down yet");
+            expect(player.getHealth() == health && player.getMainHandItem().is(Items.DIAMOND_SWORD), "Nothing should be done to the player through the tell");
+        });
+        waitForClient(context, 10, "The client should see the ledger open", minecraft -> ((Registrar) minecraft.level.getEntity(registrarId)).stampTicks() > 0);
+        context.waitTicks(RegistrarStamp.TELL_TICKS / 2);
+        context.takeScreenshot("registrar-tell");
+
+        // The stamp: the player is hurt, and their sword is filed into the farthest drawer, which lights and can't be mined while it holds it
+        waitFor(context, server, RegistrarStamp.TELL_TICKS + 10, "The stamp should file the player's sword", minecraft -> drawer(minecraft, FARTHEST).isFull());
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var level = minecraft.overworld();
+            expect(player.getHealth() < health, "The stamp should hurt the player, health " + player.getHealth() + " of " + health);
+            expect(player.getMainHandItem().isEmpty(), "The player's hand should be empty, holds " + player.getMainHandItem());
+            expect(drawer(minecraft, FARTHEST).held().is(Items.DIAMOND_SWORD), "The farthest drawer should hold the sword, holds " + drawer(minecraft, FARTHEST).held());
+            expect(contents(level, FARTHEST) == CatalogueDrawerBlock.Contents.FILLED, "The filed drawer's label should light");
+            for (int index = 1; index < FILING_DRAWERS.length; index++)
+                expect(!drawer(minecraft, FILING_DRAWERS[index]).isFull() && contents(level, FILING_DRAWERS[index]) == CatalogueDrawerBlock.Contents.EMPTY,
+                        "Only the farthest drawer should be filed into, " + FILING_DRAWERS[index] + " is " + contents(level, FILING_DRAWERS[index]));
+            expect(level.getBlockState(FARTHEST).getDestroyProgress(player, level, FARTHEST) == 0, "A filled drawer should not be mined");
+            expect(level.getBlockState(FILING_DRAWERS[1]).getDestroyProgress(player, level, FILING_DRAWERS[1]) > 0, "An empty drawer should be mined");
+            expect(FARTHEST.equals(registrar(minecraft).kept()), "The Registrar should keep the drawer it filed into, keeps " + registrar(minecraft).kept());
+        });
+        waitForClient(context, 10, "The client should see the filed drawer's label light",
+                minecraft -> contents(minecraft.level, FARTHEST) == CatalogueDrawerBlock.Contents.FILLED);
+
+        // Left beyond its leash, it goes to stand before the drawer it keeps
+        aimCamera(server, WATCH_X, FLAT_FEET, WATCH_Z, FARTHEST.getX() + 0.5, FLAT_FEET + 1.2, FARTHEST.getZ() + 1);
+        server.runOnServer(minecraft -> registrar(minecraft).getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(speed[0]));
+        var post = Vec3.atBottomCenterOf(FARTHEST.south().below());
+        waitFor(context, server, KEEP_WALK_TICKS, "The Registrar should go to stand before the drawer it keeps",
+                minecraft -> Math.hypot(registrar(minecraft).getX() - post.x, registrar(minecraft).getZ() - post.z) < KEPT_SLACK);
+        context.waitTicks(20);
+        server.runOnServer(minecraft -> expect(Math.hypot(registrar(minecraft).getX() - post.x, registrar(minecraft).getZ() - post.z) < RegistrarStamp.POST + 0.5,
+                "The Registrar should stay by the drawer it keeps, stands at " + registrar(minecraft).position()));
+        context.takeScreenshot("registrar-keeps-drawer");
+
+        // Pulling the drawer gives the sword back, and the Registrar no longer keeps it
+        server.runCommand("gamemode creative @a");
+        server.runOnServer(minecraft -> useOn(player(minecraft), FARTHEST));
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            expect(player.getInventory().contains(stack -> stack.is(Items.DIAMOND_SWORD)), "Pulling the drawer should give the sword back");
+            expect(!drawer(minecraft, FARTHEST).isFull() && contents(minecraft.overworld(), FARTHEST) == CatalogueDrawerBlock.Contents.EMPTY, "The pulled drawer should stand empty and dark");
+        });
+        waitFor(context, server, 5, "The Registrar should no longer keep a drawer pulled empty", minecraft -> registrar(minecraft).kept() == null);
+        server.runOnServer(minecraft -> player(minecraft).getInventory().clearContent());
+    }
+
+    /** With every drawer full its stamp only hurts; and it never files what a player in creative holds. */
+    private static void checkFull(ClientGameTestContext context, TestServerContext server)
+    {
+        var filed = new net.minecraft.world.item.Item[] { Items.BOOK, Items.MAP, Items.CLOCK };
+        server.runOnServer(minecraft ->
+        {
+            for (int index = 0; index < FILING_DRAWERS.length; index++)
+                drawer(minecraft, FILING_DRAWERS[index]).file(new ItemStack(filed[index]));
+        });
+        waitForClient(context, 10, "The client should see every label lit",
+                minecraft -> java.util.Arrays.stream(FILING_DRAWERS).allMatch(pos -> contents(minecraft.level, pos) == CatalogueDrawerBlock.Contents.FILLED));
+        aimFrom(context, server, 0.5, FLAT_FEET + 0.5, 0.5, 0.5, FLAT_FEET + 1.5, FILING_WALL_Z + 0.5, 3);
+        context.takeScreenshot("catalogue-drawers-filled");
+        aimFrom(context, server, FILING_DRAWERS[1].getX() + 1.6, FLAT_FEET + 0.6, FILING_WALL_Z + 1.9, FILING_DRAWERS[1].getX() + 0.5, FLAT_FEET + 1.6,
+                FILING_WALL_Z + 1, 3);
+        context.takeScreenshot("catalogue-drawer-label-close");
+
+        // Stamped with every drawer full, the player is only hurt
+        double[] at = server.computeOnServer(minecraft -> new double[] { registrar(minecraft).getX(), registrar(minecraft).getZ() });
+        server.runCommand("gamemode survival @a");
+        aimCamera(server, at[0] + 2, FLAT_FEET, at[1], at[0], FLAT_FEET + 2, at[1]);
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COMPASS)));
+        waitFor(context, server, 40, "The Registrar should take the player as its foe", minecraft -> registrar(minecraft).getTarget() != null);
+        server.runCommand("execute as @a run voidheart daedalus warden strike");
+        waitFor(context, server, 20, "The Registrar should open its ledger", minecraft -> registrar(minecraft).stampTicks() > 0);
+        // Whatever its fist did before, the stamp alone is weighed from here
+        server.runOnServer(GameTestKit::heal);
+        float health = server.computeOnServer(minecraft -> player(minecraft).getHealth());
+        waitFor(context, server, RegistrarStamp.TELL_TICKS + 5, "The stamp should come down", minecraft -> registrar(minecraft).stampTicks() > RegistrarStamp.TELL_TICKS);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            expect(player.getHealth() < health, "With every drawer full the stamp should still hurt, health " + player.getHealth() + " of " + health);
+            expect(player.getMainHandItem().is(Items.COMPASS), "With every drawer full nothing should be filed, holds " + player.getMainHandItem());
+            for (int index = 0; index < FILING_DRAWERS.length; index++)
+                expect(drawer(minecraft, FILING_DRAWERS[index]).held().is(filed[index]), "A full drawer should keep what it holds: " + FILING_DRAWERS[index]);
+        });
+
+        // A player in creative is never stamped or filed from
+        server.runCommand("gamemode creative @a");
+        context.waitTicks(RegistrarStamp.TELL_TICKS + RegistrarStamp.RECOVER_TICKS + 5);
+        server.runOnServer(minecraft ->
+        {
+            drawer(minecraft, FILING_DRAWERS[1]).takeOut();
+            registrar(minecraft).setTarget(null);
+        });
+        context.waitTicks(80);
+        server.runOnServer(minecraft ->
+        {
+            expect(registrar(minecraft).stampTicks() == 0, "The Registrar should not stamp at a player in creative");
+            expect(player(minecraft).getMainHandItem().is(Items.COMPASS) && !drawer(minecraft, FILING_DRAWERS[1]).isFull(),
+                    "Nothing should be filed from a player in creative");
+            player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            drawer(minecraft, FILING_DRAWERS[1]).file(new ItemStack(Items.MAP));
+        });
+        server.runCommand("effect clear @a");
+    }
+
+    /**
+     * At its fall every drawer springs open, still holding what it held: pulled, it gives that back; open, it can be mined, and broken with silk touch
+     * it drops itself and what it held.
+     */
+    private static void checkFall(ClientGameTestContext context, TestServerContext server)
+    {
+        // Never struck by the player, so its fall doesn't count as theirs
+        server.runCommand("kill @e[type=voidheart:registrar]");
+        waitFor(context, server, 10, "Every drawer should spring open at the Registrar's fall",
+                minecraft -> java.util.Arrays.stream(FILING_DRAWERS).allMatch(pos -> contents(minecraft.overworld(), pos) == CatalogueDrawerBlock.Contents.OPEN));
+        waitForClient(context, 10, "The client should see every drawer open",
+                minecraft -> java.util.Arrays.stream(FILING_DRAWERS).allMatch(pos -> contents(minecraft.level, pos) == CatalogueDrawerBlock.Contents.OPEN));
+        server.runOnServer(minecraft ->
+        {
+            for (var pos : FILING_DRAWERS)
+                expect(drawer(minecraft, pos).isFull(), "An opened drawer should still hold what it held: " + pos);
+        });
+        server.runCommand("kill @e[type=minecraft:item]");
+        // An open drawer lets the light in, so the drawer pulled out of it isn't drawn black
+        waitForClient(context, 20, "The client should see light inside an open drawer's block",
+                minecraft -> minecraft.level.getBrightness(net.minecraft.world.level.LightLayer.SKY, FILING_DRAWERS[1]) > 0);
+        aimFrom(context, server, 0.5, FLAT_FEET + 0.5, 0.5, 0.5, FLAT_FEET + 1.5, FILING_WALL_Z + 0.5, 3);
+        context.takeScreenshot("catalogue-drawers-open");
+        aimFrom(context, server, FILING_DRAWERS[1].getX() + 2.2, FLAT_FEET + 1.4, FILING_WALL_Z + 1.8, FILING_DRAWERS[1].getX() + 0.5, FLAT_FEET + 1.5,
+                FILING_WALL_Z + 0.4, 3);
+        context.takeScreenshot("catalogue-drawer-open-close");
+
+        // Pulled, an open drawer gives back what it held and stays open
+        server.runOnServer(minecraft -> useOn(player(minecraft), FILING_DRAWERS[1]));
+        server.runOnServer(minecraft ->
+        {
+            expect(player(minecraft).getInventory().contains(stack -> stack.is(Items.MAP)), "Pulling an open drawer should give back what it held");
+            expect(contents(minecraft.overworld(), FILING_DRAWERS[1]) == CatalogueDrawerBlock.Contents.OPEN, "A pulled open drawer should stay open");
+            player(minecraft).getInventory().clearContent();
+        });
+
+        // Open, a drawer holding something can be mined, and broken with silk touch drops itself and what it held
+        server.runCommand("gamemode survival @a");
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var level = minecraft.overworld();
+            expect(level.getBlockState(FARTHEST).getDestroyProgress(player, level, FARTHEST) > 0, "An open drawer should be mined, whatever it holds");
+            var pickaxe = new ItemStack(Items.IRON_PICKAXE);
+            pickaxe.enchant(minecraft.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH), 1);
+            player.setItemInHand(InteractionHand.MAIN_HAND, pickaxe);
+            expect(player.gameMode.destroyBlock(FARTHEST), "The player should break the open drawer");
+        });
+        waitFor(context, server, 20, "The broken drawer should drop itself and what it held", minecraft ->
+        {
+            var dropped = items(minecraft, new AABB(FARTHEST).inflate(3));
+            return dropped.getOrDefault("voidheart:catalogue_drawer", 0) == 1 && dropped.getOrDefault("minecraft:book", 0) == 1;
+        });
+        server.runCommand("kill @e[type=minecraft:item]");
+        server.runCommand("gamemode creative @a");
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // The ledger
+    // ---------------------------------------------------------------------------------------------
+
+    private static void checkLedger(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("setblock " + LEDGER.getX() + " " + LEDGER.getY() + " " + LEDGER.getZ() + " voidheart:registrar_ledger[facing=east]");
+        context.waitTicks(3);
+        aimFrom(context, server, LEDGER.getX() + 1.9, FLAT_FEET + 0.5, LEDGER.getZ() + 1.4, LEDGER.getX() + 0.5, FLAT_FEET + 0.15, LEDGER.getZ() + 0.5, 5);
+        context.takeScreenshot("registrar-ledger");
+
+        // Broken by hand, it drops itself
+        server.runCommand("gamemode survival @a");
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            expect(player.gameMode.destroyBlock(LEDGER), "The player should break the ledger");
+        });
+        waitFor(context, server, 20, "The broken ledger should drop itself",
+                minecraft -> items(minecraft, new AABB(LEDGER).inflate(3)).getOrDefault("voidheart:registrar_ledger", 0) == 1);
+        server.runCommand("kill @e[type=minecraft:item]");
+        server.runCommand("gamemode creative @a");
+
+        // In the hand and the inventory
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartBlocks.REGISTRAR_LEDGER)));
+        context.waitFor(minecraft -> minecraft.player.getMainHandItem().is(VoidHeartBlocks.REGISTRAR_LEDGER.asItem()), 40);
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        aimFrom(context, server, 0.5, FLAT_FEET + 2, 14.5, 0.5, FLAT_FEET + 4, 30, 6);
+        context.takeScreenshot("registrar-ledger-in-hand");
+        context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
+        context.waitTicks(5);
+        context.takeScreenshot("registrar-ledger-inventory");
         context.setScreen(() -> null);
         context.getInput().pressKey(InputConstants.KEY_F1);
         server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));

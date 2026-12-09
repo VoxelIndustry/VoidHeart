@@ -5605,5 +5605,89 @@
         "volume": 0.4
       }
     ]
+  },
+  "entity.registrar.ambient": {
+    "subtitle": "subtitles.voidheart.entity.registrar.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:item.book.page_turn",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.8
+      }
+    ]
+  },
+  "entity.registrar.hurt": {
+    "subtitle": "subtitles.voidheart.entity.registrar.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.hurt",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.registrar.death": {
+    "subtitle": "subtitles.voidheart.entity.registrar.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.death",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.registrar.step": {
+    "subtitle": "subtitles.voidheart.entity.registrar.step",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.step",
+        "type": "event",
+        "pitch": 0.9,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.registrar.stamp": {
+    "subtitle": "subtitles.voidheart.entity.registrar.stamp",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie.attack_wooden_door",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.8
+      }
+    ]
+  },
+  "entity.registrar.riffle": {
+    "subtitle": "subtitles.voidheart.entity.registrar.riffle",
+    "sounds": [
+      {
+        "name": "minecraft:item.book.page_turn",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 1.2
+      }
+    ]
+  },
+  "entity.registrar.file": {
+    "subtitle": "subtitles.voidheart.entity.registrar.file",
+    "sounds": [
+      {
+        "name": "minecraft:block.chiseled_bookshelf.insert",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "block.catalogue_drawer.spring": {
+    "subtitle": "subtitles.voidheart.block.catalogue_drawer.spring",
+    "sounds": [
+      {
+        "name": "minecraft:block.barrel.open",
+        "type": "event",
+        "pitch": 1.2
+      }
+    ]
   }
 }

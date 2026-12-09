@@ -32,6 +32,7 @@ import net.voxelindustry.voidheart.common.content.daedalus.FlightTurntableBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.SwingingFlightTile;
 import net.voxelindustry.voidheart.common.content.daedalus.StackEndBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.StackRailBlock;
+import net.voxelindustry.voidheart.common.content.daedalus.CatalogueDrawerBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.DaedalusStrongboxBlock;
 
 import java.util.HashMap;
@@ -167,6 +168,7 @@ final class DaedalusChunkWriter
             bandColumns(chunk, plan);
             layStacks(chunk, plan);
             setTurntables(chunk, plan);
+            setDrawers(chunk, plan);
         }
     }
 
@@ -282,6 +284,18 @@ final class DaedalusChunkWriter
                 if (lead)
                     addBlockEntity(chunk, pos, state);
             });
+        }
+    }
+
+    /** Sets each of the catalogue drawers of an archive's Registrar's room lying in the chunk into its wall, its front to the room. */
+    private static void setDrawers(ChunkAccess chunk, DistrictPlan plan)
+    {
+        for (var drawer : DaedalusDrawers.inChunk(plan.drawers(), chunk.getPos().getMinBlockX(), chunk.getPos().getMinBlockZ()))
+        {
+            var pos = new BlockPos(drawer.x(), drawer.y(), drawer.z());
+            var state = VoidHeartBlocks.CATALOGUE_DRAWER.defaultBlockState().setValue(CatalogueDrawerBlock.FACING, FACING[drawer.facing()]);
+            chunk.setBlockState(pos, state, 0);
+            addBlockEntity(chunk, pos, state);
         }
     }
 
