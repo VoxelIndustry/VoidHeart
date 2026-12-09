@@ -38,6 +38,8 @@ public class DirectFeedClientTest implements FabricClientGameTest
     private static final BlockPos ALTAR   = new BlockPos(0, FEET, 80);
     private static final BlockPos SOURCE  = ALTAR.offset(-5, 0, 0);
     private static final BlockPos BETWEEN = ALTAR.offset(-4, 0, 0);
+    // Seen from here, the altar lies straight behind its pillar at (-3, 0, 1)
+    private static final BlockPos BEHIND_PILLAR = ALTAR.offset(-6, 0, 2);
     private static final List<BlockPos> PILLARS = List.of(
             new BlockPos(-1, 0, 3), new BlockPos(1, 0, 3), new BlockPos(1, 0, -3), new BlockPos(-1, 0, -3),
             new BlockPos(3, 0, -1), new BlockPos(3, 0, 1), new BlockPos(-3, 0, -1), new BlockPos(-3, 0, 1));
@@ -76,6 +78,7 @@ public class DirectFeedClientTest implements FabricClientGameTest
             checkCollectorFeedsAltar(context, server);
             checkBlockedSightWaits(context, server);
             checkStoreFeedsAndTakesBack(context, server);
+            checkStoreBehindPillarFeeds(context, server);
 
             context.getInput().pressKey(InputConstants.KEY_F1);
         }
@@ -178,13 +181,57 @@ public class DirectFeedClientTest implements FabricClientGameTest
             startSeed(minecraft);
         });
         waitFor(context, server, 2000, "the altar never drank the store dry", minecraft -> storage(minecraft).storage().amount() == 0);
+        waitFor(context, server, 60, "the altar never said it thirsts", minecraft -> altar(minecraft).getThirst().equals(List.of(EssenceRegistry.SUFFERING)));
+        server.runOnServer(minecraft -> expect(altar(minecraft).stall() == VoidAltarTile.Stall.ESSENCE, "Jade is not told the rite lacks essence: " + altar(minecraft).stall()));
+        waitForClient(context, 40, "the client never learned the rite thirsts",
+                minecraft -> ((VoidAltarTile) minecraft.level.getBlockEntity(ALTAR)).getThirst().equals(List.of(EssenceRegistry.SUFFERING)));
+        aimFrom(context, server, ALTAR.getX() + 3.5, FEET + 1.6, ALTAR.getZ() + 2.5, ALTAR.getX() + 0.5, FEET + 1.6, ALTAR.getZ() + 0.5, 3);
+        context.takeScreenshot("altar-thirst");
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        context.waitTicks(2);
+        context.takeScreenshot("altar-thirst-hud");
+        context.getInput().pressKey(InputConstants.KEY_F1);
         server.runOnServer(minecraft ->
         {
             altar(minecraft).setStack(player(minecraft), ItemStack.EMPTY);
+            expect(altar(minecraft).getThirst().isEmpty(), "a stopped rite still thirsts");
             var back = storage(minecraft).storage().amount();
             expect(back == DRAUGHT / 2, "the store got back " + back + ", expected " + DRAUGHT / 2);
         });
         server.runCommand("kill @e[type=item]");
+    }
+
+    /**
+     * A store set where one of the altar's pillars stands between them still sees the altar, since the pillar belongs to it.
+     */
+    private static void checkStoreBehindPillarFeeds(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            level.removeBlock(SOURCE, false);
+            var stored = new EssenceStorage(EssenceRegistry.SUFFERING, RavenousStorageTile.CAPACITY);
+            stored.fill(EssenceRegistry.SUFFERING, RavenousStorageTile.CAPACITY);
+            var stack = new ItemStack(VoidHeartBlocks.RAVENOUS_STORAGE);
+            stack.set(VoidHeartDataComponents.ESSENCE_STORAGE, stored);
+            level.setBlockAndUpdate(BEHIND_PILLAR, VoidHeartBlocks.RAVENOUS_STORAGE.defaultBlockState());
+            VoidHeartBlocks.RAVENOUS_STORAGE.setPlacedBy(level, BEHIND_PILLAR, VoidHeartBlocks.RAVENOUS_STORAGE.defaultBlockState(), null, stack);
+        });
+        context.waitTicks(60);
+        server.runOnServer(minecraft ->
+        {
+            var recipe = VoidHeartRecipes.ALTAR_CATEGORY.getRecipe(id("altar/fissure_seed")).orElseThrow();
+            expect(altar(minecraft).canSupply(recipe), "the altar does not count the store behind its pillar");
+            startSeed(minecraft);
+        });
+        waitFor(context, server, 2000, "the seed never finished on the essence of the store behind the pillar", minecraft -> !altar(minecraft).isCrafting());
+        server.runOnServer(minecraft ->
+        {
+            expect(altar(minecraft).getStack().is(VoidFissureContent.FISSURE_SEED), "the altar made " + altar(minecraft).getStack());
+            var left = ((RavenousStorageTile) minecraft.overworld().getBlockEntity(BEHIND_PILLAR)).storage().amount();
+            expect(left == RavenousStorageTile.CAPACITY - DRAUGHT, "the store behind the pillar holds " + left);
+            altar(minecraft).takeResult();
+        });
     }
 
     private static void startSeed(MinecraftServer minecraft)
