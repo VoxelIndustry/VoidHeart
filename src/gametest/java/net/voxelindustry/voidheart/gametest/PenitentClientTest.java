@@ -465,7 +465,7 @@ public class PenitentClientTest implements FabricClientGameTest
                     var stack = item.getItem();
                     if (stack.is(VoidHeartItems.SALT))
                         here += stack.getCount();
-                    else if (stack.is(VoidHeartItems.LISTLESS_LEAD_INGOT))
+                    else if (stack.is(VoidHeartItems.COVETOUS_COPPER_INGOT))
                         ingots += stack.getCount();
                     item.discard();
                 }
@@ -475,7 +475,7 @@ public class PenitentClientTest implements FabricClientGameTest
             }
             return new int[] { salt, ingots, bare };
         });
-        System.out.println("[Penitent] " + KILLS + " kills dropped " + counts[0] + " salt and " + counts[1] + " listless lead ingots");
+        System.out.println("[Penitent] " + KILLS + " kills dropped " + counts[0] + " salt and " + counts[1] + " covetous copper ingots");
         if (counts[2] > 0)
             throw new AssertionError(counts[2] + " of " + KILLS + " Penitents dropped no salt");
         if (counts[1] == 0)
