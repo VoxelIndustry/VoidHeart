@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.world.dungeon;
 
 import net.voxelindustry.voidheart.common.world.dungeon.rooms.RoomCanvas;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -17,6 +18,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class DungeonPlanTest
 {
+    private static final DungeonPlans PLANS = new DungeonPlans();
+
+    @AfterAll
+    static void forgetPlans()
+    {
+        PLANS.clear();
+    }
+
     private static final int MAX_STEP_UP = 1;
     private static final int MAX_DROP = 4;
 
@@ -64,7 +73,7 @@ class DungeonPlanTest
     @MethodSource("dungeons")
     void chests_holdTheDungeonsFixedShareOfCarvingFragments(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         assertThat(plan.chests()).as("chests").isNotEmpty();
         int dealt = 0;
         for (var chest : plan.chests())
@@ -80,7 +89,7 @@ class DungeonPlanTest
     @MethodSource("dungeons")
     void shell_isSealedByUnbreakableWall(DungeonBlueprint blueprint)
     {
-        var grid = DungeonPlan.generate(blueprint).grid();
+        var grid = PLANS.of(blueprint).grid();
         int last = grid.width - 1;
         for (int a = 0; a <= last; a++)
         {
@@ -100,7 +109,7 @@ class DungeonPlanTest
     @MethodSource("dungeons")
     void everyRoom_isReachableOnFootFromTheEntry(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var reached = walk(plan);
 
         assertThat(plan.rooms()).isNotEmpty();
@@ -144,7 +153,7 @@ class DungeonPlanTest
     @MethodSource("dungeons")
     void resources_includeEveryCrystalAndChests(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var counts = new EnumMap<DungeonCrystal, Integer>(DungeonCrystal.class);
         int metal = 0;
         var grid = plan.grid();
@@ -177,7 +186,7 @@ class DungeonPlanTest
         if (blueprint.theme() != DungeonTheme.FOREST)
             return;
 
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         for (var room : plan.rooms())
         {
@@ -220,14 +229,14 @@ class DungeonPlanTest
     @MethodSource("depths")
     void stillDepths_holdNoWater(DungeonBlueprint blueprint)
     {
-        assertThat(count(DungeonPlan.generate(blueprint).grid())).doesNotContainKey(FLUID);
+        assertThat(count(PLANS.of(blueprint).grid())).doesNotContainKey(FLUID);
     }
 
     @ParameterizedTest
     @MethodSource("depths")
     void stillDepths_holdReefLifeAndSmokers(DungeonBlueprint blueprint)
     {
-        var counts = count(DungeonPlan.generate(blueprint).grid());
+        var counts = count(PLANS.of(blueprint).grid());
         assertThat(counts).as("smokers of %s", blueprint).containsKey(SMOKER_VENT);
         assertThat(counts).as("coral of %s", blueprint).containsKey(CORAL_GROWTH);
         assertThat(counts).as("drifting algae of %s", blueprint).containsKey(DRIFT_ALGAE_TIP);
@@ -279,7 +288,7 @@ class DungeonPlanTest
     @MethodSource("depths")
     void stillDepthsLife_isAttachedToSolidSurfaces(DungeonBlueprint blueprint)
     {
-        var grid = DungeonPlan.generate(blueprint).grid();
+        var grid = PLANS.of(blueprint).grid();
         for (int y = 0; y < grid.height; y++)
         {
             for (int z = 0; z < grid.depth; z++)
@@ -338,7 +347,7 @@ class DungeonPlanTest
     @MethodSource("depths")
     void smokers_haveRoomToFireAndStayAwayFromTheEntry(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         var entry = plan.entry();
         for (int y = 0; y < grid.height; y++)
@@ -364,7 +373,7 @@ class DungeonPlanTest
     @MethodSource("dungeons")
     void corridorStairs_endOnAStepLevelWithTheUpperFloor(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         for (var top : plan.stairTops())
         {
@@ -381,7 +390,7 @@ class DungeonPlanTest
     @MethodSource("dungeons")
     void corridorStairs_haveHeadroomOverEveryTread(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         for (var top : plan.stairTops())
         {
@@ -403,7 +412,7 @@ class DungeonPlanTest
     @MethodSource("rime")
     void rimeStairs_keepTheirHeadroomInTheFinishedPlan(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         for (var room : plan.rooms())
         {
@@ -446,7 +455,7 @@ class DungeonPlanTest
     @MethodSource("monastery")
     void monasteryUndercrofts_areWalkedIntoAndClimbedOutOf(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         var reached = walk(plan);
         for (var room : plan.rooms())
@@ -509,7 +518,7 @@ class DungeonPlanTest
         int covered = 0;
         for (var arguments : monastery().toList())
         {
-            var plan = DungeonPlan.generate((DungeonBlueprint) arguments.get()[0]);
+            var plan = PLANS.of((DungeonBlueprint) arguments.get()[0]);
             var grid = plan.grid();
             for (var room : plan.rooms())
             {
@@ -548,7 +557,7 @@ class DungeonPlanTest
         if (blueprint.size() == DungeonSize.LARGE)
             return;
 
-        var first = DungeonPlan.generate(blueprint).grid();
+        var first = PLANS.of(blueprint).grid();
         var second = DungeonPlan.generate(blueprint).grid();
         for (int y = 0; y < first.height; y++)
         {
@@ -564,7 +573,7 @@ class DungeonPlanTest
     @MethodSource("dungeons")
     void returnRift_floatsWithinReachOfTheArrival(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         var entry = plan.entry();
         var rift = plan.returnRift();
