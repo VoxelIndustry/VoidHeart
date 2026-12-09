@@ -101,6 +101,7 @@ import net.voxelindustry.voidheart.common.ley.LeyDebugPayload;
 import net.voxelindustry.voidheart.common.ley.LeyDebugView;
 import net.voxelindustry.voidheart.common.ley.LeyLattice;
 import net.voxelindustry.voidheart.common.ley.anchor.AnchorGlints;
+import net.voxelindustry.voidheart.common.content.armillary.RiftGlints;
 import net.voxelindustry.voidheart.common.ley.trace.LeyMenhirs;
 import net.voxelindustry.voidheart.common.ley.anchor.AnchorPayloads;
 import net.voxelindustry.voidheart.common.ley.anchor.AnchorTravel;
@@ -364,9 +365,12 @@ public class VoidHeart implements ModInitializer
         ServerTickEvents.END_SERVER_TICK.register(AnchorWaypoints::tickServer);
         AnchorGlints.register();
         ServerTickEvents.END_SERVER_TICK.register(AnchorGlints::tickServer);
+        RiftGlints.register();
+        ServerTickEvents.END_SERVER_TICK.register(RiftGlints::tickServer);
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
         {
             AnchorGlints.forget(handler.getPlayer().getUUID());
+            RiftGlints.forget(handler.getPlayer().getUUID());
             AnchorWaypoints.forget(handler.getPlayer().getUUID());
             Knowledge.forgetReader(handler.getPlayer().getUUID());
             Knowledge.forgetUnlocked(handler.getPlayer().getUUID());
@@ -382,6 +386,7 @@ public class VoidHeart implements ModInitializer
             OldAnchors.clear();
             AnchorWaypoints.clear();
             AnchorGlints.clear();
+            RiftGlints.clear();
             AnchorTravel.clear();
             OculusChunkServer.clear();
             net.voxelindustry.voidheart.common.content.oculus.OculusMemoryPayloads.clear();

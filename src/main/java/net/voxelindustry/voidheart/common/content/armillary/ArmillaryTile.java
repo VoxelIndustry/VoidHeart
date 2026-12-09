@@ -743,9 +743,8 @@ public class ArmillaryTile extends TileBase
         var server = player.level().getServer();
         var address = VoidDungeons.open(server, target.size(), target.theme(), target.difficulty());
         var config = VoidHeartConfig.get();
-        int minTicks = config.armillaryConnectionMinMinutes * TICKS_PER_MINUTE;
-        int maxTicks = Math.max(config.armillaryConnectionMinMinutes, config.armillaryConnectionMaxMinutes) * TICKS_PER_MINUTE;
-        int duration = Mth.nextInt(level.getRandom(), minTicks, maxTicks);
+        long duration = ConnectionSpan.ticks((long) config.armillaryConnectionMinMinutes * TICKS_PER_MINUTE, (long) config.armillaryConnectionMaxMinutes * TICKS_PER_MINUTE,
+                target.size(), target.difficulty(), level.getRandom().nextFloat());
         ArmillaryConnections.get(server).open(address, level.dimension(), worldPosition, ArmillaryConnections.now(server), duration);
 
         connection = address;
