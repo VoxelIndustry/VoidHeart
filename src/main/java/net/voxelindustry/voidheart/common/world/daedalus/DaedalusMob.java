@@ -23,6 +23,7 @@ public enum DaedalusMob
     KERNACIAN_DRAGOON(1, 3, 1, Placing.FLOOR, 0),
     // The wardens, one to a district of their theme (DaedalusWardens)
     INGROWN(1, 3, 1),
+    CONDUCTOR(0, 3, 1),
 
     FALLEN_NOVICE(0, 2, 1),
     FALLEN_ADEPT(0, 2, 1),

@@ -21,6 +21,7 @@ import net.voxelindustry.voidheart.common.world.atelier.AtelierPlan;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierSite;
 import net.voxelindustry.voidheart.common.world.atelier.Ateliers;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayLevels;
+import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -181,12 +182,12 @@ public final class VoidDaedalus
     }
 
     /**
-     * Stands the player in the room of the nearest warden, between it and the door it watches, facing the spot it took shape on, searching out from
-     * the district they are in or from the middle.
+     * Stands the player in the room of the nearest warden, or the nearest of one theme's, between it and the door it watches, facing the spot it took
+     * shape on, searching out from the district they are in or from the middle.
      *
      * @return the spot it took shape on
      */
-    public static BlockPos visitWarden(ServerPlayer player)
+    public static BlockPos visitWarden(ServerPlayer player, @Nullable DaedalusTheme theme)
     {
         var level = level(player.level().getServer());
         long seed = level.getSeed();
@@ -201,7 +202,8 @@ public final class VoidDaedalus
                     if (Math.max(Math.abs(x), Math.abs(z)) != radius)
                         continue;
                     var pos = new DistrictPos(from.x() + x, from.z() + z);
-                    if (DaedalusWardens.of(DaedalusTheme.at(pos)) == null)
+                    var here = DaedalusTheme.at(pos);
+                    if (DaedalusWardens.of(here) == null || theme != null && here != theme)
                         continue;
                     var plan = DistrictPlans.get(seed, pos);
                     var warden = plan.mobs().placements().stream().filter(placement -> DaedalusWardens.isWarden(placement.mob())).findFirst().orElse(null);

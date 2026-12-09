@@ -1,0 +1,247 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#foot"
+        },
+        "east": {
+          "texture": "#foot"
+        },
+        "north": {
+          "texture": "#foot"
+        },
+        "south": {
+          "texture": "#foot"
+        },
+        "up": {
+          "texture": "#foot"
+        },
+        "west": {
+          "texture": "#foot"
+        }
+      },
+      "from": [
+        3,
+        0,
+        3
+      ],
+      "to": [
+        13,
+        3,
+        13
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#coil",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#coil",
+          "uv": [
+            0,
+            0,
+            8,
+            9
+          ]
+        },
+        "north": {
+          "texture": "#coil",
+          "uv": [
+            0,
+            0,
+            8,
+            9
+          ]
+        },
+        "south": {
+          "texture": "#coil",
+          "uv": [
+            0,
+            0,
+            8,
+            9
+          ]
+        },
+        "up": {
+          "texture": "#coil",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#coil",
+          "uv": [
+            0,
+            0,
+            8,
+            9
+          ]
+        }
+      },
+      "from": [
+        4,
+        3,
+        4
+      ],
+      "to": [
+        12,
+        12,
+        12
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#coil",
+          "uv": [
+            0,
+            10,
+            6,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#coil",
+          "uv": [
+            0,
+            9,
+            6,
+            10
+          ]
+        },
+        "north": {
+          "texture": "#coil",
+          "uv": [
+            0,
+            9,
+            6,
+            10
+          ]
+        },
+        "south": {
+          "texture": "#coil",
+          "uv": [
+            0,
+            9,
+            6,
+            10
+          ]
+        },
+        "up": {
+          "texture": "#coil",
+          "uv": [
+            0,
+            10,
+            6,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#coil",
+          "uv": [
+            0,
+            9,
+            6,
+            10
+          ]
+        }
+      },
+      "from": [
+        5,
+        12,
+        5
+      ],
+      "to": [
+        11,
+        13,
+        11
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#coil",
+          "uv": [
+            8,
+            8,
+            10,
+            10
+          ]
+        },
+        "east": {
+          "texture": "#coil",
+          "uv": [
+            6,
+            9,
+            8,
+            12
+          ]
+        },
+        "north": {
+          "texture": "#coil",
+          "uv": [
+            6,
+            9,
+            8,
+            12
+          ]
+        },
+        "south": {
+          "texture": "#coil",
+          "uv": [
+            6,
+            9,
+            8,
+            12
+          ]
+        },
+        "up": {
+          "texture": "#coil",
+          "uv": [
+            8,
+            8,
+            10,
+            10
+          ]
+        },
+        "west": {
+          "texture": "#coil",
+          "uv": [
+            6,
+            9,
+            8,
+            12
+          ]
+        }
+      },
+      "from": [
+        7,
+        13,
+        7
+      ],
+      "to": [
+        9,
+        16,
+        9
+      ]
+    }
+  ],
+  "textures": {
+    "coil": "voidheart:block/conductor_coil_lit",
+    "foot": "voidheart:block/voidstone_polished",
+    "particle": "voidheart:block/conductor_coil_lit"
+  }
+}

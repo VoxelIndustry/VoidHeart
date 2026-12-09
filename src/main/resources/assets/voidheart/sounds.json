@@ -5316,5 +5316,90 @@
         "pitch": 1.2
       }
     ]
+  },
+  "entity.conductor.ambient": {
+    "subtitle": "subtitles.voidheart.entity.conductor.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.ambient",
+        "type": "event",
+        "pitch": 1.4,
+        "volume": 0.7
+      }
+    ]
+  },
+  "entity.conductor.hurt": {
+    "subtitle": "subtitles.voidheart.entity.conductor.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.hurt",
+        "type": "event",
+        "pitch": 1.3
+      }
+    ]
+  },
+  "entity.conductor.death": {
+    "subtitle": "subtitles.voidheart.entity.conductor.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.death",
+        "type": "event",
+        "pitch": 1.2
+      }
+    ]
+  },
+  "entity.conductor.step": {
+    "subtitle": "subtitles.voidheart.entity.conductor.step",
+    "sounds": [
+      {
+        "name": "minecraft:block.copper.step",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.7
+      }
+    ]
+  },
+  "entity.conductor.drink": {
+    "subtitle": "subtitles.voidheart.entity.conductor.drink",
+    "sounds": [
+      {
+        "name": "minecraft:block.respawn_anchor.charge",
+        "type": "event",
+        "pitch": 1.5,
+        "volume": 0.8
+      }
+    ]
+  },
+  "entity.conductor.gather": {
+    "subtitle": "subtitles.voidheart.entity.conductor.gather",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.activate",
+        "type": "event",
+        "pitch": 1.6
+      }
+    ]
+  },
+  "entity.conductor.ring": {
+    "subtitle": "subtitles.voidheart.entity.conductor.ring",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.thunder",
+        "type": "event",
+        "pitch": 1.8,
+        "volume": 0.7
+      }
+    ]
+  },
+  "block.conductor_coil.crackle": {
+    "subtitle": "subtitles.voidheart.block.conductor_coil.crackle",
+    "sounds": [
+      {
+        "name": "minecraft:block.campfire.crackle",
+        "type": "event",
+        "pitch": 1.7,
+        "volume": 0.5
+      }
+    ]
   }
 }

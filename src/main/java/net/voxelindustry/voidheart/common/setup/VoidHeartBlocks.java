@@ -207,6 +207,7 @@ public class VoidHeartBlocks
     public static Block FLIGHT_TURNTABLE;
     public static Block INGROWN_RIDGE;
     public static Block INGROWN_KNOT;
+    public static Block CONDUCTOR_COIL;
     public static Block FUNERARY_ORB;
     public static Block SARCOPHAGUS;
     public static Block VOIDSTONE_GLYPHS;
@@ -640,6 +641,13 @@ public class VoidHeartBlocks
                         .strength(1.5F, 6.0F)
                         .noOcclusion(),
                 (block, properties) -> new LoreBlockItem(block, properties, MODID + ".ingrown_knot.lore"));
+        CONDUCTOR_COIL = registerBlock("conductor_coil", net.voxelindustry.voidheart.common.content.daedalus.ConductorCoilBlock::new, BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.COLOR_ORANGE)
+                        .requiresCorrectToolForDrops()
+                        .sound(SoundType.COPPER)
+                        .strength(2.0F, 6.0F)
+                        .noOcclusion(),
+                (block, properties) -> new LoreBlockItem(block, properties, MODID + ".conductor_coil.lore"));
         FUNERARY_ORB = registerBlock("funerary_orb", FuneraryOrbBlock::new, shroudStone().noOcclusion().noCollision().lightLevel(state -> 13)
                 .sound(SoundType.AMETHYST), true);
         SARCOPHAGUS = registerBlock("sarcophagus", SarcophagusBlock::new, shroudStone().noOcclusion(), false);

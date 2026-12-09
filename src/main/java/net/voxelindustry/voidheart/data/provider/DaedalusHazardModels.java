@@ -17,6 +17,7 @@ import net.voxelindustry.voidheart.common.content.daedalus.BulkheadLintelBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.BulkheadPlateBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.CisternIntakeBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.FlightTurntableBlock;
+import net.voxelindustry.voidheart.common.content.daedalus.ConductorCoilBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.IngrownKnotBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.SpeakingHornBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.StackEndBlock;
@@ -58,6 +59,7 @@ final class DaedalusHazardModels
         turntable(generator);
         ingrownRidge(generator);
         ingrownKnot(generator);
+        conductorCoil(generator);
     }
 
     /** The living stone of the Writhing's walls, turned at random as they are. */
@@ -98,6 +100,51 @@ final class DaedalusHazardModels
             return model(textures, elements);
         });
         return id;
+    }
+
+    /**
+     * A copper winding on a voidstone foot under a gilt ring and finial, drawn by {@code .claude/tools/conductor_textures.lua}: dull, and with blue glints
+     * in its turns while it is powered.
+     */
+    private static void conductorCoil(BlockModelGenerators generator)
+    {
+        var block = VoidHeartBlocks.CONDUCTOR_COIL;
+        var dull = coilModel(generator, "");
+        var lit = coilModel(generator, "_lit");
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
+                .with(PropertyDispatch.initial(ConductorCoilBlock.POWERED).generate(on -> plainVariant(on ? lit : dull)))
+                .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+        generator.registerSimpleItemModel(block, dull);
+    }
+
+    private static Identifier coilModel(BlockModelGenerators generator, String suffix)
+    {
+        var id = ModelLocationUtils.getModelLocation(VoidHeartBlocks.CONDUCTOR_COIL, suffix);
+        generator.modelOutput.accept(id, () ->
+        {
+            var textures = new JsonObject();
+            textures.addProperty("particle", BLOCKS + "conductor_coil" + suffix);
+            textures.addProperty("coil", BLOCKS + "conductor_coil" + suffix);
+            textures.addProperty("foot", BLOCKS + "voidstone_polished");
+            var elements = new JsonArray();
+            elements.add(element(3, 0, 3, 13, 3, 13, allFaces("#foot", "down")));
+            elements.add(element(4, 3, 4, 12, 12, 12, boxFaces("#coil", new int[] { 0, 0, 8, 9 }, new int[] { 8, 0, 16, 8 })));
+            elements.add(element(5, 12, 5, 11, 13, 11, boxFaces("#coil", new int[] { 0, 9, 6, 10 }, new int[] { 0, 10, 6, 16 })));
+            elements.add(element(7, 13, 7, 9, 16, 9, boxFaces("#coil", new int[] { 6, 9, 8, 12 }, new int[] { 8, 8, 10, 10 })));
+            return model(textures, elements);
+        });
+        return id;
+    }
+
+    /** Every face of a box from one texture, its four sides sharing one patch and its top and bottom another. */
+    private static JsonObject boxFaces(String texture, int[] side, int[] end)
+    {
+        var faces = new JsonObject();
+        for (var name : new String[] { "north", "south", "east", "west" })
+            faces.add(name, uv(texture, side[0], side[1], side[2], side[3], null));
+        faces.add("up", uv(texture, end[0], end[1], end[2], end[3], null));
+        faces.add("down", uv(texture, end[0], end[1], end[2], end[3], null));
+        return faces;
     }
 
     /** Every face of a box, each taking the texture where it lies in the block; only the bottom may be culled. */

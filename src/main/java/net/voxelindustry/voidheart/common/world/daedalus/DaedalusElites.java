@@ -24,7 +24,7 @@ public final class DaedalusElites
     {
         return switch (mob)
         {
-            case KERNACIAN_DRAGOON, INGROWN, MALIGNANT_BOULDER, STALKING_WRAITH, EYE_MAW, CRAB_SMALL, BARNACLE, BARNACLE_NEST -> false;
+            case KERNACIAN_DRAGOON, INGROWN, CONDUCTOR, MALIGNANT_BOULDER, STALKING_WRAITH, EYE_MAW, CRAB_SMALL, BARNACLE, BARNACLE_NEST -> false;
             default -> true;
         };
     }

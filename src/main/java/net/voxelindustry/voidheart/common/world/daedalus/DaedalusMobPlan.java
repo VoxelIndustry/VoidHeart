@@ -343,7 +343,7 @@ public final class DaedalusMobPlan
                 if (!garrisons.get(index).equals(dragoonRoom))
                     candidates.add(index);
             }
-            candidates.sort((a, b) -> Integer.compare(DaedalusWardens.score(plan, garrisons.get(b)), DaedalusWardens.score(plan, garrisons.get(a))));
+            candidates.sort((a, b) -> Integer.compare(DaedalusWardens.score(warden, plan, garrisons.get(b)), DaedalusWardens.score(warden, plan, garrisons.get(a))));
 
             var canvas = new DaedalusCanvas(16, 16);
             for (int index = 0; index < Math.min(WARDEN_ROOMS_TRIED, candidates.size()); index++)

@@ -19,14 +19,26 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.voxelindustry.voidheart.common.content.daedalus.ArcCollarTile;
+import net.voxelindustry.voidheart.common.content.daedalus.ConductorCoilBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.IngrownKnotBlock;
+import net.voxelindustry.voidheart.common.content.mob.Automaton;
+import net.voxelindustry.voidheart.common.content.mob.Conductor;
 import net.voxelindustry.voidheart.common.content.mob.EliteMobs;
 import net.voxelindustry.voidheart.common.content.mob.Ingrown;
 import net.voxelindustry.voidheart.common.content.research.Discoveries;
 import net.voxelindustry.voidheart.common.content.research.Discovery;
+import net.voxelindustry.voidheart.common.content.daedalus.ArcCollarBlock;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
+import net.voxelindustry.voidheart.common.world.daedalus.ArcCycle;
+import net.voxelindustry.voidheart.common.world.daedalus.ConductorRing;
+import net.voxelindustry.voidheart.common.world.daedalus.DaedalusArcs;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusMobSpawner;
 import net.voxelindustry.voidheart.common.world.daedalus.IngrownRidge;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
@@ -43,6 +55,11 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * arms, then a ridge of living stone rises along the floor toward them: the player is hurt and thrown up and aside, and the ridge stands two blocks high
  * until it crumbles about ten seconds later, leaving nothing behind, as a ridge block broken by hand does. Slain by the player, it drops ravenous gold
  * and the knot of its stone, and is remembered; the knot set down stirs while someone stands near it and stills once they leave.
+ * <p>
+ * A gallery district's Conductor stands at its post among a garrison too. Out of charge, it walks into a colonnade's aisle and drinks the arc there
+ * unhurt. Charged, it plants its staff, and a ring of current runs out along the floor: a player on it is hurt and slowed, a Legionary overloaded, while
+ * a husk on a step and one behind a wall are passed. Slain by the player, it drops covetous copper and its coil, and is remembered; the coil set down
+ * is powered by redstone.
  */
 public class DaedalusWardensClientTest implements FabricClientGameTest
 {
@@ -59,6 +76,22 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
 
     private static final BlockPos BROKEN_RIDGE = new BlockPos(3, FLAT_FEET, 10);
     private static final BlockPos KNOT         = new BlockPos(-8, FLAT_FEET, 0);
+
+    /**
+     * The Conductor's ring on the flat arena: the player east of it, a Legionary west, a husk south on a step and one north behind a wall, all within
+     * the ring's reach. The step is a slab, so the husk stands on its half height whole.
+     */
+    private static final double   CONDUCTOR_X  = 0.5;
+    private static final double   CONDUCTOR_Z  = 0.5;
+    private static final double   RING_PLAYER_X = 6.5;
+    private static final double   LEGIONARY_X  = -5.5;
+    private static final BlockPos STEP        = new BlockPos(0, FLAT_FEET, 6);
+    private static final int      WALL_Z       = -4;
+    private static final double   SHELTERED_Z  = -6.5;
+    private static final BlockPos COIL         = new BlockPos(-8, FLAT_FEET, -6);
+    /** How far from its aisle's middle a Conductor sent to drink is counted as standing in it. */
+    private static final double   AISLE_SLACK  = 1.2;
+    private static final int      DRINK_WALK_TICKS = 300;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -81,7 +114,9 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
                 expect(VoidHeartBlocks.INGROWN_RIDGE.defaultBlockState().is(VoidHeartTags.ENGULFING), "A ridge should be living stone that swallows");
             });
 
-            checkPost(context, world, server);
+            checkPost(context, world, server, "writhing", VoidHeartEntities.INGROWN);
+            checkPost(context, world, server, "gallery", VoidHeartEntities.CONDUCTOR);
+            checkDrink(context, world, server);
             server.runCommand("execute as @a run voidheart daedalus leave");
             context.waitTicks(10);
             server.runCommand("effect clear @a");
@@ -90,8 +125,16 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
             clearScene(server);
             checkSlam(context, server);
             checkBrokenRidge(context, server);
-            checkSlain(context, server);
+            checkSlain(context, server, VoidHeartEntities.INGROWN, "ingrown", 230, 8, "voidheart:ravenous_gold_ingot", "voidheart:ingrown_knot");
             checkKnot(context, server);
+
+            clearArea(server, 0);
+            clearScene(server);
+            checkRing(context, server);
+            checkCharges(context, server);
+            clearScene(server);
+            checkSlain(context, server, VoidHeartEntities.CONDUCTOR, "conductor", 210, 12, "voidheart:covetous_copper_ingot", "voidheart:conductor_coil");
+            checkCoil(context, server);
 
             context.getInput().pressKey(InputConstants.KEY_F1);
             server.runCommand("gamemode creative @a");
@@ -103,36 +146,126 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
     // Its post in a writhing district
     // ---------------------------------------------------------------------------------------------
 
-    private static void checkPost(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
+    private static void checkPost(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server, String theme, EntityType<? extends Mob> type)
     {
+        var name = EntityType.getKey(type).getPath();
         server.runCommand("effect give @a minecraft:night_vision infinite 0 true");
-        server.runCommand("execute as @a run voidheart daedalus warden");
+        server.runCommand("execute as @a run voidheart daedalus warden " + theme);
         context.waitTicks(ARRIVAL_TICKS);
         world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-        waitFor(context, server, CHUNK_TIMEOUT_TICKS, "The warden's post should have its Ingrown", minecraft -> !ingrownsNear(minecraft).isEmpty());
+        waitFor(context, server, CHUNK_TIMEOUT_TICKS, "The warden's post should have its " + name, minecraft -> !wardensNear(minecraft, type).isEmpty());
         server.runOnServer(minecraft ->
         {
-            var found = ingrownsNear(minecraft);
-            expect(found.size() == 1, "A writhing district should have one Ingrown near its post, found " + found.size());
-            var ingrown = found.getFirst();
-            expect(ingrown.entityTags().contains(DaedalusMobSpawner.TRACKED_TAG), "The Ingrown should be counted with the district's mobs");
-            var garrison = ingrown.entityTags().stream().filter(tag -> tag.startsWith(GARRISON_TAG)).findFirst().orElse(null);
-            expect(garrison != null, "The Ingrown should belong to a garrison, its tags are " + ingrown.entityTags());
-            long mates = VoidDaedalus.level(minecraft).getEntities((Entity) null, ingrown.getBoundingBox().inflate(WARDEN_RANGE),
-                    entity -> entity != ingrown && entity.entityTags().contains(garrison)).size();
-            expect(mates >= 1, "The Ingrown's garrison should gather round it, found " + mates + " others");
-            expect(!EliteMobs.isElite(ingrown), "The Ingrown should never be an elite");
+            var found = wardensNear(minecraft, type);
+            expect(found.size() == 1, "A " + theme + " district should have one " + name + " near its post, found " + found.size());
+            var warden = found.getFirst();
+            expect(warden.entityTags().contains(DaedalusMobSpawner.TRACKED_TAG), "The " + name + " should be counted with the district's mobs");
+            var garrison = warden.entityTags().stream().filter(tag -> tag.startsWith(GARRISON_TAG)).findFirst().orElse(null);
+            expect(garrison != null, "The " + name + " should belong to a garrison, its tags are " + warden.entityTags());
+            long mates = VoidDaedalus.level(minecraft).getEntities((Entity) null, warden.getBoundingBox().inflate(WARDEN_RANGE),
+                    entity -> entity != warden && entity.entityTags().contains(garrison)).size();
+            expect(mates >= 1, "The " + name + "'s garrison should gather round it, found " + mates + " others");
+            expect(!EliteMobs.isElite(warden), "The " + name + " should never be an elite");
         });
         context.waitTicks(10);
-        context.takeScreenshot("daedalus-warden-ingrown-post");
+        context.takeScreenshot("daedalus-warden-" + name + "-post");
     }
 
-    private static List<Ingrown> ingrownsNear(MinecraftServer minecraft)
+    private static List<Mob> wardensNear(MinecraftServer minecraft, EntityType<? extends Mob> type)
     {
         var player = player(minecraft);
-        List<Ingrown> found = new ArrayList<>();
-        VoidDaedalus.level(minecraft).getEntities(VoidHeartEntities.INGROWN, ingrown -> ingrown.isAlive() && ingrown.distanceTo(player) < WARDEN_RANGE).forEach(found::add);
+        List<Mob> found = new ArrayList<>();
+        VoidDaedalus.level(minecraft).getEntities(type, warden -> warden.isAlive() && warden.distanceTo(player) < WARDEN_RANGE).forEach(found::add);
         return found;
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // The Conductor drinks a gallery's arc
+    // ---------------------------------------------------------------------------------------------
+
+    private static final String DRINKER = "conductor_drinker";
+
+    /**
+     * Out of charge and with no foe, a Conductor walks from the hall into the nearest colonnade's aisle and waits there; the arc that strikes it there
+     * leaves it whole and charged.
+     */
+    private static void checkDrink(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
+    {
+        server.runCommand("execute as @a run voidheart daedalus hazard arc");
+        context.waitTicks(ARRIVAL_TICKS);
+        world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+        var pair = server.computeOnServer(minecraft -> VoidDaedalus.nearestArc(player(minecraft)));
+        var lead = new BlockPos(pair.x(), pair.y(), pair.z());
+        waitFor(context, server, CHUNK_TIMEOUT_TICKS, "The leading collar should be loaded", minecraft -> VoidDaedalus.level(minecraft).getBlockEntity(lead) instanceof ArcCollarTile);
+        server.runCommand("execute as @a at @s run kill @e[type=!minecraft:player,distance=..64]");
+        setArc(context, server, pair, ArcCycle.Phase.REST);
+        var middle = VoidDaedalus.arcMiddle(pair);
+
+        // Down the hall from the aisle, where the camera stands in the hazard test
+        double fromX = middle.x + (pair.alongX() ? 0 : -4), fromZ = middle.z + (pair.alongX() ? -4 : 0);
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            var conductor = VoidHeartEntities.CONDUCTOR.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            conductor.snapTo(fromX, middle.y, fromZ, 0, 0);
+            conductor.setPersistenceRequired();
+            conductor.addTag(DRINKER);
+            conductor.setCharge(0);
+            level.addFreshEntity(conductor);
+        });
+        server.runCommand("execute in voidheart:daedalus run tp @a " + aimedPose(middle.x + (pair.alongX() ? -1.5 : -6), middle.y + 1.5, middle.z + (pair.alongX() ? -6 : -1.5),
+                middle.x, middle.y + 1.2, middle.z));
+        fly(server);
+        waitFor(context, server, DRINK_WALK_TICKS, "A Conductor out of charge should walk into the colonnade's aisle", minecraft ->
+        {
+            var drinker = drinker(minecraft);
+            return Math.hypot(drinker.getX() - middle.x, drinker.getZ() - middle.z) < AISLE_SLACK && drinker.onGround();
+        });
+        context.waitTicks(10);
+        server.runOnServer(minecraft -> drinker(minecraft).setNoAi(true));
+        context.takeScreenshot("conductor-waiting-in-aisle");
+
+        setArc(context, server, pair, ArcCycle.Phase.ARC);
+        context.takeScreenshot("conductor-drinking");
+        waitFor(context, server, ArcCycle.ARC_TICKS, "The arc should charge the Conductor standing in its aisle", minecraft -> drinker(minecraft).charge() == 1);
+        server.runOnServer(minecraft ->
+        {
+            var drinker = drinker(minecraft);
+            expect(drinker.getHealth() == drinker.getMaxHealth(), "The arc should leave the Conductor whole, it has " + drinker.getHealth());
+            expect(!drinker.hasEffect(MobEffects.SLOWNESS), "The arc should not slow the Conductor");
+            expect(!drinker.isOverloaded(), "The arc should not overload the Conductor");
+        });
+        setArc(context, server, pair, ArcCycle.Phase.REST);
+        server.runOnServer(minecraft -> drinker(minecraft).discard());
+    }
+
+    private static Conductor drinker(MinecraftServer minecraft)
+    {
+        var found = VoidDaedalus.level(minecraft).getEntitiesOfClass(Conductor.class, new AABB(player(minecraft).blockPosition()).inflate(WARDEN_RANGE),
+                conductor -> conductor.entityTags().contains(DRINKER));
+        if (found.isEmpty())
+            throw new AssertionError("The Conductor sent to drink is gone");
+        return found.getFirst();
+    }
+
+    private static void setArc(ClientGameTestContext context, TestServerContext server, DaedalusArcs.Pair pair, ArcCycle.Phase phase)
+    {
+        var lead = new BlockPos(pair.x(), pair.y(), pair.z());
+        server.runCommand("execute as @a run voidheart daedalus hazard arc " + phase.getSerializedName());
+        waitFor(context, server, 20, "The arc pair should show " + phase,
+                minecraft -> VoidDaedalus.level(minecraft).getBlockState(lead).getValue(ArcCollarBlock.PHASE) == phase);
+        waitForClient(context, 20, "The client should see the collars " + phase, minecraft -> minecraft.level.getBlockState(lead).getValue(ArcCollarBlock.PHASE) == phase);
+        context.waitTicks(3);
+    }
+
+    private static void fly(TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+        });
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -149,7 +282,7 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
         context.waitTicks(5);
         float before = server.computeOnServer(minecraft -> player(minecraft).getHealth());
 
-        server.runCommand("execute as @a run voidheart daedalus warden slam");
+        server.runCommand("execute as @a run voidheart daedalus warden strike");
         waitFor(context, server, 40, "The Ingrown should gather a slam toward the player", minecraft -> first(minecraft, VoidHeartEntities.INGROWN).slamTicks() > 0);
         server.runOnServer(minecraft -> expect(countRidge(minecraft) == 0, "No ridge should rise while the slam gathers"));
         waitFor(context, server, IngrownRidge.WINDUP, "The slam should gather", minecraft -> first(minecraft, VoidHeartEntities.INGROWN).slamTicks() >= IngrownRidge.WINDUP - 5);
@@ -244,34 +377,35 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
     // Slain by the player
     // ---------------------------------------------------------------------------------------------
 
-    private static void checkSlain(ClientGameTestContext context, TestServerContext server)
+    private static void checkSlain(ClientGameTestContext context, TestServerContext server, EntityType<? extends Mob> type, String name, float health, double armour,
+                                   String metal, String trophy)
     {
-        var discovery = server.computeOnServer(minecraft -> Discoveries.all(minecraft.registryAccess()).get(id("ingrown")));
-        expect(discovery != null && discovery.kind() == Discovery.Kind.SLAY, "Slaying the Ingrown should be a discovery, got " + discovery);
-        expect(!server.computeOnServer(minecraft -> knowledge(minecraft).getDiscovered().contains(id("ingrown"))), "The Ingrown should not be remembered before it falls");
+        var discovery = server.computeOnServer(minecraft -> Discoveries.all(minecraft.registryAccess()).get(id(name)));
+        expect(discovery != null && discovery.kind() == Discovery.Kind.SLAY, "Slaying the " + name + " should be a discovery, got " + discovery);
+        expect(!server.computeOnServer(minecraft -> knowledge(minecraft).getDiscovered().contains(id(name))), "The " + name + " should not be remembered before it falls");
 
         tp(server, 0.5, FLAT_FEET, -4.5);
         var at = new AABB(-4, FLAT_FEET - 1, -12, 5, FLAT_FEET + 4, -5);
         server.runOnServer(minecraft ->
         {
             var player = player(minecraft);
-            var ingrown = spawn(minecraft, VoidHeartEntities.INGROWN, 0.5, FLAT_FEET, -8.5);
-            ingrown.setNoAi(true);
-            expect(ingrown.getMaxHealth() == 230, "The Ingrown should have 230 health, has " + ingrown.getMaxHealth());
-            expect(ingrown.getAttributeValue(Attributes.ARMOR) == 8, "The Ingrown should have 8 armour, has " + ingrown.getAttributeValue(Attributes.ARMOR));
-            ingrown.hurtServer(minecraft.overworld(), player.damageSources().playerAttack(player), 10000);
-            expect(!ingrown.isAlive(), "The Ingrown should be dead");
+            var warden = spawn(minecraft, type, 0.5, FLAT_FEET, -8.5);
+            warden.setNoAi(true);
+            expect(warden.getMaxHealth() == health, "The " + name + " should have " + health + " health, has " + warden.getMaxHealth());
+            expect(warden.getAttributeValue(Attributes.ARMOR) == armour, "The " + name + " should have " + armour + " armour, has " + warden.getAttributeValue(Attributes.ARMOR));
+            warden.hurtServer(minecraft.overworld(), player.damageSources().playerAttack(player), 10000);
+            expect(!warden.isAlive(), "The " + name + " should be dead");
         });
-        waitFor(context, server, 40, "The Ingrown should drop its loot", minecraft -> !items(minecraft, at).isEmpty());
+        waitFor(context, server, 40, "The " + name + " should drop its loot", minecraft -> !items(minecraft, at).isEmpty());
         context.waitTicks(5);
         server.runOnServer(minecraft ->
         {
             var dropped = items(minecraft, at);
-            int gold = dropped.getOrDefault("voidheart:ravenous_gold_ingot", 0);
-            int knots = dropped.getOrDefault("voidheart:ingrown_knot", 0);
-            expect(gold >= 1 && gold <= 2, "The Ingrown should drop one or two ravenous gold ingots, dropped " + dropped);
-            expect(knots == 1, "The Ingrown should drop one knot of its stone, dropped " + dropped);
-            expect(knowledge(minecraft).getDiscovered().contains(id("ingrown")), "Slaying the Ingrown should be remembered");
+            int ingots = dropped.getOrDefault(metal, 0);
+            int trophies = dropped.getOrDefault(trophy, 0);
+            expect(ingots >= 1 && ingots <= 2, "The " + name + " should drop one or two of " + metal + ", dropped " + dropped);
+            expect(trophies == 1, "The " + name + " should drop one " + trophy + ", dropped " + dropped);
+            expect(knowledge(minecraft).getDiscovered().contains(id(name)), "Slaying the " + name + " should be remembered");
         });
         server.runCommand("kill @e[type=minecraft:item]");
         server.runCommand("kill @e[type=minecraft:experience_orb]");
@@ -323,5 +457,179 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
     {
         var state = minecraft.overworld().getBlockState(KNOT);
         return state.is(VoidHeartBlocks.INGROWN_KNOT) && state.getValue(IngrownKnotBlock.RIPPLING);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // The Conductor's ring
+    // ---------------------------------------------------------------------------------------------
+
+    private static final String SHELTERED = "ring_sheltered";
+
+    /** A mob of the scene that stays where it is put but keeps its AI, so it stands on the ground and can be struck. */
+    private static <T extends Mob> T stand(MinecraftServer minecraft, EntityType<T> type, double x, double y, double z)
+    {
+        var mob = spawn(minecraft, type, x, y, z);
+        mob.setPersistenceRequired();
+        mob.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        return mob;
+    }
+
+    private static void checkRing(ClientGameTestContext context, TestServerContext server)
+    {
+        // A step south of it and a wall north of it, each with a husk where the ring would reach it
+        server.runCommand("setblock " + STEP.getX() + " " + STEP.getY() + " " + STEP.getZ() + " minecraft:oak_slab[type=bottom]");
+        server.runCommand("fill -2 " + FLAT_FEET + " " + WALL_Z + " 2 " + (FLAT_FEET + 1) + " " + WALL_Z + " minecraft:stone_bricks");
+        server.runOnServer(minecraft ->
+        {
+            var conductor = stand(minecraft, VoidHeartEntities.CONDUCTOR, CONDUCTOR_X, FLAT_FEET, CONDUCTOR_Z);
+            conductor.setCharge(ConductorRing.MAX_CHARGE);
+            stand(minecraft, VoidHeartEntities.LEGIONARY, LEGIONARY_X, FLAT_FEET, CONDUCTOR_Z);
+            stand(minecraft, EntityTypes.HUSK, STEP.getX() + 0.5, FLAT_FEET + 0.5, STEP.getZ() + 0.5).addTag(SHELTERED);
+            stand(minecraft, EntityTypes.HUSK, CONDUCTOR_X, FLAT_FEET, SHELTERED_Z).addTag(SHELTERED);
+        });
+        server.runCommand("gamemode survival @a");
+        server.runCommand("effect give @a minecraft:resistance infinite 0 true");
+        aimCamera(server, RING_PLAYER_X, FLAT_FEET, CONDUCTOR_Z, CONDUCTOR_X, FLAT_FEET + 1.6, CONDUCTOR_Z);
+        server.runOnServer(GameTestKit::heal);
+        context.waitTicks(10);
+        server.runOnServer(minecraft ->
+        {
+            for (var husk : sheltered(minecraft))
+                expect(husk.onGround(), "The husk should have settled, it stands at " + husk.position());
+            var onStep = sheltered(minecraft).stream().filter(husk -> husk.getZ() > 3).findFirst().orElseThrow();
+            expect(onStep.getY() >= FLAT_FEET + 0.4, "The husk should stand on the step, it stands at " + onStep.getY());
+        });
+        float before = server.computeOnServer(minecraft -> player(minecraft).getHealth());
+
+        server.runCommand("execute as @a run voidheart daedalus warden strike");
+        waitFor(context, server, 40, "The Conductor should plant its staff", minecraft -> first(minecraft, VoidHeartEntities.CONDUCTOR).plantTicks() > 0);
+        server.runOnServer(minecraft -> expect(player(minecraft).getHealth() == before, "Nothing should be struck while the Conductor's tell runs"));
+        int conductorId = server.computeOnServer(minecraft -> first(minecraft, VoidHeartEntities.CONDUCTOR).getId());
+        waitForClient(context, ConductorRing.TELL_TICKS, "The client should see the tell", minecraft -> ((Conductor) minecraft.level.getEntity(conductorId)).plantTicks() >= ConductorRing.TELL_TICKS - 6);
+        // Spawned facing away, it has turned to face the player east of it
+        server.runOnServer(minecraft ->
+        {
+            float body = first(minecraft, VoidHeartEntities.CONDUCTOR).yBodyRot;
+            expect(Math.abs(Mth.wrapDegrees(body + 90)) < 5, "The Conductor should face the player through its tell, faces " + body);
+        });
+        waitForClient(context, 5, "The client should draw the Conductor facing the player through its tell",
+                minecraft -> Math.abs(Mth.wrapDegrees(((Conductor) minecraft.level.getEntity(conductorId)).yBodyRot + 90)) < 10);
+        context.takeScreenshot("conductor-tell");
+        waitForClient(context, ConductorRing.RUN_TICKS, "The client should see the ring run",
+                minecraft -> ((Conductor) minecraft.level.getEntity(conductorId)).plantTicks() >= ConductorRing.TELL_TICKS + 7);
+        context.takeScreenshot("conductor-ring");
+
+        waitFor(context, server, ConductorRing.TELL_TICKS + ConductorRing.RUN_TICKS + 10, "The ring should hurt the player on the floor",
+                minecraft -> player(minecraft).getHealth() < before);
+        waitFor(context, server, ConductorRing.TELL_TICKS + ConductorRing.RUN_TICKS + Conductor.RECOVER_TICKS + 10, "The Conductor should lift its staff again",
+                minecraft -> first(minecraft, VoidHeartEntities.CONDUCTOR).plantTicks() == 0);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            float hurt = before - player.getHealth();
+            // Twelve, less the fifth that Resistance takes
+            expect(hurt > 8.5 && hurt < 10.5, "The ring should hurt the player about 9.6 through Resistance, took " + hurt);
+            var slow = player.getEffect(MobEffects.SLOWNESS);
+            expect(slow != null && slow.getAmplifier() == ConductorRing.SLOW_AMPLIFIER, "The ring should slow the player, got " + slow);
+            var legionary = first(minecraft, VoidHeartEntities.LEGIONARY);
+            expect(legionary.isOverloaded(), "The ring should overload the Legionary");
+            expect(legionary.getHealth() < legionary.getMaxHealth(), "The ring should hurt the Legionary");
+            for (var husk : sheltered(minecraft))
+            {
+                expect(husk.getHealth() == husk.getMaxHealth() && !husk.hasEffect(MobEffects.SLOWNESS),
+                        "The ring should pass the husk " + (husk.getZ() > 0 ? "on the step" : "behind the wall") + ", it has " + husk.getHealth());
+            }
+            expect(first(minecraft, VoidHeartEntities.CONDUCTOR).charge() == ConductorRing.MAX_CHARGE - 1, "The ring should spend one charge");
+        });
+        server.runCommand("gamemode creative @a");
+        server.runCommand("effect clear @a");
+        server.runCommand("kill @e[type=minecraft:husk]");
+        server.runCommand("kill @e[type=voidheart:legionary]");
+        server.runCommand("fill -2 " + FLAT_FEET + " " + WALL_Z + " 2 " + (FLAT_FEET + 1) + " " + WALL_Z + " minecraft:air");
+        server.runCommand("setblock " + STEP.getX() + " " + STEP.getY() + " " + STEP.getZ() + " minecraft:air");
+        // Long enough for the slain to finish falling and their smoke to clear out of the next shots
+        context.waitTicks(50);
+        server.runCommand("kill @e[type=minecraft:item]");
+    }
+
+    private static List<LivingEntity> sheltered(MinecraftServer minecraft)
+    {
+        return minecraft.overworld().getEntitiesOfClass(LivingEntity.class, new AABB(-20, FLAT_FEET - 2, -20, 20, FLAT_FEET + 4, 20),
+                entity -> entity.entityTags().contains(SHELTERED));
+    }
+
+    /** Its windings light one by one with its charges, seen from behind, where all three show. */
+    private static void checkCharges(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var conductor = first(minecraft, VoidHeartEntities.CONDUCTOR);
+            conductor.setNoAi(true);
+            conductor.snapTo(CONDUCTOR_X, FLAT_FEET, CONDUCTOR_Z, 0, 0);
+            conductor.setYHeadRot(0);
+            conductor.setYBodyRot(0);
+        });
+        aimFrom(context, server, CONDUCTOR_X + 2.5, FLAT_FEET + 0.6, CONDUCTOR_Z + 3.5, CONDUCTOR_X, FLAT_FEET + 1.6, CONDUCTOR_Z, 10);
+        context.takeScreenshot("conductor-rest-three-quarter");
+        for (int charge = 0; charge <= ConductorRing.MAX_CHARGE; charge++)
+        {
+            int held = charge;
+            server.runOnServer(minecraft -> first(minecraft, VoidHeartEntities.CONDUCTOR).setCharge(held));
+            aimFrom(context, server, CONDUCTOR_X - 2.2, FLAT_FEET + 1.4, CONDUCTOR_Z - 2.6, CONDUCTOR_X, FLAT_FEET + 1.9, CONDUCTOR_Z, 5);
+            context.takeScreenshot("conductor-charge-" + charge);
+        }
+        server.runOnServer(minecraft -> first(minecraft, VoidHeartEntities.CONDUCTOR).discard());
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // The coil
+    // ---------------------------------------------------------------------------------------------
+
+    private static void checkCoil(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("setblock " + COIL.getX() + " " + COIL.getY() + " " + COIL.getZ() + " voidheart:conductor_coil[facing=east]");
+        context.waitTicks(3);
+        server.runOnServer(minecraft -> expect(!powered(minecraft), "The coil should lie dull with no redstone"));
+        aimFrom(context, server, COIL.getX() + 2.2, FLAT_FEET + 0.6, COIL.getZ() + 1.6, COIL.getX() + 0.5, FLAT_FEET + 0.45, COIL.getZ() + 0.5, 5);
+        context.takeScreenshot("conductor-coil-dull");
+
+        server.runCommand("setblock " + (COIL.getX() - 1) + " " + COIL.getY() + " " + COIL.getZ() + " minecraft:redstone_block");
+        waitFor(context, server, 10, "Redstone beside the coil should power it", DaedalusWardensClientTest::powered);
+        context.waitTicks(6);
+        context.takeScreenshot("conductor-coil-powered");
+        server.runCommand("setblock " + (COIL.getX() - 1) + " " + COIL.getY() + " " + COIL.getZ() + " minecraft:air");
+        waitFor(context, server, 10, "The coil should go dull once its redstone is gone", minecraft -> !powered(minecraft));
+
+        // Broken by hand, it drops itself
+        server.runCommand("gamemode survival @a");
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE));
+            expect(player.gameMode.destroyBlock(COIL), "The player should break the coil");
+        });
+        waitFor(context, server, 20, "The broken coil should drop itself",
+                minecraft -> items(minecraft, new AABB(COIL).inflate(3)).getOrDefault("voidheart:conductor_coil", 0) == 1);
+        server.runCommand("kill @e[type=minecraft:item]");
+        server.runCommand("gamemode creative @a");
+
+        // In the hand and the inventory
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartBlocks.CONDUCTOR_COIL)));
+        context.waitFor(minecraft -> minecraft.player.getMainHandItem().is(VoidHeartBlocks.CONDUCTOR_COIL.asItem()), 40);
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        aimFrom(context, server, 0.5, FLAT_FEET + 2, 14.5, 0.5, FLAT_FEET + 4, 30, 6);
+        context.takeScreenshot("conductor-coil-in-hand");
+        context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
+        context.waitTicks(5);
+        context.takeScreenshot("conductor-coil-inventory");
+        context.setScreen(() -> null);
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
+    }
+
+    private static boolean powered(MinecraftServer minecraft)
+    {
+        var state = minecraft.overworld().getBlockState(COIL);
+        return state.is(VoidHeartBlocks.CONDUCTOR_COIL) && state.getValue(ConductorCoilBlock.POWERED);
     }
 }

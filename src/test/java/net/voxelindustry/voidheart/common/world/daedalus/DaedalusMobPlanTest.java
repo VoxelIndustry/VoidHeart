@@ -121,7 +121,7 @@ class DaedalusMobPlanTest
     }
 
     @Test
-    void eachWrithingDistrictHasOneIngrownJoiningAGarrison_andNoOtherThemeHasOne()
+    void eachDistrictHasOneWardenOfItsThemeJoiningAGarrison_andThemesWithoutOneHaveNone()
     {
         for (long seed : DRAGOON_SEEDS)
         {
@@ -133,14 +133,15 @@ class DaedalusMobPlanTest
                     var placements = plan.mobs().placements();
                     var wardens = placements.stream().filter(placement -> DaedalusWardens.isWarden(placement.mob())).toList();
                     String where = theme + " " + pos + " seed " + seed;
-                    if (theme != DaedalusTheme.WRITHING)
+                    var expected = DaedalusWardens.of(theme);
+                    if (expected == null)
                     {
                         assertTrue(wardens.isEmpty(), "A warden in " + where);
                         continue;
                     }
-                    assertEquals(1, wardens.size(), "Ingrowns in " + where);
+                    assertEquals(1, wardens.size(), "Wardens in " + where);
                     var warden = wardens.getFirst();
-                    assertEquals(DaedalusMob.INGROWN, warden.mob());
+                    assertEquals(expected, warden.mob(), "The warden of " + where);
                     assertNull(warden.elite(), "An elite warden in " + where);
                     assertNotEquals(DaedalusMobPlan.NO_GARRISON, warden.garrison(), "The warden keeps no garrison in " + where);
                     var dragoon = placements.stream().filter(placement -> placement.mob() == DaedalusMob.KERNACIAN_DRAGOON).findFirst().orElseThrow();
@@ -149,6 +150,16 @@ class DaedalusMobPlanTest
                     assertTrue(room.minI() <= warden.i() && warden.i() <= room.maxI() && room.minJ() <= warden.j() && warden.j() <= room.maxJ() && warden.k() == room.minK(),
                             "The warden stands outside its garrison room in " + where);
                     assertTrue(plan.mobs().garrisonSize(warden.garrison()) > 1, "The warden stands alone in " + where);
+                    if (expected == DaedalusMob.CONDUCTOR)
+                    {
+                        // The Dragoon keeps its own room, whether or not it is a garrison room
+                        int best = plan.garrisons().rooms().stream()
+                                .filter(other -> !(other.minI() <= dragoon.i() && dragoon.i() <= other.maxI() && other.minJ() <= dragoon.j() && dragoon.j() <= other.maxJ()
+                                        && other.minK() <= dragoon.k() && dragoon.k() <= other.maxK()))
+                                .mapToInt(other -> DaedalusWardens.pairsIn(plan, other)).max().orElse(0);
+                        if (best > 0)
+                            assertTrue(DaedalusWardens.pairsIn(plan, room) > 0, "The Conductor stands in a room with no arc pair, though one has " + best + ", in " + where);
+                    }
 
                     var canvas = painted(plan);
                     var spot = spots(plan, canvas).get(warden);
