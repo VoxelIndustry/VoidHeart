@@ -108,7 +108,17 @@ public class MendingAltarClientTest implements FabricClientGameTest
         });
 
         context.waitTicks(25);
+        // The client draws the stream of Offering spent from what it is told the altar holds
+        expect(context.computeOnClient(minecraft -> minecraft.level.getBlockEntity(ALTAR) instanceof MendingAltarTile altar
+                && altar.isRepairing() && altar.getOffering() >= OfferingHarvest.PRICE_PER_POINT), "the client did not see the altar spending Offering");
         context.takeScreenshot("mending-altar-drinking");
+        aimCamera(server, ALTAR.getX() + 2.2, FLAT_FEET + 0.6, ALTAR.getZ() + 0.5, ALTAR.getX() + 0.5, FLAT_FEET + 0.9, ALTAR.getZ() + 0.5);
+        context.waitTicks(10);
+        context.takeScreenshot("mending-altar-drinking-side");
+        aimCamera(server, ALTAR.getX() + 0.5, FLAT_FEET + 0.4, ALTAR.getZ() - 1.4, ALTAR.getX() + 0.5, FLAT_FEET + 1, ALTAR.getZ() + 0.5);
+        context.waitTicks(10);
+        context.takeScreenshot("mending-altar-drinking-close");
+        aimAtAltar(context, server);
 
         // A diamond laid while the altar drinks is eaten before any more Offering is spent
         var laid = server.computeOnServer(minecraft ->

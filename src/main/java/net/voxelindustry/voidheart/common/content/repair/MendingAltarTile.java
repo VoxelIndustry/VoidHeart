@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.steamlayer.tile.TileBase;
 import net.voxelindustry.voidheart.common.content.altar.AltarItemParticleEffect;
 import net.voxelindustry.voidheart.common.content.altar.AltarStreams;
@@ -65,6 +66,16 @@ public class MendingAltarTile extends TileBase implements PillarLinkedTile, IEss
     @Getter
     private int offering;
     private int gulpProgress;
+
+    // The stream of Offering spent: motes per tick, and where each starts, swings out and turns in, as a radius from the altar's centre and a height
+    // over its foot
+    private static final int    OFFERING_MOTES_PER_TICK = 1;
+    private static final double OFFERING_START_RADIUS   = 0.7;
+    private static final double OFFERING_START_HEIGHT   = 0.15;
+    private static final double OFFERING_SWING_RADIUS   = 1.0;
+    private static final double OFFERING_SWING_HEIGHT   = 0.6;
+    private static final double OFFERING_INNER_RADIUS   = 0.5;
+    private static final double OFFERING_INNER_HEIGHT   = 1.1;
 
     private final List<VoidPillarTile> pillars = new ArrayList<>(4);
 
@@ -374,6 +385,31 @@ public class MendingAltarTile extends TileBase implements PillarLinkedTile, IEss
                         consumingPillarPos.getX() + 0.5, consumingPillarPos.getY() + 1 + 4 / 16D, consumingPillarPos.getZ() + 0.5,
                         end.x(), end.y(), end.z());
         }
+        else if (offering >= OfferingHarvest.PRICE_PER_POINT && !tool.isEmpty())
+        {
+            for (int index = 0; index < OFFERING_MOTES_PER_TICK; index++)
+                spawnOfferingMote(end);
+        }
+    }
+
+    /**
+     * A mote of the Offering being spent curls up out of the altar into the tool: from low beside the altar, half around it, and in from above.
+     */
+    private void spawnOfferingMote(Vector3f end)
+    {
+        var random = getLevel().getRandom();
+        double angle = random.nextDouble() * Math.PI * 2;
+        double turn = (random.nextBoolean() ? 1 : -1) * Math.PI;
+        var center = Vec3.atCenterOf(getBlockPos());
+        var first = aroundAltar(center, angle + turn * 0.4, OFFERING_SWING_RADIUS, OFFERING_SWING_HEIGHT);
+        var second = aroundAltar(center, angle + turn * 0.8, OFFERING_INNER_RADIUS, OFFERING_INNER_HEIGHT);
+        var start = aroundAltar(center, angle, OFFERING_START_RADIUS, OFFERING_START_HEIGHT);
+        getLevel().addParticle(new OfferingStreamParticleEffect(first, second), start.x(), start.y(), start.z(), end.x(), end.y(), end.z());
+    }
+
+    private static Vector3f aroundAltar(Vec3 center, double angle, double radius, double height)
+    {
+        return new Vector3f((float) (center.x() + Math.cos(angle) * radius), (float) (center.y() - 0.5 + height), (float) (center.z() + Math.sin(angle) * radius));
     }
 
     @Override

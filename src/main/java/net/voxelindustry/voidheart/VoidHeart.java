@@ -82,6 +82,7 @@ import net.voxelindustry.voidheart.common.command.VoidHeartCommands;
 import net.voxelindustry.voidheart.common.config.VoidHeartConfig;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryChunkHold;
 import net.voxelindustry.voidheart.common.content.altar.AltarItemParticleEffect;
+import net.voxelindustry.voidheart.common.content.repair.OfferingStreamParticleEffect;
 import net.voxelindustry.voidheart.common.content.altar.AltarVoidParticleEffect;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.oculus.OculusChunkPayloads;
@@ -147,6 +148,7 @@ public class VoidHeart implements ModInitializer
     public static ResourceKey<DimensionType> VOID_DIMENSION_KEY;
     public static ParticleType<AltarVoidParticleEffect> ALTAR_VOID_PARTICLE;
     public static ParticleType<AltarItemParticleEffect> ALTAR_ITEM_PARTICLE;
+    public static ParticleType<OfferingStreamParticleEffect> MENDING_OFFERING_PARTICLE;
     public static ParticleType<PortalFrameParticleEffect> PORTAL_FRAME_PARTICLE;
     public static ParticleType<ShatterForgeRuneParticleEffect> SHATTER_FORGE_RUNE_PARTICLE;
     public static ParticleType<ShatterForgeItemParticleEffect> SHATTER_FORGE_ITEM_PARTICLE;
@@ -431,6 +433,8 @@ public class VoidHeart implements ModInitializer
                 Identifier.fromNamespaceAndPath(MODID, "altar_void"), ALTAR_VOID_PARTICLE = FabricParticleTypes.complex(true, AltarVoidParticleEffect.CODEC, AltarVoidParticleEffect.STREAM_CODEC));
         Registry.register(BuiltInRegistries.PARTICLE_TYPE,
                 Identifier.fromNamespaceAndPath(MODID, "altar_item"), ALTAR_ITEM_PARTICLE = FabricParticleTypes.complex(true, AltarItemParticleEffect.CODEC, AltarItemParticleEffect.STREAM_CODEC));
+        Registry.register(BuiltInRegistries.PARTICLE_TYPE,
+                Identifier.fromNamespaceAndPath(MODID, "mending_offering"), MENDING_OFFERING_PARTICLE = FabricParticleTypes.complex(true, OfferingStreamParticleEffect.CODEC, OfferingStreamParticleEffect.STREAM_CODEC));
         Registry.register(BuiltInRegistries.PARTICLE_TYPE,
                 Identifier.fromNamespaceAndPath(MODID, "portal_frame"), PORTAL_FRAME_PARTICLE = FabricParticleTypes.complex(true, PortalFrameParticleEffect.CODEC, PortalFrameParticleEffect.STREAM_CODEC));
         Registry.register(BuiltInRegistries.PARTICLE_TYPE,
