@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.world.dungeon;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -18,6 +19,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class DungeonMobPlanTest
 {
+    private static final DungeonPlans PLANS = new DungeonPlans();
+
+    @AfterAll
+    static void forgetPlans()
+    {
+        PLANS.clear();
+    }
+
     private static final int SEEDS = 3;
     private static final int MIX_DUNGEONS = 40;
 
@@ -129,7 +138,7 @@ class DungeonMobPlanTest
     @MethodSource("blueprints")
     void mobs_fillTheBudgetAndBelongToTheTheme(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         int budget = DungeonMobTable.budget(blueprint.size(), blueprint.difficulty());
         var roster = DungeonMobTable.roster(blueprint.theme(), blueprint.difficulty());
 
@@ -169,7 +178,7 @@ class DungeonMobPlanTest
     @MethodSource("blueprints")
     void mobs_standOnGroundOrHoldASurface(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         for (var placement : plan.mobs())
         {
@@ -195,7 +204,7 @@ class DungeonMobPlanTest
     @MethodSource("blueprints")
     void nests_alwaysHoldOnToSomething(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         boolean pests = blueprint.theme() == DungeonTheme.FOREST || blueprint.theme() == DungeonTheme.MYCOSIS || blueprint.theme() == DungeonTheme.GLASSED
                 || blueprint.theme() == DungeonTheme.DEPTHS;
@@ -224,7 +233,7 @@ class DungeonMobPlanTest
     @MethodSource("blueprints")
     void flyers_hangInTheAirWithRoomForThemselves(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         for (var placement : plan.mobs())
         {
@@ -247,7 +256,7 @@ class DungeonMobPlanTest
     @MethodSource("blueprints")
     void eyeMaws_comeInFlocks(DungeonBlueprint blueprint)
     {
-        var maws = DungeonPlan.generate(blueprint).mobs().stream().filter(placement -> placement.mob() == DungeonMob.EYE_MAW).toList();
+        var maws = PLANS.of(blueprint).mobs().stream().filter(placement -> placement.mob() == DungeonMob.EYE_MAW).toList();
         if (maws.size() < 2)
             return;
 
@@ -288,6 +297,6 @@ class DungeonMobPlanTest
     @MethodSource("blueprints")
     void mobs_areDeterministic(DungeonBlueprint blueprint)
     {
-        assertThat(DungeonPlan.generate(blueprint).mobs()).isEqualTo(DungeonPlan.generate(blueprint).mobs());
+        assertThat(PLANS.of(blueprint).mobs()).isEqualTo(DungeonPlan.generate(blueprint).mobs());
     }
 }

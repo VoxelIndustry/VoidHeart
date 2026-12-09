@@ -66,6 +66,19 @@ class ResearchTreeDataTest
     }
 
     @Test
+    void saltRite_isFoundThroughEitherSaltDungeon()
+    {
+        var saltRite = TREE.get(Identifier.fromNamespaceAndPath("voidheart", "salt_rite"));
+        var completed = List.of(Identifier.fromNamespaceAndPath("voidheart", "tria_prima"));
+
+        assertThat(saltRite.isDiscoverable(completed, List.of(), List.of())).isFalse();
+        // The Still Depths' silt, or any salt block of the Salt Pits
+        for (var clue : List.of("abyssal_silt", "rock_salt", "cut_salt", "carved_salt", "salt_bricks", "salt_brick_stairs", "salt_brick_slab", "salt_brick_wall",
+                "salt_pillar", "salt_glow"))
+            assertThat(saltRite.isDiscoverable(completed, List.of(), List.of(Identifier.fromNamespaceAndPath("voidheart", clue)))).as(clue).isTrue();
+    }
+
+    @Test
     void wayDown_keepsItsReducedInsightPrices()
     {
         assertThat(TREE.get(id("shatter_forge")).insightCost()).isEqualTo(4);

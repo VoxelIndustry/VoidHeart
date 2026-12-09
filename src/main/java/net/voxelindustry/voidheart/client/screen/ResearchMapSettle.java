@@ -14,7 +14,7 @@ import java.util.Arrays;
 final class ResearchMapSettle
 {
     private static final int    ROUNDS      = 900;
-    private static final int    FINISH      = 400;
+    private static final int    FINISH      = 800;
     private static final double STEP_FIRST  = 8;
     private static final double STEP_LAST   = 0.3;
     private static final double STEP_FINISH = 1;

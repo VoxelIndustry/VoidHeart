@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
@@ -23,7 +24,8 @@ import org.jspecify.annotations.Nullable;
  */
 public class OreCartBlock extends HorizontalDirectionalBlock implements EntityBlock
 {
-    private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 13, 15);
+    /** The tub to its rim, and the heap's two upper tiers over it, so the outline reaches the top of the ore. Both are square, so they hold for every facing. */
+    private static final VoxelShape SHAPE = Shapes.or(Block.box(1, 0, 1, 15, 12, 15), Block.box(3, 12, 3, 13, 14, 13));
 
     public OreCartBlock(Properties properties)
     {

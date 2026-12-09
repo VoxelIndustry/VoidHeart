@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "voidheart:plaster_pilaster",
+  "result": {
+    "id": "voidheart:plaster_panel"
+  }
+}

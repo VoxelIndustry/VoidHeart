@@ -50,6 +50,8 @@ public class ArmillaryRender implements BlockEntityRenderer<ArmillaryTile, Armil
     private static final int     BAND_EVERY   = 3;
     private static final float   BAND_GROWTH  = 1.35F;
     private static final float   PIN_SIZE     = 0.075F;
+    /** Texture spans per block on a pin's faces, near the rings' own density, so its square cross-section and length keep their proportions. */
+    private static final float   PIN_UV_PER_BLOCK = 2.7F;
 
     private static final float PORTAL_RADIUS   = 0.5F;
     private static final float PORTAL_OPEN_TICKS = 45;
@@ -231,8 +233,9 @@ public class ArmillaryRender implements BlockEntityRenderer<ArmillaryTile, Armil
         // Outer, inner, front and back faces, then the two ends which show where the bands are thicker
         linkQuad(pose, buffer, end[1][0], end[1][1], half, end[1][0], end[1][1], -half, start[1][0], start[1][1], -half, start[1][0], start[1][1], half, 1, vMax, tint, light, nx, ny, 0);
         linkQuad(pose, buffer, start[0][0], start[0][1], half, start[0][0], start[0][1], -half, end[0][0], end[0][1], -half, end[0][0], end[0][1], half, 1, vMax, tint, light, -nx, -ny, 0);
-        linkQuad(pose, buffer, start[0][0], start[0][1], half, end[0][0], end[0][1], half, end[1][0], end[1][1], half, start[1][0], start[1][1], half, 1, vMax, tint, light, 0, 0, 1);
-        linkQuad(pose, buffer, end[0][0], end[0][1], -half, start[0][0], start[0][1], -half, start[1][0], start[1][1], -half, end[1][0], end[1][1], -half, 1, vMax, tint, light, 0, 0, -1);
+        // Front and back start on their outer edge, so the texture runs along the ring as on the other faces instead of across its thickness
+        linkQuad(pose, buffer, start[1][0], start[1][1], half, start[0][0], start[0][1], half, end[0][0], end[0][1], half, end[1][0], end[1][1], half, 1, vMax, tint, light, 0, 0, 1);
+        linkQuad(pose, buffer, end[1][0], end[1][1], -half, end[0][0], end[0][1], -half, start[0][0], start[0][1], -half, start[1][0], start[1][1], -half, 1, vMax, tint, light, 0, 0, -1);
         linkQuad(pose, buffer, start[1][0], start[1][1], half, start[1][0], start[1][1], -half, start[0][0], start[0][1], -half, start[0][0], start[0][1], half, vMax, vMax, tint, light, ny, -nx, 0);
         linkQuad(pose, buffer, end[0][0], end[0][1], half, end[0][0], end[0][1], -half, end[1][0], end[1][1], -half, end[1][0], end[1][1], half, vMax, vMax, tint, light, -ny, nx, 0);
     }
@@ -293,12 +296,15 @@ public class ArmillaryRender implements BlockEntityRenderer<ArmillaryTile, Armil
 
     private static void box(PoseStack.Pose pose, VertexConsumer buffer, float x0, float y0, float z0, float x1, float y1, float z1, int light)
     {
-        quad(pose, buffer, x0, y1, z1, x0, y0, z1, x1, y0, z1, x1, y1, z1, 0.25F, 0.25F, -1, light, 0, 0, 1);
-        quad(pose, buffer, x1, y1, z0, x1, y0, z0, x0, y0, z0, x0, y1, z0, 0.25F, 0.25F, -1, light, 0, 0, -1);
-        quad(pose, buffer, x0, y1, z0, x0, y0, z0, x0, y0, z1, x0, y1, z1, 0.25F, 0.25F, -1, light, -1, 0, 0);
-        quad(pose, buffer, x1, y1, z1, x1, y0, z1, x1, y0, z0, x1, y1, z0, 0.25F, 0.25F, -1, light, 1, 0, 0);
-        quad(pose, buffer, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, 0.25F, 0.25F, -1, light, 0, 1, 0);
-        quad(pose, buffer, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1, 0.25F, 0.25F, -1, light, 0, -1, 0);
+        // Each face's u runs along its second edge and v along its first, so both are sized from the face's own extent
+        float u = PIN_UV_PER_BLOCK;
+        float dx = (x1 - x0) * u, dy = (y1 - y0) * u, dz = (z1 - z0) * u;
+        quad(pose, buffer, x0, y1, z1, x0, y0, z1, x1, y0, z1, x1, y1, z1, dx, dy, -1, light, 0, 0, 1);
+        quad(pose, buffer, x1, y1, z0, x1, y0, z0, x0, y0, z0, x0, y1, z0, dx, dy, -1, light, 0, 0, -1);
+        quad(pose, buffer, x0, y1, z0, x0, y0, z0, x0, y0, z1, x0, y1, z1, dz, dy, -1, light, -1, 0, 0);
+        quad(pose, buffer, x1, y1, z1, x1, y0, z1, x1, y0, z0, x1, y1, z0, dz, dy, -1, light, 1, 0, 0);
+        quad(pose, buffer, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, dx, dz, -1, light, 0, 1, 0);
+        quad(pose, buffer, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1, dx, dz, -1, light, 0, -1, 0);
     }
 
     /**

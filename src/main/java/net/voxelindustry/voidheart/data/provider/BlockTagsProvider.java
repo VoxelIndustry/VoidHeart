@@ -9,6 +9,7 @@ import net.minecraft.tags.BlockTags;
 import net.voxelindustry.voidheart.common.content.monastery.MonasteryContent;
 import net.voxelindustry.voidheart.common.invasion.InvasionContent;
 import net.minecraft.world.level.block.Blocks;
+import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
@@ -167,5 +168,67 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
             hoe.add(block.builtInRegistryHolder().key());
         for (var block : java.util.List.of(InvasionContent.BREACH_GRISTLE, InvasionContent.BREACH_BONE, InvasionContent.RIB_BONE))
             pickaxeMineable.add(block.builtInRegistryHolder().key());
+
+        snowTags();
+    }
+
+    // Small heads, ornaments and spikes whose box isn't what is drawn: snow fills the whole floor and none lies on them
+    private static final java.util.List<String> SNOW_ORNAMENTS = java.util.List.of(
+            "void_skeleton_head", "marionette_soldier_head", "marionette_dancer_head", "marionette_jester_head",
+            "small_azurium_bundle", "medium_azurium_bundle", "large_azurium_bundle",
+            "small_rubrum_bundle", "medium_rubrum_bundle", "large_rubrum_bundle",
+            "small_memoriam_bundle", "medium_memoriam_bundle", "large_memoriam_bundle",
+            "geode_cluster", "resonant_crystal", "crystal_spikes",
+            "eye_bottle", "placed_flasks", "votive_rack", "salt_ward", "gnawing_stake", "ley_ward", "broken_lancet");
+
+    /**
+     * Spirit of the Lands lets snow share a block with what stands in it. These tags only load with that mod, so they need nothing of it here.
+     * Snow only lies at the foot of what is in falls_through; full_floor, bare_top and stays_under only shape that snow, so every block in them
+     * is in falls_through too. Two-high spikes are plants instead, as its tall plants are.
+     */
+    private void snowTags()
+    {
+        snowTag("snowloggable/plants", "spore_puffball", "still_kelp", "pallid_coral", "violet_coral", "lumen_coral", "still_anemone",
+                "giant_tube_worms", "singing_crystal", "azurium_spike");
+        snowTag("snowloggable/no_snowfall", "still_kelp", "giant_tube_worms", "singing_crystal", "azurium_spike");
+
+        var fallsThrough = new java.util.LinkedHashSet<>(java.util.List.of("void_door", "underway_door", "atelier_door", "rift_entry"));
+
+        var fullFloor = new java.util.ArrayList<>(SNOW_ORNAMENTS);
+        // Bars, hanging lamps and thin columns
+        fullFloor.addAll(java.util.List.of("portcullis", "chandelier", "limelight", "ravenous_relay", "knowledge_column", "void_loom"));
+        snowTag("snowloggable/full_floor", fullFloor.toArray(String[]::new));
+
+        var bareTop = new java.util.ArrayList<>(SNOW_ORNAMENTS);
+        // What shows items, or draws a render or moving parts, over its top
+        bareTop.addAll(java.util.List.of("void_altar", "void_pillar", "shatter_forge", "oculus_table", "mending_altar", "rune_pedestal",
+                "cell_socket", "beam_focus", "void_armor_base", "conveyor", "crystal_cradle", "deep_siphon", "azurium_pylon",
+                "wrought_anchor", "ley_stone", "gnawer", "beholder", "build_projector", "armillary_core", "ravenous_storage",
+                "ravenous_engine", "sarcophagus"));
+        // Vessels and basins, which keep snow out of them as a cauldron does
+        var vessels = java.util.List.of("crucible", "alembic", "athanor", "ventricle_basin", "boundless_vessel", "blessed_cradle");
+        bareTop.addAll(vessels);
+        snowTag("snowloggable/bare_top", bareTop.toArray(String[]::new));
+        snowTag("snowloggable/stays_under", vessels.toArray(String[]::new));
+
+        fallsThrough.addAll(fullFloor);
+        fallsThrough.addAll(bareTop);
+        snowTag("snowloggable/falls_through", fallsThrough.toArray(String[]::new));
+
+        snowTag("settles_on", "heart_cradle", "ore_cart", "large_rubrum_cell", "malignant_tormenter");
+    }
+
+    private void snowTag(String path, String... blocks)
+    {
+        var tag = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK,
+                net.minecraft.resources.Identifier.fromNamespaceAndPath("spiritofthelands", path));
+        var builder = builder(tag).setReplace(false);
+        for (var name : blocks)
+        {
+            var id = net.minecraft.resources.Identifier.fromNamespaceAndPath(VoidHeart.MODID, name);
+            if (!net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(id))
+                throw new IllegalStateException("No block " + id + " for snow tag " + path);
+            builder.add(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, id));
+        }
     }
 }

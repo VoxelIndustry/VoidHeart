@@ -4597,5 +4597,338 @@
         "pitch": 0.5
       }
     ]
+  },
+  "block.void_altar.ignite": {
+    "subtitle": "subtitles.voidheart.block.void_altar.ignite",
+    "sounds": [
+      {
+        "name": "minecraft:block.respawn_anchor.charge",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.7
+      }
+    ]
+  },
+  "block.void_altar.hum": {
+    "subtitle": "subtitles.voidheart.block.void_altar.hum",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.ambient",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.4
+      }
+    ]
+  },
+  "block.void_altar.draw": {
+    "subtitle": "subtitles.voidheart.block.void_altar.draw",
+    "sounds": [
+      {
+        "name": "minecraft:item.chorus_fruit.teleport",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.3
+      }
+    ]
+  },
+  "block.void_altar.swallow": {
+    "subtitle": "subtitles.voidheart.block.void_altar.swallow",
+    "sounds": [
+      {
+        "name": "minecraft:block.sculk_catalyst.bloom",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.6
+      }
+    ]
+  },
+  "block.void_altar.swallow_glint": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.allay.item_taken",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.4
+      }
+    ]
+  },
+  "block.void_altar.drink": {
+    "subtitle": "subtitles.voidheart.block.void_altar.drink",
+    "sounds": [
+      {
+        "name": "minecraft:item.bottle.fill_dragonbreath",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.5
+      }
+    ]
+  },
+  "block.void_altar.drain": {
+    "subtitle": "subtitles.voidheart.block.void_altar.drain",
+    "sounds": [
+      {
+        "name": "minecraft:entity.experience_orb.pickup",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.4
+      }
+    ]
+  },
+  "block.void_altar.drain_soul": {
+    "sounds": [
+      {
+        "name": "minecraft:particle.soul_escape",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.6
+      }
+    ]
+  },
+  "block.void_altar.complete": {
+    "subtitle": "subtitles.voidheart.block.void_altar.complete",
+    "sounds": [
+      {
+        "name": "minecraft:block.respawn_anchor.set_spawn",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.8
+      }
+    ]
+  },
+  "block.void_altar.complete_ring": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.6
+      }
+    ]
+  },
+  "block.void_altar.infuse": {
+    "subtitle": "subtitles.voidheart.block.void_altar.infuse",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie_villager.cure",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.3
+      }
+    ]
+  },
+  "block.void_altar.close": {
+    "subtitle": "subtitles.voidheart.block.void_altar.close",
+    "sounds": [
+      {
+        "name": "minecraft:block.fire.extinguish",
+        "type": "event",
+        "pitch": 1.6,
+        "volume": 0.2
+      }
+    ]
+  },
+  "block.void_altar.fail": {
+    "subtitle": "subtitles.voidheart.block.void_altar.fail",
+    "sounds": [
+      {
+        "name": "minecraft:block.respawn_anchor.deplete",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.7
+      }
+    ]
+  },
+  "block.shatter_forge.charge": {
+    "subtitle": "subtitles.voidheart.block.shatter_forge.charge",
+    "sounds": [
+      {
+        "name": "minecraft:entity.guardian.attack",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.6
+      }
+    ]
+  },
+  "block.shatter_forge.rune": {
+    "subtitle": "subtitles.voidheart.block.shatter_forge.rune",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "pitch": 1.0,
+        "volume": 0.5
+      }
+    ]
+  },
+  "block.shatter_forge.heartbeat": {
+    "subtitle": "subtitles.voidheart.block.shatter_forge.heartbeat",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.heartbeat",
+        "type": "event",
+        "pitch": 1.4,
+        "volume": 0.3
+      }
+    ]
+  },
+  "block.shatter_forge.hum": {
+    "subtitle": "subtitles.voidheart.block.shatter_forge.hum",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.ambient",
+        "type": "event",
+        "pitch": 1.3,
+        "volume": 0.4
+      }
+    ]
+  },
+  "block.shatter_forge.crackle": {
+    "sounds": [
+      {
+        "name": "minecraft:block.blastfurnace.fire_crackle",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.4
+      }
+    ]
+  },
+  "block.shatter_forge.shatter": {
+    "subtitle": "subtitles.voidheart.block.shatter_forge.shatter",
+    "sounds": [
+      {
+        "name": "minecraft:block.decorated_pot.shatter",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.8
+      }
+    ]
+  },
+  "block.shatter_forge.shatter_shards": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_cluster.break",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.7
+      }
+    ]
+  },
+  "block.shatter_forge.forged": {
+    "subtitle": "subtitles.voidheart.block.shatter_forge.forged",
+    "sounds": [
+      {
+        "name": "minecraft:block.smithing_table.use",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.7
+      }
+    ]
+  },
+  "block.shatter_forge.forged_ring": {
+    "sounds": [
+      {
+        "name": "minecraft:block.conduit.activate",
+        "type": "event",
+        "pitch": 1.2,
+        "volume": 0.6
+      }
+    ]
+  },
+  "block.shatter_forge.fail": {
+    "subtitle": "subtitles.voidheart.block.shatter_forge.fail",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.deactivate",
+        "type": "event",
+        "pitch": 0.9,
+        "volume": 0.7
+      }
+    ]
+  },
+  "block.athanor.ignite": {
+    "subtitle": "subtitles.voidheart.block.athanor.ignite",
+    "sounds": [
+      {
+        "name": "minecraft:entity.blaze.shoot",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.4
+      }
+    ]
+  },
+  "block.athanor.simmer": {
+    "subtitle": "subtitles.voidheart.block.athanor.simmer",
+    "sounds": [
+      {
+        "name": "minecraft:block.bubble_column.upwards_ambient",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.35
+      }
+    ]
+  },
+  "block.athanor.bubble": {
+    "sounds": [
+      {
+        "name": "minecraft:block.lava.pop",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.4
+      }
+    ]
+  },
+  "block.athanor.gather": {
+    "subtitle": "subtitles.voidheart.block.athanor.gather",
+    "sounds": [
+      {
+        "name": "minecraft:block.pointed_dripstone.drip_water_into_cauldron",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.6
+      }
+    ]
+  },
+  "block.athanor.finish": {
+    "subtitle": "subtitles.voidheart.block.athanor.finish",
+    "sounds": [
+      {
+        "name": "minecraft:block.brewing_stand.brew",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.athanor.finish_hiss": {
+    "sounds": [
+      {
+        "name": "minecraft:block.lava.extinguish",
+        "type": "event",
+        "pitch": 1.2,
+        "volume": 0.4
+      }
+    ]
+  },
+  "block.athanor.fail": {
+    "subtitle": "subtitles.voidheart.block.athanor.fail",
+    "sounds": [
+      {
+        "name": "minecraft:block.fire.extinguish",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.5
+      }
+    ]
+  },
+  "block.armillary.hum": {
+    "subtitle": "subtitles.voidheart.block.armillary.hum",
+    "sounds": [
+      {
+        "name": "minecraft:block.conduit.ambient",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.35
+      }
+    ]
   }
 }

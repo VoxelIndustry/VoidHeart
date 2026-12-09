@@ -134,6 +134,10 @@ dependencies {
 
 test {
     useJUnitPlatform()
+    // Test classes share no state, so they run spread over one JVM per core; those that bootstrap Minecraft do it in each JVM they land in
+    maxParallelForks = Runtime.runtime.availableProcessors()
+    // Dungeon plan tests keep the plans they share in memory while their class runs
+    maxHeapSize = "2g"
 }
 
 loom {

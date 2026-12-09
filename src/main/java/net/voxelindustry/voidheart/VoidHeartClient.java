@@ -245,6 +245,26 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(VoidHeartTiles.FUNERARY_ORB, FuneraryOrbRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.SARCOPHAGUS, SarcophagusRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.VOID_ALTAR, VoidAltarRender::new);
+        // Both machines hum while they work, swelling as the altar warms and as the forge's beam forms
+        net.voxelindustry.voidheart.common.content.altar.VoidAltarTile.clientSounds = altar -> net.voxelindustry.voidheart.client.sound.MachineHum.follow(altar,
+                net.voxelindustry.voidheart.common.setup.VoidHeartSounds.ALTAR_HUM,
+                () -> altar.isCrafting() ? Math.min(1F, altar.getWarmProgress() / (float) net.voxelindustry.voidheart.common.content.altar.VoidAltarTile.WARMING_TIME) : 0);
+        net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeTile.clientSounds = forge -> net.voxelindustry.voidheart.client.sound.MachineHum.follow(forge,
+                net.voxelindustry.voidheart.common.setup.VoidHeartSounds.FORGE_HUM,
+                () -> forge.isCrafting() ? forge.getBeamFormation(0) : 0);
+        // The athanor simmers while it brews, lower on a weak supply; the armillary's rings hum as they scan and search
+        net.voxelindustry.voidheart.common.content.athanor.AthanorTile.clientSounds = athanor -> net.voxelindustry.voidheart.client.sound.MachineHum.follow(athanor,
+                net.voxelindustry.voidheart.common.setup.VoidHeartSounds.ATHANOR_SIMMER,
+                () -> !athanor.isBrewing() ? 0 : switch (athanor.getPower())
+                {
+                    case UNPOWERED -> 0;
+                    case WEAK -> 0.5;
+                    default -> 1;
+                });
+        net.voxelindustry.voidheart.common.content.armillary.ArmillaryTile.clientSounds = armillary -> net.voxelindustry.voidheart.client.sound.MachineHum.follow(
+                armillary, net.voxelindustry.voidheart.common.setup.VoidHeartSounds.ARMILLARY_HUM, armillary::humStrength, armillary::humPitch);
+        // Leaving a world stops its sounds without a last tick, so the hums it played are forgotten with it
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> net.voxelindustry.voidheart.client.sound.MachineHum.clear());
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.BREACH_CORE_TILE, net.voxelindustry.voidheart.client.render.invasion.BreachTearRender::new);
         net.voxelindustry.voidheart.client.render.invasion.InvasionClient.register();
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.atelier.AtelierContent.TUBE_LATTICE_TILE,

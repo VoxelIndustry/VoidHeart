@@ -16,6 +16,8 @@ permissions:
 
 jobs:
   build:
+    # The playtest PR comes from master, whose push already runs this build. A fork's master is not ours, so it still builds
+    if: ${{ !(github.event_name == 'pull_request' && github.head_ref == 'master' && github.base_ref == 'playtest' && github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
     env:
       # steamlayer is pulled from the private Gitea maven
