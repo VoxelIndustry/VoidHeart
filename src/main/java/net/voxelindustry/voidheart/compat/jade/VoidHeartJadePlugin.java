@@ -26,6 +26,8 @@ import net.voxelindustry.voidheart.common.content.essence.RavenousStorageTile;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeColumnBlock;
 import net.voxelindustry.voidheart.common.content.research.CogitantTile;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeColumnTile;
+import net.voxelindustry.voidheart.common.content.research.KnowledgeRepositoryBlock;
+import net.voxelindustry.voidheart.common.content.oculus.OculusTableBlock;
 import net.voxelindustry.voidheart.common.content.research.MeatProxyTile;
 import net.voxelindustry.voidheart.common.content.research.RepositoryUpgradeBlock;
 import net.voxelindustry.voidheart.common.content.research.VoidLoomTile;
@@ -107,6 +109,8 @@ public class VoidHeartJadePlugin implements IWailaPlugin
         registration.registerBlockComponent(new ShroudAltarProvider(), ShroudAltarBlock.class);
         registration.registerBlockComponent(new WroughtAnchorProvider(), WroughtAnchorBlock.class);
         registration.registerBlockComponent(new AtelierLockProvider(), AtelierLockBlock.class);
+        registration.registerBlockComponent(new KnowledgeRepositoryProvider(), KnowledgeRepositoryBlock.class);
+        registration.registerBlockComponent(new OculusTableProvider(), OculusTableBlock.class);
         EnergyJade.registerClient(registration);
     }
 }

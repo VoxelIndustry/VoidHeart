@@ -12,5 +12,9 @@
   ],
   "recipes": [
     "voidheart:knowledge_column"
+  ],
+  "pages": [
+    "voidheart:knowledge_repository",
+    "voidheart:knowledge_tablet"
   ]
 }

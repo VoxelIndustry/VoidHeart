@@ -45,7 +45,8 @@ public class ShatterForgeProvider implements StreamServerDataProvider<BlockAcces
                     new BeamComposition(crafting ? forge.getRequiredAspects() : Map.of(), 0),
                     error == null ? "" : error.name(),
                     crafting ? forge.getRequiredExperience() : 0,
-                    forge.getAvailableExperience());
+                    forge.getAvailableExperience(),
+                    forge.isOutputBlocking() ? STALL_OUTPUT : forge.hasNoRecipe() ? STALL_NO_RECIPE : STALL_NONE);
         }
         return null;
     }
@@ -56,11 +57,15 @@ public class ShatterForgeProvider implements StreamServerDataProvider<BlockAcces
         return Data.STREAM_CODEC;
     }
 
+    private static final int STALL_NONE      = 0;
+    private static final int STALL_OUTPUT    = 1;
+    private static final int STALL_NO_RECIPE = 2;
+
     /**
-     * A negative progress means the forge is not crafting.
+     * A negative progress means the forge is not crafting. The stall says why an idle forge doesn't start where no formation error does.
      */
     public record Data(ItemStack input, float progress, ItemStack output, BeamComposition beam, BeamComposition required, String error,
-                       int requiredExperience, int availableExperience)
+                       int requiredExperience, int availableExperience, int stall)
     {
         public static final StreamCodec<RegistryFriendlyByteBuf, Data> STREAM_CODEC = StreamCodec.composite(
                 ItemStack.OPTIONAL_STREAM_CODEC, Data::input,
@@ -71,6 +76,7 @@ public class ShatterForgeProvider implements StreamServerDataProvider<BlockAcces
                 ByteBufCodecs.STRING_UTF8, Data::error,
                 ByteBufCodecs.VAR_INT, Data::requiredExperience,
                 ByteBufCodecs.VAR_INT, Data::availableExperience,
+                ByteBufCodecs.VAR_INT, Data::stall,
                 Data::new);
 
         public boolean crafting()
@@ -103,10 +109,14 @@ public class ShatterForgeProvider implements StreamServerDataProvider<BlockAcces
                     tooltip.append(JadeUI.progressArrow(data.progress()));
                     tooltip.append(JadeUI.item(data.output()));
                 }
+                else if (data.stall() == STALL_OUTPUT)
+                    tooltip.add(Component.translatable("voidheart.jade.shatter_forge.output_full").withStyle(ChatFormatting.YELLOW));
                 else if (!data.error().isEmpty())
                 {
                     tooltip.add(Component.translatable(FormationError.valueOf(data.error()).translationKey()).withStyle(ChatFormatting.RED));
                 }
+                else if (data.stall() == STALL_NO_RECIPE)
+                    tooltip.add(Component.translatable("voidheart.jade.shatter_forge.no_recipe").withStyle(ChatFormatting.RED));
 
                 if (data.crafting())
                     appendRequirements(tooltip, data);

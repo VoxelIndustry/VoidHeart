@@ -34,6 +34,7 @@ import net.voxelindustry.voidheart.common.energy.creative.CreativeEnergyContent;
 import net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceBalance;
 import net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceBlock;
 import net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceContent;
+import net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceMenu;
 import net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceTile;
 import net.voxelindustry.voidheart.common.energy.machine.MachinePower;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
@@ -260,6 +261,14 @@ public class VoidFurnaceClientTest implements FabricClientGameTest
         context.waitFor(minecraft -> minecraft.gui.screen() instanceof VoidFurnaceScreen, 40);
         context.waitTicks(25);
         context.takeScreenshot("void-furnace-screen-fiery");
+        // Between two items the screen keeps saying it smelts, never a tick with nothing cooking
+        for (int tick = 0; tick < 60; tick++)
+        {
+            context.waitTicks(1);
+            var cooking = context.computeOnClient(minecraft -> minecraft.player.containerMenu instanceof VoidFurnaceMenu menu
+                                                               && (menu.slots.getFirst().getItem().isEmpty() || menu.cooking()));
+            expect(cooking, "the furnace screen blinked to nothing cooking between two items");
+        }
         context.runOnClient(minecraft -> minecraft.player.closeContainer());
         waitFor(context, server, 600, "the Fiery furnace did not smelt its second run", minecraft -> tile(minecraft, FIERY).getItem(VoidFurnaceTile.INPUT).isEmpty());
         server.runOnServer(minecraft -> tile(minecraft, FIERY).setItem(VoidFurnaceTile.OUTPUT, ItemStack.EMPTY));

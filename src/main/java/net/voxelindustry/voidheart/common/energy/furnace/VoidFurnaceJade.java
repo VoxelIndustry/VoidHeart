@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.energy.furnace;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -60,6 +61,7 @@ public final class VoidFurnaceJade
             tag.putInt("fiery", furnace.fiery());
             tag.putDouble("heat", furnace.heat());
             tag.putBoolean("officiant", furnace.getTicket() != null);
+            tag.putBoolean("outputFull", furnace.isOutputFull());
         }
 
         @Override
@@ -80,16 +82,21 @@ public final class VoidFurnaceJade
 
             var power = MachinePower.byOrdinal(data.getIntOr("power", 0));
             if (!data.getBooleanOr("cooking", false))
-                tooltip.add(Component.translatable(MODID + ".jade.void_furnace.idle"));
+            {
+                if (data.getBooleanOr("outputFull", false))
+                    tooltip.add(Component.translatable(MODID + ".jade.void_furnace.output_full").withStyle(ChatFormatting.RED));
+                else
+                    tooltip.add(Component.translatable(MODID + ".jade.void_furnace.idle"));
+            }
             else if (power == MachinePower.UNPOWERED)
-                tooltip.add(Component.translatable(MODID + ".jade.void_furnace.unpowered"));
+                tooltip.add(Component.translatable(MODID + ".jade.void_furnace.unpowered").withStyle(ChatFormatting.RED));
             else
             {
                 var fast = data.getBooleanOr("fast", false);
                 tooltip.add(Component.translatable(MODID + ".jade.void_furnace." + (fast ? "fiery" : "void"),
                         VoidFurnaceBalance.paceText(VoidFurnaceBalance.pace(data.getDoubleOr("heat", 0), fast))));
                 if (power == MachinePower.WEAK)
-                    tooltip.add(Component.translatable(MODID + ".jade.void_furnace.weak"));
+                    tooltip.add(Component.translatable(MODID + ".jade.void_furnace.weak").withStyle(ChatFormatting.YELLOW));
             }
             tooltip.add(Component.translatable(MODID + ".jade.void_furnace.heat." + VoidFurnaceBalance.heatStage(data.getDoubleOr("heat", 0))));
             tooltip.add(Component.translatable(MODID + ".jade.void_furnace.fiery_held." + fieryLine(data.getIntOr("fiery", 0))));

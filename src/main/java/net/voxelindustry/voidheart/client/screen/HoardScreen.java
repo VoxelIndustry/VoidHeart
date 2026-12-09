@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen.Bounds;
 import net.voxelindustry.voidheart.common.content.hoard.HoardMenu;
 import net.voxelindustry.voidheart.common.content.hoard.HoardPayloads;
@@ -39,7 +40,7 @@ import static net.voxelindustry.voidheart.client.screen.ResearchScreen.MUTED_COL
  * Per frame: one blit for the baked slab, 36 slot plates, up to 45 item plates with their counts, a gauge and a few lines of text. The slab is baked
  * once per resize, and the listing is sorted and filtered only when it or the search changes.
  */
-public class HoardScreen extends AbstractContainerScreen<HoardMenu>
+public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements HoveredItem
 {
     static final int PAD     = 8;
     static final int COLUMNS = 9;
@@ -102,6 +103,8 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu>
     private int shownListing = -1;
     private String shownSearch = "";
     private int scroll;
+    // The hoard's plate under the cursor in the last frame drawn, which is what the read key reads
+    private ItemStack drawnHover = ItemStack.EMPTY;
 
     public HoardScreen(HoardMenu menu, Inventory inventory, Component title)
     {
@@ -132,7 +135,10 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu>
             bakePanel(SIDE_PANEL, WorksView.SIDE_SLAB_W, PANEL_H, WorksView.SIDE_PAD, WorksView.REGION_Y, WorksView.SIDE_W + 4, WorksView.REGION_H);
             addWorksButtons();
         }
+        // Returning from a page read over it, the screen is laid out again and keeps what was typed
+        var typed = search == null ? "" : search.getValue();
         search = new EditBox(font, leftPos + WELL_X + 2, topPos + SEARCH_Y + 2, WELL_W - 4, SEARCH_H - 2, Component.translatable(MODID + ".hoard.search"));
+        search.setValue(typed);
         search.setBordered(false);
         search.setTextColor(KNOWN_COLOR);
         search.setHint(Component.translatable(MODID + ".hoard.search").withColor(MUTED_COLOR));
@@ -226,8 +232,8 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu>
 
     private void addWorksButtons()
     {
-        hoardTabButton = worksButton(PANEL_W - PAD - 82, TAB_Y, 40, TAB_H, true, "hoard", button -> worksTab = false);
-        worksTabButton = worksButton(PANEL_W - PAD - 40, TAB_Y, 40, TAB_H, true, "works", button -> worksTab = true);
+        hoardTabButton = worksButton(PANEL_W - PAD - 82, TAB_Y, 40, TAB_H, true, "hoard", button -> showTab(false));
+        worksTabButton = worksButton(PANEL_W - PAD - 40, TAB_Y, 40, TAB_H, true, "works", button -> showTab(true));
         int y = WorksView.CONTROLS_Y;
         int x = WorksView.REGION_X;
         backButton = worksButton(x, y, 11, BUTTON_H, true, "back", button -> works.back());
@@ -312,7 +318,15 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu>
      */
     public void showWorks(boolean shown)
     {
-        worksTab = shown && works != null;
+        showTab(shown);
+    }
+
+    private void showTab(boolean worksShown)
+    {
+        worksTab = worksShown && works != null;
+        drawnHover = ItemStack.EMPTY;
+        if (works != null)
+            works.hovered = null;
     }
 
     /**
@@ -442,6 +456,14 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu>
     private boolean overWell(double mouseX, double mouseY)
     {
         return mouseX >= leftPos + WELL_X && mouseX < leftPos + WELL_X + WELL_W && mouseY >= topPos + WELL_Y && mouseY < topPos + WELL_Y + WELL_H;
+    }
+
+    @Override
+    public ItemStack hoveredItem()
+    {
+        if (worksTab)
+            return works.hovered == null ? ItemStack.EMPTY : works.hovered.toStack();
+        return drawnHover;
     }
 
     private @Nullable HoardPayloads.Entry entryAt(double mouseX, double mouseY)
@@ -629,6 +651,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu>
     {
         var entries = shown();
         var hovered = entryAt(mouseX, mouseY);
+        drawnHover = hovered == null ? ItemStack.EMPTY : hovered.variant().toStack();
         for (int row = 0; row < ROWS; row++)
             for (int column = 0; column < COLUMNS; column++)
             {

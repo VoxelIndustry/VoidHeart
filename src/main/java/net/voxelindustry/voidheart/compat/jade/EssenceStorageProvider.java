@@ -1,10 +1,12 @@
 package net.voxelindustry.voidheart.compat.jade;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.voxelindustry.voidheart.common.content.essence.EssenceStorage;
+import net.voxelindustry.voidheart.common.content.essence.RavenousCollectorTile;
 import org.jspecify.annotations.Nullable;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
@@ -24,6 +26,7 @@ public class EssenceStorageProvider implements IServerDataProvider<BlockAccessor
     private static final String TYPE_NAME = "essenceTypeName";
     private static final String AMOUNT = "essenceAmount";
     private static final String MAX_AMOUNT = "essenceMaxAmount";
+    private static final String STALL = "collectorStall";
 
     private final Identifier uid;
     private final Function<BlockEntity, @Nullable EssenceStorage> storage;
@@ -53,6 +56,8 @@ public class EssenceStorageProvider implements IServerDataProvider<BlockAccessor
         tag.putString(TYPE_NAME, held.type().translatableName());
         tag.putInt(AMOUNT, held.amount());
         tag.putInt(MAX_AMOUNT, held.maximumAmount());
+        if (accessor.getBlockEntity() instanceof RavenousCollectorTile collector && collector.stall() != RavenousCollectorTile.Stall.NONE)
+            tag.putInt(STALL, collector.stall().ordinal());
     }
 
     public IBlockComponentProvider client()
@@ -71,6 +76,14 @@ public class EssenceStorageProvider implements IServerDataProvider<BlockAccessor
 
             tooltip.add(Component.translatable(data.getStringOr(TYPE_NAME, "")));
             tooltip.append(Component.literal("  " + data.getIntOr(AMOUNT, 0) + " / " + data.getIntOr(MAX_AMOUNT, 0)));
+
+            if (!data.contains(STALL))
+                return;
+            int stall = data.getIntOr(STALL, 0);
+            if (stall == RavenousCollectorTile.Stall.FULL.ordinal())
+                tooltip.add(Component.translatable(MODID + ".jade.ravenous_collector.full").withStyle(ChatFormatting.YELLOW));
+            else if (stall == RavenousCollectorTile.Stall.NOTHING_NEAR.ordinal())
+                tooltip.add(Component.translatable(MODID + ".jade.ravenous_collector.nothing_near").withStyle(ChatFormatting.YELLOW));
         }
     }
 }

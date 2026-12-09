@@ -19,5 +19,8 @@
     "voidheart:alembic",
     "voidheart:crucible",
     "voidheart:aspect_intake"
+  ],
+  "pages": [
+    "voidheart:quicksilver"
   ]
 }

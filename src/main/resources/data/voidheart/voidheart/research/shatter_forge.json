@@ -32,5 +32,12 @@
     "voidheart:altar/ravenous_storage_matrix",
     "voidheart:altar/great_ravenous_storage"
   ],
+  "pages": [
+    "voidheart:ravenous_gold_ingot",
+    "voidheart:arrogant_iron_ingot",
+    "voidheart:seething_steel_ingot",
+    "voidheart:listless_lead_ingot",
+    "voidheart:covetous_copper_ingot"
+  ],
   "golden": 3
 }
