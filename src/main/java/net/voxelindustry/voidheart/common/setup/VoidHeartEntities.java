@@ -140,6 +140,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.mycosis.CapMother> CAP_MOTHER;
     public static EntityType<net.voxelindustry.voidheart.common.content.mycosis.CapSprout> CAP_SPROUT;
     public static EntityType<net.voxelindustry.voidheart.common.content.mycosis.CapSpore> CAP_SPORE;
+    public static EntityType<net.voxelindustry.voidheart.common.content.depths.ColonyBell> COLONY_BELL;
 
     public static void registerEntities()
     {
@@ -219,6 +220,12 @@ public class VoidHeartEntities
                 .noSave()
                 .noSummon()
                 .noLootTable());
+        // Its glow carries far through the trench's fog, so it is followed from further off than most
+        COLONY_BELL = register("colony_bell", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.depths.ColonyBell::new, MobCategory.MONSTER)
+                .sized(net.voxelindustry.voidheart.common.content.depths.ColonyBell.WIDTH, net.voxelindustry.voidheart.common.content.depths.ColonyBell.HEIGHT)
+                .eyeHeight(0.45F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(COLONY_BELL, net.voxelindustry.voidheart.common.content.depths.ColonyBell.createAttributes());
 
         // Sized as the mob it was raised from, once it knows which
         HARVEST_WRAITH = register("harvest_wraith", EntityType.Builder.of(HarvestWraith::new, MobCategory.MISC)

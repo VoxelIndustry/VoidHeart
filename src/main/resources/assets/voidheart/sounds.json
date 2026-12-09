@@ -4438,5 +4438,82 @@
         "pitch": 1.2
       }
     ]
+  },
+  "entity.colony_bell.ambient": {
+    "subtitle": "subtitles.voidheart.entity.colony_bell.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:block.amethyst_cluster.step",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.colony_bell.hurt": {
+    "subtitle": "subtitles.voidheart.entity.colony_bell.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.glow_squid.hurt",
+        "type": "event",
+        "pitch": 1.3
+      }
+    ]
+  },
+  "entity.colony_bell.death": {
+    "subtitle": "subtitles.voidheart.entity.colony_bell.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.glow_squid.death",
+        "type": "event",
+        "pitch": 1.4
+      }
+    ]
+  },
+  "entity.colony_bell.step": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.glow_squid.squirt",
+        "type": "event",
+        "pitch": 1.5,
+        "volume": 0.2
+      }
+    ]
+  },
+  "entity.colony_bell.sting": {
+    "subtitle": "subtitles.voidheart.entity.colony_bell.sting",
+    "sounds": [
+      {
+        "name": "minecraft:entity.puffer_fish.sting",
+        "type": "event",
+        "pitch": 1.2
+      }
+    ]
+  },
+  "entity.colony_bell.sever": {
+    "subtitle": "subtitles.voidheart.entity.colony_bell.sever",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.break",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.colony_bell.lone": {
+    "subtitle": "subtitles.voidheart.entity.colony_bell.lone",
+    "sounds": [
+      {
+        "name": "minecraft:block.conduit.deactivate",
+        "type": "event",
+        "pitch": 1.6,
+        "volume": 0.6
+      }
+    ]
   }
 }

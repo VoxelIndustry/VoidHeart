@@ -83,6 +83,8 @@ class MobModelGeometryTest
             new Model("undertow", UndertowModel::createBodyLayer, "undertow"),
             new Model("cap_mother", CapMotherModel::createBodyLayer, "cap_mother"),
             new Model("cap_sprout", CapSproutModel::createBodyLayer, "cap_sprout"),
+            // Its bell is drawn see-through over this heart, so only the heart is a cutout
+            new Model("colony_bell", ColonyBellModel::createBodyLayer, "colony_bell"),
             new Model("void_ghoul", VoidGhoulModel::createBodyLayer, "void_ghoul"),
             new Model("void_skeleton", VoidSkeletonModel::createBodyLayer, "void_skeleton"),
             new Model("wraith", WraithModel::createBodyLayer, "wraith"),

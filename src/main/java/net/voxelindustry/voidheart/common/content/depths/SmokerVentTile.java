@@ -14,6 +14,7 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.steamlayer.tile.TileBase;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.oil.Elixirs;
@@ -82,6 +83,20 @@ public class SmokerVentTile extends TileBase
             if (source == null)
                 source = new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(JET_DAMAGE));
             player.hurtServer(level, source, Elixirs.againstJet(player, JET_DAMAGE_AMOUNT));
+        }
+
+        // The Colony hears an eruption and drifts toward it, and burns in its jet like anyone
+        var bells = level.getEntitiesOfClass(ColonyBell.class, jet.inflate(ColonyChain.HEARING), ColonyBell::isAlive);
+        for (var bell : bells)
+        {
+            if (!bell.isNoAi())
+                bell.hear(new Vec3(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5));
+            if (bell.getBoundingBox().intersects(jet))
+            {
+                if (source == null)
+                    source = new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(JET_DAMAGE));
+                bell.hurtServer(level, source, JET_DAMAGE_AMOUNT);
+            }
         }
     }
 

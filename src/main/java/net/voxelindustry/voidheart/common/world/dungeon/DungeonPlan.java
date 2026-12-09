@@ -192,6 +192,8 @@ public final class DungeonPlan
             TempleHazards.standUndertows(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), entry, mobs, temple);
         if (blueprint.theme() == DungeonTheme.MYCOSIS)
             MycosisHazards.standCapMothers(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), entry, mobs, mycosis);
+        if (isNatural())
+            DepthsReef.standColonies(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), entry, mobs);
         // Elites draw from a random of their own so that choosing them leaves the rest of the plan as it was
         DungeonElites.assign(mobs, blueprint.difficulty(), RandomSource.create(blueprint.seed() ^ ELITE_SALT));
     }

@@ -166,6 +166,7 @@ public final class DungeonMobSpawner
             case CANTOR -> VoidHeartEntities.CANTOR;
             case UNDERTOW -> VoidHeartEntities.UNDERTOW;
             case CAP_MOTHER -> VoidHeartEntities.CAP_MOTHER;
+            case COLONY -> VoidHeartEntities.COLONY_BELL;
         };
     }
 }
