@@ -52,7 +52,9 @@ public enum DungeonMob
     // A Cathedral's head mob, a Fallen never drawn with the others: only its hazards stand one among the choir, on top of the budget
     CANTOR(Family.FALLEN, 1, 0, 0, 3, 1, false),
     // The Void Temple's head mob, never drawn with the others: only its hazards set one adrift by its veins and phasing floor, on top of the budget
-    UNDERTOW(Family.UNDERTOW, 1, 0, 0, 3, 1, false);
+    UNDERTOW(Family.UNDERTOW, 1, 0, 0, 3, 1, false),
+    // The Mycosis Hell's head mob, never drawn with the others: only its hazards stand one where it has room to sow, on top of the budget
+    CAP_MOTHER(Family.CAP_MOTHER, 1, 0, 0, 3, 1, false);
 
     public enum Family
     {
@@ -69,7 +71,8 @@ public enum DungeonMob
         SANDCLAD,
         PEACOCK,
         UNDERSTUDY,
-        UNDERTOW;
+        UNDERTOW,
+        CAP_MOTHER;
 
         public boolean livesIn(DungeonTheme theme)
         {
@@ -89,6 +92,7 @@ public enum DungeonMob
                 case PEACOCK -> theme == DungeonTheme.GEODE;
                 case UNDERSTUDY -> theme == DungeonTheme.THEATRE;
                 case UNDERTOW -> theme == DungeonTheme.TEMPLE;
+                case CAP_MOTHER -> theme == DungeonTheme.MYCOSIS;
             };
         }
     }

@@ -4280,5 +4280,163 @@
         "pitch": 0.6
       }
     ]
+  },
+  "entity.cap_mother.ambient": {
+    "subtitle": "subtitles.voidheart.entity.cap_mother.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie_villager.ambient",
+        "type": "event",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.fungus.break",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.cap_mother.hurt": {
+    "subtitle": "subtitles.voidheart.entity.cap_mother.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie_villager.hurt",
+        "type": "event",
+        "pitch": 0.65
+      }
+    ]
+  },
+  "entity.cap_mother.death": {
+    "subtitle": "subtitles.voidheart.entity.cap_mother.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie_villager.death",
+        "type": "event",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.shroomlight.break",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.cap_mother.step": {
+    "subtitle": "subtitles.voidheart.entity.cap_mother.step",
+    "sounds": [
+      {
+        "name": "minecraft:block.nylium.step",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.cap_mother.sow": {
+    "subtitle": "subtitles.voidheart.entity.cap_mother.sow",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.shoot",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:block.fungus.break",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.cap_mother.raise": {
+    "subtitle": "subtitles.voidheart.entity.cap_mother.raise",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.roar",
+        "type": "event",
+        "pitch": 1.4,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:entity.zombie_villager.ambient",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.cap_mother.slam": {
+    "subtitle": "subtitles.voidheart.entity.cap_mother.slam",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.attack",
+        "type": "event",
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:block.shroomlight.break",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.cap_mother.eat": {
+    "subtitle": "subtitles.voidheart.entity.cap_mother.eat",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.eat",
+        "type": "event",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:entity.player.burp",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.cap_spore.root": {
+    "subtitle": "subtitles.voidheart.entity.cap_spore.root",
+    "sounds": [
+      {
+        "name": "minecraft:block.fungus.place",
+        "type": "event",
+        "pitch": 1.1
+      },
+      {
+        "name": "minecraft:block.nether_sprouts.place",
+        "type": "event",
+        "pitch": 1.0
+      }
+    ]
+  },
+  "entity.cap_sprout.burst": {
+    "subtitle": "subtitles.voidheart.entity.cap_sprout.burst",
+    "sounds": [
+      {
+        "name": "minecraft:item.firecharge.use",
+        "type": "event",
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:entity.blaze.shoot",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.cap_sprout.crush": {
+    "subtitle": "subtitles.voidheart.entity.cap_sprout.crush",
+    "sounds": [
+      {
+        "name": "minecraft:entity.slime.squish_small",
+        "type": "event",
+        "pitch": 0.9
+      },
+      {
+        "name": "minecraft:block.fungus.break",
+        "type": "event",
+        "pitch": 1.2
+      }
+    ]
   }
 }

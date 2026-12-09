@@ -199,6 +199,14 @@ public final class VoidHeartSounds
     public static final SoundEvent UNDERTOW_INHALE       = register("entity.undertow.inhale");
     public static final SoundEvent UNDERTOW_EXHALE       = register("entity.undertow.exhale");
     public static final SoundEvent UNDERTOW_DEFLECT      = register("entity.undertow.deflect");
+    public static final MobSounds  CAP_MOTHER            = mob("cap_mother");
+    public static final SoundEvent CAP_MOTHER_SOW        = register("entity.cap_mother.sow");
+    public static final SoundEvent CAP_MOTHER_RAISE      = register("entity.cap_mother.raise");
+    public static final SoundEvent CAP_MOTHER_SLAM       = register("entity.cap_mother.slam");
+    public static final SoundEvent CAP_MOTHER_EAT        = register("entity.cap_mother.eat");
+    public static final SoundEvent CAP_SPORE_ROOT        = register("entity.cap_spore.root");
+    public static final SoundEvent CAP_SPROUT_BURST      = register("entity.cap_sprout.burst");
+    public static final SoundEvent CAP_SPROUT_CRUSH      = register("entity.cap_sprout.crush");
     public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");
     public static final SoundEvent SALT_PITS_MOOD        = register("ambient.salt_pits.mood");
     public static final SoundEvent SALT_PITS_ADDITIONS   = register("ambient.salt_pits.additions");

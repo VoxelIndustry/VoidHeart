@@ -171,6 +171,7 @@
       "net.voxelindustry.voidheart.gametest.UnderstudyClientTest",
       "net.voxelindustry.voidheart.gametest.CantorClientTest",
       "net.voxelindustry.voidheart.gametest.UndertowClientTest",
+      "net.voxelindustry.voidheart.gametest.CapMotherClientTest",
       "net.voxelindustry.voidheart.gametest.PalaceClientTest",
       "net.voxelindustry.voidheart.gametest.TempleClientTest",
       "net.voxelindustry.voidheart.gametest.ForestClientTest",

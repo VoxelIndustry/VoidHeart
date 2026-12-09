@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.world.dungeon;
 
+import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.voxelindustry.voidheart.common.content.mycosis.PuffballCycle;
 
@@ -341,5 +342,183 @@ public final class MycosisHazards
     private static int unpackZ(long packed)
     {
         return (int) (packed >>> 16 & 0xFFFF);
+    }
+
+    // The Cap Mother ---------------------------------------------------------------------------------------------------------------------------------------
+
+    private static final long CAP_MOTHER_SALT = 0xCA9_307EL;
+    private static final int[] CAP_MOTHERS_PER_SIZE = { 1, 2, 3 };
+    /** Rooms it only stands in when no other will do: a lava pit leaves little floor to sow. */
+    private static final Set<String> CAP_MOTHER_LAST_RESORT = Set.of("pit");
+    /** Open cells it needs over the floor, its own column and those beside it. */
+    public static final int CAP_MOTHER_HEADROOM = 3;
+    public static final int CAP_MOTHER_BREADTH = 1;
+    public static final double CAP_MOTHER_FROM_ENTRY = 12;
+    /** How far round it open floor counts as room to sow, and how far a puffball or ember carpet its sprouts may set off. */
+    public static final int CAP_MOTHER_SOW_REACH = 6;
+    public static final double CAP_MOTHER_HAZARD_REACH = 8;
+    private static final int PUFFBALL_WEIGHT = 4;
+    private static final int CAP_MOTHER_MOB_CLEARANCE = 1;
+    private static final int CAP_MOTHER_ATTEMPTS = 40;
+    private static final int CAP_MOTHER_FLOOR_REACH = 2;
+    /** Two Cap Mothers never stand closer than this, so their sowing doesn't cover one floor twice. */
+    public static final double CAP_MOTHER_SPACING = 16;
+
+    /**
+     * Stands the Cap Mothers, on a random of their own once every other mob and hazard is placed: where the most open floor lies round them to sow, and
+     * puffballs and ember carpets their sprouts can set off, in a lava pit only when nothing else will do, on top of the mob budget as the Treants are.
+     */
+    static void standCapMothers(DungeonBlueprint blueprint, DungeonGrid grid, List<DungeonRoom> rooms, int[] entry, List<DungeonMobTable.Placement> mobs,
+                                Laid laid)
+    {
+        var random = RandomSource.create(blueprint.seed() ^ CAP_MOTHER_SALT);
+        int difficulty = Math.max(DungeonAddress.MIN_DIFFICULTY, blueprint.difficulty());
+        int wanted = Math.max(1, CAP_MOTHERS_PER_SIZE[blueprint.size().ordinal()] * (1 + difficulty) / (1 + DungeonAddress.MAX_DIFFICULTY));
+
+        // Rooms with floor to spare first, then cramped ones, and a lava pit's ledges only in a hell with nothing else far enough from the entry
+        var sites = new ArrayList<int[]>();
+        for (int pass = 0; pass < 4 && sites.isEmpty(); pass++)
+        {
+            boolean pits = pass >= 2;
+            int breadth = pass % 2 == 0 ? CAP_MOTHER_BREADTH : 0;
+            for (var room : rooms)
+            {
+                if (!pits && CAP_MOTHER_LAST_RESORT.contains(room.kind.name()))
+                    continue;
+                int[] site = capMotherSite(grid, room, entry, mobs, laid, random, breadth);
+                if (site != null)
+                    sites.add(site);
+            }
+        }
+        sites.sort((a, b) -> Integer.compare(b[3], a[3]));
+
+        var stood = new ArrayList<int[]>();
+        for (var site : sites)
+        {
+            if (stood.size() >= wanted)
+                break;
+            boolean crowded = false;
+            for (var other : stood)
+            {
+                double dx = other[0] - site[0], dy = other[1] - site[1], dz = other[2] - site[2];
+                if (dx * dx + dy * dy + dz * dz < CAP_MOTHER_SPACING * CAP_MOTHER_SPACING)
+                    crowded = true;
+            }
+            if (crowded)
+                continue;
+            mobs.add(new DungeonMobTable.Placement(DungeonMob.CAP_MOTHER, site[0], site[1], site[2], Direction.UP, 0));
+            stood.add(site);
+        }
+    }
+
+    /** Of a few spots tried in the room, the one with the most to sow round it, as x, y, z and that score. */
+    private static int[] capMotherSite(DungeonGrid grid, DungeonRoom room, int[] entry, List<DungeonMobTable.Placement> mobs, Laid laid,
+                                       RandomSource random, int breadth)
+    {
+        int[] best = null;
+        for (int attempt = 0; attempt < CAP_MOTHER_ATTEMPTS; attempt++)
+        {
+            int x = room.minX() + random.nextInt(room.maxX() - room.minX() + 1);
+            int z = room.minZ() + random.nextInt(room.maxZ() - room.minZ() + 1);
+            for (int y = room.minY() - CAP_MOTHER_FLOOR_REACH; y <= room.maxY(); y++)
+            {
+                if (!standsCapMother(grid, x, y, z, breadth) || !clearOfCapMotherMobs(mobs, x, y, z))
+                    continue;
+                double dx = x - entry[0], dy = y - entry[1], dz = z - entry[2];
+                if (dx * dx + dy * dy + dz * dz < CAP_MOTHER_FROM_ENTRY * CAP_MOTHER_FROM_ENTRY)
+                    continue;
+                int score = sowingAround(grid, laid, x, y, z);
+                if (best == null || score > best[3])
+                    best = new int[] { x, y, z, score };
+                break;
+            }
+        }
+        return best;
+    }
+
+    /** The open floor within its reach to sow on, and the puffballs and ember carpets its sprouts could set off, a puffball counting more. */
+    static int sowingAround(DungeonGrid grid, Laid laid, int x, int y, int z)
+    {
+        int score = 0;
+        for (int dz = -CAP_MOTHER_SOW_REACH; dz <= CAP_MOTHER_SOW_REACH; dz++)
+        {
+            for (int dx = -CAP_MOTHER_SOW_REACH; dx <= CAP_MOTHER_SOW_REACH; dx++)
+            {
+                if (dx * dx + dz * dz > CAP_MOTHER_SOW_REACH * CAP_MOTHER_SOW_REACH)
+                    continue;
+                if (sowable(grid, x + dx, y, z + dz))
+                    score++;
+            }
+        }
+        for (var puffball : laid.puffballs())
+        {
+            if (within(puffball, x, y, z, CAP_MOTHER_HAZARD_REACH))
+                score += PUFFBALL_WEIGHT;
+        }
+        for (var ember : laid.embers())
+        {
+            if (within(ember, x, y, z, CAP_MOTHER_HAZARD_REACH))
+                score++;
+        }
+        return score;
+    }
+
+    private static boolean sowable(DungeonGrid grid, int x, int y, int z)
+    {
+        if (!grid.isInside(x, y - 1, z) || !grid.isInside(x, y + 1, z))
+            return false;
+        var floor = grid.material(x, y - 1, z);
+        return !floor.isOpen() && floor.isCube() && grid.material(x, y, z).isOpen() && grid.material(x, y + 1, z).isOpen();
+    }
+
+    private static boolean within(int[] at, int x, int y, int z, double reach)
+    {
+        double dx = at[0] - x, dy = at[1] - y, dz = at[2] - z;
+        return dx * dx + dy * dy + dz * dz <= reach * reach;
+    }
+
+    /** Firm floor under it and open air over it, its own column and those beside it. */
+    static boolean standsCapMother(DungeonGrid grid, int x, int y, int z)
+    {
+        return standsCapMother(grid, x, y, z, CAP_MOTHER_BREADTH);
+    }
+
+    /** Firm floor under it and open air over its own column, for a hell with no room to spare. */
+    static boolean fitsCapMother(DungeonGrid grid, int x, int y, int z)
+    {
+        return standsCapMother(grid, x, y, z, 0);
+    }
+
+    private static boolean standsCapMother(DungeonGrid grid, int x, int y, int z, int breadth)
+    {
+        if (!grid.isInside(x, y - 1, z))
+            return false;
+        var floor = grid.material(x, y - 1, z);
+        // Never on ember mycelium, as no mob is
+        if (floor.isOpen() || !floor.isCube() || floor == FLUID || floor == EMBER_CARPET)
+            return false;
+        for (int dx = -breadth; dx <= breadth; dx++)
+        {
+            for (int dz = -breadth; dz <= breadth; dz++)
+            {
+                for (int up = 0; up < CAP_MOTHER_HEADROOM; up++)
+                {
+                    if (!grid.isInside(x + dx, y + up, z + dz) || !grid.material(x + dx, y + up, z + dz).isOpen())
+                        return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static boolean clearOfCapMotherMobs(List<DungeonMobTable.Placement> mobs, int x, int y, int z)
+    {
+        for (var mob : mobs)
+        {
+            int reach = mob.mob().halfWidth + 1 + CAP_MOTHER_MOB_CLEARANCE;
+            if (Math.abs(mob.x() - x) <= reach && Math.abs(mob.z() - z) <= reach && Math.abs(mob.y() - y) <= Math.max(mob.mob().height, CAP_MOTHER_HEADROOM))
+                return false;
+        }
+        return true;
     }
 }

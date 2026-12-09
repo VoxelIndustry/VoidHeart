@@ -140,7 +140,7 @@ class DungeonMobPlanTest
                 && placement.mob() != DungeonMob.AUROCHS && placement.mob() != DungeonMob.PENITENT
                 && placement.mob() != DungeonMob.SANDCLAD && placement.mob() != DungeonMob.PEACOCK
                 && placement.mob() != DungeonMob.UNDERSTUDY && placement.mob() != DungeonMob.CANTOR
-                && placement.mob() != DungeonMob.UNDERTOW).count();
+                && placement.mob() != DungeonMob.UNDERTOW && placement.mob() != DungeonMob.CAP_MOTHER).count();
         assertThat(drawn + burrowed).as("%s", blueprint).isLessThanOrEqualTo(budget);
         assertThat(drawn + burrowed).as("%s", blueprint).isGreaterThanOrEqualTo(budget / 2);
         assertThat(plan.mobs()).allSatisfy(placement -> assertThat(roster).contains(placement.mob()));

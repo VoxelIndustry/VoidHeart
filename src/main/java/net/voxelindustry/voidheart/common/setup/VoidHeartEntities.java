@@ -137,6 +137,9 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.theatre.Understudy> UNDERSTUDY;
     public static EntityType<net.voxelindustry.voidheart.common.content.cathedral.Cantor> CANTOR;
     public static EntityType<net.voxelindustry.voidheart.common.content.voidtemple.Undertow> UNDERTOW;
+    public static EntityType<net.voxelindustry.voidheart.common.content.mycosis.CapMother> CAP_MOTHER;
+    public static EntityType<net.voxelindustry.voidheart.common.content.mycosis.CapSprout> CAP_SPROUT;
+    public static EntityType<net.voxelindustry.voidheart.common.content.mycosis.CapSpore> CAP_SPORE;
 
     public static void registerEntities()
     {
@@ -194,6 +197,28 @@ public class VoidHeartEntities
                 .eyeHeight(0.65F)
                 .clientTrackingRange(10));
         FabricDefaultAttributeRegistry.register(UNDERTOW, net.voxelindustry.voidheart.common.content.voidtemple.Undertow.createAttributes());
+        CAP_MOTHER = register("cap_mother", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.mycosis.CapMother::new, MobCategory.MONSTER)
+                .sized(net.voxelindustry.voidheart.common.content.mycosis.CapMother.WIDTH, net.voxelindustry.voidheart.common.content.mycosis.CapMother.HEIGHT)
+                .eyeHeight(1.75F)
+                .fireImmune()
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(CAP_MOTHER, net.voxelindustry.voidheart.common.content.mycosis.CapMother.createAttributes());
+        CAP_SPROUT = register("cap_sprout", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.mycosis.CapSprout::new, MobCategory.MISC)
+                .sized(net.voxelindustry.voidheart.common.content.mycosis.CapSprout.WIDTH, net.voxelindustry.voidheart.common.content.mycosis.CapSprout.HEIGHT)
+                .eyeHeight(0.3F)
+                .fireImmune()
+                .clientTrackingRange(8)
+                .noSave()
+                .noLootTable());
+        FabricDefaultAttributeRegistry.register(CAP_SPROUT, net.voxelindustry.voidheart.common.content.mycosis.CapSprout.createAttributes());
+        CAP_SPORE = register("cap_spore", EntityType.Builder.<net.voxelindustry.voidheart.common.content.mycosis.CapSpore>of(net.voxelindustry.voidheart.common.content.mycosis.CapSpore::new, MobCategory.MISC)
+                .sized(0.3F, 0.3F)
+                .clientTrackingRange(8)
+                .updateInterval(1)
+                .fireImmune()
+                .noSave()
+                .noSummon()
+                .noLootTable());
 
         // Sized as the mob it was raised from, once it knows which
         HARVEST_WRAITH = register("harvest_wraith", EntityType.Builder.of(HarvestWraith::new, MobCategory.MISC)

@@ -190,6 +190,8 @@ public final class DungeonPlan
             CathedralHazards.standCantors(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), entry, mobs);
         if (blueprint.theme() == DungeonTheme.TEMPLE)
             TempleHazards.standUndertows(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), entry, mobs, temple);
+        if (blueprint.theme() == DungeonTheme.MYCOSIS)
+            MycosisHazards.standCapMothers(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), entry, mobs, mycosis);
         // Elites draw from a random of their own so that choosing them leaves the rest of the plan as it was
         DungeonElites.assign(mobs, blueprint.difficulty(), RandomSource.create(blueprint.seed() ^ ELITE_SALT));
     }

@@ -24,7 +24,7 @@ public final class DungeonElites
         return mob != DungeonMob.EYE_MAW && mob != DungeonMob.CRAB_SMALL && mob != DungeonMob.BARNACLE && mob != DungeonMob.FOREMAN && mob != DungeonMob.SENESCHAL
                 && mob != DungeonMob.AUROCHS && mob != DungeonMob.PENITENT && mob != DungeonMob.SANDCLAD
                 && mob != DungeonMob.PEACOCK && mob != DungeonMob.UNDERSTUDY && mob != DungeonMob.CANTOR
-                && mob != DungeonMob.UNDERTOW;
+                && mob != DungeonMob.UNDERTOW && mob != DungeonMob.CAP_MOTHER;
     }
 
     public static List<EliteAffix> affixes(DungeonMob mob)
