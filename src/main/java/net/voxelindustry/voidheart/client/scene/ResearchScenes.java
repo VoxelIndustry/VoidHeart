@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.client.scene;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -13,12 +14,15 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.ArmillaryPortalRender;
 import net.voxelindustry.voidheart.client.render.ForgePreviewRender;
+import net.voxelindustry.voidheart.client.render.VoidBeamRender;
 import net.voxelindustry.voidheart.common.content.altar.VoidAltarTile;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryCoreBlock;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryLayout;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryMotion;
 import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeLayout;
 import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeTile;
+import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.energy.grid.VoidGridContent;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
@@ -32,6 +36,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -63,7 +68,7 @@ public final class ResearchScenes
     {
         script("altar_rite", ResearchScenes::altar, "void_altar");
         // The forge's parts are shown in the forge's scene, whichever research teaches them
-        script("shatter_forge", ResearchScenes::forge, "shatter_forge", "void_monolith", "void_conduit");
+        scripts("shatter_forge", List.of(ResearchScenes::forge, ResearchScenes::focus), "shatter_forge", "void_monolith", "void_conduit", "beam_focus");
         script("tria_prima", ResearchScenes::athanor, "athanor", "alembic", "crucible", "aspect_intake");
         script("armillary", ResearchScenes::armillary, "armillary_core");
         script("void_energy", EnergyScenes::grid, "azurium_pylon", "ravenous_engine", "rubrum_construct_core", "rubrum_construct_frame");
@@ -301,6 +306,134 @@ public final class ResearchScenes
         scene.flight(25, 0, Scene.Moment.NEVER, new ItemStack(VoidHeartItems.RAVENOUS_GOLD_INGOT), above(forge, 1.35F), above(forge, 1.35F));
 
         return scene.build();
+    }
+
+    /**
+     * Joins two branches at a Beam Focus to make an echo shard, which asks for two Fiery and two Stillness: one branch starts at a Fiery collector, the
+     * other carries the item from its pillar and is retuned to Stillness by a collector over its pair. The focus sends both on side by side, and the
+     * pair on the forge's own track adds one plain part. The beam is resolved by the forge's rules, so the colours each run shows are the ones the game would give it.
+     */
+    private static Scene focus()
+    {
+        var forge = BlockPos.ZERO;
+        var forgeState = VoidHeartBlocks.SHATTER_FORGE.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_AXIS, Direction.Axis.Z);
+        // The forge's own track holds one pair, and the focus stands where its pillar would
+        var main = ShatterForgeLayout.expected(forge, Direction.NORTH, 1);
+        var focus = ShatterForgeLayout.endSlot(forge, Direction.NORTH, 1);
+        var focusState = VoidHeartBlocks.BEAM_FOCUS.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH);
+
+        // Each branch is a forge's track as seen from the focus, without the pair a forge keeps for itself
+        var fiery = branch(focus, Direction.EAST);
+        var still = branch(focus, Direction.WEST);
+        var fieryCollector = ShatterForgeLayout.endSlot(focus, Direction.EAST, BRANCH_PAIRS).above();
+        var retuner = ShatterForgeLayout.optionalCollectors(focus, Direction.WEST, BRANCH_PAIRS).getFirst();
+        var source = ShatterForgeLayout.endSlot(focus, Direction.WEST, BRANCH_PAIRS);
+
+        var trackConduits = Stream.of(main, fiery, still).flatMap(List::stream)
+                .filter(block -> block.part() == ShatterForgeLayout.Part.CONDUIT).toList();
+        var conduits = new HashSet<BlockPos>();
+        trackConduits.forEach(block -> conduits.add(block.pos()));
+
+        var close = new SceneView(165, 34, 7, 0.5F, 0.8F, -3.5F);
+        var whole = new SceneView(168, 42, 17, 0.5F, 0.5F, -3.5F);
+        var east = new SceneView(140, 36, 10, 5, 1.2F, -4);
+        var west = new SceneView(205, 36, 10, -4.5F, 1.6F, -4);
+        var end = new SceneView(158, 34, 6, 0.5F, 1, 0.5F);
+        // From high enough to see between the monoliths, where each run shows its colours
+        var above = new SceneView(172, 62, 12, 0.5F, 0.5F, -3F);
+
+        var mergeStep = new Scene.Moment(6, 0);
+        var scene = Scene.builder(id("beam_focus"))
+                .floor(-8, -8, 8, 1, -2, FLOOR.defaultBlockState());
+
+        scene.step("track", 70, whole, above(forge, 0.9F));
+        scene.place(6, forge, forgeState);
+        int index = 0;
+        for (var block : main)
+        {
+            if (block.part() != ShatterForgeLayout.Part.PILLAR)
+                scene.place(14 + index++, block.pos(), ForgePreviewRender.ghostState(block, conduits));
+        }
+
+        scene.step("focus", 60, close, above(focus, 0.8F));
+        scene.place(10, focus, focusState);
+        scene.highlight(10, scene.next(), focus);
+
+        scene.step("branches", 110, whole, above(focus, 0.5F));
+        index = 0;
+        for (var block : fiery)
+            scene.place(10 + index++ * 2, block.pos(), ForgePreviewRender.ghostState(block, conduits));
+        index = 0;
+        for (var block : still)
+            scene.place(10 + index++ * 2, block.pos(), ForgePreviewRender.ghostState(block, conduits));
+
+        scene.use("collector", 100, east, above(fieryCollector, 0.5F));
+        scene.place(10, fieryCollector, VoidHeartBlocks.RAVENOUS_COLLECTOR.defaultBlockState());
+        scene.actor(10, Scene.Moment.NEVER, fieryCollector, Scene.Role.COLLECTOR);
+        scene.attune(fieryCollector, EssenceRegistry.FIERY);
+        scene.flight(22, 12, scene.at(46), new ItemStack(Items.LAVA_BUCKET), above(fieryCollector, 2.6F), above(fieryCollector, 1.4F));
+        scene.click(34, above(fieryCollector, 1));
+        scene.label(46, mergeStep, above(fieryCollector, 1.6F), Component.translatable(EssenceRegistry.FIERY.translatableName()).withColor(EnergyScenes.FIERY));
+
+        scene.use("retune", 100, west, above(retuner, 0));
+        scene.place(10, retuner, VoidHeartBlocks.RAVENOUS_COLLECTOR.defaultBlockState());
+        scene.actor(10, Scene.Moment.NEVER, retuner, Scene.Role.COLLECTOR);
+        scene.attune(retuner, EssenceRegistry.STILLNESS);
+        scene.flight(22, 12, scene.at(46), new ItemStack(Items.WATER_BUCKET), above(retuner, 2.6F), above(retuner, 1.4F));
+        scene.click(34, above(retuner, 1));
+        scene.label(46, mergeStep, above(retuner, 1.6F), Component.translatable(EssenceRegistry.STILLNESS.translatableName()).withColor(EnergyScenes.STILLNESS));
+
+        scene.step("source", 50, west, above(source, 1));
+        scene.place(8, source, VoidHeartBlocks.VOID_PILLAR.defaultBlockState());
+        scene.highlight(8, scene.next(), source);
+
+        var resultStep = new Scene.Moment(7, 0);
+        scene.use("merge", 240, above, above(focus, 1));
+        var carried = scene.at(190);
+        scene.flight(10, 12, carried, new ItemStack(Items.DIAMOND), above(source, 2.4F), above(source, 1.2F));
+        scene.place(30, forge, lit(forgeState));
+        scene.place(30, source, lit(VoidHeartBlocks.VOID_PILLAR.defaultBlockState()));
+        for (var block : trackConduits)
+            scene.place(30, block.pos(), lit(ForgePreviewRender.ghostState(block, conduits)));
+        scene.beam(30, resultStep, forge);
+        // What each run carries, once the beam has reached it: the branches apart, then side by side past the focus
+        var beamY = forge.getY() + ShatterForgeTile.BEAM_HEIGHT;
+        var fieryParts = parts(2, EssenceRegistry.FIERY, EnergyScenes.FIERY);
+        var stillParts = parts(2, EssenceRegistry.STILLNESS, EnergyScenes.STILLNESS);
+        scene.label(70, resultStep, new Vec3(focus.getX() + 4.5, beamY + 0.6, focus.getZ() + 0.5), fieryParts.copy());
+        scene.label(70, resultStep, new Vec3(focus.getX() - 1, beamY + 0.6, focus.getZ() + 0.5), stillParts.copy());
+        scene.label(100, resultStep, new Vec3(0.5, beamY + 0.6, -1.5), Component.empty().append(fieryParts).append(" + ").append(stillParts).append(" + ")
+                .append(Component.translatable("voidheart.scene.beam_focus.plain", 1).withColor(VoidBeamRender.UNATTUNED_COLOR)));
+        // The diamond rides its own branch to the focus, then the joined beam to the forge, which makes an echo shard of it
+        var atFocus = new Vec3(focus.getX() + 0.5, beamY, focus.getZ() + 0.5);
+        scene.particles(70, carried, SceneFx.beamCrumbs(new ItemStack(Items.DIAMOND), new ItemStack(Items.DIAMOND),
+                new Vec3(source.getX() + 0.5, beamY, source.getZ() + 0.5), atFocus));
+        scene.particles(70, carried, SceneFx.beamCrumbs(new ItemStack(Items.DIAMOND), new ItemStack(Items.ECHO_SHARD), atFocus, above(forge, ShatterForgeTile.BEAM_HEIGHT)));
+
+        scene.step("result", 80, end, above(forge, 1.35F));
+        scene.place(0, forge, forgeState);
+        scene.place(0, source, VoidHeartBlocks.VOID_PILLAR.defaultBlockState());
+        for (var block : trackConduits)
+            scene.place(0, block.pos(), ForgePreviewRender.ghostState(block, conduits));
+        scene.flight(25, 0, Scene.Moment.NEVER, new ItemStack(Items.ECHO_SHARD), above(forge, 1.35F), above(forge, 1.35F));
+
+        return scene.build();
+    }
+
+    private static final int BRANCH_PAIRS = 2;
+
+    private static Component parts(int amount, EssenceType aspect, int rgb)
+    {
+        return Component.translatable("voidheart.scene.beam_focus.parts", amount, Component.translatable(aspect.translatableName())).withColor(rgb);
+    }
+
+    /** A branch's conduits and monolith pairs, running from a focus along d, as many pairs as a forge's track of BRANCH_PAIRS holds past its own. */
+    private static List<ShatterForgeLayout.Expected> branch(BlockPos focus, Direction d)
+    {
+        var forgePair = new HashSet<>(ShatterForgeLayout.expected(focus, d, 0));
+        return ShatterForgeLayout.expected(focus, d, BRANCH_PAIRS).stream()
+                .filter(block -> !forgePair.contains(block) && block.part() != ShatterForgeLayout.Part.PILLAR)
+                .toList();
     }
 
     /**

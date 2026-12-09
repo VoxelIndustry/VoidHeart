@@ -42,7 +42,7 @@ public class VoidBeamRender
 
     private static final int FULL_BRIGHT = 15728880;
 
-    static final int UNATTUNED_COLOR = 0x5EF2A6;
+    public static final int UNATTUNED_COLOR = 0x5EF2A6;
     private static final int STILLNESS_COLOR = 0x7FB8FF;
     private static final int FIERY_COLOR     = 0xFF8A3D;
     private static final int SUFFERING_COLOR  = 0xC0182F;
@@ -120,7 +120,7 @@ public class VoidBeamRender
     /**
      * The same beam for a forge at the origin of a scene, which has blocks to look at but no level.
      */
-    static void extractScene(BeamWorldView view, List<BeamSegment> segments, boolean forming, float formation, ShatterForgeRenderState state)
+    static void extractScene(BeamWorldView view, List<BlockPos> collectors, List<BeamSegment> segments, boolean forming, float formation, ShatterForgeRenderState state)
     {
         state.veils.clear();
         state.strands.clear();
@@ -128,7 +128,7 @@ public class VoidBeamRender
             return;
 
         if (sceneLayout == null || sceneLayout.source() != segments)
-            sceneLayout = computeLayout(view, BlockPos.ZERO, segments, List.of());
+            sceneLayout = computeLayout(view, BlockPos.ZERO, segments, collectors);
 
         var eased = formation * formation * (3 - 2 * formation);
         if (forming)

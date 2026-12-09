@@ -11,12 +11,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.voxelindustry.voidheart.common.content.pillar.VoidPillarTile;
 import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeLayout;
 import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeTile;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.client.render.ForgeSlotHintRender;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.setup.VoidHeartRecipes;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
@@ -64,6 +66,8 @@ public class ShatterForgeClientTest implements FabricClientGameTest
             {
                 craft(context, server, sounds);
             }
+            previewLabel(context, server);
+            slotHints(context, server);
         }
     }
 
@@ -146,6 +150,86 @@ public class ShatterForgeClientTest implements FabricClientGameTest
                     .findFirst().orElseThrow().pos(), false);
         });
         sounds.waitFor(VoidHeartSounds.FORGE_FAIL, 40, "a craft whose track broke was never heard failing");
+    }
+
+    /**
+     * A collector in hand is offered the spots over a built forge's pairs; once one stands there, a relay in hand is offered a spot that feeds it, and
+     * nothing more once a relay does.
+     */
+    private static void slotHints(ClientGameTestContext context, TestServerContext server)
+    {
+        var forge = new BlockPos(-30, FORGE_Y, 30);
+        var tops = ShatterForgeLayout.optionalCollectors(forge, TRACK, TRACK_PAIRS);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            // The crafting forge stands within reach of the hints, so it goes first, or its spots would be offered too
+            level.removeBlock(FORGE, false);
+            level.setBlockAndUpdate(forge, VoidHeartBlocks.SHATTER_FORGE.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_AXIS, Direction.Axis.Z));
+            for (var expected : ShatterForgeLayout.expected(forge, TRACK, TRACK_PAIRS))
+            {
+                var block = switch (expected.part())
+                {
+                    case CONDUIT -> VoidHeartBlocks.VOID_CONDUIT;
+                    case PILLAR -> VoidHeartBlocks.VOID_PILLAR;
+                    default -> VoidHeartBlocks.VOID_MONOLITH;
+                };
+                level.setBlockAndUpdate(expected.pos(), block.defaultBlockState());
+            }
+            player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartBlocks.RAVENOUS_COLLECTOR));
+        });
+        aimFrom(context, server, forge.getX() + 6.5, FORGE_Y, forge.getZ() - 1.5, forge.getX() + 0.5, FORGE_Y + 2, forge.getZ() - 4.5, 15);
+        var offered = context.computeOnClient(minecraft -> ForgeSlotHintRender.shownCollectorSpots());
+        if (!new java.util.HashSet<>(offered).equals(new java.util.HashSet<>(tops)))
+            throw new AssertionError("A collector in hand should be offered the tops of the forge's pairs " + tops + ", got " + offered);
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        context.takeScreenshot("forge-hint-collector");
+
+        var collector = tops.getLast();
+        server.runOnServer(minecraft ->
+        {
+            minecraft.overworld().setBlockAndUpdate(collector, VoidHeartBlocks.RAVENOUS_COLLECTOR.defaultBlockState());
+            player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartBlocks.RAVENOUS_RELAY));
+        });
+        context.waitTicks(15);
+        var relays = context.computeOnClient(minecraft -> ForgeSlotHintRender.shownRelaySpots());
+        if (relays.size() != 1)
+            throw new AssertionError("A relay in hand should be offered one spot feeding the track's collector, got " + relays);
+        context.takeScreenshot("forge-hint-relay");
+
+        server.runOnServer(minecraft -> minecraft.overworld().setBlockAndUpdate(relays.getFirst(), VoidHeartBlocks.RAVENOUS_RELAY.defaultBlockState()));
+        context.waitTicks(15);
+        if (!context.computeOnClient(minecraft -> ForgeSlotHintRender.shownRelaySpots()).isEmpty())
+            throw new AssertionError("A track whose collector a relay already feeds should ask for no other");
+        if (!context.computeOnClient(minecraft -> ForgeSlotHintRender.shownCollectorSpots()).isEmpty())
+            throw new AssertionError("A relay in hand should not be offered collector spots");
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
+    }
+
+    /**
+     * A lone forge's preview names the spots a collector may take over its pairs; the words have to read upright and unmirrored from where a player
+     * stands to build.
+     */
+    private static void previewLabel(ClientGameTestContext context, TestServerContext server)
+    {
+        var lone = new BlockPos(30, FORGE_Y, 30);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            level.setBlockAndUpdate(lone, VoidHeartBlocks.SHATTER_FORGE.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_AXIS, Direction.Axis.Z));
+            ((ShatterForgeTile) level.getBlockEntity(lone)).stepPreview(player(minecraft), false);
+        });
+        context.waitTicks(5);
+        var spot = ShatterForgeLayout.optionalCollectors(lone, TRACK, ShatterForgeTile.STARTING_TRACK_PAIRS).getFirst();
+        // The preview's own overlay message and the hotbar would sit over the captures
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        aimFrom(context, server, spot.getX() + 5.5, FORGE_Y, spot.getZ() + 3.5, spot.getX() + 0.5, spot.getY() + 1, spot.getZ() + 0.5, 10);
+        context.takeScreenshot("forge-preview-label");
+        aimFrom(context, server, spot.getX() - 4.5, FORGE_Y, spot.getZ() - 4.5, spot.getX() + 0.5, spot.getY() + 1, spot.getZ() + 0.5, 10);
+        context.takeScreenshot("forge-preview-label-behind");
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        server.runOnServer(minecraft -> minecraft.overworld().removeBlock(lone, false));
     }
 
     /**

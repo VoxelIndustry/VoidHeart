@@ -230,6 +230,65 @@ class BeamResolverTest
         assertError(FormationError.TOO_FEW_MONOLITH);
     }
 
+    @Test
+    void tracks_givenFocusWithPillarAndCollectorBranches_thenOffersSlotsOnlyWhereACollectorWouldTuneItsOwnBeam()
+    {
+        var focus = FORGE.north(4);
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 1);
+        view.focus(focus, Direction.SOUTH);
+        view.track(focus, Direction.WEST, 2);
+        view.emitter(focus, Direction.WEST, 7, BeamNodeKind.PILLAR);
+        view.track(focus, Direction.EAST, 2);
+        var fiery = view.collectorEmitter(focus, Direction.EAST, 7, FIERY);
+
+        var tracks = BeamResolver.resolve(view, FORGE).tracks();
+
+        assertThat(tracks).hasSize(3);
+        var main = tracks.stream().filter(track -> track.origin().equals(FORGE)).findFirst().orElseThrow();
+        var west = tracks.stream().filter(track -> track.direction() == Direction.WEST).findFirst().orElseThrow();
+        var east = tracks.stream().filter(track -> track.direction() == Direction.EAST).findFirst().orElseThrow();
+        // Over the forge's own track a collector would retune the joined beam whole
+        assertThat(main.collectorSlots()).isEmpty();
+        assertThat(west.collectorSlots()).containsExactly(focus.west(3).above(3), focus.west(6).above(3));
+        assertThat(east.collector()).isEqualTo(fiery);
+        assertThat(east.collectorSlots()).isEmpty();
+        assertThat(west.relaySpots()).isEmpty();
+        assertThat(east.relaySpots()).first().isEqualTo(fiery.above());
+    }
+
+    @Test
+    void relaySpots_givenCollectorOverAPair_thenStartsOnTheMonolithsFlankingIt()
+    {
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 2);
+        view.emitter(FORGE, Direction.NORTH, 7, BeamNodeKind.PILLAR);
+        var collector = view.collectorMid(FORGE, Direction.NORTH, 1, STILLNESS);
+
+        var track = BeamResolver.resolve(view, FORGE).tracks().getFirst();
+
+        assertThat(track.relaySpots()).startsWith(collector.east(2), collector.west(2));
+    }
+
+    @Test
+    void tracks_givenBrokenBranch_thenKeepsTheTracksWalkedBeforeIt()
+    {
+        var focus = FORGE.north(4);
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 1);
+        view.focus(focus, Direction.SOUTH);
+        // The focus walks its east input before its west one
+        view.track(focus, Direction.EAST, 1);
+        view.emitter(focus, Direction.EAST, 4, BeamNodeKind.PILLAR);
+        // A branch with conduits but nothing at its end
+        view.track(focus, Direction.WEST, 1);
+
+        var resolution = BeamResolver.resolve(view, FORGE);
+
+        assertThat(resolution.isValid()).isFalse();
+        assertThat(resolution.tracks()).extracting(BeamTrack::direction).containsExactly(Direction.EAST);
+    }
+
     private void assertError(FormationError expected)
     {
         var resolution = BeamResolver.resolve(view, FORGE);

@@ -49,13 +49,14 @@ public final class BeamResolver
 
     public static BeamResolution resolve(BeamWorldView view, BlockPos forgePos)
     {
+        var run = new Run(view);
         try
         {
-            return new Run(view).resolve(forgePos);
+            return run.resolve(forgePos);
         }
         catch (FormationException e)
         {
-            return BeamResolution.failed(e.error);
+            return BeamResolution.failed(e.error, run.tracks);
         }
     }
 
@@ -81,6 +82,7 @@ public final class BeamResolver
         private final List<BeamSegment> segments = new ArrayList<>();
         private final List<BlockPos> itemSources = new ArrayList<>();
         private final Set<BlockPos> visitedFoci = new HashSet<>();
+        private final List<BeamTrack> tracks = new ArrayList<>();
         private int totalPairs = 0;
 
         private Run(BeamWorldView view)
@@ -116,7 +118,8 @@ public final class BeamResolver
                     Optional.of(itemSources.get(0)),
                     totalPairs,
                     List.copyOf(structure),
-                    Optional.empty());
+                    Optional.empty(),
+                    List.copyOf(tracks));
         }
 
         private BlockPos at(BlockPos origin, Direction d, int f, int r, int y)
@@ -235,6 +238,7 @@ public final class BeamResolver
             }
 
             beam = beam.plusUnattuned(k);
+            tracks.add(new BeamTrack(origin, d, k, emitterKind, emitterPos, retunePos));
 
             if (retunePos == null)
             {
