@@ -17,6 +17,7 @@ import net.voxelindustry.voidheart.common.content.daedalus.BulkheadLintelBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.BulkheadPlateBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.CisternIntakeBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.FlightTurntableBlock;
+import net.voxelindustry.voidheart.common.content.daedalus.IngrownKnotBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.SpeakingHornBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.StackEndBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.StackRailBlock;
@@ -35,7 +36,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * drawn by {@code .claude/tools/intake_textures.lua}, whose grate glows as it stirs and draws. Its warrens' speaking horns, drawn by
  * {@code .claude/tools/horn_textures.lua}, whose throats glow as they sound. Its archives' rolling stacks, drawn by {@code .claude/tools/stack_textures.lua}:
  * the rails under a bay and its carriages' ends, the crank wheel and label holder each split over two blocks. Its stairwells' flight turntables, drawn by
- * {@code .claude/tools/flight_textures.lua}.
+ * {@code .claude/tools/flight_textures.lua}. The Ingrown's ridge, the Writhing's own living stone, and its knot, a warden's trophy.
  */
 final class DaedalusHazardModels
 {
@@ -55,6 +56,66 @@ final class DaedalusHazardModels
         stackRail(generator);
         stackEnd(generator);
         turntable(generator);
+        ingrownRidge(generator);
+        ingrownKnot(generator);
+    }
+
+    /** The living stone of the Writhing's walls, turned at random as they are. */
+    private static void ingrownRidge(BlockModelGenerators generator)
+    {
+        var stone = Identifier.parse(BLOCKS + "voidstone_writhing");
+        generator.createRotatedVariantBlock(VoidHeartBlocks.INGROWN_RIDGE, stone);
+        generator.registerSimpleItemModel(VoidHeartBlocks.INGROWN_RIDGE, stone);
+    }
+
+    /**
+     * A gnarl of three lumps of living stone, each set a little off the one under it, drawn by {@code .claude/tools/ingrown_textures.lua}: still, and
+     * stirring while someone stands near.
+     */
+    private static void ingrownKnot(BlockModelGenerators generator)
+    {
+        var block = VoidHeartBlocks.INGROWN_KNOT;
+        var still = knotModel(generator, "");
+        var stirring = knotModel(generator, "_rippling");
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
+                .with(PropertyDispatch.initial(IngrownKnotBlock.RIPPLING).generate(on -> plainVariant(on ? stirring : still)))
+                .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+        generator.registerSimpleItemModel(block, still);
+    }
+
+    private static Identifier knotModel(BlockModelGenerators generator, String suffix)
+    {
+        var id = ModelLocationUtils.getModelLocation(VoidHeartBlocks.INGROWN_KNOT, suffix);
+        generator.modelOutput.accept(id, () ->
+        {
+            var textures = new JsonObject();
+            textures.addProperty("particle", BLOCKS + "ingrown_knot" + suffix);
+            textures.addProperty("stone", BLOCKS + "ingrown_knot" + suffix);
+            var elements = new JsonArray();
+            elements.add(element(2, 0, 3, 14, 6, 14, allFaces("#stone", "down")));
+            elements.add(element(3, 6, 2, 12, 10, 12, allFaces("#stone", null)));
+            elements.add(element(7, 10, 5, 12, 13, 10, allFaces("#stone", null)));
+            return model(textures, elements);
+        });
+        return id;
+    }
+
+    /** Every face of a box, each taking the texture where it lies in the block; only the bottom may be culled. */
+    private static JsonObject allFaces(String texture, String bottomCull)
+    {
+        var faces = new JsonObject();
+        for (var side : new String[] { "north", "south", "east", "west", "up" })
+        {
+            var face = new JsonObject();
+            face.addProperty("texture", texture);
+            faces.add(side, face);
+        }
+        var bottom = new JsonObject();
+        bottom.addProperty("texture", texture);
+        if (bottomCull != null)
+            bottom.addProperty("cullface", bottomCull);
+        faces.add("down", bottom);
+        return faces;
     }
 
     /**

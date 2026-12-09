@@ -41,7 +41,7 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
                 FALLEN_NOVICE, FALLEN_ADEPT, FALLEN_ELDER,
                 EYE_MAW, LARGE_EYE_MAW, ARCANE_EYE, TREANT);
         tag(VoidHeartTags.MOBS_DAEDALUS,
-                STALKING_WRAITH, FALLEN_BISHOP, MALIGNANT_BOULDER, LEGIONARY, CENTURION, KERNACIAN_DRAGOON);
+                STALKING_WRAITH, FALLEN_BISHOP, MALIGNANT_BOULDER, LEGIONARY, CENTURION, KERNACIAN_DRAGOON, INGROWN);
         tag(VoidHeartTags.MOBS_SANCTUM, LESSER_SHOGGOTH, VILE_FLESH_MASS);
 
         tag(VoidHeartTags.MOBS_FALLEN, FALLEN_NOVICE, FALLEN_ADEPT, FALLEN_ELDER, FALLEN_BISHOP);
@@ -85,9 +85,9 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
                 .add(vanilla("wither"))
                 .add(vanilla("warden"))
                 .add(vanilla("elder_guardian"));
-        // Wraiths pass through the Writhing's walls, crawlers live on them, and no boss is held by one
+        // Wraiths pass through the Writhing's walls, crawlers live on them, its warden grew out of them, and no boss is held by one
         tag(VoidHeartTags.SLIPS_WRITHING_WALLS, HARVEST_WRAITH, CORRUPTED_BARNACLE, CORRUPTED_CRAB_SMALL, CORRUPTED_CRAB_MEDIUM, CORRUPTED_CRAB_LARGE,
-                KERNACIAN_DRAGOON)
+                KERNACIAN_DRAGOON, INGROWN)
                 .addTag(VoidHeartTags.MOBS_WRAITHS)
                 .addTag(VoidHeartTags.RUNE_BOSSES);
         // The same bosses stand fast against the spear blight's hole

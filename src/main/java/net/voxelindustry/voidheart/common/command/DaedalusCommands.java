@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.voxelindustry.voidheart.common.content.armillary.DaedalusConnections;
 import net.voxelindustry.voidheart.common.content.carving.Carving;
 import net.voxelindustry.voidheart.common.content.daedalus.BulkheadLintelTile;
+import net.voxelindustry.voidheart.common.content.mob.Ingrown;
 import net.voxelindustry.voidheart.common.content.carving.CarvingKind;
 import net.voxelindustry.voidheart.common.content.carving.Carvings;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
@@ -26,6 +27,7 @@ import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -73,6 +75,8 @@ final class DaedalusCommands
                         .then(literal("wall").executes(DaedalusCommands::wall)
                                 .then(literal("swallow").executes(DaedalusCommands::swallowByWall))
                                 .then(literal("free").executes(DaedalusCommands::freeFromWall))))
+                .then(literal("warden").executes(DaedalusCommands::warden)
+                        .then(literal("slam").executes(DaedalusCommands::wardenSlam)))
                 .then(literal("party").executes(DaedalusCommands::party)
                         .then(literal("newcomer").executes(DaedalusCommands::newcomer)))
                 .then(literal("carving")
@@ -224,6 +228,31 @@ final class DaedalusCommands
         var gate = VoidDaedalus.visitShroud(player);
         DaedalusConnections.forget(player);
         context.getSource().sendSuccess(() -> Component.literal("Before the shroud gate at " + gate.x() + " " + gate.y() + " " + gate.z()), false);
+        return 1;
+    }
+
+    private static final double WARDEN_RANGE = 48;
+
+    private static int warden(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var at = VoidDaedalus.visitWarden(player);
+        DaedalusConnections.forget(player);
+        context.getSource().sendSuccess(() -> Component.literal("Before the warden's post at " + at.getX() + " " + at.getY() + " " + at.getZ()), false);
+        return 1;
+    }
+
+    /** Sets the nearest Ingrown on the player and has it slam the floor toward them as soon as a ridge can rise. */
+    private static int wardenSlam(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var ingrown = player.level().getEntitiesOfClass(Ingrown.class, player.getBoundingBox().inflate(WARDEN_RANGE)).stream()
+                .min(Comparator.comparingDouble(player::distanceToSqr))
+                .orElseThrow(() -> new SimpleCommandExceptionType(Component.literal("No Ingrown within " + (int) WARDEN_RANGE + " blocks")).create());
+        ingrown.setTarget(player);
+        if (!ingrown.slamNow())
+            throw new SimpleCommandExceptionType(Component.literal("The Ingrown is already slamming")).create();
+        context.getSource().sendSuccess(() -> Component.literal("The Ingrown slams once it sees you, 3.5 to 11 blocks away on its floor"), false);
         return 1;
     }
 

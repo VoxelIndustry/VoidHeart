@@ -121,6 +121,51 @@ class DaedalusMobPlanTest
     }
 
     @Test
+    void eachWrithingDistrictHasOneIngrownJoiningAGarrison_andNoOtherThemeHasOne()
+    {
+        for (long seed : DRAGOON_SEEDS)
+        {
+            for (var theme : DaedalusTheme.values())
+            {
+                for (var pos : districtsOf(theme, PER_THEME))
+                {
+                    var plan = DistrictPlanner.generate(seed, pos);
+                    var placements = plan.mobs().placements();
+                    var wardens = placements.stream().filter(placement -> DaedalusWardens.isWarden(placement.mob())).toList();
+                    String where = theme + " " + pos + " seed " + seed;
+                    if (theme != DaedalusTheme.WRITHING)
+                    {
+                        assertTrue(wardens.isEmpty(), "A warden in " + where);
+                        continue;
+                    }
+                    assertEquals(1, wardens.size(), "Ingrowns in " + where);
+                    var warden = wardens.getFirst();
+                    assertEquals(DaedalusMob.INGROWN, warden.mob());
+                    assertNull(warden.elite(), "An elite warden in " + where);
+                    assertNotEquals(DaedalusMobPlan.NO_GARRISON, warden.garrison(), "The warden keeps no garrison in " + where);
+                    var dragoon = placements.stream().filter(placement -> placement.mob() == DaedalusMob.KERNACIAN_DRAGOON).findFirst().orElseThrow();
+                    assertNotEquals(dragoon.garrison(), warden.garrison(), "The warden shares the Dragoon's room in " + where);
+                    var room = plan.garrisons().rooms().get(warden.garrison());
+                    assertTrue(room.minI() <= warden.i() && warden.i() <= room.maxI() && room.minJ() <= warden.j() && warden.j() <= room.maxJ() && warden.k() == room.minK(),
+                            "The warden stands outside its garrison room in " + where);
+                    assertTrue(plan.mobs().garrisonSize(warden.garrison()) > 1, "The warden stands alone in " + where);
+
+                    var canvas = painted(plan);
+                    var spot = spots(plan, canvas).get(warden);
+                    assertNotNull(spot, "No room to stand for the warden in " + where);
+                    var walker = new DaedalusWalker(canvas);
+                    int[] start = landingPosition(plan, plan.landings().getFirst());
+                    walker.walkFrom(start[0], start[1], start[2]);
+                    assertTrue(walker.hasReached(spot.x(), spot.y(), spot.z()), "Warden out of reach at " + spot + " in " + where);
+
+                    for (int wave = 0; wave < 3; wave++)
+                        assertTrue(plan.mobs().reinforcements(wave).stream().noneMatch(placement -> DaedalusWardens.isWarden(placement.mob())), "A warden among reinforcements in " + where);
+                }
+            }
+        }
+    }
+
+    @Test
     void mobsStandOnReachableGroundAwayFromTheBridges()
     {
         for (var theme : DaedalusTheme.values())
@@ -180,7 +225,8 @@ class DaedalusMobPlanTest
                         assertTrue(roster.hasNests(), "Nest in " + theme);
                         continue;
                     }
-                    if (mob != DaedalusMob.KERNACIAN_DRAGOON)
+                    // The Dragoon and the wardens keep districts of any theme, or of their own, whatever its roster
+                    if (mob != DaedalusMob.KERNACIAN_DRAGOON && !DaedalusWardens.isWarden(mob))
                         assertTrue(roster.holds(mob), mob + " does not live in " + theme);
                     counts.merge(mob, 1, Integer::sum);
                     inDistrict++;

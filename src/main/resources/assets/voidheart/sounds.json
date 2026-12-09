@@ -5230,5 +5230,91 @@
         "volume": 1.0
       }
     ]
+  },
+  "entity.ingrown.ambient": {
+    "subtitle": "subtitles.voidheart.entity.ingrown.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie_villager.ambient",
+        "type": "event",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:block.sculk.spread",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.ingrown.hurt": {
+    "subtitle": "subtitles.voidheart.entity.ingrown.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie_villager.hurt",
+        "type": "event",
+        "pitch": 0.55
+      }
+    ]
+  },
+  "entity.ingrown.death": {
+    "subtitle": "subtitles.voidheart.entity.ingrown.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie_villager.death",
+        "type": "event",
+        "pitch": 0.45
+      }
+    ]
+  },
+  "entity.ingrown.step": {
+    "subtitle": "subtitles.voidheart.entity.ingrown.step",
+    "sounds": [
+      {
+        "name": "minecraft:block.grindstone.use",
+        "type": "event",
+        "pitch": 0.45,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.ingrown.gather": {
+    "subtitle": "subtitles.voidheart.entity.ingrown.gather",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.dig",
+        "type": "event",
+        "pitch": 1.1
+      }
+    ]
+  },
+  "entity.ingrown.slam": {
+    "subtitle": "subtitles.voidheart.entity.ingrown.slam",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.attack_impact",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "block.ingrown_ridge.rise": {
+    "subtitle": "subtitles.voidheart.block.ingrown_ridge.rise",
+    "sounds": [
+      {
+        "name": "minecraft:block.mud.place",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "block.ingrown_knot.stir": {
+    "subtitle": "subtitles.voidheart.block.ingrown_knot.stir",
+    "sounds": [
+      {
+        "name": "minecraft:block.sculk.spread",
+        "type": "event",
+        "pitch": 1.2
+      }
+    ]
   }
 }

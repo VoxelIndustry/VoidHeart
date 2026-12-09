@@ -54,6 +54,7 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
     public void generate()
     {
         this.dropSelf(VoidHeartBlocks.VOID_SKELETON_HEAD);
+        this.dropSelf(VoidHeartBlocks.INGROWN_KNOT);
         this.dropSelf(VoidHeartBlocks.MARIONETTE_SOLDIER_HEAD);
         this.dropSelf(VoidHeartBlocks.MARIONETTE_DANCER_HEAD);
         this.dropSelf(VoidHeartBlocks.MARIONETTE_JESTER_HEAD);

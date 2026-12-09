@@ -278,6 +278,7 @@ public final class DaedalusMobSpawner
             case LEGIONARY -> VoidHeartEntities.LEGIONARY;
             case CENTURION -> VoidHeartEntities.CENTURION;
             case KERNACIAN_DRAGOON -> VoidHeartEntities.KERNACIAN_DRAGOON;
+            case INGROWN -> VoidHeartEntities.INGROWN;
             case FALLEN_NOVICE -> VoidHeartEntities.FALLEN_NOVICE;
             case FALLEN_ADEPT -> VoidHeartEntities.FALLEN_ADEPT;
             case FALLEN_ELDER -> VoidHeartEntities.FALLEN_ELDER;

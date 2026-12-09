@@ -35,6 +35,7 @@ import net.voxelindustry.voidheart.common.content.mob.FallenAdept;
 import net.voxelindustry.voidheart.common.content.mob.FallenBishop;
 import net.voxelindustry.voidheart.common.content.mob.FallenElder;
 import net.voxelindustry.voidheart.common.content.mob.FallenNovice;
+import net.voxelindustry.voidheart.common.content.mob.Ingrown;
 import net.voxelindustry.voidheart.common.content.mob.KernacianDragoon;
 import net.voxelindustry.voidheart.common.content.mob.LargeEyeMaw;
 import net.voxelindustry.voidheart.common.content.mob.Legionary;
@@ -107,6 +108,7 @@ public class VoidHeartEntities
     public static EntityType<Legionary> LEGIONARY;
     public static EntityType<Centurion> CENTURION;
     public static EntityType<KernacianDragoon> KERNACIAN_DRAGOON;
+    public static EntityType<Ingrown> INGROWN;
     public static EntityType<net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess> KERNACIAN_MESS;
     public static EntityType<Treant> TREANT;
     public static EntityType<UnderwayKeyEntity> UNDERWAY_KEY;
@@ -546,6 +548,12 @@ public class VoidHeartEntities
                 .clientTrackingRange(10)
                 .updateInterval(1));
         FabricDefaultAttributeRegistry.register(KERNACIAN_DRAGOON, KernacianDragoon.createAttributes());
+
+        INGROWN = register("ingrown", EntityType.Builder.of(Ingrown::new, MobCategory.MONSTER)
+                .sized(1.6F, 2.4F)
+                .eyeHeight(2.05F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(INGROWN, Ingrown.createAttributes());
         KERNACIAN_MESS = register("kernacian_mess", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess::new, MobCategory.MONSTER)
                 .sized(1.4F, 4.5F)
                 .eyeHeight(4F)

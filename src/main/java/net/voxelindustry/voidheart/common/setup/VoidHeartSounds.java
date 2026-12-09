@@ -30,6 +30,7 @@ public final class VoidHeartSounds
     public static final MobSounds STALKING_WRAITH   = mob("stalking_wraith");
     public static final MobSounds FALLEN_BISHOP     = mob("fallen_bishop");
     public static final MobSounds MALIGNANT_BOULDER = mob("malignant_boulder");
+    public static final MobSounds INGROWN = mob("ingrown");
     public static final MobSounds LEGIONARY         = mob("legionary");
     public static final MobSounds CENTURION         = mob("centurion");
     public static final MobSounds LESSER_SHOGGOTH   = mob("lesser_shoggoth");
@@ -86,6 +87,10 @@ public final class VoidHeartSounds
     public static final SoundEvent BOULDER_SLAM     = register("entity.malignant_boulder.slam");
     public static final SoundEvent BOULDER_WARD     = register("entity.malignant_boulder.ward");
     public static final SoundEvent BOULDER_BREAK    = register("entity.malignant_boulder.break");
+    public static final SoundEvent INGROWN_GATHER   = register("entity.ingrown.gather");
+    public static final SoundEvent INGROWN_SLAM     = register("entity.ingrown.slam");
+    public static final SoundEvent INGROWN_RIDGE_RISE = register("block.ingrown_ridge.rise");
+    public static final SoundEvent INGROWN_KNOT_STIR  = register("block.ingrown_knot.stir");
     public static final SoundEvent LEGIONARY_FRENZY = register("entity.legionary.frenzy");
     public static final SoundEvent LEGIONARY_CHOP   = register("entity.legionary.chop");
     public static final SoundEvent MARIONETTE_SNAP        = register("entity.marionette.snap");

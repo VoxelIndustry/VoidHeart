@@ -17,14 +17,14 @@ public final class DaedalusElites
     }
 
     /**
-     * Flocks and growths are too slight to lead anything, the Dragoon is already the district's keeper, and two blows are tuned to stop just
+     * Flocks and growths are too slight to lead anything, the Dragoon and the wardens are already the district's keepers, and two blows are tuned to stop just
      * short of a full health bar: the Boulder's slam and the Stalking Wraith's rush, which harder blows would turn into a kill from full health.
      */
     public static boolean canBeElite(DaedalusMob mob)
     {
         return switch (mob)
         {
-            case KERNACIAN_DRAGOON, MALIGNANT_BOULDER, STALKING_WRAITH, EYE_MAW, CRAB_SMALL, BARNACLE, BARNACLE_NEST -> false;
+            case KERNACIAN_DRAGOON, INGROWN, MALIGNANT_BOULDER, STALKING_WRAITH, EYE_MAW, CRAB_SMALL, BARNACLE, BARNACLE_NEST -> false;
             default -> true;
         };
     }

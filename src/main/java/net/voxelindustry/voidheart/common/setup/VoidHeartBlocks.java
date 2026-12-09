@@ -205,6 +205,8 @@ public class VoidHeartBlocks
     public static Block STACK_RAIL;
     public static Block STACK_END;
     public static Block FLIGHT_TURNTABLE;
+    public static Block INGROWN_RIDGE;
+    public static Block INGROWN_KNOT;
     public static Block FUNERARY_ORB;
     public static Block SARCOPHAGUS;
     public static Block VOIDSTONE_GLYPHS;
@@ -621,6 +623,23 @@ public class VoidHeartBlocks
                 .isValidSpawn(VoidHeartBlocks::never)
                 .pushReaction(PushReaction.IMMOVEABLE)
                 .noLootTable(), true);
+        // Raised by the Ingrown's slam, it crumbles of itself and drops nothing
+        INGROWN_RIDGE = registerBlock("ingrown_ridge", net.voxelindustry.voidheart.common.content.daedalus.IngrownRidgeBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_BLACK)
+                .instrument(NoteBlockInstrument.BASEDRUM)
+                .sound(SoundType.STONE)
+                .strength(0.8F, 1.0F)
+                .isValidSpawn(VoidHeartBlocks::never)
+                .pushReaction(PushReaction.POPPED)
+                .noLootTable(), false);
+        INGROWN_KNOT = registerBlock("ingrown_knot", net.voxelindustry.voidheart.common.content.daedalus.IngrownKnotBlock::new, BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.COLOR_BLACK)
+                        .instrument(NoteBlockInstrument.BASEDRUM)
+                        .requiresCorrectToolForDrops()
+                        .sound(SoundType.STONE)
+                        .strength(1.5F, 6.0F)
+                        .noOcclusion(),
+                (block, properties) -> new LoreBlockItem(block, properties, MODID + ".ingrown_knot.lore"));
         FUNERARY_ORB = registerBlock("funerary_orb", FuneraryOrbBlock::new, shroudStone().noOcclusion().noCollision().lightLevel(state -> 13)
                 .sound(SoundType.AMETHYST), true);
         SARCOPHAGUS = registerBlock("sarcophagus", SarcophagusBlock::new, shroudStone().noOcclusion(), false);

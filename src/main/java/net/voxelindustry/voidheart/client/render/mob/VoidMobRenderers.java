@@ -27,6 +27,7 @@ import net.voxelindustry.voidheart.client.model.mob.CorruptedCrabModel;
 import net.voxelindustry.voidheart.client.model.mob.EyeMawModel;
 import net.voxelindustry.voidheart.client.model.mob.FallenBishopModel;
 import net.voxelindustry.voidheart.client.model.mob.FallenElderModel;
+import net.voxelindustry.voidheart.client.model.mob.IngrownModel;
 import net.voxelindustry.voidheart.client.model.mob.KernacianDragoonModel;
 import net.voxelindustry.voidheart.client.model.mob.FallenModel;
 import net.voxelindustry.voidheart.client.model.mob.LegionaryModel;
@@ -94,6 +95,7 @@ public final class VoidMobRenderers
         ModelLayerRegistry.registerModelLayer(LegionaryModel.LAYER, LegionaryModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(CenturionModel.LAYER, CenturionModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(KernacianDragoonModel.LAYER, KernacianDragoonModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(IngrownModel.LAYER, IngrownModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.render.atelier.KernacianMessModel.LAYER, net.voxelindustry.voidheart.client.render.atelier.KernacianMessModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(TreantModel.LAYER, TreantModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(MarionetteSoldierModel.LAYER, MarionetteSoldierModel::createBodyLayer);
@@ -150,6 +152,7 @@ public final class VoidMobRenderers
         EntityRenderers.register(VoidHeartEntities.LEGIONARY, LegionaryRender::new);
         EntityRenderers.register(VoidHeartEntities.CENTURION, CenturionRender::new);
         EntityRenderers.register(VoidHeartEntities.KERNACIAN_DRAGOON, KernacianDragoonRender::new);
+        EntityRenderers.register(VoidHeartEntities.INGROWN, IngrownRender::new);
         EntityRenderers.register(VoidHeartEntities.KERNACIAN_MESS, net.voxelindustry.voidheart.client.render.atelier.KernacianMessRender::new);
         EntityRenderers.register(VoidHeartEntities.TREANT, TreantRender::new);
         EntityRenderers.register(VoidHeartEntities.MARIONETTE_SOLDIER,
