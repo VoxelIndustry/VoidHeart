@@ -22,6 +22,16 @@ public class CraftingOverlayRender
     private static final float  ARROW_SCALE   = 1 / 48F;
     private static final int    ARROW_COLOR   = 0xFFA878FF;
 
+    // The line under the hologram naming the essence a drinking rite lacks, rose as what is lacking reads on the screens, breathing so it is noticed
+    private static final float  THIRST_HEIGHT       = 1.45F;
+    private static final float  THIRST_FORWARD      = 0.7F;
+    private static final float  THIRST_SCALE        = 1 / 44F;
+    private static final int    THIRST_COLOR        = 0xEF8A98; // ResearchScreen.LACK_COLOR
+    private static final float  THIRST_ALPHA_LOW    = 0.55F;
+    private static final float  THIRST_BREATH_TICKS = 30;
+    // A dark plate behind it, as a name tag has, so the drink column running through it never hides it
+    private static final int    THIRST_BACKING      = 0x90000000;
+
     static void submitCraftingOverlay(VoidAltarRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera)
     {
         // Render count text label
@@ -37,6 +47,9 @@ public class CraftingOverlayRender
                     true, DisplayMode.NORMAL, state.lightCoords, 0xFFFFFFFF, 0, 0);
             poseStack.popPose();
         }
+
+        if (state.thirst != null)
+            submitThirst(state, poseStack, collector, camera);
 
         if (state.choices > 1)
         {
@@ -68,6 +81,26 @@ public class CraftingOverlayRender
             stack.submit(poseStack, collector, FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
         }
 
+        poseStack.popPose();
+    }
+
+    private static void submitThirst(VoidAltarRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera)
+    {
+        poseStack.pushPose();
+        poseStack.translate(0.5, THIRST_HEIGHT, 0.5);
+        poseStack.rotate(camera.orientation);
+        // Brought toward the camera, so the floating catalyst and the drink column never cut through it
+        poseStack.translate(0, 0, THIRST_FORWARD);
+        poseStack.scale(THIRST_SCALE, THIRST_SCALE, THIRST_SCALE);
+        // Text runs down its y, so it turns over on x to stand upright facing the camera
+        poseStack.rotate(MathUtil.quatFromAngleDegrees(180, MathUtil.POSITIVE_X));
+        var breath = 0.5F + 0.5F * (float) Math.sin(state.worldTime * Math.PI * 2 / THIRST_BREATH_TICKS);
+        var alpha = (int) (255 * (THIRST_ALPHA_LOW + (1 - THIRST_ALPHA_LOW) * breath));
+        var text = state.thirst.getVisualOrderText();
+        var width = Minecraft.getInstance().font.width(text);
+        // As a text display draws it: the plate first, the text pulled in front of it by a polygon offset, or the two fight on one plane
+        collector.submitTextBackground(poseStack, -width / 2F - 1, -5, width / 2F + 1, 5, THIRST_BACKING, DisplayMode.POLYGON_OFFSET, FULL_BRIGHT);
+        collector.submitText(poseStack, -width / 2F, -4, text, true, DisplayMode.POLYGON_OFFSET, FULL_BRIGHT, alpha << 24 | THIRST_COLOR, 0, 0);
         poseStack.popPose();
     }
 

@@ -27,6 +27,8 @@ public class VoidAltarRenderState extends FloatingItemRenderState
     public float   drinkFill;
     public int     drinkColor;
     public long    seed;
+    // The essence a drinking rite lacks, said under its hologram, or null while it lacks none
+    public @org.jetbrains.annotations.Nullable net.minecraft.network.chat.Component thirst;
 
     public final ItemStackRenderState       output    = new ItemStackRenderState();
     public       int                        outputCount;

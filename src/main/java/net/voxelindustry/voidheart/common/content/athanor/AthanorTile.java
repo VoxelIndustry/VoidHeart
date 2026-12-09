@@ -21,6 +21,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.voxelindustry.steamlayer.tile.TileBase;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
+import net.voxelindustry.voidheart.common.content.essence.IEssenceReceiver;
 import net.voxelindustry.voidheart.common.content.essence.RelayNetwork;
 import net.voxelindustry.voidheart.common.content.oil.Brew;
 import net.voxelindustry.voidheart.common.content.oil.Brews;
@@ -479,7 +480,7 @@ public class AthanorTile extends TileBase
         reagentSources = match.sources();
         brew = match.brew();
 
-        if (!AthanorMath.missing(match.recipe().getAspects(), gathered).isEmpty() && layout.intake())
+        if (!AthanorMath.missing(match.recipe().getAspects(), gathered).isEmpty())
             drawFromStorages();
 
         if (AthanorMath.missing(match.recipe().getAspects(), gathered).isEmpty())
@@ -516,15 +517,22 @@ public class AthanorTile extends TileBase
     }
 
     /**
-     * Storages the intake's relays reach make up what the collectors haven't brought yet.
+     * Storages the relays of the intake or the alembic reach make up what the collectors haven't brought yet.
      */
     private void drawFromStorages()
     {
-        var intakePos = worldPosition.below();
+        var receivers = new ArrayList<BlockPos>(2);
+        if (level.getBlockState(worldPosition.below()).is(VoidHeartBlocks.ASPECT_INTAKE))
+            receivers.add(worldPosition.below());
+        if (level.getBlockState(worldPosition.above()).is(VoidHeartBlocks.ALEMBIC))
+            receivers.add(worldPosition.above());
         AthanorMath.missing(currentRecipe.getAspects(), gathered).forEach((aspect, missing) ->
         {
             int needed = Math.min(missing, RelayNetwork.TRANSFER_AMOUNT);
-            for (var storage : RelayNetwork.suppliersOfReceiver(level, intakePos, aspect).values())
+            var storages = new LinkedHashMap<BlockPos, IEssenceReceiver>();
+            for (var receiver : receivers)
+                RelayNetwork.suppliersOfReceiver(level, receiver, aspect).forEach(storages::putIfAbsent);
+            for (var storage : storages.values())
             {
                 int taken = storage.extract(aspect, needed);
                 if (taken > 0)

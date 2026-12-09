@@ -10,6 +10,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.beam.BeamResolver;
 import net.voxelindustry.voidheart.common.content.beam.BeamSegment;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalCradleTile;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
 import org.jspecify.annotations.Nullable;
 
@@ -53,7 +55,62 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
     public static final int THEME = -1;
 
     public sealed interface Cue permits Place, Clear, Ghost, Highlight, Flight, Reach, Link, Outline, Label, Click, Actor, Particles, Key, Creature, Spell,
-            Complex, SeeThrough
+            Complex, SeeThrough, Pearl, Cradle, Lens
+    {
+    }
+
+    /**
+     * A level that moves over time: from one moment to another it goes on from where the changes before left it to this level, at an even pace. Before
+     * the first, it stands at 0.
+     */
+    public record Change(Moment from, Moment to, float level)
+    {
+    }
+
+    /**
+     * A Collapsing Rubrum Pearl under its chain, drawn by the renderer it has in the world.
+     *
+     * @param growth  how far it has grown, from a speck at 0 to ripe at 1
+     * @param fed     from when Fiery and void energy run into it, until starves
+     * @param choir   the pearl whose pace its choir keeps, null while it hangs alone
+     * @param joins   when it falls into step with its choir
+     * @param rings   the superfluid wound about it, against all it can hold
+     * @param pours   cradles pouring into it
+     * @param draws   when a tesseract starts drawing its rings off, toward drawTo
+     */
+    public record Pearl(Moment from, Moment to, BlockPos pos, List<Change> growth, Moment fed, Moment starves, @Nullable BlockPos choir, Moment joins,
+                        List<Change> rings, List<Pour> pours, Moment draws, @Nullable Vec3 drawTo) implements Cue
+    {
+    }
+
+    /**
+     * A cradle's stream into a pearl, forming from starts and fading from stops.
+     */
+    public record Pour(BlockPos cradle, Moment starts, Moment stops)
+    {
+    }
+
+    /**
+     * A ringed pearl pressing essence down onto the vessel under it, drawn as the world draws its lens.
+     *
+     * @param pearl  the pressing pearl's block
+     * @param below  how many blocks under the pearl the vessel stands
+     * @param rgb    the colour of the essence pressed
+     * @param vessel the vessel's state
+     */
+    public record Lens(Moment from, Moment to, BlockPos pearl, int below, int rgb, BlockState vessel) implements Cue
+    {
+    }
+
+    /**
+     * A Crystal Cradle's bed and the bundle rising out of it, drawn by the renderer it has in the world. The cradle's own block is placed as any other.
+     *
+     * @param held   shards' worth laid in it
+     * @param grown  shards' worth grown into its bundle, which a pour takes back down
+     * @param source what feeds it, pooled at the bundle's foot from feeds until stops
+     */
+    public record Cradle(Moment from, Moment to, BlockPos pos, CrystalKind kind, List<Change> held, List<Change> grown, CrystalCradleTile.Source source,
+                         Moment feeds, Moment stops) implements Cue
     {
     }
 
@@ -614,6 +671,26 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
         {
             ringsFalter = at(offset);
             portalCloses = closes;
+            return this;
+        }
+
+        public Builder pearl(Moment from, Moment to, BlockPos pos, List<Change> growth, Moment fed, Moment starves, @Nullable BlockPos choir, Moment joins,
+                             List<Change> rings, List<Pour> pours, Moment draws, @Nullable Vec3 drawTo)
+        {
+            cues.add(new Pearl(from, to, pos, List.copyOf(growth), fed, starves, choir, joins, List.copyOf(rings), List.copyOf(pours), draws, drawTo));
+            return this;
+        }
+
+        public Builder cradle(Moment from, Moment to, BlockPos pos, CrystalKind kind, List<Change> held, List<Change> grown, CrystalCradleTile.Source source,
+                              Moment feeds, Moment stops)
+        {
+            cues.add(new Cradle(from, to, pos, kind, List.copyOf(held), List.copyOf(grown), source, feeds, stops));
+            return this;
+        }
+
+        public Builder lens(int offset, Moment to, BlockPos pearl, int below, int rgb, BlockState vessel)
+        {
+            cues.add(new Lens(at(offset), to, pearl, below, rgb, vessel));
             return this;
         }
 

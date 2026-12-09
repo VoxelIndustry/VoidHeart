@@ -92,8 +92,25 @@ public final class SceneFx
     private static final float POOF_SIZE  = 0.22F;
     private static final float POOF_LIFE  = 16;
 
+    // As KnowledgeMoteParticle: pale teal, shrinking as it lands
+    private static final List<Identifier> MOTE = List.of(Identifier.fromNamespaceAndPath(MODID, "knowledge_mote"));
+    private static final int   THOUGHT_RGB  = 0x36C4B0;
+    private static final float THOUGHT_SIZE = 0.1F;
+    private static final float THOUGHT_RATE = 0.3F;
+    private static final float THOUGHT_LIFE = 34;
+    private static final float THOUGHT_BOW  = 0.22F;
+
     private SceneFx()
     {
+    }
+
+    /**
+     * Thought leaving a repository's tablet as motes and sinking into a cradle's bed, as a memoriam fed on its grower's knowledge draws it.
+     */
+    public static SceneEmitter thought(Vec3 from, Vec3 to)
+    {
+        return new SceneEmitter(new Look(new Frames(MOTE, false), THOUGHT_RGB, THOUGHT_SIZE, 0.45F, 0.95F, 0.2F, 0.2F),
+                new Stream(from, new Vec3(0.1, 0.05, 0.1), to, THOUGHT_BOW), THOUGHT_RATE, 0, THOUGHT_LIFE, 0.3F);
     }
 
     /**

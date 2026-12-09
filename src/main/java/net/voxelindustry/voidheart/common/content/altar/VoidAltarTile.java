@@ -36,6 +36,7 @@ import net.voxelindustry.voidheart.common.content.essence.RelayNetwork;
 import net.voxelindustry.voidheart.common.content.pillar.PillarLinkedTile;
 import net.voxelindustry.voidheart.common.content.repair.ExperienceSkullTile;
 import net.voxelindustry.voidheart.common.content.pillar.VoidPillarTile;
+import net.minecraft.ChatFormatting;
 import net.minecraft.server.level.ServerPlayer;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.recipe.AltarRecipe;
@@ -119,6 +120,16 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
      * The essence the rite drinks, kept on the client, which doesn't know the recipe.
      */
     private Map<EssenceType, Integer> clientDraught = Map.of();
+    /**
+     * The aspects a drinking rite still needs that no store or collector in its reach holds enough of, worked out every second and told to clients, so
+     * a rite waiting on essence that will never come is shown and said, not only seen in the rift's hue.
+     */
+    @Getter
+    private List<EssenceType> thirst = List.of();
+    // Far enough back that a rite found thirsting on load is told at once, without the subtraction from game time overflowing as Long.MIN_VALUE would
+    private long thirstToldAt = -THIRST_TELL_TICKS;
+    private List<EssenceType> thirstLabelOf = List.of();
+    private @Nullable Component thirstLabel;
 
     @Getter
     private ItemStack stack = ItemStack.EMPTY;
@@ -151,6 +162,10 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
 
     // How often the altar is heard drinking while relays feed it, and when it last was, in server game time
     private static final int DRINK_SOUND_TICKS = 20;
+    // How often a drinking rite looks for its essence, how often its owner is told again while none is found, and from how far
+    private static final int    THIRST_CHECK_TICKS    = 20;
+    private static final int    THIRST_TELL_TICKS     = 200;
+    private static final double THIRST_TELL_DISTANCE  = 32;
     private long drankSoundAt = -DRINK_SOUND_TICKS;
 
     /**
@@ -285,6 +300,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         refund.putAll(tag.read("refund", ASPECTS_CODEC).orElse(Map.of()));
         refundOwner = tag.read("refund_owner", UUIDUtil.CODEC).orElse(null);
         clientDraught = tag.read("draught", ASPECTS_CODEC).orElse(Map.of());
+        thirst = tag.read("thirst", EssenceRegistry.ASPECT_CODEC.listOf()).orElse(List.of());
         // Sent while it cools, so a client that comes upon the rift closing still sees it in its rite's hue
         tag.read("rite_aspect", EssenceRegistry.ASPECT_CODEC).ifPresent(aspect -> riteAspect = aspect);
 
@@ -351,6 +367,8 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
             tag.store("refund_owner", UUIDUtil.CODEC, refundOwner);
         if (isServer() && currentRecipe != null && !currentRecipe.getAspects().isEmpty())
             tag.store("draught", ASPECTS_CODEC, currentRecipe.getAspects());
+        if (!thirst.isEmpty())
+            tag.store("thirst", EssenceRegistry.ASPECT_CODEC.listOf(), thirst);
         if (!isCrafting && coolProgress > 0 && riteAspect != null)
             tag.store("rite_aspect", EssenceRegistry.ASPECT_CODEC, riteAspect);
 
@@ -733,7 +751,69 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
     private boolean computeDrink()
     {
         drinking = !AthanorMath.missing(currentRecipe.getAspects(), drunk).isEmpty();
+        if (!drinking)
+            thirst = List.of();
+        else if (getLevel().getGameTime() % THIRST_CHECK_TICKS == 0)
+            updateThirst();
         return !drinking;
+    }
+
+    /**
+     * Looks again for the essence the rite still needs. When none in reach holds enough, the altar is heard drawing on nothing and its owner, if near, is
+     * told which essence it lacks, again every few seconds while it waits.
+     */
+    private void updateThirst()
+    {
+        var lacking = lacking(currentRecipe);
+        boolean began = thirst.isEmpty() && !lacking.isEmpty();
+        if (!lacking.equals(thirst))
+        {
+            thirst = List.copyOf(lacking);
+            setChanged();
+        }
+        if (thirst.isEmpty())
+            return;
+
+        long now = getLevel().getGameTime();
+        if (!began && now - thirstToldAt < THIRST_TELL_TICKS)
+            return;
+        thirstToldAt = now;
+        play(VoidHeartSounds.ALTAR_DRAW, 0.5F);
+        if (owner != null && getLevel().getPlayerByUUID(owner) instanceof ServerPlayer player
+                && player.distanceToSqr(Vec3.atCenterOf(getBlockPos())) <= THIRST_TELL_DISTANCE * THIRST_TELL_DISTANCE)
+            player.sendOverlayMessage(Component.translatable(MODID + ".altar.thirst", thirstNames(thirst)).withStyle(ChatFormatting.RED));
+    }
+
+    /**
+     * @return the line naming what a drinking rite lacks, made again only when that changes so a renderer may ask every frame, or null while it lacks
+     * nothing
+     */
+    @Nullable
+    public Component thirstLabel()
+    {
+        if (thirst.isEmpty())
+            return null;
+        if (thirstLabel == null || !thirst.equals(thirstLabelOf))
+        {
+            thirstLabelOf = thirst;
+            thirstLabel = Component.translatable(MODID + ".altar.thirst_label", thirstNames(thirst));
+        }
+        return thirstLabel;
+    }
+
+    /**
+     * @return the names of some aspects, joined for a line of text
+     */
+    public static Component thirstNames(List<EssenceType> aspects)
+    {
+        var names = Component.empty();
+        for (int i = 0; i < aspects.size(); i++)
+        {
+            if (i > 0)
+                names.append(", ");
+            names.append(Component.translatable(aspects.get(i).translatableName()));
+        }
+        return names;
     }
 
     /**
@@ -742,6 +822,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
     private void giveBackDrink()
     {
         drinking = false;
+        thirst = List.of();
         if (!drunk.isEmpty() && owner != null)
         {
             // Another player's pending refund is settled to their reserve first, so each gets back what their own rite drank. Where no reserve
@@ -805,16 +886,26 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
      */
     public boolean canSupply(AltarRecipe recipe)
     {
+        return lacking(recipe).isEmpty();
+    }
+
+    /**
+     * @return the aspects a rite still needs that the stores and collectors in the altar's reach don't hold enough of together
+     */
+    private List<EssenceType> lacking(AltarRecipe recipe)
+    {
         var already = recipe == currentRecipe ? drunk : Map.<EssenceType, Integer>of();
+        var lacking = new ArrayList<EssenceType>();
         for (var need : AthanorMath.missing(recipe.getAspects(), already).entrySet())
         {
             long held = RelayNetwork.heldBy(RelayNetwork.suppliersOfReceiver(getLevel(), getBlockPos(), need.getKey()).values(), need.getKey());
             for (var collector : RelayNetwork.collectorsOfReceiver(getLevel(), getBlockPos(), need.getKey()).values())
                 held += collector.storage().amount();
             if (held < need.getValue())
-                return false;
+                lacking.add(need.getKey());
         }
-        return true;
+        lacking.sort(java.util.Comparator.comparing(aspect -> aspect.identifier().toString()));
+        return lacking;
     }
 
     /**
@@ -1100,7 +1191,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
      */
     public enum Stall
     {
-        NONE, PILLARS, NO_RITE, RESEARCH, INGREDIENTS, ITEM, SKULL
+        NONE, PILLARS, NO_RITE, RESEARCH, INGREDIENTS, ITEM, SKULL, ESSENCE
     }
 
     /**
@@ -1118,6 +1209,8 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
             var next = getNextItemToEat();
             if (!next.isEmpty())
                 return consumingPillarIndex == -1 && cachedToConsume.isEmpty() ? Stall.ITEM : Stall.NONE;
+            if (drinking && !thirst.isEmpty())
+                return Stall.ESSENCE;
             return !drinking && noSkull && experienceConsumed < currentRecipe.getExperience() ? Stall.SKULL : Stall.NONE;
         }
 
@@ -1287,6 +1380,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         pinned = null;
         drunk.clear();
         drinking = false;
+        thirst = List.of();
         experienceConsumed = 0;
         consumingSkullPos = BlockPos.ZERO;
         skullConsumeProgress = 0;

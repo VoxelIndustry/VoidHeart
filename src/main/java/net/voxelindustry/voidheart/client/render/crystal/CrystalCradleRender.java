@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
@@ -137,12 +138,40 @@ public class CrystalCradleRender implements BlockEntityRenderer<CrystalCradleTil
         state.time = (cradle.getLevel().getGameTime() % 24000L) + partialTicks;
         var essence = CrystalCradleTile.essenceOf(cradle.feed());
         state.fedRgb = essence == null ? POOL_RGB : VoidBeamRender.aspectColor(essence) & 0xFFFFFF;
-        var rise = CradleRise.of(state.shown, state.target);
-        state.bundleTop = rise == null ? 0 : CradleRise.height(rise.size()) / 16 * rise.scale();
         var pos = cradle.getBlockPos();
         state.camera.set((float) (cameraPosition.x - pos.getX()), (float) (cameraPosition.y - pos.getY()), (float) (cameraPosition.z - pos.getZ()));
+        settle(state, held);
+    }
 
-        // The shards not yet grown into the bundle, the one in use shrinking as it goes
+    /**
+     * A cradle in a research scene, plain crystal fed by what the scene says, given how much it holds and how much of that has grown.
+     *
+     * @param draining whether it is pouring into a pearl, so it sinks through every size back into the bed
+     * @param camera   where the viewer is from the cradle
+     */
+    public static State scene(BlockPos pos, CrystalKind kind, double held, double grown, boolean draining, CrystalCradleTile.Source source, float pool,
+                              float time, Vector3f camera)
+    {
+        var state = new State();
+        state.blockPos = pos;
+        state.lightCoords = LightCoordsUtil.FULL_BRIGHT;
+        state.kind = kind;
+        state.target = draining ? BundleSize.LARGE : BundleSize.largestWithin((int) Math.round(held));
+        state.shown = Math.min(grown, held);
+        state.pool = pool;
+        state.source = source;
+        state.time = time;
+        state.fedRgb = POOL_RGB;
+        state.camera.set(camera);
+        settle(state, held);
+        return state;
+    }
+
+    /** The bundle's height and the shards not yet grown into it, the one in use shrinking as it goes. */
+    private static void settle(State state, double held)
+    {
+        var rise = CradleRise.of(state.shown, state.target);
+        state.bundleTop = rise == null ? 0 : CradleRise.height(rise.size()) / 16 * rise.scale();
         double left = Math.max(0, held - state.shown);
         state.waiting = Math.min(BED_SPOTS.length, (int) Math.ceil(left - 1E-3));
         double part = left - Math.floor(left);

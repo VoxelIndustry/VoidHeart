@@ -293,6 +293,22 @@ final class EnergyScenes
     }
 
     /**
+     * A reactor's whole shell around its core along X, standing from this moment with every slit open, as it stands once complete.
+     */
+    static void reactorShell(Scene.Builder scene, int offset, BlockPos core)
+    {
+        var containment = ContravoidReactorContent.REACTOR_CONTAINMENT.defaultBlockState();
+        var intake = ContravoidReactorContent.REACTOR_INTAKE.defaultBlockState();
+        scene.place(offset, core, ContravoidReactorContent.CONTRAVOID_REACTOR_CORE.defaultBlockState());
+        for (var expected : ReactorLayout.shell(Direction.Axis.X))
+        {
+            var state = expected.part() == ReactorLayout.Part.INTAKE ? intake
+                    : expected.slit() == ReactorLayout.Slit.NONE ? containment : containment.setValue(ReactorContainmentBlock.SLIT, expected.slit());
+            scene.place(offset, core.offset(expected.offset()), state);
+        }
+    }
+
+    /**
      * The spike driven into a line inside a field, the clicks that set its share, and the Contravoid a bruised node gives.
      */
     static Scene spike()

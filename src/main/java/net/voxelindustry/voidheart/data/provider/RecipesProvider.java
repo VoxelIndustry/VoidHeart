@@ -937,8 +937,13 @@ public class RecipesProvider extends FabricRecipeProvider
             saveAltarRecipe(new AltarRecipe(altarRecipeId("graven_mark"), ItemStackTransformIngredient.transmuting(RuneContent.GRAVEN_MARK),
                     ingredient(RuneContent.LESSER_SLATE), ALTAR_TIME, ingredients(VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD,
                     RuneContent.GRAVING_INK, RuneContent.GRAVING_INK, VoidHeartItems.VOID_AMALGAM)), RuneContent.LESSER_SLATE);
+            // The reagent takes any of three inks, each its own recipe since a reagent names a single item
             offerAthanorRecipe("graving_ink", new ItemStack(RuneContent.GRAVING_INK, 4), Items.GLASS_BOTTLE, 200,
                     Map.of(EssenceRegistry.STILLNESS, 200, EssenceRegistry.SUFFERING, 100), Items.INK_SAC, VoidHeartItems.OBSIDIAN_SHARD);
+            offerAthanorRecipe("graving_ink_from_glow_ink", new ItemStack(RuneContent.GRAVING_INK, 4), Items.GLASS_BOTTLE, 200,
+                    Map.of(EssenceRegistry.STILLNESS, 200, EssenceRegistry.SUFFERING, 100), Items.GLOW_INK_SAC, VoidHeartItems.OBSIDIAN_SHARD);
+            offerAthanorRecipe("graving_ink_from_wraith_ink", new ItemStack(RuneContent.GRAVING_INK, 4), Items.GLASS_BOTTLE, 200,
+                    Map.of(EssenceRegistry.STILLNESS, 200, EssenceRegistry.SUFFERING, 100), VoidHeartItems.WRAITH_INK, VoidHeartItems.OBSIDIAN_SHARD);
         }
 
         private void offerAthanorRecipe(String name, ItemStack output, ItemLike base, int time, Map<EssenceType, Integer> aspects, ItemLike... reagents)
