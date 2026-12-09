@@ -12,10 +12,12 @@ import net.voxelindustry.voidheart.common.content.beam.BeamResolver;
 import net.voxelindustry.voidheart.common.content.beam.BeamSegment;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalCradleTile;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
+import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -435,6 +437,7 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
         private final List<Place> floor = new ArrayList<>();
 
         private BlockPos beamForge;
+        private final Map<BlockPos, EssenceType> beamAspects = new HashMap<>();
         private Moment   beamForms;
         private Moment   beamDissolves;
         private VoidCube voidCube;
@@ -638,6 +641,15 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
             return this;
         }
 
+        /**
+         * What the collector placed at pos is attuned to, as the beam reads it: in a level its block entity says so.
+         */
+        public Builder attune(BlockPos pos, EssenceType aspect)
+        {
+            beamAspects.put(pos, aspect);
+            return this;
+        }
+
         public Builder voidCube(int offset, Moment cools)
         {
             voidCube = new VoidCube(at(offset), cools);
@@ -702,7 +714,7 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
                 return scene;
 
             // The beam is resolved by the rules the real forge follows, so a scene whose structure would not work has no beam to show
-            var view = new SceneBeamView(scene.finished());
+            var view = new SceneBeamView(scene.finished(), beamAspects);
             var resolution = BeamResolver.resolve(view, beamForge);
             return new Scene(id, scene.steps(), scene.cues(), scene.floor(), new Beam(beamForms, beamDissolves, view, resolution.segments()), voidCube, rings);
         }

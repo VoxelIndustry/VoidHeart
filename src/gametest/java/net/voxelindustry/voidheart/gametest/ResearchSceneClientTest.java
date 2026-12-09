@@ -11,6 +11,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.voxelindustry.voidheart.client.scene.ResearchScenes;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen;
@@ -18,6 +19,9 @@ import net.voxelindustry.voidheart.common.content.altar.VoidAltarTile;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryLayout;
 import net.voxelindustry.voidheart.common.content.athanor.AthanorTile;
 import net.voxelindustry.voidheart.common.content.beam.BeamResolver;
+import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.shatterforge.ForgeSelection;
+import net.voxelindustry.voidheart.common.setup.VoidHeartRecipes;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.energy.grid.PylonBundle;
 import net.voxelindustry.voidheart.common.content.research.RecipeSheet;
@@ -146,6 +150,18 @@ public class ResearchSceneClientTest implements FabricClientGameTest
             hover(context, new int[] { 2, 2 });
             captureSteps(context, "forge");
             captureMoment(context, "forge-beam-carrying", 5, 100);
+
+            // The forge's second tab joins two branches at a focus
+            click(context, context.computeOnClient(client -> screen(client).sceneTabCentre(1)));
+            context.waitTicks(3);
+            if (context.computeOnClient(client -> screen(client).sceneTab()) != 1)
+                throw new AssertionError("A click on the forge's second tab should show the focus scene");
+            captureSteps(context, "focus");
+            captureMoment(context, "focus-collector-tuned", 3, 60);
+            captureMoment(context, "focus-beam-forming", 6, 60);
+            captureMoment(context, "focus-beam-carrying", 6, 140);
+            click(context, context.computeOnClient(client -> screen(client).sceneTabCentre(0)));
+            context.waitTicks(3);
 
             context.getInput().pressKey(InputConstants.KEY_F);
             context.waitTicks(3);
@@ -388,6 +404,20 @@ public class ResearchSceneClientTest implements FabricClientGameTest
             throw new AssertionError("The forge scene has no beam to show");
         if (resolution.totalPairs() + 1 < 3)
             throw new AssertionError("Gold takes three monolith pairs, the scene shows " + (resolution.totalPairs() + 1));
+
+        // Fiery from the collector starting one branch, Stillness from the collector over the other's pair, and one plain part from the forge's own track
+        var focus = ResearchScenes.all(FORGE).get(1);
+        var joined = BeamResolver.resolve(focus.beam().view(), BlockPos.ZERO);
+        if (joined.error().isPresent())
+            throw new AssertionError("The focus scene's structure would not form: " + joined.error().get());
+        var beam = joined.result();
+        if (beam.amount(EssenceRegistry.FIERY) != 2 || beam.amount(EssenceRegistry.STILLNESS) != 2 || beam.unattuned() != 1)
+            throw new AssertionError("The focus scene should bring two Fiery, two Stillness and one plain part to the forge, got " + beam);
+        var echo = VoidHeartRecipes.SHATTER_FORGE_CATEGORY.findOneRecipe(new ItemStack(Items.DIAMOND)).orElseThrow();
+        if (!ForgeSelection.fits(echo, beam, joined.totalPairs()))
+            throw new AssertionError("The focus scene's beam should run the echo shard's recipe, pairs " + joined.totalPairs());
+        if (joined.segments().size() < 4)
+            throw new AssertionError("The focus scene should show both branches, the retuning and the joined beam, got " + joined.segments().size() + " runs");
 
         var level = minecraft.overworld();
         var altar = ResearchScenes.of(ALTAR_RITE).orElseThrow();

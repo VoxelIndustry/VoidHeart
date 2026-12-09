@@ -201,6 +201,7 @@ import net.voxelindustry.voidheart.client.render.RavenousStorageMatrixRender;
 import net.voxelindustry.voidheart.client.render.GreatRavenousStorageRender;
 import net.voxelindustry.voidheart.client.render.RelayLinkPreviewRender;
 import net.voxelindustry.voidheart.client.render.CabinetHighlightRender;
+import net.voxelindustry.voidheart.client.render.ForgeSlotHintRender;
 import net.voxelindustry.voidheart.client.render.temple.MosaicStare;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.minecraft.server.packs.PackType;
@@ -433,6 +434,7 @@ public class VoidHeartClient implements ClientModInitializer
         LevelRenderEvents.COLLECT_SUBMITS.register(WeaverPreviewRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(RelayLinkPreviewRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(CabinetHighlightRender::collectSubmits);
+        LevelRenderEvents.COLLECT_SUBMITS.register(ForgeSlotHintRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(RavenousBitePreview::collectSubmits);
         ClientTickEvents.END_CLIENT_TICK.register(MosaicStare::tick);
         LevelRenderEvents.COLLECT_SUBMITS.register(MosaicWakeRender::collectSubmits);
@@ -513,6 +515,7 @@ public class VoidHeartClient implements ClientModInitializer
             OculusMarkers.clear();
             OculusLeyLayer.clear();
             CabinetHighlightRender.clear();
+            ForgeSlotHintRender.clear();
             MosaicStare.clear();
             TormenterHeads.clear();
             WallPassages.clearClient();
