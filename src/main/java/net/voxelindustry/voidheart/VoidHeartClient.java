@@ -165,6 +165,8 @@ import net.voxelindustry.voidheart.client.render.ExperienceSkullRender;
 import net.voxelindustry.voidheart.client.render.EyeBottleRender;
 import net.voxelindustry.voidheart.client.render.FloatingItemRender;
 import net.voxelindustry.voidheart.client.render.AnchorGlintRender;
+import net.voxelindustry.voidheart.client.render.RiftGlintRender;
+import net.voxelindustry.voidheart.common.content.armillary.RiftGlints;
 import net.voxelindustry.voidheart.client.render.AnchorWaypointRender;
 import net.voxelindustry.voidheart.common.ley.anchor.AnchorGlints;
 import net.voxelindustry.voidheart.client.render.LeyDebugRender;
@@ -466,6 +468,7 @@ public class VoidHeartClient implements ClientModInitializer
         ClientPlayNetworking.registerGlobalReceiver(LeySightPayload.TYPE, LeyDiviningRender::receive);
         ClientPlayNetworking.registerGlobalReceiver(AnchorPayloads.Waypoints.TYPE, AnchorWaypointRender::receive);
         ClientPlayNetworking.registerGlobalReceiver(AnchorGlints.Payload.TYPE, AnchorGlintRender::receive);
+        ClientPlayNetworking.registerGlobalReceiver(RiftGlints.Payload.TYPE, RiftGlintRender::receive);
         ClientPlayNetworking.registerGlobalReceiver(AnchorPayloads.TravelMap.TYPE,
                 (payload, context) -> context.client().setScreenAndShow(new TravelMapScreen(payload)));
         ClientPlayNetworking.registerGlobalReceiver(AnchorPayloads.Terrain.TYPE, (payload, context) ->
@@ -483,6 +486,7 @@ public class VoidHeartClient implements ClientModInitializer
             LeyDiviningRender.clear();
             AnchorWaypointRender.clear();
             AnchorGlintRender.clear();
+            RiftGlintRender.clear();
             ArmillaryTremor.clear();
             OculusRenderer.clear();
             OculusControls.clear();
@@ -539,6 +543,7 @@ public class VoidHeartClient implements ClientModInitializer
         LevelRenderEvents.COLLECT_SUBMITS.register(LeyDiviningRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(AnchorWaypointRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(AnchorGlintRender::collectSubmits);
+        LevelRenderEvents.COLLECT_SUBMITS.register(RiftGlintRender::collectSubmits);
 
         CurseDirector.register();
         TitheBearers.register();

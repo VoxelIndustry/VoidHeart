@@ -9,9 +9,13 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.common.energy.gnawer.GnawerBlock;
+import net.voxelindustry.voidheart.common.energy.gnawer.GnawerBox;
 import net.voxelindustry.voidheart.common.energy.gnawer.GnawerContent;
 import net.voxelindustry.voidheart.common.energy.gnawer.GnawerTile;
 import net.voxelindustry.voidheart.common.energy.machine.MachinePower;
@@ -20,7 +24,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The Gnawer's jaw: a ring of teeth turning over its top while it eats, gold while it keeps and violet while it erases. A tether runs to the block being
- * eaten, and the box shows as thin violet edges to a player holding a stake.
+ * eaten, and the box shows as thin violet edges to a player holding a stake. While it waits on a second stake, that player sees the box the stake
+ * they aim would close, teal when the Gnawer may eat it and rose when it may not.
  * <p>
  * Everything is additive {@link VoidHeartRenderTypes#GLOW}, so the crossed ribbons and the teeth overlapping each other need no sorting and never flicker.
  * The worst case is 8 teeth, 2 tether ribbons and 24 edge ribbons, rebuilt each frame.
@@ -43,6 +48,8 @@ public class GnawerRender implements BlockEntityRenderer<GnawerTile, GnawerRende
     private static final int ERASE_COLOR   = 0x8A3DF0;
     private static final int TETHER_COLOR  = 0x8A3DF0;
     private static final int OUTLINE_COLOR = 0x8F78B8;
+    private static final int PREVIEW_COLOR = 0x4FD6C4;
+    private static final int REFUSED_COLOR = 0xE0607E;
 
     private static final int   LIT_ALPHA      = 0xC0;
     private static final int   DULL_ALPHA     = 0x30;
@@ -62,6 +69,7 @@ public class GnawerRender implements BlockEntityRenderer<GnawerTile, GnawerRende
         public Vector3f boxMin;
         @Nullable
         public Vector3f boxMax;
+        public int      boxColor;
     }
 
     public GnawerRender(BlockEntityRendererProvider.Context context)
@@ -89,6 +97,12 @@ public class GnawerRender implements BlockEntityRenderer<GnawerTile, GnawerRende
                 : new Vector3f(target.getX() - origin.getX() + 0.5F, target.getY() - origin.getY() + 0.5F, target.getZ() - origin.getZ() + 0.5F);
 
         var box = gnawer.box();
+        state.boxColor = OUTLINE_COLOR;
+        if (box == null && gnawer.pending() != null && holdsStake())
+        {
+            box = GnawerBox.of(gnawer.pending(), aimedStake(gnawer.pending()));
+            state.boxColor = GnawerBox.check(origin, box.min(), box.max()) == null ? PREVIEW_COLOR : REFUSED_COLOR;
+        }
         if (box != null && holdsStake())
         {
             state.boxMin = new Vector3f(box.min().getX() - origin.getX(), box.min().getY() - origin.getY(), box.min().getZ() - origin.getZ());
@@ -99,6 +113,20 @@ public class GnawerRender implements BlockEntityRenderer<GnawerTile, GnawerRende
             state.boxMin = null;
             state.boxMax = null;
         }
+    }
+
+    /**
+     * Where a stake would stand if placed now, or the pending one alone when the player aims at no block.
+     */
+    private static BlockPos aimedStake(BlockPos pending)
+    {
+        if (Minecraft.getInstance().hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK)
+        {
+            var level = Minecraft.getInstance().level;
+            var aimed = hit.getBlockPos();
+            return level != null && level.getBlockState(aimed).canBeReplaced() ? aimed : aimed.relative(hit.getDirection());
+        }
+        return pending;
     }
 
     private static boolean holdsStake()
@@ -117,7 +145,7 @@ public class GnawerRender implements BlockEntityRenderer<GnawerTile, GnawerRende
             if (state.tether != null)
                 segment(pose, buffer, new Vector3f(0.5F, TEETH_TOP, 0.5F), state.tether, TETHER_HALF, argb(TETHER_ALPHA, TETHER_COLOR));
             if (state.boxMin != null && state.boxMax != null)
-                outline(pose, buffer, state.boxMin, state.boxMax);
+                outline(pose, buffer, state.boxMin, state.boxMax, state.boxColor);
         });
     }
 
@@ -141,9 +169,9 @@ public class GnawerRender implements BlockEntityRenderer<GnawerTile, GnawerRende
         }
     }
 
-    private static void outline(PoseStack.Pose pose, VertexConsumer buffer, Vector3f min, Vector3f max)
+    private static void outline(PoseStack.Pose pose, VertexConsumer buffer, Vector3f min, Vector3f max, int rgb)
     {
-        var color = argb(OUTLINE_ALPHA, OUTLINE_COLOR);
+        var color = argb(OUTLINE_ALPHA, rgb);
         float[] xs = {min.x, max.x};
         float[] ys = {min.y, max.y};
         float[] zs = {min.z, max.z};

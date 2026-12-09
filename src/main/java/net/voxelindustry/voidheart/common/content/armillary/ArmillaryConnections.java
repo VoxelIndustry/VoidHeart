@@ -120,6 +120,30 @@ public final class ArmillaryConnections extends SavedData
         return decayIn(address, now + DaedalusConnections.SEVER_TICKS);
     }
 
+    /**
+     * A newcomer weighs on the connection and takes a share of its time, down to its last stretch. Those already inside feel it give.
+     */
+    public static void newcomer(MinecraftServer server, DungeonAddress address)
+    {
+        var connections = get(server);
+        var connection = connections.open.get(address);
+        if (connection == null)
+            return;
+
+        long now = now(server);
+        long remaining = connection.decayAt() - now;
+        long after = ConnectionSpan.afterNewcomer(remaining, connection.duration());
+        if (after >= remaining)
+            return;
+
+        connections.decayIn(address, now + after);
+        for (var player : playersInside(server, address))
+        {
+            VoidVoice.sendUrgent(player, Component.translatable("voidheart.connection.strained"));
+            rumble(player, VoidHeartSounds.CONNECTION_RUMBLE_FAR, RUMBLE_FAR_VOLUME);
+        }
+    }
+
     public static void tickServer(MinecraftServer server)
     {
         var level = VoidDungeons.level(server);

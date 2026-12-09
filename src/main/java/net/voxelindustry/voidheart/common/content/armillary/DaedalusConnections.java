@@ -149,6 +149,15 @@ public final class DaedalusConnections extends SavedData
     }
 
     /**
+     * Where a connection's rift is wanted on its bridge. The rift itself may stand a block above or below, should something have been built there.
+     */
+    public static BlockPos riftOf(Connection connection, long worldSeed)
+    {
+        var bridge = connection.bridgeIn(worldSeed);
+        return new BlockPos(bridge.worldX(RIFT_SPAN, LANE_CENTRE), bridge.walkY(RIFT_SPAN) + RIFT_RISE, bridge.worldZ(RIFT_SPAN, LANE_CENTRE));
+    }
+
+    /**
      * Every connection still open, severed or not, so something in the Daedalus can find the way onto its bridge without a player who came in by it.
      */
     public Collection<Connection> openConnections()
