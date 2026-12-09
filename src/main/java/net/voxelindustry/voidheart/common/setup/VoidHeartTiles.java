@@ -10,6 +10,7 @@ import net.voxelindustry.voidheart.common.content.shroud.ShroudAltarTile;
 import net.voxelindustry.voidheart.common.content.mausoleum.FuneraryOrbTile;
 import net.voxelindustry.voidheart.common.content.mausoleum.SarcophagusTile;
 import net.voxelindustry.voidheart.common.content.altar.VoidAltarTile;
+import net.voxelindustry.voidheart.common.content.athanor.AlembicTile;
 import net.voxelindustry.voidheart.common.content.athanor.AspectIntakeTile;
 import net.voxelindustry.voidheart.common.content.athanor.AthanorTile;
 import net.voxelindustry.voidheart.common.content.athanor.CrucibleTile;
@@ -99,6 +100,7 @@ public class VoidHeartTiles
     public static BlockEntityType<AthanorTile> ATHANOR;
     public static BlockEntityType<CrucibleTile> CRUCIBLE;
     public static BlockEntityType<AspectIntakeTile> ASPECT_INTAKE;
+    public static BlockEntityType<AlembicTile> ALEMBIC;
     public static BlockEntityType<PlacedFlasksTile> PLACED_FLASKS;
 
     public static void registerTiles()
@@ -106,6 +108,7 @@ public class VoidHeartTiles
         registerTile(ATHANOR = FabricBlockEntityTypeBuilder.create(AthanorTile::new, VoidHeartBlocks.ATHANOR).build(), "athanor");
         registerTile(CRUCIBLE = FabricBlockEntityTypeBuilder.create(CrucibleTile::new, VoidHeartBlocks.CRUCIBLE).build(), "crucible");
         registerTile(ASPECT_INTAKE = FabricBlockEntityTypeBuilder.create(AspectIntakeTile::new, VoidHeartBlocks.ASPECT_INTAKE).build(), "aspect_intake");
+        registerTile(ALEMBIC = FabricBlockEntityTypeBuilder.create(AlembicTile::new, VoidHeartBlocks.ALEMBIC).build(), "alembic");
         registerTile(PLACED_FLASKS = FabricBlockEntityTypeBuilder.create(PlacedFlasksTile::new, VoidHeartBlocks.PLACED_FLASKS).build(), "placed_flasks");
 
         registerTile(SMOKER_VENT = FabricBlockEntityTypeBuilder.create(SmokerVentTile::new, VoidHeartBlocks.SMOKER_VENT).build(), "smoker_vent");

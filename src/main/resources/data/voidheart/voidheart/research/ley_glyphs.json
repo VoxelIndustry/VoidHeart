@@ -21,7 +21,9 @@
     "voidheart:rune_pedestal",
     "voidheart:altar/lesser_slate",
     "voidheart:altar/rune_staff",
-    "voidheart:athanor/graving_ink"
+    "voidheart:athanor/graving_ink",
+    "voidheart:athanor/graving_ink_from_glow_ink",
+    "voidheart:athanor/graving_ink_from_wraith_ink"
   ],
   "glyphs": [
     "fiery",
