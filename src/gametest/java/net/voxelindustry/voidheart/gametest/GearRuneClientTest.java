@@ -533,6 +533,9 @@ public class GearRuneClientTest implements FabricClientGameTest
             expect(carried.is(RuneContent.slate(rune.slate())) && rune.equals(carried.get(VoidHeartDataComponents.RUNE)),
                     "Lifting the slate out should give back the graved slate, got " + carried);
             expect(!menu(minecraft).workStack().has(VoidHeartDataComponents.RUNE), "The sword should be bare once the slate is lifted out");
+            var inventory = player(minecraft).getInventory();
+            expect(inventory.countItem(VoidHeartItems.MEMORIAM_SHARD) == RuneBalance.GEAR_MEMORIAM && inventory.countItem(RuneContent.GRAVING_INK) == 0,
+                    "Lifting the slate out should give back the memoriam and not the ink");
             menu(minecraft).setCarried(ItemStack.EMPTY);
             player(minecraft).closeContainer();
         });

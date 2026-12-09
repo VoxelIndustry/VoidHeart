@@ -9,5 +9,7 @@ public enum StationKind
     FORGE,
     TABLE,
     /** A Void Furnace, worked a batch at a time. */
-    FURNACE
+    FURNACE,
+    /** An athanor, its Officiant standing under the aspect intake. */
+    ATHANOR
 }

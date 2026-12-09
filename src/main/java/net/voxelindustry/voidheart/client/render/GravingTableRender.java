@@ -42,9 +42,14 @@ public class GravingTableRender implements BlockEntityRenderer<GravingTableTile,
     private static final float THICKNESS   = 1 / 16F;
     private static final float RESTING     = 1 + 0.001F;
     private static final float LAYER       = 0.001F;
-    private static final float STAFF_LIFT  = 1 + 1 / 32F;
-    private static final float STAFF_EDGE  = 0.1F;
-    private static final float STAFF_SCALE = 0.75F;
+    // A held item's fixed display draws it as a square half a block wide. Turned 45 degrees, a sprite drawn corner to corner, as swords and the staff are,
+    // lies along the back edge, and the whole square, an armor piece's included, stays inside the top with a margin
+    private static final float STAFF_SCALE  = 0.6F;
+    private static final float FIXED_SIDE   = 0.5F;
+    private static final float STAFF_MARGIN = 1 / 32F;
+    private static final float STAFF_EDGE   = STAFF_MARGIN + STAFF_SCALE * FIXED_SIDE * (float) Math.sqrt(2) / 2;
+    // Just over the slate, so the two never share a plane or bury one another
+    private static final float STAFF_LIFT   = RESTING + THICKNESS + 1 / 64F;
 
     private final ItemModelResolver itemModelResolver;
 
@@ -99,7 +104,7 @@ public class GravingTableRender implements BlockEntityRenderer<GravingTableTile,
             poseStack.rotate(Axis.YP.rotationDegrees(state.turn));
             poseStack.translate(-0.5, 0, -0.5);
             poseStack.translate(0.5, STAFF_LIFT, STAFF_EDGE);
-            poseStack.rotate(Axis.YP.rotationDegrees(45));
+            poseStack.rotate(Axis.YP.rotationDegrees(-45));
             poseStack.rotate(Axis.XP.rotationDegrees(90));
             poseStack.scale(STAFF_SCALE, STAFF_SCALE, STAFF_SCALE);
             state.staff.submit(poseStack, collector, state.light, OverlayTexture.NO_OVERLAY, 0);

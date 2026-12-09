@@ -10,7 +10,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.client.render.state.ShatterForgeRenderState.HintKind;
-import net.voxelindustry.voidheart.client.util.MathUtil;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.data.AtlasIds;
@@ -190,9 +189,10 @@ public class ForgePreviewRender
     {
         poseStack.pushPose();
         poseStack.translate(hint.offset().getX() + 0.5F, hint.offset().getY() + 1.05F, hint.offset().getZ() + 0.5F);
-        poseStack.scale(1 / 48F, 1 / 48F, 1 / 48F);
         poseStack.rotate(camera.orientation);
-        poseStack.rotate(MathUtil.quatFromAngleDegrees(180, MathUtil.POSITIVE_Y));
+        // Text runs down its y, so only y flips, as vanilla's name tags do: a half turn read it upside down on y, and on x it also sent the text
+        // behind its own drop shadow, which the font lays toward +z
+        poseStack.scale(1 / 48F, -1 / 48F, 1 / 48F);
         collector.submitText(poseStack, -hint.labelWidth() / 2F, 0, hint.label(), true, DisplayMode.NORMAL, FULL_BRIGHT, LABEL_COLOR, 0, 0);
         poseStack.popPose();
     }

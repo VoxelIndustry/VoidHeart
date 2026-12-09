@@ -37,7 +37,7 @@ import java.util.WeakHashMap;
 
 /**
  * A pocket of firedamp hanging in a low hollow of the Salt Pits, held by the seep in its floor. The gas is unseen but for a shimmer near the floor and the
- * blue of the lamps near it. A spark in it, from flint and steel, a fire charge, a burning creature, a fire aspect hit, an explosion or void fire, lights it,
+ * blue of the lamps near it. A spark in it, from flint and steel, a fire charge, a burning creature, a torch placed or held, a fire aspect hit, an explosion or void fire, lights it,
  * and a wall of flame rolls through the pocket by {@link FiredampWave}, setting alight whatever it passes. Then the pocket is spent for good.
  */
 public class FiredampTile extends TileBase
@@ -226,18 +226,30 @@ public class FiredampTile extends TileBase
         }
     }
 
-    /** Open flame lights it, though not a torch or a lamp, which miners carried down. */
+    /** Open flame lights it, a torch included, though not a lamp. */
     private static boolean sparks(BlockState state, FluidState fluid)
     {
         if (state.is(BlockTags.FIRE) || fluid.is(FluidTags.LAVA))
             return true;
+        if (state.is(Blocks.TORCH) || state.is(Blocks.WALL_TORCH) || state.is(Blocks.SOUL_TORCH) || state.is(Blocks.SOUL_WALL_TORCH)
+            || state.is(Blocks.COPPER_TORCH) || state.is(Blocks.COPPER_WALL_TORCH))
+            return true;
         return state.is(BlockTags.CAMPFIRES) && state.getValue(CampfireBlock.LIT);
     }
 
-    /** A burning creature lights it, though never a Penitent, whose lamp is a lamp and whose own burning was ruled no spark. */
+    /** A burning creature lights it, though never a Penitent, whose lamp is a lamp and whose own burning was ruled no spark, and so does one holding a torch. */
     private static boolean sparks(Entity entity)
     {
-        return entity.isOnFire() && !(entity instanceof Penitent) || entity instanceof Fireball;
+        if (entity instanceof Fireball)
+            return true;
+        if (entity instanceof Penitent || entity.isSpectator() || !entity.isAlive())
+            return false;
+        return entity.isOnFire() || entity instanceof LivingEntity living && (heldTorch(living.getMainHandItem()) || heldTorch(living.getOffhandItem()));
+    }
+
+    private static boolean heldTorch(net.minecraft.world.item.ItemStack stack)
+    {
+        return stack.is(net.minecraft.world.item.Items.TORCH) || stack.is(net.minecraft.world.item.Items.SOUL_TORCH) || stack.is(net.minecraft.world.item.Items.COPPER_TORCH);
     }
 
     /** The pockets loaded in this level whose middle lies within reach of a point, whatever state their gas is in. */

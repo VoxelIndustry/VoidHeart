@@ -80,6 +80,13 @@ public class AthanorTile extends TileBase
     @Nullable
     private Identifier recipeId;
 
+    /** Marks a brew an Officiant laid out, so its result is told from a base a player set since; null for a player's own. */
+    @Getter
+    private @Nullable UUID ticket;
+    /** Whether the base is the product of the brew just finished, still waiting to be taken. */
+    @Getter
+    private boolean brewed;
+
     /** The locked brew whoever set the base was last told about, so the check every few ticks doesn't tell them again. */
     private @Nullable Identifier toldLocked;
 
@@ -152,6 +159,8 @@ public class AthanorTile extends TileBase
         brewing = tag.getBooleanOr("brewing", false);
         progress = tag.getIntOr("progress", 0);
         recipeId = tag.read("recipe", Identifier.CODEC).orElse(null);
+        ticket = tag.read("works_ticket", UUIDUtil.CODEC).orElse(null);
+        brewed = tag.getBooleanOr("brewed", false);
         power = MachinePower.byOrdinal(tag.getIntOr("power", 0));
         meter.restore(power);
 
@@ -177,6 +186,9 @@ public class AthanorTile extends TileBase
         if (recipeId != null)
             tag.store("recipe", Identifier.CODEC, recipeId);
         tag.putInt("power", power.ordinal());
+        if (ticket != null)
+            tag.store("works_ticket", UUIDUtil.CODEC, ticket);
+        tag.putBoolean("brewed", brewed);
 
         var gatheredIds = new LinkedHashMap<Identifier, Integer>();
         gathered.forEach((type, amount) -> gatheredIds.put(type.identifier(), amount));
@@ -203,6 +215,9 @@ public class AthanorTile extends TileBase
         this.stack = stack;
         if (player != null)
             owner = player.getUUID();
+        // A base set or taken by hand is the player's own, whatever an Officiant laid before
+        ticket = null;
+        brewed = false;
         // A new base, perhaps set by someone else, is told about afresh
         toldLocked = null;
 
@@ -213,6 +228,106 @@ public class AthanorTile extends TileBase
 
         setChanged();
         sync();
+    }
+
+    /**
+     * Sets the base an Officiant lays out last, once its reagents lie in the crucibles, brewing for the owner it works for.
+     *
+     * @return whether it was set: the athanor must hold no base and run no brew
+     */
+    public boolean lay(UUID owner, ItemStack base, UUID ticket)
+    {
+        if (!stack.isEmpty() || brewing)
+            return false;
+        this.owner = owner;
+        this.ticket = ticket;
+        brewed = false;
+        stack = base;
+        toldLocked = null;
+        stall = Stall.NONE;
+        evaluate();
+        setChanged();
+        sync();
+        return true;
+    }
+
+    /**
+     * Takes back the product of a finished brew, or nothing while there is none.
+     */
+    public ItemStack takeBrewed()
+    {
+        if (!brewed)
+            return ItemStack.EMPTY;
+        return takeBase();
+    }
+
+    /**
+     * Takes back whatever base lies inside, stopping any brew, and lets go of the Officiant's mark.
+     */
+    public ItemStack takeBase()
+    {
+        var taken = stack;
+        stack = ItemStack.EMPTY;
+        ticket = null;
+        brewed = false;
+        failBrewing();
+        setRecipe(null);
+        stall = Stall.NONE;
+        setChanged();
+        sync();
+        return taken;
+    }
+
+    /**
+     * Whether the base is the finished brew of an Officiant standing under the intake, still waiting for it to take it back to the hoard.
+     */
+    public boolean isOfficiantsBrew()
+    {
+        return brewed && ticket != null && level != null
+                && level.getBlockEntity(worldPosition.below(2)) instanceof net.voxelindustry.voidheart.common.content.works.OfficiantTile officiant
+                && officiant.holds(ticket);
+    }
+
+    /**
+     * @return the crucibles beside the core, in the order of its sides
+     */
+    public List<CrucibleTile> crucibles()
+    {
+        layout = scanLayout();
+        var crucibles = new ArrayList<CrucibleTile>();
+        for (var side : layout.crucibles())
+            if (level.getBlockEntity(worldPosition.relative(side)) instanceof CrucibleTile crucible)
+                crucibles.add(crucible);
+        return crucibles;
+    }
+
+    /**
+     * Whether a brew of the recipe could run now: void energy reaches the core, and the storages and collectors the intake's and the alembic's relays
+     * reach hold the aspects still lacking.
+     */
+    public boolean canSupply(AthanorRecipe recipe)
+    {
+        if (!(level instanceof ServerLevel serverLevel) || VoidEnergy.available(serverLevel, worldPosition) <= 0)
+            return false;
+        var receivers = new ArrayList<BlockPos>(2);
+        if (level.getBlockState(worldPosition.below()).is(VoidHeartBlocks.ASPECT_INTAKE))
+            receivers.add(worldPosition.below());
+        if (level.getBlockState(worldPosition.above()).is(VoidHeartBlocks.ALEMBIC))
+            receivers.add(worldPosition.above());
+        for (var need : AthanorMath.missing(recipe.getAspects(), gathered).entrySet())
+        {
+            var storages = new LinkedHashMap<BlockPos, IEssenceReceiver>();
+            var collectors = new LinkedHashMap<BlockPos, Long>();
+            for (var receiver : receivers)
+            {
+                RelayNetwork.suppliersOfReceiver(level, receiver, need.getKey()).forEach(storages::putIfAbsent);
+                RelayNetwork.collectorsOfReceiver(level, receiver, need.getKey()).forEach((pos, collector) -> collectors.putIfAbsent(pos, (long) collector.storage().amount()));
+            }
+            long held = RelayNetwork.heldBy(storages.values(), need.getKey()) + collectors.values().stream().mapToLong(Long::longValue).sum();
+            if (held < need.getValue())
+                return false;
+        }
+        return true;
     }
 
     private void serverTick()
@@ -661,6 +776,7 @@ public class AthanorTile extends TileBase
         gathered.putAll(left);
 
         stack = Brews.apply(recipe.getOutput().copy(), getBrew());
+        brewed = true;
         brew = null;
         brewing = false;
         progress = 0;
@@ -699,6 +815,9 @@ public class AthanorTile extends TileBase
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state)
     {
+        // The finished brew of an Officiant's order goes back to it rather than to the ground, so the brew isn't made again
+        if (brewed && net.voxelindustry.voidheart.common.content.works.OfficiantTile.handOver(level, pos.below(2), ticket, stack))
+            stack = ItemStack.EMPTY;
         Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack);
         super.preRemoveSideEffects(pos, state);
     }

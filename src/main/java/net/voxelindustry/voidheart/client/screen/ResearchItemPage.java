@@ -129,6 +129,12 @@ final class ResearchItemPage
         {
             return wanted.entrySet().stream().allMatch(entry -> stock.reachable(entry.getKey()) >= entry.getValue());
         }
+
+        /** Whether the open container holds any of what the player carries too little of, though perhaps not all of it. */
+        boolean helped(Stock stock)
+        {
+            return wanted.entrySet().stream().anyMatch(entry -> stock.carried(entry.getKey()) < entry.getValue() && stock.reachable(entry.getKey()) > stock.carried(entry.getKey()));
+        }
     }
 
     private record RiteIcon(Component tooltip, Rect bounds)
@@ -278,6 +284,8 @@ final class ResearchItemPage
     private Rect close  = new Rect(0, 0, 0, 0);
     private Rect button = new Rect(0, 0, 0, 0);
     private Rect pin    = new Rect(0, 0, 0, 0);
+    /** The pin's mark on the card as last drawn, which unpins it beside a screen. */
+    private Rect cardPin = new Rect(0, 0, 0, 0);
     private boolean pinnable;
     /** How many of the sections tell how the item is made, ahead of what it goes into. */
     private int making;
@@ -681,6 +689,17 @@ final class ResearchItemPage
         return pinnable && pin.contains(mouseX, mouseY);
     }
 
+    /** Whether the cursor stands on the pin's mark of the card as last drawn. */
+    boolean overCardPin(double mouseX, double mouseY)
+    {
+        return cardPin.contains(mouseX, mouseY);
+    }
+
+    int[] cardPinPosition()
+    {
+        return new int[] { cardPin.x() + cardPin.width() / 2, cardPin.y() + cardPin.height() / 2 };
+    }
+
     int[] pinPosition()
     {
         return new int[] { pin.x() + pin.width() / 2, pin.y() + pin.height() / 2 };
@@ -736,6 +755,14 @@ final class ResearchItemPage
      */
     void extractCard(GuiGraphicsExtractor graphics, int x, int y, int maxHeight, Stock held, @Nullable Component footer)
     {
+        extractCard(graphics, x, y, maxHeight, held, footer, -1, -1);
+    }
+
+    /**
+     * @param mouseX where the cursor stands, to light the pin's mark under it, or -1 where nothing can press it
+     */
+    void extractCard(GuiGraphicsExtractor graphics, int x, int y, int maxHeight, Stock held, @Nullable Component footer, int mouseX, int mouseY)
+    {
         int height = cardHeight(maxHeight, footer);
         int right = x + CARD_WIDTH;
         graphics.fill(x, y, right, y + height, CARD_COLOR);
@@ -746,7 +773,9 @@ final class ResearchItemPage
         int titleX = x + CARD_PAD + 18;
         int pinX = right - CARD_PAD - ICON;
         graphics.text(font, Language.getInstance().getVisualOrder(font.substrByWidth(title, pinX - 3 - titleX)), titleX, y + 6, TEXT_COLOR, false);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, ResearchMapView.SPRITES, pinX, y + 5, PIN_U, ICON_V, ICON, ICON, ResearchMapView.ATLAS, ResearchMapView.ATLAS, ResearchScreen.FRONTIER_COLOR);
+        cardPin = new Rect(pinX - 2, y + 3, ICON + 4, ICON + 4);
+        int pinTint = cardPin.contains(mouseX, mouseY) ? ICON_HOVER : ResearchScreen.FRONTIER_COLOR;
+        graphics.blit(RenderPipelines.GUI_TEXTURED, ResearchMapView.SPRITES, pinX, y + 5, PIN_U, ICON_V, ICON, ICON, ResearchMapView.ATLAS, ResearchMapView.ATLAS, pinTint);
         graphics.fill(x + 1, y + CARD_HEADER - 1, right - 1, y + CARD_HEADER, RULE_COLOR);
 
         int inner = x + CARD_PAD;

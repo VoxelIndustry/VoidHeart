@@ -239,6 +239,26 @@ public class GravingTableClientTest implements FabricClientGameTest
                         "A table loaded from what it saved should hold the graved slate, saved " + saved);
             });
 
+            // A sword lies on the top inside the table's edges, seen from above and from its side
+            server.runOnServer(minecraft ->
+            {
+                var sword = new ItemStack(Items.IRON_SWORD);
+                sword.set(VoidHeartDataComponents.RUNE, GRAVED);
+                table(minecraft).work().setItem(0, sword);
+            });
+            aimCamera(server, 0.5, GROUND_Y + 2, 2.4, 0.5, GROUND_Y + 1, 2.5);
+            context.waitTicks(10);
+            shot(context, "graving-world-sword");
+            aimCamera(server, 2.5, GROUND_Y + 1, 2.5, 0.5, GROUND_Y + 1, 2.5);
+            context.waitTicks(10);
+            shot(context, "graving-world-sword-side");
+            server.runOnServer(minecraft ->
+            {
+                var slate = new ItemStack(RuneContent.LESSER_SLATE);
+                slate.set(VoidHeartDataComponents.RUNE, GRAVED);
+                table(minecraft).work().setItem(0, slate);
+            });
+
             // Out of reach, so the player doesn't pick up the drop before it is looked for
             server.runCommand("tp @a 0.5 " + (GROUND_Y + 1) + " 12.5");
             context.waitTicks(5);

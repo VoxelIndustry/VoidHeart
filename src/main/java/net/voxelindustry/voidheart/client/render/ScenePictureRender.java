@@ -473,7 +473,7 @@ public class ScenePictureRender extends PictureInPictureRenderer<ScenePictureRen
         if (scene.beam() != null && frame.beam() > 0)
         {
             beam.worldTime = state.worldTime();
-            VoidBeamRender.extractScene(scene.beam().view(), scene.beam().segments(), frame.forming(), frame.beam(), beam);
+            VoidBeamRender.extractScene(scene.beam().view(), scene.beam().view().collectors(), scene.beam().segments(), frame.forming(), frame.beam(), beam);
             VoidBeamRender.submit(beam, poseStack, collector);
         }
 
