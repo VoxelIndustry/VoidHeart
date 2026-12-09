@@ -5791,5 +5791,407 @@
         "volume": 0.9
       }
     ]
+  },
+  "ambient.daedalus.archive.loop": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/nether/warped_forest/ambience",
+        "pitch": 0.7,
+        "volume": 0.15,
+        "stream": true
+      }
+    ]
+  },
+  "ambient.daedalus.archive.mood": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/cave/cave4",
+        "pitch": 0.8,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:ambient/cave/cave15",
+        "pitch": 0.75,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak3",
+        "pitch": 0.55,
+        "volume": 0.5
+      }
+    ]
+  },
+  "ambient.daedalus.archive.additions": {
+    "sounds": [
+      {
+        "name": "minecraft:block.candle.ambient",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.35,
+        "weight": 3
+      },
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak1",
+        "pitch": 0.6,
+        "volume": 0.2,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak4",
+        "pitch": 0.6,
+        "volume": 0.2,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:item/book/close_put1",
+        "pitch": 0.75,
+        "volume": 0.12
+      }
+    ]
+  },
+  "ambient.daedalus.warren.loop": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/nether/nether_wastes/ambience",
+        "pitch": 0.6,
+        "volume": 0.2,
+        "stream": true
+      }
+    ]
+  },
+  "ambient.daedalus.warren.mood": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/cave/cave2",
+        "pitch": 0.7,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:ambient/cave/cave7",
+        "pitch": 0.7,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:ambient/cave/cave19",
+        "pitch": 0.65,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:ambient/nether/nether_wastes/mood2",
+        "pitch": 0.6,
+        "volume": 0.5
+      }
+    ]
+  },
+  "ambient.daedalus.warren.additions": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/silverfish/step1",
+        "pitch": 0.55,
+        "volume": 0.1,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:mob/silverfish/step3",
+        "pitch": 0.55,
+        "volume": 0.1,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:ambient/nether/nether_wastes/ground1",
+        "pitch": 0.6,
+        "volume": 0.25,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:ambient/nether/nether_wastes/ground3",
+        "pitch": 0.6,
+        "volume": 0.25,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:ambient/nether/basalt_deltas/click3",
+        "pitch": 0.6,
+        "volume": 0.12
+      }
+    ]
+  },
+  "ambient.daedalus.gallery.loop": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/bee/loop1",
+        "pitch": 0.5,
+        "volume": 0.07,
+        "stream": true
+      }
+    ]
+  },
+  "ambient.daedalus.gallery.mood": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/cave/cave5",
+        "pitch": 0.9,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:ambient/cave/cave12",
+        "pitch": 0.85,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:ambient/nether/warped_forest/mood3",
+        "pitch": 0.6,
+        "volume": 0.5
+      }
+    ]
+  },
+  "ambient.daedalus.gallery.additions": {
+    "sounds": [
+      {
+        "name": "minecraft:block/copper_bulb/toggle",
+        "pitch": 1.4,
+        "volume": 0.08,
+        "weight": 3
+      },
+      {
+        "name": "minecraft:block.copper.step",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.08,
+        "weight": 2
+      }
+    ]
+  },
+  "ambient.daedalus.cistern.loop": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/underwater/underwater_ambience",
+        "pitch": 0.75,
+        "volume": 0.16,
+        "stream": true
+      }
+    ]
+  },
+  "ambient.daedalus.cistern.mood": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/cave/cave1",
+        "pitch": 0.7,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:ambient/cave/cave10",
+        "pitch": 0.7,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:ambient/underwater/additions/dark2",
+        "pitch": 0.6,
+        "volume": 0.5
+      }
+    ]
+  },
+  "ambient.daedalus.cistern.additions": {
+    "sounds": [
+      {
+        "name": "minecraft:block.pointed_dripstone.drip_water",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.35,
+        "weight": 4
+      },
+      {
+        "name": "minecraft:block.pointed_dripstone.drip_water_into_cauldron",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.3,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:ambient/underwater/additions/driplets1",
+        "pitch": 0.7,
+        "volume": 0.2
+      },
+      {
+        "name": "minecraft:ambient/underwater/additions/driplets2",
+        "pitch": 0.7,
+        "volume": 0.2
+      },
+      {
+        "name": "minecraft:ambient/underwater/additions/water1",
+        "pitch": 0.6,
+        "volume": 0.15
+      }
+    ]
+  },
+  "ambient.daedalus.stairwell.loop": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/nether/soulsand_valley/ambience",
+        "pitch": 0.6,
+        "volume": 0.2,
+        "stream": true
+      }
+    ]
+  },
+  "ambient.daedalus.stairwell.mood": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/cave/cave6",
+        "pitch": 0.6,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:ambient/cave/cave17",
+        "pitch": 0.6,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:ambient/nether/soulsand_valley/mood1",
+        "pitch": 0.6,
+        "volume": 0.5
+      }
+    ]
+  },
+  "ambient.daedalus.stairwell.additions": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/nether/soulsand_valley/wind1",
+        "pitch": 0.6,
+        "volume": 0.25,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:ambient/nether/soulsand_valley/wind3",
+        "pitch": 0.6,
+        "volume": 0.25,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:ambient/nether/basalt_deltas/debris1",
+        "pitch": 0.8,
+        "volume": 0.15
+      },
+      {
+        "name": "minecraft:ambient/nether/basalt_deltas/debris2",
+        "pitch": 0.8,
+        "volume": 0.15
+      }
+    ]
+  },
+  "ambient.daedalus.writhing.loop": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/nether/crimson_forest/ambience",
+        "pitch": 0.6,
+        "volume": 0.2,
+        "stream": true
+      }
+    ]
+  },
+  "ambient.daedalus.writhing.mood": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/cave/cave8",
+        "pitch": 0.6,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:ambient/cave/cave14",
+        "pitch": 0.6,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:block/creaking_heart/idle/creaking_heart_idle2",
+        "pitch": 0.6,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:ambient/nether/crimson_forest/mood2",
+        "pitch": 0.6,
+        "volume": 0.5
+      }
+    ]
+  },
+  "ambient.daedalus.writhing.additions": {
+    "sounds": [
+      {
+        "name": "minecraft:block/creaking_heart/idle/creaking_heart_idle1",
+        "pitch": 0.55,
+        "volume": 0.2,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:block/creaking_heart/idle/creaking_heart_idle3",
+        "pitch": 0.55,
+        "volume": 0.2,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:ambient/nether/crimson_forest/addition1",
+        "pitch": 0.6,
+        "volume": 0.15
+      },
+      {
+        "name": "minecraft:ambient/nether/crimson_forest/addition2",
+        "pitch": 0.6,
+        "volume": 0.15
+      },
+      {
+        "name": "minecraft:ambient/underwater/additions/earth_crack",
+        "pitch": 0.6,
+        "volume": 0.15
+      }
+    ]
+  },
+  "ambient.daedalus.chasm.loop": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/nether/basalt_deltas/ambience",
+        "pitch": 0.5,
+        "volume": 0.22,
+        "stream": true
+      }
+    ]
+  },
+  "ambient.daedalus.chasm.mood": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/cave/cave11",
+        "pitch": 0.5,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:ambient/cave/cave20",
+        "pitch": 0.5,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:ambient/nether/soulsand_valley/mood3",
+        "pitch": 0.5,
+        "volume": 0.5
+      }
+    ]
+  },
+  "ambient.daedalus.chasm.additions": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/nether/soulsand_valley/wind2",
+        "pitch": 0.5,
+        "volume": 0.3,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:ambient/nether/soulsand_valley/wind4",
+        "pitch": 0.5,
+        "volume": 0.3,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:ambient/underwater/additions/dark1",
+        "pitch": 0.5,
+        "volume": 0.15
+      }
+    ]
   }
 }

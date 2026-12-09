@@ -16,6 +16,11 @@ public final class VoidHeartSounds
     {
     }
 
+    /** A place's air, as a biome's ambient sounds play it: the loop under everything, the mood out of the dark and the additions now and then. */
+    public record Ambience(SoundEvent loop, SoundEvent mood, SoundEvent additions)
+    {
+    }
+
     public static final MobSounds VOID_SKELETON = mob("void_skeleton");
     public static final MobSounds VOID_GHOUL    = mob("void_ghoul");
     public static final MobSounds WRAITH        = mob("wraith");
@@ -297,6 +302,15 @@ public final class VoidHeartSounds
     public static final SoundEvent WRITHING_WALL_STRIKE  = register("block.writhing_wall.strike");
     public static final SoundEvent WRITHING_WALL_SPIT    = register("block.writhing_wall.spit");
 
+    // The Daedalus's air, theme by theme, and the chasms between its districts. None borrows a hazard's or a warden's sound, so a warning stays a warning
+    public static final Ambience DAEDALUS_ARCHIVE        = ambience("daedalus.archive");
+    public static final Ambience DAEDALUS_WARREN         = ambience("daedalus.warren");
+    public static final Ambience DAEDALUS_GALLERY        = ambience("daedalus.gallery");
+    public static final Ambience DAEDALUS_CISTERN        = ambience("daedalus.cistern");
+    public static final Ambience DAEDALUS_STAIRWELL      = ambience("daedalus.stairwell");
+    public static final Ambience DAEDALUS_WRITHING       = ambience("daedalus.writhing");
+    public static final Ambience DAEDALUS_CHASM          = ambience("daedalus.chasm");
+
     // A rite at the Void Altar, low and breathing; the second of a pair is layered under the first and has no subtitle of its own
     public static final SoundEvent ALTAR_IGNITE          = register("block.void_altar.ignite");
     public static final SoundEvent ALTAR_HUM             = register("block.void_altar.hum");
@@ -343,6 +357,12 @@ public final class VoidHeartSounds
     public static void register()
     {
         // Touching the class is enough to register the sounds
+    }
+
+    private static Ambience ambience(String name)
+    {
+        var prefix = "ambient." + name + ".";
+        return new Ambience(register(prefix + "loop"), register(prefix + "mood"), register(prefix + "additions"));
     }
 
     private static MobSounds mob(String name)
