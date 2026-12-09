@@ -20,6 +20,11 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
+import java.util.function.Consumer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.voxelindustry.steamlayer.network.tilesync.PartialSyncedTile;
@@ -129,6 +134,17 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     private long previewUntil;
 
     private final Collection<Identifier> syncElements = singletonList(ShatterForgeCraftingSyncElement.IDENTIFIER);
+
+    // How often the forge throbs while it works, in ticks of the recipe, and the chance each tick that its fire crackles
+    private static final int   HEARTBEAT_TICKS = 24;
+    private static final float CRACKLE_CHANCE  = 1 / 30F;
+
+    /**
+     * The client's sounds, installed by the client registrar so the server never loads them.
+     */
+    public static Consumer<ShatterForgeTile> clientSounds = tile ->
+    {
+    };
 
     ////////////
     // CLIENT //
@@ -351,7 +367,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         this.pillar = null;
         this.pillarPos = null;
         if (this.isCrafting)
-            stopCrafting();
+            failCrafting();
     }
 
     @Override
@@ -904,7 +920,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         if (used || !isCrafting && !stack.isEmpty())
             return;
         if (isCrafting)
-            stopCrafting();
+            failCrafting();
         ticket = null;
         pinned = null;
         setChanged();
@@ -1015,6 +1031,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         level.setBlockAndUpdate(getPillar().getBlockPos(), level.getBlockState(getPillar().getBlockPos()).setValue(BlockStateProperties.LIT, true));
 
         isCrafting = true;
+        play(VoidHeartSounds.FORGE_CHARGE, 1);
 
         recipeState = currentRecipe.createState();
         hasOutputtedResult = false;
@@ -1023,6 +1040,21 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
             PartialTileSync.syncPart(this, ShatterForgeCraftingSyncElement.IDENTIFIER);
 
         warmProgress = 0;
+    }
+
+    /**
+     * Stops a craft that could not finish, and lets its beam be heard dying.
+     */
+    private void failCrafting()
+    {
+        play(VoidHeartSounds.FORGE_FAIL, 1);
+        stopCrafting();
+    }
+
+    private void play(SoundEvent sound, float pitch)
+    {
+        if (getLevel() instanceof ServerLevel)
+            getLevel().playSound(null, getBlockPos(), sound, SoundSource.BLOCKS, 1, pitch);
     }
 
     private void stopCrafting()
@@ -1064,6 +1096,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         {
             forge.playParticleEffects();
             forge.tickBeamFormation();
+            clientSounds.accept(forge);
 
             if (forge.isCrafting && forge.warmProgress < forge.getWarmingTime())
                 forge.warmProgress++;
@@ -1080,20 +1113,25 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
 
         if (forge.currentRecipe == null || forge.recipeState == null || forge.getPillar() == null)
         {
-            forge.stopCrafting();
+            forge.failCrafting();
             forge.sync();
             return;
         }
 
         if (world.getGameTime() % 20 == 0 && !forge.isCraftingStillValid())
         {
-            forge.stopCrafting();
+            forge.failCrafting();
             return;
         }
 
         if (forge.warmProgress < forge.getWarmingTime())
         {
+            var litBefore = forge.litRuneCount();
             forge.warmProgress++;
+            var lit = forge.litRuneCount();
+            // Each rune chimes as it lights, a step higher than the last
+            if (lit > litBefore)
+                forge.play(VoidHeartSounds.FORGE_RUNE, Math.min(2F, 0.8F + 0.1F * (lit - 1)));
             forge.setChanged();
             return;
         }
@@ -1106,25 +1144,31 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
 
             if (!inputConsumed && !recipeInput.matchWithQuantity(forge.pillar.getStack()))
             {
-                forge.stopCrafting();
+                forge.failCrafting();
                 forge.sync();
                 return;
             }
 
             forge.recipeState.tick(1);
             forge.recipeProgress++;
+            if (forge.recipeProgress % HEARTBEAT_TICKS == 1)
+                forge.play(VoidHeartSounds.FORGE_HEARTBEAT, 1);
+            if (world.getRandom().nextFloat() < CRACKLE_CHANCE)
+                forge.play(VoidHeartSounds.FORGE_CRACKLE, 0.8F + world.getRandom().nextFloat() * 0.4F);
 
             if (!inputConsumed && forge.recipeState.completionDelta() > 0.5F)
             {
                 // The item may have been swapped since the craft began: whoever set the one taken must be able to forge it too
                 if (!forge.mayForge(forge.currentRecipe, forge.pillar.getPlacer()))
                 {
-                    forge.stopCrafting();
+                    forge.failCrafting();
                     forge.sync();
                     return;
                 }
                 forge.recipeState.consumeSlotless(ItemStack.class, forge.pillar.getStack());
                 forge.pillar.setStack(ItemStack.EMPTY);
+                forge.play(VoidHeartSounds.FORGE_SHATTER, 1);
+                forge.play(VoidHeartSounds.FORGE_SHATTER_SHARDS, 1);
             }
         }
         else
@@ -1143,7 +1187,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
                 {
                     var error = completionResolution.error().orElse(enoughEssence ? FormationError.NOT_ENOUGH_EXPERIENCE : FormationError.NOT_ENOUGH_ESSENCE);
                     forge.updateBeamState(List.of(), BeamComposition.EMPTY, error);
-                    forge.stopCrafting();
+                    forge.failCrafting();
                     return;
                 }
 
@@ -1154,6 +1198,8 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
 
                 forge.recipeState.complete(world, pos, null);
                 forge.hasOutputtedResult = true;
+                forge.play(VoidHeartSounds.FORGE_FORGED, 1);
+                forge.play(VoidHeartSounds.FORGE_FORGED_RING, 1);
                 forge.setChanged();
             }
 

@@ -86,6 +86,11 @@ public class ArmillaryTile extends TileBase
 
     private ArmillaryChart chart = new ArmillaryChart();
 
+    // The rings' hum: its share of full volume while only scanning, and its pitch at the start and end of a search
+    public static final  float SCANNING_HUM   = 0.5F;
+    private static final float HUM_LOW_PITCH  = 0.9F;
+    private static final float HUM_HIGH_PITCH = 1.2F;
+
     @Getter
     private boolean                  formed;
     private @Nullable DungeonAddress connection;
@@ -136,6 +141,13 @@ public class ArmillaryTile extends TileBase
     /** Client only. */
     @Getter
     private final ArmillaryDisplay display   = new ArmillaryDisplay();
+
+    /**
+     * The client's sounds, installed by the client registrar so the server never loads them.
+     */
+    public static java.util.function.Consumer<ArmillaryTile> clientSounds = tile ->
+    {
+    };
 
     public ArmillaryTile(BlockPos pos, BlockState state)
     {
@@ -998,6 +1010,7 @@ public class ArmillaryTile extends TileBase
 
         display.tick(ArmillaryDisplay.isShown(formed, chart.liveBubbles(), chart.getPhase()),
                 ArmillaryDisplay.arcOf(chart.getPhase(), chart.getSearchTicks(), chart.getSearchDuration(), connectionLeft));
+        clientSounds.accept(this);
     }
 
     /**
@@ -1012,6 +1025,33 @@ public class ArmillaryTile extends TileBase
             case REACHED -> ArmillaryMotion.REACHED_SPIN;
         };
         return ArmillaryMotion.faltering(spin, falterOf(stage));
+    }
+
+    /**
+     * How loud the rings hum, from 0 to 1: faintly while they scan, fully while they search a path, never once it is reached, and fading with their
+     * light as the supply fails.
+     */
+    public float humStrength()
+    {
+        if (!formed)
+            return 0;
+        float phase = switch (chart.getPhase())
+        {
+            case SCANNING -> SCANNING_HUM;
+            case SEARCHING -> 1;
+            case REACHED, CONNECTED -> 0;
+        };
+        return phase * warmth(0) * formation(0);
+    }
+
+    /**
+     * The hum's pitch, which climbs as a search nears its bubble.
+     */
+    public float humPitch()
+    {
+        if (chart.getPhase() != ArmillaryChart.Phase.SEARCHING || chart.getSearchDuration() <= 0)
+            return HUM_LOW_PITCH;
+        return HUM_LOW_PITCH + (HUM_HIGH_PITCH - HUM_LOW_PITCH) * Math.min(1F, chart.getSearchTicks() / (float) chart.getSearchDuration());
     }
 
     public static float ringSpeed(int ring)

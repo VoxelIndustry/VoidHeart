@@ -27,12 +27,15 @@ import net.voxelindustry.voidheart.common.energy.creative.CreativeEnergyContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.setup.VoidHeartRecipes;
+import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
+import net.minecraft.sounds.SoundEvent;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
  * A glass bottle set in the athanor brews into searing oil once an alembic tops it: the crucibles' sulfur and quicksilver go in, and the intake draws
- * the fiery essence it needs from a storage its relay reaches.
+ * the fiery essence it needs from a storage its relay reaches. Each moment of the brew is heard, and a brew whose base is swapped fails aloud.
  */
 public class AthanorClientTest implements FabricClientGameTest
 {
@@ -50,6 +53,12 @@ public class AthanorClientTest implements FabricClientGameTest
     private static final int FIERY_NEEDED = 500;
 
     private static final double MOUTH_Y = CORE.getY() + 7 / 16D;
+    // The bubbling comes by chance, so it is only checked to resolve
+    private static final List<SoundEvent> BREW_SOUNDS = List.of(VoidHeartSounds.ATHANOR_GATHER, VoidHeartSounds.ATHANOR_IGNITE,
+            VoidHeartSounds.ATHANOR_SIMMER, VoidHeartSounds.ATHANOR_FINISH, VoidHeartSounds.ATHANOR_FINISH_HISS);
+    private static final List<SoundEvent> ALL_SOUNDS = List.of(VoidHeartSounds.ATHANOR_GATHER, VoidHeartSounds.ATHANOR_IGNITE,
+            VoidHeartSounds.ATHANOR_SIMMER, VoidHeartSounds.ATHANOR_BUBBLE, VoidHeartSounds.ATHANOR_FINISH, VoidHeartSounds.ATHANOR_FINISH_HISS,
+            VoidHeartSounds.ATHANOR_FAIL);
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -115,80 +124,100 @@ public class AthanorClientTest implements FabricClientGameTest
             context.waitTicks(3 * AthanorTile.CHECK_INTERVAL);
             if (GameTestKit.overlay(context).contains("Needs research"))
                 throw new AssertionError("Expected the owner told only once that the brew needs research, it came back");
-            // Handed to someone who knows it and isn't online, it brews all the same
-            server.runOnServer(minecraft ->
+            try (var sounds = HeardSounds.listen(context, ALL_SOUNDS))
             {
-                var away = UUID.randomUUID();
-                Knowledge.of(minecraft, away).grant(Identifier.fromNamespaceAndPath("voidheart", "sulfur_rite"));
+                // Handed to someone who knows it and isn't online, it brews all the same
+                server.runOnServer(minecraft ->
+                {
+                    var away = UUID.randomUUID();
+                    Knowledge.of(minecraft, away).grant(Identifier.fromNamespaceAndPath("voidheart", "sulfur_rite"));
+                    try
+                    {
+                        var owner = AthanorTile.class.getDeclaredField("owner");
+                        owner.setAccessible(true);
+                        owner.set(athanor(minecraft), away);
+                    }
+                    catch (ReflectiveOperationException e)
+                    {
+                        throw new AssertionError(e);
+                    }
+                });
+                // The relay links what it sees on its next scan, then the intake draws on the next check
                 try
                 {
-                    var owner = AthanorTile.class.getDeclaredField("owner");
-                    owner.setAccessible(true);
-                    owner.set(athanor(minecraft), away);
+                    context.waitFor(minecraft -> athanor(minecraft).isBrewing(), 200);
                 }
-                catch (ReflectiveOperationException e)
+                catch (AssertionError timedOut)
                 {
-                    throw new AssertionError(e);
+                    var state = server.computeOnServer(minecraft ->
+                    {
+                        var athanor = athanor(minecraft);
+                        return "layout " + athanor.getLayout() + ", recipe " + athanor.getCurrentRecipe() + ", gathered " + athanor.getGathered()
+                                + ", recipes known " + VoidHeartRecipes.ATHANOR_CATEGORY.getVanillaRecipes().size()
+                                + ", storage fiery " + storage(minecraft).amountOf(EssenceRegistry.FIERY)
+                                + (minecraft.overworld().getBlockEntity(RELAY) instanceof RavenousRelayTile relay ? ", relay receivers " + relay.linkedReceivers() : ", no relay");
+                    });
+                    throw new AssertionError("Expected the athanor to start brewing: " + state, timedOut);
                 }
-            });
-            // The relay links what it sees on its next scan, then the intake draws on the next check
-            try
-            {
-                context.waitFor(minecraft -> athanor(minecraft).isBrewing(), 200);
-            }
-            catch (AssertionError timedOut)
-            {
-                var state = server.computeOnServer(minecraft ->
+                server.runOnServer(minecraft ->
                 {
-                    var athanor = athanor(minecraft);
-                    return "layout " + athanor.getLayout() + ", recipe " + athanor.getCurrentRecipe() + ", gathered " + athanor.getGathered()
-                            + ", recipes known " + VoidHeartRecipes.ATHANOR_CATEGORY.getVanillaRecipes().size()
-                            + ", storage fiery " + storage(minecraft).amountOf(EssenceRegistry.FIERY)
-                            + (minecraft.overworld().getBlockEntity(RELAY) instanceof RavenousRelayTile relay ? ", relay receivers " + relay.linkedReceivers() : ", no relay");
+                    int left = storage(minecraft).amountOf(EssenceRegistry.FIERY);
+                    if (left != STORED - FIERY_NEEDED)
+                        throw new AssertionError("Expected the intake to draw " + FIERY_NEEDED + " fiery, the storage holds " + left);
                 });
-                throw new AssertionError("Expected the athanor to start brewing: " + state, timedOut);
+
+                aimFrom(context, server, 0.5, GROUND_Y, -2.5, 0.5, MOUTH_Y, 0.5, 10);
+                context.takeScreenshot("athanor-brewing-front");
+                aimFrom(context, server, 0.5, GROUND_Y + 0.6, -1.4, 0.5, MOUTH_Y, 0.5, 4);
+                context.takeScreenshot(TestScreenshotOptions.of("athanor-brewing-mouth-close").withSize(1280, 720));
+                aimFrom(context, server, -2.8, GROUND_Y + 2, -2.8, 0.5, CORE.getY() + 0.8, 0.5, 4);
+                context.takeScreenshot("athanor-brewing-corner");
+                aimFrom(context, server, 2.5, GROUND_Y + 3, 3.5, 0.5, CORE.getY() + 0.8, 0.5, 4);
+                context.takeScreenshot("athanor-brewing-back");
+                aimFrom(context, server, 0.5, GROUND_Y + 2.2, -0.9, 0.5, ALEMBIC.getY() + 0.9, 0.5, 4);
+                context.takeScreenshot(TestScreenshotOptions.of("athanor-alembic-top").withSize(1280, 720));
+
+                // Jade over the core while it brews
+                context.getInput().pressKey(InputConstants.KEY_F1);
+                aimFrom(context, server, 0.5, GROUND_Y, -2.5, 0.5, MOUTH_Y, 0.5, 20);
+                context.takeScreenshot("athanor-brewing-jade");
+                context.getInput().pressKey(InputConstants.KEY_F1);
+
+                context.waitFor(minecraft -> !athanor(minecraft).isBrewing(), 400);
+                server.runOnServer(minecraft ->
+                {
+                    if (!athanor(minecraft).getStack().is(VoidHeartItems.SEARING_OIL))
+                        throw new AssertionError("Expected searing oil in the athanor, got " + athanor(minecraft).getStack());
+                    if (!crucible(minecraft, SULFUR_CRUCIBLE).getStack().isEmpty() || !crucible(minecraft, QUICKSILVER_CRUCIBLE).getStack().isEmpty())
+                        throw new AssertionError("Expected the brew to use both reagents");
+                    if (!athanor(minecraft).getGathered().isEmpty())
+                        throw new AssertionError("Expected the brew to use the gathered essence, left " + athanor(minecraft).getGathered());
+                    if (storage(minecraft).amountOf(EssenceRegistry.FIERY) != STORED - FIERY_NEEDED)
+                        throw new AssertionError("Expected no essence drawn beyond the brew's");
+                    // A Core is a Dragoon's worth, so it brews several flasks
+                    var kernacian = VoidHeartRecipes.ATHANOR_CATEGORY.getVanillaRecipes().stream()
+                            .filter(recipe -> recipe.getOutput().is(VoidHeartItems.KERNACIAN_OIL)).findFirst().orElseThrow();
+                    if (kernacian.getOutput().getCount() != 4)
+                        throw new AssertionError("Expected four flasks of Kernacian Oil per Core, got " + kernacian.getOutput());
+                });
+                // The brew is heard: kindled, simmering, essence dripping in, done with a hiss; a base swapped mid-brew kills its fire. The swap
+                // leaves the searing oil in the core, as the captures and the drops below expect
+                server.runOnServer(minecraft ->
+                {
+                    crucible(minecraft, SULFUR_CRUCIBLE).setStack(new ItemStack(Items.SULFUR));
+                    crucible(minecraft, QUICKSILVER_CRUCIBLE).setStack(new ItemStack(VoidHeartItems.QUICKSILVER));
+                    athanor(minecraft).setStack(null, new ItemStack(Items.GLASS_BOTTLE));
+                });
+                context.waitFor(minecraft -> athanor(minecraft).isBrewing(), 200);
+                sounds.expect(BREW_SOUNDS, "an athanor brew");
+                server.runOnServer(minecraft -> athanor(minecraft).setStack(null, new ItemStack(VoidHeartItems.SEARING_OIL)));
+                sounds.waitFor(VoidHeartSounds.ATHANOR_FAIL, 40, "a brew whose base was swapped was never heard failing");
+                server.runOnServer(minecraft ->
+                {
+                    if (athanor(minecraft).isBrewing())
+                        throw new AssertionError("Expected swapping the base to stop the brew");
+                });
             }
-            server.runOnServer(minecraft ->
-            {
-                int left = storage(minecraft).amountOf(EssenceRegistry.FIERY);
-                if (left != STORED - FIERY_NEEDED)
-                    throw new AssertionError("Expected the intake to draw " + FIERY_NEEDED + " fiery, the storage holds " + left);
-            });
-
-            aimFrom(context, server, 0.5, GROUND_Y, -2.5, 0.5, MOUTH_Y, 0.5, 10);
-            context.takeScreenshot("athanor-brewing-front");
-            aimFrom(context, server, 0.5, GROUND_Y + 0.6, -1.4, 0.5, MOUTH_Y, 0.5, 4);
-            context.takeScreenshot(TestScreenshotOptions.of("athanor-brewing-mouth-close").withSize(1280, 720));
-            aimFrom(context, server, -2.8, GROUND_Y + 2, -2.8, 0.5, CORE.getY() + 0.8, 0.5, 4);
-            context.takeScreenshot("athanor-brewing-corner");
-            aimFrom(context, server, 2.5, GROUND_Y + 3, 3.5, 0.5, CORE.getY() + 0.8, 0.5, 4);
-            context.takeScreenshot("athanor-brewing-back");
-            aimFrom(context, server, 0.5, GROUND_Y + 2.2, -0.9, 0.5, ALEMBIC.getY() + 0.9, 0.5, 4);
-            context.takeScreenshot(TestScreenshotOptions.of("athanor-alembic-top").withSize(1280, 720));
-
-            // Jade over the core while it brews
-            context.getInput().pressKey(InputConstants.KEY_F1);
-            aimFrom(context, server, 0.5, GROUND_Y, -2.5, 0.5, MOUTH_Y, 0.5, 20);
-            context.takeScreenshot("athanor-brewing-jade");
-            context.getInput().pressKey(InputConstants.KEY_F1);
-
-            context.waitFor(minecraft -> !athanor(minecraft).isBrewing(), 400);
-            server.runOnServer(minecraft ->
-            {
-                if (!athanor(minecraft).getStack().is(VoidHeartItems.SEARING_OIL))
-                    throw new AssertionError("Expected searing oil in the athanor, got " + athanor(minecraft).getStack());
-                if (!crucible(minecraft, SULFUR_CRUCIBLE).getStack().isEmpty() || !crucible(minecraft, QUICKSILVER_CRUCIBLE).getStack().isEmpty())
-                    throw new AssertionError("Expected the brew to use both reagents");
-                if (!athanor(minecraft).getGathered().isEmpty())
-                    throw new AssertionError("Expected the brew to use the gathered essence, left " + athanor(minecraft).getGathered());
-                if (storage(minecraft).amountOf(EssenceRegistry.FIERY) != STORED - FIERY_NEEDED)
-                    throw new AssertionError("Expected no essence drawn beyond the brew's");
-                // A Core is a Dragoon's worth, so it brews several flasks
-                var kernacian = VoidHeartRecipes.ATHANOR_CATEGORY.getVanillaRecipes().stream()
-                        .filter(recipe -> recipe.getOutput().is(VoidHeartItems.KERNACIAN_OIL)).findFirst().orElseThrow();
-                if (kernacian.getOutput().getCount() != 4)
-                    throw new AssertionError("Expected four flasks of Kernacian Oil per Core, got " + kernacian.getOutput());
-            });
 
             aimFrom(context, server, 0.5, GROUND_Y, -2.5, 0.5, MOUTH_Y, 0.5, 10);
             context.takeScreenshot("athanor-done-front");

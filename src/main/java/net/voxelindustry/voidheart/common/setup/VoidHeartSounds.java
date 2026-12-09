@@ -177,6 +177,45 @@ public final class VoidHeartSounds
     public static final SoundEvent CRUMBLE_TRICKLE       = register("block.crumbling_rock.trickle");
     public static final SoundEvent CRUMBLE_FALL          = register("block.crumbling_rock.fall");
 
+    // A rite at the Void Altar, low and breathing; the second of a pair is layered under the first and has no subtitle of its own
+    public static final SoundEvent ALTAR_IGNITE          = register("block.void_altar.ignite");
+    public static final SoundEvent ALTAR_HUM             = register("block.void_altar.hum");
+    public static final SoundEvent ALTAR_DRAW            = register("block.void_altar.draw");
+    public static final SoundEvent ALTAR_SWALLOW         = register("block.void_altar.swallow");
+    public static final SoundEvent ALTAR_SWALLOW_GLINT   = register("block.void_altar.swallow_glint");
+    public static final SoundEvent ALTAR_DRINK           = register("block.void_altar.drink");
+    public static final SoundEvent ALTAR_DRAIN           = register("block.void_altar.drain");
+    public static final SoundEvent ALTAR_DRAIN_SOUL      = register("block.void_altar.drain_soul");
+    public static final SoundEvent ALTAR_COMPLETE        = register("block.void_altar.complete");
+    public static final SoundEvent ALTAR_COMPLETE_RING   = register("block.void_altar.complete_ring");
+    public static final SoundEvent ALTAR_INFUSE          = register("block.void_altar.infuse");
+    public static final SoundEvent ALTAR_CLOSE           = register("block.void_altar.close");
+    public static final SoundEvent ALTAR_FAIL            = register("block.void_altar.fail");
+
+    // The Shatter Forge, of beams, crystal and metal
+    public static final SoundEvent FORGE_CHARGE          = register("block.shatter_forge.charge");
+    public static final SoundEvent FORGE_RUNE            = register("block.shatter_forge.rune");
+    public static final SoundEvent FORGE_HEARTBEAT       = register("block.shatter_forge.heartbeat");
+    public static final SoundEvent FORGE_HUM             = register("block.shatter_forge.hum");
+    public static final SoundEvent FORGE_CRACKLE         = register("block.shatter_forge.crackle");
+    public static final SoundEvent FORGE_SHATTER         = register("block.shatter_forge.shatter");
+    public static final SoundEvent FORGE_SHATTER_SHARDS  = register("block.shatter_forge.shatter_shards");
+    public static final SoundEvent FORGE_FORGED          = register("block.shatter_forge.forged");
+    public static final SoundEvent FORGE_FORGED_RING     = register("block.shatter_forge.forged_ring");
+    public static final SoundEvent FORGE_FAIL            = register("block.shatter_forge.fail");
+
+    // The athanor's brew, bubbling and dripping
+    public static final SoundEvent ATHANOR_IGNITE        = register("block.athanor.ignite");
+    public static final SoundEvent ATHANOR_SIMMER        = register("block.athanor.simmer");
+    public static final SoundEvent ATHANOR_BUBBLE        = register("block.athanor.bubble");
+    public static final SoundEvent ATHANOR_GATHER        = register("block.athanor.gather");
+    public static final SoundEvent ATHANOR_FINISH        = register("block.athanor.finish");
+    public static final SoundEvent ATHANOR_FINISH_HISS   = register("block.athanor.finish_hiss");
+    public static final SoundEvent ATHANOR_FAIL          = register("block.athanor.fail");
+
+    // The armillary's rings turning while it scans
+    public static final SoundEvent ARMILLARY_HUM         = register("block.armillary.hum");
+
     private VoidHeartSounds()
     {
     }
