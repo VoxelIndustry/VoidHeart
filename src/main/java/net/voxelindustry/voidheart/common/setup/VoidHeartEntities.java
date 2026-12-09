@@ -132,6 +132,8 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.rime.Aurochs> AUROCHS;
     public static EntityType<net.voxelindustry.voidheart.common.content.saltpits.Penitent> PENITENT;
     public static EntityType<net.voxelindustry.voidheart.common.content.glassed.Sandclad> SANDCLAD;
+    public static EntityType<net.voxelindustry.voidheart.common.content.geode.Peacock> PEACOCK;
+    public static EntityType<net.voxelindustry.voidheart.common.content.geode.PeacockGem> PEACOCK_GEM;
 
     public static void registerEntities()
     {
@@ -554,6 +556,20 @@ public class VoidHeartEntities
                 .eyeHeight(2.0F)
                 .clientTrackingRange(10));
         FabricDefaultAttributeRegistry.register(SANDCLAD, net.voxelindustry.voidheart.common.content.glassed.Sandclad.createAttributes());
+
+        PEACOCK = register("peacock", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.geode.Peacock::new, MobCategory.MONSTER)
+                .sized(net.voxelindustry.voidheart.common.content.geode.Peacock.WIDTH, net.voxelindustry.voidheart.common.content.geode.Peacock.HEIGHT)
+                .eyeHeight(1.85F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(PEACOCK, net.voxelindustry.voidheart.common.content.geode.Peacock.createAttributes());
+        PEACOCK_GEM = register("peacock_gem", EntityType.Builder.<net.voxelindustry.voidheart.common.content.geode.PeacockGem>of(net.voxelindustry.voidheart.common.content.geode.PeacockGem::new, MobCategory.MISC)
+                .sized(0.3F, 0.3F)
+                .clientTrackingRange(8)
+                .updateInterval(1)
+                .fireImmune()
+                .noSave()
+                .noSummon()
+                .noLootTable());
 
         MARIONETTE_STRING = register("marionette_string", EntityType.Builder.<MarionetteString>of(MarionetteString::new, MobCategory.MISC)
                 .sized(0.3F, 0.3F)

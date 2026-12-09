@@ -161,6 +161,7 @@ public final class DungeonMobSpawner
             case AUROCHS -> VoidHeartEntities.AUROCHS;
             case PENITENT -> VoidHeartEntities.PENITENT;
             case SANDCLAD -> VoidHeartEntities.SANDCLAD;
+            case PEACOCK -> VoidHeartEntities.PEACOCK;
         };
     }
 }

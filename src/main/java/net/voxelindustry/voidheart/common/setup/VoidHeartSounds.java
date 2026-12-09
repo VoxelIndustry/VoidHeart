@@ -174,6 +174,13 @@ public final class VoidHeartSounds
     public static final SoundEvent SANDCLAD_CLAD         = register("entity.sandclad.clad");
     public static final SoundEvent SANDCLAD_LUNGE        = register("entity.sandclad.lunge");
     public static final SoundEvent SANDCLAD_LAND         = register("entity.sandclad.land");
+    public static final MobSounds  PEACOCK               = mob("peacock");
+    public static final SoundEvent PEACOCK_GRAZE         = register("entity.peacock.graze");
+    public static final SoundEvent PEACOCK_FAN           = register("entity.peacock.fan");
+    public static final SoundEvent PEACOCK_VOLLEY        = register("entity.peacock.volley");
+    public static final SoundEvent PEACOCK_GEM_LOOSE     = register("entity.peacock.gem_loose");
+    public static final SoundEvent PEACOCK_PECK          = register("entity.peacock.peck");
+    public static final SoundEvent PEACOCK_GEM_HIT       = register("entity.peacock_gem.hit");
     public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");
     public static final SoundEvent SALT_PITS_MOOD        = register("ambient.salt_pits.mood");
     public static final SoundEvent SALT_PITS_ADDITIONS   = register("ambient.salt_pits.additions");

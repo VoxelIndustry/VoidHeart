@@ -44,7 +44,9 @@ public enum DungeonMob
     // The Salt Pits' head mob, never drawn with the others: only its hazards stand one in a pocket of firedamp, on top of the budget
     PENITENT(Family.PENITENT, 1, 0, 0, 2, 1, false),
     // The Glassed Wastes' head mob, never drawn with the others: only its dunes stand one on open ground near sand, on top of the budget
-    SANDCLAD(Family.SANDCLAD, 1, 0, 0, 3, 1, false);
+    SANDCLAD(Family.SANDCLAD, 1, 0, 0, 3, 1, false),
+    // The Geode Reliquary's head mob, never drawn with the others: only its geodes stand one on open floor near clusters, on top of the budget
+    PEACOCK(Family.PEACOCK, 1, 0, 1, 3, 1, false);
 
     public enum Family
     {
@@ -58,7 +60,8 @@ public enum DungeonMob
         SENESCHAL,
         AUROCHS,
         PENITENT,
-        SANDCLAD;
+        SANDCLAD,
+        PEACOCK;
 
         public boolean livesIn(DungeonTheme theme)
         {
@@ -75,6 +78,7 @@ public enum DungeonMob
                 case AUROCHS -> theme == DungeonTheme.RIME;
                 case PENITENT -> theme == DungeonTheme.SALT_PITS;
                 case SANDCLAD -> theme == DungeonTheme.GLASSED;
+                case PEACOCK -> theme == DungeonTheme.GEODE;
             };
         }
     }

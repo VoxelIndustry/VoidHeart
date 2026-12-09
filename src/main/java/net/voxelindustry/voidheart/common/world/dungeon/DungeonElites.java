@@ -22,7 +22,8 @@ public final class DungeonElites
     {
         // A head mob is one of its kind as it stands, never made more of
         return mob != DungeonMob.EYE_MAW && mob != DungeonMob.CRAB_SMALL && mob != DungeonMob.BARNACLE && mob != DungeonMob.FOREMAN && mob != DungeonMob.SENESCHAL
-                && mob != DungeonMob.AUROCHS && mob != DungeonMob.PENITENT && mob != DungeonMob.SANDCLAD;
+                && mob != DungeonMob.AUROCHS && mob != DungeonMob.PENITENT && mob != DungeonMob.SANDCLAD
+                && mob != DungeonMob.PEACOCK;
     }
 
     public static List<EliteAffix> affixes(DungeonMob mob)
