@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "voidheart:block/eldritch_voidstone_top",
+    "side": "voidheart:block/eldritch_voidstone",
+    "top": "voidheart:block/breathing_vein_top_offset"
+  }
+}

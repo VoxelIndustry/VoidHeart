@@ -247,6 +247,8 @@ public abstract class VoidMonster extends Monster
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage)
     {
+        // A Fallen standing in a broken lancet's light is warded
+        damage = net.voxelindustry.voidheart.common.content.cathedral.LightShafts.warded(level, this, damage);
         boolean hurt = super.hurtServer(level, source, damage);
         if (hurt && source.getEntity() instanceof Player player && !player.isCreative() && !player.isSpectator())
             setTarget(player);

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "voidheart:block/votive_rack"
+    },
+    "lit=true": {
+      "model": "voidheart:block/votive_rack"
+    }
+  }
+}

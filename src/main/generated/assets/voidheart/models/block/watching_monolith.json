@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable_with_bottom",
+  "textures": {
+    "bottom": "voidheart:block/monolith/monolith09",
+    "front": "voidheart:block/watching_monolith_front",
+    "side": "voidheart:block/monolith/monolith10",
+    "top": "voidheart:block/monolith/monolith09"
+  }
+}

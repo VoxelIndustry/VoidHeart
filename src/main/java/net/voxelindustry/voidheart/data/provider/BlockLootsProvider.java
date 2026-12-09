@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.data.provider;
 
 import net.voxelindustry.voidheart.common.content.monastery.MonasteryContent;
 import net.voxelindustry.voidheart.common.content.rime.RimeContent;
+import net.voxelindustry.voidheart.common.content.palace.PalaceContent;
 import net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreProp;
@@ -108,6 +109,10 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         dropSaltPits();
         dropGeode();
         dropTheatre();
+        dropFoundry();
+        dropCathedral();
+        dropForest();
+        dropMycosis();
         dropDaedalusDecor();
         EnergyDatagen.loot(this);
 
@@ -252,6 +257,59 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         add(TheatreContent.prop(TheatreProp.CHANDELIER_WRECK), block -> LootTable.lootTable().withPool(applyExplosionCondition(block, LootPool.lootPool()
                 .add(LootItem.lootTableItem(VoidHeartItems.RAVENOUS_GOLD_NUGGET)
                         .apply(SetItemCountFunction.setCount(ContextIntProviders.between(2, 5)))))));
+
+        // A trap tile is cut sandstone to whoever lifts it; the gates' gold stays where it was set
+        dropOther(PalaceContent.TRAP_TILE, net.minecraft.world.level.block.Blocks.CUT_SANDSTONE);
+        add(PalaceContent.PORTCULLIS_HOUSING, noDrop());
+        add(PalaceContent.PORTCULLIS, noDrop());
+
+        // The Void Temple's vein and phasing stone only come away whole under silk touch, otherwise as the stone they are cut from; the monolith's eye
+        // dies with it, as a broken monolith gives nothing
+        add(net.voxelindustry.voidheart.common.content.voidtemple.VoidTempleContent.BREATHING_VEIN,
+                block -> createSingleItemTableWithSilkTouch(block, VoidHeartBlocks.ELDRITCH_VOIDSTONE));
+        add(net.voxelindustry.voidheart.common.content.voidtemple.VoidTempleContent.PHASING_VOIDSTONE,
+                block -> createSingleItemTableWithSilkTouch(block, VoidHeartBlocks.VOIDSTONE_POLISHED));
+        add(net.voxelindustry.voidheart.common.content.voidtemple.VoidTempleContent.WATCHING_MONOLITH, noDrop());
+    }
+
+    /**
+     * A censer's anchor breaks back into the vault's stone, a broken pane into nothing, and a rack comes away whole, snuffed or not.
+     */
+    private void dropCathedral()
+    {
+        add(net.voxelindustry.voidheart.common.content.cathedral.CathedralContent.CENSER,
+                block -> createSingleItemTableWithSilkTouch(block, net.minecraft.world.level.block.Blocks.STONE_BRICKS));
+        dropWhenSilkTouch(net.voxelindustry.voidheart.common.content.cathedral.CathedralContent.BROKEN_LANCET);
+        dropSelf(net.voxelindustry.voidheart.common.content.cathedral.CathedralContent.VOTIVE_RACK);
+    }
+
+    private void dropForest()
+    {
+        add(net.voxelindustry.voidheart.common.content.forest.ForestContent.TIDE_SPRING,
+                block -> createSingleItemTableWithSilkTouch(block, net.minecraft.world.level.block.Blocks.MUD));
+        dropWhenSilkTouch(net.voxelindustry.voidheart.common.content.forest.ForestContent.SNARE_ROOT);
+    }
+
+    /**
+     * A puffball only comes away under silk touch, and ember mycelium otherwise breaks into the netherrack it grew over.
+     */
+    private void dropMycosis()
+    {
+        dropWhenSilkTouch(net.voxelindustry.voidheart.common.content.mycosis.MycosisContent.SPORE_PUFFBALL);
+        add(net.voxelindustry.voidheart.common.content.mycosis.MycosisContent.EMBER_MYCELIUM,
+                block -> createSingleItemTableWithSilkTouch(block, net.minecraft.world.level.block.Blocks.NETHERRACK));
+    }
+
+    /**
+     * The Foundry's machines only come away whole under silk touch. A die otherwise breaks back into the basalt bed it was cast on, and a press or belt
+     * into nothing, so a Foundry is never a mine of parts.
+     */
+    private void dropFoundry()
+    {
+        dropWhenSilkTouch(net.voxelindustry.voidheart.common.content.foundry.FoundryContent.DROP_PRESS);
+        add(net.voxelindustry.voidheart.common.content.foundry.FoundryContent.PRESS_DIE,
+                block -> createSingleItemTableWithSilkTouch(block, net.minecraft.world.level.block.Blocks.SMOOTH_BASALT));
+        dropWhenSilkTouch(net.voxelindustry.voidheart.common.content.foundry.FoundryContent.CONVEYOR);
     }
 
     private void dropDaedalusDecor()

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "minecraft:block/netherrack",
+    "side": "voidheart:block/ember_mycelium_side",
+    "top": "voidheart:block/ember_mycelium_top"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#censer_anchor_bottom"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#censer_anchor"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#censer_anchor"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#censer_anchor"
+        },
+        "up": {
+          "cullface": "up",
+          "texture": "#censer_anchor"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#censer_anchor"
+        }
+      },
+      "from": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "to": [
+        16.0,
+        16.0,
+        16.0
+      ]
+    }
+  ],
+  "textures": {
+    "censer_anchor": "voidheart:block/censer_anchor",
+    "censer_anchor_bottom": "voidheart:block/censer_anchor_bottom",
+    "particle": "voidheart:block/censer_anchor"
+  }
+}

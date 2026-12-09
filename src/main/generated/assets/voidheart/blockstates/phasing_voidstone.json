@@ -1,0 +1,55 @@
+{
+  "variants": {
+    "phase=fading": [
+      {
+        "model": "voidheart:block/phasing_voidstone_fading"
+      },
+      {
+        "model": "voidheart:block/phasing_voidstone_fading",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/phasing_voidstone_fading",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/phasing_voidstone_fading",
+        "y": 270
+      }
+    ],
+    "phase=gone": [
+      {
+        "model": "voidheart:block/phasing_voidstone_fading"
+      },
+      {
+        "model": "voidheart:block/phasing_voidstone_fading",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/phasing_voidstone_fading",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/phasing_voidstone_fading",
+        "y": 270
+      }
+    ],
+    "phase=solid": [
+      {
+        "model": "voidheart:block/phasing_voidstone"
+      },
+      {
+        "model": "voidheart:block/phasing_voidstone",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/phasing_voidstone",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/phasing_voidstone",
+        "y": 270
+      }
+    ]
+  }
+}

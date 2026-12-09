@@ -111,7 +111,10 @@ public final class DungeonMobSpawner
         if (mob == null)
             return false;
 
-        float yaw = Math.floorMod(pos.getX() * 31 + pos.getZ() * 17, 360);
+        // A sentinel stands facing the way its plan turned it, which is into its room
+        float yaw = placement.mob() == DungeonMob.SENTINEL_STATUE && placement.surface().getAxis().isHorizontal()
+                    ? placement.surface().toYRot()
+                    : Math.floorMod(pos.getX() * 31 + pos.getZ() * 17, 360);
         mob.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, 0);
         mob.setYHeadRot(yaw);
         mob.setYBodyRot(yaw);
@@ -152,6 +155,7 @@ public final class DungeonMobSpawner
             case MARIONETTE_SOLDIER -> VoidHeartEntities.MARIONETTE_SOLDIER;
             case MARIONETTE_DANCER -> VoidHeartEntities.MARIONETTE_DANCER;
             case MARIONETTE_JESTER -> VoidHeartEntities.MARIONETTE_JESTER;
+            case SENTINEL_STATUE -> VoidHeartEntities.SENTINEL_STATUE;
         };
     }
 }
