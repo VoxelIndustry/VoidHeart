@@ -14,8 +14,9 @@ import java.util.Locale;
 import static net.voxelindustry.voidheart.common.world.shores.ShoresTerrain.*;
 
 /**
- * Draws the coast to review it without starting a game: the whole coast from above, one dominion at a block a pixel, and cuts from the sea to the headlands
- * and along a border. Run with {@code DUNGEON_PREVIEW=true}, images go to build/shores-preview.
+ * Draws the coast to review it without starting a game: the whole coast from above, one dominion at a block a pixel, cuts from the sea to the headlands
+ * and along a border, and a citadel from above, along its way and across its hall. Run with {@code DUNGEON_PREVIEW=true}, images go to
+ * build/shores-preview.
  */
 @EnabledIfEnvironmentVariable(named = "DUNGEON_PREVIEW", matches = "true")
 class ShoresPreview
@@ -25,6 +26,10 @@ class ShoresPreview
     private static final int  OVERVIEW_STEP = 4;
     private static final int  VOID = 0x07050A;
     private static final int  UNDERSIDE = 0x2A2030;
+    private static final int  PLAN_SCALE = 4;
+    private static final int  CUT_HEIGHT = 200;
+    private static final int  CITADEL_CUT_HEIGHT = 240;
+    private static final ShoresPlan PLAN = ShoresPlan.of(SEED);
 
     @Test
     void draw() throws IOException
@@ -45,6 +50,67 @@ class ShoresPreview
         }
         ImageIO.write(cutAlong(-(int) PASS_AT, WEST + VoidShores.DOMINION_WIDTH - 120, WEST + VoidShores.DOMINION_WIDTH + 120), "png",
                 new File(FOLDER, "cut_border_pass.png"));
+
+        for (int shown : new int[] { dominion, ShoresPlan.PRECENTOR_DOMINION })
+        {
+            var citadel = plan.citadel(shown);
+            String name = shown == ShoresPlan.PRECENTOR_DOMINION ? "precentor" : "dominion_" + shown;
+            ImageIO.write(citadelPlan(citadel), "png", new File(FOLDER, "citadel_" + name + "_plan.png"));
+            ImageIO.write(cutInland(citadel.axis(), ShoresCitadel.WAY_START - 30, citadel.forecourt() + ShoresCitadel.LENGTH + 20, CITADEL_CUT_HEIGHT), "png",
+                    new File(FOLDER, "citadel_" + name + "_way.png"));
+            ImageIO.write(cutAlong(-(citadel.forecourt() + 50), citadel.axis() - 40, citadel.axis() + 40, CITADEL_CUT_HEIGHT), "png",
+                    new File(FOLDER, "citadel_" + name + "_hall.png"));
+        }
+    }
+
+    /** A citadel and the way's top from above, each block four pixels, the highest thing in each column shaded by its height. */
+    private static BufferedImage citadelPlan(ShoresCitadel citadel)
+    {
+        int from = citadel.forecourt() - 60;
+        int to = citadel.forecourt() + ShoresCitadel.LENGTH + 10;
+        int west = citadel.axis() - ShoresCitadel.HALF - 8;
+        int east = citadel.axis() + ShoresCitadel.HALF + 8;
+        var image = new BufferedImage((east - west) * PLAN_SCALE, (to - from) * PLAN_SCALE, BufferedImage.TYPE_INT_RGB);
+        for (int x = west; x < east; x++)
+        {
+            for (int inland = from; inland < to; inland++)
+            {
+                int color = shade(x, -inland, 1);
+                var span = citadel.builtSpan(x, -inland);
+                int top = surface(PLAN, x, -inland);
+                if (span != null)
+                {
+                    for (int y = span[1]; y >= span[0] && y > top; y--)
+                    {
+                        var build = citadel.at(x, y, -inland, top(PLAN, x, -inland));
+                        if (build.solid())
+                        {
+                            color = scale(color(build), 0.55F + (y - citadel.level()) / 90F);
+                            break;
+                        }
+                    }
+                }
+                for (int dx = 0; dx < PLAN_SCALE; dx++)
+                    for (int dy = 0; dy < PLAN_SCALE; dy++)
+                        image.setRGB((x - west) * PLAN_SCALE + dx, (to - 1 - inland) * PLAN_SCALE + dy, color);
+            }
+        }
+        return image;
+    }
+
+    private static int color(ShoresBuild build)
+    {
+        return switch (build)
+        {
+            case ASHLAR -> 0xE3DDCA;
+            case BLED, BLED_END -> 0x2A1A22;
+            case RUNE -> 0x7CE39A;
+            case FLAGSTONE -> 0xCFC9B6;
+            case STAIR -> 0xB0A996;
+            case NICHE_BASE, NICHE_SHAFT, NICHE_ARCH -> 0x4A443C;
+            case FILL -> 0x3A2F44;
+            case EMPTY, AIR -> VOID;
+        };
     }
 
     private static BufferedImage overview(ShoresPlan plan)
@@ -96,15 +162,15 @@ class ShoresPreview
     /** A column's ground shaded by its height and lit from the north-west, so slopes and cliffs read. */
     private static int shade(int x, int z, int step)
     {
-        int top = top(SEED, x, z);
+        int top = surface(PLAN, x, z);
         if (top == NONE)
             return VOID;
-        int north = top(SEED, x, z - step);
-        int west = top(SEED, x - step, z);
+        int north = surface(PLAN, x, z - step);
+        int west = surface(PLAN, x - step, z);
         int steep = 0;
         for (int[] offset : new int[][] { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } })
         {
-            int other = top(SEED, x + offset[0], z + offset[1]);
+            int other = surface(PLAN, x + offset[0], z + offset[1]);
             if (other != NONE)
                 steep = Math.max(steep, Math.abs(other - top));
         }
@@ -123,20 +189,24 @@ class ShoresPreview
 
     private static BufferedImage cutInland(int x)
     {
-        int height = 200;
-        int width = DEPTH + 60;
-        var image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-        for (int px = 0; px < width; px++)
-        {
-            int z = 20 - px;
-            column(image, px, x, z, height);
-        }
+        return cutInland(x, -20, DEPTH + 40, CUT_HEIGHT);
+    }
+
+    private static BufferedImage cutInland(int x, int from, int to, int height)
+    {
+        var image = new BufferedImage(to - from, height, BufferedImage.TYPE_INT_RGB);
+        for (int px = 0; px < to - from; px++)
+            column(image, px, x, -(from + px), height);
         return image;
     }
 
     private static BufferedImage cutAlong(int z, int fromX, int toX)
     {
-        int height = 200;
+        return cutAlong(z, fromX, toX, CUT_HEIGHT);
+    }
+
+    private static BufferedImage cutAlong(int z, int fromX, int toX, int height)
+    {
         var image = new BufferedImage(toX - fromX, height, BufferedImage.TYPE_INT_RGB);
         for (int px = 0; px < toX - fromX; px++)
             column(image, px, fromX + px, z, height);
@@ -145,7 +215,7 @@ class ShoresPreview
 
     private static void column(BufferedImage image, int px, int x, int z, int height)
     {
-        int top = top(SEED, x, z);
+        int top = surface(PLAN, x, z);
         for (int py = 0; py < height; py++)
             image.setRGB(px, py, VOID);
         if (top == NONE)
@@ -166,6 +236,19 @@ class ShoresPreview
                 case ROCK -> 0x4A3D56;
             } : y == bottom ? UNDERSIDE : 0x3A2F44;
             image.setRGB(px, py, color);
+        }
+        var citadel = PLAN.citadel(dominionNear(x));
+        var span = citadel.builtSpan(x, z);
+        if (span != null)
+        {
+            int land = top(PLAN, x, z);
+            for (int y = span[0]; y <= span[1]; y++)
+            {
+                int py = height - 1 - y;
+                var build = citadel.at(x, y, z, land);
+                if (py >= 0 && py < height && build != ShoresBuild.EMPTY)
+                    image.setRGB(px, py, build == ShoresBuild.AIR ? VOID : color(build));
+            }
         }
         int strand = height - 1 - VoidShores.STRAND_Y;
         if ((image.getRGB(px, strand) & 0xFFFFFF) == VOID && px % 4 == 0)

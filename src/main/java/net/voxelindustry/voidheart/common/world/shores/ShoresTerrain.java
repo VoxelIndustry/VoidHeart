@@ -57,6 +57,10 @@ public final class ShoresTerrain
     private static final float PASS_HALF         = 28;
     private static final float PASS_DROP         = 0.85F;
 
+    // The headland holds out behind each citadel
+    private static final float HOLD_OUT   = 36;
+    private static final float HOLD_REACH = 64;
+
     // The islets past the ends: the land breaks up where its noise falls under a floor rising toward the fray's end
     private static final float ISLET_SCALE = 30;
     private static final float ISLET_FINE  = 9;
@@ -109,8 +113,24 @@ public final class ShoresTerrain
      */
     public static int top(long seed, int x, int z)
     {
-        float height = height(ShoresPlan.of(seed), x, z);
+        return top(ShoresPlan.of(seed), x, z);
+    }
+
+    /**
+     * @return the land's own top block, before any way or citadel levels it, or {@link #NONE} where there is nothing but the void
+     */
+    public static int top(ShoresPlan plan, int x, int z)
+    {
+        float height = height(plan, x, z);
         return Float.isNaN(height) ? NONE : Math.round(height);
+    }
+
+    /**
+     * @return the top block of a column as it is written: the land, levelled where a way or citadel stands on it
+     */
+    public static int surface(ShoresPlan plan, int x, int z)
+    {
+        return plan.citadel(dominionNear(x)).groundTop(x, z, top(plan, x, z));
     }
 
     /**
@@ -186,7 +206,7 @@ public final class ShoresTerrain
         if (fray >= 1)
             return Float.NaN;
 
-        float back = DEPTH + (ShoresNoise.smooth(x / 30F, seed + 3) - 0.5F) * 2 * BACK_TEAR;
+        float back = DEPTH + (ShoresNoise.smooth(x / 30F, seed + 3) - 0.5F) * 2 * BACK_TEAR + holdOut(plan, x);
         if (inland > back)
             return Float.NaN;
         if (fray > 0)
@@ -261,6 +281,18 @@ public final class ShoresTerrain
                           * (1 - PASS_DROP * (1 - ShoresNoise.ramp(PASS_HALF / 2, PASS_HALF, Math.abs(inland - PASS_AT))));
             case RAVINE -> -fade * shape * jag * RAVINE_DEPTH;
         };
+    }
+
+    /**
+     * How much further the headland reaches behind a dominion's citadel, so its hall never stands over the back edge.
+     */
+    private static float holdOut(ShoresPlan plan, int x)
+    {
+        float across = Math.abs(x - plan.citadelX(dominionNear(x)));
+        if (across >= HOLD_REACH)
+            return 0;
+        float shape = 1 - across / HOLD_REACH;
+        return HOLD_OUT * shape * shape * (3 - 2 * shape);
     }
 
     private static float lerp(float value, float from, float to, float low, float high)

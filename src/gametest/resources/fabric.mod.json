@@ -224,6 +224,7 @@
       "net.voxelindustry.voidheart.gametest.DaedalusAccessClientTest",
       "net.voxelindustry.voidheart.gametest.DaedalusCarvingClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresAccessClientTest",
+      "net.voxelindustry.voidheart.gametest.ShoresCitadelClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresCoastClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresMosaicClientTest",
       "net.voxelindustry.voidheart.gametest.DaedalusClientTest",

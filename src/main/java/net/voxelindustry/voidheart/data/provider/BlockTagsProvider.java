@@ -179,7 +179,9 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
                 .add(ShoresContent.BONE_SAND.builtInRegistryHolder().key())
                 .add(ShoresContent.ASH_SOIL.builtInRegistryHolder().key());
         pickaxeMineable.add(ShoresContent.BLACK_GLASS.builtInRegistryHolder().key());
-        for (var block : java.util.List.of(ShoresContent.BONE_SAND, ShoresContent.BLACK_GLASS, ShoresContent.ASH_SOIL, ShoresContent.SHORE_ROCK))
+        for (var block : java.util.List.of(ShoresContent.BONE_SAND, ShoresContent.BLACK_GLASS, ShoresContent.ASH_SOIL, ShoresContent.SHORE_ROCK,
+                ShoresContent.PALE_ASHLAR, ShoresContent.PALE_ASHLAR_STAIRS, ShoresContent.BLED_ASHLAR, ShoresContent.RUNE_CUT_ASHLAR, ShoresContent.PALE_FLAGSTONE,
+                ShoresContent.PALE_NICHE))
             motion.add(block.builtInRegistryHolder().key());
         pickaxeMineable.add(SaltPitsContent.SALT_CHANDELIER.builtInRegistryHolder().key());
         var hoe = builder(BlockTags.MINEABLE_WITH_HOE).setReplace(false);

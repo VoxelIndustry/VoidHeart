@@ -145,7 +145,8 @@ class ShoresTerrainTest
             for (int x = WEST; x < EAST; x += 7)
             {
                 assertThat(top(seed, x, 12)).as("the sea at x %d", x).isEqualTo(NONE);
-                assertThat(top(seed, x, -(DEPTH + 20))).as("behind the headlands at x %d", x).isEqualTo(NONE);
+                // The headland holds out further behind each citadel
+                assertThat(top(seed, x, -(DEPTH + 60))).as("behind the headlands at x %d", x).isEqualTo(NONE);
             }
         }
     }

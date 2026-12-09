@@ -1,8 +1,14 @@
 package net.voxelindustry.voidheart.common.world.shores;
 
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.voxelindustry.voidheart.common.content.shores.BledAshlarBlock;
+import net.voxelindustry.voidheart.common.content.shores.CoursedBlock;
+import net.voxelindustry.voidheart.common.content.shores.PaleNicheBlock;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 
 import java.util.EnumSet;
@@ -11,7 +17,8 @@ import static net.voxelindustry.voidheart.common.world.shores.ShoresTerrain.NONE
 
 /**
  * Writes the coast's land straight into a chunk's sections at the terrain step, column by column from {@link ShoresTerrain}: its ground over its rock down to
- * its underside. A column's neighbours are worked out too, a block round the chunk, so bare rock shows where the land climbs steeply.
+ * its underside, levelled where a way or citadel stands, and then what the pilgrims built from {@link ShoresCitadel}. A column's neighbours are worked out
+ * too, a block round the chunk, so bare rock shows where the land climbs steeply.
  */
 final class ShoresChunkWriter
 {
@@ -27,17 +34,25 @@ final class ShoresChunkWriter
 
     static void write(ChunkAccess chunk, long seed)
     {
+        var plan = ShoresPlan.of(seed);
         int minX = chunk.getPos().getMinBlockX();
         int minZ = chunk.getPos().getMinBlockZ();
         var tops = new int[SPAN * SPAN];
+        var lands = new int[SECTION * SECTION];
         boolean any = false;
         for (int dz = -1; dz <= SECTION; dz++)
         {
             for (int dx = -1; dx <= SECTION; dx++)
             {
-                int top = ShoresTerrain.top(seed, minX + dx, minZ + dz);
+                int x = minX + dx;
+                int z = minZ + dz;
+                int land = ShoresTerrain.top(plan, x, z);
+                int top = plan.citadel(ShoresTerrain.dominionNear(x)).groundTop(x, z, land);
                 tops[(dz + 1) * SPAN + dx + 1] = top;
-                any |= top != NONE && dx >= 0 && dx < SECTION && dz >= 0 && dz < SECTION;
+                boolean inside = dx >= 0 && dx < SECTION && dz >= 0 && dz < SECTION;
+                if (inside)
+                    lands[dz * SECTION + dx] = land;
+                any |= top != NONE && inside;
             }
         }
         if (!any)
@@ -85,6 +100,55 @@ final class ShoresChunkWriter
                 }
             }
         }
+        build(chunk, plan, lands);
         Heightmap.primeHeightmaps(chunk, EnumSet.of(Heightmap.Types.OCEAN_FLOOR_WG, Heightmap.Types.WORLD_SURFACE_WG));
+    }
+
+    /** What the pilgrims built over the land: the processional ways and the citadels. */
+    private static void build(ChunkAccess chunk, ShoresPlan plan, int[] lands)
+    {
+        int minX = chunk.getPos().getMinBlockX();
+        int minZ = chunk.getPos().getMinBlockZ();
+        var sections = chunk.getSections();
+        int minY = chunk.getMinY();
+        int maxY = chunk.getMaxY();
+        for (int dz = 0; dz < SECTION; dz++)
+        {
+            for (int dx = 0; dx < SECTION; dx++)
+            {
+                int x = minX + dx;
+                int z = minZ + dz;
+                var citadel = plan.citadel(ShoresTerrain.dominionNear(x));
+                var span = citadel.builtSpan(x, z);
+                if (span == null)
+                    continue;
+                int land = lands[dz * SECTION + dx];
+                for (int y = Math.max(minY, span[0]); y <= Math.min(maxY, span[1]); y++)
+                {
+                    var build = citadel.at(x, y, z, land);
+                    if (build == ShoresBuild.EMPTY)
+                        continue;
+                    sections[chunk.getSectionIndex(y)].setBlockState(dx, y & (SECTION - 1), dz, state(build, y), false);
+                }
+            }
+        }
+    }
+
+    private static BlockState state(ShoresBuild build, int y)
+    {
+        return switch (build)
+        {
+            case EMPTY, AIR -> Blocks.AIR.defaultBlockState();
+            case FILL -> ShoresContent.SHORE_ROCK.defaultBlockState();
+            case ASHLAR -> CoursedBlock.at(ShoresContent.PALE_ASHLAR.defaultBlockState(), y);
+            case BLED -> CoursedBlock.at(ShoresContent.BLED_ASHLAR.defaultBlockState(), y);
+            case BLED_END -> CoursedBlock.at(ShoresContent.BLED_ASHLAR.defaultBlockState(), y).setValue(BledAshlarBlock.END, true);
+            case RUNE -> ShoresContent.RUNE_CUT_ASHLAR.defaultBlockState();
+            case FLAGSTONE -> ShoresContent.PALE_FLAGSTONE.defaultBlockState();
+            case STAIR -> ShoresContent.PALE_ASHLAR_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.NORTH);
+            case NICHE_BASE -> ShoresContent.PALE_NICHE.defaultBlockState().setValue(PaleNicheBlock.PART, PaleNicheBlock.Part.BASE);
+            case NICHE_SHAFT -> ShoresContent.PALE_NICHE.defaultBlockState().setValue(PaleNicheBlock.PART, PaleNicheBlock.Part.SHAFT);
+            case NICHE_ARCH -> ShoresContent.PALE_NICHE.defaultBlockState().setValue(PaleNicheBlock.PART, PaleNicheBlock.Part.ARCH);
+        };
     }
 }

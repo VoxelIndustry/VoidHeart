@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "voidheart:block/shores/pale_ashlar_c0_0",
+    "side": "voidheart:block/shores/pale_ashlar_c0_0",
+    "top": "voidheart:block/shores/pale_ashlar_c0_0"
+  }
+}

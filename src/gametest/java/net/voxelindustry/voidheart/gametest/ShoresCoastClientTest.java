@@ -103,7 +103,7 @@ public class ShoresCoastClientTest implements FabricClientGameTest
         {
             for (int z = -MATCH_REACH * 4; z <= MATCH_REACH; z++)
             {
-                int planned = ShoresTerrain.top(seed, x, z);
+                int planned = ShoresTerrain.surface(ShoresPlan.of(seed), x, z);
                 int written = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
                 boolean empty = written < level.getMinY();
                 if (planned == ShoresTerrain.NONE ? !empty : planned != written)

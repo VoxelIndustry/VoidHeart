@@ -69,7 +69,7 @@ public final class ShoresChunkGenerator extends EmptyChunkGenerator
     @Override
     public int getBaseHeight(int x, int z, Heightmap.Types heightmap, LevelHeightAccessor world, RandomState noiseConfig)
     {
-        int top = ShoresTerrain.top(noiseConfig.seed(), x, z);
+        int top = ShoresTerrain.surface(ShoresPlan.of(noiseConfig.seed()), x, z);
         return top == ShoresTerrain.NONE ? world.getMinY() : top + 1;
     }
 }

@@ -18,6 +18,9 @@ public final class ShoresPlan
     private static final Map<Long, ShoresPlan> CACHE = new ConcurrentHashMap<>();
     private static final int CACHE_LIMIT = 8;
     private static final long ORDER_SALT = 0x5A0E5L;
+    private static final long CITADEL_SALT = 0xC17A_DE1L;
+    /** How far a citadel may stand from its dominion's middle, so no two line up along the coast. */
+    static final int CITADEL_SHIFT = 40;
 
     /** What parts two dominions: both can be crossed on foot. */
     public enum Border
@@ -29,6 +32,8 @@ public final class ShoresPlan
     private final long seed;
     private final ShoresPilgrim[] byDominion = new ShoresPilgrim[DOMINIONS];
     private final Border[] borders = new Border[DOMINIONS];
+    private final int[] citadelX = new int[DOMINIONS];
+    private final ShoresCitadel[] citadels = new ShoresCitadel[DOMINIONS];
 
     private ShoresPlan(long seed)
     {
@@ -59,6 +64,9 @@ public final class ShoresPlan
             borders[dominion] = ridge ? Border.RIDGE : Border.RAVINE;
             ridge = !ridge;
         }
+        var shift = new SplittableRandom(seed ^ CITADEL_SALT);
+        for (int dominion = 0; dominion < DOMINIONS; dominion++)
+            citadelX[dominion] = VoidShores.dominionWest(dominion) + VoidShores.DOMINION_WIDTH / 2 + shift.nextInt(-CITADEL_SHIFT, CITADEL_SHIFT + 1);
     }
 
     public static ShoresPlan of(long seed)
@@ -97,5 +105,30 @@ public final class ShoresPlan
     public Border borderWest(int dominion)
     {
         return borders[dominion];
+    }
+
+    /** The line a dominion's processional way and citadel stand on, running inland. */
+    public int citadelX(int dominion)
+    {
+        return citadelX[dominion];
+    }
+
+    /** A dominion's processional way and citadel, laid out on first use. */
+    public ShoresCitadel citadel(int dominion)
+    {
+        var citadel = citadels[dominion];
+        if (citadel == null)
+        {
+            synchronized (citadels)
+            {
+                citadel = citadels[dominion];
+                if (citadel == null)
+                {
+                    citadel = new ShoresCitadel(this, dominion);
+                    citadels[dominion] = citadel;
+                }
+            }
+        }
+        return citadel;
     }
 }
