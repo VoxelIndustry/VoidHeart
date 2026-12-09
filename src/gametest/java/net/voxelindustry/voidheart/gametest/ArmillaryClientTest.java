@@ -22,6 +22,7 @@ import net.voxelindustry.voidheart.client.ArmillaryTremor;
 import net.voxelindustry.voidheart.client.screen.ArmillaryScreen;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryChart;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryConnections;
+import net.voxelindustry.voidheart.common.content.armillary.ArmillaryDepths;
 import net.voxelindustry.voidheart.common.content.armillary.DaedalusConnections;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryCoreBlock;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryHubBlock;
@@ -718,7 +719,7 @@ public class ArmillaryClientTest implements FabricClientGameTest
      */
     private static VoidBubble findAt(ArmillaryChart chart, int difficulty)
     {
-        return chart.find(ArmillaryTile.rules(), RandomSource.create(difficulty), difficulty);
+        return chart.findAt(ArmillaryTile.rules(), RandomSource.create(difficulty), difficulty);
     }
 
     /**
@@ -768,6 +769,7 @@ public class ArmillaryClientTest implements FabricClientGameTest
         context.waitTicks(10);
 
         expect(onServer(server, minecraft -> armillary(minecraft).getChart().getPhase()) == ArmillaryChart.Phase.CONNECTED, "Paying should open the bubble");
+        expect(onServer(server, minecraft -> ArmillaryDepths.get(minecraft).openedAt(self, cost)) == 1, "The opening should count toward its owner's depth");
         int left = onServer(server, minecraft -> player(minecraft).getInventory().countItem(VoidHeartItems.VOID_PEARL));
         expect(left == 2, "Opening should cost exactly " + cost + " pearls, " + left + " are left of " + (cost + 2));
         expect(onServer(server, minecraft -> minecraft.overworld().getBlockState(HUB).getValue(ArmillaryHubBlock.OPEN)), "The middle of the rings should show an open portal");
@@ -937,7 +939,7 @@ public class ArmillaryClientTest implements FabricClientGameTest
         {
             var random = RandomSource.create(1);
             for (int tick = 0; tick < ticks; tick++)
-                armillary(minecraft).getChart().tick(ArmillaryTile.rules(), random);
+                armillary(minecraft).getChart().tick(ArmillaryTile.rules(), random, armillary(minecraft).reach(minecraft));
         });
     }
 
@@ -1000,5 +1002,7 @@ public class ArmillaryClientTest implements FabricClientGameTest
         var drops = onServer(server, minecraft -> Block.getDrops(VoidHeartBlocks.ARMILLARY_CORE.defaultBlockState(), minecraft.overworld(), CORE, null,
                 player(minecraft), new ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE)));
         expect(drops.stream().anyMatch(stack -> stack.is(VoidHeartBlocks.ARMILLARY_CORE.asItem())), "A core mined with a pickaxe should drop itself, got " + drops);
+        expect(onServer(server, minecraft -> ArmillaryDepths.get(minecraft).openedAt(player(minecraft).getUUID(), DungeonAddress.MAX_DIFFICULTY)) == 1,
+                "What the player opened should outlive the core");
     }
 }

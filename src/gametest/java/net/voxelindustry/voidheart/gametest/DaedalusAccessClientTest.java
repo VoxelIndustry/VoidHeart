@@ -23,7 +23,9 @@ import net.voxelindustry.voidheart.common.content.armillary.ArmillaryHubBlock;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryLayout;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryPayloads;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryRiftTile;
+import net.voxelindustry.voidheart.common.content.armillary.ArmillaryDepths;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryTile;
+import net.voxelindustry.voidheart.common.world.dungeon.DungeonAddress;
 import net.voxelindustry.voidheart.common.content.armillary.DaedalusConnections;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
@@ -145,7 +147,7 @@ public class DaedalusAccessClientTest implements FabricClientGameTest
     }
 
     /**
-     * The Floor of the Void stays a shadow on the research map until an armillary of the player's covenant has felt down to its deepest bubbles. Its owner
+     * The Floor of the Void stays a shadow on the research map until the owner of an armillary of the player's covenant has opened enough of its deepest bubbles. Its owner
      * and their mates notice the strata even while away, and a mate who joins later notices it at their first look at the chart.
      */
     private static void checkFeltDeep(ClientGameTestContext context, TestServerContext server)
@@ -160,9 +162,13 @@ public class DaedalusAccessClientTest implements FabricClientGameTest
             expect(covenants.change(book -> book.invite(AWAY_OWNER, AWAY_MATE)).done() && covenants.change(book -> book.accept(AWAY_MATE, AWAY_OWNER)).done(),
                     "The away mate should join the owner's covenant");
             armillary(minecraft).setOwner(AWAY_OWNER);
-            var chart = armillary(minecraft).getChart();
-            while (!chart.reachesStrata())
-                chart.find(ArmillaryTile.rules(), minecraft.overworld().getRandom(), 1);
+            // Reaching the deepest bubbles is not enough: opening enough of them brings the strata
+            var depths = ArmillaryDepths.get(minecraft);
+            depths.grantReach(AWAY_OWNER, DungeonAddress.MAX_DIFFICULTY, ArmillaryTile.openingsPerDepth());
+            armillary(minecraft).feelStrata(minecraft);
+            expect(!noticed(minecraft, AWAY_OWNER), "An owner who has not opened enough of the deepest bubbles should feel no strata");
+            for (int opening = 0; opening < ArmillaryTile.openingsPerDepth(); opening++)
+                depths.opened(AWAY_OWNER, DungeonAddress.MAX_DIFFICULTY);
             armillary(minecraft).feelStrata(minecraft);
         });
         expect(onServer(server, minecraft -> noticed(minecraft, AWAY_OWNER) && noticed(minecraft, AWAY_MATE)),

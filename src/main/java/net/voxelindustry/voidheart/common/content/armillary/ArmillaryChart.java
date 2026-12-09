@@ -99,8 +99,10 @@ public final class ArmillaryChart
     private static final float   EDGE_MARGIN         = 0.08F;
     private static final float   MIN_SPACING         = 0.09F;
     private static final int[]   DIFFICULTY_WEIGHTS  = { 35, 28, 20, 12, 5 };
-    // A new armillary only makes out the shallows, and feels one depth further down every this many finds: the deepest after 16, over an hour of scans
-    private static final int     FINDS_PER_DEPTH     = 4;
+    // Charts that went deep before depth was earned by openings felt one depth further down every this many finds
+    private static final int     LEGACY_FINDS_PER_DEPTH = 4;
+    // The deepest depth a chart feels is the one its owner works on, so it turns up there about as often as in the shallows
+    private static final int     FRONTIER_WEIGHT     = 30;
     private static final int[]   SIZE_WEIGHTS        = { 45, 35, 20 };
 
     private long age;
@@ -183,7 +185,10 @@ public final class ArmillaryChart
         return null;
     }
 
-    public Event tick(Rules rules, RandomSource random)
+    /**
+     * @param reach how many depths down the chart can feel, from its owner's {@link ArmillaryDepths}
+     */
+    public Event tick(Rules rules, RandomSource random, int reach)
     {
         age++;
         if (nextScanAt == NONE)
@@ -196,7 +201,7 @@ public final class ArmillaryChart
             nextScanAt = age + rules.scanTicks();
             if (liveBubbles() < rules.maxBubbles())
             {
-                find(rules, random);
+                find(rules, random, reach);
                 event = Event.FOUND;
             }
         }
@@ -209,15 +214,18 @@ public final class ArmillaryChart
         return event;
     }
 
-    public VoidBubble find(Rules rules, RandomSource random)
+    /**
+     * @param reach how many depths down the chart can feel, from its owner's {@link ArmillaryDepths}
+     */
+    public VoidBubble find(Rules rules, RandomSource random, int reach)
     {
-        return find(rules, random, DungeonAddress.MIN_DIFFICULTY + weighted(reachableWeights(nextId), random));
+        return findAt(rules, random, DungeonAddress.MIN_DIFFICULTY + weighted(reachableWeights(reach), random));
     }
 
     /**
      * A find at a chosen depth, however far down this armillary can reach yet, for tests and reviews.
      */
-    public VoidBubble find(Rules rules, RandomSource random, int difficulty)
+    public VoidBubble findAt(Rules rules, RandomSource random, int difficulty)
     {
         var size = DungeonSize.values()[weighted(SIZE_WEIGHTS, random)];
         var themes = Arrays.stream(DungeonTheme.values()).filter(candidate -> candidate.comesIn(size)).toList();
@@ -230,19 +238,25 @@ public final class ArmillaryChart
         return bubble;
     }
 
-    /** Whether it has found enough to feel down to the deepest bubbles, where the strata under them first makes itself felt. */
-    public boolean reachesStrata()
+    /**
+     * How far down a chart saved before depth was earned by openings had felt, from its finds alone.
+     */
+    public int legacyReach()
     {
-        return reachableWeights(nextId).length == DIFFICULTY_WEIGHTS.length;
+        return Math.min(DIFFICULTY_WEIGHTS.length, 1 + nextId / LEGACY_FINDS_PER_DEPTH);
     }
 
     /**
-     * The depth weights cut off below what this many finds so far can reach.
+     * The depth weights cut off below what the chart can reach. Until the strata is felt, the deepest depth it reaches is the one to open bubbles in, and
+     * turns up more often than its own weight.
      */
-    static int[] reachableWeights(int found)
+    static int[] reachableWeights(int reach)
     {
-        int reach = Math.min(DIFFICULTY_WEIGHTS.length, 1 + found / FINDS_PER_DEPTH);
-        return Arrays.copyOf(DIFFICULTY_WEIGHTS, reach);
+        int depths = Math.clamp(reach, 1, DIFFICULTY_WEIGHTS.length);
+        var weights = Arrays.copyOf(DIFFICULTY_WEIGHTS, depths);
+        if (reach < ArmillaryDepths.STRATA_REACH)
+            weights[depths - 1] = Math.max(weights[depths - 1], FRONTIER_WEIGHT);
+        return weights;
     }
 
     private float freeX(int difficulty, long seed, DungeonSize size, RandomSource random)

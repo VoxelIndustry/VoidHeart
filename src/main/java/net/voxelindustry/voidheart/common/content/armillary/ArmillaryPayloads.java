@@ -91,17 +91,17 @@ public final class ArmillaryPayloads
         /**
          * @param studied whether this viewer has the research that teaches them to read the strata's carving, read or not
          * @param reveal whether this viewer is seeing it come into focus, the first time they look after studying it
-         * (deep, sent alongside, is whether the chart reaches its deepest bubbles, which brings the study into reach)
+         * (deep, sent alongside, is whether the owner has opened enough of the deepest bubbles to feel the strata, which brings the study into reach)
          */
-        static StrataView of(ArmillaryChart chart, ArmillaryChart.Rules rules, boolean known, boolean studied, boolean reveal, int cost, long worldSeed)
+        static StrataView of(ArmillaryChart chart, ArmillaryChart.Rules rules, boolean known, boolean studied, boolean reveal, boolean deep, int cost, long worldSeed)
         {
             var point = chart.getStrata();
             if (point == null)
-                return new StrataView(known, studied, reveal, chart.reachesStrata(), 0, 0, HIDDEN_THEME, Optional.empty(), rules.strataSearchTicks(), cost);
+                return new StrataView(known, studied, reveal, deep, 0, 0, HIDDEN_THEME, Optional.empty(), rules.strataSearchTicks(), cost);
 
             boolean revealed = chart.getPhase().ordinal() >= ArmillaryChart.Phase.REACHED.ordinal();
             var district = new DistrictPos(point.districtX(), point.districtZ());
-            return new StrataView(known, studied, reveal, chart.reachesStrata(), point.x(), point.seed(), revealed && known ? DaedalusTheme.at(district).ordinal() : HIDDEN_THEME,
+            return new StrataView(known, studied, reveal, deep, point.x(), point.seed(), revealed && known ? DaedalusTheme.at(district).ordinal() : HIDDEN_THEME,
                     revealed && known ? Optional.of(VoidDaedalus.nameOf(worldSeed, district)) : Optional.empty(), rules.strataSearchTicks(), cost);
         }
     }

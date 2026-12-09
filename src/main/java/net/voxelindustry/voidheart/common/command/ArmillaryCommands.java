@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.players.NameAndId;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryConnections;
+import net.voxelindustry.voidheart.common.content.armillary.ArmillaryDepths;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryResets;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryTile;
 import net.voxelindustry.voidheart.common.content.armillary.DaedalusConnections;
@@ -40,6 +41,8 @@ final class ArmillaryCommands
                         .then(argument("percent", IntegerArgumentType.integer(0, 100)).executes(ArmillaryCommands::search)))
                 .then(literal("decay")
                         .then(argument("seconds", IntegerArgumentType.integer(1)).executes(ArmillaryCommands::decay)))
+                .then(literal("reach")
+                        .then(argument("depth", IntegerArgumentType.integer(1, ArmillaryDepths.STRATA_REACH)).executes(ArmillaryCommands::reach)))
                 .then(literal("reset")
                         .then(argument("players", GameProfileArgument.gameProfile()).executes(ArmillaryCommands::reset))));
     }
@@ -107,14 +110,35 @@ final class ArmillaryCommands
     }
 
     /**
-     * Starts every armillary the players own over, back to the shallows with new finds. Those in unloaded chunks follow when they next load.
+     * Sets how far down the caller's armillaries feel, as if just enough had been opened on the way: the depth of their deepest bubbles, or past them the
+     * strata.
+     */
+    private static int reach(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        int depth = IntegerArgumentType.getInteger(context, "depth");
+        var depths = ArmillaryDepths.get(context.getSource().getServer());
+        depths.clear(player.getUUID());
+        depths.grantReach(player.getUUID(), depth, ArmillaryTile.openingsPerDepth());
+        context.getSource().sendSuccess(() -> Component.literal(depth == ArmillaryDepths.STRATA_REACH ? "Your armillaries feel the strata"
+                                                                                                       : "Your armillaries feel down to depth " + depth), false);
+        return 1;
+    }
+
+    /**
+     * Starts every armillary the players own over, back to the shallows with new finds, and forgets what they opened. Those in unloaded chunks follow
+     * when they next load.
      */
     private static int reset(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
     {
         var resets = ArmillaryResets.get(context.getSource().getServer());
+        var depths = ArmillaryDepths.get(context.getSource().getServer());
         var players = GameProfileArgument.getGameProfiles(context, "players");
         for (var player : players)
+        {
             resets.reset(player.id());
+            depths.clear(player.id());
+        }
         var names = players.stream().map(NameAndId::name).toList();
         context.getSource().sendSuccess(() -> Component.literal("Armillaries of " + String.join(", ", names) + " start over as they next tick"), true);
         return players.size();
