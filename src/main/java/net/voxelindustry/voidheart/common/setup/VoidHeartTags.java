@@ -40,6 +40,13 @@ public class VoidHeartTags
     public static final TagKey<Item> RUNE_ARMOR = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MODID, "rune_armor"));
 
     /**
+     * Metal armor a gallery's arc jumps to from beyond its aisle.
+     */
+    public static final TagKey<Item> CONDUCTS_ARCS = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MODID, "conducts_arcs"));
+    /** The Writhing's living stone, which swallows whatever stays against it in the Daedalus. */
+    public static final TagKey<Block> ENGULFING = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(MODID, "engulfing"));
+
+    /**
      * Tools Ravenous Gold can be fused into at the altar, to bite into the blocks beside the one they break. Only Gluttony goes on tools.
      */
     public static final TagKey<Item> SIN_DIGGABLE = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MODID, "sin_diggable"));
@@ -75,6 +82,8 @@ public class VoidHeartTags
      * Mobs that salt burns as they cross it.
      */
     public static final TagKey<EntityType<?>> SALT_BURNED = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "salt_burned"));
+    /** What the Writhing's walls never swallow: wraiths pass through them, crawlers live on them, bosses shrug them off. */
+    public static final TagKey<EntityType<?>> SLIPS_WRITHING_WALLS = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "slips_writhing_walls"));
     public static final TagKey<EntityType<?>> TORMENTER_REFUSES = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "tormenter_refuses"));
 
     /**

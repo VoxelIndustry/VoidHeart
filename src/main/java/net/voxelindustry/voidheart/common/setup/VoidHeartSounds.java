@@ -244,6 +244,26 @@ public final class VoidHeartSounds
     public static final SoundEvent BULKHEAD_CLANK        = register("block.bulkhead.clank");
     public static final SoundEvent BULKHEAD_SLAM         = register("block.bulkhead.slam");
     public static final SoundEvent BULKHEAD_RAISE        = register("block.bulkhead.raise");
+    public static final SoundEvent CISTERN_INTAKE_STIR   = register("block.cistern_intake.stir");
+    public static final SoundEvent CISTERN_INTAKE_DRAW   = register("block.cistern_intake.draw");
+    public static final SoundEvent CISTERN_INTAKE_THROB  = register("block.cistern_intake.throb");
+    public static final SoundEvent SPEAKING_HORN_SOUND   = register("block.speaking_horn.sound");
+    public static final SoundEvent ARC_COLLAR_CRACKLE    = register("block.arc_collar.crackle");
+    public static final SoundEvent ARC_COLLAR_ARC        = register("block.arc_collar.arc");
+    public static final SoundEvent ARC_COLLAR_STRIKE     = register("block.arc_collar.strike");
+    public static final SoundEvent ROLLING_STACKS_RATCHET = register("block.rolling_stacks.ratchet");
+    public static final SoundEvent ROLLING_STACKS_ROLL    = register("block.rolling_stacks.roll");
+    public static final SoundEvent ROLLING_STACKS_CRUSH   = register("block.rolling_stacks.crush");
+    public static final SoundEvent ROLLING_STACKS_JAM     = register("block.rolling_stacks.jam");
+    public static final SoundEvent SWINGING_FLIGHT_RATTLE = register("block.swinging_flight.rattle");
+    public static final SoundEvent SWINGING_FLIGHT_GRIND  = register("block.swinging_flight.grind");
+    public static final SoundEvent SWINGING_FLIGHT_SWING  = register("block.swinging_flight.swing");
+    public static final SoundEvent SWINGING_FLIGHT_LOCK   = register("block.swinging_flight.lock");
+    public static final SoundEvent WRITHING_WALL_RIPPLE  = register("block.writhing_wall.ripple");
+    public static final SoundEvent WRITHING_WALL_SWALLOW = register("block.writhing_wall.swallow");
+    public static final SoundEvent WRITHING_WALL_SQUEEZE = register("block.writhing_wall.squeeze");
+    public static final SoundEvent WRITHING_WALL_STRIKE  = register("block.writhing_wall.strike");
+    public static final SoundEvent WRITHING_WALL_SPIT    = register("block.writhing_wall.spit");
 
     // A rite at the Void Altar, low and breathing; the second of a pair is layered under the first and has no subtitle of its own
     public static final SoundEvent ALTAR_IGNITE          = register("block.void_altar.ignite");

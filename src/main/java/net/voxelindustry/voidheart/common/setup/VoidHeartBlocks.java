@@ -199,6 +199,12 @@ public class VoidHeartBlocks
     public static Block DAEDALUS_STRONGBOX;
     public static Block BULKHEAD_LINTEL;
     public static Block BULKHEAD_PLATE;
+    public static Block CISTERN_INTAKE;
+    public static Block SPEAKING_HORN;
+    public static Block ARC_COLLAR;
+    public static Block STACK_RAIL;
+    public static Block STACK_END;
+    public static Block FLIGHT_TURNTABLE;
     public static Block FUNERARY_ORB;
     public static Block SARCOPHAGUS;
     public static Block VOIDSTONE_GLYPHS;
@@ -563,6 +569,58 @@ public class VoidHeartBlocks
                 .isSuffocating((state, level, pos) -> false)
                 .pushReaction(PushReaction.IMMOVEABLE)
                 .noLootTable(), false);
+        // A cistern's intake breaks like hard stone, but only comes away whole under silk touch
+        CISTERN_INTAKE = registerBlock("cistern_intake", net.voxelindustry.voidheart.common.content.daedalus.CisternIntakeBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_BLACK)
+                .instrument(NoteBlockInstrument.BASEDRUM)
+                .requiresCorrectToolForDrops()
+                .sound(SoundType.DEEPSLATE_BRICKS)
+                .strength(3.5F, 9.0F)
+                .lightLevel(net.voxelindustry.voidheart.common.content.daedalus.CisternIntakeBlock::light)
+                .isValidSpawn(VoidHeartBlocks::never), true);
+        // A warren's horn breaks like its wall, but only comes away whole under silk touch
+        SPEAKING_HORN = registerBlock("speaking_horn", net.voxelindustry.voidheart.common.content.daedalus.SpeakingHornBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_BLACK)
+                .instrument(NoteBlockInstrument.DIDGERIDOO)
+                .requiresCorrectToolForDrops()
+                .sound(SoundType.COPPER)
+                .strength(3.0F, 9.0F)
+                .lightLevel(net.voxelindustry.voidheart.common.content.daedalus.SpeakingHornBlock::light)
+                .isValidSpawn(VoidHeartBlocks::never), true);
+        ARC_COLLAR = registerBlock("arc_collar", net.voxelindustry.voidheart.common.content.daedalus.ArcCollarBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_BLACK)
+                .instrument(NoteBlockInstrument.BASEDRUM)
+                .requiresCorrectToolForDrops()
+                .sound(SoundType.COPPER)
+                .strength(3.0F, 9.0F)
+                .lightLevel(net.voxelindustry.voidheart.common.content.daedalus.ArcCollarBlock::light)
+                .isValidSpawn(VoidHeartBlocks::never), true);
+        // An archive's stack rails are set into its floor for good, so no bay loses its clock
+        STACK_RAIL = registerBlock("stack_rail", net.voxelindustry.voidheart.common.content.daedalus.StackRailBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_BLACK)
+                .instrument(NoteBlockInstrument.BASEDRUM)
+                .sound(SoundType.DEEPSLATE_TILES)
+                .strength(-1.0F, 3600000.0F)
+                .isValidSpawn(VoidHeartBlocks::never)
+                .pushReaction(PushReaction.IMMOVEABLE)
+                .noLootTable(), true);
+        // A carriage's end breaks like the shelves it closes, but only comes away whole under silk touch
+        STACK_END = registerBlock("stack_end", net.voxelindustry.voidheart.common.content.daedalus.StackEndBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_BLACK)
+                .instrument(NoteBlockInstrument.BASEDRUM)
+                .requiresCorrectToolForDrops()
+                .sound(SoundType.POLISHED_DEEPSLATE)
+                .strength(2.5F, 6.0F)
+                .isValidSpawn(VoidHeartBlocks::never), true);
+        // A stairwell's turntables are set for good, so no swinging flight loses its clock
+        FLIGHT_TURNTABLE = registerBlock("flight_turntable", net.voxelindustry.voidheart.common.content.daedalus.FlightTurntableBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_BLACK)
+                .instrument(NoteBlockInstrument.BASEDRUM)
+                .sound(SoundType.COPPER)
+                .strength(-1.0F, 3600000.0F)
+                .isValidSpawn(VoidHeartBlocks::never)
+                .pushReaction(PushReaction.IMMOVEABLE)
+                .noLootTable(), true);
         FUNERARY_ORB = registerBlock("funerary_orb", FuneraryOrbBlock::new, shroudStone().noOcclusion().noCollision().lightLevel(state -> 13)
                 .sound(SoundType.AMETHYST), true);
         SARCOPHAGUS = registerBlock("sarcophagus", SarcophagusBlock::new, shroudStone().noOcclusion(), false);

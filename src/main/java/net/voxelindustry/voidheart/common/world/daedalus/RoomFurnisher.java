@@ -84,6 +84,8 @@ final class RoomFurnisher
     }
 
     private final List<int[]> doorZones = new ArrayList<>();
+    /** The floor of the room's rolling stacks while it is furnished, as {min x, min z, max x, max z}, or null. */
+    private int[] bayZone;
     private final RoomRelics relics;
     private final RoomFeatures features;
 
@@ -461,6 +463,20 @@ final class RoomFurnisher
 
     void furnish(Room room)
     {
+        // Nothing stands where rolling stacks roll, or where what they crush lands
+        var bay = room.shape() == RoomShape.STACKS ? DaedalusStacks.inRoom(plan, room) : null;
+        bayZone = bay == null ? null : DaedalusStacks.zone(bay);
+        try
+        {
+            furnishClear(room);
+        } finally
+        {
+            bayZone = null;
+        }
+    }
+
+    private void furnishClear(Room room)
+    {
         // Its strongbox comes first, so that no furniture takes its corner
         boolean garrisoned = plan.garrisons().indexOf(room) >= 0;
         if (garrisoned)
@@ -474,7 +490,16 @@ final class RoomFurnisher
             case COLONNADE -> furnishColonnade(room);
             case FLOOD -> furnishFlood(room);
             case VAULT -> furnishVault(room);
-            case ATRIUM -> hangFromTop(centreX(room), centreZ(room), topAir(room.maxK()), (room.maxK() - room.minK()) * CELL / 2);
+            case ATRIUM ->
+            {
+                int top = topAir(room.maxK());
+                int length = (room.maxK() - room.minK()) * CELL / 2;
+                // A chandelier hangs clear of the headroom over a swinging flight's middle
+                var swinging = DaedalusFlights.inRoom(plan, room);
+                if (swinging != null)
+                    length = Math.min(length, top - swinging.highY() - DaedalusFlights.HEADROOM - 1);
+                hangFromTop(centreX(room), centreZ(room), top, length);
+            }
             case SHROUD -> raiseShroudGate();
             default ->
             {
@@ -691,8 +716,16 @@ final class RoomFurnisher
         }
     }
 
+    /** Whether this lies over the room's rolling stacks or the floor past their ends, where nothing may hang into their roll. */
+    private boolean isInBay(int x, int z)
+    {
+        return bayZone != null && x >= bayZone[0] && x <= bayZone[2] && z >= bayZone[1] && z <= bayZone[3];
+    }
+
     private boolean isClear(int x, int z)
     {
+        if (isInBay(x, z))
+            return false;
         for (int[] zone : doorZones)
         {
             if (x >= zone[0] && x <= zone[2] && z >= zone[1] && z <= zone[3])
@@ -746,7 +779,7 @@ final class RoomFurnisher
     private void hangFromTop(int x, int z, int top, int length, DaedalusProp prop)
     {
         int bottom = top - length;
-        if (bottom < 1)
+        if (bottom < 1 || isInBay(x, z))
             return;
         for (int y = top; y >= bottom - 1; y--)
         {

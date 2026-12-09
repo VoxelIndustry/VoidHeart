@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "voidheart:block/stack_rail",
+      "y": 90
+    },
+    "axis=z": {
+      "model": "voidheart:block/stack_rail"
+    }
+  }
+}

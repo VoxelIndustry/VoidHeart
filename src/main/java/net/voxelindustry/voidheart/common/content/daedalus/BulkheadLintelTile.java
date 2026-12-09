@@ -9,6 +9,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.voxelindustry.voidheart.common.content.palace.PortcullisHousingBlock;
@@ -105,7 +106,12 @@ public class BulkheadLintelTile extends BlockEntity
             if (phase == BulkheadLintelBlock.Phase.WARNING)
                 sound(level, VoidHeartSounds.BULKHEAD_GRIND, 0.9F);
             else if (phase == BulkheadLintelBlock.Phase.SHUT)
+            {
                 sound(level, VoidHeartSounds.BULKHEAD_SLAM, 1);
+                // Loud enough for a warren's horns to carry
+                if (voice)
+                    level.gameEvent(null, GameEvent.BLOCK_CLOSE, worldPosition.below());
+            }
             else if (phase == BulkheadLintelBlock.Phase.MOVING && previous == BulkheadLintelBlock.Phase.SHUT)
                 sound(level, VoidHeartSounds.BULKHEAD_RAISE, 0.9F);
         }

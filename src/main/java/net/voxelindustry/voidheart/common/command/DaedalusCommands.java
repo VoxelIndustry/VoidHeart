@@ -1,5 +1,9 @@
 package net.voxelindustry.voidheart.common.command;
 
+import net.voxelindustry.voidheart.common.world.daedalus.ArcCycle;
+import net.voxelindustry.voidheart.common.world.daedalus.IntakeCycle;
+import net.voxelindustry.voidheart.common.content.daedalus.CisternIntakeTile;
+import net.minecraft.core.BlockPos;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -49,6 +53,26 @@ final class DaedalusCommands
                                 .suggests((context, suggestions) -> SharedSuggestionProvider.suggest(
                                         Arrays.stream(BulkheadClock.Phase.values()).map(phase -> phase.name().toLowerCase(Locale.ROOT)), suggestions))
                                 .executes(DaedalusCommands::bulkheadPhase)))
+                .then(literal("hazard")
+                        .then(literal("intake").executes(DaedalusCommands::intake)
+                                .then(argument("phase", StringArgumentType.word())
+                                        .suggests((context, suggestions) -> SharedSuggestionProvider.suggest(
+                                                Arrays.stream(IntakeCycle.Phase.values()).map(IntakeCycle.Phase::getSerializedName), suggestions))
+                                        .executes(DaedalusCommands::intakePhase)))
+                        .then(literal("horn").executes(DaedalusCommands::horn)
+                                .then(literal("sound").executes(DaedalusCommands::soundHorn)))
+                        .then(literal("arc").executes(DaedalusCommands::arc)
+                                .then(argument("phase", StringArgumentType.word())
+                                        .suggests((context, suggestions) -> SharedSuggestionProvider.suggest(
+                                                Arrays.stream(ArcCycle.Phase.values()).map(ArcCycle.Phase::getSerializedName), suggestions))
+                                        .executes(DaedalusCommands::arcPhase)))
+                        .then(literal("stacks").executes(DaedalusCommands::stacks)
+                                .then(literal("roll").executes(DaedalusCommands::rollStacks)))
+                        .then(literal("flight").executes(DaedalusCommands::flight)
+                                .then(literal("swing").executes(DaedalusCommands::swingFlight)))
+                        .then(literal("wall").executes(DaedalusCommands::wall)
+                                .then(literal("swallow").executes(DaedalusCommands::swallowByWall))
+                                .then(literal("free").executes(DaedalusCommands::freeFromWall))))
                 .then(literal("party").executes(DaedalusCommands::party)
                         .then(literal("newcomer").executes(DaedalusCommands::newcomer)))
                 .then(literal("carving")
@@ -226,6 +250,162 @@ final class DaedalusCommands
             throw new SimpleCommandExceptionType(Component.literal("The nearest bulkhead's lintel isn't loaded")).create();
         lintel.skipTo(level, phase);
         context.getSource().sendSuccess(() -> Component.literal("Bulkhead at " + site.x() + " " + (site.floorY() + 1) + " " + site.z() + " set to " + phase.name().toLowerCase(Locale.ROOT)), false);
+        return 1;
+    }
+
+    private static int intake(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var intake = VoidDaedalus.visitIntake(player);
+        DaedalusConnections.forget(player);
+        context.getSource().sendSuccess(() -> Component.literal("Beside the intake at " + intake.x() + " " + intake.y() + " " + intake.z()), false);
+        return 1;
+    }
+
+    /** Moves the nearest intake's clock on to the start of a phase, so it stirs or draws now. */
+    private static int intakePhase(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var name = StringArgumentType.getString(context, "phase");
+        var phase = Arrays.stream(IntakeCycle.Phase.values()).filter(value -> value.getSerializedName().equalsIgnoreCase(name)).findFirst()
+                .orElseThrow(() -> new SimpleCommandExceptionType(Component.literal("No intake phase " + name)).create());
+        var intake = VoidDaedalus.nearestIntake(player);
+        var level = VoidDaedalus.level(context.getSource().getServer());
+        if (!(level.getBlockEntity(new BlockPos(intake.x(), intake.y(), intake.z())) instanceof CisternIntakeTile tile))
+            throw new SimpleCommandExceptionType(Component.literal("The nearest intake isn't loaded, or was broken")).create();
+        tile.skipTo(level, phase);
+        context.getSource().sendSuccess(() -> Component.literal("Intake at " + intake.x() + " " + intake.y() + " " + intake.z() + " set to " + phase.getSerializedName()), false);
+        return 1;
+    }
+
+    private static int horn(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var horn = VoidDaedalus.visitHorn(player);
+        DaedalusConnections.forget(player);
+        context.getSource().sendSuccess(() -> Component.literal("Before the speaking horn at " + horn.x() + " " + horn.y() + " " + horn.z()), false);
+        return 1;
+    }
+
+    /** Makes the nearest horn sound now, as if it heard a noise before its mouth, waking the horns around it whether they kept quiet or not. */
+    private static int soundHorn(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var horn = VoidDaedalus.nearestHorn(player);
+        var level = VoidDaedalus.level(context.getSource().getServer());
+        var pos = new BlockPos(horn.x(), horn.y(), horn.z());
+        if (!(level.getBlockEntity(pos) instanceof net.voxelindustry.voidheart.common.content.daedalus.SpeakingHornTile))
+            throw new SimpleCommandExceptionType(Component.literal("The nearest horn isn't loaded, or was broken")).create();
+        net.voxelindustry.voidheart.common.content.daedalus.SpeakingHorns.sound(level, pos);
+        context.getSource().sendSuccess(() -> Component.literal("Horn at " + horn.x() + " " + horn.y() + " " + horn.z() + " sounded"), false);
+        return 1;
+    }
+
+    private static int arc(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var pair = VoidDaedalus.visitArc(player);
+        DaedalusConnections.forget(player);
+        context.getSource().sendSuccess(() -> Component.literal("Beside the arc pair led from " + pair.x() + " " + pair.y() + " " + pair.z()), false);
+        return 1;
+    }
+
+    /** Moves the nearest arc pair's clock on to the start of a phase, so it charges or arcs now. */
+    private static int arcPhase(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var name = StringArgumentType.getString(context, "phase");
+        var phase = Arrays.stream(ArcCycle.Phase.values()).filter(value -> value.getSerializedName().equalsIgnoreCase(name)).findFirst()
+                .orElseThrow(() -> new SimpleCommandExceptionType(Component.literal("No arc phase " + name)).create());
+        var pair = VoidDaedalus.nearestArc(player);
+        var level = VoidDaedalus.level(context.getSource().getServer());
+        if (!(level.getBlockEntity(new BlockPos(pair.x(), pair.y(), pair.z())) instanceof net.voxelindustry.voidheart.common.content.daedalus.ArcCollarTile tile))
+            throw new SimpleCommandExceptionType(Component.literal("The nearest arc pair isn't loaded, or its leading collar was broken")).create();
+        tile.skipTo(level, phase);
+        context.getSource().sendSuccess(() -> Component.literal("Arc pair at " + pair.x() + " " + pair.y() + " " + pair.z() + " set to " + phase.getSerializedName()), false);
+        return 1;
+    }
+
+    private static int stacks(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var bay = VoidDaedalus.visitStacks(player);
+        DaedalusConnections.forget(player);
+        context.getSource().sendSuccess(() -> Component.literal("At the end of the open aisle of the stacks led from " + bay.leadX() + " " + bay.leadY() + " " + bay.leadZ()), false);
+        return 1;
+    }
+
+    /** Moves the nearest bay of rolling stacks' clock on to its warning, so it rolls in a second. */
+    private static int rollStacks(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var bay = VoidDaedalus.nearestStacks(player);
+        var level = VoidDaedalus.level(context.getSource().getServer());
+        if (!(level.getBlockEntity(new BlockPos(bay.leadX(), bay.leadY(), bay.leadZ())) instanceof net.voxelindustry.voidheart.common.content.daedalus.RollingStacksTile stacks)
+                || !stacks.hasBay())
+            throw new SimpleCommandExceptionType(Component.literal("The nearest rolling stacks aren't loaded")).create();
+        if (stacks.isRolling())
+            throw new SimpleCommandExceptionType(Component.literal("The nearest rolling stacks are rolling already")).create();
+        stacks.warnNow(level);
+        context.getSource().sendSuccess(() -> Component.literal("Stacks led from " + bay.leadX() + " " + bay.leadY() + " " + bay.leadZ() + " warn, aisle " + stacks.aisle() + " open"), false);
+        return 1;
+    }
+
+    private static int flight(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var flight = VoidDaedalus.visitFlight(player);
+        DaedalusConnections.forget(player);
+        context.getSource().sendSuccess(() -> Component.literal("At the foot of the swinging flight turning on " + flight.leadX() + " " + flight.turntableY() + " " + flight.leadZ()), false);
+        return 1;
+    }
+
+    /** Moves the nearest swinging flight's clock on to its warning, so it swings in two seconds. */
+    private static int swingFlight(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var flight = VoidDaedalus.nearestFlight(player);
+        var level = VoidDaedalus.level(context.getSource().getServer());
+        var tile = VoidDaedalus.flightTile(level, flight);
+        if (tile == null)
+            throw new SimpleCommandExceptionType(Component.literal("The nearest swinging flight isn't loaded")).create();
+        if (tile.isSwinging())
+            throw new SimpleCommandExceptionType(Component.literal("The nearest swinging flight is swinging already")).create();
+        tile.warnNow(level);
+        context.getSource().sendSuccess(() -> Component.literal("Flight turning on " + flight.leadX() + " " + flight.turntableY() + " " + flight.leadZ() + " warns, lying " + "NESW".charAt(tile.way())), false);
+        return 1;
+    }
+
+    private static int wall(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var spot = VoidDaedalus.visitLivingWall(player);
+        DaedalusConnections.forget(player);
+        context.getSource().sendSuccess(() -> Component.literal("Before the living wall at " + spot.wall().toShortString() + ", facing " + spot.face().getOpposite()), false);
+        return 1;
+    }
+
+    /** Stands the player against the nearest living wall and lets it swallow them now. */
+    private static int swallowByWall(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        if (player.level().dimension() != VoidDaedalus.WORLD_KEY)
+            throw new SimpleCommandExceptionType(Component.literal("Not inside the Daedalus")).create();
+        var spot = VoidDaedalus.nearestLivingWall(player);
+        player.teleportTo(player.level(), spot.touching(player.getBbWidth()).x, spot.wall().getY(), spot.touching(player.getBbWidth()).z, java.util.Set.of(),
+                spot.face().getOpposite().toYRot(), player.getXRot(), true);
+        if (!net.voxelindustry.voidheart.common.content.daedalus.WrithingWalls.swallowNow(player))
+            throw new SimpleCommandExceptionType(Component.literal("Survival players only, against a living wall")).create();
+        context.getSource().sendSuccess(() -> Component.literal("Swallowed by the wall at " + spot.wall().toShortString()), false);
+        return 1;
+    }
+
+    private static int freeFromWall(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        if (!net.voxelindustry.voidheart.common.content.daedalus.WrithingWalls.letGoNow(player))
+            throw new SimpleCommandExceptionType(Component.literal("No wall holds you")).create();
+        context.getSource().sendSuccess(() -> Component.literal("The wall lets go"), false);
         return 1;
     }
 

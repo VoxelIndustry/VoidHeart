@@ -23,8 +23,15 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import net.voxelindustry.voidheart.common.content.mob.BarnacleNestBlock;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayChunkWriter;
+import net.voxelindustry.voidheart.common.content.daedalus.ArcCollarBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.BulkheadLintelBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.BulkheadLintelTile;
+import net.voxelindustry.voidheart.common.content.daedalus.SpeakingHornBlock;
+import net.voxelindustry.voidheart.common.content.daedalus.RollingStacksTile;
+import net.voxelindustry.voidheart.common.content.daedalus.FlightTurntableBlock;
+import net.voxelindustry.voidheart.common.content.daedalus.SwingingFlightTile;
+import net.voxelindustry.voidheart.common.content.daedalus.StackEndBlock;
+import net.voxelindustry.voidheart.common.content.daedalus.StackRailBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.DaedalusStrongboxBlock;
 
 import java.util.HashMap;
@@ -55,6 +62,8 @@ final class DaedalusChunkWriter
     private static final ThreadLocal<DaedalusCanvas[]> BORDERS = ThreadLocal.withInitial(() -> new DaedalusCanvas[] {
             new DaedalusCanvas(SECTION, 1), new DaedalusCanvas(1, SECTION), new DaedalusCanvas(SECTION, 1), new DaedalusCanvas(1, SECTION) });
     private static final Direction[] FACING = { Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST };
+    /** How high over the floor a carriage's crank wheel turns, its label holder just above. */
+    private static final int WHEEL_HEIGHT = 1;
     /** The parts of a wall vanilla tests against the block above it, to decide its post and its tall sides. */
     private static final VoxelShape RAIL_POST_TEST = Block.column(2.0, 0.0, 16.0);
     private static final Map<Direction, VoxelShape> RAIL_SIDE_TESTS = Shapes.rotateHorizontal(Block.boxZ(2.0, 16.0, 0.0, 9.0));
@@ -153,6 +162,152 @@ final class DaedalusChunkWriter
             var plan = DistrictPlans.get(worldSeed, DistrictPos.at(minX, minZ));
             growNests(chunk, canvas, plan);
             hangBulkheads(chunk, canvas, plan);
+            grateIntakes(chunk, plan);
+            setHorns(chunk, plan);
+            bandColumns(chunk, plan);
+            layStacks(chunk, plan);
+            setTurntables(chunk, plan);
+        }
+    }
+
+    /**
+     * Sets the turntable atop the column of each of a stairwell's swinging flights lying in the chunk, its quarters turned to draw one ring; the
+     * north-west one leads the flight and keeps its clock.
+     */
+    private static void setTurntables(ChunkAccess chunk, DistrictPlan plan)
+    {
+        int minX = chunk.getPos().getMinBlockX();
+        int minZ = chunk.getPos().getMinBlockZ();
+        for (var flight : DaedalusFlights.inChunk(plan.flights(), minX, minZ))
+        {
+            for (int east = 0; east < 2; east++)
+            {
+                for (int south = 0; south < 2; south++)
+                {
+                    int x = flight.leadX() + east;
+                    int z = flight.leadZ() + south;
+                    if (x < minX || x >= minX + SECTION || z < minZ || z >= minZ + SECTION)
+                        continue;
+                    var pos = new BlockPos(x, flight.turntableY(), z);
+                    var state = FlightTurntableBlock.quarter(VoidHeartBlocks.FLIGHT_TURNTABLE, east, south);
+                    chunk.setBlockState(pos, state, 0);
+                    if (state.getValue(FlightTurntableBlock.LEAD))
+                    {
+                        addBlockEntity(chunk, pos, state);
+                        if (chunk.getBlockEntity(pos) instanceof SwingingFlightTile swinging)
+                            swinging.lead(flight);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Lays the rails under each of an archive's bays of rolling stacks lying in the chunk, the first under the bay's lowest corner leading it and keeping
+     * its clock, and closes each carriage's ends with panels, the crank wheel's halves at hand height and the label holder's above them.
+     */
+    private static void layStacks(ChunkAccess chunk, DistrictPlan plan)
+    {
+        int minX = chunk.getPos().getMinBlockX();
+        int minZ = chunk.getPos().getMinBlockZ();
+        for (var bay : DaedalusStacks.inChunk(plan.stacks(), minX, minZ))
+        {
+            for (int along = 0; along < bay.length(); along++)
+            {
+                if (!bay.isRail(along))
+                    continue;
+                for (int across = 0; across < bay.width(); across++)
+                {
+                    int x = bay.worldX(across, along);
+                    int z = bay.worldZ(across, along);
+                    if (x < minX || x >= minX + SECTION || z < minZ || z >= minZ + SECTION)
+                        continue;
+                    boolean lead = along == 0 && across == 0;
+                    var pos = new BlockPos(x, bay.y() - 1, z);
+                    var state = StackRailBlock.rail(VoidHeartBlocks.STACK_RAIL, bay, lead);
+                    chunk.setBlockState(pos, state, 0);
+                    if (lead)
+                    {
+                        addBlockEntity(chunk, pos, state);
+                        if (chunk.getBlockEntity(pos) instanceof RollingStacksTile stacks)
+                            stacks.lead(bay);
+                    }
+                }
+            }
+            var acrossWay = bay.alongX() ? Direction.SOUTH : Direction.EAST;
+            for (int carriage = 0; carriage < bay.carriages(); carriage++)
+            {
+                for (int side = 0; side < DaedalusStacks.THICK; side++)
+                {
+                    int across = DaedalusStacks.Bay.carriageAcross(carriage, bay.aisle()) + side;
+                    for (int along : new int[] { 0, bay.length() - 1 })
+                    {
+                        int x = bay.worldX(across, along);
+                        int z = bay.worldZ(across, along);
+                        if (x < minX || x >= minX + SECTION || z < minZ || z >= minZ + SECTION)
+                            continue;
+                        var facing = along == 0 ? (bay.alongX() ? Direction.WEST : Direction.NORTH) : (bay.alongX() ? Direction.EAST : Direction.SOUTH);
+                        // Whoever faces the panel has its right toward the facing's counter-clockwise side
+                        boolean right = (facing.getCounterClockWise() == acrossWay) == (side == 1);
+                        for (int up = 0; up < DaedalusStacks.HEIGHT - 1; up++)
+                        {
+                            var part = up == WHEEL_HEIGHT || up == WHEEL_HEIGHT + 1 ? StackEndBlock.Part.of(up > WHEEL_HEIGHT, right) : StackEndBlock.Part.PLAIN;
+                            chunk.setBlockState(new BlockPos(x, bay.y() + up, z), VoidHeartBlocks.STACK_END.defaultBlockState()
+                                    .setValue(StackEndBlock.FACING, facing).setValue(StackEndBlock.PART, part), 0);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Bands the columns of each of a gallery's arc pairs with collars where they lie in the chunk, one block above the plinth. The first column's lowest
+     * corner leads the pair and keeps its clock from where it lies.
+     */
+    private static void bandColumns(ChunkAccess chunk, DistrictPlan plan)
+    {
+        int minX = chunk.getPos().getMinBlockX();
+        int minZ = chunk.getPos().getMinBlockZ();
+        for (var pair : DaedalusArcs.inChunk(plan.arcs(), minX, minZ))
+        {
+            var axis = pair.alongX() ? Direction.Axis.X : Direction.Axis.Z;
+            pair.forEachCollar((x, y, z, lead) ->
+            {
+                if (x < minX || x >= minX + SECTION || z < minZ || z >= minZ + SECTION)
+                    return;
+                var pos = new BlockPos(x, y, z);
+                var state = VoidHeartBlocks.ARC_COLLAR.defaultBlockState().setValue(ArcCollarBlock.LEAD, lead).setValue(ArcCollarBlock.AXIS, axis);
+                chunk.setBlockState(pos, state, 0);
+                if (lead)
+                    addBlockEntity(chunk, pos, state);
+            });
+        }
+    }
+
+    /** Sets each of a warren's speaking horns lying in the chunk into its wall, its mouth to the passage. */
+    private static void setHorns(ChunkAccess chunk, DistrictPlan plan)
+    {
+        for (var horn : DaedalusHorns.inChunk(plan.horns(), chunk.getPos().getMinBlockX(), chunk.getPos().getMinBlockZ()))
+        {
+            var pos = new BlockPos(horn.x(), horn.y(), horn.z());
+            var state = VoidHeartBlocks.SPEAKING_HORN.defaultBlockState().setValue(SpeakingHornBlock.FACING, FACING[horn.facing()]);
+            chunk.setBlockState(pos, state, 0);
+            addBlockEntity(chunk, pos, state);
+        }
+    }
+
+    /**
+     * Sets each intake of the district's flooded rooms lying in the chunk in place of the pool's floor under it. It keeps its clock from where it lies.
+     */
+    private static void grateIntakes(ChunkAccess chunk, DistrictPlan plan)
+    {
+        for (var intake : DaedalusIntakes.inChunk(plan.intakes(), chunk.getPos().getMinBlockX(), chunk.getPos().getMinBlockZ()))
+        {
+            var pos = new BlockPos(intake.x(), intake.y(), intake.z());
+            var state = VoidHeartBlocks.CISTERN_INTAKE.defaultBlockState();
+            chunk.setBlockState(pos, state, 0);
+            addBlockEntity(chunk, pos, state);
         }
     }
 
