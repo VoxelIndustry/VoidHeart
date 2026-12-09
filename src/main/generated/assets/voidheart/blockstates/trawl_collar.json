@@ -1,0 +1,76 @@
+{
+  "variants": {
+    "facing=east,part=collar_corner": {
+      "model": "voidheart:block/trawl_collar_collar_corner",
+      "y": 90
+    },
+    "facing=east,part=collar_edge": {
+      "model": "voidheart:block/trawl_collar_collar_edge",
+      "y": 90
+    },
+    "facing=east,part=loose": {
+      "model": "voidheart:block/trawl_collar"
+    },
+    "facing=east,part=rib_arch": {
+      "model": "voidheart:block/trawl_rib_rib_arch",
+      "y": 90
+    },
+    "facing=east,part=rib_post": {
+      "model": "voidheart:block/trawl_rib_rib_post",
+      "y": 90
+    },
+    "facing=north,part=collar_corner": {
+      "model": "voidheart:block/trawl_collar_collar_corner"
+    },
+    "facing=north,part=collar_edge": {
+      "model": "voidheart:block/trawl_collar_collar_edge"
+    },
+    "facing=north,part=loose": {
+      "model": "voidheart:block/trawl_collar"
+    },
+    "facing=north,part=rib_arch": {
+      "model": "voidheart:block/trawl_rib_rib_arch"
+    },
+    "facing=north,part=rib_post": {
+      "model": "voidheart:block/trawl_rib_rib_post"
+    },
+    "facing=south,part=collar_corner": {
+      "model": "voidheart:block/trawl_collar_collar_corner",
+      "y": 180
+    },
+    "facing=south,part=collar_edge": {
+      "model": "voidheart:block/trawl_collar_collar_edge",
+      "y": 180
+    },
+    "facing=south,part=loose": {
+      "model": "voidheart:block/trawl_collar"
+    },
+    "facing=south,part=rib_arch": {
+      "model": "voidheart:block/trawl_rib_rib_arch",
+      "y": 180
+    },
+    "facing=south,part=rib_post": {
+      "model": "voidheart:block/trawl_rib_rib_post",
+      "y": 180
+    },
+    "facing=west,part=collar_corner": {
+      "model": "voidheart:block/trawl_collar_collar_corner",
+      "y": 270
+    },
+    "facing=west,part=collar_edge": {
+      "model": "voidheart:block/trawl_collar_collar_edge",
+      "y": 270
+    },
+    "facing=west,part=loose": {
+      "model": "voidheart:block/trawl_collar"
+    },
+    "facing=west,part=rib_arch": {
+      "model": "voidheart:block/trawl_rib_rib_arch",
+      "y": 270
+    },
+    "facing=west,part=rib_post": {
+      "model": "voidheart:block/trawl_rib_rib_post",
+      "y": 270
+    }
+  }
+}

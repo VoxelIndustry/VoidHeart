@@ -686,7 +686,7 @@ public class ArmillaryTile extends TileBase
     }
 
     /** Whether a player may work the armillary, searching, abandoning, opening or severing: its owner and their covenant. Anyone may travel. */
-    boolean mayCommand(ServerPlayer player)
+    public boolean mayCommand(ServerPlayer player)
     {
         return owner == null || net.voxelindustry.voidheart.common.content.covenant.Covenants.allied(player.level().getServer(), owner, player.getUUID());
     }

@@ -66,6 +66,8 @@ final class AltarDraughts
 
         // Fifteen levels of experience, 315 points, priced as Offering
         offering((int) OfferingHarvest.priceOf(315), "ravenous_digging", "sin_infusion_pride", "sin_infusion_wrath", "sin_infusion_gluttony", "sin_infusion_sloth", "sin_infusion_greed");
+        // What hauls worlds home drinks what unmakes them
+        contravoid(4_000, "trawler_crown");
     }
 
     private void fiery(int amount, String... recipes)

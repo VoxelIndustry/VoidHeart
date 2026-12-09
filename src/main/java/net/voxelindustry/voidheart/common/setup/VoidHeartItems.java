@@ -193,8 +193,8 @@ public class VoidHeartItems
         RUBRUM_SHARD = registerItem("rubrum_shard", properties -> new LoreItem(properties, "voidheart.rubrum_shard.lore"));
         MEMORIAM_SHARD = registerItem("memoriam_shard", properties -> new LoreItem(properties, "voidheart.memoriam_shard.lore"));
         KERNACIAN_CORE = registerItem("kernacian_core", properties -> new KernacianCoreItem(properties.rarity(net.minecraft.world.item.Rarity.EPIC)));
-        PORTOLAN = registerItem("portolan", properties -> new net.voxelindustry.voidheart.common.item.LoreItem(properties.stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC),
-                "voidheart.portolan.lore", "voidheart.portolan.idle"));
+        PORTOLAN = registerItem("portolan", properties -> new net.voxelindustry.voidheart.common.content.trawler.PortolanItem(properties.stacksTo(1)
+                .rarity(net.minecraft.world.item.Rarity.EPIC)));
         DAEDALUS_CARVING_FRAGMENT = registerItem("daedalus_carving_fragment", properties -> new net.voxelindustry.voidheart.common.content.carving.CarvingFragmentItem(
                 properties.rarity(net.minecraft.world.item.Rarity.RARE), net.voxelindustry.voidheart.common.content.carving.CarvingKind.DAEDALUS));
         STUDY_LEAF = registerItem("study_leaf", net.voxelindustry.voidheart.common.content.atelier.StudyLeafItem::new);

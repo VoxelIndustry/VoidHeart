@@ -1,0 +1,26 @@
+{
+  "tier": 4,
+  "constellation": "deities",
+  "icon": "voidheart:trawler_crown",
+  "insight_cost": 72,
+  "knowledge_cost": 30000,
+  "knowledge_per_second": 5,
+  "strain": 95,
+  "requires": [
+    "voidheart:sealed_mind"
+  ],
+  "blueprint": "voidheart:world_trawler",
+  "unlocks": [
+    "voidheart:trawl_collar",
+    "voidheart:trawl_rib",
+    "voidheart:trawler_crown"
+  ],
+  "recipes": [
+    "voidheart:trawl_collar",
+    "voidheart:trawl_rib",
+    "voidheart:altar/trawler_crown"
+  ],
+  "pages": [
+    "voidheart:trawl_anchor"
+  ]
+}

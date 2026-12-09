@@ -5,6 +5,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.trawler.TrawlerCrownBlock;
+import net.voxelindustry.voidheart.common.content.trawler.TrawlerLayout;
 
 /**
  * Where a player comes out: beside the armillary, or where it used to stand if it was broken while they were away.
@@ -39,8 +41,10 @@ final class ArmillaryLanding
             }
         }
 
+        // A trawler's cage over the rings tops the column, and a player set down on it has nowhere to go: they come out in the rings instead
         var column = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, armillary);
-        return Vec3.atBottomCenterOf(column.getY() > level.getMinY() ? column : armillary.above());
+        boolean caged = level.getBlockState(TrawlerLayout.crownOver(armillary)).getBlock() instanceof TrawlerCrownBlock;
+        return Vec3.atBottomCenterOf(column.getY() > level.getMinY() && !caged ? column : armillary.above());
     }
 
     private static boolean canStand(ServerLevel level, BlockPos feet)
