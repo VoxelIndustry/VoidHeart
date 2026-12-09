@@ -90,6 +90,24 @@ public class VoidHeartRenderTypes
     public static final RenderType GLOW = RenderType.create(MODID + "_glow", RenderSetup.builder(GLOW_PIPELINE).setOitPipelines(OIT_GLOW).createRenderSetup());
 
     /**
+     * {@link #GLOW} that a place's fog thins only a third as fast, so a light carries further through it than the stone around it: the Still Depths'
+     * Colony, followed by its glow down a fogged trench. The render distance's fog still ends it.
+     */
+    private static final Identifier FOG_PIERCING_SHADER = Identifier.fromNamespaceAndPath(MODID, "core/fog_piercing_glow");
+    private static final RenderPipeline FOG_PIERCING_GLOW_PIPELINE = RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/fog_piercing_glow"))
+            .withFragmentShader(FOG_PIERCING_SHADER)
+            .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+            .withCull(false)
+            .build();
+    private static final OitPipelineSet OIT_FOG_PIERCING_GLOW = OitPipelineSet.builder(MODID + "_fog_piercing_glow",
+            RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET).withFragmentShader(FOG_PIERCING_SHADER).withCull(false).withShaderDefine("OIT_ADDITIVE")).build();
+
+    public static final RenderType FOG_PIERCING_GLOW = RenderType.create(MODID + "_fog_piercing_glow",
+            RenderSetup.builder(FOG_PIERCING_GLOW_PIPELINE).setOitPipelines(OIT_FOG_PIERCING_GLOW).createRenderSetup());
+
+    /**
      * Particles added to what is behind them instead of laid over it, so a cloud of them glows brighter where it is thick, as burning gas does,
      * and needs no sorting. They test depth without writing it.
      */

@@ -144,6 +144,71 @@ class RimeHazardsTest
         assertThat(effigies).as("effigies").isGreaterThan(1);
     }
 
+    @ParameterizedTest
+    @MethodSource("bastions")
+    void aurochs_standOnAWideFloorWithRoomOverIt(DungeonBlueprint blueprint)
+    {
+        var plan = DungeonPlan.generate(blueprint);
+        var grid = plan.grid();
+        var entry = plan.entry();
+        for (var mob : plan.mobs())
+        {
+            if (mob.mob() != DungeonMob.AUROCHS)
+                continue;
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                for (int dz = -1; dz <= 1; dz++)
+                {
+                    var floor = grid.material(mob.x() + dx, mob.y() - 1, mob.z() + dz);
+                    assertThat(floor.isCube() && !floor.isOpen()).as("floor %s under aurochs at %d %d %d of %s", floor, mob.x(), mob.y(), mob.z(), blueprint).isTrue();
+                    for (int up = 0; up <= 2; up++)
+                        assertThat(grid.material(mob.x() + dx, mob.y() + up, mob.z() + dz).isPassable()).as("room over aurochs at %d %d %d", mob.x(), mob.y(), mob.z()).isTrue();
+                }
+            }
+            double dx = mob.x() - entry[0];
+            double dy = mob.y() - entry[1];
+            double dz = mob.z() - entry[2];
+            assertThat(dx * dx + dy * dy + dz * dz).as("aurochs from the entry of %s", blueprint).isGreaterThan(RimeHazards.ENTRY_CLEARANCE * RimeHazards.ENTRY_CLEARANCE);
+            for (var other : plan.mobs())
+            {
+                if (other == mob)
+                    continue;
+                int reach = other.mob().halfWidth + RimeHazards.AUROCHS_MOB_CLEARANCE;
+                boolean near = Math.abs(other.x() - mob.x()) <= reach && Math.abs(other.z() - mob.z()) <= reach && Math.abs(other.y() - mob.y()) <= other.mob().height + 1;
+                assertThat(near).as("%s beside aurochs at %d %d %d of %s", other.mob(), mob.x(), mob.y(), mob.z(), blueprint).isFalse();
+            }
+        }
+    }
+
+    @Test
+    void mostBastions_haveAnAurochs()
+    {
+        int total = 0;
+        int kept = 0;
+        for (var arguments : bastions().toList())
+        {
+            var plan = DungeonPlan.generate((DungeonBlueprint) arguments.get()[0]);
+            total++;
+            if (plan.mobs().stream().anyMatch(mob -> mob.mob() == DungeonMob.AUROCHS))
+                kept++;
+        }
+        assertThat(kept).as("bastions with an aurochs").isGreaterThanOrEqualTo(total * 3 / 4);
+    }
+
+    @Test
+    void otherThemes_haveNoAurochs()
+    {
+        for (var theme : DungeonTheme.values())
+        {
+            if (theme == DungeonTheme.RIME)
+                continue;
+            var size = java.util.Arrays.stream(DungeonSize.values()).filter(theme::comesIn).reduce((a, b) -> b).orElseThrow();
+            var plan = DungeonPlan.generate(new DungeonBlueprint(size, theme, DungeonAddress.MAX_DIFFICULTY, DungeonLayout.values()[0], 4243L));
+            assertThat(plan.mobs()).as("mobs of %s", theme).noneMatch(mob -> mob.mob() == DungeonMob.AUROCHS);
+            assertThat(DungeonMobTable.roster(theme, DungeonAddress.MAX_DIFFICULTY)).doesNotContain(DungeonMob.AUROCHS);
+        }
+    }
+
     @Test
     void otherThemes_haveNone()
     {

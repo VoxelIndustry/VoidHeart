@@ -234,9 +234,22 @@ public class FiredampTile extends TileBase
         return state.is(BlockTags.CAMPFIRES) && state.getValue(CampfireBlock.LIT);
     }
 
+    /** A burning creature lights it, though never a Penitent, whose lamp is a lamp and whose own burning was ruled no spark. */
     private static boolean sparks(Entity entity)
     {
-        return entity.isOnFire() || entity instanceof Fireball;
+        return entity.isOnFire() && !(entity instanceof Penitent) || entity instanceof Fireball;
+    }
+
+    /** The pockets loaded in this level whose middle lies within reach of a point, whatever state their gas is in. */
+    public static List<FiredampTile> near(Level level, Vec3 at, double reach)
+    {
+        var found = new ArrayList<FiredampTile>();
+        for (var tile : LOADED)
+        {
+            if (tile.getLevel() == level && !tile.isRemoved() && !tile.cells.isEmpty() && tile.bounds().getCenter().distanceToSqr(at) <= reach * reach)
+                found.add(tile);
+        }
+        return found;
     }
 
     private int cellOf(Entity entity)

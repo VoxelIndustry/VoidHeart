@@ -168,6 +168,56 @@ class PalaceHazardsTest
         }
     }
 
+    @ParameterizedTest
+    @MethodSource("palaces")
+    void seneschals_standInAGatedRoomClearOfItsDoors(DungeonBlueprint blueprint)
+    {
+        var plan = DungeonPlan.generate(blueprint);
+        var grid = plan.grid();
+        var entry = plan.entry();
+        for (var mob : plan.mobs())
+        {
+            if (mob.mob() != DungeonMob.SENESCHAL)
+                continue;
+            int x = mob.x();
+            int y = mob.y();
+            int z = mob.z();
+            for (int up = 0; up < 3; up++)
+                assertThat(grid.material(x, y + up, z).isOpen()).as("room %d over seneschal at %d %d %d of %s", up, x, y, z, blueprint).isTrue();
+            var floor = grid.material(x, y - 1, z);
+            assertThat(floor.isCube() && !floor.isOpen()).as("floor %s under seneschal at %d %d %d", floor, x, y, z).isTrue();
+            var room = plan.gatedRooms().stream()
+                    .filter(gated -> x > gated.minX() && x < gated.maxX() && z > gated.minZ() && z < gated.maxZ() && y >= gated.minY() - 2 && y <= gated.maxY())
+                    .findFirst();
+            assertThat(room).as("gated room of seneschal at %d %d %d of %s", x, y, z, blueprint).isPresent();
+            for (var housing : room.get().housings())
+                assertThat(Math.max(Math.abs(housing[0] - x), Math.abs(housing[2] - z))).as("seneschal at %d %d %d from a gate", x, y, z)
+                        .isGreaterThanOrEqualTo(PalaceHazards.SENESCHAL_DOOR_CLEARANCE);
+            assertThat(Math.abs(x - entry[0]) + Math.abs(z - entry[2])).as("seneschal from the entry of %s", blueprint).isGreaterThan(CELL);
+        }
+    }
+
+    @Test
+    void mostGatedPalaces_haveASeneschal()
+    {
+        int gated = 0;
+        int kept = 0;
+        for (var arguments : palaces().toList())
+        {
+            var plan = DungeonPlan.generate((DungeonBlueprint) arguments.get()[0]);
+            boolean seneschal = plan.mobs().stream().anyMatch(mob -> mob.mob() == DungeonMob.SENESCHAL);
+            // It only keeps trapped rooms, so a palace without one has no seneschal
+            if (plan.gatedRooms().isEmpty())
+                assertThat(seneschal).as("seneschal without a trapped room in %s", arguments.get()[0]).isFalse();
+            else
+                gated++;
+            if (seneschal)
+                kept++;
+            assertThat(plan.gatedRooms()).hasSize(plan.traps().stream().map(trap -> trap.housings()).distinct().toList().size());
+        }
+        assertThat(kept).as("palaces with a seneschal").isGreaterThanOrEqualTo(gated * 3 / 4);
+    }
+
     @Test
     void otherThemes_haveNoneOfThem()
     {
@@ -178,7 +228,8 @@ class PalaceHazardsTest
             var size = java.util.Arrays.stream(DungeonSize.values()).filter(theme::comesIn).findFirst().orElseThrow();
             var plan = DungeonPlan.generate(new DungeonBlueprint(size, theme, DungeonAddress.MAX_DIFFICULTY, DungeonLayout.values()[0], 4243L));
             assertThat(plan.traps()).as("traps of %s", theme).isEmpty();
-            assertThat(plan.mobs()).as("mobs of %s", theme).noneMatch(mob -> mob.mob() == DungeonMob.SENTINEL_STATUE);
+            assertThat(plan.mobs()).as("mobs of %s", theme).noneMatch(mob -> mob.mob() == DungeonMob.SENTINEL_STATUE || mob.mob() == DungeonMob.SENESCHAL);
+            assertThat(plan.gatedRooms()).as("gated rooms of %s", theme).isEmpty();
             assertThat(DungeonMobTable.roster(theme, DungeonAddress.MAX_DIFFICULTY)).doesNotContain(DungeonMob.SENTINEL_STATUE);
         }
     }

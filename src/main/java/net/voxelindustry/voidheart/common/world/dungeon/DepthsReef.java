@@ -446,4 +446,157 @@ final class DepthsReef
             }
         }
     }
+
+    // The Colony ---------------------------------------------------------------------------------------------------------------------------
+
+    private static final long COLONY_SALT = 0xC010_4E1BL;
+    private static final int[] COLONIES_PER_SIZE = { 1, 1, 2 };
+    /** Open cells over the floor it needs to hang its bells and threads in, at its own column and those round it, and in a room with none to spare. */
+    public static final int COLONY_HEADROOM = 7;
+    public static final int COLONY_BREADTH = 1;
+    public static final int COLONY_CRAMPED_HEADROOM = 6;
+    public static final double COLONY_FROM_ENTRY = 14;
+    /** How far round it counts the smokers whose eruptions draw it into their jets. */
+    public static final double COLONY_VENT_REACH = 12;
+    private static final int COLONY_MOB_CLEARANCE = 1;
+    private static final int COLONY_ATTEMPTS = 40;
+    private static final int COLONY_FLOOR_REACH = 2;
+    /** Two colonies never start closer than this, so each has its own room to drift in. */
+    public static final double COLONY_SPACING = 20;
+
+    /**
+     * Sets the Colonies adrift, on a random of their own once every other mob and hazard is placed: in the rooms high enough for their threads to hang
+     * clear, the more smokers within reach the better, so a player can draw one into an eruption, on top of the mob budget as the Treants are. A trench
+     * with no room that high still gets one where it just fits.
+     */
+    static void standColonies(DungeonBlueprint blueprint, DungeonGrid grid, List<DungeonRoom> rooms, int[] entry, List<DungeonMobTable.Placement> mobs)
+    {
+        var random = RandomSource.create(blueprint.seed() ^ COLONY_SALT);
+        int difficulty = Math.max(DungeonAddress.MIN_DIFFICULTY, blueprint.difficulty());
+        int wanted = Math.max(1, COLONIES_PER_SIZE[blueprint.size().ordinal()] * (1 + difficulty) / (1 + DungeonAddress.MAX_DIFFICULTY));
+
+        var sites = new ArrayList<int[]>();
+        for (var room : rooms)
+        {
+            int[] site = colonySite(grid, room, entry, mobs, random, COLONY_HEADROOM, COLONY_BREADTH);
+            if (site != null)
+                sites.add(site);
+        }
+        if (sites.isEmpty())
+        {
+            for (var room : rooms)
+            {
+                int[] site = colonySite(grid, room, entry, mobs, random, COLONY_CRAMPED_HEADROOM, 0);
+                if (site != null)
+                    sites.add(site);
+            }
+        }
+        sites.sort((a, b) -> Integer.compare(b[3], a[3]));
+
+        var stood = new ArrayList<int[]>();
+        for (var site : sites)
+        {
+            if (stood.size() >= wanted)
+                break;
+            boolean crowded = false;
+            for (var other : stood)
+            {
+                double dx = other[0] - site[0], dy = other[1] - site[1], dz = other[2] - site[2];
+                if (dx * dx + dy * dy + dz * dz < COLONY_SPACING * COLONY_SPACING)
+                    crowded = true;
+            }
+            if (crowded)
+                continue;
+            mobs.add(new DungeonMobTable.Placement(DungeonMob.COLONY, site[0], site[1], site[2], Direction.UP, 0));
+            stood.add(site);
+        }
+    }
+
+    /** Of a few spots tried in the room, the one with the most smokers within its reach, as x, y, z and that count. */
+    private static int[] colonySite(DungeonGrid grid, DungeonRoom room, int[] entry, List<DungeonMobTable.Placement> mobs, RandomSource random, int headroom,
+                                    int breadth)
+    {
+        int[] best = null;
+        for (int attempt = 0; attempt < COLONY_ATTEMPTS; attempt++)
+        {
+            int x = room.minX() + random.nextInt(room.maxX() - room.minX() + 1);
+            int z = room.minZ() + random.nextInt(room.maxZ() - room.minZ() + 1);
+            for (int y = room.minY() - COLONY_FLOOR_REACH; y <= room.maxY(); y++)
+            {
+                if (!hangsColony(grid, x, y, z, headroom, breadth) || !clearOfColonyMobs(mobs, x, y, z))
+                    continue;
+                double dx = x - entry[0];
+                double dy = y - entry[1];
+                double dz = z - entry[2];
+                if (dx * dx + dy * dy + dz * dz < COLONY_FROM_ENTRY * COLONY_FROM_ENTRY)
+                    continue;
+                int score = ventsAround(grid, x, y, z);
+                if (best == null || score > best[3])
+                    best = new int[] { x, y, z, score };
+                break;
+            }
+        }
+        return best;
+    }
+
+    /** How many smokers lie within its reach. */
+    static int ventsAround(DungeonGrid grid, int x, int y, int z)
+    {
+        int reach = (int) Math.ceil(COLONY_VENT_REACH);
+        int count = 0;
+        for (int dy = -reach; dy <= reach; dy++)
+        {
+            for (int dz = -reach; dz <= reach; dz++)
+            {
+                for (int dx = -reach; dx <= reach; dx++)
+                {
+                    if (dx * dx + dy * dy + dz * dz > COLONY_VENT_REACH * COLONY_VENT_REACH || !grid.isInside(x + dx, y + dy, z + dz))
+                        continue;
+                    if (grid.material(x + dx, y + dy, z + dz) == SMOKER_VENT)
+                        count++;
+                }
+            }
+        }
+        return count;
+    }
+
+    /** Firm floor under it and open air over it for its bells and their threads, in its own column and those round it. */
+    static boolean hangsColony(DungeonGrid grid, int x, int y, int z, int headroom, int breadth)
+    {
+        if (!grid.isInside(x, y - 1, z))
+            return false;
+        var floor = grid.material(x, y - 1, z);
+        if (floor.isOpen() || !floor.isCube() || floor == SMOKER_VENT)
+            return false;
+        for (int dx = -breadth; dx <= breadth; dx++)
+        {
+            for (int dz = -breadth; dz <= breadth; dz++)
+            {
+                // Round its own column only the air its bells drift through need be clear, not the floor's growth
+                for (int up = dx == 0 && dz == 0 ? 0 : headroom / 2; up < headroom; up++)
+                {
+                    if (!grid.isInside(x + dx, y + up, z + dz) || !grid.material(x + dx, y + up, z + dz).isOpen())
+                        return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** Whether a colony could hang here at all, its own column clear to its height. */
+    static boolean fitsColony(DungeonGrid grid, int x, int y, int z)
+    {
+        return hangsColony(grid, x, y, z, COLONY_CRAMPED_HEADROOM, 0);
+    }
+
+    private static boolean clearOfColonyMobs(List<DungeonMobTable.Placement> mobs, int x, int y, int z)
+    {
+        for (var mob : mobs)
+        {
+            int reach = mob.mob().halfWidth + 1 + COLONY_MOB_CLEARANCE;
+            if (Math.abs(mob.x() - x) <= reach && Math.abs(mob.z() - z) <= reach && Math.abs(mob.y() - y) <= Math.max(mob.mob().height, COLONY_HEADROOM))
+                return false;
+        }
+        return true;
+    }
 }

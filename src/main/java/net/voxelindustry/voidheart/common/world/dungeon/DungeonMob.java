@@ -33,7 +33,32 @@ public enum DungeonMob
     MARIONETTE_JESTER(Family.MARIONETTE, 3, 5, 0, 3, 1, false),
 
     // Never drawn with the others: only the Palace's hazards set them up, against its walls and columns, facing into the room
-    SENTINEL_STATUE(Family.SENTINEL, 1, 0, 0, 2, 1, false);
+    SENTINEL_STATUE(Family.SENTINEL, 1, 0, 0, 2, 1, false),
+
+    // A Foundry's head mob, never drawn with the others: only its hazards stand one by a press, on top of the budget
+    FOREMAN(Family.FOREMAN, 1, 0, 1, 3, 1, false),
+    // A Palace's head mob, never drawn with the others: only its hazards stand one in a trapped room, on top of the budget
+    SENESCHAL(Family.SENESCHAL, 1, 0, 0, 3, 1, false),
+    // A Rime Bastion's head mob, never drawn with the others: only its hazards stand one in a wide hall, on top of the budget
+    AUROCHS(Family.AUROCHS, 1, 0, 1, 2, 1, false),
+    // The Salt Pits' head mob, never drawn with the others: only its hazards stand one in a pocket of firedamp, on top of the budget
+    PENITENT(Family.PENITENT, 1, 0, 0, 2, 1, false),
+    // The Glassed Wastes' head mob, never drawn with the others: only its dunes stand one on open ground near sand, on top of the budget
+    SANDCLAD(Family.SANDCLAD, 1, 0, 0, 3, 1, false),
+    // The Geode Reliquary's head mob, never drawn with the others: only its geodes stand one on open floor near clusters, on top of the budget
+    PEACOCK(Family.PEACOCK, 1, 0, 1, 3, 1, false),
+    // The Grand Theatre's head mob, never drawn with the others: only its theatres stand one in the wardrobe or by the stage, on top of the budget
+    UNDERSTUDY(Family.UNDERSTUDY, 1, 0, 0, 3, 1, false),
+    // A Cathedral's head mob, a Fallen never drawn with the others: only its hazards stand one among the choir, on top of the budget
+    CANTOR(Family.FALLEN, 1, 0, 0, 3, 1, false),
+    // The Void Temple's head mob, never drawn with the others: only its hazards set one adrift by its veins and phasing floor, on top of the budget
+    UNDERTOW(Family.UNDERTOW, 1, 0, 0, 3, 1, false),
+    // The Mycosis Hell's head mob, never drawn with the others: only its hazards stand one where it has room to sow, on top of the budget
+    CAP_MOTHER(Family.CAP_MOTHER, 1, 0, 0, 3, 1, false),
+    // The Still Depths' head mob, a chain of bells grown from one, never drawn with the others: only its reef sets one adrift high over the floor, on top of the budget
+    COLONY(Family.COLONY, 1, 0, 0, 3, 1, false, true),
+    // The Windward Monastery's head mob, never drawn with the others: only its hazards set one circling high over its terraces, on top of the budget
+    LAMMERGEIER(Family.LAMMERGEIER, 1, 0, 1, 2, 1, false, true);
 
     public enum Family
     {
@@ -42,7 +67,18 @@ public enum DungeonMob
         FALLEN,
         EYE,
         MARIONETTE,
-        SENTINEL;
+        SENTINEL,
+        FOREMAN,
+        SENESCHAL,
+        AUROCHS,
+        PENITENT,
+        SANDCLAD,
+        PEACOCK,
+        UNDERSTUDY,
+        UNDERTOW,
+        CAP_MOTHER,
+        COLONY,
+        LAMMERGEIER;
 
         public boolean livesIn(DungeonTheme theme)
         {
@@ -54,6 +90,17 @@ public enum DungeonMob
                 case EYE -> theme == DungeonTheme.DEPTHS || theme == DungeonTheme.SALT_PITS || theme == DungeonTheme.GEODE;
                 case MARIONETTE -> theme == DungeonTheme.THEATRE;
                 case SENTINEL -> theme == DungeonTheme.PALACE;
+                case FOREMAN -> theme == DungeonTheme.FOUNDRY;
+                case SENESCHAL -> theme == DungeonTheme.PALACE;
+                case AUROCHS -> theme == DungeonTheme.RIME;
+                case PENITENT -> theme == DungeonTheme.SALT_PITS;
+                case SANDCLAD -> theme == DungeonTheme.GLASSED;
+                case PEACOCK -> theme == DungeonTheme.GEODE;
+                case UNDERSTUDY -> theme == DungeonTheme.THEATRE;
+                case UNDERTOW -> theme == DungeonTheme.TEMPLE;
+                case CAP_MOTHER -> theme == DungeonTheme.MYCOSIS;
+                case COLONY -> theme == DungeonTheme.DEPTHS;
+                case LAMMERGEIER -> theme == DungeonTheme.MONASTERY;
             };
         }
     }

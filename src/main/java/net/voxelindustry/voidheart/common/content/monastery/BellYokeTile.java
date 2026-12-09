@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.content.monastery;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -87,6 +88,34 @@ public class BellYokeTile extends TileBase
         var floor = floor();
         return new AABB(floor.getX() + 0.5 - GustWind.RADIUS, floor.getY() - GustWind.BELOW, floor.getZ() + 0.5 - GustWind.RADIUS,
                 floor.getX() + 0.5 + GustWind.RADIUS, floor.getY() + GustWind.ABOVE + 1, floor.getZ() + 0.5 + GustWind.RADIUS);
+    }
+
+    /**
+     * The way the wind blows over a spot, if a yoke's gust there is blowing or about to, ignoring shelter: what the Lammergeier rides on its dives.
+     */
+    public static @Nullable Direction gustOver(Level level, Vec3 at)
+    {
+        int chunkX = SectionPos.blockToSectionCoord(at.x);
+        int chunkZ = SectionPos.blockToSectionCoord(at.z);
+        long time = level.getGameTime();
+        for (int cx = chunkX - 1; cx <= chunkX + 1; cx++)
+        {
+            for (int cz = chunkZ - 1; cz <= chunkZ + 1; cz++)
+            {
+                var chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null)
+                    continue;
+                for (var tile : chunk.getBlockEntities().values())
+                {
+                    if (!(tile instanceof BellYokeTile yoke) || GustCycle.phase(yoke.seed, time) == Phase.CALM)
+                        continue;
+                    var floor = yoke.floor();
+                    if (GustWind.reaches(at.x - floor.getX() - 0.5, at.y - floor.getY(), at.z - floor.getZ() - 0.5))
+                        return yoke.getBlockState().getValue(HorizontalDirectionalBlock.FACING);
+                }
+            }
+        }
+        return null;
     }
 
     private boolean inGust(BlockGetter level, Entity entity, Direction wind)

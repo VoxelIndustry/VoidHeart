@@ -156,6 +156,18 @@ public final class DungeonMobSpawner
             case MARIONETTE_DANCER -> VoidHeartEntities.MARIONETTE_DANCER;
             case MARIONETTE_JESTER -> VoidHeartEntities.MARIONETTE_JESTER;
             case SENTINEL_STATUE -> VoidHeartEntities.SENTINEL_STATUE;
+            case FOREMAN -> VoidHeartEntities.FOREMAN;
+            case SENESCHAL -> VoidHeartEntities.SENESCHAL;
+            case AUROCHS -> VoidHeartEntities.AUROCHS;
+            case PENITENT -> VoidHeartEntities.PENITENT;
+            case SANDCLAD -> VoidHeartEntities.SANDCLAD;
+            case PEACOCK -> VoidHeartEntities.PEACOCK;
+            case UNDERSTUDY -> VoidHeartEntities.UNDERSTUDY;
+            case CANTOR -> VoidHeartEntities.CANTOR;
+            case UNDERTOW -> VoidHeartEntities.UNDERTOW;
+            case LAMMERGEIER -> VoidHeartEntities.LAMMERGEIER;
+            case CAP_MOTHER -> VoidHeartEntities.CAP_MOTHER;
+            case COLONY -> VoidHeartEntities.COLONY_BELL;
         };
     }
 }

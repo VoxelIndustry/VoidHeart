@@ -84,6 +84,7 @@ public final class DungeonPlan
     private final List<int[]> chandeliers;
     private final List<int[]> presses;
     private final List<PalaceHazards.Trap> traps;
+    private final List<PalaceHazards.GatedRoom> gatedRooms;
     private final CathedralHazards.Laid cathedral;
     private final TempleHazards.Laid temple;
     private final ForestHazards.Laid forest;
@@ -137,7 +138,10 @@ public final class DungeonPlan
         sealShell();
         placeMobs();
         if (isGlassed())
+        {
             GlassedDunes.burrowCrabs(grid, mobs, this::isSafe);
+            GlassedDunes.standSandclads(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), entry, mobs);
+        }
         treants = new TreantTrunks(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).grow();
         chandeliers = blueprint.theme() == DungeonTheme.THEATRE
                       ? new TheatreHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).hang()
@@ -148,10 +152,18 @@ public final class DungeonPlan
         effigies = blueprint.theme() == DungeonTheme.RIME
                    ? new RimeHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).lay()
                    : List.of();
-        traps = blueprint.theme() == DungeonTheme.PALACE
-                ? new PalaceHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe,
-                                    (x, y, z) -> grid.isInside(x, y, z) && walkwayFloors.get(index(x, y, z)), entry, mobs, chests).lay()
-                : List.of();
+        if (blueprint.theme() == DungeonTheme.PALACE)
+        {
+            var palace = new PalaceHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe,
+                    (x, y, z) -> grid.isInside(x, y, z) && walkwayFloors.get(index(x, y, z)), entry, mobs, chests);
+            traps = palace.lay();
+            gatedRooms = palace.gatedRooms();
+        }
+        else
+        {
+            traps = List.of();
+            gatedRooms = List.of();
+        }
         cathedral = blueprint.theme() == DungeonTheme.CATHEDRAL
                     ? new CathedralHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).lay()
                     : CathedralHazards.Laid.NONE;
@@ -168,6 +180,22 @@ public final class DungeonPlan
         yokes = isMonastery()
                 ? new MonasteryHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).lay()
                 : List.of();
+        if (isSaltPits())
+            SaltPitsHazards.standPenitents(blueprint, grid, firedamp, mobs);
+        if (blueprint.theme() == DungeonTheme.GEODE)
+            GeodeGrowth.standPeacocks(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), entry, mobs);
+        if (blueprint.theme() == DungeonTheme.THEATRE)
+            TheatreHazards.standUnderstudies(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), entry, mobs);
+        if (blueprint.theme() == DungeonTheme.CATHEDRAL)
+            CathedralHazards.standCantors(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), entry, mobs);
+        if (blueprint.theme() == DungeonTheme.TEMPLE)
+            TempleHazards.standUndertows(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), entry, mobs, temple);
+        if (blueprint.theme() == DungeonTheme.MYCOSIS)
+            MycosisHazards.standCapMothers(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), entry, mobs, mycosis);
+        if (isNatural())
+            DepthsReef.standColonies(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), entry, mobs);
+        if (isMonastery())
+            MonasteryHazards.standLammergeiers(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), entry, mobs, yokes);
         // Elites draw from a random of their own so that choosing them leaves the rest of the plan as it was
         DungeonElites.assign(mobs, blueprint.difficulty(), RandomSource.create(blueprint.seed() ^ ELITE_SALT));
     }
@@ -362,6 +390,12 @@ public final class DungeonPlan
     public MycosisHazards.Laid mycosisHazards()
     {
         return mycosis;
+    }
+
+    /** A Palace's trapped rooms, which its Seneschals walk and seal. */
+    public List<PalaceHazards.GatedRoom> gatedRooms()
+    {
+        return gatedRooms;
     }
 
     /**

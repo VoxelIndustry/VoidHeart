@@ -426,4 +426,174 @@ public final class TempleHazards
         double dz = z - entry[2];
         return dx * dx + dy * dy + dz * dz > ENTRY_CLEARANCE * ENTRY_CLEARANCE;
     }
+
+    // The Undertow -------------------------------------------------------------------------------------------------------------------------
+
+    private static final long UNDERTOW_SALT = 0x0D7E_A10FL;
+    private static final int[] UNDERTOWS_PER_SIZE = { 1, 2, 3 };
+    /** Open cells it needs over the floor to hang in, and to either side so it isn't wedged in a passage. */
+    public static final int UNDERTOW_HEADROOM = 4;
+    public static final int UNDERTOW_BREADTH = 1;
+    public static final int UNDERTOW_CRAMPED_HEADROOM = 3;
+    public static final double UNDERTOW_FROM_ENTRY = 12;
+    /** How far round it counts the veins and phasing floor its breath can drag a player over, and how much more a tile weighs than a vein. */
+    public static final double UNDERTOW_HAZARD_REACH = 8;
+    private static final int TILE_WEIGHT = 2;
+    private static final int UNDERTOW_MOB_CLEARANCE = 1;
+    private static final int UNDERTOW_ATTEMPTS = 40;
+    private static final int UNDERTOW_FLOOR_REACH = 2;
+    /** Two Undertows never hang closer than this, so their breaths don't pull against each other. */
+    public static final double UNDERTOW_SPACING = 16;
+
+    /**
+     * Sets the Undertows adrift, on a random of their own once every other mob and hazard is placed: in the rooms whose floor breathes and phases most
+     * within its reach, so its pull drags players over gaps and its throw meets a vein's lift, on top of the mob budget as the Treants are. A temple with
+     * no such floor still gets one, and one with no room wide and high enough gets one where its own height fits.
+     */
+    static void standUndertows(DungeonBlueprint blueprint, DungeonGrid grid, List<DungeonRoom> rooms, int[] entry, List<DungeonMobTable.Placement> mobs,
+                               Laid laid)
+    {
+        var random = RandomSource.create(blueprint.seed() ^ UNDERTOW_SALT);
+        int difficulty = Math.max(DungeonAddress.MIN_DIFFICULTY, blueprint.difficulty());
+        int wanted = Math.max(1, UNDERTOWS_PER_SIZE[blueprint.size().ordinal()] * (1 + difficulty) / (1 + DungeonAddress.MAX_DIFFICULTY));
+
+        // The best spot each room offers, then the rooms by how much hazard lies round that spot
+        var sites = new ArrayList<int[]>();
+        for (var room : rooms)
+        {
+            int[] site = undertowSite(grid, room, entry, mobs, laid, random, false);
+            if (site != null)
+                sites.add(site);
+        }
+        if (sites.isEmpty())
+        {
+            for (var room : rooms)
+            {
+                int[] site = undertowSite(grid, room, entry, mobs, laid, random, true);
+                if (site != null)
+                    sites.add(site);
+            }
+        }
+        sites.sort((a, b) -> Integer.compare(b[3], a[3]));
+
+        var stood = new ArrayList<int[]>();
+        for (var site : sites)
+        {
+            if (stood.size() >= wanted)
+                break;
+            boolean crowded = false;
+            for (var other : stood)
+            {
+                double dx = other[0] - site[0], dy = other[1] - site[1], dz = other[2] - site[2];
+                if (dx * dx + dy * dy + dz * dz < UNDERTOW_SPACING * UNDERTOW_SPACING)
+                    crowded = true;
+            }
+            if (crowded)
+                continue;
+            mobs.add(new DungeonMobTable.Placement(DungeonMob.UNDERTOW, site[0], site[1], site[2], Direction.UP, 0));
+            stood.add(site);
+        }
+    }
+
+    /** Of a few spots tried in the room, the one with the most hazard within its reach, as x, y, z and that score. */
+    private static int[] undertowSite(DungeonGrid grid, DungeonRoom room, int[] entry, List<DungeonMobTable.Placement> mobs, Laid laid, RandomSource random,
+                                      boolean cramped)
+    {
+        int[] best = null;
+        for (int attempt = 0; attempt < UNDERTOW_ATTEMPTS; attempt++)
+        {
+            int x = room.minX() + random.nextInt(room.maxX() - room.minX() + 1);
+            int z = room.minZ() + random.nextInt(room.maxZ() - room.minZ() + 1);
+            for (int y = room.minY() - UNDERTOW_FLOOR_REACH; y <= room.maxY(); y++)
+            {
+                if (!(cramped ? fitsUndertow(grid, x, y, z) : hangsUndertow(grid, x, y, z)) || !clearOfUndertowMobs(mobs, x, y, z))
+                    continue;
+                double dx = x - entry[0];
+                double dy = y - entry[1];
+                double dz = z - entry[2];
+                if (dx * dx + dy * dy + dz * dz < UNDERTOW_FROM_ENTRY * UNDERTOW_FROM_ENTRY)
+                    continue;
+                int score = hazardAround(laid, x, y, z);
+                if (best == null || score > best[3])
+                    best = new int[] { x, y, z, score };
+                break;
+            }
+        }
+        return best;
+    }
+
+    /** How much breathing and phasing floor lies within its reach, a tile counting more than a vein. */
+    static int hazardAround(Laid laid, int x, int y, int z)
+    {
+        int score = 0;
+        for (var tile : laid.tiles())
+        {
+            if (within(tile, x, y, z, UNDERTOW_HAZARD_REACH))
+                score += TILE_WEIGHT;
+        }
+        for (var vein : laid.veins())
+        {
+            if (within(vein, x, y, z, UNDERTOW_HAZARD_REACH))
+                score++;
+        }
+        return score;
+    }
+
+    private static boolean within(int[] at, int x, int y, int z, double reach)
+    {
+        double dx = at[0] - x, dy = at[1] - y, dz = at[2] - z;
+        return dx * dx + dy * dy + dz * dz <= reach * reach;
+    }
+
+    /** Firm floor under it and open air over it, its own column and those beside it, to hang in. */
+    static boolean hangsUndertow(DungeonGrid grid, int x, int y, int z)
+    {
+        if (!grid.isInside(x, y - 1, z))
+            return false;
+        var floor = grid.material(x, y - 1, z);
+        // Never over the temple's moving floor, as no mob is
+        if (floor.isOpen() || !floor.isCube() || floor == PHASING_TILE || floor == BREATHING_VEIN)
+            return false;
+        for (int dx = -UNDERTOW_BREADTH; dx <= UNDERTOW_BREADTH; dx++)
+        {
+            for (int dz = -UNDERTOW_BREADTH; dz <= UNDERTOW_BREADTH; dz++)
+            {
+                int height = dx == 0 && dz == 0 ? UNDERTOW_HEADROOM : UNDERTOW_HEADROOM - 1;
+                for (int up = dx == 0 && dz == 0 ? 0 : 1; up < height; up++)
+                {
+                    if (!grid.isInside(x + dx, y + up, z + dz) || !grid.material(x + dx, y + up, z + dz).isOpen())
+                        return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** Firm floor under it and only its own height open over it, for a temple with no room to spare. */
+    static boolean fitsUndertow(DungeonGrid grid, int x, int y, int z)
+    {
+        if (!grid.isInside(x, y - 1, z))
+            return false;
+        var floor = grid.material(x, y - 1, z);
+        // Never over the temple's moving floor, as no mob is
+        if (floor.isOpen() || !floor.isCube() || floor == PHASING_TILE || floor == BREATHING_VEIN)
+            return false;
+        for (int up = 0; up < UNDERTOW_CRAMPED_HEADROOM; up++)
+        {
+            if (!grid.isInside(x, y + up, z) || !grid.material(x, y + up, z).isOpen())
+                return false;
+        }
+        return true;
+    }
+
+    private static boolean clearOfUndertowMobs(List<DungeonMobTable.Placement> mobs, int x, int y, int z)
+    {
+        for (var mob : mobs)
+        {
+            int reach = mob.mob().halfWidth + 1 + UNDERTOW_MOB_CLEARANCE;
+            if (Math.abs(mob.x() - x) <= reach && Math.abs(mob.z() - z) <= reach && Math.abs(mob.y() - y) <= Math.max(mob.mob().height, UNDERTOW_HEADROOM))
+                return false;
+        }
+        return true;
+    }
 }

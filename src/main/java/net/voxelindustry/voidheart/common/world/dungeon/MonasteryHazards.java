@@ -401,6 +401,146 @@ public final class MonasteryHazards
         yokes.add(new Yoke(x, beamY, z, wind));
     }
 
+    // The Lammergeier ------------------------------------------------------------------------------------------------
+
+    /** How high over its terrace a Lammergeier circles, at most and at least, as the open air over it allows. */
+    public static final int LAMMERGEIER_HOVER = 10;
+    public static final int LAMMERGEIER_LEAST_HOVER = 7;
+    /** How much open air it needs round the cell it takes shape in, and how far its terrace must be from the entry and from another's. */
+    public static final int LAMMERGEIER_BREADTH = 2;
+    public static final double LAMMERGEIER_FROM_ENTRY = 16;
+    /** How near the entry it may circle when nowhere farther will do, as on a small monastery's single pillar. */
+    public static final double LAMMERGEIER_LEAST_FROM_ENTRY = 10;
+    public static final double LAMMERGEIER_SPACING = 24;
+    /** How far from its terrace the yokes it likes to circle over may stand. */
+    public static final int LAMMERGEIER_WIND_REACH = 12;
+    private static final long LAMMERGEIER_SALT = 0x1A33E6E1L;
+    private static final int LAMMERGEIER_ATTEMPTS = 40;
+
+    /**
+     * Sets the Lammergeiers circling high over open terraces, those with the most yokes near them first, so they dive with the gusts. On top of the mob
+     * budget and on a random of their own, so the rest of the monastery is the same with or without them.
+     */
+    static void standLammergeiers(DungeonBlueprint blueprint, DungeonGrid grid, List<DungeonRoom> rooms, int[] entry, List<DungeonMobTable.Placement> mobs,
+                                  List<Yoke> yokes)
+    {
+        var random = RandomSource.create(blueprint.seed() ^ LAMMERGEIER_SALT);
+        int difficulty = Math.max(1, blueprint.difficulty());
+        int wanted = switch (blueprint.size())
+        {
+            case SMALL -> 1;
+            case MEDIUM -> difficulty >= 3 ? 2 : 1;
+            default -> difficulty >= 3 ? 3 : 2;
+        };
+
+        var sites = new ArrayList<int[]>();
+        for (var room : rooms)
+        {
+            int[] best = null;
+            for (int attempt = 0; attempt < LAMMERGEIER_ATTEMPTS; attempt++)
+            {
+                int x = room.minX() + random.nextInt(room.maxX() - room.minX() + 1);
+                int z = room.minZ() + random.nextInt(room.maxZ() - room.minZ() + 1);
+                var site = lammergeierSite(grid, entry, yokes, x, z, room.minY() - 1, room.maxY(), LAMMERGEIER_FROM_ENTRY);
+                if (site != null && (best == null || site[4] > best[4]))
+                    best = site;
+            }
+            if (best != null)
+                sites.add(best);
+        }
+        // A small monastery's terraces may all lie near the entry, so look over every column, nearer to it, before giving up on a bird
+        if (sites.isEmpty())
+        {
+            for (int x = 0; x < grid.width; x++)
+            {
+                for (int z = 0; z < grid.depth; z++)
+                {
+                    var site = lammergeierSite(grid, entry, yokes, x, z, 0, grid.height - 1, LAMMERGEIER_LEAST_FROM_ENTRY);
+                    if (site != null)
+                        sites.add(site);
+                }
+            }
+        }
+        sites.sort((a, b) -> Integer.compare(b[4], a[4]));
+
+        var stood = new ArrayList<int[]>();
+        for (var site : sites)
+        {
+            if (stood.size() >= wanted)
+                break;
+            boolean crowded = false;
+            for (var other : stood)
+            {
+                double dx = other[0] - site[0], dz = other[2] - site[2];
+                if (dx * dx + dz * dz < LAMMERGEIER_SPACING * LAMMERGEIER_SPACING)
+                    crowded = true;
+            }
+            if (crowded)
+                continue;
+            mobs.add(new DungeonMobTable.Placement(DungeonMob.LAMMERGEIER, site[0], site[1] + site[3] - 1, site[2], Direction.UP, 0));
+            stood.add(site);
+        }
+    }
+
+    /** The lowest terrace in this column a bird may circle over, as x, floor y, z, hover and score, or null. */
+    private static int[] lammergeierSite(DungeonGrid grid, int[] entry, List<Yoke> yokes, int x, int z, int fromY, int toY, double fromEntry)
+    {
+        for (int y = fromY; y <= toY; y++)
+        {
+            int hover = openOver(grid, x, y, z);
+            if (hover < LAMMERGEIER_LEAST_HOVER)
+                continue;
+            double dx = x - entry[0], dy = y - entry[1], dz = z - entry[2];
+            if (dx * dx + dy * dy + dz * dz < fromEntry * fromEntry)
+                continue;
+            return new int[] { x, y, z, hover, yokesNear(yokes, x, y, z) * 4 + hover };
+        }
+        return null;
+    }
+
+    /**
+     * How high the open air over a terrace's floor cell reaches, up to {@link #LAMMERGEIER_HOVER}, with room round its top for a bird's wings: 0 for
+     * anything but standable floor under the open sky.
+     */
+    static int openOver(DungeonGrid grid, int x, int floorY, int z)
+    {
+        if (!grid.isInside(x, floorY, z))
+            return 0;
+        var floor = grid.material(x, floorY, z);
+        if (!(floor == FLOOR || floor == FLOOR_TRIM || floor == ROCK))
+            return 0;
+        int open = 0;
+        while (open < LAMMERGEIER_HOVER && grid.isInside(x, floorY + 1 + open, z) && grid.material(x, floorY + 1 + open, z).isOpen())
+            open++;
+        if (open < LAMMERGEIER_LEAST_HOVER)
+            return 0;
+        int top = floorY + open;
+        for (int dx = -LAMMERGEIER_BREADTH; dx <= LAMMERGEIER_BREADTH; dx++)
+        {
+            for (int dz = -LAMMERGEIER_BREADTH; dz <= LAMMERGEIER_BREADTH; dz++)
+            {
+                for (int up = -1; up <= 0; up++)
+                {
+                    if (!grid.isInside(x + dx, top + up, z + dz) || !grid.material(x + dx, top + up, z + dz).isOpen())
+                        return 0;
+                }
+            }
+        }
+        return open;
+    }
+
+    private static int yokesNear(List<Yoke> yokes, int x, int y, int z)
+    {
+        int count = 0;
+        for (var yoke : yokes)
+        {
+            double dx = yoke.x() - x, dz = yoke.z() - z;
+            if (dx * dx + dz * dz <= LAMMERGEIER_WIND_REACH * LAMMERGEIER_WIND_REACH && Math.abs(yoke.y() - y) <= LAMMERGEIER_WIND_REACH)
+                count++;
+        }
+        return count;
+    }
+
     private boolean clearOfYokes(int x, int y, int z)
     {
         for (var other : yokes)
