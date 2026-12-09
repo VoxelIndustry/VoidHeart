@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=east,icon=0": {
+      "model": "voidheart:block/icon_panel_0",
+      "y": 90
+    },
+    "facing=east,icon=1": {
+      "model": "voidheart:block/icon_panel_1",
+      "y": 90
+    },
+    "facing=east,icon=2": {
+      "model": "voidheart:block/icon_panel_2",
+      "y": 90
+    },
+    "facing=east,icon=3": {
+      "model": "voidheart:block/icon_panel_3",
+      "y": 90
+    },
+    "facing=north,icon=0": {
+      "model": "voidheart:block/icon_panel_0"
+    },
+    "facing=north,icon=1": {
+      "model": "voidheart:block/icon_panel_1"
+    },
+    "facing=north,icon=2": {
+      "model": "voidheart:block/icon_panel_2"
+    },
+    "facing=north,icon=3": {
+      "model": "voidheart:block/icon_panel_3"
+    },
+    "facing=south,icon=0": {
+      "model": "voidheart:block/icon_panel_0",
+      "y": 180
+    },
+    "facing=south,icon=1": {
+      "model": "voidheart:block/icon_panel_1",
+      "y": 180
+    },
+    "facing=south,icon=2": {
+      "model": "voidheart:block/icon_panel_2",
+      "y": 180
+    },
+    "facing=south,icon=3": {
+      "model": "voidheart:block/icon_panel_3",
+      "y": 180
+    },
+    "facing=west,icon=0": {
+      "model": "voidheart:block/icon_panel_0",
+      "y": 270
+    },
+    "facing=west,icon=1": {
+      "model": "voidheart:block/icon_panel_1",
+      "y": 270
+    },
+    "facing=west,icon=2": {
+      "model": "voidheart:block/icon_panel_2",
+      "y": 270
+    },
+    "facing=west,icon=3": {
+      "model": "voidheart:block/icon_panel_3",
+      "y": 270
+    }
+  }
+}

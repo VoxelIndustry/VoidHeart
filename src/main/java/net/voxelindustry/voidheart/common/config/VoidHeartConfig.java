@@ -130,6 +130,14 @@ public class VoidHeartConfig
     public boolean researchGating = true;
 
     @AutoGen(category = RESEARCH)
+    @TickBox
+    @SerialEntry(value = "research_read_hint", comment = "Remind, at the foot of the tooltip of each item the research describes, which key reads its page")
+    public boolean researchReadHint = true;
+
+    @SerialEntry(value = "research_pinned_page", comment = "The item whose research page is pinned to the screen, set from the page itself, empty for none")
+    public String researchPinnedPage = "";
+
+    @AutoGen(category = RESEARCH)
     @FloatSlider(min = 0.01F, max = 5, step = 0.01F, format = "%.2f")
     @SerialEntry(value = "knowledge_base_rate", comment = "Knowledge per second a repository gathers, before research")
     public float knowledgeBaseRate = 0.1F;

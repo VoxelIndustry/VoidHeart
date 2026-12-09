@@ -15,11 +15,12 @@ import java.util.Optional;
  * hanging it from them on the map. A blueprint keeps it out of sight until the player has learned that blueprint, see {@link Blueprints}.
  * Its litanies and glyphs are known to whoever finished it, see the rune system's Litanies and {@link PlayerKnowledge#knowsGlyph(Glyph, java.util.Map)}.
  * Its guide says how the map leads to it, see {@link Guide}. A research raising what each Knowledge Column holds also says how many count, the deepest one
- * finished setting the limit, see {@link PlayerKnowledge#columnLimit}. */
+ * finished setting the limit, see {@link PlayerKnowledge#columnLimit}. Its pages are items it describes without making them, such as what is found below
+ * or what another research's recipe makes from them, and which the repository then shows a page for under it as it does for what it unlocks. */
 public record Research(int tier, Constellation constellation, Identifier icon, int insightCost, double knowledgeCost, double knowledgePerSecond,
                        List<Identifier> requires, double passiveBonus, double columnCapacity, double cogitantRate, int strain, List<Identifier> unlocks,
                        List<Identifier> recipes, List<Identifier> hiddenUntil, Optional<Identifier> blueprint, List<Identifier> litanies, List<Glyph> glyphs,
-                       Guide guide, int columnLimit)
+                       Guide guide, int columnLimit, List<Identifier> pages)
 {
     /**
      * How the map leads a player to a research.
@@ -43,7 +44,7 @@ public record Research(int tier, Constellation constellation, Identifier icon, i
                     List<Identifier> recipes, List<Identifier> hiddenUntil, Optional<Identifier> blueprint, List<Identifier> litanies, List<Glyph> glyphs)
     {
         this(tier, constellation, icon, insightCost, knowledgeCost, knowledgePerSecond, requires, passiveBonus, columnCapacity, cogitantRate, strain, unlocks, recipes, hiddenUntil,
-                blueprint, litanies, glyphs, Guide.NONE, 0);
+                blueprint, litanies, glyphs, Guide.NONE, 0, List.of());
     }
 
     public Research(int tier, Constellation constellation, Identifier icon, int insightCost, double knowledgeCost, double knowledgePerSecond,
@@ -103,29 +104,43 @@ public record Research(int tier, Constellation constellation, Identifier icon, i
             Codec.BOOL.optionalFieldOf("beacon", false).forGetter(research -> research.guide().beacon()),
             Codec.intRange(0, 1000).optionalFieldOf("golden", 0).forGetter(research -> research.guide().golden()),
             Identifier.CODEC.listOf().optionalFieldOf("clues", List.of()).forGetter(research -> research.guide().clues()),
-            Codec.intRange(0, 1024).optionalFieldOf("column_limit", 0).forGetter(Research::columnLimit)
-    ).apply(instance, (research, glyphs, beacon, golden, clues, columnLimit) -> research.teaching(glyphs).guided(new Guide(beacon, golden, List.copyOf(clues)))
-            .limitingColumns(columnLimit)));
+            Codec.intRange(0, 1024).optionalFieldOf("column_limit", 0).forGetter(Research::columnLimit),
+            Identifier.CODEC.listOf().optionalFieldOf("pages", List.of()).forGetter(Research::pages)
+    ).apply(instance, (research, glyphs, beacon, golden, clues, columnLimit, pages) -> research.teaching(glyphs).guided(new Guide(beacon, golden, List.copyOf(clues)))
+            .limitingColumns(columnLimit).describing(pages)));
 
     /** The same research, teaching these glyphs. */
     public Research teaching(List<Glyph> glyphs)
     {
         return new Research(tier, constellation, icon, insightCost, knowledgeCost, knowledgePerSecond, requires, passiveBonus, columnCapacity, cogitantRate, strain, unlocks,
-                recipes, hiddenUntil, blueprint, litanies, List.copyOf(glyphs), guide, columnLimit);
+                recipes, hiddenUntil, blueprint, litanies, List.copyOf(glyphs), guide, columnLimit, pages);
     }
 
     /** The same research, led to by this guide. */
     public Research guided(Guide guide)
     {
         return new Research(tier, constellation, icon, insightCost, knowledgeCost, knowledgePerSecond, requires, passiveBonus, columnCapacity, cogitantRate, strain, unlocks,
-                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit);
+                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit, pages);
     }
 
     /** The same research, letting that many Knowledge Columns count. */
     public Research limitingColumns(int columnLimit)
     {
         return new Research(tier, constellation, icon, insightCost, knowledgeCost, knowledgePerSecond, requires, passiveBonus, columnCapacity, cogitantRate, strain, unlocks,
-                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit);
+                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit, pages);
+    }
+
+    /** The same research, with a page for each of these items besides what it unlocks. */
+    public Research describing(List<Identifier> pages)
+    {
+        return new Research(tier, constellation, icon, insightCost, knowledgeCost, knowledgePerSecond, requires, passiveBonus, columnCapacity, cogitantRate, strain, unlocks,
+                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit, List.copyOf(pages));
+    }
+
+    /** Whether the repository shows a page for this item under it: what it unlocks, and what it describes without making. */
+    public boolean hasPageFor(Identifier item)
+    {
+        return unlocks.contains(item) || pages.contains(item);
     }
 
     /**

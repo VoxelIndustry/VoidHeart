@@ -1,6 +1,5 @@
 package net.voxelindustry.voidheart.gametest;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -52,6 +51,8 @@ import java.util.function.Predicate;
 public class PalaceClientTest implements FabricClientGameTest
 {
     private static final int MAX_SEARCH = 96;
+    /** Degrees a generated sentinel may stand turned from the way its plan faced it */
+    private static final float SENTINEL_FACING_SLACK = 15;
     private static final int CHUNK_ARRIVAL_TICKS = 30;
     private static final int CHUNK_TIMEOUT_TICKS = 600;
     private static final int SETTLE_TICKS = 30;
@@ -83,28 +84,35 @@ public class PalaceClientTest implements FabricClientGameTest
             server.runCommand("gamerule advance_weather false");
             server.runCommand("difficulty normal");
             context.waitTicks(10);
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            context.getInput().pressKey(InputConstants.KEY_F1);
-
+            // All tests share one client, so the camera and HUD go back as they were, whether this passes or not
+            var saved = context.computeOnClient(minecraft -> new GameTestKit.ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
             SoundEventListener listener = (SoundInstance sound, WeighedSoundEvents events, float range) -> HEARD.add(sound.getIdentifier());
-            context.runOnClient(minecraft -> minecraft.getSoundManager().addListener(listener));
-            context.runOnClient(PalaceClientTest::checkSoundsResolve);
+            try
+            {
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                GameTestKit.hideGui(context, true);
 
-            gallery(context, server, waitForChunks);
-            gateTrap(context, server, waitForChunks);
-            trappedCoffer(context, server, waitForChunks);
-            sentinel(context, server, waitForChunks);
+                context.runOnClient(minecraft -> minecraft.getSoundManager().addListener(listener));
+                context.runOnClient(PalaceClientTest::checkSoundsResolve);
 
-            server.runCommand("gamemode spectator @a");
-            server.runCommand("effect clear @a");
-            long seed = server.computeOnServer(minecraft -> VoidDungeons.level(minecraft).getSeed());
-            var address = find(seed);
-            server.runOnServer(minecraft -> checkHazardsPlaced(minecraft, address, seed));
-            dungeonGate(context, server, address, seed, waitForChunks);
-            dungeonSentinel(context, server, address, seed, waitForChunks);
+                gallery(context, server, waitForChunks);
+                gateTrap(context, server, waitForChunks);
+                trappedCoffer(context, server, waitForChunks);
+                sentinel(context, server, waitForChunks);
 
-            context.runOnClient(minecraft -> minecraft.getSoundManager().removeListener(listener));
-            context.getInput().pressKey(InputConstants.KEY_F1);
+                server.runCommand("gamemode spectator @a");
+                server.runCommand("effect clear @a");
+                long seed = server.computeOnServer(minecraft -> VoidDungeons.level(minecraft).getSeed());
+                var address = find(seed);
+                server.runOnServer(minecraft -> checkHazardsPlaced(minecraft, address, seed));
+                dungeonGate(context, server, address, seed, waitForChunks);
+                dungeonSentinel(context, server, address, seed, waitForChunks);
+            }
+            finally
+            {
+                context.runOnClient(minecraft -> minecraft.getSoundManager().removeListener(listener));
+                GameTestKit.restoreClient(context, server, saved);
+            }
         }
     }
 
@@ -553,6 +561,18 @@ public class PalaceClientTest implements FabricClientGameTest
         double sz = origin.getZ() + placement.z() + 0.5;
         look(server, "voidheart:dungeons", sx + facing.getStepX() * 5, sy + 2, sz + facing.getStepZ() * 5, sx, sy + 1.2, sz);
         settle(context, waitForChunks);
+        // The plan's placement alone would let a Palace whose generation dropped the statue still reach the picture
+        String standing = server.computeOnServer(minecraft ->
+        {
+            var level = VoidDungeons.level(minecraft);
+            var near = level.getEntitiesOfClass(SentinelStatue.class, new net.minecraft.world.phys.AABB(sx - 1.5, sy - 1, sz - 1.5, sx + 1.5, sy + 3, sz + 1.5));
+            if (near.isEmpty())
+                return "no sentinel stands at " + sx + " " + sy + " " + sz;
+            float off = Math.abs(net.minecraft.util.Mth.wrapDegrees(near.getFirst().getYRot() - facing.toYRot()));
+            return off > SENTINEL_FACING_SLACK ? "the sentinel at " + sx + " " + sy + " " + sz + " faces " + near.getFirst().getYRot() + ", not " + facing.toYRot() : null;
+        });
+        if (standing != null)
+            throw new AssertionError(standing);
         context.takeScreenshot("palace-dungeon-sentinel");
     }
 

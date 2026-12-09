@@ -66,7 +66,7 @@ class DungeonMobPlanTest
             assertThat(mobs.stream().anyMatch(mob -> mob.family == EYE)).as("eyes in %s", theme).isEqualTo(depths || theme == DungeonTheme.SALT_PITS || theme == DungeonTheme.GEODE);
 
             boolean pests = theme == DungeonTheme.FOREST || theme == DungeonTheme.MYCOSIS || theme == DungeonTheme.GLASSED || depths;
-            boolean fallen = theme == DungeonTheme.TEMPLE || theme == DungeonTheme.CATHEDRAL || theme == DungeonTheme.RIME;
+            boolean fallen = theme == DungeonTheme.TEMPLE || theme == DungeonTheme.CATHEDRAL || theme == DungeonTheme.RIME || theme == DungeonTheme.MONASTERY;
             assertThat(mobs.stream().anyMatch(mob -> mob.family == PEST)).as("pests in %s", theme).isEqualTo(pests);
             assertThat(mobs.stream().anyMatch(mob -> mob.family == FALLEN)).as("fallen in %s", theme).isEqualTo(fallen);
             assertThat(mobs.stream().anyMatch(mob -> mob.family == MARIONETTE)).as("marionettes in %s", theme).isEqualTo(theme == DungeonTheme.THEATRE);

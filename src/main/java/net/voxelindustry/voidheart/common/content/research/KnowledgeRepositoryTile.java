@@ -320,6 +320,14 @@ public class KnowledgeRepositoryTile extends TileBase
         return new Vec3(worldPosition.getX() + 0.5 + facing.getStepX() * TABLET_OFFSET, worldPosition.getY() + TABLET_HEIGHT, worldPosition.getZ() + 0.5 + facing.getStepZ() * TABLET_OFFSET);
     }
 
+    /**
+     * @return whether its owner has columns counted around it, as last synced
+     */
+    public boolean hasColumns()
+    {
+        return hasColumns;
+    }
+
     public void setOwner(UUID owner)
     {
         this.owner = Optional.of(owner);

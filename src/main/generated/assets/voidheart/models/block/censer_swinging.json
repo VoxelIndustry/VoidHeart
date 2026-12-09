@@ -1,0 +1,106 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#censer_top"
+        },
+        "east": {
+          "texture": "#censer"
+        },
+        "north": {
+          "texture": "#censer"
+        },
+        "south": {
+          "texture": "#censer"
+        },
+        "up": {
+          "texture": "#censer_top"
+        },
+        "west": {
+          "texture": "#censer"
+        }
+      },
+      "from": [
+        5.0,
+        4.0,
+        5.0
+      ],
+      "to": [
+        11.0,
+        12.0,
+        11.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#censer_top"
+        },
+        "east": {
+          "texture": "#censer_top"
+        },
+        "north": {
+          "texture": "#censer_top"
+        },
+        "south": {
+          "texture": "#censer_top"
+        },
+        "up": {
+          "texture": "#censer_top"
+        },
+        "west": {
+          "texture": "#censer_top"
+        }
+      },
+      "from": [
+        6.5,
+        12.0,
+        6.5
+      ],
+      "to": [
+        9.5,
+        13.0,
+        9.5
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#censer_top"
+        },
+        "east": {
+          "texture": "#censer_top"
+        },
+        "north": {
+          "texture": "#censer_top"
+        },
+        "south": {
+          "texture": "#censer_top"
+        },
+        "up": {
+          "texture": "#censer_top"
+        },
+        "west": {
+          "texture": "#censer_top"
+        }
+      },
+      "from": [
+        6.0,
+        3.0,
+        6.0
+      ],
+      "to": [
+        10.0,
+        4.0,
+        10.0
+      ]
+    }
+  ],
+  "textures": {
+    "censer": "voidheart:block/censer",
+    "censer_top": "voidheart:block/censer_top",
+    "particle": "voidheart:block/censer"
+  }
+}

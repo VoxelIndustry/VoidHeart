@@ -54,6 +54,9 @@ public final class WorksJade
             var kind = officiant.stationKind();
             tag.putString("station", kind == null ? "" : kind.name().toLowerCase(Locale.ROOT));
             tag.putString("energy", officiant.energy().name().toLowerCase(Locale.ROOT));
+            var blocker = officiant.blocker();
+            if (blocker != null)
+                tag.putString("blocker", blocker.name().toLowerCase(Locale.ROOT));
             var claim = officiant.getClaim();
             if (claim == null || owner == null)
                 return;
@@ -82,6 +85,12 @@ public final class WorksJade
             if (!data.contains("station"))
                 return;
             data.getString("owner").ifPresent(name -> tooltip.add(Component.translatable(MODID + ".jade.officiant.owner", name).withStyle(ChatFormatting.GRAY)));
+            data.getString("blocker").ifPresent(blocker -> tooltip.add(switch (blocker)
+            {
+                case "forbidden" -> Component.translatable(MODID + ".hoard.forbidden").withStyle(ChatFormatting.RED);
+                case "station_busy" -> Component.translatable(MODID + ".jade.officiant.station_busy").withStyle(ChatFormatting.YELLOW);
+                default -> Component.translatable(MODID + ".jade.officiant." + blocker).withStyle(ChatFormatting.RED);
+            }));
             var station = data.getStringOr("station", "");
             if (station.isEmpty())
             {

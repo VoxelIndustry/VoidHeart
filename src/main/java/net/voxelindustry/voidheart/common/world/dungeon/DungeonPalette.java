@@ -19,6 +19,8 @@ import net.voxelindustry.voidheart.common.block.StateProperties;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
 import net.voxelindustry.voidheart.common.content.depths.StrandPlantBlock;
 import net.voxelindustry.voidheart.common.content.foundry.FoundryContent;
+import net.voxelindustry.voidheart.common.content.monastery.IconPanelBlock;
+import net.voxelindustry.voidheart.common.content.monastery.MonasteryContent;
 import net.voxelindustry.voidheart.common.content.geode.GeodeClusterBlock;
 import net.voxelindustry.voidheart.common.content.geode.GeodeContent;
 import net.voxelindustry.voidheart.common.content.geode.GeodeCrystal;
@@ -31,11 +33,16 @@ import net.voxelindustry.voidheart.common.content.glassed.ShadowedSandstoneBlock
 import net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent;
 import net.voxelindustry.voidheart.common.content.theatre.PaintedCeilingBlock;
 import net.voxelindustry.voidheart.common.content.palace.PalaceContent;
+import net.voxelindustry.voidheart.common.content.cathedral.CathedralContent;
+import net.voxelindustry.voidheart.common.content.forest.ForestContent;
+import net.voxelindustry.voidheart.common.content.mycosis.MycosisContent;
+import net.voxelindustry.voidheart.common.content.voidtemple.VoidTempleContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreProp;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -54,6 +61,7 @@ public final class DungeonPalette
     private static final int DEPTHS_FILL_LIGHT_LEVEL = 11;
     private static final int OVERGROWN_ONE_IN = 7;
     private static final int GLASSED_FILL_LIGHT_LEVEL = 13;
+    private static final int MONASTERY_FILL_LIGHT_LEVEL = 13;
     /** The pits are lamplit and dim: the fill light only keeps the halls from going black between lamps. */
     private static final int SALT_PITS_FILL_LIGHT_LEVEL = 8;
     // The geodes light the rooms, so the air between them stays dark
@@ -88,6 +96,7 @@ public final class DungeonPalette
             case DEPTHS -> depths();
             case RIME -> rime();
             case GLASSED -> glassed();
+            case MONASTERY -> monastery();
             case SALT_PITS -> saltPits();
             case GEODE -> geode();
             case THEATRE -> theatre();
@@ -406,6 +415,10 @@ public final class DungeonPalette
         set(SANDFALL, Blocks.AIR);
         set(CRAB_MOUND_SMALL, Blocks.AIR);
         set(CRAB_MOUND_MEDIUM, Blocks.AIR);
+        set(CRUMBLE, VoidHeartBlocks.VOIDSTONE);
+        set(NET, Blocks.AIR);
+        set(GUST, Blocks.AIR);
+        set(ICON, VoidHeartBlocks.VOIDSTONE_POLISHED);
         set(SALT_GLOW, VoidHeartBlocks.VOIDSTONE);
         set(RAIL, Blocks.AIR);
         set(RAIL_SLOPE, Blocks.AIR);
@@ -423,7 +436,8 @@ public final class DungeonPalette
                 ORGAN, ORGAN_PIPES, MUSIC_STAND, FOOTLIGHT, SCENERY_FLAT, TRUNK, ROPES, SANDBAG, ROPE_CLEAT, WINCH, DRESSING_TABLE, MIRROR, COSTUME_RACK,
                 DRESS_FORM, CANDELABRA, SCONCE, LITTER })
             set(material, Blocks.AIR);
-        for (var material : List.of(DROP_PRESS, PRESS_DIE, CONVEYOR, TRAP_TILE, PORTCULLIS_HOUSING, TRAPPED_CHEST))
+        for (var material : List.of(DROP_PRESS, PRESS_DIE, CONVEYOR, TRAP_TILE, PORTCULLIS_HOUSING, TRAPPED_CHEST, CENSER, BROKEN_LANCET, VOTIVE_RACK,
+                BREATHING_VEIN, WATCHING_MONOLITH, PHASING_TILE, TIDE_SPRING, SNARE_ROOT, SPORE_PUFFBALL, EMBER_CARPET))
             set(material, Blocks.AIR);
         set(RETURN_RIFT, VoidHeartBlocks.ARMILLARY_RIFT);
 
@@ -454,6 +468,9 @@ public final class DungeonPalette
         set(FENCE, Blocks.STONE_BRICK_WALL);
         set(WINDOW, vanilla("purple_stained_glass_pane"), vanilla("red_stained_glass_pane"), vanilla("blue_stained_glass_pane"), vanilla("yellow_stained_glass_pane"));
         set(RUNNER, vanilla("red_carpet"));
+        set(CENSER, CathedralContent.CENSER);
+        set(BROKEN_LANCET, CathedralContent.BROKEN_LANCET);
+        set(VOTIVE_RACK, CathedralContent.VOTIVE_RACK);
     }
 
     private void foundry()
@@ -529,6 +546,9 @@ public final class DungeonPalette
         set(CANDLE, vanilla("purple_candle"));
         set(GLOW, Blocks.CRYING_OBSIDIAN);
         set(POOL_BED, VoidHeartBlocks.VOIDSTONE_BRICKS);
+        set(BREATHING_VEIN, VoidTempleContent.BREATHING_VEIN);
+        set(WATCHING_MONOLITH, VoidTempleContent.WATCHING_MONOLITH);
+        set(PHASING_TILE, VoidTempleContent.PHASING_VOIDSTONE);
     }
 
     private void forest()
@@ -562,6 +582,8 @@ public final class DungeonPalette
         set(TALL_PLANT, Blocks.LARGE_FERN, Blocks.TALL_GRASS);
         set(GLOW, Blocks.VERDANT_FROGLIGHT);
         set(POOL_BED, Blocks.MUD);
+        set(TIDE_SPRING, ForestContent.TIDE_SPRING);
+        set(SNARE_ROOT, ForestContent.SNARE_ROOT);
     }
 
     /**
@@ -798,6 +820,56 @@ public final class DungeonPalette
     }
 
     /**
+     * Whitewashed walls and red tile on pillars of grey conglomerate, galleries of weathered timber hung over the drop. Sloth kept its lead.
+     */
+    private void monastery()
+    {
+        metals(listlessLead());
+        setStates(FILL_LIGHT, List.of(Blocks.LIGHT.defaultBlockState().setValue(BlockStateProperties.LEVEL, MONASTERY_FILL_LIGHT_LEVEL)));
+        set(ROCK, MonasteryContent.PILLAR_ROCK);
+        set(ROCK_NATIVE, MonasteryContent.PILLAR_ROCK, MonasteryContent.PILLAR_ROCK, Blocks.TUFF);
+        // Stains and flaking stay rare, so a wall reads as one fresh coat with a few weathered patches
+        var wash = new ArrayList<Block>(Collections.nCopies(10, MonasteryContent.WHITEWASH));
+        wash.add(MonasteryContent.STAINED_WHITEWASH);
+        wash.add(MonasteryContent.FLAKING_WHITEWASH);
+        set(WALL, wash.toArray(Block[]::new));
+        set(WALL_TRIM, MonasteryContent.PILLAR_ROCK, MonasteryContent.PILLAR_FLAGSTONES);
+        set(PANEL, MonasteryContent.WHITEWASH);
+        set(FLOOR, MonasteryContent.PILLAR_FLAGSTONES, MonasteryContent.PILLAR_FLAGSTONES, MonasteryContent.PILLAR_FLAGSTONES, MonasteryContent.PILLAR_ROCK);
+        set(FLOOR_TRIM, MonasteryContent.PILLAR_ROCK);
+        set(CEILING, MonasteryContent.GALLERY_PLANKS);
+        set(COLUMN, MonasteryContent.GALLERY_BEAM);
+        set(STAIRS, MonasteryContent.PILLAR_ROCK_STAIRS);
+        set(SLAB, MonasteryContent.PILLAR_ROCK_SLAB);
+        set(FENCE, MonasteryContent.GALLERY_FENCE);
+        set(WINDOW, Blocks.GLASS_PANE, vanilla("brown_stained_glass_pane"));
+        set(RUNNER, vanilla("red_carpet"));
+        set(LANTERN, Blocks.LANTERN);
+        set(CANDLE, vanilla("yellow_candle"), Blocks.CANDLE);
+        set(GLOW, Blocks.SHROOMLIGHT);
+        set(POOL_BED, MonasteryContent.PILLAR_ROCK);
+        set(SOIL, Blocks.GRASS_BLOCK, Blocks.GRASS_BLOCK, Blocks.COARSE_DIRT);
+        set(SUBSOIL, Blocks.DIRT, MonasteryContent.PILLAR_ROCK);
+        set(PLANKS, MonasteryContent.GALLERY_PLANKS);
+        set(FRAME, MonasteryContent.GALLERY_BEAM);
+        set(LOG, MonasteryContent.GALLERY_BEAM);
+        set(ROOF_STAIRS, MonasteryContent.ROOF_TILE_STAIRS);
+        set(ROOF_SLAB, MonasteryContent.ROOF_TILE_SLAB);
+        set(WOOD_FENCE, MonasteryContent.GALLERY_FENCE);
+        set(DOOR, Blocks.SPRUCE_DOOR);
+        set(LEAVES, Blocks.OAK_LEAVES);
+        set(PLANT, Blocks.SHORT_GRASS, Blocks.SHORT_GRASS, Blocks.FERN, Blocks.DEAD_BUSH);
+        set(TALL_PLANT, Blocks.TALL_GRASS);
+        set(CRUMBLE, MonasteryContent.CRUMBLING_ROCK);
+        set(NET, MonasteryContent.NETTING);
+        set(GUST, MonasteryContent.BELL_YOKE);
+        var icons = new ArrayList<BlockState>();
+        for (int icon = 0; icon < IconPanelBlock.ICONS; icon++)
+            icons.add(MonasteryContent.ICON_PANEL.defaultBlockState().setValue(IconPanelBlock.ICON, icon));
+        setStates(ICON, icons);
+    }
+
+    /**
      * Pale limestone and green bronze, leaded glass and floral mosaic, split by geodes of azurium and rubrum. Wrath tore it open, and its gates are
      * Seething Steel.
      */
@@ -951,5 +1023,7 @@ public final class DungeonPalette
         set(GLOW, Blocks.SHROOMLIGHT);
         set(FLUID, Blocks.LAVA);
         set(POOL_BED, Blocks.BLACKSTONE);
+        set(SPORE_PUFFBALL, MycosisContent.SPORE_PUFFBALL);
+        set(EMBER_CARPET, MycosisContent.EMBER_MYCELIUM);
     }
 }

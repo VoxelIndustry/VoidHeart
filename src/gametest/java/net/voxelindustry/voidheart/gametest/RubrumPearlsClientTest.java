@@ -90,7 +90,8 @@ public class RubrumPearlsClientTest implements FabricClientGameTest
     // One relay shared by a quarter-full store of Fiery with a pearl to feed, and a three-quarters-full Stillness collector with an empty store
     private static final BlockPos SHARED_RELAY    = new BlockPos(15, P - 1, -14);
     private static final BlockPos SHARED_PEARL    = new BlockPos(13, P, -14);
-    private static final BlockPos FIERY_STORE     = new BlockPos(15, FLAT_FEET, -17);
+    // Within the relay's reach but past the pearl's, so its Fiery can only come through the relay and not straight into the pearl
+    private static final BlockPos FIERY_STORE     = new BlockPos(21, FLAT_FEET, -17);
     private static final BlockPos EMPTY_STORE     = new BlockPos(15, FLAT_FEET, -11);
     private static final BlockPos STILL_COLLECTOR = new BlockPos(17, FLAT_FEET, -14);
 
@@ -354,6 +355,10 @@ public class RubrumPearlsClientTest implements FabricClientGameTest
         server.runOnServer(minecraft ->
         {
             expect(storageAt(minecraft, EMPTY_STORE).storage().type() == EssenceRegistry.STILLNESS, "The empty store should fill with Stillness");
+            if (!(minecraft.overworld().getBlockEntity(SHARED_RELAY) instanceof net.voxelindustry.voidheart.common.content.essence.RavenousRelayTile relay))
+                throw new AssertionError("Expected a relay at " + SHARED_RELAY.toShortString());
+            expect(relay.linkedReceivers().contains(FIERY_STORE) || relay.linkedCollectors().contains(FIERY_STORE),
+                    "The shared relay should link the store of Fiery, it links " + relay.linkedReceivers() + " and " + relay.linkedCollectors());
             var fiery = pearl(minecraft, SHARED_PEARL).fiery();
             expect(fiery == 0, "The pearl should wait while the fuller Stillness holds the shared relay, it was given " + fiery + " Fiery");
             var stored = storageAt(minecraft, FIERY_STORE).storage().amount();

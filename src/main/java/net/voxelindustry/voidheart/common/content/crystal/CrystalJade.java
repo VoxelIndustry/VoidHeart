@@ -97,6 +97,9 @@ public final class CrystalJade
             tag.putString("feed", cradle.feed().getSerializedName());
             tag.putString("source", cradle.source().getSerializedName());
             tag.putBoolean("thought", cradle.grownOnThought());
+            var thoughtWait = cradle.thoughtWait();
+            if (thoughtWait != null)
+                tag.putString("thought_wait", thoughtWait);
         }
 
         @Override
@@ -145,7 +148,13 @@ public final class CrystalJade
                 return;
             if (thought && !"thought".equals(data.getStringOr("source", "idle")))
             {
-                tooltip.add(Component.translatable(MODID + ".jade.cradle.thought_waiting").withStyle(ChatFormatting.RED));
+                tooltip.add(Component.translatable(MODID + switch (data.getStringOr("thought_wait", ""))
+                {
+                    case "reach" -> ".jade.cradle.thought_reach";
+                    case "unfed" -> ".jade.cradle.unfed";
+                    case "knowledge" -> ".jade.cradle.thought_starved";
+                    default -> ".jade.cradle.thought_waiting";
+                }).withStyle(ChatFormatting.RED));
                 return;
             }
             switch (data.getStringOr("source", "idle"))

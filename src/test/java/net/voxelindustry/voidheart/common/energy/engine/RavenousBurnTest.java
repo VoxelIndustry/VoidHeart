@@ -14,16 +14,15 @@ class RavenousBurnTest
     @Test
     void fullBurnRatesMatchTheNumbers()
     {
-        assertThat(EngineFuel.STILLNESS.fullOutput()).isEqualTo(30);
         assertThat(EngineFuel.FIERY.fullOutput()).isEqualTo(48);
         assertThat(EngineFuel.SUFFERING.fullOutput()).isEqualTo(40);
     }
 
     @Test
-    void fieryBurnsFastestStillnessSlowestAndSufferingIsDensest()
+    void fieryBurnsFastestAndSufferingIsDensest()
     {
-        assertThat(EngineFuel.FIERY.burn()).isGreaterThan(EngineFuel.STILLNESS.burn()).isGreaterThan(EngineFuel.SUFFERING.burn());
-        assertThat(EngineFuel.SUFFERING.density()).isGreaterThan(EngineFuel.STILLNESS.density()).isGreaterThan(EngineFuel.FIERY.density());
+        assertThat(EngineFuel.FIERY.burn()).isGreaterThan(EngineFuel.SUFFERING.burn());
+        assertThat(EngineFuel.SUFFERING.density()).isGreaterThan(EngineFuel.FIERY.density());
     }
 
     @Test
@@ -53,17 +52,17 @@ class RavenousBurnTest
     @Test
     void aPartialTakeBurnsOnlyWhatPaysForItAndKeepsTheRestAsCredit()
     {
-        // 7 VE of Stillness at 2.5 each takes 3 essence, which pays for 7.5
-        var step = RavenousBurn.step(EngineFuel.STILLNESS, 100, 0, amount -> Math.min(amount, 7));
-        assertThat(step.essence()).isEqualTo(3);
+        // 7 VE of Suffering at 4 each takes 2 essence, which pays for 8
+        var step = RavenousBurn.step(EngineFuel.SUFFERING, 100, 0, amount -> Math.min(amount, 7));
+        assertThat(step.essence()).isEqualTo(2);
         assertThat(step.energy()).isEqualTo(7);
-        assertThat(step.credit()).isEqualTo(0.5);
+        assertThat(step.credit()).isEqualTo(1);
 
-        // The credit is offered first, so the next 30 VE need only 12 essence and leave half a point
-        var next = RavenousBurn.step(EngineFuel.STILLNESS, 97, step.credit(), TAKES_ALL);
-        assertThat(next.energy()).isEqualTo(30);
-        assertThat(next.essence()).isEqualTo(12);
-        assertThat(next.credit()).isEqualTo(0.5);
+        // The credit is offered first, so a full burn of 10 essence gives the credit's point on top of its 40
+        var next = RavenousBurn.step(EngineFuel.SUFFERING, 98, step.credit(), TAKES_ALL);
+        assertThat(next.energy()).isEqualTo(41);
+        assertThat(next.essence()).isEqualTo(10);
+        assertThat(next.credit()).isEqualTo(0);
     }
 
     @Test
@@ -90,9 +89,9 @@ class RavenousBurnTest
     @Test
     void anOfferAnsweredWithMoreThanAskedIsClamped()
     {
-        var step = RavenousBurn.step(EngineFuel.STILLNESS, 100, 0, amount -> amount * 10);
-        assertThat(step.energy()).isEqualTo(30);
-        assertThat(step.essence()).isEqualTo(12);
+        var step = RavenousBurn.step(EngineFuel.SUFFERING, 100, 0, amount -> amount * 10);
+        assertThat(step.energy()).isEqualTo(40);
+        assertThat(step.essence()).isEqualTo(10);
     }
 
     /**
@@ -146,13 +145,12 @@ class RavenousBurnTest
         var amounts = new int[EngineFuel.values().length];
         assertThat(RavenousBurn.choose(null, amounts)).isNull();
 
-        amounts[EngineFuel.STILLNESS.ordinal()] = 10;
+        amounts[EngineFuel.SUFFERING.ordinal()] = 10;
         amounts[EngineFuel.FIERY.ordinal()] = 500;
         assertThat(RavenousBurn.choose(null, amounts)).isEqualTo(EngineFuel.FIERY);
-        assertThat(RavenousBurn.choose(EngineFuel.STILLNESS, amounts)).isEqualTo(EngineFuel.STILLNESS);
+        assertThat(RavenousBurn.choose(EngineFuel.SUFFERING, amounts)).isEqualTo(EngineFuel.SUFFERING);
 
-        amounts[EngineFuel.STILLNESS.ordinal()] = 0;
-        amounts[EngineFuel.SUFFERING.ordinal()] = 800;
-        assertThat(RavenousBurn.choose(EngineFuel.STILLNESS, amounts)).isEqualTo(EngineFuel.SUFFERING);
+        amounts[EngineFuel.SUFFERING.ordinal()] = 0;
+        assertThat(RavenousBurn.choose(EngineFuel.SUFFERING, amounts)).isEqualTo(EngineFuel.FIERY);
     }
 }

@@ -1,8 +1,9 @@
 package net.voxelindustry.voidheart.data.provider;
 
+import net.voxelindustry.voidheart.common.content.monastery.MonasteryContent;
 import net.voxelindustry.voidheart.common.content.rime.RimeContent;
-import net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent;
 import net.voxelindustry.voidheart.common.content.palace.PalaceContent;
+import net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreProp;
 import net.minecraft.world.level.storage.loot.LootPool;
@@ -109,6 +110,9 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         dropGeode();
         dropTheatre();
         dropFoundry();
+        dropCathedral();
+        dropForest();
+        dropMycosis();
         dropDaedalusDecor();
         EnergyDatagen.loot(this);
 
@@ -125,6 +129,15 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         // Rime is gone the moment it is touched, and void-ice only comes away whole under silk touch
         this.add(RimeContent.RIME_CRUST, noDrop());
         this.dropWhenSilkTouch(RimeContent.VOID_ICE);
+        for (var block : java.util.List.of(MonasteryContent.PILLAR_ROCK, MonasteryContent.PILLAR_ROCK_STAIRS, MonasteryContent.PILLAR_ROCK_WALL,
+                MonasteryContent.PILLAR_FLAGSTONES, MonasteryContent.WHITEWASH, MonasteryContent.STAINED_WHITEWASH, MonasteryContent.FLAKING_WHITEWASH,
+                MonasteryContent.ROOF_TILES, MonasteryContent.ROOF_TILE_STAIRS, MonasteryContent.GALLERY_PLANKS, MonasteryContent.GALLERY_BEAM,
+                MonasteryContent.GALLERY_FENCE, MonasteryContent.ICON_PANEL, MonasteryContent.NETTING, MonasteryContent.BELL_YOKE))
+            this.dropSelf(block);
+        this.add(MonasteryContent.PILLAR_ROCK_SLAB, this::createSlabItemTable);
+        this.add(MonasteryContent.ROOF_TILE_SLAB, this::createSlabItemTable);
+        // Crumbling rock that holds when mined is only the pillar's rock
+        this.dropOther(MonasteryContent.CRUMBLING_ROCK, MonasteryContent.PILLAR_ROCK);
         this.dropSelf(VoidHeartBlocks.ABYSSAL_ROCK);
         this.dropSelf(VoidHeartBlocks.ABYSSAL_ROCK_STAIRS);
         this.add(VoidHeartBlocks.ABYSSAL_ROCK_SLAB, this::createSlabItemTable);
@@ -249,6 +262,42 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         dropOther(PalaceContent.TRAP_TILE, net.minecraft.world.level.block.Blocks.CUT_SANDSTONE);
         add(PalaceContent.PORTCULLIS_HOUSING, noDrop());
         add(PalaceContent.PORTCULLIS, noDrop());
+
+        // The Void Temple's vein and phasing stone only come away whole under silk touch, otherwise as the stone they are cut from; the monolith's eye
+        // dies with it, as a broken monolith gives nothing
+        add(net.voxelindustry.voidheart.common.content.voidtemple.VoidTempleContent.BREATHING_VEIN,
+                block -> createSingleItemTableWithSilkTouch(block, VoidHeartBlocks.ELDRITCH_VOIDSTONE));
+        add(net.voxelindustry.voidheart.common.content.voidtemple.VoidTempleContent.PHASING_VOIDSTONE,
+                block -> createSingleItemTableWithSilkTouch(block, VoidHeartBlocks.VOIDSTONE_POLISHED));
+        add(net.voxelindustry.voidheart.common.content.voidtemple.VoidTempleContent.WATCHING_MONOLITH, noDrop());
+    }
+
+    /**
+     * A censer's anchor breaks back into the vault's stone, a broken pane into nothing, and a rack comes away whole, snuffed or not.
+     */
+    private void dropCathedral()
+    {
+        add(net.voxelindustry.voidheart.common.content.cathedral.CathedralContent.CENSER,
+                block -> createSingleItemTableWithSilkTouch(block, net.minecraft.world.level.block.Blocks.STONE_BRICKS));
+        dropWhenSilkTouch(net.voxelindustry.voidheart.common.content.cathedral.CathedralContent.BROKEN_LANCET);
+        dropSelf(net.voxelindustry.voidheart.common.content.cathedral.CathedralContent.VOTIVE_RACK);
+    }
+
+    private void dropForest()
+    {
+        add(net.voxelindustry.voidheart.common.content.forest.ForestContent.TIDE_SPRING,
+                block -> createSingleItemTableWithSilkTouch(block, net.minecraft.world.level.block.Blocks.MUD));
+        dropWhenSilkTouch(net.voxelindustry.voidheart.common.content.forest.ForestContent.SNARE_ROOT);
+    }
+
+    /**
+     * A puffball only comes away under silk touch, and ember mycelium otherwise breaks into the netherrack it grew over.
+     */
+    private void dropMycosis()
+    {
+        dropWhenSilkTouch(net.voxelindustry.voidheart.common.content.mycosis.MycosisContent.SPORE_PUFFBALL);
+        add(net.voxelindustry.voidheart.common.content.mycosis.MycosisContent.EMBER_MYCELIUM,
+                block -> createSingleItemTableWithSilkTouch(block, net.minecraft.world.level.block.Blocks.NETHERRACK));
     }
 
     /**
@@ -283,7 +332,7 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
     }
 
     /**
-     * A bundle always comes away whole under a pickaxe, keeping its habit and what it soaked. Shards come only from breaking it in the grid, into exactly
+     * A bundle always comes away whole, in the hand or under any tool, keeping its habit and what it soaked. Shards come only from breaking it in the grid, into exactly
      * its worth, so neither a slip of the pickaxe nor fortune ever changes how much crystal there is.
      */
     private void dropBundles()

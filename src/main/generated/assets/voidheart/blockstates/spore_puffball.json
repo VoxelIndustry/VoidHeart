@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "cloud=false,growth=0,swelling=false": {
+      "model": "voidheart:block/spore_puffball_spent"
+    },
+    "cloud=false,growth=0,swelling=true": {
+      "model": "voidheart:block/spore_puffball_swollen"
+    },
+    "cloud=false,growth=1,swelling=false": {
+      "model": "voidheart:block/spore_puffball_small"
+    },
+    "cloud=false,growth=1,swelling=true": {
+      "model": "voidheart:block/spore_puffball_swollen"
+    },
+    "cloud=false,growth=2,swelling=false": {
+      "model": "voidheart:block/spore_puffball_half"
+    },
+    "cloud=false,growth=2,swelling=true": {
+      "model": "voidheart:block/spore_puffball_swollen"
+    },
+    "cloud=false,growth=3,swelling=false": {
+      "model": "voidheart:block/spore_puffball"
+    },
+    "cloud=false,growth=3,swelling=true": {
+      "model": "voidheart:block/spore_puffball_swollen"
+    },
+    "cloud=true,growth=0,swelling=false": {
+      "model": "voidheart:block/spore_puffball_spent"
+    },
+    "cloud=true,growth=0,swelling=true": {
+      "model": "voidheart:block/spore_puffball_swollen"
+    },
+    "cloud=true,growth=1,swelling=false": {
+      "model": "voidheart:block/spore_puffball_small"
+    },
+    "cloud=true,growth=1,swelling=true": {
+      "model": "voidheart:block/spore_puffball_swollen"
+    },
+    "cloud=true,growth=2,swelling=false": {
+      "model": "voidheart:block/spore_puffball_half"
+    },
+    "cloud=true,growth=2,swelling=true": {
+      "model": "voidheart:block/spore_puffball_swollen"
+    },
+    "cloud=true,growth=3,swelling=false": {
+      "model": "voidheart:block/spore_puffball"
+    },
+    "cloud=true,growth=3,swelling=true": {
+      "model": "voidheart:block/spore_puffball_swollen"
+    }
+  }
+}

@@ -14,7 +14,7 @@ import java.util.Set;
 
 /**
  * Sets a stack to the number of carving fragments the dungeon chest it is rolled in holds, which is none for every chest but those its plan dealt them to.
- * A dungeon's fragments are fixed by its size, so no luck brings more or fewer.
+ * A dungeon's fragments are fixed by its size and depth, so no luck brings more or fewer.
  */
 public final class CarvingFragmentsFunction implements LootItemFunction
 {

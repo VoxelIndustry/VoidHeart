@@ -1,0 +1,42 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#spore_puffball_top"
+        },
+        "east": {
+          "texture": "#spore_puffball"
+        },
+        "north": {
+          "texture": "#spore_puffball"
+        },
+        "south": {
+          "texture": "#spore_puffball"
+        },
+        "up": {
+          "texture": "#spore_puffball_top"
+        },
+        "west": {
+          "texture": "#spore_puffball"
+        }
+      },
+      "from": [
+        6.0,
+        0.0,
+        6.0
+      ],
+      "to": [
+        10.0,
+        4.0,
+        10.0
+      ]
+    }
+  ],
+  "textures": {
+    "particle": "voidheart:block/spore_puffball",
+    "spore_puffball": "voidheart:block/spore_puffball",
+    "spore_puffball_top": "voidheart:block/spore_puffball_top"
+  }
+}

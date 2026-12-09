@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "voidheart:block/broken_lancet",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "voidheart:block/broken_lancet"
+    },
+    "facing=south": {
+      "model": "voidheart:block/broken_lancet",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voidheart:block/broken_lancet",
+      "y": 270
+    }
+  }
+}

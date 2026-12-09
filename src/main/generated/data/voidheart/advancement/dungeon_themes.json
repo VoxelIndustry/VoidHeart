@@ -43,6 +43,12 @@
       },
       "trigger": "voidheart:biome_visit"
     },
+    "monastery": {
+      "conditions": {
+        "biome": "voidheart:dungeon_monastery"
+      },
+      "trigger": "voidheart:biome_visit"
+    },
     "mycosis": {
       "conditions": {
         "biome": "voidheart:dungeon_mycosis"
@@ -114,6 +120,9 @@
     ],
     [
       "glassed"
+    ],
+    [
+      "monastery"
     ],
     [
       "mycosis"

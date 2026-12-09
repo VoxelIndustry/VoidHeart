@@ -313,7 +313,7 @@ public class CrystalBundleClientTest implements FabricClientGameTest
     }
 
     /**
-     * Through the real survival break, where the tool in hand decides whether anything drops.
+     * Through the real survival break, a bundle comes away whole both in the bare hand and under a pickaxe.
      */
     private static void checkMinedByHandAndPickaxe(ClientGameTestContext context, TestServerContext server)
     {
@@ -338,8 +338,11 @@ public class CrystalBundleClientTest implements FabricClientGameTest
             var level = player(minecraft).level();
             if (!level.getBlockState(bare).isAir() || !level.getBlockState(mined).isAir())
                 throw new AssertionError("Both bundles should have been broken");
-            if (!level.getEntitiesOfClass(ItemEntity.class, new AABB(bare).inflate(1.5)).isEmpty())
-                throw new AssertionError("A bundle broken by hand should drop nothing");
+            // As amethyst does, a bundle comes away in the hand too: a pickaxe only takes it faster
+            var byHand = level.getEntitiesOfClass(ItemEntity.class, new AABB(bare).inflate(1.5)).stream().map(ItemEntity::getItem).toList();
+            if (byHand.size() != 1 || !byHand.getFirst().is(VoidHeartBlocks.LARGE_AZURIUM_BUNDLE.asItem()) || byHand.getFirst().getCount() != 1)
+                throw new AssertionError("A large bundle broken by hand should come away whole, got " + byHand);
+            level.getEntitiesOfClass(ItemEntity.class, new AABB(bare).inflate(1.5)).forEach(ItemEntity::discard);
 
             var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(mined).inflate(1.5)).stream().map(ItemEntity::getItem).toList();
             if (drops.size() != 1 || !drops.getFirst().is(VoidHeartBlocks.LARGE_AZURIUM_BUNDLE.asItem()) || drops.getFirst().getCount() != 1)

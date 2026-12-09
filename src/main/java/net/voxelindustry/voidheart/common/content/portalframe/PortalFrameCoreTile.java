@@ -462,6 +462,14 @@ public class PortalFrameCoreTile extends PortalFrameTile
     }
 
     /**
+     * @return whether the linked core on the far side is loaded and ticking, so the pair can draw on it and go dark. Server only
+     */
+    public boolean isFarSideLoaded()
+    {
+        return link != null && level instanceof ServerLevel serverLevel && tickingPartner(serverLevel) != null;
+    }
+
+    /**
      * The other core of the pair, only if it is loaded and ticking, so that paying never loads a chunk.
      */
     @Nullable

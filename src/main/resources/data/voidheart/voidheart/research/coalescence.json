@@ -14,6 +14,11 @@
   "recipes": [
     "voidheart:altar/boundless_vessel"
   ],
+  "pages": [
+    "voidheart:coalesced_stillness",
+    "voidheart:coalesced_fiery",
+    "voidheart:coalesced_suffering"
+  ],
   "clues": [
     "voidheart:memoriam_shard"
   ]

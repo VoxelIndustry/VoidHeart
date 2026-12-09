@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "stage=armed": {
+      "model": "voidheart:block/snare_root"
+    },
+    "stage=drawn": {
+      "model": "voidheart:block/snare_root_drawn"
+    },
+    "stage=lashed": {
+      "model": "voidheart:block/snare_root_drawn"
+    },
+    "stage=twitch": {
+      "model": "voidheart:block/snare_root_twitch"
+    }
+  }
+}

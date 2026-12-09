@@ -5,9 +5,13 @@ import net.voxelindustry.voidheart.common.content.salt.SaltPatch;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -60,12 +64,14 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 import java.util.TreeMap;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -140,6 +146,14 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private static final int DETAIL_MIN    = 136;
     private static final int DETAIL_MAX    = 190;
     private static final int DETAIL_GAP    = 18;
+    /** How wide the tablet may grow, a step at a time, when its text would otherwise run past the bottom of the window. */
+    private static final int DETAIL_WIDE   = 320;
+    private static final int DETAIL_STEP   = 24;
+    /** How far one notch of the wheel scrolls a tablet still too tall once it is as wide as it may be, and its scroll bar. */
+    private static final int DETAIL_SCROLL = LINE * 2;
+    private static final int SCROLL_BAR_W  = 2;
+    /** A cursor position off every screen, for what lies under the card. */
+    private static final int NOWHERE       = -10000;
     private static final int GLYPH_SIZE    = 16;
     private static final int CARD_MIN      = 118;
     private static final int CARD_ROW      = 11;
@@ -245,7 +259,13 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private Bounds                     detailBounds;
     private Bounds                     fedBounds;
     private Bounds                     cardBounds;
+    /** Where the card is drawn this frame, smaller than its bounds while it grows or shrinks; what lies under it takes neither the cursor nor a click. */
+    private Bounds                     cardShown;
     private float                      cardOpen;
+    /** How far the detail tablet's text is scrolled, for the research it was scrolled on, and how far it can be. */
+    private int                        detailScroll;
+    private int                        detailScrollMax;
+    private Identifier                 detailScrolledFor;
     private long                       cardTickedAt;
     private long                       flightAt = -1;
     private boolean                    fedOpen;
@@ -274,9 +294,83 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private final List<ResearchText.Placed> detailLines = new ArrayList<>();
     private final ArrayDeque<ResearchItemPage> pages = new ArrayDeque<>();
 
+    /** The id of the menu a screen read away from any repository stands on: the player never holds it, so nothing the server sends reaches it. */
+    private static final int READING_CONTAINER = Integer.MIN_VALUE;
+    /** Read away from any repository: everything is shown as at the repository, but nothing can be studied, revealed or refined. */
+    private boolean reading;
+    /** What showed before a screen read away from any repository, shown again as it closes. */
+    private @org.jspecify.annotations.Nullable Screen parent;
+    /** Set as it closes back onto its parent, which was never told it closed and so must not be told now. */
+    private boolean returningToParent;
+    /** The item whose page a screen read away from any repository opens on, once its tree is known. */
+    private @org.jspecify.annotations.Nullable Identifier openingPage;
+    /** The research a screen read away from any repository opens on, once its tree is known. */
+    private @org.jspecify.annotations.Nullable Identifier openingResearch;
+    private long                       openingSince;
+    /** How long a screen read from afar waits for the snapshot to show what it was opened on. */
+    private static final long          OPENING_WAIT_MILLIS = 2000;
+    private ResearchSearchPlate        search;
+    /** What the search's index was read from, so it is read again once either changes. */
+    private KnowledgePayloads.Snapshot searchedSnapshot;
+    private KnowledgePayloads.Visit    searchedVisit;
+
     public ResearchScreen(KnowledgeRepositoryMenu menu, Inventory inventory, Component title)
     {
         super(menu, inventory, title, 176, 166);
+    }
+
+    /**
+     * Opens the research away from any repository, over whatever screen is showing, and on an item's page when it has one the player may read. It only
+     * reads: closing it shows that screen again. Refused while a stack rides the cursor, so nothing can fall out of a container left open beneath.
+     */
+    public static boolean read(@org.jspecify.annotations.Nullable Identifier item)
+    {
+        return openReading(screen -> screen.openingPage = item);
+    }
+
+    /**
+     * Opens the research away from any repository on a research, shown on the map, if it is in sight.
+     */
+    public static boolean readResearch(Identifier research)
+    {
+        return openReading(screen -> screen.openingResearch = research);
+    }
+
+    /** Opens a screen read away from any repository, told before it is shown what to open on. */
+    private static boolean openReading(java.util.function.Consumer<ResearchScreen> opening)
+    {
+        var minecraft = Minecraft.getInstance();
+        var player = minecraft.player;
+        if (player == null || minecraft.level == null || !player.containerMenu.getCarried().isEmpty() || minecraft.gui.screen() instanceof ResearchScreen)
+            return false;
+
+        // The last repository read may have been a mate's, and the server only says otherwise once it answers
+        visit = KnowledgePayloads.Visit.NONE;
+        var screen = new ResearchScreen(new KnowledgeRepositoryMenu(READING_CONTAINER, player.getInventory(), player.blockPosition()), player.getInventory(),
+                Component.translatable("voidheart.research.reading"));
+        screen.reading = true;
+        screen.parent = minecraft.gui.screen();
+        opening.accept(screen);
+        minecraft.gui.setScreen(screen);
+        return true;
+    }
+
+    /** Whether this screen is read over that one, which stays open beneath it. */
+    public boolean readsOver(@org.jspecify.annotations.Nullable Screen screen)
+    {
+        return reading && screen != null && screen == parent;
+    }
+
+    /** Whether this screen was opened away from any repository. */
+    public boolean reading()
+    {
+        return reading;
+    }
+
+    /** Neither a mate's repository nor one read from afar can be worked. */
+    private boolean mayAct()
+    {
+        return !reading && !visiting();
     }
 
     @Override
@@ -326,6 +420,96 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                     setFocused(null);
                     refine();
                 }));
+
+        search = new ResearchSearchPlate(font, this::searchIndex, new ResearchSearchPlate.Look()
+        {
+            @Override
+            public void icon(GuiGraphicsExtractor graphics, ResearchSearch.Entry entry, int x, int y)
+            {
+                searchIcon(graphics, entry, x, y);
+            }
+
+            @Override
+            public int nameColor(ResearchSearch.Entry entry)
+            {
+                return searchColor(entry);
+            }
+        }, this::openFound);
+        search.place((left + right) / 2);
+        addRenderableWidget(search.field);
+        searchedSnapshot = snapshot;
+        searchedVisit = visit;
+
+        openingSince = Util.getMillis();
+        open();
+    }
+
+    /**
+     * Opens what a screen read from afar was opened on, once the snapshot shows it: a research just finished away from the repository is only known
+     * once the server answers the opening, so it waits for a moment before giving up.
+     */
+    private void open()
+    {
+        if (openingResearch == null && openingPage == null)
+            return;
+        if (openingResearch != null && tree.containsKey(openingResearch) && stateOf(openingResearch, tree.get(openingResearch)) != NodeState.HIDDEN)
+        {
+            showOnMap(openingResearch);
+            openingResearch = null;
+        }
+        if (openingPage != null)
+        {
+            switch (ReadingDestination.of(openingPage, tree, recipeSheets, id -> stateOf(id, tree.get(id)) == NodeState.HIDDEN))
+            {
+                case ReadingDestination.Page page ->
+                {
+                    openPage(page.item());
+                    openingPage = null;
+                }
+                case ReadingDestination.OnMap onMap ->
+                {
+                    showOnMap(onMap.research());
+                    openingPage = null;
+                }
+                case ReadingDestination.None none ->
+                {
+                }
+            }
+        }
+        if (Util.getMillis() - openingSince > OPENING_WAIT_MILLIS)
+        {
+            openingResearch = null;
+            openingPage = null;
+        }
+    }
+
+    @Override
+    public void added()
+    {
+        super.added();
+        if (reading && ClientPlayNetworking.canSend(KnowledgePayloads.Reading.TYPE))
+            ClientPlayNetworking.send(new KnowledgePayloads.Reading(true));
+    }
+
+    @Override
+    public void onClose()
+    {
+        if (!reading)
+        {
+            super.onClose();
+            return;
+        }
+        // No container was opened on the server, and one left open beneath, a chest's, must stay open
+        returningToParent = true;
+        minecraft.gui.setScreen(parent);
+    }
+
+    @Override
+    protected void slotClicked(Slot slot, int slotId, int buttonNum, ContainerInput input)
+    {
+        // A click out on the map would be sent as one in the container, which a screen read from afar has none of
+        if (!reading)
+            super.slotClicked(slot, slotId, buttonNum, input);
     }
 
     private long seed()
@@ -346,10 +530,10 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         ResearchVoid.bakeDepths(minecraft, target, depths.minX(), depths.minY(), depths.width(), depths.height(), map.lights(), seed());
     }
 
-    private static void send(Action.Kind kind, Identifier research)
+    private void send(Action.Kind kind, Identifier research)
     {
-        // Someone else's repository is only read: the server would refuse anyway
-        if (!visiting())
+        // Someone else's repository, or one away from here, is only read: the server would refuse anyway
+        if (mayAct())
             ClientPlayNetworking.send(new Action(kind, Optional.ofNullable(research)));
     }
 
@@ -368,6 +552,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     {
         if (visit.visiting() && !visit.reach().contains(id))
             return NodeState.HIDDEN;
+        return ownState(id, research);
+    }
+
+    /** How a research stands in the reader's own tree, as their snapshot tells it. */
+    private static NodeState ownState(Identifier id, Research research)
+    {
         if (snapshot.completed().contains(id))
             return NodeState.DONE;
         if (snapshot.active().filter(id::equals).isPresent())
@@ -465,6 +655,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                 grew = true;
             }
         }
+
+        if (!before.completed().equals(snapshot.completed()) && !pages.isEmpty())
+            rebuildPages();
 
         // A blueprint learned elsewhere brings its research into sight, and so does a clue found below
         if (!snapshot.blueprints().containsAll(before.blueprints()) || !before.blueprints().containsAll(snapshot.blueprints()))
@@ -647,6 +840,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
     {
         syncSnapshot();
+        open();
 
         map.extractDepths(graphics, voidCurrent, 0xFFFFFFFF);
         if (hasPrevious)
@@ -660,11 +854,17 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
         float fullness = snapshot.cap() > 0 ? (float) Math.min(1, shownKnowledge() / snapshot.cap()) : 0;
         map.extract(graphics, mouseX, mouseY, voidCurrent, height, fullness, !starving(), canRefine(), selected, modal() ? null : hoveredNode(mouseX, mouseY));
+        // The card is drawn over all of this, after the widgets, so what it covers is not lit by a cursor that is on the card
+        if (underCard(mouseX, mouseY))
+        {
+            mouseX = NOWHERE;
+            mouseY = NOWHERE;
+        }
         // The slab lies over the map, so what is panned past the hole's torn edge goes under the stone
         graphics.blit(RenderPipelines.GUI_TEXTURED, SLAB, 0, 0, 0, 0, width, height, width, height);
 
         insightButton.active = canRefine();
-        insightButton.visible = !modal() && !visiting();
+        insightButton.visible = !modal() && mayAct();
 
         extractFlight(graphics);
         extractReadout(graphics, mouseX, mouseY);
@@ -677,13 +877,31 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         extractFed(graphics);
         extractDiscoveries(graphics);
         extractCovenant(graphics, mouseX, mouseY);
-        extractCard(graphics, mouseX, mouseY);
+        if (snapshot != searchedSnapshot || visit != searchedVisit)
+        {
+            searchedSnapshot = snapshot;
+            searchedVisit = visit;
+            search.forget();
+        }
+        search.field.visible = !modal();
+        if (!modal())
+            search.extract(graphics, mouseX, mouseY);
 
         int windowBottom = insightButton.getY() + ResearchInsightButton.HEIGHT;
         if (sceneView != null)
             sceneView.extract(graphics, mouseX, mouseY, width, height, left, right, windowBottom);
         else if (!pages.isEmpty())
             extractPage(graphics, mouseX, mouseY, windowBottom);
+    }
+
+    /**
+     * The knowledge card stands over everything else on the map, the plates beneath it included, so it is drawn once they are.
+     */
+    @Override
+    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
+    {
+        super.extractContents(graphics, mouseX, mouseY, partialTick);
+        extractCard(graphics, mouseX, mouseY);
     }
 
     private boolean modal()
@@ -718,11 +936,19 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private Optional<Identifier> ownerOf(Identifier item)
     {
-        return tree.entrySet().stream()
-                .filter(entry -> entry.getValue().unlocks().contains(item))
-                .map(Map.Entry::getKey)
-                .sorted()
-                .findFirst();
+        return ReadingDestination.owner(item, tree);
+    }
+
+    /**
+     * Where reading an item leads, for the reader's own tree whatever repository was read last. Nothing when no world is loaded.
+     */
+    public static ReadingDestination destinationOf(Identifier item)
+    {
+        var level = Minecraft.getInstance().level;
+        if (level == null)
+            return ReadingDestination.NONE;
+        var tree = Knowledge.tree(level.registryAccess());
+        return ReadingDestination.of(item, tree, recipeSheets, id -> ownState(id, tree.get(id)) == NodeState.HIDDEN);
     }
 
     private boolean hasPage(Identifier item)
@@ -732,10 +958,10 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private Component described(String key)
     {
-        return ResearchText.of(key, new ResearchText.Knowing(tree, id -> stateOf(id, tree.get(id)), item -> foundInWorld(item) ? Optional.empty() : ownerOf(item), this::textValue));
+        return ResearchText.of(key, new ResearchText.Knowing(tree, id -> stateOf(id, tree.get(id)), item -> foundInWorld(item) ? Optional.empty() : ownerOf(item), ResearchScreen::textValue));
     }
 
-    private String textValue(String name)
+    private static String textValue(String name)
     {
         var columns = snapshot.columns();
         return switch (name)
@@ -849,14 +1075,59 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.SCULK_CLICKING, 1.4F));
     }
 
+    /**
+     * The card a pinned page leaves on the screen, built away from any repository from what the player knows, or nothing if the research has no
+     * page for the item now.
+     */
+    static @org.jspecify.annotations.Nullable ResearchItemPage cardOf(Identifier item)
+    {
+        var minecraft = Minecraft.getInstance();
+        if (minecraft.level == null || !(destinationOf(item) instanceof ReadingDestination.Page))
+            return null;
+        var tree = Knowledge.tree(minecraft.level.registryAccess());
+        var owner = ReadingDestination.owner(item, tree);
+        if (owner.isEmpty())
+            return null;
+        java.util.function.Function<Identifier, Optional<Identifier>> ownerOf = id -> foundInWorld(id) ? Optional.empty() : ReadingDestination.owner(id, tree);
+        var knowing = new ResearchText.Knowing(tree, id -> ownState(id, tree.get(id)), ownerOf, ResearchScreen::textValue);
+        return new ResearchItemPage(minecraft.font, item, owner.get(), tree.get(owner.get()).constellation(), recipeSheets, snapshot.completed(), id -> false,
+                () -> ResearchText.of(ResearchItemPage.pageKey(item), knowing),
+                id -> ownerOf.apply(id).filter(found -> ownState(found, tree.get(found)) == NodeState.HIDDEN).map(found -> tree.get(found).constellation()),
+                constellation -> true, ResearchScreen::notYetFound);
+    }
+
     private void openPage(Identifier item)
     {
-        ownerOf(item).ifPresent(owner ->
+        itemPage(item).ifPresent(page ->
         {
-            pages.push(new ResearchItemPage(font, item, owner, tree.get(owner).constellation(), recipeSheets, snapshot.completed(), this::hasPage,
-                    () -> described(ResearchItemPage.pageKey(item)), this::concealedIn, this::constellationShown, ResearchScreen::notYetFound));
+            pages.push(page);
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.1F));
         });
+    }
+
+    private java.util.Optional<ResearchItemPage> itemPage(Identifier item)
+    {
+        return ownerOf(item).map(owner ->
+        {
+            var page = new ResearchItemPage(font, item, owner, tree.get(owner).constellation(), recipeSheets, snapshot.completed(), this::hasPage,
+                    () -> described(ResearchItemPage.pageKey(item)), this::concealedIn, this::constellationShown, ResearchScreen::notYetFound);
+            // A mate's page would be pinned with what the reader knows, not what was read
+            page.pinnable(!visiting());
+            return page;
+        });
+    }
+
+    /** Open pages built before a research finished, rebuilt in place so their recipes show, the order of the stack kept. */
+    private void rebuildPages()
+    {
+        var rebuilt = new ArrayDeque<ResearchItemPage>();
+        for (var it = pages.descendingIterator(); it.hasNext(); )
+        {
+            var page = it.next();
+            rebuilt.push(page.isLitany() ? page : itemPage(page.item()).orElse(page));
+        }
+        pages.clear();
+        pages.addAll(rebuilt);
     }
 
     /**
@@ -918,12 +1189,19 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     {
         return detailBounds != null && detailBounds.contains(mouseX, mouseY) || fedOpen && fedBounds != null && fedBounds.contains(mouseX, mouseY)
                || discoveriesOpen && discoveryBounds != null && discoveryBounds.contains(mouseX, mouseY)
-               || covenantOpen && covenantBounds != null && covenantBounds.contains(mouseX, mouseY);
+               || covenantOpen && covenantBounds != null && covenantBounds.contains(mouseX, mouseY)
+               || !modal() && search.covers(mouseX, mouseY);
     }
 
     private Identifier hoveredNode(int mouseX, int mouseY)
     {
-        return overTablet(mouseX, mouseY) ? null : map.nodeAt(mouseX, mouseY).orElse(null);
+        return overTablet(mouseX, mouseY) || underCard(mouseX, mouseY) ? null : map.nodeAt(mouseX, mouseY).orElse(null);
+    }
+
+    /** Whether the card is over this point, so that nothing beneath it answers the cursor. */
+    private boolean underCard(double mouseX, double mouseY)
+    {
+        return cardShown != null && cardShown.contains(mouseX, mouseY);
     }
 
     /**
@@ -958,23 +1236,30 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private void extractCard(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
     {
         long now = Util.getMillis();
-        boolean wanted = readoutBounds().contains(mouseX, mouseY) || cardOpen > 0.5F && cardBounds != null && cardBounds.contains(mouseX, mouseY);
+        boolean wanted = !modal() && (readoutBounds().contains(mouseX, mouseY) || cardOpen > 0.5F && cardBounds != null && cardBounds.contains(mouseX, mouseY));
         float step = (now - cardTickedAt) / (float) (wanted ? CARD_GROW : CARD_SHRINK);
         cardTickedAt = now;
         cardOpen = Math.clamp(cardOpen + (wanted ? step : -step), 0, 1);
 
-        if (cardOpen <= 0)
+        if (cardOpen <= 0 || modal())
         {
+            cardOpen = modal() ? 0 : cardOpen;
             cardBounds = null;
+            cardShown = null;
             return;
         }
 
         var title = Component.translatable("voidheart.research.card.title");
-        var rows = fitting(cardRows(), readoutBounds().y() - 2 - PAD);
+        int room = readoutBounds().y() - 2 - PAD;
+        var rows = fitting(cardRows(), room);
+        // Still too tall for a short window: the figures stand in two columns, split at the groove where it can be
+        var columns = cardHeight(rows) > room ? split(rows) : List.of(rows);
         var feed = Component.translatable("voidheart.research.card.feed");
         int widest = rows.stream().filter(row -> row != null).mapToInt(row -> font.width(row.label()) + 10 + font.width(row.value())).max().orElse(0);
-        int boxWidth = Math.max(CARD_MIN, Math.max(Math.max(widest, font.width(feed)), PARCHMENT_W + PARCHMENT_GAP + font.width(title)) + PAD * 2);
-        int boxHeight = PAD * 2 + CARD_HEADER + rows.stream().mapToInt(row -> row == null ? GROOVE : CARD_ROW).sum() + GROOVE + font.lineHeight;
+        int columnWidth = Math.max(widest, font.width(feed));
+        int boxWidth = Math.max(CARD_MIN, Math.max(columnWidth * columns.size() + PAD * 2 * (columns.size() - 1), PARCHMENT_W + PARCHMENT_GAP + font.width(title)) + PAD * 2);
+        boxWidth = Math.min(boxWidth, right - left - PAD * 2);
+        int boxHeight = columns.stream().mapToInt(this::cardHeight).max().orElse(0);
 
         var readout = readoutBounds();
         int bottom = readout.y() - 2;
@@ -983,6 +1268,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
         float eased = 1 - (1 - cardOpen) * (1 - cardOpen) * (1 - cardOpen);
         float scale = CARD_FROM + (1 - CARD_FROM) * eased;
+        int shownHeight = Math.round(boxHeight * scale);
+        cardShown = new Bounds(x, bottom - shownHeight, Math.round(boxWidth * scale), shownHeight);
 
         var pose = graphics.pose();
         pose.pushMatrix();
@@ -994,22 +1281,31 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         }
 
         tablet(graphics, cardBounds);
-        int y = cardBounds.y() + PAD;
-        extractParchment(graphics, x + PAD, y, 0xFFFFFFFF);
-        graphics.text(font, title, x + PAD + PARCHMENT_W + PARCHMENT_GAP, y + 2, TEXT_COLOR);
-        y += CARD_HEADER;
-        for (var row : rows)
+        int top = cardBounds.y() + PAD;
+        extractParchment(graphics, x + PAD, top, 0xFFFFFFFF);
+        graphics.text(font, title, x + PAD + PARCHMENT_W + PARCHMENT_GAP, top + 2, TEXT_COLOR);
+        top += CARD_HEADER;
+        int pitch = boxWidth / columns.size();
+        int y = top;
+        for (int column = 0; column < columns.size(); column++)
         {
-            if (row == null)
+            int from = x + PAD + column * pitch;
+            int to = from + pitch - PAD * 2;
+            y = top;
+            for (var row : columns.get(column))
             {
-                graphics.fill(x + PAD, y + 1, x + boxWidth - PAD, y + 2, RULE_COLOR);
-                y += GROOVE;
-                continue;
+                if (row == null)
+                {
+                    graphics.fill(from, y + 1, to, y + 2, RULE_COLOR);
+                    y += GROOVE;
+                    continue;
+                }
+                graphics.text(font, row.label(), from, y, MUTED_COLOR);
+                graphics.text(font, row.value(), to - font.width(row.value()), y, row.valueColor());
+                y += CARD_ROW;
             }
-            graphics.text(font, row.label(), x + PAD, y, MUTED_COLOR);
-            graphics.text(font, row.value(), x + boxWidth - PAD - font.width(row.value()), y, row.valueColor());
-            y += CARD_ROW;
         }
+        y = cardBounds.y() + boxHeight - PAD - font.lineHeight - GROOVE;
         graphics.fill(x + PAD, y + 1, x + boxWidth - PAD, y + 2, RULE_COLOR);
         graphics.text(font, feed, x + PAD, y + GROOVE, READOUT_COLOR);
         pose.popMatrix();
@@ -1087,6 +1383,21 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                 kept.remove(index);
         }
         return kept;
+    }
+
+    /** The rows in two columns, split at the groove between the two groups when that leaves neither more than twice the other, otherwise in half. */
+    private static List<List<CardRow>> split(List<CardRow> rows)
+    {
+        int at = rows.indexOf(null);
+        if (at < 0 || at * 2 < rows.size() - at - 1 || (rows.size() - at - 1) * 2 < at)
+            at = (rows.size() + 1) / 2;
+        var first = new ArrayList<>(rows.subList(0, at));
+        var second = new ArrayList<>(rows.subList(at, rows.size()));
+        if (!second.isEmpty() && second.getFirst() == null)
+            second.removeFirst();
+        if (!first.isEmpty() && first.getLast() == null)
+            first.removeLast();
+        return List.of(first, second);
     }
 
     private int cardHeight(List<CardRow> rows)
@@ -1315,6 +1626,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private void extractCovenantGlyph(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
     {
+        // The covenant is kept at the repository
+        if (reading)
+            return;
         var glyph = covenantGlyph();
         graphics.item(new ItemStack(VoidHeartItems.VOID_HEART), glyph.x(), glyph.y());
         if (!covenantOpen && !glyph.contains(mouseX, mouseY))
@@ -1434,6 +1748,15 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return index < fed.size() ? fed.get(index) : null;
     }
 
+    /** The text of a detail tablet laid out at one width: its lines, where the sigil and the unlocks go among them, and how tall it stands. */
+    private record DetailLayout(int boxWidth, int inner, List<Line> lines, int spaced, int unlocksAt, List<Given> unlocks, boolean named, int columns, int body, int footer)
+    {
+        int boxHeight()
+        {
+            return PAD * 2 + body + footer;
+        }
+    }
+
     /**
      * A tablet beside the selected research on the side away from the eye, or against the far edge when there is no room there,
      * so that it hides neither the eye nor what it talks about. Nothing about a research shows until it is asked about.
@@ -1441,16 +1764,138 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private void extractDetail(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
     {
         detailBounds = null;
+        detailScrollMax = 0;
         actionButton.visible = false;
         unlockSlots.clear();
         detailLines.clear();
         if (modal() || selected == null || !tree.containsKey(selected))
             return;
+        if (!selected.equals(detailScrolledFor))
+        {
+            detailScrolledFor = selected;
+            detailScroll = 0;
+        }
 
         var research = tree.get(selected);
         var state = stateOf(selected, research);
         boolean unknown = state == NodeState.UNKNOWN;
-        int boxWidth = Math.clamp((int) (width * 0.3F), DETAIL_MIN, DETAIL_MAX);
+        double progress = state == NodeState.DONE || unknown ? 0 : shownProgress(selected, research) / snapshot.knowledgeCost(selected, research);
+        boolean hasButton = state != NodeState.DONE || ResearchScenes.has(selected);
+        int footer = (progress > 0 ? 5 : 0) + (hasButton ? BUTTON_H + 4 : 0);
+
+        // A long text on a short window first widens the tablet, a step at a time, and only scrolls once it is as wide as the map allows
+        int narrow = Math.clamp((int) (width * 0.3F), DETAIL_MIN, DETAIL_MAX);
+        int widest = Math.max(narrow, Math.min(DETAIL_WIDE, right - left - 12));
+        DetailLayout layout = null;
+        int x = 0;
+        int lowest = 0;
+        for (int boxWidth = narrow; ; boxWidth = Math.min(widest, boxWidth + DETAIL_STEP))
+        {
+            x = detailX(boxWidth);
+            int bottom = detailBottom(x, boxWidth);
+            layout = layoutDetail(research, state, boxWidth, footer, bottom - 6);
+            lowest = bottom - layout.boxHeight();
+            if (lowest >= 6 || boxWidth >= widest)
+                break;
+        }
+
+        int boxWidth = layout.boxWidth();
+        int inner = layout.inner();
+        int boxHeight = Math.min(layout.boxHeight(), Math.max(PAD * 2 + footer + LINE, lowest + layout.boxHeight() - 6));
+        int view = boxHeight - PAD * 2 - footer;
+        detailScrollMax = Math.max(0, layout.body() - view);
+        detailScroll = Math.clamp(detailScroll, 0, detailScrollMax);
+        int y = Math.clamp(map.nodeY(selected) - boxHeight / 2, 6, Math.max(6, lowest + layout.boxHeight() - boxHeight));
+
+        var bounds = new Bounds(x, y, boxWidth, boxHeight);
+        if (cardOpen > 0 && overlaps(bounds, cardBounds))
+            return;
+        detailBounds = bounds;
+        tablet(graphics, detailBounds);
+
+        var lines = layout.lines();
+        int spaced = layout.spaced();
+        int unlocksAt = layout.unlocksAt();
+        int sigilSpace = ResearchMapView.SIGIL_SIZE + ResearchMapView.SIGIL_GAP;
+        int constellationColor = 0xFF000000 | ConstellationLook.of(research.constellation()).rgb();
+        // What is scrolled out of the tablet is cut at its edge, and only what is wholly shown answers the cursor
+        var shown = new Bounds(x, y + PAD, boxWidth, view);
+        boolean scrolls = detailScrollMax > 0;
+        int pointerX = shown.contains(mouseX, mouseY) ? mouseX : NOWHERE;
+        int pointerY = shown.contains(mouseX, mouseY) ? mouseY : NOWHERE;
+        if (scrolls)
+            graphics.enableScissor(x, shown.y(), x + boxWidth, shown.y() + view);
+        int slotsBefore = unlockSlots.size();
+        int textY = y + PAD - detailScroll;
+        for (int index = 0; index < lines.size(); index++)
+        {
+            if (index == spaced)
+                textY += 3;
+            if (index == unlocksAt)
+                textY = extractUnlocks(graphics, layout.unlocks(), layout.named(), layout.columns(), x + PAD, textY, inner, pointerX, pointerY, constellationColor);
+            boolean besideSigil = index == spaced - 1;
+            if (besideSigil)
+                ResearchMapView.sigil(graphics, research.constellation(), x + PAD, textY - 1, 255);
+            graphics.text(font, lines.get(index).text(), x + PAD + (besideSigil ? sigilSpace : 0), textY, lines.get(index).color());
+            if (textY >= shown.y() && textY + font.lineHeight <= shown.y() + view)
+                detailLines.add(new ResearchText.Placed(lines.get(index).text(), x + PAD + (besideSigil ? sigilSpace : 0), textY));
+            textY += LINE;
+        }
+
+        if (unlocksAt == lines.size())
+            textY = extractUnlocks(graphics, layout.unlocks(), layout.named(), layout.columns(), x + PAD, textY, inner, pointerX, pointerY, constellationColor);
+        if (scrolls)
+        {
+            graphics.disableScissor();
+            // An unlock cut by the edge opens nothing
+            unlockSlots.subList(slotsBefore, unlockSlots.size()).removeIf(slot -> slot.bounds().y() < shown.y() || slot.bounds().y() + slot.bounds().height() > shown.y() + view);
+            int track = view - 2;
+            int thumb = Math.min(track, Math.max(LINE, track * view / layout.body()));
+            int thumbY = shown.y() + 1 + (track - thumb) * detailScroll / detailScrollMax;
+            int barX = x + boxWidth - PAD / 2 - SCROLL_BAR_W / 2;
+            graphics.fill(barX, shown.y() + 1, barX + SCROLL_BAR_W, shown.y() + 1 + track, BAR_BACK_COLOR);
+            graphics.fill(barX, thumbY, barX + SCROLL_BAR_W, thumbY + thumb, MUTED_COLOR);
+        }
+        textY = shown.y() + Math.min(view, layout.body());
+
+        if (progress > 0)
+        {
+            int barColor = state == NodeState.ACTIVE ? ACTIVE_COLOR : 0xFF000000 | FRONTIER_RGB;
+            graphics.fill(x + PAD, textY + 1, x + PAD + inner, textY + 3, BAR_BACK_COLOR);
+            graphics.fill(x + PAD, textY + 1, x + PAD + (int) (inner * Math.min(1, progress)), textY + 3, barColor);
+            textY += 5;
+        }
+
+        if (hasButton)
+            placeAction(research, state, x + PAD, textY + 3, inner);
+    }
+
+    /** Beside the selected research on the side away from the eye, or against the far edge when there is no room there. */
+    private int detailX(int boxWidth)
+    {
+        int nodeX = map.nodeX(selected);
+        boolean onRight = nodeX >= (left + right) / 2;
+        int x = onRight ? nodeX + DETAIL_GAP : nodeX - DETAIL_GAP - boxWidth;
+        if (x < left + 6 || x + boxWidth > right - 6)
+            x = onRight ? left + 6 : right - 6 - boxWidth;
+        return x;
+    }
+
+    /** How low a tablet at this place may reach: above the lantern or the readout where it would cover them, otherwise to the bottom of the window. */
+    private int detailBottom(int x, int boxWidth)
+    {
+        boolean overButton = x < insightButton.getX() + insightButton.getWidth() + 4 && x + boxWidth > insightButton.getX() - 4;
+        var readout = readoutBounds();
+        boolean overReadout = x < readout.x() + readout.width() + 4;
+        return overButton ? insightButton.getY() - 4 : overReadout ? readout.y() - 4 : height - 6;
+    }
+
+    /**
+     * Lays out the tablet's text at this width. The unlocks go by name where that still fits in the room, otherwise as icons alone.
+     */
+    private DetailLayout layoutDetail(Research research, NodeState state, int boxWidth, int footer, int room)
+    {
+        boolean unknown = state == NodeState.UNKNOWN;
         int inner = boxWidth - PAD * 2;
 
         var lines = new ArrayList<Line>();
@@ -1480,61 +1925,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         boolean lacking = state == NodeState.ACTIVE && (starving() || tooStrained(research));
         statusOf(selected, research, state).ifPresent(status -> font.split(marked(status, lacking ? LACK_COLOR : MUTED_COLOR), inner).forEach(line -> lines.add(new Line(line, lacking ? LACK_COLOR : MUTED_COLOR))));
 
-        double progress = state == NodeState.DONE || unknown ? 0 : shownProgress(selected, research) / snapshot.knowledgeCost(selected, research);
-        boolean hasButton = state != NodeState.DONE || ResearchScenes.has(selected);
-        int bodyHeight = PAD * 2 + lines.size() * LINE + 3 + (progress > 0 ? 5 : 0) + (hasButton ? BUTTON_H + 4 : 0);
-
+        int text = lines.size() * LINE + 3;
         var unlocks = unknown ? List.<Given>of() : unlocksOf(research);
         int columns = Math.max(1, inner / UNLOCK_PITCH);
-        boolean named = bodyHeight + unlockSpace(unlocks.size(), UNLOCK_ROW, 1) <= height - 12;
+        boolean named = PAD * 2 + text + footer + unlockSpace(unlocks.size(), UNLOCK_ROW, 1) <= room;
         int unlockHeight = named ? unlockSpace(unlocks.size(), UNLOCK_ROW, 1) : unlockSpace(unlocks.size(), UNLOCK_PITCH, columns);
-        int boxHeight = bodyHeight + unlockHeight;
-
-        int nodeX = map.nodeX(selected);
-        boolean onRight = nodeX >= (left + right) / 2;
-        int x = onRight ? nodeX + DETAIL_GAP : nodeX - DETAIL_GAP - boxWidth;
-        if (x < left + 6 || x + boxWidth > right - 6)
-            x = onRight ? left + 6 : right - 6 - boxWidth;
-        boolean overButton = x < insightButton.getX() + insightButton.getWidth() + 4 && x + boxWidth > insightButton.getX() - 4;
-        var readout = readoutBounds();
-        boolean overReadout = x < readout.x() + readout.width() + 4;
-        int lowest = (overButton ? insightButton.getY() - 4 : overReadout ? readout.y() - 4 : height - 6) - boxHeight;
-        int y = Math.clamp(map.nodeY(selected) - boxHeight / 2, 6, Math.max(6, lowest));
-
-        var bounds = new Bounds(x, y, boxWidth, boxHeight);
-        if (cardOpen > 0 && overlaps(bounds, cardBounds))
-            return;
-        detailBounds = bounds;
-        tablet(graphics, detailBounds);
-
-        int textY = y + PAD;
-        for (int index = 0; index < lines.size(); index++)
-        {
-            if (index == spaced)
-                textY += 3;
-            if (index == unlocksAt)
-                textY = extractUnlocks(graphics, unlocks, named, columns, x + PAD, textY, inner, mouseX, mouseY, constellationColor);
-            boolean besideSigil = index == spaced - 1;
-            if (besideSigil)
-                ResearchMapView.sigil(graphics, research.constellation(), x + PAD, textY - 1, 255);
-            graphics.text(font, lines.get(index).text(), x + PAD + (besideSigil ? sigilSpace : 0), textY, lines.get(index).color());
-            detailLines.add(new ResearchText.Placed(lines.get(index).text(), x + PAD + (besideSigil ? sigilSpace : 0), textY));
-            textY += LINE;
-        }
-
-        if (unlocksAt == lines.size())
-            textY = extractUnlocks(graphics, unlocks, named, columns, x + PAD, textY, inner, mouseX, mouseY, constellationColor);
-
-        if (progress > 0)
-        {
-            int barColor = state == NodeState.ACTIVE ? ACTIVE_COLOR : 0xFF000000 | FRONTIER_RGB;
-            graphics.fill(x + PAD, textY + 1, x + PAD + inner, textY + 3, BAR_BACK_COLOR);
-            graphics.fill(x + PAD, textY + 1, x + PAD + (int) (inner * Math.min(1, progress)), textY + 3, barColor);
-            textY += 5;
-        }
-
-        if (hasButton)
-            placeAction(research, state, x + PAD, textY + 3, inner);
+        return new DetailLayout(boxWidth, inner, lines, spaced, unlocksAt, unlocks, named, columns, text + unlockHeight, footer);
     }
 
     private static List<Given> unlocksOf(Research research)
@@ -1664,6 +2060,13 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         actionButton.setY(y);
         actionButton.setWidth(buttonWidth);
         actionButton.visible = true;
+        if (reading && state != NodeState.DONE)
+        {
+            // Read from afar, what is still to study says where it is studied
+            actionButton.active = false;
+            actionButton.setMessage(Component.translatable("voidheart.research.at_repository"));
+            return;
+        }
         boolean refused = state == NodeState.REVEALED && tooStrained(research);
         int price = snapshot.insightPrice(research, tree);
         actionButton.active = state == NodeState.UNKNOWN ? canReveal(research, tree) : !refused;
@@ -1689,6 +2092,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             return;
 
         var state = stateOf(selected, tree.get(selected));
+        if (reading && state != NodeState.DONE)
+            return;
         if (state == NodeState.UNKNOWN)
             send(Action.Kind.REVEAL, selected);
         else if (state == NodeState.REVEALED || state == NodeState.ACTIVE)
@@ -1713,7 +2118,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             return;
         }
         warnedFor = null;
-        if (!visiting())
+        if (mayAct())
         {
             // Momentum may have taken a step since the last snapshot: a press the server then refuses shows the warning once it answers
             pendingToggle = breaking ? null : research;
@@ -1738,7 +2143,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private void refine()
     {
-        if (canRefine())
+        if (mayAct() && canRefine())
             send(Action.Kind.BUY_INSIGHT, null);
     }
 
@@ -1752,6 +2157,13 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
     {
         super.extractTooltip(graphics, mouseX, mouseY);
+
+        if (!modal())
+        {
+            search.extractResults(graphics, mouseX, mouseY);
+            if (search.covers(mouseX, mouseY))
+                return;
+        }
 
         if (sceneView != null)
         {
@@ -1769,6 +2181,10 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             return;
         }
 
+        // Nothing under the card answers the cursor, and a glyph or the lantern under a plate shows nothing of its own
+        if (underCard(mouseX, mouseY))
+            return;
+
         var mention = ResearchText.linkAt(font, detailLines, mouseX, mouseY);
         if (mention.isPresent())
         {
@@ -1784,11 +2200,13 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         var fed = fedOpen ? fedAt(mouseX, mouseY) : null;
         if (fed != null)
             graphics.setComponentTooltipForNextFrame(font, fedTooltip(fed.getKey()), mouseX, mouseY);
+        else if (overTablet(mouseX, mouseY))
+            return;
         else if (!snapshot.fed().isEmpty() && fedGlyph().contains(mouseX, mouseY))
             graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable("voidheart.research.extracted")), mouseX, mouseY);
         else if (!visiting() && !discoveriesOpen && discoveryGlyph().contains(mouseX, mouseY))
             graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable("voidheart.research.discoveries")), mouseX, mouseY);
-        else if (!covenantOpen && covenantGlyph().contains(mouseX, mouseY))
+        else if (!reading && !covenantOpen && covenantGlyph().contains(mouseX, mouseY))
         {
             var lines = new ArrayList<Component>();
             lines.add(Component.translatable("voidheart.covenant"));
@@ -1797,7 +2215,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                 lines.add(Component.translatable(waiting == 1 ? "voidheart.covenant.waiting_one" : "voidheart.covenant.waiting", waiting).withColor(FRONTIER_COLOR));
             graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
         }
-        else if (mouseX >= insightButton.getX() && mouseX < insightButton.getX() + insightButton.getWidth() && mouseY >= insightButton.getY() && mouseY < insightButton.getY() + insightButton.getHeight())
+        else if (insightButton.visible && mouseX >= insightButton.getX() && mouseX < insightButton.getX() + insightButton.getWidth() && mouseY >= insightButton.getY()
+                 && mouseY < insightButton.getY() + insightButton.getHeight())
             extractInsightTooltip(graphics, mouseX, mouseY);
     }
 
@@ -1891,6 +2310,18 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             return true;
         }
 
+        // The search's results lie over the knowledge card, but its plate lies under it
+        if (pages.isEmpty() && event.button() == InputConstants.MOUSE_BUTTON_LEFT && (!underCard(event.x(), event.y()) || search.overResults(event.x(), event.y())))
+        {
+            boolean taken = search.mouseClicked(event, doubleClick);
+            if (search.focused())
+                setFocused(search.field);
+            else if (getFocused() == search.field)
+                setFocused(null);
+            if (taken)
+                return true;
+        }
+
         if (!pages.isEmpty())
         {
             if (event.button() != InputConstants.MOUSE_BUTTON_LEFT)
@@ -1902,10 +2333,19 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                 follow(mentioned.get());
             else if (pages.peek().overClose(event.x(), event.y()))
                 pages.pop();
+            else if (pages.peek().overPin(event.x(), event.y()))
+            {
+                PinnedPage.toggle(pages.peek().item());
+                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, PinnedPage.isPinned(pages.peek().item()) ? 1.4F : 0.8F));
+            }
             else
                 pages.peek().linkAt(event.x(), event.y()).ifPresent(this::openPage);
             return true;
         }
+
+        // The card takes the click, so nothing under it is pressed through it
+        if (underCard(event.x(), event.y()))
+            return true;
 
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT)
             return super.mouseClicked(event, doubleClick);
@@ -1945,7 +2385,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         if (overTablet(event.x(), event.y()))
             return true;
 
-        if (covenantGlyph().contains(event.x(), event.y()))
+        if (!reading && covenantGlyph().contains(event.x(), event.y()))
         {
             covenantOpen = !covenantOpen;
             discoveriesOpen = false;
@@ -2060,11 +2500,16 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     /** Brings what was just chosen into view, for a choice made where the map was not looked at, from the keyboard or a link. */
     private void choose(Identifier research)
     {
+        // A name being written on the covenant is not thrown away by a reveal that comes in meanwhile
+        if (research != null && covenantName.visible)
+            return;
         selected = research;
         if (research != null)
         {
-            // A research chosen late, as a reveal answered after the tablet opened, shows alone rather than under it
+            // A research chosen late, as a reveal answered after the tablet opened, or from the keyboard, shows alone rather than under another plate
             discoveriesOpen = false;
+            fedOpen = false;
+            covenantOpen = false;
             map.reveal(research);
             rememberPan();
         }
@@ -2073,6 +2518,13 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY)
     {
+        if (!modal() && underCard(mouseX, mouseY))
+            return true;
+        if (detailScrollMax > 0 && detailBounds != null && detailBounds.contains(mouseX, mouseY))
+        {
+            detailScroll = Math.clamp(detailScroll - (int) Math.signum(scrollY) * DETAIL_SCROLL, 0, detailScrollMax);
+            return true;
+        }
         if (fedOpen && fedBounds != null && fedBounds.contains(mouseX, mouseY))
         {
             fedScroll -= (int) Math.signum(scrollY);
@@ -2105,6 +2557,19 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     @Override
     public boolean keyPressed(KeyEvent event)
     {
+        if (search.focused())
+        {
+            search.keyPressed(event);
+            if (!search.focused() && getFocused() == search.field)
+                setFocused(null);
+            return true;
+        }
+        if (event.key() == InputConstants.KEY_F && controlHeld(event) && sceneView == null && (covenantName == null || !covenantName.visible))
+        {
+            pages.clear();
+            focusSearch();
+            return true;
+        }
         if (covenantName != null && covenantName.visible)
         {
             if (event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER)
@@ -2354,6 +2819,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return pages.isEmpty() ? null : pages.peek().item();
     }
 
+    public int[] pagePinPosition()
+    {
+        return pages.peek().pinPosition();
+    }
+
     public int[] pageSlotPosition(Identifier item)
     {
         return pages.peek().slotPosition(item);
@@ -2464,6 +2934,136 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     }
 
     /** Every research description and item page as it would be shown, by key. */
+    /** Control, or Command on macOS, read from the event and from the keyboard both, since a key sent alone may come without its modifiers. */
+    private static boolean controlHeld(KeyEvent event)
+    {
+        return event.hasControlDownWithQuirk() || InputConstants.isKeyDown(InputConstants.KEY_LCONTROL) || InputConstants.isKeyDown(InputConstants.KEY_RCONTROL);
+    }
+
+    private void focusSearch()
+    {
+        search.focus();
+        setFocused(search.field);
+    }
+
+    private static Identifier constellationId(Constellation constellation)
+    {
+        return Identifier.fromNamespaceAndPath(MODID, constellation.name().toLowerCase(Locale.ROOT));
+    }
+
+    private static Constellation constellationOf(Identifier id)
+    {
+        return Constellation.valueOf(id.getPath().toUpperCase(Locale.ROOT));
+    }
+
+    /**
+     * What the search may find, read from what the screen shows now: shown constellations, researches shown by name with the text the tablet would
+     * give them, the pages of their items and their litanies. An unread research gives its name alone, and a hidden one gives nothing.
+     */
+    private ResearchSearch searchIndex()
+    {
+        var entries = new ArrayList<ResearchSearch.Entry>();
+        var shownConstellations = EnumSet.noneOf(Constellation.class);
+        var items = new HashSet<Identifier>();
+        var litanies = new HashSet<Identifier>();
+        tree.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry ->
+        {
+            var id = entry.getKey();
+            var research = entry.getValue();
+            var state = stateOf(id, research);
+            if (state == NodeState.HIDDEN)
+                return;
+            shownConstellations.add(research.constellation());
+            boolean unknown = state == NodeState.UNKNOWN;
+            if (!unknown || named(research))
+                entries.add(new ResearchSearch.Entry(ResearchSearch.Kind.RESEARCH, id, Component.translatable(Research.nameKey(id)).getString(),
+                        unknown ? "" : described(Research.descriptionKey(id)).getString()));
+            Stream.concat(research.unlocks().stream(), research.pages().stream())
+                    .filter(item -> BuiltInRegistries.ITEM.containsKey(item) && !notYetFound(item) && hasPage(item) && items.add(item))
+                    .forEach(item -> entries.add(new ResearchSearch.Entry(ResearchSearch.Kind.ITEM, item,
+                            new ItemStack(BuiltInRegistries.ITEM.getValue(item)).getHoverName().getString(), described(ResearchItemPage.pageKey(item)).getString())));
+            if (!unknown)
+                research.litanies().stream().filter(litanies::add).forEach(litany -> entries.add(new ResearchSearch.Entry(ResearchSearch.Kind.LITANY, litany,
+                        Litanies.name(litany).getString(), litanyText(litany).getString())));
+        });
+        shownConstellations.forEach(constellation -> entries.add(new ResearchSearch.Entry(ResearchSearch.Kind.CONSTELLATION, constellationId(constellation),
+                Component.translatable(constellation.nameKey()).getString(), "")));
+        return new ResearchSearch(entries);
+    }
+
+    private void searchIcon(GuiGraphicsExtractor graphics, ResearchSearch.Entry entry, int x, int y)
+    {
+        switch (entry.kind())
+        {
+            case RESEARCH -> graphics.item(new ItemStack(BuiltInRegistries.ITEM.getValue(tree.get(entry.id()).icon())), x, y);
+            case ITEM -> graphics.item(new ItemStack(BuiltInRegistries.ITEM.getValue(entry.id())), x, y);
+            case LITANY -> graphics.item(new ItemStack(RuneContent.RUNE_STAFF), x, y);
+            case CONSTELLATION ->
+            {
+                int inset = (16 - ResearchMapView.SIGIL_SIZE) / 2;
+                ResearchMapView.sigil(graphics, constellationOf(entry.id()), x + inset, y + inset, 255);
+            }
+        }
+    }
+
+    private int searchColor(ResearchSearch.Entry entry)
+    {
+        return switch (entry.kind())
+        {
+            case RESEARCH -> switch (stateOf(entry.id(), tree.get(entry.id())))
+            {
+                case DONE -> KNOWN_COLOR;
+                case ACTIVE -> ACTIVE_COLOR;
+                case UNKNOWN -> MUTED_COLOR;
+                default -> FRONTIER_COLOR;
+            };
+            case CONSTELLATION -> 0xFF000000 | ConstellationLook.of(constellationOf(entry.id())).rgb();
+            case ITEM -> TEXT_COLOR;
+            case LITANY -> FRONTIER_COLOR;
+        };
+    }
+
+    /** Opens what the search found: an item's or a litany's page, a research on the map, or a constellation's island. */
+    private void openFound(ResearchSearch.Entry entry)
+    {
+        setFocused(null);
+        switch (entry.kind())
+        {
+            case ITEM -> openPage(entry.id());
+            case LITANY -> openLitanyPage(entry.id());
+            case RESEARCH -> showOnMap(entry.id());
+            case CONSTELLATION ->
+            {
+                selected = null;
+                map.revealConstellation(constellationOf(entry.id()));
+                rememberPan();
+            }
+        }
+    }
+
+    /** The search plate, for tests. */
+    public int[] searchPosition()
+    {
+        var plate = search.plate();
+        return new int[] { plate.x() + plate.width() / 2, plate.y() + plate.height() / 2 };
+    }
+
+    /** What the search shows for its query, for tests. */
+    public List<ResearchSearch.Hit> searchHits()
+    {
+        return search.hits();
+    }
+
+    public boolean searchFocused()
+    {
+        return search.focused();
+    }
+
+    public String searchQuery()
+    {
+        return search.field.getValue();
+    }
+
     public Map<String, String> describedTexts()
     {
         var texts = new TreeMap<String, String>();
@@ -2472,6 +3072,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         {
             texts.put(Research.descriptionKey(id), described(Research.descriptionKey(id)).getString());
             research.unlocks().forEach(item -> texts.put(ResearchItemPage.pageKey(item), described(ResearchItemPage.pageKey(item)).getString()));
+            research.pages().forEach(item -> texts.put(ResearchItemPage.pageKey(item), described(ResearchItemPage.pageKey(item)).getString()));
             research.litanies().forEach(litany -> texts.put(litanyKey(litany), described(litanyKey(litany)).getString()));
         });
         return texts;
@@ -2499,9 +3100,31 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return detailBounds != null;
     }
 
+    /** The detail tablet as x, y, width and height, or null while none shows. */
+    public int @org.jspecify.annotations.Nullable [] detailRect()
+    {
+        return detailBounds == null ? null : new int[] { detailBounds.x(), detailBounds.y(), detailBounds.width(), detailBounds.height() };
+    }
+
+    /** How far the detail tablet's text is scrolled, and how far it can be. */
+    public int[] detailScroll()
+    {
+        return new int[] { detailScroll, detailScrollMax };
+    }
+
+    public int @org.jspecify.annotations.Nullable [] cardCenter()
+    {
+        return cardBounds == null ? null : new int[] { cardBounds.x() + cardBounds.width() / 2, cardBounds.y() + cardBounds.height() / 2 };
+    }
+
     public boolean cardOpen()
     {
         return cardOpen >= 1;
+    }
+
+    public boolean cardClosed()
+    {
+        return cardOpen <= 0;
     }
 
     public Identifier selected()
@@ -2525,6 +3148,17 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     @Override
     public void removed()
     {
+        if (reading && ClientPlayNetworking.canSend(KnowledgePayloads.Reading.TYPE))
+            ClientPlayNetworking.send(new KnowledgePayloads.Reading(false));
+        // A mate's tree must not pass for the reader's own once the visit ends: nothing is read from it until the server sends theirs again
+        if (!reading && visiting())
+        {
+            snapshot = KnowledgePayloads.Snapshot.EMPTY;
+            visit = KnowledgePayloads.Visit.NONE;
+        }
+        // Closed onto anything but the screen beneath, that screen closes too, and is told so as it would have been when this one opened
+        if (reading && parent != null && !returningToParent)
+            parent.removed();
         minecraft.getTextureManager().release(VOID_A);
         minecraft.getTextureManager().release(VOID_B);
         super.removed();

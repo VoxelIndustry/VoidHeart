@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "minecraft:block/mud",
+    "side": "minecraft:block/mud",
+    "top": "voidheart:block/tide_spring_top"
+  }
+}

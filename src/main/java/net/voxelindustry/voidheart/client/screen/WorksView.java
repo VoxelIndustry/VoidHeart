@@ -303,8 +303,14 @@ final class WorksView
 
     // Drawing
 
+    /**
+     * The item under the cursor in the last frame drawn, which the read key opens.
+     */
+    @Nullable ItemVariant hovered;
+
     void extract(GuiGraphicsExtractor graphics, Font font, int left, int top, String query, int mouseX, int mouseY)
     {
+        hovered = null;
         var graph = shownGraph();
         if (graph != null)
             extractGraph(graphics, font, graph, left, top, mouseX, mouseY);
@@ -373,7 +379,10 @@ final class WorksView
             }
         }
         if (hovered != null)
+        {
+            this.hovered = hovered;
             graphics.setTooltipForNextFrame(font, hovered.toStack(), mouseX, mouseY);
+        }
     }
 
     private void extractList(GuiGraphicsExtractor graphics, Font font, int left, int top, String query, int mouseX, int mouseY)
@@ -394,6 +403,7 @@ final class WorksView
                 graphics.outline(x + 1, y + 1, CELL - 2, CELL - 2, item.equals(hovered) ? FRONTIER_COLOR : RULE_COLOR);
                 graphics.item(item.toStack(), x + 1, y + 1);
             }
+        this.hovered = hovered;
         int rows = (items.size() + HoardScreen.COLUMNS - 1) / HoardScreen.COLUMNS;
         if (rows > LIST_ROWS)
         {
@@ -483,6 +493,7 @@ final class WorksView
 
         if (hovered instanceof WorksGraph.Node node)
         {
+            this.hovered = node.item();
             var lines = tooltip(node, shown);
             if (waitsOnStation(node, shown))
                 lines.add(unservedLine(StationKind.values()[node.station()]));

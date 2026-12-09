@@ -179,6 +179,9 @@ public class ResearchScreenClientTest implements FabricClientGameTest
             hover(context, context.computeOnClient(client -> screen(client).readoutPosition()));
             context.waitTicks(8);
             context.takeScreenshot("research-ui-card-burning");
+            // What the card covers takes no click while it is open, so it is let shut first
+            hover(context, new int[] { 5, 5 });
+            context.waitFor(client -> screen(client).cardClosed());
 
             click(context, context.computeOnClient(client -> screen(client).nodePosition(FORGE)));
             hover(context, new int[] { 5, 5 });
@@ -206,7 +209,7 @@ public class ResearchScreenClientTest implements FabricClientGameTest
                 if (context.computeOnClient(client -> screen(client).cardOverlapsDetail()))
                     throw new AssertionError("The knowledge card should not be drawn over the tablet of " + node);
                 hover(context, new int[] { 5, 5 });
-                context.waitFor(client -> screen(client).detailShown());
+                context.waitFor(client -> screen(client).detailShown() && screen(client).cardClosed());
             }
             if (context.computeOnClient(client -> screen(client).selected()) == null)
                 click(context, context.computeOnClient(client -> screen(client).nodePosition(FAR_SIGHT)));
@@ -317,6 +320,47 @@ public class ResearchScreenClientTest implements FabricClientGameTest
                 if (text.contains("Format error") || text.equals(key) || text.contains("((") || text.contains("[[") || text.contains("{{"))
                     throw new AssertionError(key + " shows as: " + text);
             });
+
+            // A long text on a short window widens its tablet, then scrolls inside it, and never runs past the window
+            for (int[] size : new int[][] { { 640, 480, 2 }, { 854, 480, 2 }, { 1920, 1080, 4 }, { 1920, 1080, 3 } })
+            {
+                resize(context, size[0], size[1], size[2]);
+                context.runOnClient(client -> screen(client).show(id("recollection")));
+                context.waitFor(client -> screen(client).detailShown());
+                context.waitTicks(2);
+                String label = size[0] / size[2] + "x" + size[1] / size[2];
+                int[] rect = context.computeOnClient(client -> screen(client).detailRect());
+                int[] window = context.computeOnClient(client -> new int[] { screen(client).width, screen(client).height });
+                if (rect[0] < 0 || rect[1] < 0 || rect[0] + rect[2] > window[0] || rect[1] + rect[3] > window[1])
+                    throw new AssertionError("The tablet runs past the " + label + " window: " + rect[0] + "," + rect[1] + " " + rect[2] + "x" + rect[3]);
+                context.takeScreenshot("research-ui-long-detail-" + label);
+                if (context.computeOnClient(client -> screen(client).detailScroll())[1] > 0)
+                {
+                    hover(context, new int[] { rect[0] + rect[2] / 2, rect[1] + rect[3] / 3 });
+                    context.getInput().scroll(-3);
+                    context.waitTicks(3);
+                    if (context.computeOnClient(client -> screen(client).detailScroll())[0] <= 0)
+                        throw new AssertionError("The wheel did not scroll the tall tablet at " + label);
+                    context.takeScreenshot("research-ui-long-detail-scrolled-" + label);
+                }
+            }
+            resize(context, 854, 480, 2);
+
+            // The knowledge card takes a click on it, rather than letting it through to the map under it
+            context.runOnClient(client -> screen(client).show(FAR_SIGHT));
+            context.waitFor(client -> screen(client).detailShown());
+            hover(context, context.computeOnClient(client -> screen(client).readoutPosition()));
+            context.waitFor(client -> screen(client).cardOpen());
+            hover(context, context.computeOnClient(client -> screen(client).cardCenter()));
+            context.waitTicks(3);
+            click(context, context.computeOnClient(client -> screen(client).cardCenter()));
+            context.waitTicks(3);
+            if (!FAR_SIGHT.equals(context.computeOnClient(client -> screen(client).selected())))
+                throw new AssertionError("A click on the knowledge card went through to the map under it");
+            context.takeScreenshot("research-ui-card-clicked");
+            hover(context, new int[] { 2, 2 });
+            context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+            context.waitTicks(3);
 
             // The map keeps its spacing on a small screen and pans instead, by dragging the bare dark and by the wheel
             int[] rest = context.computeOnClient(client -> screen(client).eyePosition());

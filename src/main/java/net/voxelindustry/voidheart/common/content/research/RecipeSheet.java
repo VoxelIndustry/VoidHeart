@@ -74,7 +74,8 @@ public record RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, i
     {
         var registries = server.registryAccess();
         var sheets = new ArrayList<RecipeSheet>();
-        var withPages = Knowledge.tree(registries).values().stream().flatMap(node -> node.unlocks().stream()).collect(Collectors.toSet());
+        var withPages = Knowledge.tree(registries).values().stream().flatMap(node -> java.util.stream.Stream.concat(node.unlocks().stream(), node.pages().stream()))
+                .collect(Collectors.toSet());
 
         // A category only lists the recipes added to it in code, those loaded from data are found in the game's recipes
         for (var holder : server.getRecipeManager().getRecipes())

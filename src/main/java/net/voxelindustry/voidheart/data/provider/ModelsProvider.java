@@ -132,12 +132,17 @@ public class ModelsProvider extends FabricModelProvider
 
         registerDepths();
         registerRime();
+        MonasteryModels.generate(generator);
         GlassedModels.generate(generator);
         SaltPitsModels.generate(generator);
         GeodeModels.generate(generator);
         TheatreModels.generate(generator);
         FoundryModels.generate(generator);
         PalaceModels.generate(generator);
+        CathedralModels.generate(generator);
+        VoidTempleModels.generate(generator);
+        ForestModels.generate(generator);
+        MycosisModels.generate(generator);
         registerAthanor();
         registerDaedalusDecor();
         registerRepairAndDoor();

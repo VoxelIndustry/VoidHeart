@@ -110,6 +110,8 @@ final class DungeonPlacer
                         chunk.markPosForPostProcessing(pos);
                     if (material == DungeonMaterial.CHEST || material == DungeonMaterial.TRAPPED_CHEST)
                         RandomizableContainer.setBlockEntityLootTable(level, random, pos, lootTable);
+                    if (material == DungeonMaterial.TRAP_TILE && level.getBlockEntity(pos) instanceof PalaceTrapTile trap)
+                        trap.link(plan.trapAt(localX + x, y, localZ + z).stream().map(housing -> origin.offset(housing[0], housing[1], housing[2])).toList());
                     if (material == DungeonMaterial.FIREDAMP_SEEP && level.getBlockEntity(pos) instanceof FiredampTile seep)
                     {
                         var pocket = plan.firedampAt(localX + x, y, localZ + z);
@@ -121,8 +123,6 @@ final class DungeonPlacer
                             seep.hold(cells);
                         }
                     }
-                    if (material == DungeonMaterial.TRAP_TILE && level.getBlockEntity(pos) instanceof PalaceTrapTile trap)
-                        trap.link(plan.trapAt(localX + x, y, localZ + z).stream().map(housing -> origin.offset(housing[0], housing[1], housing[2])).toList());
                     if (material == DungeonMaterial.EFFIGY && !DungeonCell.flipped(cell) && level.getBlockEntity(pos) instanceof FrozenEffigyTile effigy)
                     {
                         var mob = plan.effigyAt(localX + x, y, localZ + z);

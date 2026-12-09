@@ -25,7 +25,6 @@ public final class RavenousEngineRei
         page(RavenousEngineContent.RAVENOUS_ENGINE, "void_energy",
                 line("ravenous_engine.burn", amount(RavenousEngineBalance.TANK)),
                 line("ravenous_engine.rates",
-                        Math.round(RavenousEngineBalance.STILLNESS_DENSITY * RavenousEngineBalance.STILLNESS_BURN),
                         Math.round(RavenousEngineBalance.FIERY_DENSITY * RavenousEngineBalance.FIERY_BURN),
                         Math.round(RavenousEngineBalance.SUFFERING_DENSITY * RavenousEngineBalance.SUFFERING_BURN)),
                 line("ravenous_engine.waste"));
