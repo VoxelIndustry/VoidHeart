@@ -61,7 +61,7 @@ public class SinkingSandBlock extends Block
 
     public static boolean isImmune(Entity entity)
     {
-        return !(entity instanceof LivingEntity) || entity instanceof CorruptedCrab || entity.isSpectator();
+        return !(entity instanceof LivingEntity) || entity instanceof CorruptedCrab || entity instanceof Sandclad || entity.isSpectator();
     }
 
     @Override

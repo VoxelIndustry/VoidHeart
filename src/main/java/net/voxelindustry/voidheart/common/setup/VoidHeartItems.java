@@ -256,6 +256,7 @@ public class VoidHeartItems
         registerSpawnEgg("seneschal", VoidHeartEntities.SENESCHAL);
         registerSpawnEgg("aurochs", VoidHeartEntities.AUROCHS);
         registerSpawnEgg("penitent", VoidHeartEntities.PENITENT);
+        registerSpawnEgg("sandclad", VoidHeartEntities.SANDCLAD);
     }
 
     private static void registerSpawnEgg(String mob, EntityType<?> type)

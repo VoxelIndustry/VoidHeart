@@ -50,6 +50,17 @@ final class GlassedDunes
     private static final int BURROW_REACH = 6;
     private static final int BURROW_HEIGHT = 4;
 
+    private static final long SANDCLAD_SALT = 0x5A_DC1AL;
+    /** Sandclads a Glassed Wastes keeps by size at the hardest difficulty, fewer below, never none. */
+    public static final int[] SANDCLADS_PER_SIZE = { 1, 2, 3 };
+    public static final int SANDCLAD_HEADROOM = 3;
+    public static final int SANDCLAD_FROM_ENTRY = 12;
+    public static final int SANDCLAD_MOB_CLEARANCE = 2;
+    /** How near sand a Sandclad would rather stand, so its coat is in reach when it is stripped. */
+    public static final int SANDCLAD_SAND_REACH = 6;
+    private static final int SANDCLAD_ATTEMPTS = 40;
+    private static final int SANDCLAD_FLOOR_REACH = 2;
+
     private final DungeonBlueprint blueprint;
     private final DungeonGrid grid;
     private final List<DungeonRoom> rooms;
@@ -332,6 +343,103 @@ final class GlassedDunes
                 iterator.remove();
             }
         }
+    }
+
+    /**
+     * Stands the Wastes' Sandclads on open ground, each in a room of its own, out of the entry's reach and clear of other mobs, near sand where a room
+     * has it. Run once the mobs are placed, on a random of its own, so the rest of the plan stays as it was.
+     */
+    static void standSandclads(DungeonBlueprint blueprint, DungeonGrid grid, List<DungeonRoom> rooms, int[] entry, List<DungeonMobTable.Placement> mobs)
+    {
+        var random = RandomSource.create(blueprint.seed() ^ SANDCLAD_SALT);
+        int difficulty = Math.max(DungeonAddress.MIN_DIFFICULTY, blueprint.difficulty());
+        int wanted = Math.max(1, SANDCLADS_PER_SIZE[blueprint.size().ordinal()] * (1 + difficulty) / (1 + DungeonAddress.MAX_DIFFICULTY));
+        var order = new ArrayList<>(rooms);
+        for (int i = order.size() - 1; i > 0; i--)
+            java.util.Collections.swap(order, i, random.nextInt(i + 1));
+
+        int stood = 0;
+        // Rooms with sand near open ground first, then any open ground at all
+        for (boolean nearSand : new boolean[] { true, false })
+        {
+            for (var room : order)
+            {
+                if (stood >= wanted)
+                    return;
+                if (mobs.stream().anyMatch(mob -> mob.mob() == DungeonMob.SANDCLAD && inside(room, mob.x(), mob.y(), mob.z())))
+                    continue;
+                int[] at = sandcladSite(grid, room, entry, mobs, nearSand, random);
+                if (at == null)
+                    continue;
+                mobs.add(new DungeonMobTable.Placement(DungeonMob.SANDCLAD, at[0], at[1], at[2], Direction.UP, 0));
+                stood++;
+            }
+        }
+    }
+
+    private static int[] sandcladSite(DungeonGrid grid, DungeonRoom room, int[] entry, List<DungeonMobTable.Placement> mobs, boolean nearSand, RandomSource random)
+    {
+        for (int attempt = 0; attempt < SANDCLAD_ATTEMPTS; attempt++)
+        {
+            int x = room.minX() + random.nextInt(room.maxX() - room.minX() + 1);
+            int z = room.minZ() + random.nextInt(room.maxZ() - room.minZ() + 1);
+            for (int y = room.minY() - SANDCLAD_FLOOR_REACH; y <= room.minY() + SANDCLAD_FLOOR_REACH + 1; y++)
+            {
+                if (!standsSandclad(grid, x, y, z) || Math.abs(x - entry[0]) < SANDCLAD_FROM_ENTRY && Math.abs(y - entry[1]) < SANDCLAD_FROM_ENTRY
+                                                      && Math.abs(z - entry[2]) < SANDCLAD_FROM_ENTRY)
+                    continue;
+                if (!clearOfMobs(mobs, x, y, z) || nearSand && !sandNear(grid, x, y, z))
+                    continue;
+                return new int[] { x, y, z };
+            }
+        }
+        return null;
+    }
+
+    /** Solid ground under it that holds its weight, neither brittle glass nor sinking sand, and open air for its whole height. */
+    static boolean standsSandclad(DungeonGrid grid, int x, int y, int z)
+    {
+        if (!grid.isInside(x, y - 1, z) || !isGround(grid.material(x, y - 1, z)))
+            return false;
+        for (int up = 0; up < SANDCLAD_HEADROOM; up++)
+        {
+            if (!grid.isInside(x, y + up, z) || !grid.material(x, y + up, z).isOpen())
+                return false;
+        }
+        return true;
+    }
+
+    private static boolean sandNear(DungeonGrid grid, int x, int y, int z)
+    {
+        for (int dy = -2; dy <= 1; dy++)
+        {
+            for (int dz = -SANDCLAD_SAND_REACH; dz <= SANDCLAD_SAND_REACH; dz++)
+            {
+                for (int dx = -SANDCLAD_SAND_REACH; dx <= SANDCLAD_SAND_REACH; dx++)
+                {
+                    var material = grid.material(x + dx, y - 1 + dy, z + dz);
+                    if (material == SAND || material == SINKING_SAND)
+                        return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean clearOfMobs(List<DungeonMobTable.Placement> mobs, int x, int y, int z)
+    {
+        for (var mob : mobs)
+        {
+            int reach = mob.mob().halfWidth + SANDCLAD_MOB_CLEARANCE;
+            if (Math.abs(mob.x() - x) <= reach && Math.abs(mob.z() - z) <= reach && Math.abs(mob.y() - y) <= Math.max(mob.mob().height, SANDCLAD_HEADROOM))
+                return false;
+        }
+        return true;
+    }
+
+    private static boolean inside(DungeonRoom room, int x, int y, int z)
+    {
+        return x >= room.minX() && x <= room.maxX() && z >= room.minZ() && z <= room.maxZ() && y >= room.minY() - SANDCLAD_FLOOR_REACH && y <= room.maxY();
     }
 
     /** Whether another mob already stands in a cell, which a mound would bury it in. */

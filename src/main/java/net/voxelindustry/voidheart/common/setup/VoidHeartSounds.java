@@ -167,6 +167,13 @@ public final class VoidHeartSounds
     public static final SoundEvent PENITENT_JAB          = register("entity.penitent.jab");
     public static final SoundEvent PENITENT_DRY          = register("entity.penitent.dry");
     public static final SoundEvent PENITENT_CATCH_FIRE   = register("entity.penitent.catch_fire");
+    public static final MobSounds  SANDCLAD              = mob("sandclad");
+    public static final SoundEvent SANDCLAD_SWEEP        = register("entity.sandclad.sweep");
+    public static final SoundEvent SANDCLAD_SHED         = register("entity.sandclad.shed");
+    public static final SoundEvent SANDCLAD_BARE         = register("entity.sandclad.bare");
+    public static final SoundEvent SANDCLAD_CLAD         = register("entity.sandclad.clad");
+    public static final SoundEvent SANDCLAD_LUNGE        = register("entity.sandclad.lunge");
+    public static final SoundEvent SANDCLAD_LAND         = register("entity.sandclad.land");
     public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");
     public static final SoundEvent SALT_PITS_MOOD        = register("ambient.salt_pits.mood");
     public static final SoundEvent SALT_PITS_ADDITIONS   = register("ambient.salt_pits.additions");

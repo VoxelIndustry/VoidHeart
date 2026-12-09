@@ -69,8 +69,27 @@ public class BrittleGlassBlock extends FusedGlassBlock
     public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity)
     {
         super.stepOn(level, pos, state, entity);
-        if (level instanceof ServerLevel server && stage(state) == BrittleGlassStage.WHOLE && entity instanceof LivingEntity && !entity.isSpectator())
+        if (!(level instanceof ServerLevel server))
+            return;
+        // The Sandclad's weight goes straight through while clad; bare, its glass is too light to crack it
+        if (entity instanceof Sandclad sandclad)
+        {
+            if (sandclad.breaksGlass())
+                breakUnder(server, pos, state);
+            return;
+        }
+        if (stage(state) == BrittleGlassStage.WHOLE && entity instanceof LivingEntity && !entity.isSpectator())
             crack(server, pos, state);
+    }
+
+    /** Breaks a cell that still bears weight at once, without its warning, and sets its neighbours giving way as a step would. */
+    public void breakUnder(ServerLevel level, BlockPos pos, BlockState state)
+    {
+        if (!stage(state).bearsWeight())
+            return;
+        level.setBlock(pos, state.setValue(STAGE, BrittleGlassStage.BROKEN.ordinal()), Block.UPDATE_ALL);
+        shatter(level, pos, state);
+        level.scheduleTick(pos, this, BrittleGlassStage.BROKEN.delay());
     }
 
     @Override

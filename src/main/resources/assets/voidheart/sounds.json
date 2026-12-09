@@ -3433,5 +3433,105 @@
         "pitch": 0.8
       }
     ]
+  },
+  "entity.sandclad.ambient": {
+    "subtitle": "subtitles.voidheart.entity.sandclad.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:block.sand.fall",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.sandclad.hurt": {
+    "subtitle": "subtitles.voidheart.entity.sandclad.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.hit",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.sandclad.death": {
+    "subtitle": "subtitles.voidheart.entity.sandclad.death",
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.break",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.sandclad.step": {
+    "subtitle": "subtitles.voidheart.entity.sandclad.step",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.step",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.sandclad.sweep": {
+    "subtitle": "subtitles.voidheart.entity.sandclad.sweep",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.sandclad.shed": {
+    "subtitle": "subtitles.voidheart.entity.sandclad.shed",
+    "sounds": [
+      {
+        "name": "minecraft:block.sand.break",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.sandclad.bare": {
+    "subtitle": "subtitles.voidheart.entity.sandclad.bare",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_cluster.break",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.sandclad.clad": {
+    "subtitle": "subtitles.voidheart.entity.sandclad.clad",
+    "sounds": [
+      {
+        "name": "minecraft:block.suspicious_sand.place",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.sandclad.lunge": {
+    "subtitle": "subtitles.voidheart.entity.sandclad.lunge",
+    "sounds": [
+      {
+        "name": "minecraft:entity.goat.long_jump",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.sandclad.land": {
+    "subtitle": "subtitles.voidheart.entity.sandclad.land",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.step",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
   }
 }

@@ -123,7 +123,10 @@ public final class DungeonPlan
         sealShell();
         placeMobs();
         if (isGlassed())
+        {
             GlassedDunes.burrowCrabs(grid, mobs, this::isSafe);
+            GlassedDunes.standSandclads(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), entry, mobs);
+        }
         treants = new TreantTrunks(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).grow();
         chandeliers = blueprint.theme() == DungeonTheme.THEATRE
                       ? new TheatreHazards(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry, mobs).hang()
