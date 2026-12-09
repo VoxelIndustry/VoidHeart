@@ -1,6 +1,21 @@
 package net.voxelindustry.voidheart.common.command;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.armillary.ArmillaryConnections;
+import net.voxelindustry.voidheart.common.content.trawler.AnchorCharge;
+import net.voxelindustry.voidheart.common.content.trawler.TrawlAnchorEntity;
+import net.voxelindustry.voidheart.common.content.trawler.TrawlAnchorItem;
+import net.voxelindustry.voidheart.common.util.TeleportUtil;
+import net.voxelindustry.voidheart.common.world.dungeon.DungeonAddress;
+import net.voxelindustry.voidheart.common.world.dungeon.DungeonSize;
+import net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme;
+import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -15,13 +30,21 @@ import net.voxelindustry.voidheart.common.content.trawler.TrawlerCrownTile;
 import net.voxelindustry.voidheart.common.content.trawler.TrawlerLayout;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Arrays;
+import java.util.Comparator;
+
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
-/** Ways to review the World Trawler: raise its cage over the nearest armillary, take a fresh anchor from it, and charge the anchor in its bay. */
+/**
+ * Ways to review the World Trawler: raise its cage over the nearest armillary, take a fresh anchor from it and charge it in its bay, dive into a bubble
+ * held by its armillary, stand at the bubble's anchor site, and work an anchor set there.
+ */
 final class TrawlerCommands
 {
     private static final int SEARCH_RADIUS = 16;
+    private static final int ANCHOR_SEARCH = 32;
+    private static final long DIVE_TICKS = 20L * 60 * 20;
 
     private TrawlerCommands()
     {
@@ -33,7 +56,116 @@ final class TrawlerCommands
                 .then(literal("build").executes(TrawlerCommands::build))
                 .then(literal("anchor").executes(TrawlerCommands::anchor))
                 .then(literal("charge")
-                        .then(argument("depth", IntegerArgumentType.integer(0, TrawlBalance.MAX_DEPTH)).executes(TrawlerCommands::charge))));
+                        .then(argument("depth", IntegerArgumentType.integer(0, TrawlBalance.MAX_DEPTH)).executes(TrawlerCommands::charge)))
+                .then(literal("dive")
+                        .then(argument("depth", IntegerArgumentType.integer(DungeonAddress.MIN_DIFFICULTY, DungeonAddress.MAX_DIFFICULTY))
+                                .executes(context -> dive(context, DungeonTheme.CATHEDRAL))
+                                .then(argument("theme", StringArgumentType.word())
+                                        .suggests((context, suggestions) -> SharedSuggestionProvider.suggest(
+                                                Arrays.stream(DungeonTheme.values()).map(DungeonTheme::getSerializedName), suggestions))
+                                        .executes(context -> dive(context, theme(context))))))
+                .then(literal("site").executes(TrawlerCommands::site))
+                .then(literal("set").executes(TrawlerCommands::set))
+                .then(literal("wave").executes(TrawlerCommands::wave))
+                .then(literal("skip")
+                        .then(argument("percent", IntegerArgumentType.integer(0, 100)).executes(TrawlerCommands::skip)))
+                .then(literal("strike").executes(TrawlerCommands::strike)));
+    }
+
+    private static DungeonTheme theme(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var name = StringArgumentType.getString(context, "theme");
+        return Arrays.stream(DungeonTheme.values()).filter(theme -> theme.getSerializedName().equals(name)).findFirst()
+                .orElseThrow(() -> new SimpleCommandExceptionType(Component.literal("No theme " + name)).create());
+    }
+
+    /** Opens a fresh medium bubble held by the nearest trawler's armillary, as its chart would, and goes in. */
+    private static int dive(CommandContext<CommandSourceStack> context, DungeonTheme theme) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var crown = nearestCrown(context);
+        if (crown == null)
+            return noTrawler(context);
+        int depth = IntegerArgumentType.getInteger(context, "depth");
+        var server = context.getSource().getServer();
+        var address = VoidDungeons.open(server, DungeonSize.MEDIUM, theme, depth);
+        ArmillaryConnections.get(server).open(address, player.level().dimension(), crown.corePos(), ArmillaryConnections.now(server), DIVE_TICKS);
+        VoidDungeons.enter(player, address);
+        context.getSource().sendSuccess(() -> Component.literal("Dove into " + theme.getSerializedName() + " bubble " + address.index() + " at depth " + depth), false);
+        return 1;
+    }
+
+    private static DungeonAddress inside(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var address = DungeonAddress.at(player.getBlockX(), player.getBlockZ());
+        if (address == null || player.level().dimension() != VoidDungeons.WORLD_KEY)
+            throw new SimpleCommandExceptionType(Component.literal("Not inside a bubble")).create();
+        return address;
+    }
+
+    /** Stands the player on the bubble's anchor site, facing north. */
+    private static int site(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var address = inside(context);
+        var level = VoidDungeons.level(context.getSource().getServer());
+        var site = TrawlAnchorItem.siteOf(level, address);
+        TeleportUtil.teleport(player, level, Vec3.atBottomCenterOf(site), 180, 20);
+        context.getSource().sendSuccess(() -> Component.literal("At the anchor site " + site.toShortString()), false);
+        return 1;
+    }
+
+    /** Sets an anchor at the bubble's site past every check, charged as deep as it goes. */
+    private static int set(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var address = inside(context);
+        var level = VoidDungeons.level(context.getSource().getServer());
+        var held = player.getMainHandItem().get(TrawlerContent.ANCHOR_CHARGE);
+        var charge = held != null ? held : new AnchorCharge(GlobalPos.of(Level.OVERWORLD, BlockPos.ZERO), 0, TrawlBalance.MAX_CONTRAVOID);
+        var anchor = TrawlAnchorItem.set(level, charge, address, TrawlAnchorItem.siteOf(level, address));
+        if (anchor == null)
+            return 0;
+        context.getSource().sendSuccess(() -> Component.literal("Set an anchor at " + anchor.blockPosition().toShortString()), false);
+        return 1;
+    }
+
+    private static TrawlAnchorEntity nearestAnchor(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        return player.level().getEntitiesOfClass(TrawlAnchorEntity.class, player.getBoundingBox().inflate(ANCHOR_SEARCH)).stream()
+                .min(Comparator.comparingDouble(player::distanceToSqr))
+                .orElseThrow(() -> new SimpleCommandExceptionType(Component.literal("No set anchor within " + ANCHOR_SEARCH + " blocks")).create());
+    }
+
+    /** Brings the nearest set anchor's next wave now. */
+    private static int wave(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var anchor = nearestAnchor(context);
+        anchor.callWave();
+        context.getSource().sendSuccess(() -> Component.literal("Called wave " + anchor.wavesSent()), false);
+        return 1;
+    }
+
+    /** Moves the nearest set anchor's charge to that share of the whole, passing over the waves due before it. */
+    private static int skip(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var anchor = nearestAnchor(context);
+        int percent = IntegerArgumentType.getInteger(context, "percent");
+        anchor.skipTo(Math.min(anchor.totalCharge() - 1, anchor.totalCharge() * percent / 100));
+        context.getSource().sendSuccess(() -> Component.literal("Anchor charged to " + percent + "%"), false);
+        return 1;
+    }
+
+    /** Lands a blow on the nearest set anchor from the player's side, as a mob's would. */
+    private static int strike(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var anchor = nearestAnchor(context);
+        anchor.strike(player.level(), player.getX() - anchor.getX(), player.getZ() - anchor.getZ());
+        context.getSource().sendSuccess(() -> Component.literal("Struck: " + Integer.bitCount(anchor.ribs()) + " ribs, " + anchor.anchorHits() + " hits left"), false);
+        return 1;
     }
 
     /** Raises the cage's blocks over the nearest armillary, loose, and lets the crown form them. */

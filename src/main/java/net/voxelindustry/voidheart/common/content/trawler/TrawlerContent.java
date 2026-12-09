@@ -1,5 +1,10 @@
 package net.voxelindustry.voidheart.common.content.trawler;
 
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.BlockPos;
@@ -34,6 +39,7 @@ public final class TrawlerContent
     public static ExtendedMenuType<TrawlerMenu, BlockPos>     TRAWLER_MENU;
     public static Item                                        TRAWL_ANCHOR;
     public static DataComponentType<AnchorCharge>             ANCHOR_CHARGE;
+    public static EntityType<TrawlAnchorEntity>               SET_ANCHOR;
 
     private TrawlerContent()
     {
@@ -69,5 +75,15 @@ public final class TrawlerContent
                 new ExtendedMenuType<>(TrawlerMenu::new, BlockPos.STREAM_CODEC));
 
         TRAWL_ANCHOR = VoidHeartItems.registerItem("trawl_anchor", properties -> new TrawlAnchorItem(properties.stacksTo(1).rarity(Rarity.RARE)));
+
+        var setAnchor = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "set_trawl_anchor"));
+        SET_ANCHOR = Registry.register(BuiltInRegistries.ENTITY_TYPE, setAnchor, EntityType.Builder.of(TrawlAnchorEntity::new, MobCategory.MISC)
+                .sized(TrawlAnchorEntity.WIDTH, TrawlAnchorEntity.HEIGHT)
+                .clientTrackingRange(10)
+                .updateInterval(2)
+                .fireImmune()
+                .noLootTable()
+                .build(setAnchor));
+        FabricDefaultAttributeRegistry.register(SET_ANCHOR, TrawlAnchorEntity.createAttributes());
     }
 }

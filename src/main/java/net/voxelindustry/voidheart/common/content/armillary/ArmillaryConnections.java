@@ -24,8 +24,10 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -48,7 +50,8 @@ public final class ArmillaryConnections extends SavedData
 
     private static final Codec<ArmillaryConnections> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Connection.CODEC.listOf().fieldOf("open").forGetter(state -> List.copyOf(state.open.values())),
-            Connection.CODEC.listOf().fieldOf("closed").forGetter(state -> List.copyOf(state.closed.values()))
+            Connection.CODEC.listOf().fieldOf("closed").forGetter(state -> List.copyOf(state.closed.values())),
+            DungeonAddress.CODEC.listOf().optionalFieldOf("held", List.of()).forGetter(state -> List.copyOf(state.held))
     ).apply(instance, ArmillaryConnections::new));
 
     public static final SavedDataType<ArmillaryConnections> TYPE = new SavedDataType<>(
@@ -61,15 +64,18 @@ public final class ArmillaryConnections extends SavedData
 
     private final Map<DungeonAddress, Connection> open   = new HashMap<>();
     private final Map<DungeonAddress, Connection> closed = new HashMap<>();
+    // Connections whose decay a set anchor holds still
+    private final Set<DungeonAddress> held = new HashSet<>();
 
     public ArmillaryConnections()
     {
     }
 
-    private ArmillaryConnections(List<Connection> open, List<Connection> closed)
+    private ArmillaryConnections(List<Connection> open, List<Connection> closed, List<DungeonAddress> held)
     {
         open.forEach(connection -> this.open.put(connection.address(), connection));
         closed.forEach(connection -> this.closed.put(connection.address(), connection));
+        held.stream().filter(this.open::containsKey).forEach(this.held::add);
     }
 
     public static ArmillaryConnections get(MinecraftServer server)
@@ -96,6 +102,34 @@ public final class ArmillaryConnections extends SavedData
     }
 
     /**
+     * Holds an open connection's decay still, for as long as a Trawl Anchor stands set in its bubble.
+     *
+     * @return whether the connection is open and now held
+     */
+    public boolean hold(DungeonAddress address)
+    {
+        if (!open.containsKey(address))
+            return false;
+        if (held.add(address))
+            setDirty();
+        return true;
+    }
+
+    /**
+     * Lets a held connection decay again from where it was held.
+     */
+    public void release(DungeonAddress address)
+    {
+        if (held.remove(address))
+            setDirty();
+    }
+
+    public boolean isHeld(DungeonAddress address)
+    {
+        return held.contains(address);
+    }
+
+    /**
      * Moves a connection's end closer, for commands.
      */
     public boolean decayIn(DungeonAddress address, long decayAt)
@@ -115,6 +149,8 @@ public final class ArmillaryConnections extends SavedData
     public boolean sever(DungeonAddress address, long now)
     {
         var connection = open.get(address);
+        // Severing lets go of an anchor's hold too: the one who opened it wants out
+        release(address);
         if (connection == null || connection.decayAt() - now <= DaedalusConnections.SEVER_TICKS)
             return false;
         return decayIn(address, now + DaedalusConnections.SEVER_TICKS);
@@ -157,6 +193,12 @@ public final class ArmillaryConnections extends SavedData
         long now = now(server);
         for (var connection : List.copyOf(connections.open.values()))
         {
+            if (connections.held.contains(connection.address()))
+            {
+                // Held, its end keeps its distance and no warning sounds
+                connections.decayIn(connection.address(), connection.decayAt() + 1);
+                continue;
+            }
             long remaining = connection.decayAt() - now;
             var inside = playersInside(server, connection.address());
             warn(inside, remaining);
@@ -175,6 +217,7 @@ public final class ArmillaryConnections extends SavedData
     private void close(Connection connection)
     {
         open.remove(connection.address());
+        held.remove(connection.address());
         closed.put(connection.address(), connection);
         setDirty();
     }

@@ -472,6 +472,42 @@ public final class DungeonPlan
     }
 
     /**
+     * Every block a hazard stands on, springs from or drops, local to the dungeon's corner, for what must keep clear of them all.
+     */
+    public List<int[]> hazardPoints()
+    {
+        var points = new ArrayList<int[]>();
+        points.addAll(treants);
+        points.addAll(chandeliers);
+        points.addAll(presses);
+        points.addAll(censers());
+        points.addAll(brokenLancets());
+        points.addAll(votiveRacks());
+        points.addAll(tideSprings());
+        points.addAll(snareRoots());
+        effigies.forEach(effigy -> points.add(new int[] { effigy.x(), effigy.y(), effigy.z() }));
+        yokes.forEach(yoke -> points.add(new int[] { yoke.x(), yoke.y(), yoke.z() }));
+        for (var trap : traps)
+        {
+            points.add(new int[] { trap.x(), trap.y(), trap.z() });
+            points.addAll(trap.housings());
+        }
+        for (var pocket : firedamp)
+        {
+            points.add(new int[] { pocket.x(), pocket.y(), pocket.z() });
+            points.addAll(pocket.cells());
+        }
+        var temple = templeHazards();
+        points.addAll(temple.monoliths());
+        points.addAll(temple.veins());
+        points.addAll(temple.tiles());
+        var mycosis = mycosisHazards();
+        points.addAll(mycosis.puffballs());
+        points.addAll(mycosis.embers());
+        return points;
+    }
+
+    /**
      * Rock with life in it rather than a building: corridors are tunnels, and nothing stands on columns or bridges.
      */
     private boolean isNatural()

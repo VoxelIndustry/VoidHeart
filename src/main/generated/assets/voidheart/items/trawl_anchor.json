@@ -1,47 +1,187 @@
 {
   "model": {
-    "type": "minecraft:range_dispatch",
-    "entries": [
+    "type": "minecraft:composite",
+    "models": [
       {
-        "model": {
+        "type": "minecraft:range_dispatch",
+        "entries": [
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "voidheart:item/trawl_anchor_1"
+            },
+            "threshold": 1.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "voidheart:item/trawl_anchor_2"
+            },
+            "threshold": 2.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "voidheart:item/trawl_anchor_3"
+            },
+            "threshold": 3.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "voidheart:item/trawl_anchor_4"
+            },
+            "threshold": 4.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "voidheart:item/trawl_anchor_5"
+            },
+            "threshold": 5.0
+          }
+        ],
+        "fallback": {
           "type": "minecraft:model",
-          "model": "voidheart:item/trawl_anchor_1"
+          "model": "voidheart:item/trawl_anchor_0"
         },
-        "threshold": 1.0
+        "property": "voidheart:anchor_depth"
       },
       {
-        "model": {
-          "type": "minecraft:model",
-          "model": "voidheart:item/trawl_anchor_2"
+        "type": "minecraft:condition",
+        "component": "minecraft:lodestone_tracker",
+        "on_false": {
+          "type": "minecraft:empty"
         },
-        "threshold": 2.0
-      },
-      {
-        "model": {
-          "type": "minecraft:model",
-          "model": "voidheart:item/trawl_anchor_3"
+        "on_true": {
+          "type": "minecraft:range_dispatch",
+          "entries": [
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "voidheart:item/trawl_anchor_needle_00"
+              },
+              "threshold": 0.0
+            },
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "voidheart:item/trawl_anchor_needle_01"
+              },
+              "threshold": 0.5
+            },
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "voidheart:item/trawl_anchor_needle_02"
+              },
+              "threshold": 1.5
+            },
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "voidheart:item/trawl_anchor_needle_03"
+              },
+              "threshold": 2.5
+            },
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "voidheart:item/trawl_anchor_needle_04"
+              },
+              "threshold": 3.5
+            },
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "voidheart:item/trawl_anchor_needle_05"
+              },
+              "threshold": 4.5
+            },
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "voidheart:item/trawl_anchor_needle_06"
+              },
+              "threshold": 5.5
+            },
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "voidheart:item/trawl_anchor_needle_07"
+              },
+              "threshold": 6.5
+            },
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "voidheart:item/trawl_anchor_needle_08"
+              },
+              "threshold": 7.5
+            },
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "voidheart:item/trawl_anchor_needle_09"
+              },
+              "threshold": 8.5
+            },
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "voidheart:item/trawl_anchor_needle_10"
+              },
+              "threshold": 9.5
+            },
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "voidheart:item/trawl_anchor_needle_11"
+              },
+              "threshold": 10.5
+            },
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "voidheart:item/trawl_anchor_needle_12"
+              },
+              "threshold": 11.5
+            },
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "voidheart:item/trawl_anchor_needle_13"
+              },
+              "threshold": 12.5
+            },
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "voidheart:item/trawl_anchor_needle_14"
+              },
+              "threshold": 13.5
+            },
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "voidheart:item/trawl_anchor_needle_15"
+              },
+              "threshold": 14.5
+            },
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "voidheart:item/trawl_anchor_needle_00"
+              },
+              "threshold": 15.5
+            }
+          ],
+          "property": "minecraft:compass",
+          "scale": 16.0,
+          "target": "lodestone"
         },
-        "threshold": 3.0
-      },
-      {
-        "model": {
-          "type": "minecraft:model",
-          "model": "voidheart:item/trawl_anchor_4"
-        },
-        "threshold": 4.0
-      },
-      {
-        "model": {
-          "type": "minecraft:model",
-          "model": "voidheart:item/trawl_anchor_5"
-        },
-        "threshold": 5.0
+        "property": "minecraft:has_component"
       }
-    ],
-    "fallback": {
-      "type": "minecraft:model",
-      "model": "voidheart:item/trawl_anchor_0"
-    },
-    "property": "voidheart:anchor_depth"
+    ]
   }
 }

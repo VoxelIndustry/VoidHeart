@@ -169,6 +169,23 @@ local function anchor(depth)
   img:saveAs(out .. "/item/trawl_anchor_" .. depth .. ".png")
 end
 
+-- The needle: inside its bubble a spark circles the anchor toward its site, sixteen turns clockwise from straight ahead at the top
+local NEEDLE_RADIUS = 6.5
+local function needle(frame)
+  local img = Image(16, 16, ColorMode.RGB)
+  img:clear(pc.rgba(0, 0, 0, 0))
+  local turn = frame / 16 * 2 * math.pi
+  local x = math.floor(7.5 + NEEDLE_RADIUS * math.sin(turn) - 0.5 + 0.5)
+  local y = math.floor(7.5 - NEEDLE_RADIUS * math.cos(turn) - 0.5 + 0.5)
+  x = math.max(0, math.min(14, x))
+  y = math.max(0, math.min(14, y))
+  img:drawPixel(x, y, RING_LIT_CORE)
+  img:drawPixel(x + 1, y, RING_LIT_CORE)
+  img:drawPixel(x, y + 1, RING_LIT_EDGE)
+  img:drawPixel(x + 1, y + 1, RING_LIT_EDGE)
+  img:saveAs(string.format("%s/item/trawl_anchor_needle_%02d.png", out, frame))
+end
+
 collar()
 rib()
 crown()
@@ -176,5 +193,8 @@ cage()
 glint()
 for depth = 0, 5 do
   anchor(depth)
+end
+for frame = 0, 15 do
+  needle(frame)
 end
 print("trawler textures written to " .. out)

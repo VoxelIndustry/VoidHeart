@@ -1,0 +1,75 @@
+package net.voxelindustry.voidheart.common.content.trawler;
+
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class AnchorDefenceTest
+{
+    @Test
+    void aBlow_cracksTheRibFacingIt()
+    {
+        var defence = new AnchorDefence();
+        assertThat(defence.ribFor(3, 0)).isZero();
+        assertThat(defence.ribFor(0, 3)).as("south, a quarter turn on").isIn(1, 2);
+        assertThat(defence.ribFor(-3, 0)).isEqualTo(3);
+        assertThat(defence.ribFor(1, -1.8)).isEqualTo(5);
+
+        assertThat(defence.hit(-3, 0)).isEqualTo(AnchorDefence.Outcome.ABSORBED);
+        assertThat(defence.ribs() & 1 << 3).isZero();
+        assertThat(defence.ribFor(-3, 0)).as("the next standing rib takes it").isIn(2, 4);
+    }
+
+    @Test
+    void sixRibs_thenSixHits_breakTheAnchor()
+    {
+        var defence = new AnchorDefence();
+        for (int hit = 0; hit < AnchorDefence.RIBS - 1; hit++)
+            assertThat(defence.hit(1, 0)).isEqualTo(AnchorDefence.Outcome.ABSORBED);
+        assertThat(defence.hit(1, 0)).isEqualTo(AnchorDefence.Outcome.RIBS_DOWN);
+        assertThat(defence.isShielded()).isFalse();
+        assertThat(defence.ribFor(1, 0)).isEqualTo(-1);
+
+        for (int hit = 0; hit < TrawlBalance.ANCHOR_HITS - 1; hit++)
+            assertThat(defence.hit(1, 0)).isEqualTo(AnchorDefence.Outcome.ANCHOR_HIT);
+        assertThat(defence.hit(1, 0)).isEqualTo(AnchorDefence.Outcome.ANCHOR_BROKEN);
+    }
+
+    @Test
+    void brokenRibs_standAgainAfterALullWithoutHits()
+    {
+        var defence = new AnchorDefence();
+        defence.hit(1, 0);
+        defence.hit(-1, 0);
+        for (int tick = 1; tick < TrawlBalance.RIB_LULL_TICKS; tick++)
+            assertThat(defence.tick()).isFalse();
+        assertThat(AnchorDefence.regrowth(defence.lull())).isGreaterThan(0.99F).isLessThan(1);
+        assertThat(defence.tick()).isTrue();
+        assertThat(defence.ribs()).isEqualTo(AnchorDefence.ALL_RIBS);
+        assertThat(defence.lull()).isZero();
+    }
+
+    @Test
+    void aHit_startsTheLullOver_andTheAnchorsOwnHitsNeverComeBack()
+    {
+        var defence = new AnchorDefence(0, TrawlBalance.ANCHOR_HITS, 0);
+        defence.hit(0, 1);
+        for (int tick = 0; tick < TrawlBalance.RIB_LULL_TICKS / 2; tick++)
+            defence.tick();
+        defence.hit(0, 1);
+        assertThat(defence.lull()).isZero();
+        for (int tick = 0; tick < TrawlBalance.RIB_LULL_TICKS; tick++)
+            defence.tick();
+        assertThat(defence.ribs()).isEqualTo(AnchorDefence.ALL_RIBS);
+        assertThat(defence.anchorHits()).isEqualTo(TrawlBalance.ANCHOR_HITS - 2);
+    }
+
+    @Test
+    void savedState_isKeptInBounds()
+    {
+        var defence = new AnchorDefence(0xFFFF, 99, -5);
+        assertThat(defence.ribs()).isEqualTo(AnchorDefence.ALL_RIBS);
+        assertThat(defence.anchorHits()).isEqualTo(TrawlBalance.ANCHOR_HITS);
+        assertThat(defence.lull()).isZero();
+    }
+}

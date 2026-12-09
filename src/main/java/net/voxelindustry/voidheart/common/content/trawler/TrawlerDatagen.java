@@ -1,5 +1,10 @@
 package net.voxelindustry.voidheart.common.content.trawler;
 
+import net.minecraft.client.renderer.item.EmptyModel;
+import net.minecraft.client.renderer.item.RangeSelectItemModel;
+import net.minecraft.client.renderer.item.properties.numeric.CompassAngle;
+import net.minecraft.client.renderer.item.properties.numeric.CompassAngleState;
+import net.minecraft.core.component.DataComponents;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.minecraft.client.data.models.BlockModelGenerators;
@@ -24,6 +29,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.data.energy.EnergyRecipes;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.Locale;
 
@@ -39,6 +45,8 @@ public final class TrawlerDatagen
 {
     /** Light the crown's socket gives its glint in the model, so it shows in the dark. */
     private static final int GLINT_EMISSION = 15;
+    /** Turns the anchor's needle is drawn at, clockwise from straight ahead. */
+    private static final int NEEDLE_FRAMES = 16;
 
     private TrawlerDatagen()
     {
@@ -143,16 +151,31 @@ public final class TrawlerDatagen
         return array;
     }
 
-    /** The anchor lights one more ring for each depth its charge reaches. */
+    /**
+     * The anchor lights one more ring for each depth its charge reaches. Inside a bubble its needle, a spark circling it, turns toward the site it
+     * must be set at, kept on it as a lodestone target.
+     */
     public static void itemModels(ItemModelGenerators generators)
     {
         AnchorDepthProperty.register();
         var anchor = TrawlerContent.TRAWL_ANCHOR;
         var dark = ItemModelUtils.plainModel(generators.createFlatItemModel(anchor, "_0", ModelTemplates.FLAT_ITEM));
-        var lit = new java.util.ArrayList<net.minecraft.client.renderer.item.RangeSelectItemModel.Entry>();
+        var lit = new ArrayList<RangeSelectItemModel.Entry>();
         for (int depth = 1; depth <= TrawlBalance.MAX_DEPTH; depth++)
             lit.add(ItemModelUtils.override(ItemModelUtils.plainModel(generators.createFlatItemModel(anchor, "_" + depth, ModelTemplates.FLAT_ITEM)), depth));
-        generators.itemModelOutput.accept(anchor, ItemModelUtils.rangeSelect(new AnchorDepthProperty(), dark, lit));
+
+        var turns = new ArrayList<RangeSelectItemModel.Entry>();
+        var ahead = ItemModelUtils.plainModel(generators.createFlatItemModel(anchor, "_needle_00", ModelTemplates.FLAT_ITEM));
+        turns.add(ItemModelUtils.override(ahead, 0));
+        for (int frame = 1; frame < NEEDLE_FRAMES; frame++)
+            turns.add(ItemModelUtils.override(ItemModelUtils.plainModel(generators.createFlatItemModel(anchor, String.format(Locale.ROOT, "_needle_%02d", frame),
+                    ModelTemplates.FLAT_ITEM)), frame - 0.5F));
+        turns.add(ItemModelUtils.override(ahead, NEEDLE_FRAMES - 0.5F));
+        var needle = ItemModelUtils.conditional(ItemModelUtils.hasComponent(DataComponents.LODESTONE_TRACKER),
+                ItemModelUtils.rangeSelect(new CompassAngle(true, CompassAngleState.CompassTarget.LODESTONE), NEEDLE_FRAMES, turns),
+                new EmptyModel.Unbaked());
+
+        generators.itemModelOutput.accept(anchor, ItemModelUtils.composite(ItemModelUtils.rangeSelect(new AnchorDepthProperty(), dark, lit), needle));
     }
 
     /**
