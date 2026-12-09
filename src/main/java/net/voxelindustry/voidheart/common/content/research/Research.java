@@ -17,11 +17,12 @@ import java.util.Optional;
  * Its guide says how the map leads to it, see {@link Guide}. A research raising what each Knowledge Column holds also says how many count, the deepest one
  * finished setting the limit, see {@link PlayerKnowledge#columnLimit}. Its pages are items it describes without making them, such as what is found below
  * or what another research's recipe makes from them, and which the repository then shows a page for under it as it does for what it unlocks. Its grants are
- * pages for what it lets a player use that no recipe makes, such as the reagents an organ takes, listed among what it unlocks. */
+ * pages for what it lets a player use that no recipe makes, such as the reagents an organ takes, listed among what it unlocks. Its offerings are items taken
+ * from the player's inventory along with its insights when it is revealed, see {@link Offering}. */
 public record Research(int tier, Constellation constellation, Identifier icon, int insightCost, double knowledgeCost, double knowledgePerSecond,
                        List<Identifier> requires, double passiveBonus, double columnCapacity, double cogitantRate, int strain, List<Identifier> unlocks,
                        List<Identifier> recipes, List<Identifier> hiddenUntil, Optional<Identifier> blueprint, List<Identifier> litanies, List<Glyph> glyphs,
-                       Guide guide, int columnLimit, List<Identifier> pages, List<Identifier> grants)
+                       Guide guide, int columnLimit, List<Identifier> pages, List<Identifier> grants, List<Offering> offerings)
 {
     /**
      * How the map leads a player to a research.
@@ -42,10 +43,19 @@ public record Research(int tier, Constellation constellation, Identifier icon, i
 
     public Research(int tier, Constellation constellation, Identifier icon, int insightCost, double knowledgeCost, double knowledgePerSecond,
                     List<Identifier> requires, double passiveBonus, double columnCapacity, double cogitantRate, int strain, List<Identifier> unlocks,
+                    List<Identifier> recipes, List<Identifier> hiddenUntil, Optional<Identifier> blueprint, List<Identifier> litanies, List<Glyph> glyphs,
+                    Guide guide, int columnLimit, List<Identifier> pages)
+    {
+        this(tier, constellation, icon, insightCost, knowledgeCost, knowledgePerSecond, requires, passiveBonus, columnCapacity, cogitantRate, strain, unlocks, recipes, hiddenUntil,
+                blueprint, litanies, glyphs, guide, columnLimit, pages, List.of(), List.of());
+    }
+
+    public Research(int tier, Constellation constellation, Identifier icon, int insightCost, double knowledgeCost, double knowledgePerSecond,
+                    List<Identifier> requires, double passiveBonus, double columnCapacity, double cogitantRate, int strain, List<Identifier> unlocks,
                     List<Identifier> recipes, List<Identifier> hiddenUntil, Optional<Identifier> blueprint, List<Identifier> litanies, List<Glyph> glyphs)
     {
         this(tier, constellation, icon, insightCost, knowledgeCost, knowledgePerSecond, requires, passiveBonus, columnCapacity, cogitantRate, strain, unlocks, recipes, hiddenUntil,
-                blueprint, litanies, glyphs, Guide.NONE, 0, List.of(), List.of());
+                blueprint, litanies, glyphs, Guide.NONE, 0, List.of(), List.of(), List.of());
     }
 
     public Research(int tier, Constellation constellation, Identifier icon, int insightCost, double knowledgeCost, double knowledgePerSecond,
@@ -108,43 +118,52 @@ public record Research(int tier, Constellation constellation, Identifier icon, i
             Codec.intRange(0, 1024).optionalFieldOf("column_limit", 0).forGetter(Research::columnLimit),
             Identifier.CODEC.listOf().optionalFieldOf("pages", List.of())
                     .forGetter(research -> research.pages().stream().filter(page -> !research.grants().contains(page)).toList()),
-            Identifier.CODEC.listOf().optionalFieldOf("grants", List.of()).forGetter(Research::grants)
-    ).apply(instance, (research, glyphs, beacon, golden, clues, columnLimit, pages, grants) -> research.teaching(glyphs).guided(new Guide(beacon, golden, List.copyOf(clues)))
-            .limitingColumns(columnLimit).describing(java.util.stream.Stream.concat(pages.stream(), grants.stream()).toList()).granting(grants)));
+            Identifier.CODEC.listOf().optionalFieldOf("grants", List.of()).forGetter(Research::grants),
+            Offering.CODEC.listOf().optionalFieldOf("offerings", List.of()).forGetter(Research::offerings)
+    ).apply(instance, (research, glyphs, beacon, golden, clues, columnLimit, pages, grants, offerings) -> research.teaching(glyphs)
+            .guided(new Guide(beacon, golden, List.copyOf(clues))).limitingColumns(columnLimit)
+            .describing(java.util.stream.Stream.concat(pages.stream(), grants.stream()).toList()).granting(grants).offering(offerings)));
 
     /** The same research, teaching these glyphs. */
     public Research teaching(List<Glyph> glyphs)
     {
         return new Research(tier, constellation, icon, insightCost, knowledgeCost, knowledgePerSecond, requires, passiveBonus, columnCapacity, cogitantRate, strain, unlocks,
-                recipes, hiddenUntil, blueprint, litanies, List.copyOf(glyphs), guide, columnLimit, pages, grants);
+                recipes, hiddenUntil, blueprint, litanies, List.copyOf(glyphs), guide, columnLimit, pages, grants, offerings);
     }
 
     /** The same research, led to by this guide. */
     public Research guided(Guide guide)
     {
         return new Research(tier, constellation, icon, insightCost, knowledgeCost, knowledgePerSecond, requires, passiveBonus, columnCapacity, cogitantRate, strain, unlocks,
-                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit, pages, grants);
+                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit, pages, grants, offerings);
     }
 
     /** The same research, letting that many Knowledge Columns count. */
     public Research limitingColumns(int columnLimit)
     {
         return new Research(tier, constellation, icon, insightCost, knowledgeCost, knowledgePerSecond, requires, passiveBonus, columnCapacity, cogitantRate, strain, unlocks,
-                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit, pages, grants);
+                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit, pages, grants, offerings);
     }
 
     /** The same research, with a page for each of these items besides what it unlocks. */
     public Research describing(List<Identifier> pages)
     {
         return new Research(tier, constellation, icon, insightCost, knowledgeCost, knowledgePerSecond, requires, passiveBonus, columnCapacity, cogitantRate, strain, unlocks,
-                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit, List.copyOf(pages), grants);
+                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit, List.copyOf(pages), grants, offerings);
     }
 
     /** The same research, granting these items, each of which it also describes. */
     public Research granting(List<Identifier> grants)
     {
         return new Research(tier, constellation, icon, insightCost, knowledgeCost, knowledgePerSecond, requires, passiveBonus, columnCapacity, cogitantRate, strain, unlocks,
-                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit, pages, List.copyOf(grants));
+                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit, pages, List.copyOf(grants), offerings);
+    }
+
+    /** The same research, asking these offerings when revealed. */
+    public Research offering(List<Offering> offerings)
+    {
+        return new Research(tier, constellation, icon, insightCost, knowledgeCost, knowledgePerSecond, requires, passiveBonus, columnCapacity, cogitantRate, strain, unlocks,
+                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit, pages, grants, List.copyOf(offerings));
     }
 
     /** Whether the repository shows a page for this item under it: what it unlocks, and what it describes without making. */

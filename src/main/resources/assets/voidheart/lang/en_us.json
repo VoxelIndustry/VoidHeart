@@ -2203,6 +2203,8 @@
   "voidheart.research.strain_proxies": "Strain %s, you bear %s and your proxies %s",
   "voidheart.research.strained": "Waiting: nobody bears its strain",
   "voidheart.research.too_strained": "Too much strain",
+  "voidheart.research.offering": "Offering: %s ×%s",
+  "voidheart.research.offering_lacking": "Lacking an offering",
   "voidheart.research.whisper.strained": "The research weighs too much. Go deeper into the void, or let a proxy bear it.",
   "voidheart.research.card.full": "Full",
   "voidheart.research.card.full_lost": "distilling into insight",

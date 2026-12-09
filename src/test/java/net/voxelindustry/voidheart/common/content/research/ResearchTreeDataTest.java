@@ -49,9 +49,9 @@ class ResearchTreeDataTest
     }
 
     @Test
-    void tree_hasThreeTiersPricedAsDesigned()
+    void tree_hasUpToFourTiersPricedAsDesigned()
     {
-        assertThat(TREE.values().stream().map(Research::tier).distinct()).containsExactlyInAnyOrder(1, 2, 3);
+        assertThat(TREE.values().stream().map(Research::tier).distinct()).contains(1, 2, 3).isSubsetOf(1, 2, 3, 4);
 
         TREE.forEach((id, research) ->
         {
@@ -60,8 +60,43 @@ class ResearchTreeDataTest
                 case 1 -> assertThat(research.insightCost()).as("price of %s", id).isBetween(1, 2);
                 // The way down to the dungeons is priced under its tier, so the golden path stays the quickest way into the mod
                 case 2 -> assertThat(research.insightCost()).as("price of %s", id).isBetween(research.guide().isGolden() ? 3 : 6, 8);
-                default -> assertThat(research.insightCost()).as("price of %s", id).isGreaterThan(8);
+                case 3 -> assertThat(research.insightCost()).as("price of %s", id).isGreaterThan(8);
+                default ->
+                {
+                    assertThat(research.insightCost()).as("price of %s", id).isBetween(72, 96);
+                    assertThat(research.knowledgeCost()).as("knowledge of %s", id).isBetween(30_000D, 60_000D);
+                    assertThat(research.knowledgePerSecond()).as("pace of %s", id).isBetween(5D, 6D);
+                    assertThat(research.strain()).as("strain of %s", id).isBetween(95, 100);
+                }
             }
+        });
+    }
+
+    @Test
+    void fourthTier_standsAboveEveryThirdTierResearch()
+    {
+        var third = TREE.values().stream().filter(research -> research.tier() == 3).toList();
+        int insights = third.stream().mapToInt(Research::insightCost).max().orElseThrow();
+        double knowledge = third.stream().mapToDouble(Research::knowledgeCost).max().orElseThrow();
+        int strain = third.stream().mapToInt(Research::strain).max().orElseThrow();
+
+        TREE.forEach((id, research) ->
+        {
+            if (research.tier() < 4)
+                return;
+            assertThat(research.insightCost()).as("price of %s", id).isGreaterThan(insights);
+            assertThat(research.knowledgeCost()).as("knowledge of %s", id).isGreaterThan(knowledge);
+            assertThat(research.strain()).as("strain of %s", id).isGreaterThan(strain);
+        });
+    }
+
+    @Test
+    void offerings_areOnlyAskedInTheFourthTier()
+    {
+        TREE.forEach((id, research) ->
+        {
+            if (research.tier() < 4)
+                assertThat(research.offerings()).as("offerings of %s", id).isEmpty();
         });
     }
 
