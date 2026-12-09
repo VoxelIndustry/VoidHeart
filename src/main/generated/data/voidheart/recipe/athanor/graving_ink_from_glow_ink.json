@@ -1,0 +1,33 @@
+{
+  "type": "voidheart:athanor",
+  "aspects": {
+    "voidheart:stillness": 200,
+    "voidheart:suffering": 100
+  },
+  "inputs": {
+    "minecraft:itemstack": [
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "minecraft:glass_bottle"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "minecraft:glow_ink_sac"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:obsidian_shard"
+      }
+    ]
+  },
+  "outputs": {
+    "minecraft:itemstack": [
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:graving_ink",
+        "quantity": 4
+      }
+    ]
+  },
+  "time": 200
+}

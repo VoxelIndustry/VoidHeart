@@ -5,7 +5,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -15,7 +17,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * The still head set on an athanor core, its spout turned away from whoever placed it.
  */
-public class AlembicBlock extends HorizontalDirectionalBlock
+public class AlembicBlock extends HorizontalDirectionalBlock implements EntityBlock
 {
     private static final VoxelShape SHAPE = Shapes.or(
             box(3, 0, 3, 13, 3, 13),
@@ -26,6 +28,12 @@ public class AlembicBlock extends HorizontalDirectionalBlock
     {
         super(properties);
         registerDefaultState(getStateDefinition().any().setValue(FACING, Direction.NORTH));
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state)
+    {
+        return new AlembicTile(pos, state);
     }
 
     @Override
