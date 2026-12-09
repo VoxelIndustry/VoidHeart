@@ -11,17 +11,17 @@ class AnchorDefenceTest
     {
         var defence = new AnchorDefence();
         assertThat(defence.ribFor(3, 0)).isZero();
-        assertThat(defence.ribFor(0, 3)).as("south, a quarter turn on").isIn(1, 2);
-        assertThat(defence.ribFor(-3, 0)).isEqualTo(3);
-        assertThat(defence.ribFor(1, -1.8)).isEqualTo(5);
+        assertThat(defence.ribFor(0, 3)).as("south, a quarter turn on").isEqualTo(1);
+        assertThat(defence.ribFor(-3, 0)).isEqualTo(2);
+        assertThat(defence.ribFor(1, -1.8)).as("nearer north than east").isEqualTo(3);
 
         assertThat(defence.hit(-3, 0)).isEqualTo(AnchorDefence.Outcome.ABSORBED);
-        assertThat(defence.ribs() & 1 << 3).isZero();
-        assertThat(defence.ribFor(-3, 0)).as("the next standing rib takes it").isIn(2, 4);
+        assertThat(defence.ribs() & 1 << 2).isZero();
+        assertThat(defence.ribFor(-3, 0)).as("the next standing rib takes it").isIn(1, 3);
     }
 
     @Test
-    void sixRibs_thenSixHits_breakTheAnchor()
+    void everyRib_thenSixHits_breakTheAnchor()
     {
         var defence = new AnchorDefence();
         for (int hit = 0; hit < AnchorDefence.RIBS - 1; hit++)

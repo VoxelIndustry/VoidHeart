@@ -27,18 +27,26 @@ import net.voxelindustry.voidheart.common.content.trawler.TrawlBalance;
 import net.voxelindustry.voidheart.common.content.trawler.TrawlerContent;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * A Trawl Anchor set in its bubble: the anchor standing on its flukes with its rings lit for its depth, six thin voidstone ribs with gold joints arched
- * over it like the trawler's cage in miniature, and the dark filament climbing from it toward the roof as it charges. A broken rib is gone, and grows
- * back from the floor through the lull until it stands whole again; the flakes of its breaking are particles the server sends.
+ * A Trawl Anchor set in its bubble: the anchor standing on its flukes with its rings lit for its depth, four voidstone ribs on the block grid's axes
+ * arched over it like the trawler's cage in miniature, and the dark filament climbing from it toward the roof as it charges. A rib is no smooth curve
+ * but whole pixels stepping in toward the top, as a block would be drawn, standing in a socket banded with dull gold, with a gold inlay halfway up and a
+ * gold cap where the four meet. A broken rib is gone, and grows back from its socket through the lull, pixel by pixel along its arch; the flakes of its
+ * breaking are particles the server sends.
  * <p>
- * Render types. Ribs, joints and filament are {@link RenderTypes#entitySolid}: opaque, writing depth, lit by the world, every face wound
- * counter-clockwise seen from outside so the near faces are the ones kept. The anchor is its own item model at full light, so its rings glow.
+ * Render types. Ribs, sockets, gold and filament are {@link RenderTypes#entitySolid}: opaque, writing depth, lit by the world, every face wound
+ * counter-clockwise seen from outside so the near faces are the ones kept. A rib is drawn as one box per run of its pixels in a row, which never overlap,
+ * and the ribs stop short of the cap, so no two faces that show share a plane. Texture coordinates follow the world's pixels, so the stone runs on
+ * across a rib's steps. The anchor is its own item model at full light, so its rings glow.
  * <p>
- * Per frame: at most 6 ribs of {@value #RIB_SEGMENTS} four-sided segments, 13 joint boxes and a filament of {@value #FILAMENT_SEGMENTS} segments, all
- * rebuilt, nothing cached.
+ * Per frame: the arch's pixels are worked out once; each frame turns at most 4 ribs of about 40 rows into boxes, plus 12 socket rows, a cap and a
+ * filament of {@value #FILAMENT_SEGMENTS} segments, nothing cached.
  */
 public class TrawlAnchorRender extends EntityRenderer<TrawlAnchorEntity, TrawlAnchorRenderState>
 {
@@ -53,22 +61,25 @@ public class TrawlAnchorRender extends EntityRenderer<TrawlAnchorEntity, TrawlAn
     private static final float TURN_SPEED = 0.6F;
     private static final float TURN_SPEED_CHARGED = 2.4F;
 
-    private static final float RIB_HALF = 1 / 16F;
-    private static final int RIB_SEGMENTS = 9;
-    /** Feet start a little under the floor so no seam shows where they stand. */
-    private static final float RIB_SINK = 0.05F;
-    // Voidstone sockets the ribs stand in, each with a thin band of gold round its lip, as the cage's inlays
-    private static final float FOOT_HALF = 2F / 16;
-    private static final float FOOT_HEIGHT = 2 / 16F;
-    private static final float BAND_PROUD = 0.25F / 16;
-    private static final float BAND_HEIGHT = 0.75F / 16;
-    // Under the lip rather than flush with it, so the band's top and the socket's don't share a plane
-    private static final float BAND_DROP = 0.25F / 16;
-    // A thin collar of gold round each rib halfway up, only a little proud of it
-    private static final float JOINT_HALF = 1.25F / 16;
-    private static final float JOINT_HEIGHT = 0.6F / 16;
+    // The arch in whole pixels from the anchor's middle: its outer edge reaches out this far at the floor and up this high at the top
+    private static final int RIB_REACH = Math.round(TrawlAnchorEntity.RIB_RADIUS * 16) + 1;
+    private static final int RIB_TOP = Math.round(TrawlAnchorEntity.RIB_HEIGHT * 16) + 1;
+    /** Through the arch, and across it. */
+    private static final int RIB_THICKNESS = 2;
+    private static final int RIB_HALF_WIDTH = 1;
+    // Voidstone sockets the ribs stand in, a row of gold between two of stone
+    private static final int SOCKET_HALF = 2;
+    private static final int SOCKET_ROWS = 3;
+    private static final int SOCKET_GOLD_ROW = 1;
+    // A gold inlay across each rib halfway up its arch, as a share of the arch
     private static final float JOINT_AT = 0.5F;
-    private static final float CAP_HALF = 1.5F / 16;
+    private static final float JOINT_SPAN = 0.03F;
+    // The gold cap where the four ribs meet, which they stop short of
+    private static final int CAP_HALF = 2;
+    private static final int CAP_BELOW_TOP = 3;
+    private static final int CAP_OVER_TOP = 1;
+    /** Darkens the ribs' voidstone, so they stand out as a black cage against the bubble's stone, as the trawler's cage frame does. */
+    private static final int STONE_TINT = 0xFF6E6E6E;
     // Darkens Ravenous Gold to the cage's dull inlay gold
     private static final int GOLD_TINT = 0xFF9E9E9E;
 
@@ -79,6 +90,17 @@ public class TrawlAnchorRender extends EntityRenderer<TrawlAnchorEntity, TrawlAn
     private static final float FILAMENT_SWAY_RATE = 0.035F;
     private static final int FILAMENT_TINT = 0xFF7C6E98;
     private static final int WHITE = 0xFFFFFFFF;
+
+    /** A rib's pixels in its own plane, outward from the middle and up from the floor, in order up the arch. */
+    private static final List<ArchPixel> ARCH = arch();
+
+    private record ArchPixel(int out, int up, float along)
+    {
+        boolean isGold()
+        {
+            return Math.abs(along - JOINT_AT) <= JOINT_SPAN;
+        }
+    }
 
     // One per depth, made on first use: item components are not bound yet when renderers are built
     private final ItemStack[] anchors = new ItemStack[TrawlBalance.MAX_DEPTH + 1];
@@ -139,39 +161,27 @@ public class TrawlAnchorRender extends EntityRenderer<TrawlAnchorEntity, TrawlAn
             for (int rib = 0; rib < AnchorDefence.RIBS; rib++)
             {
                 if (state.ribs[rib] > 0)
-                    rib(pose, buffer, rib, state.ribs[rib], light);
+                    rib(pose, buffer, rib, state.ribs[rib], false, light);
+                // The socket stays when its rib is broken, the place it grows back from
+                for (int row = 0; row < SOCKET_ROWS; row++)
+                {
+                    if (row != SOCKET_GOLD_ROW)
+                        socketRow(pose, buffer, rib, row, STONE_TINT, light);
+                }
             }
             if (state.charge > 0)
                 filament(pose, buffer, state, light);
-            for (int rib = 0; rib < AnchorDefence.RIBS; rib++)
-            {
-                float x = footX(rib);
-                float z = footZ(rib);
-                // The socket stays when its rib is broken, the place it grows back from
-                box(pose, buffer, x - FOOT_HALF, 0, z - FOOT_HALF, x + FOOT_HALF, FOOT_HEIGHT, z + FOOT_HALF, WHITE, light);
-            }
         });
         collector.submitCustomGeometry(poseStack, GOLD_TYPE, (pose, buffer) ->
         {
             for (int rib = 0; rib < AnchorDefence.RIBS; rib++)
             {
-                float x = footX(rib);
-                float z = footZ(rib);
-                float band = FOOT_HALF + BAND_PROUD;
-                float bandTop = FOOT_HEIGHT - BAND_DROP;
-                box(pose, buffer, x - band, bandTop - BAND_HEIGHT, z - band, x + band, bandTop, z + band, GOLD_TINT, light);
-                if (state.ribs[rib] >= JOINT_AT)
-                {
-                    var joint = arc(rib, JOINT_AT);
-                    box(pose, buffer, joint.x - JOINT_HALF, joint.y - JOINT_HEIGHT, joint.z - JOINT_HALF, joint.x + JOINT_HALF, joint.y + JOINT_HEIGHT, joint.z + JOINT_HALF,
-                        GOLD_TINT, light);
-                }
+                if (state.ribs[rib] > 0)
+                    rib(pose, buffer, rib, state.ribs[rib], true, light);
+                socketRow(pose, buffer, rib, SOCKET_GOLD_ROW, GOLD_TINT, light);
             }
             if (state.anyRib)
-            {
-                float top = TrawlAnchorEntity.RIB_HEIGHT;
-                box(pose, buffer, -CAP_HALF, top - CAP_HALF, -CAP_HALF, CAP_HALF, top + CAP_HALF, CAP_HALF, GOLD_TINT, light);
-            }
+                box(pose, buffer, -CAP_HALF, RIB_TOP - CAP_BELOW_TOP, -CAP_HALF, CAP_HALF, RIB_TOP + CAP_OVER_TOP, CAP_HALF, GOLD_TINT, light);
         });
 
         poseStack.pushPose();
@@ -185,63 +195,89 @@ public class TrawlAnchorRender extends EntityRenderer<TrawlAnchorEntity, TrawlAn
     }
 
     /**
-     * A point on a rib's arch: a quarter ellipse rising from its foot on the floor to the top over the anchor.
-     *
-     * @param along 0 at the foot, 1 at the top
+     * The pixels of a rib's arch: those whose middles lie between two quarter ellipses {@value #RIB_THICKNESS} pixels apart, from the socket's top to
+     * the cap's side. Pixels steeper than they are wide stack into columns and flatter ones into rows, as a curve is drawn in whole pixels.
      */
-    private static Vector3f arc(int rib, float along)
+    private static List<ArchPixel> arch()
     {
-        double angle = AnchorDefence.angleOf(rib);
-        float turn = along * Mth.HALF_PI;
-        float reach = TrawlAnchorEntity.RIB_RADIUS * Mth.cos(turn);
-        float height = Mth.lerp(along, -RIB_SINK, 0) + TrawlAnchorEntity.RIB_HEIGHT * Mth.sin(turn);
-        return new Vector3f((float) Math.cos(angle) * reach, height, (float) Math.sin(angle) * reach);
+        var pixels = new ArrayList<ArchPixel>();
+        int innerReach = RIB_REACH - RIB_THICKNESS;
+        int innerTop = RIB_TOP - RIB_THICKNESS;
+        for (int out = CAP_HALF; out < RIB_REACH; out++)
+        {
+            for (int up = SOCKET_ROWS; up < RIB_TOP; up++)
+            {
+                float x = out + 0.5F;
+                float y = up + 0.5F;
+                boolean inOuter = square(x / RIB_REACH) + square(y / RIB_TOP) <= 1;
+                boolean pastInner = square(x / innerReach) + square(y / innerTop) > 1;
+                if (inOuter && pastInner)
+                    pixels.add(new ArchPixel(out, up, (float) (Math.atan2(y / RIB_TOP, x / RIB_REACH) / Mth.HALF_PI)));
+            }
+        }
+        pixels.sort(Comparator.comparingDouble(ArchPixel::along));
+        return List.copyOf(pixels);
+    }
+
+    private static float square(float value)
+    {
+        return value * value;
     }
 
     /**
-     * A rib as a square tube along its arch, up to how far it stands, with its corners shared between segments and the tip closed while it grows.
+     * A rib up to how far it stands, in stone or only its gold inlay: its pixels so far up the arch, each row's runs of one material as a box.
      */
-    private static void rib(PoseStack.Pose pose, VertexConsumer buffer, int rib, float stands, int light)
+    private static void rib(PoseStack.Pose pose, VertexConsumer buffer, int rib, float stands, boolean gold, int light)
     {
-        double angle = AnchorDefence.angleOf(rib);
-        // Across the rib, level and square to the plane it arches in
-        var side = new Vector3f((float) -Math.sin(angle), 0, (float) Math.cos(angle)).mul(RIB_HALF);
-        int segments = Math.max(1, Mth.ceil(RIB_SEGMENTS * stands));
-        Vector3f[] previous = null;
-        float vPrevious = 0;
-        for (int i = 0; i <= segments; i++)
+        int count = 0;
+        while (count < ARCH.size() && ARCH.get(count).along() <= stands)
+            count++;
+        // Rows bottom up, each cut into runs of neighbouring pixels of one material
+        var rows = new boolean[RIB_TOP][RIB_REACH];
+        for (int index = 0; index < count; index++)
         {
-            float along = Math.min(stands, i / (float) RIB_SEGMENTS);
-            var point = arc(rib, along);
-            var tangent = new Vector3f(arc(rib, Math.min(1, along + 0.01F))).sub(arc(rib, Math.max(0, along - 0.01F))).normalize();
-            var up = new Vector3f(tangent).cross(side).normalize().mul(RIB_HALF);
-            Vector3f[] ring = {
-                    new Vector3f(point).add(side).add(up),
-                    new Vector3f(point).sub(side).add(up),
-                    new Vector3f(point).sub(side).sub(up),
-                    new Vector3f(point).add(side).sub(up)
-            };
-            float v = along * 2.5F;
-            if (previous != null)
+            var pixel = ARCH.get(index);
+            if (pixel.isGold() == gold)
+                rows[pixel.up()][pixel.out()] = true;
+        }
+        for (int up = 0; up < RIB_TOP; up++)
+        {
+            var row = rows[up];
+            int out = 0;
+            while (out < RIB_REACH)
             {
-                for (int face = 0; face < 4; face++)
+                if (!row[out])
                 {
-                    int next = (face + 1) % 4;
-                    var outward = new Vector3f(previous[face]).add(previous[next]).add(ring[face]).add(ring[next]).mul(0.25F).sub(point);
-                    quad(pose, buffer, previous[face], previous[next], ring[next], ring[face], 0, vPrevious, 2 * RIB_HALF, v, outward, WHITE, light);
+                    out++;
+                    continue;
                 }
+                int from = out;
+                while (out < RIB_REACH && row[out])
+                    out++;
+                ribBox(pose, buffer, rib, from, out, up, up + 1, -RIB_HALF_WIDTH, RIB_HALF_WIDTH, gold ? GOLD_TINT : STONE_TINT, light);
             }
-            previous = ring;
-            vPrevious = v;
-            if (along >= stands)
-                break;
         }
-        if (stands < 1 && previous != null)
-        {
-            var tip = arc(rib, stands);
-            var outward = new Vector3f(arc(rib, Math.min(1, stands + 0.01F))).sub(tip);
-            quad(pose, buffer, previous[0], previous[1], previous[2], previous[3], 0, 0, 2 * RIB_HALF, 2 * RIB_HALF, outward, WHITE, light);
-        }
+    }
+
+    private static void socketRow(PoseStack.Pose pose, VertexConsumer buffer, int rib, int row, int color, int light)
+    {
+        int middle = RIB_REACH - RIB_THICKNESS / 2;
+        ribBox(pose, buffer, rib, middle - SOCKET_HALF, middle + SOCKET_HALF, row, row + 1, -SOCKET_HALF, SOCKET_HALF, color, light);
+    }
+
+    /**
+     * A box in a rib's own frame, in pixels: out from the middle along its axis, up from the floor, and across.
+     */
+    private static void ribBox(PoseStack.Pose pose, VertexConsumer buffer, int rib, int out0, int out1, int up0, int up1, int across0, int across1, int color,
+                               int light)
+    {
+        int dx = Math.round((float) Math.cos(AnchorDefence.angleOf(rib)));
+        int dz = Math.round((float) Math.sin(AnchorDefence.angleOf(rib)));
+        int x0 = dx != 0 ? Math.min(dx * out0, dx * out1) : across0;
+        int x1 = dx != 0 ? Math.max(dx * out0, dx * out1) : across1;
+        int z0 = dz != 0 ? Math.min(dz * out0, dz * out1) : across0;
+        int z1 = dz != 0 ? Math.max(dz * out0, dz * out1) : across1;
+        box(pose, buffer, x0, up0, z0, x1, up1, z1, color, light);
     }
 
     /**
@@ -287,18 +323,14 @@ public class TrawlAnchorRender extends EntityRenderer<TrawlAnchorEntity, TrawlAn
             quad(pose, buffer, previous[0], previous[1], previous[2], previous[3], 0, 0, 2 * FILAMENT_HALF, 2 * FILAMENT_HALF, new Vector3f(0, 1, 0), FILAMENT_TINT, light);
     }
 
-    private static float footX(int rib)
+    /**
+     * A box given in whole pixels from the anchor's middle and the floor, textured by the world's pixels: the anchor stands in the middle of its block,
+     * so its middle is half a block off the texture's grid across, and on it upward.
+     */
+    private static void box(PoseStack.Pose pose, VertexConsumer buffer, int px0, int py0, int pz0, int px1, int py1, int pz1, int color, int light)
     {
-        return (float) Math.cos(AnchorDefence.angleOf(rib)) * TrawlAnchorEntity.RIB_RADIUS;
-    }
-
-    private static float footZ(int rib)
-    {
-        return (float) Math.sin(AnchorDefence.angleOf(rib)) * TrawlAnchorEntity.RIB_RADIUS;
-    }
-
-    private static void box(PoseStack.Pose pose, VertexConsumer buffer, float x0, float y0, float z0, float x1, float y1, float z1, int color, int light)
-    {
+        float x0 = px0 / 16F, y0 = py0 / 16F, z0 = pz0 / 16F;
+        float x1 = px1 / 16F, y1 = py1 / 16F, z1 = pz1 / 16F;
         var a = new Vector3f(x0, y0, z0);
         var b = new Vector3f(x1, y0, z0);
         var c = new Vector3f(x1, y0, z1);
@@ -307,15 +339,28 @@ public class TrawlAnchorRender extends EntityRenderer<TrawlAnchorEntity, TrawlAn
         var f = new Vector3f(x1, y1, z0);
         var g = new Vector3f(x1, y1, z1);
         var h = new Vector3f(x0, y1, z1);
-        float du = x1 - x0;
-        float dv = y1 - y0;
-        float dw = z1 - z0;
-        quad(pose, buffer, a, b, c, d, 0, 0, du, dw, new Vector3f(0, -1, 0), color, light);
-        quad(pose, buffer, e, f, g, h, 0, 0, du, dw, new Vector3f(0, 1, 0), color, light);
-        quad(pose, buffer, a, b, f, e, 0, 0, du, dv, new Vector3f(0, 0, -1), color, light);
-        quad(pose, buffer, d, c, g, h, 0, 0, du, dv, new Vector3f(0, 0, 1), color, light);
-        quad(pose, buffer, a, d, h, e, 0, 0, dw, dv, new Vector3f(-1, 0, 0), color, light);
-        quad(pose, buffer, b, c, g, f, 0, 0, dw, dv, new Vector3f(1, 0, 0), color, light);
+        var us = span(x0 + 0.5F, x1 + 0.5F);
+        var ws = span(z0 + 0.5F, z1 + 0.5F);
+        var vs = span(-y1, -y0);
+        quad(pose, buffer, a, b, c, d, us[0], ws[0], us[1], ws[1], new Vector3f(0, -1, 0), color, light);
+        quad(pose, buffer, e, f, g, h, us[0], ws[0], us[1], ws[1], new Vector3f(0, 1, 0), color, light);
+        quad(pose, buffer, e, f, b, a, us[0], vs[0], us[1], vs[1], new Vector3f(0, 0, -1), color, light);
+        quad(pose, buffer, h, g, c, d, us[0], vs[0], us[1], vs[1], new Vector3f(0, 0, 1), color, light);
+        quad(pose, buffer, e, h, d, a, ws[0], vs[0], ws[1], vs[1], new Vector3f(-1, 0, 0), color, light);
+        quad(pose, buffer, f, g, c, b, ws[0], vs[0], ws[1], vs[1], new Vector3f(1, 0, 0), color, light);
+    }
+
+    /**
+     * Where a stretch of the world falls on a block's texture, kept within it: a stretch running over a block's edge is moved back inside, as a box never
+     * spans more than a block.
+     */
+    private static float[] span(float from, float to)
+    {
+        float length = Math.min(1, to - from);
+        float start = from - Mth.floor(from);
+        if (start + length > 1)
+            start = 1 - length;
+        return new float[] { start, start + length };
     }
 
     /**

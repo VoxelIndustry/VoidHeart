@@ -1,14 +1,14 @@
 package net.voxelindustry.voidheart.common.content.trawler;
 
 /**
- * What stands between a set anchor and the mobs sent against it: six ribs arched over it, one cracked away by each hit, then the anchor itself for a
+ * What stands between a set anchor and the mobs sent against it: four ribs arched over it, one on each side, one cracked away by each hit, then the anchor itself for a
  * few hits more. Left alone for a while, the broken ribs grow back from the floor and stand whole again. The anchor's own hits never come back.
  * Pure, so it is unit tested.
  */
 public final class AnchorDefence
 {
-    /** Ribs stand round the anchor at even turns, the first due east and the rest following toward the south. */
-    public static final int RIBS     = 6;
+    /** Ribs stand on the block grid's axes round the anchor, the first due east and the rest following toward the south. */
+    public static final int RIBS     = 4;
     public static final int ALL_RIBS = (1 << RIBS) - 1;
 
     public enum Outcome

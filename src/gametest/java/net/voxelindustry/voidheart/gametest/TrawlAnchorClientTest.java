@@ -205,9 +205,9 @@ public class TrawlAnchorClientTest implements FabricClientGameTest
     private static void checkLook(ClientGameTestContext context, TestServerContext server)
     {
         hideGui(context, true);
-        aimAtSite(context, server, 0, 4.5);
+        aimAtSite(context, server, 3.2, 3.2);
         context.takeScreenshot("trawl-anchor-set");
-        aimAtSite(context, server, 3.5, -3);
+        aimAtSite(context, server, -3.5, -3);
         context.takeScreenshot("trawl-anchor-set-side");
         hideGui(context, false);
     }
@@ -215,7 +215,7 @@ public class TrawlAnchorClientTest implements FabricClientGameTest
     /** A wave takes shape out of the way and goes for the anchor, cracking a rib. */
     private static void checkWave(ClientGameTestContext context, TestServerContext server)
     {
-        aimAtSite(context, server, 0, 4.5);
+        aimAtSite(context, server, 3.2, 3.2);
         server.runCommand("execute as @p at @p run voidheart trawler wave");
         waitFor(context, server, 200, "the wave should take shape and go for the anchor", minecraft -> waveMobs(minecraft).size() >= TrawlBalance.WAVE_SIZE);
         server.runOnServer(minecraft ->
@@ -253,7 +253,7 @@ public class TrawlAnchorClientTest implements FabricClientGameTest
     /** Blows crack ribs into flakes; left alone, they grow back from the floor and stand whole. */
     private static void checkRegrowth(ClientGameTestContext context, TestServerContext server)
     {
-        aimAtSite(context, server, 0, 4.5);
+        aimAtSite(context, server, 3.2, 3.2);
         hideGui(context, true);
         server.runCommand("execute as @p at @p run voidheart trawler strike");
         context.waitTicks(2);
@@ -285,7 +285,7 @@ public class TrawlAnchorClientTest implements FabricClientGameTest
         server.runCommand("execute as @p at @p run voidheart trawler set");
         waitFor(context, server, 20, "the command should set a new anchor", minecraft -> anchor(minecraft) != null);
         hideGui(context, true);
-        aimAtSite(context, server, 0, 5.5);
+        aimAtSite(context, server, 3.9, 3.9);
         server.runCommand("execute as @p at @p run voidheart trawler skip 50");
         context.waitTicks(5);
         context.takeScreenshot("trawl-anchor-half");

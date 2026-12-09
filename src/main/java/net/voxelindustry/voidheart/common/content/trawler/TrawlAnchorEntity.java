@@ -53,8 +53,8 @@ public class TrawlAnchorEntity extends Mob
     public static final float WIDTH = 0.6F;
     public static final float HEIGHT = 1.4F;
     /** The ribs' feet stand this far from the anchor, and their arch meets over it at this height. */
-    public static final float RIB_RADIUS = 1.35F;
-    public static final float RIB_HEIGHT = 2.4F;
+    public static final float RIB_RADIUS = 21 / 16F;
+    public static final float RIB_HEIGHT = 37 / 16F;
     /** How high the dark filament reaches at most, for a bubble open to the sky. */
     public static final int MAX_ROOF = 32;
 
