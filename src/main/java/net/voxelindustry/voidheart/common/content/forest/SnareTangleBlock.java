@@ -43,6 +43,10 @@ public class SnareTangleBlock extends Block
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random)
     {
-        level.removeBlock(pos, false);
+        // A spring lays only into air, so a tangle caught in the tide hands its cell back to the flood while that ring is still wet
+        if (TideSpringTile.floods(level, pos))
+            level.setBlock(pos, ForestContent.TOXIC_FLOOD.defaultBlockState(), Block.UPDATE_CLIENTS);
+        else
+            level.removeBlock(pos, false);
     }
 }

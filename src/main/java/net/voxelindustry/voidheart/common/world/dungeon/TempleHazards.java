@@ -182,7 +182,8 @@ public final class TempleHazards
                 continue;
             // A new patch takes at most two by two of its cell, so the breath is a spot to step onto or around, not a whole floor
             var laid = patch.get(0)[3] == 1 ? squareOf(patch) : patch;
-            if (touches(laid, veins))
+            // Every cell is checked, not only the first, so no part of a patch breathes within the entry's clearance
+            if (touches(laid, veins) || laid.stream().anyMatch(cell -> !farFromEntry(cell[0], cell[1], cell[2])))
                 continue;
             for (var cell : laid)
             {

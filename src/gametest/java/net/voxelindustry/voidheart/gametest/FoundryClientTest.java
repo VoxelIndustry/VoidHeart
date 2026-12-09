@@ -1,6 +1,5 @@
 package net.voxelindustry.voidheart.gametest;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -86,30 +85,37 @@ public class FoundryClientTest implements FabricClientGameTest
             server.runCommand("gamerule advance_time false");
             server.runCommand("gamerule advance_weather false");
             context.waitTicks(10);
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            context.getInput().pressKey(InputConstants.KEY_F1);
-
+            // All tests share one client, so the camera and HUD go back as they were, whether this passes or not
+            var saved = context.computeOnClient(minecraft -> new GameTestKit.ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
             SoundEventListener listener = (SoundInstance sound, WeighedSoundEvents events, float range) -> HEARD.add(sound.getIdentifier());
-            context.runOnClient(minecraft -> minecraft.getSoundManager().addListener(listener));
-            context.runOnClient(FoundryClientTest::checkSoundsResolve);
-
-            long seed = server.computeOnServer(minecraft -> VoidDungeons.level(minecraft).getSeed());
-
-            pressStroke(context, server, waitForChunks);
-            pressStrikes(context, server, waitForChunks);
-            beltCarries(context, server, waitForChunks);
-            server.runCommand("gamemode spectator @a");
-            expectHeard(List.of(FoundrySounds.PRESS_WARN, FoundrySounds.PRESS_SLAM, FoundrySounds.PRESS_LIFT, FoundrySounds.CONVEYOR_RUN), "the machines");
-
-            for (var layout : new DungeonLayout[] { DungeonLayout.FLOATING, DungeonLayout.BURIED })
+            try
             {
-                var address = find(seed, layout);
-                var press = server.computeOnServer(minecraft -> checkMachinesPlaced(minecraft, address, seed));
-                pressInDungeon(context, server, address, press, waitForChunks);
-            }
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                GameTestKit.hideGui(context, true);
 
-            context.runOnClient(minecraft -> minecraft.getSoundManager().removeListener(listener));
-            context.getInput().pressKey(InputConstants.KEY_F1);
+                context.runOnClient(minecraft -> minecraft.getSoundManager().addListener(listener));
+                context.runOnClient(FoundryClientTest::checkSoundsResolve);
+
+                long seed = server.computeOnServer(minecraft -> VoidDungeons.level(minecraft).getSeed());
+
+                pressStroke(context, server, waitForChunks);
+                pressStrikes(context, server, waitForChunks);
+                beltCarries(context, server, waitForChunks);
+                server.runCommand("gamemode spectator @a");
+                expectHeard(List.of(FoundrySounds.PRESS_WARN, FoundrySounds.PRESS_SLAM, FoundrySounds.PRESS_LIFT, FoundrySounds.CONVEYOR_RUN), "the machines");
+
+                for (var layout : new DungeonLayout[] { DungeonLayout.FLOATING, DungeonLayout.BURIED })
+                {
+                    var address = find(seed, layout);
+                    var press = server.computeOnServer(minecraft -> checkMachinesPlaced(minecraft, address, seed));
+                    pressInDungeon(context, server, address, press, waitForChunks);
+                }
+            }
+            finally
+            {
+                context.runOnClient(minecraft -> minecraft.getSoundManager().removeListener(listener));
+                GameTestKit.restoreClient(context, server, saved);
+            }
         }
     }
 

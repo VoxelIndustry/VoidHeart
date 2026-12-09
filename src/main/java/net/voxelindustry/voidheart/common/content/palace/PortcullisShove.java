@@ -36,4 +36,12 @@ public final class PortcullisShove
     {
         return middle + side(at, middle, facing) * (0.5 + width / 2 + MARGIN);
     }
+
+    /**
+     * @return the landing on the other side of the bars, for when the side the creature stands on is blocked
+     */
+    public static double otherSide(double landing, double middle)
+    {
+        return 2 * middle - landing;
+    }
 }

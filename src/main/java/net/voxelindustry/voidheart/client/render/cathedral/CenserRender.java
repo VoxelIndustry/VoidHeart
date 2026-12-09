@@ -64,7 +64,8 @@ public class CenserRender implements BlockEntityRenderer<CenserTile, CenserRende
         var blockState = tile.getBlockState();
         if (!blockState.hasProperty(CenserBlock.PART))
             return;
-        if (tile.length() <= 0)
+        // Only before its first tick: a censer measured with no room to swing waits for its tick to read the world again, not every frame
+        if (!tile.measured())
             tile.measure(level, level.getGameTime());
         double length = tile.length();
         if (length <= 0)

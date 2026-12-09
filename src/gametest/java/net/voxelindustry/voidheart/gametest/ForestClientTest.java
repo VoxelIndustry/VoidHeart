@@ -80,29 +80,36 @@ public class ForestClientTest implements FabricClientGameTest
             server.runCommand("gamerule spawn_monsters false");
             server.runCommand("gamerule spawn_mobs false");
             context.waitTicks(10);
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            context.getInput().pressKey(InputConstants.KEY_F1);
-
+            // All tests share one client, so the camera and HUD go back as they were, whether this passes or not
+            var saved = context.computeOnClient(minecraft -> new GameTestKit.ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
             SoundEventListener listener = (SoundInstance sound, WeighedSoundEvents events, float range) -> HEARD.add(sound.getIdentifier());
-            context.runOnClient(minecraft -> minecraft.getSoundManager().addListener(listener));
-            context.runOnClient(ForestClientTest::checkSoundsResolve);
-
-            long seed = server.computeOnServer(minecraft -> VoidDungeons.level(minecraft).getSeed());
-
-            tide(context, server, waitForChunks);
-            snare(context, server, waitForChunks);
-            server.runCommand("gamemode spectator @a");
-            expectHeard(sounds(), "the hazards");
-
-            for (var layout : new DungeonLayout[] { DungeonLayout.FLOATING, DungeonLayout.BURIED })
+            try
             {
-                var address = find(seed, layout);
-                var seen = server.computeOnServer(minecraft -> checkHazardsPlaced(minecraft, address, seed));
-                inDungeon(context, server, address, seen, waitForChunks);
-            }
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                GameTestKit.hideGui(context, true);
 
-            context.runOnClient(minecraft -> minecraft.getSoundManager().removeListener(listener));
-            context.getInput().pressKey(InputConstants.KEY_F1);
+                context.runOnClient(minecraft -> minecraft.getSoundManager().addListener(listener));
+                context.runOnClient(ForestClientTest::checkSoundsResolve);
+
+                long seed = server.computeOnServer(minecraft -> VoidDungeons.level(minecraft).getSeed());
+
+                tide(context, server, waitForChunks);
+                snare(context, server, waitForChunks);
+                server.runCommand("gamemode spectator @a");
+                expectHeard(sounds(), "the hazards");
+
+                for (var layout : new DungeonLayout[] { DungeonLayout.FLOATING, DungeonLayout.BURIED })
+                {
+                    var address = find(seed, layout);
+                    var seen = server.computeOnServer(minecraft -> checkHazardsPlaced(minecraft, address, seed));
+                    inDungeon(context, server, address, seen, waitForChunks);
+                }
+            }
+            finally
+            {
+                context.runOnClient(minecraft -> minecraft.getSoundManager().removeListener(listener));
+                GameTestKit.restoreClient(context, server, saved);
+            }
         }
     }
 
@@ -368,6 +375,21 @@ public class ForestClientTest implements FabricClientGameTest
             throw new AssertionError("The snare should tangle a cow walked under it");
         context.waitTicks(4);
         context.takeScreenshot("forest-snare-cow");
+
+        // A player with a sword cuts the tangle round the cow's head through a real click, so the targeting and the attack's path are tested too.
+        // Aimed over the cow's back, at the top of the block, so the click lands on the tangle and not on the cow.
+        server.runCommand("gamemode survival @a");
+        server.runCommand("item replace entity @a weapon.mainhand with minecraft:iron_sword");
+        var head = o.above();
+        GameTestKit.aimCamera(server, o.getX() + 0.5, o.getY(), o.getZ() + 3.5, o.getX() + 0.5, o.getY() + 1.85, o.getZ() + 0.5);
+        context.waitTicks(4);
+        boolean aimed = context.computeOnClient(minecraft -> minecraft.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit && hit.getBlockPos().equals(head));
+        if (!aimed)
+            throw new AssertionError("The player should be looking at the tangle round the cow's head before cutting it");
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        waitFor(context, server, "the sword to cut the tangle", minecraft -> !minecraft.overworld().getBlockState(head).is(ForestContent.SNARE_TANGLE), 10);
+        server.runCommand("clear @a");
+        server.runCommand("gamemode spectator @a");
         server.runOnServer(minecraft -> minecraft.overworld().getEntity(cow).discard());
     }
 

@@ -16,6 +16,16 @@ public final class TideFlood
     public static final int MOST_SURFACE = 256;
     /** How far up from its spring a pool's surface may lie. */
     public static final int MOST_DEPTH = 6;
+    /** How far across from its spring, in x or z, a pool's surface is flooded from; a pool any wider is cut short there. */
+    public static final int SPRING_REACH = 16;
+
+    /**
+     * The part of a pool's surface its spring at this x and z floods from, the same in the plan and the world.
+     */
+    public static List<int[]> nearSpring(List<int[]> surface, int x, int z)
+    {
+        return surface.stream().filter(cell -> Math.abs(cell[0] - x) <= SPRING_REACH && Math.abs(cell[2] - z) <= SPRING_REACH).toList();
+    }
 
     public interface Cells
     {

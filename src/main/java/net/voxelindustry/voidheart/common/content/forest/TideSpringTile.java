@@ -24,8 +24,10 @@ import java.util.Set;
  */
 public class TideSpringTile extends TileBase
 {
-    /** How far from its spring a flooded cell can lie and still be answered for: the widest pool's half and the reach past it. */
-    public static final int ANSWER_REACH = 16;
+    /** How far across from its spring, in x or z, a pool's surface is flooded from; a pool any wider is cut short there. */
+    public static final int ANSWER_REACH = TideFlood.SPRING_REACH;
+    /** How far across from its spring, in x or z, any cell it floods can lie: the surface's reach and the rings past it. */
+    private static final int FLOOD_REACH = ANSWER_REACH + TideClock.REACH;
     private static final int REFRESH_TICKS = 200;
 
     private final long seed;
@@ -87,7 +89,8 @@ public class TideSpringTile extends TileBase
         if (rings != null && time - foundAt < REFRESH_TICKS)
             return;
         var pos = getBlockPos();
-        surface = TideFlood.surface((x, y, z) -> isWater(level, x, y, z), pos.getX(), pos.getY(), pos.getZ());
+        // Cut a pool short past the reach a stray flood block searches for its spring, so every cell laid is one the search finds again
+        surface = TideFlood.nearSpring(TideFlood.surface((x, y, z) -> isWater(level, x, y, z), pos.getX(), pos.getY(), pos.getZ()), pos.getX(), pos.getZ());
         rings = TideFlood.rings(surface, (x, y, z) -> isOpen(level, x, y, z), (x, y, z) -> isGround(level, x, y, z), TideClock.REACH);
         flooded = TideFlood.keys(rings);
         foundAt = time;
@@ -152,28 +155,73 @@ public class TideSpringTile extends TileBase
      */
     public static boolean wanted(ServerLevel level, BlockPos pos)
     {
-        long time = level.getGameTime();
-        int cx = SectionPos.blockToSectionCoord(pos.getX()), cz = SectionPos.blockToSectionCoord(pos.getZ());
-        for (int dx = -1; dx <= 1; dx++)
+        return anySpring(level, pos, (spring, time) -> spring.flooded.contains(TideFlood.key(pos.getX(), pos.getZ())));
+    }
+
+    /**
+     * Whether a spring near this cell has the ring holding exactly this cell wet right now, so whatever stood in the flood (a snare's tangle) gives the
+     * cell back to it when it goes.
+     */
+    public static boolean floods(ServerLevel level, BlockPos pos)
+    {
+        return anySpring(level, pos, (spring, time) ->
         {
-            for (int dz = -1; dz <= 1; dz++)
+            int wet = TideClock.rings(spring.seed, time);
+            for (int ring = 0; ring <= wet && ring < spring.rings.size(); ring++)
             {
-                LevelChunk chunk = level.getChunkSource().getChunkNow(cx + dx, cz + dz);
+                for (var cell : spring.rings.get(ring))
+                {
+                    if (cell[0] == pos.getX() && cell[1] == pos.getY() && cell[2] == pos.getZ())
+                        return true;
+                }
+            }
+            return false;
+        });
+    }
+
+    private interface SpringTest
+    {
+        boolean test(TideSpringTile spring, long time);
+    }
+
+    /**
+     * Tries every loaded spring whose tide is up and whose flood could reach this cell, searching the chunks as far out as {@link #FLOOD_REACH}.
+     */
+    private static boolean anySpring(ServerLevel level, BlockPos pos, SpringTest test)
+    {
+        long time = level.getGameTime();
+        int fromX = SectionPos.blockToSectionCoord(pos.getX() - FLOOD_REACH), toX = SectionPos.blockToSectionCoord(pos.getX() + FLOOD_REACH);
+        int fromZ = SectionPos.blockToSectionCoord(pos.getZ() - FLOOD_REACH), toZ = SectionPos.blockToSectionCoord(pos.getZ() + FLOOD_REACH);
+        for (int cx = fromX; cx <= toX; cx++)
+        {
+            for (int cz = fromZ; cz <= toZ; cz++)
+            {
+                LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
                 if (chunk == null)
                     continue;
                 for (var tile : chunk.getBlockEntities().values())
                 {
-                    if (!(tile instanceof TideSpringTile spring) || spring.getBlockPos().distManhattan(pos) > ANSWER_REACH * 2)
+                    if (!(tile instanceof TideSpringTile spring) || !reaches(spring.getBlockPos(), pos))
                         continue;
                     if (TideClock.rings(spring.seed, time) < 0)
                         continue;
                     spring.find(level, time);
-                    if (spring.flooded.contains(TideFlood.key(pos.getX(), pos.getZ())))
+                    if (test.test(spring, time))
                         return true;
                 }
             }
         }
         return false;
+    }
+
+    /**
+     * Whether a spring here could flood that cell: within {@link #FLOOD_REACH} across, and over it by no more than the deepest pool and its sheet.
+     */
+    private static boolean reaches(BlockPos spring, BlockPos cell)
+    {
+        int up = cell.getY() - spring.getY();
+        return Math.abs(cell.getX() - spring.getX()) <= FLOOD_REACH && Math.abs(cell.getZ() - spring.getZ()) <= FLOOD_REACH
+               && up >= 1 && up <= TideFlood.MOST_DEPTH + 1;
     }
 
     private static boolean isWater(Level level, int x, int y, int z)

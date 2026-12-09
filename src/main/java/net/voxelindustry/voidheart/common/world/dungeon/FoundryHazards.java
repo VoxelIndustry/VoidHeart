@@ -159,7 +159,9 @@ final class FoundryHazards
             {
                 int bx = x - runs.getStepX() * (length + 1);
                 int bz = z - runs.getStepZ() * (length + 1);
-                if (!grid.isInside(bx, floor + 1, bz) || !isPlainFloor(grid.material(bx, floor, bz)) || !grid.material(bx, floor + 1, bz).isOpen())
+                // A belt stops short of the entry and of any planned mob, which would otherwise be carried under the hammer
+                if (!grid.isInside(bx, floor + 1, bz) || !isPlainFloor(grid.material(bx, floor, bz)) || !grid.material(bx, floor + 1, bz).isOpen()
+                    || !farFromEntry(bx, floor + 1, bz) || !clearOfMobs(bx, floor + 1, floor + 1, bz))
                     break;
                 length++;
             }

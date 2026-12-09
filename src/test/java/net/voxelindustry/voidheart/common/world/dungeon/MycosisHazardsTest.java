@@ -13,7 +13,7 @@ import static net.voxelindustry.voidheart.common.world.dungeon.DungeonMaterial.*
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * In whole Mycosis Hells: every spore puffball stands on floor of a village, hut or farm, out of the walkways and a little way off any flame; every cell of
+ * In whole Mycosis Hells: every spore puffball stands on floor of a village, hut or farm, out of the walkways and beyond the reach of its first cloud from any flame; every cell of
  * ember mycelium is floor open to the air, in patches large enough to creep through; and none of them lies by a stair, near the arrival or under a mob.
  */
 class MycosisHazardsTest
@@ -51,9 +51,9 @@ class MycosisHazardsTest
             for (int dy = -reach; dy <= reach; dy++)
                 for (int dz = -reach; dz <= reach; dz++)
                     for (int dx = -reach; dx <= reach; dx++)
-                        if (grid.isInside(x + dx, y + dy, z + dz))
+                        if (grid.isInside(x + dx, y + dy, z + dz) && MycosisHazards.touchesAtBurst(dx, dy, dz))
                             assertThat(MycosisHazards.isFlame(grid.material(x + dx, y + dy, z + dz)))
-                                    .as("a flame beside the puffball at %d %d %d in %s", x, y, z, blueprint).isFalse();
+                                    .as("a flame the cloud of the puffball at %d %d %d in %s touches as it bursts", x, y, z, blueprint).isFalse();
             assertNoStairsBeside(grid, x, y - 1, z, blueprint);
         }
     }
@@ -103,6 +103,18 @@ class MycosisHazardsTest
                 }
             }
         }
+    }
+
+    @Test
+    void aFlameTwoCellsOff_isLeftForTheSpreadingCloud()
+    {
+        // Beside the puffball the first breath of spores already touches it
+        assertThat(MycosisHazards.touchesAtBurst(1, 0, 0)).isTrue();
+        assertThat(MycosisHazards.touchesAtBurst(1, 1, 1)).isTrue();
+        // Two cells off it is only reached as the cloud spreads, so a puffball may stand there and flash late
+        assertThat(MycosisHazards.touchesAtBurst(2, 0, 0)).isFalse();
+        assertThat(net.voxelindustry.voidheart.common.content.mycosis.PuffballCycle.inCloud(1.5, 0, 0,
+                net.voxelindustry.voidheart.common.content.mycosis.PuffballCycle.CLOUD_MOST_RADIUS)).isTrue();
     }
 
     @Test

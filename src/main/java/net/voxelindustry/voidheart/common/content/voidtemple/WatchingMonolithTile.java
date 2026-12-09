@@ -38,6 +38,8 @@ public class WatchingMonolithTile extends TileBase
     private static final double EYE_OUT = 0.55;
 
     private final Map<UUID, MonolithGaze.Watch> watches = new HashMap<>();
+    /** Each mob this monolith set on someone, and whom, so it can redirect a mob it set on a player whose mark has since run out. */
+    private final Map<UUID, UUID> assigned = new HashMap<>();
 
     /**
      * The client's eye, eased toward the local player frame by frame: how far its pupil has turned across and up its face, from -1 to 1, how open it
@@ -88,7 +90,8 @@ public class WatchingMonolithTile extends TileBase
             var near = new java.util.HashSet<UUID>();
             for (var player : server.players())
             {
-                if (player.isSpectator() || player.distanceToSqr(Vec3.atCenterOf(pos)) > MonolithGaze.RANGE * MonolithGaze.RANGE)
+                // Measured eye to eye, as the client's eye does, so the eye never opens on a player the server doesn't watch
+                if (player.isSpectator() || eye(pos, facing).distanceToSqr(player.getEyePosition()) > MonolithGaze.RANGE * MonolithGaze.RANGE)
                     continue;
                 near.add(player.getUUID());
                 boolean inSight = !player.isCreative() && sees(level, pos, facing, player.getEyePosition());
@@ -103,9 +106,11 @@ public class WatchingMonolithTile extends TileBase
         }
         if (time % SET_ON_EVERY_TICKS == 0)
         {
+            assigned.keySet().removeIf(id -> !(server.getEntity(id) instanceof Mob mob) || !mob.isAlive());
             for (var entry : watches.entrySet())
             {
-                if (!entry.getValue().marked() || !(server.getEntity(entry.getKey()) instanceof Player player))
+                // A player gone creative or spectator since the last look is still fading out, but no longer set upon
+                if (!entry.getValue().marked() || !(server.getEntity(entry.getKey()) instanceof Player player) || player.isCreative() || player.isSpectator())
                     continue;
                 setOn(server, player);
             }
@@ -118,8 +123,15 @@ public class WatchingMonolithTile extends TileBase
         for (var mob : level.getEntitiesOfClass(Mob.class, room, mob -> mob instanceof Enemy && mob.isAlive() && !mob.isNoAi()))
         {
             var target = mob.getTarget();
-            if (target == null || !target.isAlive() || !(target instanceof Player))
+            if (target == player)
+                continue;
+            // A target this monolith gave it may be taken back once that player's mark has run out; one the mob found itself is left alone
+            boolean expired = target instanceof Player held && held.getUUID().equals(assigned.get(mob.getUUID())) && !marks(held);
+            if (target == null || !target.isAlive() || !(target instanceof Player) || expired)
+            {
                 mob.setTarget(player);
+                assigned.put(mob.getUUID(), player.getUUID());
+            }
         }
     }
 }

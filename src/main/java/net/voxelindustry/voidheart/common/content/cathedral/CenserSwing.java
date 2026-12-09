@@ -8,8 +8,8 @@ import net.minecraft.util.Mth;
  * its anchor on a chain long enough to bring it to head height over the floor, and swings like a pendulum of that length: a long chain swings slower. Each
  * censer starts its swing at a point of its own, so neighbours never keep step.
  * <p>
- * How wide it swings is the widest of {@link #AMPLITUDES} whose arc, censer and chain both, meets nothing solid, so the same rule places it in the plan and
- * in the world.
+ * How wide it swings is the widest of {@link #AMPLITUDES} whose whole swept arc, censer and chain both, meets nothing solid, so the same rule places it in
+ * the plan and in the world.
  */
 public final class CenserSwing
 {
@@ -99,24 +99,50 @@ public final class CenserSwing
 
     private static boolean isClear(Solid solid, double pivotX, double pivotY, double pivotZ, int stepX, int stepZ, double length, double amplitude)
     {
-        for (double degrees = -amplitude; degrees <= amplitude + 1.0E-6; degrees += ARC_STEP)
+        // Between two samples the censer travels at most half a step's arc from the nearer one, in the plane it swings in, so its box grows by that much
+        // along the swing and up: the swept arc is covered whole, never only at the samples
+        double swept = BOB_HALF + length * Math.toRadians(ARC_STEP / 2);
+        double halfX = stepX != 0 ? swept : BOB_HALF, halfZ = stepZ != 0 ? swept : BOB_HALF;
+        int steps = (int) Math.ceil(2 * amplitude / ARC_STEP);
+        for (int step = 0; step <= steps; step++)
         {
-            double angle = Math.toRadians(degrees);
-            // The chain, from just under the pivot to the censer's top
+            double angle = Math.toRadians(Math.min(amplitude, -amplitude + step * ARC_STEP));
+            double x = pivotX + stepX * along(angle, length), y = pivotY + up(angle, length), z = pivotZ + stepZ * along(angle, length);
+            if (boxBlocked(solid, x, y, z, halfX, swept, halfZ))
+                return false;
+        }
+        // The chain, from just under the pivot to the censer's top, walked at half the step so it doesn't slip past a block between samples
+        int chainSteps = 2 * steps;
+        for (int step = 0; step <= chainSteps; step++)
+        {
+            double angle = Math.toRadians(Math.min(amplitude, -amplitude + step * ARC_STEP / 2));
             for (double reach = CHAIN_STEP; reach < length - BOB_HALF; reach += CHAIN_STEP)
             {
                 if (blocked(solid, pivotX + stepX * along(angle, reach), pivotY + up(angle, reach), pivotZ + stepZ * along(angle, reach)))
                     return false;
             }
-            double x = pivotX + stepX * along(angle, length), y = pivotY + up(angle, length), z = pivotZ + stepZ * along(angle, length);
-            for (int corner = 0; corner < 8; corner++)
-            {
-                if (blocked(solid, x + ((corner & 1) == 0 ? -BOB_HALF : BOB_HALF), y + ((corner & 2) == 0 ? -BOB_HALF : BOB_HALF),
-                        z + ((corner & 4) == 0 ? -BOB_HALF : BOB_HALF)))
-                    return false;
-            }
         }
         return true;
+    }
+
+    /** Whether any cell the box of these half sizes around x, y, z overlaps is solid. */
+    private static boolean boxBlocked(Solid solid, double x, double y, double z, double halfX, double halfY, double halfZ)
+    {
+        int minX = Mth.floor(x - halfX), maxX = Mth.floor(x + halfX);
+        int minY = Mth.floor(y - halfY), maxY = Mth.floor(y + halfY);
+        int minZ = Mth.floor(z - halfZ), maxZ = Mth.floor(z + halfZ);
+        for (int cx = minX; cx <= maxX; cx++)
+        {
+            for (int cy = minY; cy <= maxY; cy++)
+            {
+                for (int cz = minZ; cz <= maxZ; cz++)
+                {
+                    if (solid.test(cx, cy, cz))
+                        return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static boolean blocked(Solid solid, double x, double y, double z)

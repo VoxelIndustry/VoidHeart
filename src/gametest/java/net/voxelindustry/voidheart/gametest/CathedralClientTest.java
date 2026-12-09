@@ -1,6 +1,5 @@
 package net.voxelindustry.voidheart.gametest;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -25,7 +24,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.cathedral.BrokenLancetBlock;
 import net.voxelindustry.voidheart.common.content.cathedral.CathedralContent;
 import net.voxelindustry.voidheart.common.content.cathedral.CathedralSounds;
@@ -92,31 +90,38 @@ public class CathedralClientTest implements FabricClientGameTest
             server.runCommand("gamerule advance_weather false");
             server.runCommand("gamerule spawn_monsters false");
             context.waitTicks(10);
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            context.getInput().pressKey(InputConstants.KEY_F1);
-
+            // All tests share one client, so the camera and HUD go back as they were, whether this passes or not
+            var saved = context.computeOnClient(minecraft -> new GameTestKit.ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
             SoundEventListener listener = (SoundInstance sound, WeighedSoundEvents events, float range) -> HEARD.add(sound.getIdentifier());
-            context.runOnClient(minecraft -> minecraft.getSoundManager().addListener(listener));
-            context.runOnClient(CathedralClientTest::checkSoundsResolve);
-
-            long seed = server.computeOnServer(minecraft -> VoidDungeons.level(minecraft).getSeed());
-
-            censerSwings(context, server, waitForChunks);
-            censerStrikes(context, server);
-            lightWards(context, server, waitForChunks);
-            votiveRack(context, server, waitForChunks);
-            server.runCommand("gamemode spectator @a");
-            expectHeard(List.of(CathedralSounds.CENSER_SWING, CathedralSounds.CENSER_STRIKE, CathedralSounds.VOTIVE_FLARE, CathedralSounds.VOTIVE_SNUFF), "the hazards");
-
-            for (var layout : new DungeonLayout[] { DungeonLayout.FLOATING, DungeonLayout.BURIED })
+            try
             {
-                var address = find(seed, layout);
-                var seen = server.computeOnServer(minecraft -> checkHazardsPlaced(minecraft, address, seed));
-                inDungeon(context, server, address, seen, waitForChunks);
-            }
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                GameTestKit.hideGui(context, true);
 
-            context.runOnClient(minecraft -> minecraft.getSoundManager().removeListener(listener));
-            context.getInput().pressKey(InputConstants.KEY_F1);
+                context.runOnClient(minecraft -> minecraft.getSoundManager().addListener(listener));
+                context.runOnClient(CathedralClientTest::checkSoundsResolve);
+
+                long seed = server.computeOnServer(minecraft -> VoidDungeons.level(minecraft).getSeed());
+
+                censerSwings(context, server, waitForChunks);
+                censerStrikes(context, server);
+                lightWards(context, server, waitForChunks);
+                votiveRack(context, server, waitForChunks);
+                server.runCommand("gamemode spectator @a");
+                expectHeard(List.of(CathedralSounds.CENSER_SWING, CathedralSounds.CENSER_STRIKE, CathedralSounds.VOTIVE_FLARE, CathedralSounds.VOTIVE_SNUFF), "the hazards");
+
+                for (var layout : new DungeonLayout[] { DungeonLayout.FLOATING, DungeonLayout.BURIED })
+                {
+                    var address = find(seed, layout);
+                    var seen = server.computeOnServer(minecraft -> checkHazardsPlaced(minecraft, address, seed));
+                    inDungeon(context, server, address, seen, waitForChunks);
+                }
+            }
+            finally
+            {
+                context.runOnClient(minecraft -> minecraft.getSoundManager().removeListener(listener));
+                GameTestKit.restoreClient(context, server, saved);
+            }
         }
     }
 
@@ -381,16 +386,13 @@ public class CathedralClientTest implements FabricClientGameTest
             throw new AssertionError("An Elder by a lit rack should raise " + VotiveRacks.RAISED_AT_ONCE + " at once, raised " + raised);
 
         server.runCommand("gamemode adventure @a");
-        server.runCommand("execute in minecraft:overworld run tp @a " + (rack.getX() + 0.5) + " " + rack.getY() + " " + (rack.getZ() + 2.5) + " facing " + (rack.getX() + 0.5) + " " + rack.getY() + " " + (rack.getZ() + 0.5));
+        // Aimed from the eyes at the rack's middle, then snuffed through a real right click, so the targeting and the click's dispatch are tested too
+        GameTestKit.aimCamera(server, rack.getX() + 0.5, rack.getY(), rack.getZ() + 2.5, rack.getX() + 0.5, rack.getY() + 0.4, rack.getZ() + 0.5);
         context.waitTicks(4);
-        server.runOnServer(minecraft ->
-        {
-            var player = minecraft.getPlayerList().getPlayers().getFirst();
-            var level = minecraft.overworld();
-            var hit = new BlockHitResult(Vec3.atCenterOf(rack), Direction.SOUTH, rack, false);
-            level.getBlockState(rack).useWithoutItem(level, player, hit);
-        });
-        context.waitTicks(4);
+        boolean aimed = context.computeOnClient(minecraft -> minecraft.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(rack));
+        if (!aimed)
+            throw new AssertionError("The player should be looking at the votive rack before right-clicking it");
+        GameTestKit.rightClick(context);
         if (server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(rack).getValue(VotiveRackBlock.LIT)))
             throw new AssertionError("A player's empty hand should snuff the rack");
         context.takeScreenshot("cathedral-votive-snuffed");

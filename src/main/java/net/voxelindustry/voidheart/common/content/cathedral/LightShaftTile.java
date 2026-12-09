@@ -6,9 +6,12 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.steamlayer.tile.TileBase;
 
 /**
@@ -111,7 +114,12 @@ public class LightShaftTile extends TileBase
         double dx = entity.getX() - faceX, dz = entity.getZ() - faceZ;
         double along = dx * facing.getStepX() + dz * facing.getStepZ();
         double across = dx * facing.getStepZ() - dz * facing.getStepX();
-        return LightShaft.lights(along, across, entity.getY() - floor, distance);
+        if (!LightShaft.lights(along, across, entity.getY() - floor, distance))
+            return false;
+        // The patch is measured only now and then, so a wall built across the light since must still cast its shadow
+        var window = new Vec3(faceX + facing.getStepX() * 0.05, pos.getY() + 0.5, faceZ + facing.getStepZ() * 0.05);
+        var hit = level.clip(new ClipContext(window, entity.getBoundingBox().getCenter(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, entity));
+        return hit.getType() == HitResult.Type.MISS;
     }
 
     void clientTick(Level level)

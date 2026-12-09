@@ -45,7 +45,8 @@ public class PhasingVoidstoneTile extends TileBase
         var current = state.getValue(PhasingVoidstoneBlock.PHASE);
         if (current == phase)
             return;
-        if (phase == Phase.SOLID)
+        // Fading collides as solid does, so a tile that skips from gone straight to fading, as one reloading late does, lifts out too
+        if (phase == Phase.SOLID || current == Phase.GONE)
             liftOut(level);
         level.setBlock(getBlockPos(), state.setValue(PhasingVoidstoneBlock.PHASE, phase), Block.UPDATE_CLIENTS);
     }

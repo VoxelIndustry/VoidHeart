@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.world.dungeon;
 
 import net.minecraft.util.RandomSource;
+import net.voxelindustry.voidheart.common.content.mycosis.PuffballCycle;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -25,7 +26,10 @@ public final class MycosisHazards
     public static final Set<String> ROOMS = Set.of("village", "hut", "farm");
     public static final double ENTRY_CLEARANCE = 10;
     public static final int PUFFBALL_SPACING = 4;
-    /** No flame stands this close to a puffball, so its cloud doesn't flash the moment it bursts. */
+    /**
+     * How far round a puffball flames are looked for. Only those its cloud touches the moment it bursts keep it away, so a campfire or magma gill a little
+     * further off is reached as the cloud spreads, and flashes late.
+     */
     public static final int FLAME_CLEARANCE = 2;
     /** A patch of ember mycelium only lies this large or larger, and grows to at most {@link #MOST_PATCH}. */
     public static final int LEAST_PATCH = 6;
@@ -223,12 +227,24 @@ public final class MycosisHazards
             {
                 for (int dx = -FLAME_CLEARANCE; dx <= FLAME_CLEARANCE; dx++)
                 {
-                    if (grid.isInside(x + dx, y + dy, z + dz) && isFlame(grid.material(x + dx, y + dy, z + dz)))
+                    if (grid.isInside(x + dx, y + dy, z + dz) && isFlame(grid.material(x + dx, y + dy, z + dz)) && touchesAtBurst(dx, dy, dz))
                         return true;
                 }
             }
         }
         return false;
+    }
+
+    /**
+     * Whether the block this far from a puffball lies in its cloud the moment it bursts, measured as the cloud is, from the puffball's middle to the
+     * nearest point of the block.
+     */
+    static boolean touchesAtBurst(int dx, int dy, int dz)
+    {
+        double nx = Math.max(0, Math.abs(dx) - 0.5);
+        double ny = Math.max(0, Math.abs(dy) - 0.5);
+        double nz = Math.max(0, Math.abs(dz) - 0.5);
+        return PuffballCycle.inCloud(nx, ny, nz, PuffballCycle.CLOUD_LEAST_RADIUS);
     }
 
     /** The Mycosis's flames: campfires, magma gills and its lava. */

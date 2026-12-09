@@ -169,7 +169,9 @@ public class PortcullisHousingBlock extends Block
     }
 
     /**
-     * Moves everything standing where a row of bars drops out to whichever side of the bars its middle is on, clear of them.
+     * Moves everything standing where a row of bars drops out to whichever side of the bars its middle is on, clear of them, or to the other side when
+     * something solid stands on that one. With both sides blocked it is left where it stands: the bars close round it, which is better than being set
+     * inside a block, and they rise again before long.
      */
     static void shoveOut(ServerLevel level, BlockPos row, Direction facing)
     {
@@ -179,11 +181,24 @@ public class PortcullisHousingBlock extends Block
         {
             double at = axis == Direction.Axis.X ? entity.getX() : entity.getZ();
             double to = PortcullisShove.landing(at, middle, facing, entity.getBbWidth());
+            if (!fits(level, entity, axis, to - at))
+            {
+                to = PortcullisShove.otherSide(to, middle);
+                if (!fits(level, entity, axis, to - at))
+                    continue;
+            }
             if (axis == Direction.Axis.X)
                 entity.teleportTo(to, entity.getY(), entity.getZ());
             else
                 entity.teleportTo(entity.getX(), entity.getY(), to);
         }
+    }
+
+    /** Whether the entity, moved this far along the doorway's axis, would stand clear of every solid block. */
+    private static boolean fits(ServerLevel level, Entity entity, Direction.Axis axis, double by)
+    {
+        var moved = axis == Direction.Axis.X ? entity.getBoundingBox().move(by, 0, 0) : entity.getBoundingBox().move(0, 0, by);
+        return level.noCollision(entity, moved);
     }
 
     @Override

@@ -38,12 +38,14 @@ public final class LightShaft
 
     /**
      * How far from the wall the middle of the lit patch lies, in blocks along the window's facing, for a window whose middle stands {@code height} over
-     * the floor, kept within {@code reach}, the open floor in front of it.
+     * the floor, kept within {@code reach}, the open floor in front of it. NaN when that floor is too short to hold the whole patch, which then lights
+     * nothing rather than spilling onto what stands beyond.
      */
     public static double distance(long seed, double time, double height, double reach)
     {
-        double free = Math.max(HALF_DEPTH, reach - HALF_DEPTH);
-        return Math.min(free, height / Math.tan(sun(seed, time)));
+        if (reach < 2 * HALF_DEPTH)
+            return Double.NaN;
+        return Math.min(reach - HALF_DEPTH, height / Math.tan(sun(seed, time)));
     }
 
     /**

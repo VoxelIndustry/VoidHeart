@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * In whole Foundries: every drop press hangs from a ceiling over open air onto its die, high enough that a player walks under its resting hammer, and
- * every belt lies in the floor with room to stand on it and runs into a die.
+ * every belt lies in the floor with room to stand on it, away from the arrival and any planned mob, and runs into a die.
  */
 class FoundryPlanTest
 {
@@ -85,6 +85,36 @@ class FoundryPlanTest
                         ahead++;
                     assertThat(grid.material(x + runs.getStepX() * ahead, y, z + runs.getStepZ() * ahead))
                             .as("where the belt at %d %d %d runs in %s", x, y, z, blueprint).isEqualTo(PRESS_DIE);
+                }
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource("foundries")
+    void noBelt_runsNearTheArrivalOrUnderAMob(DungeonBlueprint blueprint)
+    {
+        var plan = DungeonPlan.generate(blueprint);
+        var grid = plan.grid();
+        var entry = plan.entry();
+        int edge = blueprint.size().edge();
+        for (int y = 1; y < edge - 1; y++)
+        {
+            for (int z = 0; z < edge; z++)
+            {
+                for (int x = 0; x < edge; x++)
+                {
+                    if (grid.material(x, y, z) != CONVEYOR)
+                        continue;
+                    double dx = x - entry[0], dy = y + 1 - entry[1], dz = z - entry[2];
+                    assertThat(dx * dx + dy * dy + dz * dz).as("the belt at %d %d %d in %s from the arrival", x, y, z, blueprint)
+                            .isGreaterThan(FoundryHazards.ENTRY_CLEARANCE * FoundryHazards.ENTRY_CLEARANCE);
+                    for (var mob : plan.mobs())
+                    {
+                        int reach = mob.mob().halfWidth;
+                        boolean over = Math.abs(mob.x() - x) <= reach && Math.abs(mob.z() - z) <= reach && mob.y() <= y + 1 && mob.y() + mob.mob().height >= y + 1;
+                        assertThat(over).as("%s on the belt at %d %d %d in %s", mob, x, y, z, blueprint).isFalse();
+                    }
                 }
             }
         }

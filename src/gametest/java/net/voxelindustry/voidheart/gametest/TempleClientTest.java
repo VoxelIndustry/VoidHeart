@@ -1,6 +1,5 @@
 package net.voxelindustry.voidheart.gametest;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -88,27 +87,34 @@ public class TempleClientTest implements FabricClientGameTest
             server.runCommand("effect give @a minecraft:resistance infinite 4 true");
             server.runCommand("effect give @a minecraft:regeneration infinite 4 true");
             context.waitTicks(10);
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            context.getInput().pressKey(InputConstants.KEY_F1);
-
+            // All tests share one client, so the camera and HUD go back as they were, whether this passes or not
+            var saved = context.computeOnClient(minecraft -> new GameTestKit.ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
             SoundEventListener listener = (SoundInstance sound, WeighedSoundEvents events, float range) -> HEARD.add(sound.getIdentifier());
-            context.runOnClient(minecraft -> minecraft.getSoundManager().addListener(listener));
-            context.runOnClient(TempleClientTest::checkSoundsResolve);
+            try
+            {
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                GameTestKit.hideGui(context, true);
 
-            server.runOnServer(minecraft -> bench(minecraft.overworld()));
-            gallery(context, server, waitForChunks);
-            breathingVein(context, server, waitForChunks);
-            phasingMasonry(context, server, waitForChunks);
-            watchingMonolith(context, server, waitForChunks);
+                context.runOnClient(minecraft -> minecraft.getSoundManager().addListener(listener));
+                context.runOnClient(TempleClientTest::checkSoundsResolve);
 
-            server.runCommand("gamemode spectator @a");
-            long seed = server.computeOnServer(minecraft -> VoidDungeons.level(minecraft).getSeed());
-            var address = find(seed);
-            server.runOnServer(minecraft -> checkHazardsPlaced(minecraft, address, seed));
-            dungeonViews(context, server, address, seed, waitForChunks);
+                server.runOnServer(minecraft -> bench(minecraft.overworld()));
+                gallery(context, server, waitForChunks);
+                breathingVein(context, server, waitForChunks);
+                phasingMasonry(context, server, waitForChunks);
+                watchingMonolith(context, server, waitForChunks);
 
-            context.runOnClient(minecraft -> minecraft.getSoundManager().removeListener(listener));
-            context.getInput().pressKey(InputConstants.KEY_F1);
+                server.runCommand("gamemode spectator @a");
+                long seed = server.computeOnServer(minecraft -> VoidDungeons.level(minecraft).getSeed());
+                var address = find(seed);
+                server.runOnServer(minecraft -> checkHazardsPlaced(minecraft, address, seed));
+                dungeonViews(context, server, address, seed, waitForChunks);
+            }
+            finally
+            {
+                context.runOnClient(minecraft -> minecraft.getSoundManager().removeListener(listener));
+                GameTestKit.restoreClient(context, server, saved);
+            }
         }
     }
 

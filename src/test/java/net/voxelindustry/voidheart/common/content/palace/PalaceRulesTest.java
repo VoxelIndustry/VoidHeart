@@ -58,6 +58,13 @@ class PalaceRulesTest
     }
 
     @Test
+    void shove_otherSide_landsAsFarPastTheBarsTheOtherWay()
+    {
+        double landing = PortcullisShove.landing(10.7, 10.5, Direction.NORTH, 0.6);
+        assertThat(PortcullisShove.otherSide(landing, 10.5)).isCloseTo(9.65, org.assertj.core.data.Offset.offset(1.0E-9));
+    }
+
+    @Test
     void trapTile_staysQuietUntilTheGatesHaveRisenAgain()
     {
         int lowerAndRaise = PortcullisHousingBlock.WARNING_TICKS + PortcullisHousingBlock.MOST_ROWS * PortcullisHousingBlock.ROW_TICKS * 2

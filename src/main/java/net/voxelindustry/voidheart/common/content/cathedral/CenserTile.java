@@ -67,6 +67,12 @@ public class CenserTile extends TileBase
         return amplitude;
     }
 
+    /** Whether its chain and swing have been read from the world yet; after that its tick reads them again now and then. */
+    public boolean measured()
+    {
+        return measuredAt != Long.MIN_VALUE;
+    }
+
     public Direction swings()
     {
         var state = getBlockState();

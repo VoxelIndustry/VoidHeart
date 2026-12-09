@@ -122,7 +122,8 @@ final class ForestHazards
         if (spring == null)
             return;
 
-        var rings = TideFlood.rings(surface, this::isFloodable, this::isGround, TideClock.REACH);
+        // Flood only the part the spring floods in the world, so the plan clears and counts the same cells
+        var rings = TideFlood.rings(TideFlood.nearSpring(surface, spring[0], spring[2]), this::isFloodable, this::isGround, TideClock.REACH);
         // A pool a walkway has paved over all but a corner of has too little open water to rise from
         if (rings.getFirst().size() < MIN_POOL)
             return;
