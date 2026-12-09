@@ -136,6 +136,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.geode.PeacockGem> PEACOCK_GEM;
     public static EntityType<net.voxelindustry.voidheart.common.content.theatre.Understudy> UNDERSTUDY;
     public static EntityType<net.voxelindustry.voidheart.common.content.cathedral.Cantor> CANTOR;
+    public static EntityType<net.voxelindustry.voidheart.common.content.voidtemple.Undertow> UNDERTOW;
 
     public static void registerEntities()
     {
@@ -188,6 +189,11 @@ public class VoidHeartEntities
                 .eyeHeight(2.35F)
                 .clientTrackingRange(10));
         FabricDefaultAttributeRegistry.register(CANTOR, net.voxelindustry.voidheart.common.content.cathedral.Cantor.createAttributes());
+        UNDERTOW = register("undertow", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.voidtemple.Undertow::new, MobCategory.MONSTER)
+                .sized(net.voxelindustry.voidheart.common.content.voidtemple.Undertow.WIDTH, net.voxelindustry.voidheart.common.content.voidtemple.Undertow.HEIGHT)
+                .eyeHeight(0.65F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(UNDERTOW, net.voxelindustry.voidheart.common.content.voidtemple.Undertow.createAttributes());
 
         // Sized as the mob it was raised from, once it knows which
         HARVEST_WRAITH = register("harvest_wraith", EntityType.Builder.of(HarvestWraith::new, MobCategory.MISC)

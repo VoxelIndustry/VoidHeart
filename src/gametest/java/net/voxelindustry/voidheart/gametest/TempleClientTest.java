@@ -143,6 +143,9 @@ public class TempleClientTest implements FabricClientGameTest
         }
     }
 
+    /** How long a sound sent by the server may take to reach the client. */
+    private static final int HEARD_LIMIT = 40;
+
     private static void expectHeard(List<SoundEvent> events, String where)
     {
         var missing = events.stream().map(SoundEvent::location).filter(location -> !HEARD.contains(location)).toList();
@@ -347,6 +350,9 @@ public class TempleClientTest implements FabricClientGameTest
                 MARK_LIMIT);
         waitFor(context, server, "the husk to be set on the player", minecraft ->
                 target(minecraft, husk) == minecraft.getPlayerList().getPlayers().getFirst(), MARK_LIMIT);
+        // The mark's sound comes from the server, so it may reach the client a few ticks after the mark itself
+        for (int tick = 0; tick < HEARD_LIMIT && !HEARD.contains(VoidTempleSounds.MONOLITH_MARK.location()); tick++)
+            context.waitTick();
         expectHeard(List.of(VoidTempleSounds.MONOLITH_NOTICE, VoidTempleSounds.MONOLITH_MARK), "the monolith marking");
         settle(context, waitForChunks);
         context.takeScreenshot("temple-monolith-watching-right");

@@ -50,7 +50,9 @@ public enum DungeonMob
     // The Grand Theatre's head mob, never drawn with the others: only its theatres stand one in the wardrobe or by the stage, on top of the budget
     UNDERSTUDY(Family.UNDERSTUDY, 1, 0, 0, 3, 1, false),
     // A Cathedral's head mob, a Fallen never drawn with the others: only its hazards stand one among the choir, on top of the budget
-    CANTOR(Family.FALLEN, 1, 0, 0, 3, 1, false);
+    CANTOR(Family.FALLEN, 1, 0, 0, 3, 1, false),
+    // The Void Temple's head mob, never drawn with the others: only its hazards set one adrift by its veins and phasing floor, on top of the budget
+    UNDERTOW(Family.UNDERTOW, 1, 0, 0, 3, 1, false);
 
     public enum Family
     {
@@ -66,7 +68,8 @@ public enum DungeonMob
         PENITENT,
         SANDCLAD,
         PEACOCK,
-        UNDERSTUDY;
+        UNDERSTUDY,
+        UNDERTOW;
 
         public boolean livesIn(DungeonTheme theme)
         {
@@ -85,6 +88,7 @@ public enum DungeonMob
                 case SANDCLAD -> theme == DungeonTheme.GLASSED;
                 case PEACOCK -> theme == DungeonTheme.GEODE;
                 case UNDERSTUDY -> theme == DungeonTheme.THEATRE;
+                case UNDERTOW -> theme == DungeonTheme.TEMPLE;
             };
         }
     }

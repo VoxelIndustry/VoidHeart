@@ -4192,5 +4192,93 @@
         "pitch": 0.5
       }
     ]
+  },
+  "entity.undertow.ambient": {
+    "subtitle": "subtitles.voidheart.entity.undertow.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.ambient",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.8
+      }
+    ]
+  },
+  "entity.undertow.hurt": {
+    "subtitle": "subtitles.voidheart.entity.undertow.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_cluster.break",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.undertow.death": {
+    "subtitle": "subtitles.voidheart.entity.undertow.death",
+    "sounds": [
+      {
+        "name": "minecraft:block.respawn_anchor.deplete",
+        "type": "event",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.glass.break",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.undertow.step": {
+    "subtitle": "subtitles.voidheart.entity.undertow.step",
+    "sounds": [
+      {
+        "name": "minecraft:block.stone.step",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.3
+      }
+    ]
+  },
+  "entity.undertow.inhale": {
+    "subtitle": "subtitles.voidheart.entity.undertow.inhale",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.inhale",
+        "type": "event",
+        "pitch": 0.45
+      }
+    ]
+  },
+  "entity.undertow.exhale": {
+    "subtitle": "subtitles.voidheart.entity.undertow.exhale",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.wind_burst",
+        "type": "event",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:entity.warden.sonic_boom",
+        "type": "event",
+        "pitch": 1.6,
+        "volume": 0.35
+      }
+    ]
+  },
+  "entity.undertow.deflect": {
+    "subtitle": "subtitles.voidheart.entity.undertow.deflect",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.hit",
+        "type": "event",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.chain.hit",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
   }
 }

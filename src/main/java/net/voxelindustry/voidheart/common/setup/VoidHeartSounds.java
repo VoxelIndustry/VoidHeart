@@ -195,6 +195,10 @@ public final class VoidHeartSounds
     public static final SoundEvent CANTOR_HOLD           = register("entity.cantor.hold");
     public static final SoundEvent CANTOR_ANSWER         = register("entity.cantor.answer");
     public static final SoundEvent CANTOR_BREAK          = register("entity.cantor.break");
+    public static final MobSounds  UNDERTOW              = mob("undertow");
+    public static final SoundEvent UNDERTOW_INHALE       = register("entity.undertow.inhale");
+    public static final SoundEvent UNDERTOW_EXHALE       = register("entity.undertow.exhale");
+    public static final SoundEvent UNDERTOW_DEFLECT      = register("entity.undertow.deflect");
     public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");
     public static final SoundEvent SALT_PITS_MOOD        = register("ambient.salt_pits.mood");
     public static final SoundEvent SALT_PITS_ADDITIONS   = register("ambient.salt_pits.additions");

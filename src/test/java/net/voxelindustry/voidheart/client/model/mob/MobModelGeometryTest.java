@@ -80,6 +80,7 @@ class MobModelGeometryTest
             new Model("peacock", PeacockModel::createBodyLayer, "peacock"),
             new Model("understudy", UnderstudyModel::createBodyLayer, "understudy"),
             new Model("cantor", CantorModel::createBodyLayer, "cantor"),
+            new Model("undertow", UndertowModel::createBodyLayer, "undertow"),
             new Model("void_ghoul", VoidGhoulModel::createBodyLayer, "void_ghoul"),
             new Model("void_skeleton", VoidSkeletonModel::createBodyLayer, "void_skeleton"),
             new Model("wraith", WraithModel::createBodyLayer, "wraith"),
