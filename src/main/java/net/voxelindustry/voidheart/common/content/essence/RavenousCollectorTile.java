@@ -181,6 +181,21 @@ public class RavenousCollectorTile extends TileBase implements GeoBlockEntity
         sync();
     }
 
+    /**
+     * Clears the aspect of an empty collector so it can be attuned again.
+     *
+     * @return false when the collector is unattuned or still holds essence
+     */
+    public boolean unattune()
+    {
+        if (storage.isUnattuned() || storage.amount() > 0)
+            return false;
+
+        storage.type(EssenceRegistry.EMPTY);
+        abandonHarvest();
+        return true;
+    }
+
     private BlockPos findRandomCollectable()
     {
         var iterablePos = BlockPos.randomInCube(level.getRandom(), 7 * 7 * 7, worldPosition, 3);
