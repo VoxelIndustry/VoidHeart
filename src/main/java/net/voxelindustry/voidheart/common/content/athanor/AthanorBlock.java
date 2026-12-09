@@ -86,6 +86,12 @@ public class AthanorBlock extends HorizontalDirectionalBlock implements EntityBl
             if (!world.getBlockState(pos.above()).is(VoidHeartBlocks.ALEMBIC))
                 player.sendOverlayMessage(Component.translatable(MODID + ".athanor.missing_alembic"));
         }
+        else if (athanor.isOfficiantsBrew())
+        {
+            // The finished brew an Officiant laid is its to take back to the hoard
+            player.sendOverlayMessage(Component.translatable(MODID + ".athanor.officiant_result"));
+            athanor.sync();
+        }
         else
         {
             player.getInventory().placeItemBackInInventory(athanor.getStack(), Prediction.SERVER_ONLY);

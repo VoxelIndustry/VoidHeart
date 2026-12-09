@@ -17,6 +17,7 @@ import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.recipe.AltarRecipe;
+import net.voxelindustry.voidheart.common.recipe.AthanorRecipe;
 import net.voxelindustry.voidheart.common.recipe.ShatterForgeRecipe;
 import net.voxelindustry.voidheart.common.setup.VoidHeartRecipes;
 import org.jetbrains.annotations.Nullable;
@@ -31,8 +32,8 @@ import java.util.UUID;
 import java.util.function.Function;
 
 /**
- * What one owner's stations can make, as the planner sees it: the altar rites and crafting-table recipes the owner has researched, the smelting recipes
- * of a Void Furnace, and the forge recipes the builds their Officiants serve can run. A rite changing one item it is given is offered once for each such
+ * What one owner's stations can make, as the planner sees it: the altar rites, athanor brews and crafting-table recipes the owner has researched, the
+ * smelting recipes of a Void Furnace, and the forge recipes the builds their Officiants serve can run. A rite changing one item it is given is offered once for each such
  * item in the hoard. Rites, table and smelting recipes are known even while no Officiant serves their station, so a plan can show the station it is
  * waiting on; they come after every recipe a served station runs, and only what served stations make is offered to choose.
  */
@@ -67,6 +68,7 @@ public final class WorksCatalogue
             forgeRecipes.forEach(catalogue::addForge);
         catalogue.addTable(server, owner);
         catalogue.addFurnace(server, owner);
+        catalogue.addAthanor(server, owner);
         return catalogue;
     }
 
@@ -273,6 +275,28 @@ public final class WorksCatalogue
                 continue;
             add(new WorksRecipe<>(id.toString(), StationKind.FURNACE, List.of(new WorksRecipe.Stack<>(ItemVariant.of(result), result.getCount())),
                     List.of(new WorksRecipe.Ingredient<>(options, 1)), List.of(), Map.of()), holder);
+        }
+    }
+
+    /**
+     * Every athanor brew the owner has researched, plain: its base first, then its reagents, one crucible each. Refined brews are left to players.
+     */
+    private void addAthanor(MinecraftServer server, UUID owner)
+    {
+        var all = new ArrayList<AthanorRecipe>(VoidHeartRecipes.ATHANOR_CATEGORY.getVanillaRecipes());
+        all.addAll(VoidHeartRecipes.ATHANOR_CATEGORY.getRecipes());
+        for (var recipe : all)
+        {
+            var output = recipe.getOutput();
+            if (output.isEmpty() || !Knowledge.canUse(server, owner, recipe.getId()))
+                continue;
+            var ingredients = new ArrayList<WorksRecipe.Ingredient<ItemVariant>>();
+            ingredients.add(exactly(recipe.getBase().getRaw().copyWithCount(1)));
+            recipe.getReagents().forEach(reagent -> ingredients.add(exactly(reagent.getRaw())));
+            var essence = new LinkedHashMap<String, Integer>();
+            recipe.getAspects().forEach((aspect, amount) -> essence.put(aspect.identifier().toString(), amount));
+            add(new WorksRecipe<>(recipe.getId().toString(), StationKind.ATHANOR, List.of(new WorksRecipe.Stack<>(ItemVariant.of(output), output.getCount())),
+                    ingredients, List.of(), essence), recipe);
         }
     }
 

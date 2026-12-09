@@ -9,12 +9,15 @@ import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.voxelindustry.voidheart.common.content.altar.VoidAltarTile;
+import net.voxelindustry.voidheart.common.content.athanor.AthanorTile;
 import net.voxelindustry.voidheart.common.content.pillar.VoidPillarTile;
 import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeTile;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
 import net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceTile;
 import net.voxelindustry.voidheart.common.recipe.AltarRecipe;
+import net.voxelindustry.voidheart.common.recipe.AthanorRecipe;
 import net.voxelindustry.voidheart.common.recipe.ShatterForgeRecipe;
+import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -22,7 +25,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * The stations an Officiant can stand under: a Void Altar, the source pillar of a Shatter Forge, a crafting table, or a Void Furnace.
+ * The stations an Officiant can stand under: a Void Altar, the source pillar of a Shatter Forge, a crafting table, a Void Furnace, or an athanor's aspect
+ * intake.
  */
 final class Stations
 {
@@ -30,6 +34,8 @@ final class Stations
     static final int START_TIMEOUT_TICKS = 200;
     /** How long a crafting table rests after a craft, as long as the fold laying its grid out and taking its result back. */
     static final int TABLE_REST_TICKS = 44;
+    /** How long a brew laid out may wait for the aspects it lacks before it is taken back. */
+    static final int GATHER_TIMEOUT_TICKS = 1200;
 
     /** Heights above their block that items float at: a pillar's, a forge source pillar's, the altar's catalyst, a table's result. */
     static final float PILLAR_REST       = 1.1F;
@@ -37,6 +43,9 @@ final class Stations
     static final float ALTAR_REST        = 1 + 2 / 16F;
     static final float TABLE_REST        = 1.25F;
     static final float FURNACE_REST      = 1.2F;
+    static final float CRUCIBLE_REST     = 1.1F;
+    /** Over the alembic standing on the core, where the brew rises out. */
+    static final float ATHANOR_REST      = 2.2F;
 
     private Stations()
     {
@@ -68,12 +77,14 @@ final class Stations
             return new Table(level, top);
         if (level.getBlockEntity(top) instanceof VoidFurnaceTile furnace && level instanceof ServerLevel serverLevel)
             return new Furnace(serverLevel, furnace);
+        if (level.getBlockState(top).is(VoidHeartBlocks.ASPECT_INTAKE) && level.getBlockEntity(top.above()) instanceof AthanorTile athanor)
+            return new Athanor(athanor);
         return null;
     }
 
     /**
      * @return what is left of the craft with that ticket at a station's block the Officiant no longer stands under, taken off: the finished result of a
-     * forge whose source pillar was taken away, or a furnace's whole batch, its results first; empty when there is none
+     * forge whose source pillar was taken away or of an athanor whose intake was, or a furnace's whole batch, its results first; empty when there is none
      */
     static Left leftAt(Level level, @Nullable BlockPos at, @Nullable UUID ticket)
     {
@@ -81,6 +92,11 @@ final class Stations
         {
             var done = furnace.smelted();
             return new Left(furnace.takeBatch(), done);
+        }
+        if (at != null && ticket != null && level.getBlockEntity(at) instanceof AthanorTile athanor && ticket.equals(athanor.getTicket()))
+        {
+            var brewed = athanor.takeBrewed();
+            return brewed.isEmpty() ? new Left(List.of(), 0) : new Left(List.of(brewed), 1);
         }
         var result = forgeLeft(level, at, ticket);
         return result.isEmpty() ? new Left(List.of(), 0) : new Left(List.of(result), 1);
@@ -430,6 +446,128 @@ final class Stations
     }
 
     /**
+     * An athanor brews from its crucibles' reagents, one laid in each, then its base set inside the core, which starts the brew once the intake has
+     * gathered the aspects. Its product comes back from the core.
+     */
+    private record Athanor(AthanorTile athanor) implements OfficiantStation
+    {
+        @Override
+        public StationKind kind()
+        {
+            return StationKind.ATHANOR;
+        }
+
+        @Override
+        public BlockPos pos()
+        {
+            return athanor.getBlockPos();
+        }
+
+        @Override
+        public boolean canRun(Object source)
+        {
+            return source instanceof AthanorRecipe recipe && athanor.getLayout().canBrew() && athanor.crucibles().size() >= recipe.getReagents().size();
+        }
+
+        @Override
+        public boolean isFree()
+        {
+            return athanor.getStack().isEmpty() && !athanor.isBrewing();
+        }
+
+        @Override
+        public boolean canSupply(Object source)
+        {
+            return source instanceof AthanorRecipe recipe && athanor.canSupply(recipe);
+        }
+
+        /**
+         * Empties the crucibles, so a stray reagent or shard never turns the brew into another, unless a brew runs: a player may have started one on what
+         * was laid, and it still needs its crucibles.
+         */
+        @Override
+        public List<ItemStack> clear()
+        {
+            if (athanor.isBrewing())
+                return List.of();
+            var strays = new ArrayList<ItemStack>();
+            for (var crucible : athanor.crucibles())
+            {
+                if (!crucible.getStack().isEmpty())
+                {
+                    strays.add(crucible.getStack());
+                    crucible.setStack(ItemStack.EMPTY);
+                }
+            }
+            return strays;
+        }
+
+        @Override
+        public int steps(List<ItemStack> ingredients)
+        {
+            return ingredients.size();
+        }
+
+        /**
+         * One crucible each step, the base last, so a brew never starts on part of its reagents.
+         */
+        @Override
+        public Laid lay(int step, UUID owner, String recipeId, Object source, List<ItemStack> ingredients, @Nullable UUID ticket)
+        {
+            if (step >= ingredients.size() - 1)
+                return new Laid(ticket != null && athanor.lay(owner, ingredients.getFirst(), ticket), List.of());
+            var crucible = athanor.crucibles().get(step);
+            var found = crucible.getStack();
+            crucible.setStack(ingredients.get(step + 1));
+            return new Laid(true, found.isEmpty() ? List.of() : List.of(found));
+        }
+
+        @Override
+        public boolean ready(int step, int steps)
+        {
+            return !athanor.isBrewing() && athanor.crucibles().size() >= steps - 1 && (step < steps - 1 || athanor.getStack().isEmpty());
+        }
+
+        @Override
+        public Fold foldOf(int step, int steps)
+        {
+            if (step < steps - 1)
+                return new Fold(athanor.crucibles().get(step).getBlockPos(), CRUCIBLE_REST);
+            return resultFold();
+        }
+
+        @Override
+        public Fold resultFold()
+        {
+            return new Fold(athanor.getBlockPos(), ATHANOR_REST);
+        }
+
+        @Override
+        public Outcome poll(Object source, int waited, @Nullable UUID ticket)
+        {
+            // An athanor put in place of the one the brew was laid in, or whose base a hand took, holds nothing of the brew
+            if (ticket == null || !ticket.equals(athanor.getTicket()))
+                return Outcome.failed(List.of());
+            if (athanor.isBrewed())
+                return Outcome.done(List.of(athanor.takeBrewed()));
+            if (athanor.isBrewing())
+                return Outcome.RUNNING;
+            // Matched and gathering its aspects, it is given longer than a brew that never matched
+            int timeout = athanor.getCurrentRecipe() != null ? GATHER_TIMEOUT_TICKS : START_TIMEOUT_TICKS;
+            if (waited < timeout)
+                return Outcome.RUNNING;
+
+            // It never started: the base and what lies in the crucibles go back
+            var back = new ArrayList<ItemStack>();
+            var base = athanor.takeBase();
+            if (!base.isEmpty())
+                back.add(base);
+            back.addAll(clear());
+            return Outcome.failed(back);
+        }
+    }
+
+    /**
      * A crafting table crafts at once: the ingredients are set in its grid and the result and remainders go straight back. It then rests a moment, so
      * the fold showing the result can close.
      */
@@ -559,9 +697,9 @@ final class Stations
     {
         if (ingredients.isEmpty())
             return List.of();
-        if (kind != StationKind.ALTAR)
+        if (kind != StationKind.ALTAR && kind != StationKind.ATHANOR)
             return step == 0 ? List.copyOf(ingredients) : List.of();
-        // The altar lays its pillars first, the catalyst last
+        // The altar lays its pillars first, the catalyst last, and the athanor its crucibles first, the base last
         var unlaid = new ArrayList<ItemStack>();
         if (step < ingredients.size())
             unlaid.add(ingredients.getFirst());

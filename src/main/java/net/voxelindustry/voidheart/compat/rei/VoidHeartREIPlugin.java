@@ -5,6 +5,8 @@ import me.shedaniel.rei.api.client.plugins.REIClientPlugin;
 import me.shedaniel.rei.api.client.registry.category.CategoryRegistry;
 import me.shedaniel.rei.api.client.registry.display.DisplayRegistry;
 import me.shedaniel.rei.api.client.registry.entry.CollapsibleEntryRegistry;
+import me.shedaniel.math.Rectangle;
+import me.shedaniel.rei.api.client.registry.screen.ExclusionZones;
 import me.shedaniel.rei.api.client.registry.screen.OverlayDecider;
 import me.shedaniel.rei.api.client.registry.screen.ScreenRegistry;
 import me.shedaniel.rei.api.common.util.EntryStacks;
@@ -16,6 +18,7 @@ import net.minecraft.world.InteractionResult;
 import net.voxelindustry.voidheart.client.InsightMemory;
 import net.voxelindustry.voidheart.client.ResearchUnlocks;
 import net.voxelindustry.voidheart.client.screen.ArmillaryScreen;
+import net.voxelindustry.voidheart.client.screen.GravingScreen;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen;
 import net.voxelindustry.voidheart.common.content.oil.Brew;
 import net.voxelindustry.voidheart.common.content.oil.Brews;
@@ -98,6 +101,15 @@ public class VoidHeartREIPlugin implements REIClientPlugin
                 Arrays.stream(UnderwayProp.values()).map(prop -> EntryStacks.of(VoidHeartBlocks.underwayProp(prop))).toList());
         registry.group(Identifier.fromNamespaceAndPath(MODID, "atelier_props"), Component.translatable("voidheart.rei.group.atelier_props"),
                 Arrays.stream(AtelierProp.values()).filter(prop -> prop.isSingle() && !prop.isFixed()).map(prop -> EntryStacks.of(AtelierContent.prop(prop))).toList());
+    }
+
+    /** The Graving Table's slabs reach past its menu on either side, so REI's panels keep off each one. */
+    @Override
+    public void registerExclusionZones(ExclusionZones zones)
+    {
+        zones.register(GravingScreen.class, screen -> screen.slabs().stream()
+                .map(slab -> new Rectangle(slab[0], slab[1], slab[2], slab[3]))
+                .toList());
     }
 
     @Override
