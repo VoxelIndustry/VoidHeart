@@ -2644,6 +2644,68 @@
       }
     ]
   },
+  "block.bulkhead.grind": {
+    "subtitle": "subtitles.voidheart.block.bulkhead.grind",
+    "sounds": [
+      {
+        "name": "minecraft:block.grindstone.use",
+        "type": "event",
+        "pitch": 0.45,
+        "volume": 0.8
+      }
+    ]
+  },
+  "block.bulkhead.clank": {
+    "subtitle": "subtitles.voidheart.block.bulkhead.clank",
+    "sounds": [
+      {
+        "name": "minecraft:block.copper_trapdoor.close",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 0.9
+      },
+      {
+        "name": "minecraft:block.chain.place",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.8
+      }
+    ]
+  },
+  "block.bulkhead.slam": {
+    "subtitle": "subtitles.voidheart.block.bulkhead.slam",
+    "sounds": [
+      {
+        "name": "minecraft:block.anvil.land",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:block.copper_door.close",
+        "type": "event",
+        "pitch": 0.45,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.bulkhead.raise": {
+    "subtitle": "subtitles.voidheart.block.bulkhead.raise",
+    "sounds": [
+      {
+        "name": "minecraft:block.grindstone.use",
+        "type": "event",
+        "pitch": 0.65,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:block.copper_trapdoor.open",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 0.8
+      }
+    ]
+  },
   "block.portcullis.grind": {
     "subtitle": "subtitles.voidheart.block.portcullis.grind",
     "sounds": [

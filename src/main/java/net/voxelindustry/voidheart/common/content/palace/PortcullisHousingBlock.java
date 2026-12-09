@@ -190,7 +190,7 @@ public class PortcullisHousingBlock extends Block
     /**
      * Air, anything a placed block would take the place of, such as light or grass, or a carpet, which the bars crush, so they always meet the floor.
      */
-    static boolean canDropInto(BlockState state)
+    public static boolean canDropInto(BlockState state)
     {
         return state.isAir() || state.canBeReplaced() || state.is(BlockTags.WOOL_CARPETS);
     }
@@ -219,7 +219,7 @@ public class PortcullisHousingBlock extends Block
      * something solid stands on that one. With both sides blocked it is left where it stands: the bars close round it, which is better than being set
      * inside a block, and they rise again before long.
      */
-    static void shoveOut(ServerLevel level, BlockPos row, Direction facing)
+    public static void shoveOut(ServerLevel level, BlockPos row, Direction facing)
     {
         var axis = facing.getAxis();
         double middle = (axis == Direction.Axis.X ? row.getX() : row.getZ()) + 0.5;

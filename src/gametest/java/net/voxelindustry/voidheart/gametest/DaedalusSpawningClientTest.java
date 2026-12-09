@@ -174,7 +174,8 @@ public class DaedalusSpawningClientTest implements FabricClientGameTest
             boolean jumping = !mob.onGround() && !level.getBlockState(mob.blockPosition().below(2)).isAir();
             expect(!level.getBlockState(mob.blockPosition().below()).isAir() || jumping || mob instanceof CrawlerMonster || mob.getType() == VoidHeartEntities.EYE_MAW || mob.getType() == VoidHeartEntities.ARCANE_EYE,
                     name + " spawned over nothing at " + mob.blockPosition() + " in " + theme + ", on ground " + mob.onGround() + ", moving " + mob.getDeltaMovement()
-                    + ", two below " + level.getBlockState(mob.blockPosition().below(2)));
+                    + ", two below " + level.getBlockState(mob.blockPosition().below(2)) + ", plates near " + BlockPos.betweenClosedStream(mob.getBoundingBox().inflate(2))
+                            .filter(at -> level.getBlockState(at).is(VoidHeartBlocks.BULKHEAD_PLATE)).count());
             expect(mob.isPersistenceRequired(), name + " would despawn");
             if (mob instanceof KernacianDragoon found)
             {

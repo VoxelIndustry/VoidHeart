@@ -36,6 +36,8 @@ public final class VoidDaedalus
     private static final int SHROUD_SEARCH_RADIUS = 8;
     /** How far behind its altar, from the gate, the player is stood. */
     private static final int SHROUD_STAND_BACK = 2;
+    /** How far out of its doorway, from a bulkhead, the player is stood. */
+    private static final int BULKHEAD_STAND_BACK = 4;
     private static final int MIDDLE_OF_SPAN = DistrictPos.CHASM / 2;
     private static final int LANE_CENTRE = 3;
     private static final int ANNOUNCE_INTERVAL_TICKS = 10;
@@ -124,6 +126,55 @@ public final class VoidDaedalus
             }
         }
         throw new IllegalStateException("No shroud gate within " + SHROUD_SEARCH_RADIUS + " districts");
+    }
+
+    /**
+     * The middle column of a bulkhead's doorway.
+     *
+     * @param floorY the floor under it, the air starting a block higher
+     */
+    public record BulkheadSite(DaedalusBulkheads.Bulkhead bulkhead, int x, int floorY, int z)
+    {
+    }
+
+    /** The bulkhead nearest the player in the district they stand in, or in the first district when they are out of the Daedalus. */
+    public static BulkheadSite nearestBulkhead(ServerPlayer player)
+    {
+        var level = level(player.level().getServer());
+        var district = player.level() == level ? DistrictPos.at(player.getBlockX(), player.getBlockZ()) : new DistrictPos(0, 0);
+        var plan = DistrictPlans.get(level.getSeed(), district);
+        var bulkheads = plan.bulkheads();
+        BulkheadSite[] nearest = { null };
+        double[] best = { Double.MAX_VALUE };
+        for (var bulkhead : bulkheads.all())
+        {
+            bulkheads.forEachColumn(bulkhead, (x, z, floorY, middle) ->
+            {
+                if (!middle)
+                    return;
+                double distance = player.level() == level ? player.distanceToSqr(x + 0.5, floorY + 1, z + 0.5) : bulkhead.k() * 1e6 + x + z;
+                if (distance < best[0])
+                {
+                    best[0] = distance;
+                    nearest[0] = new BulkheadSite(bulkhead, x, floorY, z);
+                }
+            });
+        }
+        if (nearest[0] == null)
+            throw new IllegalStateException("No bulkhead in district " + district.x() + " " + district.z());
+        return nearest[0];
+    }
+
+    /** Stands the player a few blocks out from the nearest bulkhead's doorway, facing it. */
+    public static BulkheadSite visitBulkhead(ServerPlayer player)
+    {
+        var level = level(player.level().getServer());
+        var site = nearestBulkhead(player);
+        int direction = site.bulkhead().direction();
+        double x = site.x() + Compass.dx(direction) * BULKHEAD_STAND_BACK + 0.5;
+        double z = site.z() + Compass.dz(direction) * BULKHEAD_STAND_BACK + 0.5;
+        TeleportUtil.teleport(player, level, new Vec3(x, site.floorY() + 1, z), Compass.yaw(Compass.opposite(direction)), 0);
+        return site;
     }
 
     public static void arriveOn(ServerPlayer player, DaedalusBridge bridge)

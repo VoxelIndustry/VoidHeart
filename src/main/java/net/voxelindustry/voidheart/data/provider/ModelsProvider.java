@@ -140,6 +140,7 @@ public class ModelsProvider extends FabricModelProvider
         TheatreModels.generate(generator);
         FoundryModels.generate(generator);
         PalaceModels.generate(generator);
+        BulkheadModels.generate(generator);
         CathedralModels.generate(generator);
         VoidTempleModels.generate(generator);
         ForestModels.generate(generator);

@@ -239,6 +239,12 @@ public final class VoidHeartSounds
     public static final SoundEvent CRUMBLE_TRICKLE       = register("block.crumbling_rock.trickle");
     public static final SoundEvent CRUMBLE_FALL          = register("block.crumbling_rock.fall");
 
+    // The Daedalus's bulkheads
+    public static final SoundEvent BULKHEAD_GRIND        = register("block.bulkhead.grind");
+    public static final SoundEvent BULKHEAD_CLANK        = register("block.bulkhead.clank");
+    public static final SoundEvent BULKHEAD_SLAM         = register("block.bulkhead.slam");
+    public static final SoundEvent BULKHEAD_RAISE        = register("block.bulkhead.raise");
+
     // A rite at the Void Altar, low and breathing; the second of a pair is layered under the first and has no subtitle of its own
     public static final SoundEvent ALTAR_IGNITE          = register("block.void_altar.ignite");
     public static final SoundEvent ALTAR_HUM             = register("block.void_altar.hum");

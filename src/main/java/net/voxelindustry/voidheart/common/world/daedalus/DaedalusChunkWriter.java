@@ -23,6 +23,8 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import net.voxelindustry.voidheart.common.content.mob.BarnacleNestBlock;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayChunkWriter;
+import net.voxelindustry.voidheart.common.content.daedalus.BulkheadLintelBlock;
+import net.voxelindustry.voidheart.common.content.daedalus.BulkheadLintelTile;
 import net.voxelindustry.voidheart.common.content.daedalus.DaedalusStrongboxBlock;
 
 import java.util.HashMap;
@@ -147,7 +149,44 @@ final class DaedalusChunkWriter
         }
         primeHeightmaps(chunk, palette);
         if (DistrictPos.isInsideDistrict(minX, minZ))
-            growNests(chunk, canvas, DistrictPlans.get(worldSeed, DistrictPos.at(minX, minZ)));
+        {
+            var plan = DistrictPlans.get(worldSeed, DistrictPos.at(minX, minZ));
+            growNests(chunk, canvas, plan);
+            hangBulkheads(chunk, canvas, plan);
+        }
+    }
+
+    /**
+     * Sets a lintel over each column of every bulkhead doorway in the chunk, in place of the block that tops it, each with the doorway's clock. The
+     * plate is let down by the lintels once the chunk ticks, so a doorway is written open whatever its clock says.
+     */
+    private static void hangBulkheads(ChunkAccess chunk, DaedalusCanvas canvas, DistrictPlan plan)
+    {
+        int minX = chunk.getPos().getMinBlockX();
+        int minZ = chunk.getPos().getMinBlockZ();
+        var bulkheads = plan.bulkheads();
+        for (var bulkhead : bulkheads.all())
+        {
+            int cellX = plan.pos.originX() + bulkhead.i() * DistrictPos.CELL;
+            int cellZ = plan.pos.originZ() + bulkhead.j() * DistrictPos.CELL;
+            if (cellX < minX || cellX >= minX + SECTION || cellZ < minZ || cellZ >= minZ + SECTION)
+                continue;
+            int[] tallest = { 0 };
+            bulkheads.forEachColumn(bulkhead, (x, z, floorY, middle) -> tallest[0] = Math.max(tallest[0], DaedalusBulkheads.openRows(canvas, x, floorY, z)));
+            var facing = FACING[bulkhead.direction()];
+            bulkheads.forEachColumn(bulkhead, (x, z, floorY, middle) ->
+            {
+                int rows = DaedalusBulkheads.openRows(canvas, x, floorY, z);
+                if (rows <= 0)
+                    return;
+                var pos = new BlockPos(x, floorY + rows + 1, z);
+                var state = VoidHeartBlocks.BULKHEAD_LINTEL.defaultBlockState().setValue(BulkheadLintelBlock.FACING, facing);
+                chunk.setBlockState(pos, state, 0);
+                addBlockEntity(chunk, pos, state);
+                if (chunk.getBlockEntity(pos) instanceof BulkheadLintelTile lintel)
+                    lintel.setup(bulkhead.seed(), tallest[0], rows, middle);
+            });
+        }
     }
 
     /**

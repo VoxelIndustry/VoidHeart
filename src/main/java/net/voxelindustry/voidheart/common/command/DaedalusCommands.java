@@ -10,16 +10,19 @@ import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.voxelindustry.voidheart.common.content.armillary.DaedalusConnections;
 import net.voxelindustry.voidheart.common.content.carving.Carving;
+import net.voxelindustry.voidheart.common.content.daedalus.BulkheadLintelTile;
 import net.voxelindustry.voidheart.common.content.carving.CarvingKind;
 import net.voxelindustry.voidheart.common.content.carving.Carvings;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeState;
+import net.voxelindustry.voidheart.common.world.daedalus.BulkheadClock;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusReinforcements;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusTheme;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.UUID;
 
 import static net.minecraft.commands.Commands.argument;
@@ -41,6 +44,11 @@ final class DaedalusCommands
                 .then(literal("leave").executes(DaedalusCommands::leave))
                 .then(literal("where").executes(DaedalusCommands::where))
                 .then(literal("shroud").executes(DaedalusCommands::shroud))
+                .then(literal("bulkhead").executes(DaedalusCommands::bulkhead)
+                        .then(argument("phase", StringArgumentType.word())
+                                .suggests((context, suggestions) -> SharedSuggestionProvider.suggest(
+                                        Arrays.stream(BulkheadClock.Phase.values()).map(phase -> phase.name().toLowerCase(Locale.ROOT)), suggestions))
+                                .executes(DaedalusCommands::bulkheadPhase)))
                 .then(literal("party").executes(DaedalusCommands::party)
                         .then(literal("newcomer").executes(DaedalusCommands::newcomer)))
                 .then(literal("carving")
@@ -192,6 +200,32 @@ final class DaedalusCommands
         var gate = VoidDaedalus.visitShroud(player);
         DaedalusConnections.forget(player);
         context.getSource().sendSuccess(() -> Component.literal("Before the shroud gate at " + gate.x() + " " + gate.y() + " " + gate.z()), false);
+        return 1;
+    }
+
+    private static int bulkhead(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var site = VoidDaedalus.visitBulkhead(player);
+        DaedalusConnections.forget(player);
+        context.getSource().sendSuccess(() -> Component.literal("Before the bulkhead at " + site.x() + " " + (site.floorY() + 1) + " " + site.z()), false);
+        return 1;
+    }
+
+    /** Moves the nearest bulkhead's clock on to the start of a phase, so it shuts or opens now. */
+    private static int bulkheadPhase(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var name = StringArgumentType.getString(context, "phase");
+        var phase = Arrays.stream(BulkheadClock.Phase.values()).filter(value -> value.name().equalsIgnoreCase(name)).findFirst()
+                .orElseThrow(() -> new SimpleCommandExceptionType(Component.literal("No bulkhead phase " + name)).create());
+        var site = VoidDaedalus.nearestBulkhead(player);
+        var level = VoidDaedalus.level(context.getSource().getServer());
+        var lintel = BulkheadLintelTile.over(level, site.x(), site.floorY(), site.z());
+        if (lintel == null)
+            throw new SimpleCommandExceptionType(Component.literal("The nearest bulkhead's lintel isn't loaded")).create();
+        lintel.skipTo(level, phase);
+        context.getSource().sendSuccess(() -> Component.literal("Bulkhead at " + site.x() + " " + (site.floorY() + 1) + " " + site.z() + " set to " + phase.name().toLowerCase(Locale.ROOT)), false);
         return 1;
     }
 

@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=east,phase=moving": {
+      "model": "voidheart:block/bulkhead_lintel_dark",
+      "y": 90
+    },
+    "facing=east,phase=open": {
+      "model": "voidheart:block/bulkhead_lintel",
+      "y": 90
+    },
+    "facing=east,phase=shut": {
+      "model": "voidheart:block/bulkhead_lintel_dark",
+      "y": 90
+    },
+    "facing=east,phase=warning": {
+      "model": "voidheart:block/bulkhead_lintel_dim",
+      "y": 90
+    },
+    "facing=north,phase=moving": {
+      "model": "voidheart:block/bulkhead_lintel_dark"
+    },
+    "facing=north,phase=open": {
+      "model": "voidheart:block/bulkhead_lintel"
+    },
+    "facing=north,phase=shut": {
+      "model": "voidheart:block/bulkhead_lintel_dark"
+    },
+    "facing=north,phase=warning": {
+      "model": "voidheart:block/bulkhead_lintel_dim"
+    },
+    "facing=south,phase=moving": {
+      "model": "voidheart:block/bulkhead_lintel_dark",
+      "y": 180
+    },
+    "facing=south,phase=open": {
+      "model": "voidheart:block/bulkhead_lintel",
+      "y": 180
+    },
+    "facing=south,phase=shut": {
+      "model": "voidheart:block/bulkhead_lintel_dark",
+      "y": 180
+    },
+    "facing=south,phase=warning": {
+      "model": "voidheart:block/bulkhead_lintel_dim",
+      "y": 180
+    },
+    "facing=west,phase=moving": {
+      "model": "voidheart:block/bulkhead_lintel_dark",
+      "y": 270
+    },
+    "facing=west,phase=open": {
+      "model": "voidheart:block/bulkhead_lintel",
+      "y": 270
+    },
+    "facing=west,phase=shut": {
+      "model": "voidheart:block/bulkhead_lintel_dark",
+      "y": 270
+    },
+    "facing=west,phase=warning": {
+      "model": "voidheart:block/bulkhead_lintel_dim",
+      "y": 270
+    }
+  }
+}

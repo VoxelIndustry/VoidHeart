@@ -18,6 +18,7 @@ import net.voxelindustry.voidheart.common.content.altar.VoidAltarTile;
 import net.voxelindustry.voidheart.common.content.pillar.VoidPillarTile;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusGarrisons;
+import net.voxelindustry.voidheart.common.world.daedalus.DaedalusBulkheads;
 import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusBridges;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusCanvas;
@@ -208,7 +209,10 @@ public class DaedalusClientTest implements FabricClientGameTest
                     canvas.reset(minX, minZ);
                     DistrictPlans.paint(level.getSeed(), canvas);
                     var palette = DistrictPos.isInsideDistrict(minX, minZ) ? DaedalusPalette.of(DaedalusTheme.at(DistrictPos.at(minX, minZ))) : DaedalusPalette.chasm();
-                    compare(level, chunk, canvas, palette, minX, minZ, nests(level.getSeed(), canvas, minX, minZ), rails);
+                    var lintels = new java.util.HashSet<BlockPos>();
+                    var plates = new java.util.HashSet<BlockPos>();
+                    bulkheads(level.getSeed(), canvas, minX, minZ, lintels, plates);
+                    compare(level, chunk, canvas, palette, minX, minZ, nests(level.getSeed(), canvas, minX, minZ), lintels, plates, rails);
                 }
             }
         }
@@ -237,11 +241,38 @@ public class DaedalusClientTest implements FabricClientGameTest
     }
 
     /**
+     * A bulkhead's lintels take the place of the blocks over its doorway, and its plate may hang under them when the chunk has ticked, found as the
+     * chunk writer finds them.
+     */
+    private static void bulkheads(long seed, DaedalusCanvas canvas, int minX, int minZ, java.util.Set<BlockPos> lintels, java.util.Set<BlockPos> plates)
+    {
+        if (!DistrictPos.isInsideDistrict(minX, minZ))
+            return;
+        var plan = DistrictPlans.get(seed, DistrictPos.at(minX, minZ));
+        var bulkheads = plan.bulkheads();
+        for (var bulkhead : bulkheads.all())
+        {
+            bulkheads.forEachColumn(bulkhead, (x, z, floorY, middle) ->
+            {
+                if (x < minX || x >= minX + 16 || z < minZ || z >= minZ + 16)
+                    return;
+                int rows = DaedalusBulkheads.openRows(canvas, x, floorY, z);
+                if (rows <= 0)
+                    return;
+                lintels.add(new BlockPos(x, floorY + rows + 1, z));
+                for (int row = 1; row <= rows; row++)
+                    plates.add(new BlockPos(x, floorY + row, z));
+            });
+        }
+    }
+
+    /**
      * Rails are joined to their neighbours as they are written, so they must already be what a block update would reshape them into, as if broken and placed again.
      *
      * @param rails counts of the rails checked, of those standing as posts and of those on a chunk's edge
      */
-    private static void compare(ServerLevel level, net.minecraft.world.level.chunk.ChunkAccess chunk, DaedalusCanvas canvas, DaedalusPalette palette, int minX, int minZ, java.util.Set<BlockPos> nests, int[] rails)
+    private static void compare(ServerLevel level, net.minecraft.world.level.chunk.ChunkAccess chunk, DaedalusCanvas canvas, DaedalusPalette palette, int minX, int minZ, java.util.Set<BlockPos> nests,
+                                java.util.Set<BlockPos> lintels, java.util.Set<BlockPos> plates, int[] rails)
     {
         var at = new BlockPos.MutableBlockPos();
         for (int y = 0; y < DistrictPos.HEIGHT; y++)
@@ -270,6 +301,13 @@ public class DaedalusClientTest implements FabricClientGameTest
                         expect(found.is(VoidHeartBlocks.BARNACLE_NEST), "At " + at + " a nest should have grown, the chunk has " + found);
                         continue;
                     }
+                    if (lintels.contains(at))
+                    {
+                        expect(found.is(VoidHeartBlocks.BULKHEAD_LINTEL), "At " + at + " a bulkhead's lintel should hang, the chunk has " + found);
+                        continue;
+                    }
+                    if (plates.contains(at) && found.is(VoidHeartBlocks.BULKHEAD_PLATE))
+                        continue;
                     // A garrison room's cache is its strongbox
                     if (canvas.get(x, y, z) == DaedalusMaterial.CACHE && found.is(VoidHeartBlocks.DAEDALUS_STRONGBOX))
                     {

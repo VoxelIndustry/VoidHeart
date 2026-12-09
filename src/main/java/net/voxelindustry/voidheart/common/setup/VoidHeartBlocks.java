@@ -6,6 +6,8 @@ import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.voxelindustry.voidheart.common.content.sanctum.BlessedCradleBlock;
 import net.voxelindustry.voidheart.common.content.shroud.ShroudAltarBlock;
+import net.voxelindustry.voidheart.common.content.daedalus.BulkheadLintelBlock;
+import net.voxelindustry.voidheart.common.content.daedalus.BulkheadPlateBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.DaedalusStrongboxBlock;
 import net.voxelindustry.voidheart.common.content.mausoleum.FuneraryOrbBlock;
 import net.voxelindustry.voidheart.common.content.mausoleum.SarcophagusBlock;
@@ -195,6 +197,8 @@ public class VoidHeartBlocks
     public static Block SHROUD_SEAL;
     public static Block SHROUD_ALTAR;
     public static Block DAEDALUS_STRONGBOX;
+    public static Block BULKHEAD_LINTEL;
+    public static Block BULKHEAD_PLATE;
     public static Block FUNERARY_ORB;
     public static Block SARCOPHAGUS;
     public static Block VOIDSTONE_GLYPHS;
@@ -539,6 +543,26 @@ public class VoidHeartBlocks
                 .sound(SoundType.COPPER)
                 .strength(-1.0F, 3600000.0F)
                 .noLootTable(), true);
+        // A bulkhead keeps its doorway's clock and can't be broken or moved; only a boulder knocks its plate open for a while
+        BULKHEAD_LINTEL = registerBlock("bulkhead_lintel", BulkheadLintelBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_BLACK)
+                .instrument(NoteBlockInstrument.BASEDRUM)
+                .sound(SoundType.COPPER)
+                .strength(-1.0F, 3600000.0F)
+                .lightLevel(state -> state.getValue(BulkheadLintelBlock.PHASE).light)
+                .isValidSpawn(VoidHeartBlocks::never)
+                .pushReaction(PushReaction.IMMOVEABLE)
+                .noLootTable(), false);
+        BULKHEAD_PLATE = registerBlock("bulkhead_plate", BulkheadPlateBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.WARPED_STEM)
+                .sound(SoundType.COPPER)
+                .strength(-1.0F, 3600000.0F)
+                .noOcclusion()
+                .isValidSpawn(VoidHeartBlocks::never)
+                .isRedstoneConductor((state, level, pos) -> false)
+                .isSuffocating((state, level, pos) -> false)
+                .pushReaction(PushReaction.IMMOVEABLE)
+                .noLootTable(), false);
         FUNERARY_ORB = registerBlock("funerary_orb", FuneraryOrbBlock::new, shroudStone().noOcclusion().noCollision().lightLevel(state -> 13)
                 .sound(SoundType.AMETHYST), true);
         SARCOPHAGUS = registerBlock("sarcophagus", SarcophagusBlock::new, shroudStone().noOcclusion(), false);
