@@ -173,6 +173,7 @@
       "net.voxelindustry.voidheart.gametest.UndertowClientTest",
       "net.voxelindustry.voidheart.gametest.CapMotherClientTest",
       "net.voxelindustry.voidheart.gametest.ColonyClientTest",
+      "net.voxelindustry.voidheart.gametest.LammergeierClientTest",
       "net.voxelindustry.voidheart.gametest.PalaceClientTest",
       "net.voxelindustry.voidheart.gametest.TempleClientTest",
       "net.voxelindustry.voidheart.gametest.ForestClientTest",

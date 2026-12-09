@@ -15,6 +15,7 @@
     "MixinFallingBlockRuneHold",
     "MixinItemEntityCarried",
     "MixinPlayerChunkSenderRunes",
+    "MixinPlayerCarried",
     "MixinCrafterBlockResearch",
     "MixinCrossbowItemCharge",
     "MixinRangedAttributeMaxHealth",
@@ -56,6 +57,8 @@
   "client": [
     "client.MixinAtmosphericFogClarity",
     "client.MixinGuiReadingParent",
+    "client.MixinHumanoidCarried",
+    "client.MixinClientPacketListenerCarried",
     "client.MixinAbstractClientPlayerMosaic",
     "client.MixinLivingEntityRendererMemory",
     "client.MixinEntityRendererFuneraryFire",

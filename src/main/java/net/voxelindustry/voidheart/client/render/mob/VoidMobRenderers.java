@@ -176,6 +176,8 @@ public final class VoidMobRenderers
         EntityRenderers.register(VoidHeartEntities.CAP_SPROUT, CapSproutRender::new);
         EntityRenderers.register(VoidHeartEntities.CAP_SPORE, context -> new GlowQuadRender<>(context, texture("cap_spore"), 0.18F));
         EntityRenderers.register(VoidHeartEntities.COLONY_BELL, ColonyBellRender::new);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.LammergeierModel.LAYER, net.voxelindustry.voidheart.client.model.mob.LammergeierModel::createBodyLayer);
+        EntityRenderers.register(VoidHeartEntities.LAMMERGEIER, LammergeierRender::new);
         EntityRenderers.register(VoidHeartEntities.UNDERWAY_KEY, UnderwayKeyRender::new);
         UnderwaySecurityRenderers.register();
 

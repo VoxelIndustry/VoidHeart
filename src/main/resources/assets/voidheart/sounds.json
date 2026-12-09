@@ -4515,5 +4515,87 @@
         "volume": 0.6
       }
     ]
+  },
+  "entity.lammergeier.ambient": {
+    "subtitle": "subtitles.voidheart.entity.lammergeier.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.parrot.imitate.ravager",
+        "type": "event",
+        "pitch": 1.4,
+        "volume": 0.7
+      }
+    ]
+  },
+  "entity.lammergeier.hurt": {
+    "subtitle": "subtitles.voidheart.entity.lammergeier.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.parrot.hurt",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.lammergeier.death": {
+    "subtitle": "subtitles.voidheart.entity.lammergeier.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.death",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.lammergeier.step": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.parrot.step",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.lammergeier.cry": {
+    "subtitle": "subtitles.voidheart.entity.lammergeier.cry",
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.ambient",
+        "type": "event",
+        "pitch": 1.3,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.lammergeier.dive": {
+    "subtitle": "subtitles.voidheart.entity.lammergeier.dive",
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.swoop",
+        "type": "event",
+        "pitch": 0.8,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "entity.lammergeier.seize": {
+    "subtitle": "subtitles.voidheart.entity.lammergeier.seize",
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.bite",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.lammergeier.peck": {
+    "subtitle": "subtitles.voidheart.entity.lammergeier.peck",
+    "sounds": [
+      {
+        "name": "minecraft:entity.parrot.eat",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
   }
 }

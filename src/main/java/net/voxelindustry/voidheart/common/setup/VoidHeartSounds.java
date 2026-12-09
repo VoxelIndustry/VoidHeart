@@ -211,6 +211,11 @@ public final class VoidHeartSounds
     public static final SoundEvent COLONY_STING          = register("entity.colony_bell.sting");
     public static final SoundEvent COLONY_SEVER          = register("entity.colony_bell.sever");
     public static final SoundEvent COLONY_LONE           = register("entity.colony_bell.lone");
+    public static final MobSounds  LAMMERGEIER           = mob("lammergeier");
+    public static final SoundEvent LAMMERGEIER_CRY       = register("entity.lammergeier.cry");
+    public static final SoundEvent LAMMERGEIER_DIVE      = register("entity.lammergeier.dive");
+    public static final SoundEvent LAMMERGEIER_SEIZE     = register("entity.lammergeier.seize");
+    public static final SoundEvent LAMMERGEIER_PECK      = register("entity.lammergeier.peck");
     public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");
     public static final SoundEvent SALT_PITS_MOOD        = register("ambient.salt_pits.mood");
     public static final SoundEvent SALT_PITS_ADDITIONS   = register("ambient.salt_pits.additions");

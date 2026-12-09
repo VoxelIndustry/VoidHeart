@@ -141,6 +141,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.mycosis.CapSprout> CAP_SPROUT;
     public static EntityType<net.voxelindustry.voidheart.common.content.mycosis.CapSpore> CAP_SPORE;
     public static EntityType<net.voxelindustry.voidheart.common.content.depths.ColonyBell> COLONY_BELL;
+    public static EntityType<net.voxelindustry.voidheart.common.content.monastery.Lammergeier> LAMMERGEIER;
 
     public static void registerEntities()
     {
@@ -226,6 +227,12 @@ public class VoidHeartEntities
                 .eyeHeight(0.45F)
                 .clientTrackingRange(10));
         FabricDefaultAttributeRegistry.register(COLONY_BELL, net.voxelindustry.voidheart.common.content.depths.ColonyBell.createAttributes());
+        // It circles high over the terraces and is watched from far across the cube
+        LAMMERGEIER = register("lammergeier", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.monastery.Lammergeier::new, MobCategory.MONSTER)
+                .sized(net.voxelindustry.voidheart.common.content.monastery.Lammergeier.WIDTH, net.voxelindustry.voidheart.common.content.monastery.Lammergeier.HEIGHT)
+                .eyeHeight(0.7F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(LAMMERGEIER, net.voxelindustry.voidheart.common.content.monastery.Lammergeier.createAttributes());
 
         // Sized as the mob it was raised from, once it knows which
         HARVEST_WRAITH = register("harvest_wraith", EntityType.Builder.of(HarvestWraith::new, MobCategory.MISC)

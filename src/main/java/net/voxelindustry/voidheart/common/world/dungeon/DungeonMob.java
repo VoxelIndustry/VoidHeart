@@ -56,7 +56,9 @@ public enum DungeonMob
     // The Mycosis Hell's head mob, never drawn with the others: only its hazards stand one where it has room to sow, on top of the budget
     CAP_MOTHER(Family.CAP_MOTHER, 1, 0, 0, 3, 1, false),
     // The Still Depths' head mob, a chain of bells grown from one, never drawn with the others: only its reef sets one adrift high over the floor, on top of the budget
-    COLONY(Family.COLONY, 1, 0, 0, 3, 1, false, true);
+    COLONY(Family.COLONY, 1, 0, 0, 3, 1, false, true),
+    // The Windward Monastery's head mob, never drawn with the others: only its hazards set one circling high over its terraces, on top of the budget
+    LAMMERGEIER(Family.LAMMERGEIER, 1, 0, 1, 2, 1, false, true);
 
     public enum Family
     {
@@ -75,7 +77,8 @@ public enum DungeonMob
         UNDERSTUDY,
         UNDERTOW,
         CAP_MOTHER,
-        COLONY;
+        COLONY,
+        LAMMERGEIER;
 
         public boolean livesIn(DungeonTheme theme)
         {
@@ -97,6 +100,7 @@ public enum DungeonMob
                 case UNDERTOW -> theme == DungeonTheme.TEMPLE;
                 case CAP_MOTHER -> theme == DungeonTheme.MYCOSIS;
                 case COLONY -> theme == DungeonTheme.DEPTHS;
+                case LAMMERGEIER -> theme == DungeonTheme.MONASTERY;
             };
         }
     }

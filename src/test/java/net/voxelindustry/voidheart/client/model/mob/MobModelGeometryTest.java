@@ -85,6 +85,7 @@ class MobModelGeometryTest
             new Model("cap_sprout", CapSproutModel::createBodyLayer, "cap_sprout"),
             // Its bell is drawn see-through over this heart, so only the heart is a cutout
             new Model("colony_bell", ColonyBellModel::createBodyLayer, "colony_bell"),
+            new Model("lammergeier", LammergeierModel::createBodyLayer, "lammergeier"),
             new Model("void_ghoul", VoidGhoulModel::createBodyLayer, "void_ghoul"),
             new Model("void_skeleton", VoidSkeletonModel::createBodyLayer, "void_skeleton"),
             new Model("wraith", WraithModel::createBodyLayer, "wraith"),
