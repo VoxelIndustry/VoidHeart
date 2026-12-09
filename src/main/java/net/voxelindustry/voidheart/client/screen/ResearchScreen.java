@@ -1112,8 +1112,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         {
             var page = new ResearchItemPage(font, item, owner, tree.get(owner).constellation(), recipeSheets, snapshot.completed(), this::hasPage,
                     () -> described(ResearchItemPage.pageKey(item)), this::concealedIn, this::constellationShown, ResearchScreen::notYetFound);
-            // A mate's page would be pinned with what the reader knows, not what was read
-            page.pinnable(!visiting());
+            // A mate's page pins too, though the card shows it as the reader knows it, not as it was read, so only one within the reader's own reach.
+            // The snapshot is the mate's while visiting, so the reach the server sent stands in for the reader's tree
+            page.pinnable(!visiting() || visit.reach().contains(owner));
             return page;
         });
     }
@@ -1645,10 +1646,10 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return new Bounds(right - PAD - 6 - GLYPH_SIZE * 4 - 12, height - PAD - GLYPH_SIZE, GLYPH_SIZE, GLYPH_SIZE);
     }
 
-    /** Whether the pinned page shows on its glyph: only the reader's own, never over a mate's tree. */
+    /** Whether the pinned page shows on its glyph, over a mate's tree as over the reader's own, since the pin is the reader's either way. */
     private boolean pinnedShown()
     {
-        return !visiting() && PinnedPage.pinned() != null;
+        return PinnedPage.pinned() != null;
     }
 
     private void extractPinnedGlyph(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
