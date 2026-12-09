@@ -181,6 +181,15 @@ public final class VoidHeartSounds
     public static final SoundEvent PEACOCK_GEM_LOOSE     = register("entity.peacock.gem_loose");
     public static final SoundEvent PEACOCK_PECK          = register("entity.peacock.peck");
     public static final SoundEvent PEACOCK_GEM_HIT       = register("entity.peacock_gem.hit");
+    public static final MobSounds  UNDERSTUDY            = mob("understudy");
+    public static final SoundEvent UNDERSTUDY_LEARN      = register("entity.understudy.learn");
+    public static final SoundEvent UNDERSTUDY_DRESS      = register("entity.understudy.dress");
+    public static final SoundEvent UNDERSTUDY_FLOURISH   = register("entity.understudy.flourish");
+    public static final SoundEvent UNDERSTUDY_SWING      = register("entity.understudy.swing");
+    public static final SoundEvent UNDERSTUDY_CHOP       = register("entity.understudy.chop");
+    public static final SoundEvent UNDERSTUDY_THRUST     = register("entity.understudy.thrust");
+    public static final SoundEvent UNDERSTUDY_SLAM       = register("entity.understudy.slam");
+    public static final SoundEvent UNDERSTUDY_LOOSE      = register("entity.understudy.loose");
     public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");
     public static final SoundEvent SALT_PITS_MOOD        = register("ambient.salt_pits.mood");
     public static final SoundEvent SALT_PITS_ADDITIONS   = register("ambient.salt_pits.additions");

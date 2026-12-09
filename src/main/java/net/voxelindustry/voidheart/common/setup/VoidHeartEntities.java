@@ -134,6 +134,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.glassed.Sandclad> SANDCLAD;
     public static EntityType<net.voxelindustry.voidheart.common.content.geode.Peacock> PEACOCK;
     public static EntityType<net.voxelindustry.voidheart.common.content.geode.PeacockGem> PEACOCK_GEM;
+    public static EntityType<net.voxelindustry.voidheart.common.content.theatre.Understudy> UNDERSTUDY;
 
     public static void registerEntities()
     {
@@ -176,6 +177,11 @@ public class VoidHeartEntities
                 .noSave()
                 .noSummon()
                 .noLootTable());
+        UNDERSTUDY = register("understudy", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.theatre.Understudy::new, MobCategory.MONSTER)
+                .sized(net.voxelindustry.voidheart.common.content.theatre.Understudy.WIDTH, net.voxelindustry.voidheart.common.content.theatre.Understudy.HEIGHT)
+                .eyeHeight(1.9F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(UNDERSTUDY, net.voxelindustry.voidheart.common.content.theatre.Understudy.createAttributes());
 
         // Sized as the mob it was raised from, once it knows which
         HARVEST_WRAITH = register("harvest_wraith", EntityType.Builder.of(HarvestWraith::new, MobCategory.MISC)

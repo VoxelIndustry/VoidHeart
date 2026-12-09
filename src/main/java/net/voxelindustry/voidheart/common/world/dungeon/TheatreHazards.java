@@ -193,4 +193,92 @@ final class TheatreHazards
         double dz = z - entry[2];
         return dx * dx + dy * dy + dz * dz > ENTRY_CLEARANCE * ENTRY_CLEARANCE;
     }
+
+    // The Understudy ---------------------------------------------------------------------------------------------------
+
+    private static final long UNDERSTUDY_SALT = 0x0DE757D1L;
+    private static final int[] UNDERSTUDIES_PER_SIZE = { 1, 2, 3 };
+    /** Rooms it waits in, the first it finds a spot in: the wardrobe it came from, then the dressing rooms, then the stages. */
+    static final List<String> UNDERSTUDY_ROOMS = List.of("wardrobe", "dressing_rooms", "stage");
+    public static final int UNDERSTUDY_HEADROOM = 3;
+    public static final double UNDERSTUDY_FROM_ENTRY = 12;
+    private static final int UNDERSTUDY_MOB_CLEARANCE = 2;
+    private static final int UNDERSTUDY_ATTEMPTS = 40;
+    private static final int UNDERSTUDY_FLOOR_REACH = 2;
+
+    /**
+     * Stands the theatre's Understudies once its mobs are placed, on a random of its own: one to a room, in the wardrobe, the dressing rooms or on a
+     * stage first and any room after, on firm floor with room over it, away from the entry and the other mobs. Never none where any spot will do.
+     */
+    static void standUnderstudies(DungeonBlueprint blueprint, DungeonGrid grid, List<DungeonRoom> rooms, int[] entry, List<DungeonMobTable.Placement> mobs)
+    {
+        var random = RandomSource.create(blueprint.seed() ^ UNDERSTUDY_SALT);
+        int difficulty = Math.max(DungeonAddress.MIN_DIFFICULTY, blueprint.difficulty());
+        int wanted = Math.max(1, UNDERSTUDIES_PER_SIZE[blueprint.size().ordinal()] * (1 + difficulty) / (1 + DungeonAddress.MAX_DIFFICULTY));
+        var order = new ArrayList<>(rooms);
+        for (int i = order.size() - 1; i > 0; i--)
+            java.util.Collections.swap(order, i, random.nextInt(i + 1));
+        // Rooms of its own first, in the order it favours them, then the rest
+        order.sort(java.util.Comparator.comparingInt(room -> UNDERSTUDY_ROOMS.contains(room.kind.name()) ? UNDERSTUDY_ROOMS.indexOf(room.kind.name()) : UNDERSTUDY_ROOMS.size()));
+
+        int stood = 0;
+        for (var room : order)
+        {
+            if (stood >= wanted)
+                return;
+            int[] at = understudySite(grid, room, entry, mobs, random);
+            if (at == null)
+                continue;
+            mobs.add(new DungeonMobTable.Placement(DungeonMob.UNDERSTUDY, at[0], at[1], at[2], Direction.UP, 0));
+            stood++;
+        }
+    }
+
+    private static int[] understudySite(DungeonGrid grid, DungeonRoom room, int[] entry, List<DungeonMobTable.Placement> mobs, RandomSource random)
+    {
+        for (int attempt = 0; attempt < UNDERSTUDY_ATTEMPTS; attempt++)
+        {
+            int x = room.minX() + random.nextInt(room.maxX() - room.minX() + 1);
+            int z = room.minZ() + random.nextInt(room.maxZ() - room.minZ() + 1);
+            for (int y = room.minY() - UNDERSTUDY_FLOOR_REACH; y <= room.maxY(); y++)
+            {
+                if (!standsUnderstudy(grid, x, y, z) || !clearOfUnderstudyMobs(mobs, x, y, z))
+                    continue;
+                double dx = x - entry[0];
+                double dy = y - entry[1];
+                double dz = z - entry[2];
+                if (dx * dx + dy * dy + dz * dz < UNDERSTUDY_FROM_ENTRY * UNDERSTUDY_FROM_ENTRY)
+                    continue;
+                return new int[] { x, y, z };
+            }
+        }
+        return null;
+    }
+
+    /** Firm floor under it that no trap or lift drops away, and open air for its whole height. */
+    static boolean standsUnderstudy(DungeonGrid grid, int x, int y, int z)
+    {
+        if (!grid.isInside(x, y - 1, z))
+            return false;
+        var floor = grid.material(x, y - 1, z);
+        if (floor.isOpen() || !floor.isCube() || floor == STAGE_TRAP || floor == STAGE_LIFT)
+            return false;
+        for (int up = 0; up < UNDERSTUDY_HEADROOM; up++)
+        {
+            if (!grid.isInside(x, y + up, z) || !grid.material(x, y + up, z).isOpen())
+                return false;
+        }
+        return true;
+    }
+
+    private static boolean clearOfUnderstudyMobs(List<DungeonMobTable.Placement> mobs, int x, int y, int z)
+    {
+        for (var mob : mobs)
+        {
+            int reach = mob.mob().halfWidth + 1 + UNDERSTUDY_MOB_CLEARANCE;
+            if (Math.abs(mob.x() - x) <= reach && Math.abs(mob.z() - z) <= reach && Math.abs(mob.y() - y) <= Math.max(mob.mob().height, UNDERSTUDY_HEADROOM))
+                return false;
+        }
+        return true;
+    }
 }

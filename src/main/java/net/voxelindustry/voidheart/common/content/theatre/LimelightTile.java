@@ -22,7 +22,8 @@ import java.util.UUID;
 
 /**
  * A limelight sweeping the stage. A player caught in its beam is seen: every hostile mob within {@link #ALARM_RADIUS} turns on them, and keeps them as its
- * target until {@link #SEEN_TICKS} after they leave the beam. Its sweep needs nothing saved, so the only state kept is who it has seen lately.
+ * target until {@link #SEEN_TICKS} after they leave the beam. An Understudy in it performs. Its sweep needs nothing saved, so the only state kept is who it
+ * has seen lately.
  */
 public class LimelightTile extends TileBase
 {
@@ -84,6 +85,13 @@ public class LimelightTile extends TileBase
         var direction = direction(level, getBlockPos(), state, now);
         var lens = lens(getBlockPos(), direction);
         var reach = new AABB(lens, lens).inflate(LimelightSweep.RANGE);
+        // An Understudy caught in the beam performs
+        for (var understudy : level.getEntitiesOfClass(Understudy.class, reach, Understudy::isAlive))
+        {
+            var middle = understudy.position().add(0, understudy.getBbHeight() / 2, 0);
+            if (lights(level, lens, direction, understudy.getEyePosition()) || lights(level, lens, direction, middle))
+                understudy.light(now + CHECK_INTERVAL);
+        }
         for (var player : level.getEntitiesOfClass(ServerPlayer.class, reach, player -> player.isAlive() && !player.isSpectator() && !player.isCreative()))
         {
             var middle = player.position().add(0, player.getBbHeight() / 2, 0);

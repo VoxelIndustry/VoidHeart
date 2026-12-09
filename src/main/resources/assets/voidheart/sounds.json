@@ -3653,5 +3653,125 @@
         "pitch": 1.4
       }
     ]
+  },
+  "entity.understudy.ambient": {
+    "subtitle": "subtitles.voidheart.entity.understudy.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:block.wood.hit",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.understudy.hurt": {
+    "subtitle": "subtitles.voidheart.entity.understudy.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.armor_stand.hit",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.understudy.death": {
+    "subtitle": "subtitles.voidheart.entity.understudy.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.armor_stand.break",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.understudy.step": {
+    "subtitle": "subtitles.voidheart.entity.understudy.step",
+    "sounds": [
+      {
+        "name": "minecraft:block.wood.step",
+        "type": "event",
+        "pitch": 1.2
+      }
+    ]
+  },
+  "entity.understudy.learn": {
+    "subtitle": "subtitles.voidheart.entity.understudy.learn",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.harp",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.understudy.dress": {
+    "subtitle": "subtitles.voidheart.entity.understudy.dress",
+    "sounds": [
+      {
+        "name": "minecraft:item.armor.equip_leather",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.understudy.flourish": {
+    "subtitle": "subtitles.voidheart.entity.understudy.flourish",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.chime",
+        "type": "event",
+        "pitch": 1.2
+      }
+    ]
+  },
+  "entity.understudy.swing": {
+    "subtitle": "subtitles.voidheart.entity.understudy.swing",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event",
+        "pitch": 0.9
+      }
+    ]
+  },
+  "entity.understudy.chop": {
+    "subtitle": "subtitles.voidheart.entity.understudy.chop",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.strong",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.understudy.thrust": {
+    "subtitle": "subtitles.voidheart.entity.understudy.thrust",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.throw",
+        "type": "event",
+        "pitch": 1.1
+      }
+    ]
+  },
+  "entity.understudy.slam": {
+    "subtitle": "subtitles.voidheart.entity.understudy.slam",
+    "sounds": [
+      {
+        "name": "minecraft:item.mace.smash_ground_heavy",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.understudy.loose": {
+    "subtitle": "subtitles.voidheart.entity.understudy.loose",
+    "sounds": [
+      {
+        "name": "minecraft:entity.arrow.shoot",
+        "type": "event",
+        "pitch": 0.9
+      }
+    ]
   }
 }

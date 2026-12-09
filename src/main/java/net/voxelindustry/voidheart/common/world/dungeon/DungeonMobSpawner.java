@@ -162,6 +162,7 @@ public final class DungeonMobSpawner
             case PENITENT -> VoidHeartEntities.PENITENT;
             case SANDCLAD -> VoidHeartEntities.SANDCLAD;
             case PEACOCK -> VoidHeartEntities.PEACOCK;
+            case UNDERSTUDY -> VoidHeartEntities.UNDERSTUDY;
         };
     }
 }

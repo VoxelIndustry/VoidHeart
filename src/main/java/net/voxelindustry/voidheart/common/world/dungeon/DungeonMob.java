@@ -46,7 +46,9 @@ public enum DungeonMob
     // The Glassed Wastes' head mob, never drawn with the others: only its dunes stand one on open ground near sand, on top of the budget
     SANDCLAD(Family.SANDCLAD, 1, 0, 0, 3, 1, false),
     // The Geode Reliquary's head mob, never drawn with the others: only its geodes stand one on open floor near clusters, on top of the budget
-    PEACOCK(Family.PEACOCK, 1, 0, 1, 3, 1, false);
+    PEACOCK(Family.PEACOCK, 1, 0, 1, 3, 1, false),
+    // The Grand Theatre's head mob, never drawn with the others: only its theatres stand one in the wardrobe or by the stage, on top of the budget
+    UNDERSTUDY(Family.UNDERSTUDY, 1, 0, 0, 3, 1, false);
 
     public enum Family
     {
@@ -61,7 +63,8 @@ public enum DungeonMob
         AUROCHS,
         PENITENT,
         SANDCLAD,
-        PEACOCK;
+        PEACOCK,
+        UNDERSTUDY;
 
         public boolean livesIn(DungeonTheme theme)
         {
@@ -79,6 +82,7 @@ public enum DungeonMob
                 case PENITENT -> theme == DungeonTheme.SALT_PITS;
                 case SANDCLAD -> theme == DungeonTheme.GLASSED;
                 case PEACOCK -> theme == DungeonTheme.GEODE;
+                case UNDERSTUDY -> theme == DungeonTheme.THEATRE;
             };
         }
     }
