@@ -11,26 +11,29 @@ import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import net.voxelindustry.voidheart.common.recipe.AltarRecipe;
+import net.voxelindustry.voidheart.common.recipe.AthanorRecipe;
 import net.voxelindustry.voidheart.common.recipe.ShatterForgeRecipe;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
  * A recipe told plainly, for the repository's pages: recipes only exist on the server, so what a page shows of them is sent over when the screen opens.
  *
- * @param inputs     for the altar, what goes on the altar itself comes first
+ * @param inputs     for the altar, what goes on the altar itself comes first, and for the athanor the base set in its core, then one reagent per crucible
  * @param output     empty for a rite that makes no item
  * @param monoliths  monolith pairs a forge needs for it, 0 elsewhere
  * @param research   the research that locks it, if any
  * @param pattern      the cells of a shaped crafting recipe, row by row, empty for a recipe with no shape
  * @param patternWidth how many of those cells make a row, 0 for a recipe with no shape
+ * @param aspects      essence of each aspect, by id, the athanor's intake gathers before the brew starts
  */
 public record RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, int experience, int monoliths, Optional<Identifier> research,
-                          List<Optional<Identifier>> pattern, int patternWidth)
+                          List<Optional<Identifier>> pattern, int patternWidth, Map<Identifier, Integer> aspects)
 {
     private static final int GRID = 3;
 
@@ -39,11 +42,18 @@ public record RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, i
         this(kind, inputs, output, experience, monoliths, research, List.of(), 0);
     }
 
+    public RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, int experience, int monoliths, Optional<Identifier> research,
+                       List<Optional<Identifier>> pattern, int patternWidth)
+    {
+        this(kind, inputs, output, experience, monoliths, research, pattern, patternWidth, Map.of());
+    }
+
     public enum Kind
     {
         ALTAR,
         FORGE,
-        CRAFTING
+        CRAFTING,
+        ATHANOR
     }
 
     public record Part(Identifier item, int count)
@@ -63,6 +73,7 @@ public record RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, i
             ByteBufCodecs.optional(Identifier.STREAM_CODEC), RecipeSheet::research,
             ByteBufCodecs.optional(Identifier.STREAM_CODEC).apply(ByteBufCodecs.list()), RecipeSheet::pattern,
             ByteBufCodecs.VAR_INT, RecipeSheet::patternWidth,
+            ByteBufCodecs.map(LinkedHashMap::new, Identifier.STREAM_CODEC, ByteBufCodecs.VAR_INT), sheet -> new LinkedHashMap<>(sheet.aspects()),
             RecipeSheet::new);
 
     private static Part partOf(ItemStack stack)
@@ -85,6 +96,8 @@ public record RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, i
                 sheets.add(steamLayerSheet(Kind.ALTAR, recipe, recipe.getExperience(), 0, research));
             else if (holder.value() instanceof ShatterForgeRecipe recipe)
                 sheets.add(steamLayerSheet(Kind.FORGE, recipe, recipe.getExperience(), recipe.getMonolithCount(), research));
+            else if (holder.value() instanceof AthanorRecipe recipe)
+                sheets.add(athanorSheet(recipe, research));
             else if (holder.value() instanceof CraftingRecipe recipe)
                 craftingSheet(server, recipe, research).filter(sheet -> withPages.contains(sheet.output().map(Part::item).orElse(null))).ifPresent(sheets::add);
         }
@@ -99,6 +112,21 @@ public record RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, i
         var result = recipe.hasOutputType(ItemStack.class) ? recipe.getRecipeOutput(ItemStack.class, 0, rawInputs) : ItemStack.EMPTY;
         var output = result.isEmpty() ? Optional.<Part>empty() : Optional.of(partOf(result));
         return new RecipeSheet(kind, merged(inputs, kind == Kind.ALTAR ? 1 : 0), output, experience, monoliths, research);
+    }
+
+    /**
+     * Each crucible holds one reagent, so the same reagent twice stays two crucibles rather than one count.
+     */
+    private static RecipeSheet athanorSheet(AthanorRecipe recipe, Optional<Identifier> research)
+    {
+        var inputs = recipe.getRecipeInputs(ItemStack.class).stream().map(ingredient -> partOf(ingredient.getRaw())).toList();
+        var output = recipe.getOutput();
+        // Ordered by name, so the same recipe reads the same on every page
+        var aspects = new LinkedHashMap<Identifier, Integer>();
+        recipe.getAspects().entrySet().stream()
+                .sorted(Map.Entry.comparingByKey(java.util.Comparator.comparing(type -> type.identifier().toString())))
+                .forEach(entry -> aspects.put(entry.getKey().identifier(), entry.getValue()));
+        return new RecipeSheet(Kind.ATHANOR, inputs, output.isEmpty() ? Optional.empty() : Optional.of(partOf(output)), 0, 0, research, List.of(), 0, aspects);
     }
 
     private static Optional<RecipeSheet> craftingSheet(MinecraftServer server, CraftingRecipe recipe, Optional<Identifier> research)

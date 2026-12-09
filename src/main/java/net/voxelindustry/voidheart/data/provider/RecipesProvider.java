@@ -275,9 +275,12 @@ public class RecipesProvider extends FabricRecipeProvider
             // Pride heated into wrath, and a whole block of iron stilled into lead at once, so no two recipes share an input
             offerShatterForgeRecipe(VoidHeartItems.ARROGANT_IRON_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT, 1, 2, 3, 60, 1000, EssenceRegistry.FIERY);
             offerShatterForgeRecipe(Blocks.IRON_BLOCK, VoidHeartItems.LISTLESS_LEAD_INGOT, 9, 2, 3, 540, 9000, EssenceRegistry.STILLNESS);
-            // The principles of alchemy, sulfur being taken as vanilla gives it
+            // The principles of alchemy. Sulfur caves are rare, so gunpowder burns back into the sulfur it was mixed from
             offerShatterForgeRecipe(Blocks.CINNABAR, VoidHeartItems.QUICKSILVER, 2, 2, 3, 60, 1000, EssenceRegistry.FIERY);
+            offerShatterForgeRecipe(Items.GUNPOWDER, Items.SULFUR, 1, 1, 2, 60, 500, EssenceRegistry.FIERY);
             offerShatterForgeRecipe(VoidHeartBlocks.ABYSSAL_SILT, VoidHeartItems.SALT, 2, 1, 2, 60, 500, EssenceRegistry.STILLNESS);
+            // The Salt Pits' rock salt gives salt as readily as the Still Depths' silt
+            offerShatterForgeRecipe(SaltPitsContent.ROCK_SALT, VoidHeartItems.SALT, 2, 1, 2, 60, 500, EssenceRegistry.STILLNESS);
 
             // Tier 2: mixed aspects, requires a Beam Focus
             offerShatterForgeRecipe(Items.DIAMOND, Items.ECHO_SHARD, 1, 100, 5, 3000, Map.of(EssenceRegistry.STILLNESS, 2, EssenceRegistry.FIERY, 2));
