@@ -77,6 +77,7 @@ public class VoidAltarRender implements BlockEntityRenderer<VoidAltarTile, VoidA
         state.drinking = altar.isCrafting() && aspect != null;
         state.drinkFill = state.drinking ? altar.drinkFill() : 0;
         state.drinkColor = aspect == null ? 0 : VoidBeamRender.aspectColor(aspect);
+        state.thirst = state.drinking ? altar.thirstLabel() : null;
         state.seed = seed;
 
         AltarRiftRender.extract(altar, state, partialTicks, cameraPosition, Minecraft.getInstance().gameRenderer.mainCamera().rotation());

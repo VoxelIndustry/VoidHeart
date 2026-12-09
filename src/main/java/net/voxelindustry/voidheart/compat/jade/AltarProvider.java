@@ -37,7 +37,7 @@ public class AltarProvider implements IBlockComponentProvider
                 int drunk = Math.min(needed, altar.getDrunk().getOrDefault(aspect, 0));
                 tooltip.add(Component.translatable(aspect.translatableName())
                         .append(": " + drunk + "/" + needed)
-                        .withStyle(drunk >= needed ? ChatFormatting.GREEN : ChatFormatting.YELLOW));
+                        .withStyle(drunk >= needed ? ChatFormatting.GREEN : altar.getThirst().contains(aspect) ? ChatFormatting.RED : ChatFormatting.YELLOW));
             });
         }
 
@@ -53,6 +53,7 @@ public class AltarProvider implements IBlockComponentProvider
                 case INGREDIENTS -> tooltip.add(line("ingredients").withStyle(ChatFormatting.YELLOW));
                 case ITEM -> tooltip.add(line("waiting", data.item().getHoverName()).withStyle(ChatFormatting.YELLOW));
                 case SKULL -> tooltip.add(line("no_skull").withStyle(ChatFormatting.RED));
+                case ESSENCE -> tooltip.add(line("thirst").withStyle(ChatFormatting.RED));
                 case NONE ->
                 {
                 }

@@ -149,7 +149,7 @@ public class RavenousRelayTile extends TileBase
     }
 
     /**
-     * Only blocks with a collision shape break the link, the two ends and their parts excluded.
+     * Only blocks with a collision shape break the link, the two ends, their parts and the void pillars ringing either end excluded.
      */
     private static boolean hasLineOfSight(Level level, BlockPos worldPosition, BlockPos target)
     {
@@ -157,6 +157,8 @@ public class RavenousRelayTile extends TileBase
         var to = Vec3.atCenterOf(target);
         var steps = Mth.ceil(from.distanceTo(to) * 4);
         var cursor = new BlockPos.MutableBlockPos();
+        // Only a link ending on a block that pillars ring sees through them, so a pillar standing anywhere else still hides what lies behind it
+        Boolean ringedEnd = null;
         for (var i = 1; i < steps; i++)
         {
             var point = from.lerp(to, i / (double) steps);
@@ -165,6 +167,15 @@ public class RavenousRelayTile extends TileBase
             if (cursor.equals(worldPosition) || cursor.equals(target) || isPartOf(level.getBlockState(cursor), cursor, target)
                     || isPartOf(level.getBlockState(cursor), cursor, worldPosition))
                 continue;
+            // A void pillar is part of the altar or forge it rings, and a store set behind one must still feed it
+            if (level.getBlockState(cursor).getBlock() instanceof net.voxelindustry.voidheart.common.content.pillar.VoidPillarBlock)
+            {
+                if (ringedEnd == null)
+                    ringedEnd = level.getBlockEntity(target) instanceof net.voxelindustry.voidheart.common.content.pillar.PillarLinkedTile
+                            || level.getBlockEntity(worldPosition) instanceof net.voxelindustry.voidheart.common.content.pillar.PillarLinkedTile;
+                if (ringedEnd)
+                    continue;
+            }
             if (!level.getBlockState(cursor).getCollisionShape(level, cursor).isEmpty())
                 return false;
         }
