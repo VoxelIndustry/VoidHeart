@@ -127,6 +127,7 @@
       "net.voxelindustry.voidheart.gametest.CrystalScouringClientTest",
       "net.voxelindustry.voidheart.gametest.CrystalFedClientTest",
       "net.voxelindustry.voidheart.gametest.CrystalDeepClientTest",
+      "net.voxelindustry.voidheart.gametest.TranslationsClientTest",
       "net.voxelindustry.voidheart.gametest.DelayedTaskClientTest",
       "net.voxelindustry.voidheart.gametest.ReiResearchGateClientTest",
       "net.voxelindustry.voidheart.gametest.VoidPocketClientTest",
