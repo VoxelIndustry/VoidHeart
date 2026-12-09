@@ -205,6 +205,12 @@ final class ResearchSearchPlate
         return false;
     }
 
+    /** Whether the results are open under this point; they are drawn over everything else on the screen, the plate under them is not. */
+    boolean overResults(double mouseX, double mouseY)
+    {
+        return resultsShown() && results().contains(mouseX, mouseY);
+    }
+
     boolean covers(double mouseX, double mouseY)
     {
         return plate().contains(mouseX, mouseY) || resultsShown() && results().contains(mouseX, mouseY);
