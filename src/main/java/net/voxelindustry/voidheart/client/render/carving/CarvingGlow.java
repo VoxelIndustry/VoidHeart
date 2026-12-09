@@ -4,17 +4,27 @@ package net.voxelindustry.voidheart.client.render.carving;
  * How brightly each pixel of a whole carving's lines glows, from 0 for its dark groove to 1 for fully lit, as the temple mosaic's cracks and veins glow.
  * <p>
  * At rest each stretch of line holds its own faint light, some more than others, and slow pulses run out along the lines from the maze's heart. When the
- * carving becomes whole, the light first runs out from the heart, flaring where it passes.
+ * carving becomes whole, the light first runs out from the heart, flaring where it passes. The Shores mosaic's eyes glow the same way, steadier and brighter,
+ * each eye one stretch.
  */
 public final class CarvingGlow
 {
-    /** The least and most a stretch of line glows at rest, each stretch picked between them by its hash. */
-    static final float REST_LEAST = 0.1F;
-    static final float REST_MOST = 0.32F;
+    /**
+     * @param restLeast the least a stretch glows at rest
+     * @param restMost  the most
+     * @param pulse     how much a passing pulse adds at its crest
+     */
+    public record Look(float restLeast, float restMost, float pulse)
+    {
+    }
+
+    /** The Daedalus's maze lines: faint and uneven, so the light reads as running through stone. */
+    public static final Look LINES = new Look(0.1F, 0.32F, 0.4F);
+    /** The Shores mosaic's eyes: always open, the pulse from the chained throne passing through them in turn. */
+    public static final Look EYES = new Look(0.55F, 0.72F, 0.28F);
+
     /** Stretches of line share their rest glow over squares this many pixels wide, the maze's own pitch. */
     static final int STRETCH = 4;
-    /** How much a passing pulse adds at its crest. */
-    static final float PULSE = 0.4F;
     static final float PULSE_RATE = 0.05F;
     static final float PULSE_WAVE = 0.12F;
     /** Raises the pulse's wave, so it passes as a narrow band rather than a swell. */
@@ -33,10 +43,15 @@ public final class CarvingGlow
      */
     public static float amount(int u, int v, float heartU, float heartV, double time, float since, long seed)
     {
+        return amount(u, v, heartU, heartV, time, since, seed, LINES);
+    }
+
+    public static float amount(int u, int v, float heartU, float heartV, double time, float since, long seed, Look look)
+    {
         float distance = (float) Math.hypot(u + 0.5 - heartU, v + 0.5 - heartV);
-        float rest = REST_LEAST + (REST_MOST - REST_LEAST) * hash(Math.floorDiv(u, STRETCH), Math.floorDiv(v, STRETCH), seed);
+        float rest = look.restLeast() + (look.restMost() - look.restLeast()) * hash(Math.floorDiv(u, STRETCH), Math.floorDiv(v, STRETCH), seed);
         float wave = Math.max(0, (float) Math.sin(time * PULSE_RATE - distance * PULSE_WAVE));
-        float glow = Math.min(1, rest + PULSE * (float) Math.pow(wave, PULSE_SHARPNESS));
+        float glow = Math.min(1, rest + look.pulse() * (float) Math.pow(wave, PULSE_SHARPNESS));
         if (Float.isInfinite(since))
             return glow;
 

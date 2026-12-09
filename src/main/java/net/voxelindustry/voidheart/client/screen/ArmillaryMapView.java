@@ -23,6 +23,7 @@ import net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
@@ -145,6 +146,18 @@ final class ArmillaryMapView
     private static final long  REVEAL_MILLIS       = 2400;
     private static final int   REVEAL_RISE         = 6;
 
+    // The Shores' landing: a green glint on the strand, the same green as their mosaic's eyes
+    static final int           SHORES_RGB          = 0x4FC86A;
+    private static final int   GLINT_ARM           = 2;
+    private static final int   GLINT_REST_ALPHA    = 110;
+    private static final int   GLINT_BREATH_ALPHA  = 130;
+    private static final float GLINT_LIGHT_REACH   = 22;
+    private static final float GLINT_LIGHT         = 0.45F;
+    private static final float GLINT_REACHED_LIGHT = 0.9F;
+    private static final int   GAP_STEP            = 4;
+    private static final int   DROP_STEP           = 8;
+    private static final int   STRAND_CLEARANCE    = 6;
+
     private record Root(ArmillaryRoots.Branch branch, float[] xs, float[] ys, float length)
     {
     }
@@ -165,6 +178,7 @@ final class ArmillaryMapView
     private final int  chartTop;
     private final int  chartBottom;
     private final int  scale;
+    private final int  height;
 
     private final List<Spot>  watchers = new ArrayList<>();
     private final List<Spot>  embers   = new ArrayList<>();
@@ -194,6 +208,7 @@ final class ArmillaryMapView
         this.scale = height >= LARGE_MIN ? 2 : 1;
         this.chartTop = ArmillaryChartBackground.surfaceBottom(scale) + CHART_GAP;
         this.chartBottom = height - BOTTOM_BAND;
+        this.height = height;
         this.seed = seed;
 
         var random = new Random(seed);
@@ -262,6 +277,70 @@ final class ArmillaryMapView
     int doorReach()
     {
         return (DOOR_RADIUS + 1) * scale;
+    }
+
+    /**
+     * The Shores under the strata as this view shows them: cracks of light once studied, and the coast once their mosaic has been read.
+     */
+    ArmillaryChartBackground.Coast coast(View view)
+    {
+        return ArmillaryChartBackground.Coast.of(view.shores().studied(), view.shores().known(), height, scale, Math.round(screenX(ArmillaryChart.SHORES_STRAND_WEST)),
+                Math.round(screenX(ArmillaryChart.SHORES_STRAND_EAST)));
+    }
+
+    /**
+     * How far the chart scrolls down past the screen, to the coast under the strata.
+     */
+    int scrollMax(View view)
+    {
+        return coast(view).imageHeight() - height;
+    }
+
+    /**
+     * The gap between districts the root comes down through: the nearest to where the landing lies, kept on the strand.
+     */
+    int shoresDistrict(View view)
+    {
+        var coast = coast(view);
+        int district = ArmillaryChartBackground.nearestDistrict(screenX(view.shores().x()), left, scale);
+        int west = coast.seaX() + STRAND_CLEARANCE * scale;
+        int east = coast.cliffX() - STRAND_CLEARANCE * scale;
+        for (int tries = 0; tries < 8 && exitX(view, district) < west; tries++)
+            district++;
+        for (int tries = 0; tries < 8 && exitX(view, district) > east; tries++)
+            district--;
+        return district;
+    }
+
+    private float exitX(View view, int district)
+    {
+        return ArmillaryChartBackground.fissureExitX(district, left, strataTop(), coast(view), scale, seed);
+    }
+
+    /**
+     * Where the landing glints on the strand, straight under where the root leaves the strata.
+     */
+    int shoresX(View view)
+    {
+        return Math.round(exitX(view, shoresDistrict(view)));
+    }
+
+    int shoresY(View view)
+    {
+        return coast(view).strandY() - scale;
+    }
+
+    /**
+     * Anywhere under the strata, once the coast is there to be seen.
+     */
+    boolean isOverShores(View view, double mouseX, double mouseY)
+    {
+        return view.shores().known() && mouseX >= holeLeft && mouseX < holeRight && mouseY >= coast(view).bottom();
+    }
+
+    int glintReach()
+    {
+        return (GLINT_ARM + 1) * scale;
     }
 
     /**
@@ -353,6 +432,18 @@ final class ArmillaryMapView
         return NUMERALS[difficulty - 1];
     }
 
+    static int shoresStateRgb(View view)
+    {
+        if (!view.targetsShores())
+            return view.phaseValue() == Phase.SCANNING && view.shores().portolan() ? ResearchScreen.FRONTIER_RGB : ResearchScreen.KNOWN_RGB;
+        return switch (view.phaseValue())
+        {
+            case REACHED -> ResearchScreen.FRONTIER_RGB;
+            case CONNECTED -> failing(view) ? LACK_RGB : ResearchScreen.ACTIVE_RGB;
+            default -> ResearchScreen.ACTIVE_RGB;
+        };
+    }
+
     static int strataStateRgb(View view)
     {
         if (!targetsStrata(view))
@@ -413,6 +504,12 @@ final class ArmillaryMapView
             prepareRoots(ArmillaryChart.STRATA, view.strata().seed(), view.strata().x(), ArmillaryChart.STRATA_TOP, 0);
             return true;
         }
+        if (view.targetsShores() && view.shores().known())
+        {
+            if (rootsTarget != ArmillaryChart.SHORES || rootsSeed != view.shores().seed())
+                prepareShoresRoots(view);
+            return true;
+        }
 
         var target = target(view);
         if (target == null)
@@ -451,6 +548,65 @@ final class ArmillaryMapView
         roots = prepared;
     }
 
+    /**
+     * To the strata's lip over the gap, then down it to the underside and straight down through the black to the landing.
+     */
+    private void prepareShoresRoots(View view)
+    {
+        var coast = coast(view);
+        int district = shoresDistrict(view);
+        int rows = ArmillaryChartBackground.rows(strataTop(), coast, scale);
+        int depth = ArmillaryChartBackground.fissureDepth(district, strataTop(), coast, scale, seed);
+        int lip = strataTop() + ArmillaryChartBackground.gapLip(district, seed) * scale;
+
+        var tailX = new ArrayList<Float>();
+        var tailY = new ArrayList<Float>();
+        for (int down = 0; down < depth; down += GAP_STEP)
+        {
+            tailX.add(left + ArmillaryChartBackground.gapMiddle(district, down, rows, seed) * scale);
+            tailY.add(lip + down * scale + scale / 2F);
+        }
+        float exitX = exitX(view, district);
+        float exitY = ArmillaryChartBackground.undersideY(Math.round(exitX), left, coast, scale, seed);
+        for (float y = exitY; y < shoresY(view); y += DROP_STEP * scale)
+        {
+            tailX.add(exitX);
+            tailY.add(y);
+        }
+        tailX.add(exitX);
+        tailY.add((float) shoresY(view));
+
+        float lipX = tailX.getFirst();
+        prepareRoots(ArmillaryChart.SHORES, view.shores().seed(), (lipX - holeLeft) / (holeRight - holeLeft), ArmillaryChart.STRATA_TOP, 0);
+
+        var extended = new ArrayList<Root>();
+        for (var root : roots)
+        {
+            if (!root.branch().main())
+            {
+                extended.add(root);
+                continue;
+            }
+            int head = root.xs().length;
+            var xs = Arrays.copyOf(root.xs(), head + tailX.size());
+            var ys = Arrays.copyOf(root.ys(), head + tailX.size());
+            var chartXs = Arrays.copyOf(root.branch().xs(), head + tailX.size());
+            var chartYs = Arrays.copyOf(root.branch().ys(), head + tailX.size());
+            float length = root.length();
+            for (int point = 0; point < tailX.size(); point++)
+            {
+                xs[head + point] = tailX.get(point);
+                ys[head + point] = tailY.get(point);
+                chartXs[head + point] = (tailX.get(point) - holeLeft) / (holeRight - holeLeft);
+                chartYs[head + point] = (tailY.get(point) - chartTop) / chartHeight();
+                length += (float) Math.hypot(xs[head + point] - xs[head + point - 1], ys[head + point] - ys[head + point - 1]);
+            }
+            var branch = root.branch();
+            extended.add(new Root(new ArmillaryRoots.Branch(chartXs, chartYs, branch.growStart(), branch.growEnd(), branch.witherStart(), branch.witherEnd(), true), xs, ys, length));
+        }
+        roots = extended;
+    }
+
     private @Nullable Root mainRoot()
     {
         for (var root : roots)
@@ -487,6 +643,14 @@ final class ArmillaryMapView
         var daedalusTheme = targetsStrata(view) ? strataTheme(view) : null;
         if (daedalusTheme != null)
             pathRgb = themeLight(daedalusTheme.color());
+        if (view.targetsShores())
+            pathRgb = themeLight(SHORES_RGB);
+        if (view.shores().known())
+        {
+            // The landing glows a little on the strand from the start, and fully once a root has found it
+            boolean reached = view.targetsShores() && view.phaseValue().ordinal() >= Phase.REACHED.ordinal();
+            lights.add(new ResearchVoid.Light(shoresX(view), shoresY(view), GLINT_LIGHT_REACH * scale * (reached ? 1.6 : 1), reached ? GLINT_REACHED_LIGHT : GLINT_LIGHT, themeLight(SHORES_RGB)));
+        }
         if (targetsStrata(view) && daedalusTheme == null)
             lights.add(new ResearchVoid.Light(strataX(view), doorY(view), DOOR_LIGHT_REACH * scale, STRATA_SEARCH_LIGHT, ResearchVoid.LIT_RGB));
         else if (daedalusTheme != null)
@@ -512,7 +676,7 @@ final class ArmillaryMapView
                 lights.add(new ResearchVoid.Light(bubbleX(bubble), bubbleY(bubble), radius * 3.4 + 36, 1, pathRgb));
         }
 
-        var main = target(view) == null && !targetsStrata(view) ? null : mainRoot();
+        var main = target(view) == null && !targetsStrata(view) && !view.targetsShores() ? null : mainRoot();
         if (main != null)
         {
             int segments = main.branch().segments();
@@ -536,6 +700,10 @@ final class ArmillaryMapView
         key.add(view.strata().known() ? 1 : 0);
         key.add(view.strata().theme());
         key.add(Float.floatToIntBits(view.strata().x()));
+        key.add(view.shores().known() ? 1 : 0);
+        key.add(view.shores().studied() ? 1 : 0);
+        key.add(Float.floatToIntBits(view.shores().x()));
+        key.add(view.targetsShores() ? view.phaseValue().ordinal() : -1);
         for (var bubble : view.bubbles())
         {
             key.add(bubble.id());
@@ -553,6 +721,24 @@ final class ArmillaryMapView
     void bloomStrata(View view, boolean finished, int rgb)
     {
         blooms.add(new Bloom(strataX(view), doorY(view), doorReach(), Util.getMillis(), finished, rgb));
+    }
+
+    void bloomShores(View view, boolean finished, int rgb)
+    {
+        blooms.add(new Bloom(shoresX(view), shoresY(view), glintReach(), Util.getMillis(), finished, rgb));
+    }
+
+    /**
+     * The way to the Shores closed: the glint goes dark and the root dies back up through the strata.
+     */
+    void collapseShores(View before)
+    {
+        bloomShores(before, true, LACK_RGB);
+        if (rootsTarget == ArmillaryChart.SHORES)
+        {
+            dying = mainRoot();
+            dyingAt = Util.getMillis();
+        }
     }
 
     /**
@@ -586,7 +772,7 @@ final class ArmillaryMapView
      * @param strataLookX  where along it, when it is not the target
      */
     void extract(GuiGraphicsExtractor graphics, View view, float progress, float elapsedTicks, @Nullable BubbleView selected, @Nullable BubbleView hovered, boolean strataLooked,
-                 int strataLookX, int mouseX, int mouseY)
+                 int strataLookX, boolean shoresLooked, boolean shoresSelected, int mouseX, int mouseY)
     {
         long now = Util.getMillis();
         var target = target(view);
@@ -600,6 +786,7 @@ final class ArmillaryMapView
             rootsTarget = -1;
         extractDying(graphics, now);
         extractDoor(graphics, view, now);
+        extractGlint(graphics, view, now);
 
         for (var bubble : view.bubbles())
         {
@@ -609,9 +796,9 @@ final class ArmillaryMapView
                 extractBubble(graphics, view, bubble, now);
         }
         var looked = selected != null ? selected : hovered;
-        int lookX = looked != null ? bubbleX(looked) : strataLooked ? strataLookX : mouseX;
-        int lookY = looked != null ? bubbleY(looked) : strataLooked ? lipY(lookX) : mouseY;
-        extractRings(graphics, view, progress, elapsedTicks, lookX, lookY, looked != null || strataLooked, now);
+        int lookX = looked != null ? bubbleX(looked) : shoresLooked ? shoresX(view) : strataLooked ? strataLookX : mouseX;
+        int lookY = looked != null ? bubbleY(looked) : shoresLooked ? shoresY(view) : strataLooked ? lipY(lookX) : mouseY;
+        extractRings(graphics, view, progress, elapsedTicks, lookX, lookY, looked != null || strataLooked || shoresLooked, now);
 
         if (selected != null)
             ResearchMapView.brackets(graphics, bubbleX(selected), bubbleY(selected), radius(selected) + BRACKET_GAP, ResearchScreen.TEXT_COLOR);
@@ -619,10 +806,13 @@ final class ArmillaryMapView
             ResearchMapView.brackets(graphics, bubbleX(hovered), bubbleY(hovered), radius(hovered) + BRACKET_GAP, ResearchScreen.MUTED_COLOR);
         if (strataLooked && targetsStrata(view))
             ResearchMapView.brackets(graphics, strataX(view), doorY(view), doorReach() + BRACKET_GAP, isStrataSelected ? ResearchScreen.TEXT_COLOR : ResearchScreen.MUTED_COLOR);
+        if (shoresLooked)
+            ResearchMapView.brackets(graphics, shoresX(view), shoresY(view), glintReach() + BRACKET_GAP, shoresSelected ? ResearchScreen.TEXT_COLOR : ResearchScreen.MUTED_COLOR);
 
         extractNumerals(graphics, looked);
         extractLabel(graphics, view, target, selected, hovered);
         extractStrataLabel(graphics, view, strataLooked, strataLookX, selected, hovered);
+        extractShoresLabel(graphics, view, shoresLooked, shoresSelected);
         extractBlooms(graphics, now);
         extractReveal(graphics, now);
         lastFrame = now;
@@ -679,6 +869,50 @@ final class ArmillaryMapView
         int y = doorY(view);
         disc(graphics, x, y, DOOR_RADIUS, PORTAL_COLOR);
         arc(graphics, x, y, DOOR_RADIUS + 1, 0, 1, rim);
+    }
+
+    /**
+     * The landing on the strand: a small green cross, breathing while the Portolan points the way, bright and ringed once the root has reached it, ringed in the way's
+     * colour while it stands open.
+     */
+    private void extractGlint(GuiGraphicsExtractor graphics, View view, long now)
+    {
+        if (!view.shores().known())
+            return;
+
+        int x = shoresX(view);
+        int y = shoresY(view);
+        float breath = 0.5F + 0.5F * (float) Math.sin(now * Math.PI * 2 / BREATH_MILLIS);
+        boolean targeted = view.targetsShores();
+        boolean reached = targeted && view.phaseValue().ordinal() >= Phase.REACHED.ordinal();
+        int alpha = reached ? 255 : (int) (GLINT_REST_ALPHA + GLINT_BREATH_ALPHA * breath * (view.shores().portolan() ? 1 : 0.4F));
+        int core = ARGB.color(alpha, ARGB.srgbLerp(0.35F, ARGB.opaque(SHORES_RGB), 0xFFFFFFFF) & 0xFFFFFF);
+        int arm = ARGB.color(alpha * 3 / 4, SHORES_RGB);
+
+        graphics.fill(x - GLINT_ARM * scale, y, x + (GLINT_ARM + 1) * scale, y + scale, arm);
+        graphics.fill(x, y - GLINT_ARM * scale, x + scale, y + (GLINT_ARM + 1) * scale, arm);
+        graphics.fill(x, y, x + scale, y + scale, core);
+
+        if (!reached)
+            return;
+        int rim = view.phaseValue() == Phase.CONNECTED ? ARGB.opaque(shoresStateRgb(view)) : ARGB.srgbLerp(0.35F + 0.65F * breath, ARGB.opaque(IDLE_CORE_RGB), ARGB.opaque(SHORES_RGB));
+        arc(graphics, x, y, GLINT_ARM + 2, 0, 1, rim);
+    }
+
+    /**
+     * A name for the Shores, over the landing, while it is looked at or the root reaches for it, and never under the tablet that already names them.
+     */
+    private void extractShoresLabel(GuiGraphicsExtractor graphics, View view, boolean shoresLooked, boolean shoresSelected)
+    {
+        if (!view.shores().known() || shoresSelected || !shoresLooked && !view.targetsShores())
+            return;
+
+        var text = Component.translatable("voidheart.armillary.shores.name");
+        int half = font.width(text) / 2 + 2;
+        int centerX = Math.clamp(shoresX(view), holeLeft + half, Math.max(holeLeft + half, holeRight - half));
+        int y = shoresY(view) - glintReach() - LABEL_DROP - font.lineHeight;
+        graphics.fill(centerX - half, y - 1, centerX + half, y + font.lineHeight - 1, ResearchMapView.LABEL_BACK_COLOR);
+        graphics.centeredText(font, text, centerX, y, ARGB.opaque(shoresStateRgb(view)));
     }
 
     /**
@@ -753,7 +987,7 @@ final class ArmillaryMapView
             return;
 
         var target = target(view);
-        int rgb = target == null ? strataStateRgb(view) : stateRgb(view, target);
+        int rgb = target != null ? stateRgb(view, target) : view.targetsShores() ? shoresStateRgb(view) : strataStateRgb(view);
         float grown = Math.min(1, main.branch().grown(progress));
         forGrown(main, grown, (x1, y1, x2, y2, along, bend) -> stroke(graphics, x1, y1, x2, y2, MAIN_GLOW_WIDTH, bend, ARGB.color(MAIN_GLOW_ALPHA, rgb)));
         forGrown(main, grown, (x1, y1, x2, y2, along, bend) -> stroke(graphics, x1, y1, x2, y2, Mth.lerp(along, MAIN_CORE_WIDTH, MAIN_TIP_WIDTH), bend, ARGB.opaque(rgb)));
@@ -1084,6 +1318,8 @@ final class ArmillaryMapView
             rgb = themeRgb(DungeonTheme.byId(target.theme()));
         else if (targetsStrata(view))
             rgb = strataTheme(view) == null ? ArmillaryPortalRender.themeColor(null) : strataTheme(view).color();
+        else if (view.targetsShores())
+            rgb = SHORES_RGB;
         else
             return;
 

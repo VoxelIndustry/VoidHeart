@@ -19,6 +19,7 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Unit;
 import net.voxelindustry.voidheart.common.content.apparatus.ApparatusGrid;
 import net.voxelindustry.voidheart.common.content.essence.EssenceStorage;
 import net.voxelindustry.voidheart.common.content.essence.MultiEssenceStorage;
@@ -130,6 +131,8 @@ public class VoidHeartDataComponents
     /** A creature kept in a glass jar. */
     public static DataComponentType<net.voxelindustry.voidheart.common.content.abomination.jar.JarredAbomination> JARRED;
     public static DataComponentType<net.voxelindustry.voidheart.common.content.abomination.bell.BellNote> BELL_NOTE;
+    /** On a Portolan whose holder has read the Shores mosaic, so its rings show they have found the way. */
+    public static DataComponentType<Unit>            PORTOLAN_WAY;
 
     public static void registerComponents()
     {
@@ -169,6 +172,7 @@ public class VoidHeartDataComponents
         CONTRAVOID_CHARGE = register("contravoid_charge", Codec.INT);
         JARRED = register("jarred", net.voxelindustry.voidheart.common.content.abomination.jar.JarredAbomination.CODEC);
         BELL_NOTE = register("bell_note", net.voxelindustry.voidheart.common.content.abomination.bell.BellNote.CODEC);
+        PORTOLAN_WAY = register("portolan_way", Unit.CODEC);
     }
 
     private static <T> DataComponentType<T> register(String name, Codec<T> codec)

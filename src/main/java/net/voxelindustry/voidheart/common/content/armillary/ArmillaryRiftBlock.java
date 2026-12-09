@@ -55,7 +55,7 @@ public class ArmillaryRiftBlock extends Block implements EntityBlock
             return InteractionResult.SUCCESS;
 
         boolean left = world.getBlockEntity(pos) instanceof ArmillaryRiftTile rift && rift.getConnection() != ArmillaryRiftTile.NONE
-                ? DaedalusConnections.leave(serverPlayer, rift.getConnection())
+                ? DeepWays.in(serverPlayer.level().getServer(), world.dimension()).leaveBy(serverPlayer, rift.getConnection())
                 : ArmillaryConnections.leave(serverPlayer);
         if (!left)
             serverPlayer.sendOverlayMessage(Component.translatable("voidheart.armillary.rift_dead"));

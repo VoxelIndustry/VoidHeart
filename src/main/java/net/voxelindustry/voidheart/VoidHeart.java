@@ -354,8 +354,10 @@ public class VoidHeart implements ModInitializer
         ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.content.trawler.TrawlHauls::tickServer);
         ServerLivingEntityEvents.AFTER_DEATH.register(net.voxelindustry.voidheart.common.content.trawler.TrawlHauls::onDeath);
         ServerTickEvents.END_SERVER_TICK.register(DaedalusConnections::tickServer);
+        ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.content.armillary.ShoresConnections::tickServer);
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ArmillaryConnections.onJoin(handler.getPlayer()));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> DaedalusConnections.onJoin(handler.getPlayer()));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> net.voxelindustry.voidheart.common.content.armillary.ShoresConnections.onJoin(handler.getPlayer()));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads.sendMates(handler.getPlayer()));
         UseItemCallback.EVENT.register(DungeonTeleportLock::onUseItem);
         ServerPlayerEvents.LEAVE.register(Curses::onLeave);

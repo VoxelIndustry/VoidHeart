@@ -4,9 +4,10 @@ import net.voxelindustry.voidheart.common.world.dungeon.DungeonSize;
 
 /**
  * What a harvested bubble leaves in the trawler's hold, before the items of those who died in it: its knowledge as World Threads, its insights as
- * the insight items, deeper bubbles giving the larger ones, and one World Kernel. Pure, from the bubble's depth and size alone.
+ * the insight items, deeper bubbles giving the larger ones, one World Kernel and the fragments of the Shores mosaic, more for larger bubbles. Pure, from
+ * the bubble's depth and size alone.
  */
-public record HarvestYield(int threads, int ideas, int sparks, int breakthroughs, int kernels)
+public record HarvestYield(int threads, int ideas, int sparks, int breakthroughs, int kernels, int fragments)
 {
     /** The insight items' ranges, as {@code InsightItem} reads them: an Idea about the Void, a Spark of Understanding, a Tainted Breakthrough. */
     public enum Insight
@@ -52,7 +53,8 @@ public record HarvestYield(int threads, int ideas, int sparks, int breakthroughs
                 left -= insight.mean();
             }
         }
-        return new HarvestYield(threads, counts[Insight.IDEA.ordinal()], counts[Insight.SPARK.ordinal()], counts[Insight.BREAKTHROUGH.ordinal()], 1);
+        return new HarvestYield(threads, counts[Insight.IDEA.ordinal()], counts[Insight.SPARK.ordinal()], counts[Insight.BREAKTHROUGH.ordinal()], 1,
+                TrawlBalance.harvestFragments(size));
     }
 
     /** @return the insights the items give on average */

@@ -51,4 +51,12 @@ class HarvestYieldTest
         for (var size : DungeonSize.values())
             assertThat(HarvestYield.of(3, size).kernels()).isEqualTo(1);
     }
+
+    @Test
+    void largerBubbles_giveMoreMosaicFragments()
+    {
+        assertThat(HarvestYield.of(1, DungeonSize.SMALL).fragments()).isEqualTo(1);
+        assertThat(HarvestYield.of(3, DungeonSize.MEDIUM).fragments()).isEqualTo(2);
+        assertThat(HarvestYield.of(5, DungeonSize.LARGE).fragments()).isEqualTo(4);
+    }
 }

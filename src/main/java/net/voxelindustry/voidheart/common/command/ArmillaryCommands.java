@@ -9,11 +9,15 @@ import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.players.NameAndId;
+import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryConnections;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryDepths;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryResets;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryTile;
 import net.voxelindustry.voidheart.common.content.armillary.DaedalusConnections;
+import net.voxelindustry.voidheart.common.content.armillary.ShoresConnections;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
+import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonAddress;
 import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
@@ -43,6 +47,7 @@ final class ArmillaryCommands
                         .then(argument("seconds", IntegerArgumentType.integer(1)).executes(ArmillaryCommands::decay)))
                 .then(literal("reach")
                         .then(argument("depth", IntegerArgumentType.integer(1, ArmillaryDepths.STRATA_REACH)).executes(ArmillaryCommands::reach)))
+                .then(literal("portolan").executes(ArmillaryCommands::portolan))
                 .then(literal("reset")
                         .then(argument("players", GameProfileArgument.gameProfile()).executes(ArmillaryCommands::reset))));
     }
@@ -94,6 +99,12 @@ final class ArmillaryCommands
             var entry = connections.entryOf(player.getUUID());
             done = entry != null && connections.decayAt(entry, ArmillaryConnections.now(server) + seconds * 20L);
         }
+        else if (player.level().dimension().equals(VoidShores.WORLD_KEY))
+        {
+            var connections = ShoresConnections.get(server);
+            var entry = connections.entryOf(player.getUUID());
+            done = entry != null && connections.decayAt(entry, ArmillaryConnections.now(server) + seconds * 20L);
+        }
         else
         {
             var armillary = nearest(context);
@@ -106,6 +117,23 @@ final class ArmillaryCommands
             return 0;
         }
         context.getSource().sendSuccess(() -> Component.literal("Connection decays in " + seconds + " seconds"), false);
+        return 1;
+    }
+
+    /**
+     * Sets a Portolan in the nearest armillary's core, as if one had been used on it.
+     */
+    private static int portolan(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var armillary = nearest(context);
+        if (armillary == null)
+            return noArmillary(context);
+        if (!armillary.setPortolan(context.getSource().getPlayerOrException(), new ItemStack(VoidHeartItems.PORTOLAN)))
+        {
+            context.getSource().sendFailure(Component.literal("A Portolan already lies in its core"));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal("Set a Portolan in the core"), false);
         return 1;
     }
 

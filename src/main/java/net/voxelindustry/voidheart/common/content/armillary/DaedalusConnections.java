@@ -37,7 +37,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * Every way an armillary holds open onto a bridge of the Daedalus. They have no end of their own: one only closes once it is severed, a short while after.
  * Everyone remembers the way they came in by, since the Daedalus has no edges to tell connections apart by.
  */
-public final class DaedalusConnections extends SavedData
+public final class DaedalusConnections extends SavedData implements DeepWays
 {
     public static final long STABLE = Long.MAX_VALUE;
 
@@ -51,6 +51,7 @@ public final class DaedalusConnections extends SavedData
     private static final int[] RIFT_RISES = { 0, 1, -1 };
 
     public record Connection(int id, ResourceKey<Level> dimension, BlockPos armillary, DistrictPos district, boolean south, int bridge, long decayAt)
+            implements DeepWays.Way
     {
         private static final Codec<DistrictPos> DISTRICT_CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.INT.fieldOf("x").forGetter(DistrictPos::x),
@@ -67,6 +68,7 @@ public final class DaedalusConnections extends SavedData
                 Codec.LONG.fieldOf("decay_at").forGetter(Connection::decayAt)
         ).apply(instance, Connection::new));
 
+        @Override
         public boolean isSevered()
         {
             return decayAt != STABLE;
@@ -143,6 +145,30 @@ public final class DaedalusConnections extends SavedData
         return open.get(id);
     }
 
+    @Override
+    public @Nullable Connection way(int id)
+    {
+        return get(id);
+    }
+
+    @Override
+    public int severTicks()
+    {
+        return SEVER_TICKS;
+    }
+
+    @Override
+    public void enterBy(ServerPlayer player, int id)
+    {
+        enter(player, id);
+    }
+
+    @Override
+    public boolean leaveBy(ServerPlayer player, int id)
+    {
+        return leave(player, id);
+    }
+
     public @Nullable Integer entryOf(UUID player)
     {
         return entries.get(player);
@@ -165,17 +191,13 @@ public final class DaedalusConnections extends SavedData
         return Collections.unmodifiableCollection(open.values());
     }
 
-    /**
-     * Starts the end of a connection. Nothing more happens to one already on its way out.
-     */
+    @Override
     public boolean sever(int id, long now)
     {
         return decayAt(id, now + SEVER_TICKS, true);
     }
 
-    /**
-     * Moves the end of a connection closer, severed or not, for commands.
-     */
+    @Override
     public boolean decayAt(int id, long decayAt)
     {
         return decayAt(id, decayAt, false);

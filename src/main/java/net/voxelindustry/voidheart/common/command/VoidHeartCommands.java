@@ -24,6 +24,7 @@ public class VoidHeartCommands
         PocketCommands.register(builder);
         DungeonCommands.register(builder);
         DaedalusCommands.register(builder);
+        ShoresCommands.register(builder);
         UnderwayCommands.register(builder);
         SanctumCommands.register(builder);
         AtelierCommands.register(builder);

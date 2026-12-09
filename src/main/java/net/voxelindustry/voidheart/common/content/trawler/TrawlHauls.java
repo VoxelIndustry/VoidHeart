@@ -591,6 +591,7 @@ public final class TrawlHauls extends SavedData
         add(items, new ItemStack(VoidHeartItems.SPARK_OF_UNDERSTANDING), yield.sparks());
         add(items, new ItemStack(VoidHeartItems.TAINTED_BREAKTHROUGH), yield.breakthroughs());
         add(items, new ItemStack(TrawlerContent.WORLD_KERNEL), yield.kernels());
+        add(items, new ItemStack(VoidHeartItems.SHORES_MOSAIC_FRAGMENT), yield.fragments());
         return items;
     }
 

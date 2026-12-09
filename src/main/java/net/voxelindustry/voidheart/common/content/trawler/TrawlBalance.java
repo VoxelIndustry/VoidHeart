@@ -100,6 +100,14 @@ public final class TrawlBalance
         return 1 + 0.25 * size.ordinal();
     }
 
+    /** Fragments of the Shores mosaic a harvest gives: one for a small bubble, two for medium, four for large, as the Daedalus carving's chests deal by size. */
+    private static final int[] HARVEST_FRAGMENTS = { 1, 2, 4 };
+
+    public static int harvestFragments(DungeonSize size)
+    {
+        return HARVEST_FRAGMENTS[size.ordinal()];
+    }
+
     public static int harvestKnowledge(int depth)
     {
         return HARVEST_KNOWLEDGE[Math.clamp(depth, 1, MAX_DEPTH) - 1];
