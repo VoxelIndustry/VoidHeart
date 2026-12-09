@@ -130,6 +130,7 @@ public class VoidHeartEntities
     public static EntityType<Foreman> FOREMAN;
     public static EntityType<net.voxelindustry.voidheart.common.content.palace.Seneschal> SENESCHAL;
     public static EntityType<net.voxelindustry.voidheart.common.content.rime.Aurochs> AUROCHS;
+    public static EntityType<net.voxelindustry.voidheart.common.content.saltpits.Penitent> PENITENT;
 
     public static void registerEntities()
     {
@@ -540,6 +541,12 @@ public class VoidHeartEntities
                 .eyeHeight(1.3F)
                 .clientTrackingRange(10));
         FabricDefaultAttributeRegistry.register(AUROCHS, net.voxelindustry.voidheart.common.content.rime.Aurochs.createAttributes());
+
+        PENITENT = register("penitent", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.saltpits.Penitent::new, MobCategory.MONSTER)
+                .sized(net.voxelindustry.voidheart.common.content.saltpits.Penitent.WIDTH, net.voxelindustry.voidheart.common.content.saltpits.Penitent.HEIGHT)
+                .eyeHeight(1.65F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(PENITENT, net.voxelindustry.voidheart.common.content.saltpits.Penitent.createAttributes());
 
         MARIONETTE_STRING = register("marionette_string", EntityType.Builder.<MarionetteString>of(MarionetteString::new, MobCategory.MISC)
                 .sized(0.3F, 0.3F)

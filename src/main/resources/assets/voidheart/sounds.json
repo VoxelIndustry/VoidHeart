@@ -3343,5 +3343,95 @@
         "pitch": 0.9
       }
     ]
+  },
+  "entity.penitent.ambient": {
+    "subtitle": "subtitles.voidheart.entity.penitent.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie_villager.ambient",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.penitent.hurt": {
+    "subtitle": "subtitles.voidheart.entity.penitent.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.villager.hurt",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.penitent.death": {
+    "subtitle": "subtitles.voidheart.entity.penitent.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie_villager.death",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.penitent.step": {
+    "subtitle": "subtitles.voidheart.entity.penitent.step",
+    "sounds": [
+      {
+        "name": "minecraft:block.wool.step",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.penitent.hook": {
+    "subtitle": "subtitles.voidheart.entity.penitent.hook",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.throw",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.penitent.catch": {
+    "subtitle": "subtitles.voidheart.entity.penitent.catch",
+    "sounds": [
+      {
+        "name": "minecraft:entity.fishing_bobber.retrieve",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.penitent.jab": {
+    "subtitle": "subtitles.voidheart.entity.penitent.jab",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.strong",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.penitent.dry": {
+    "subtitle": "subtitles.voidheart.entity.penitent.dry",
+    "sounds": [
+      {
+        "name": "minecraft:block.fire.extinguish",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.penitent.catch_fire": {
+    "subtitle": "subtitles.voidheart.entity.penitent.catch_fire",
+    "sounds": [
+      {
+        "name": "minecraft:item.firecharge.use",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
   }
 }

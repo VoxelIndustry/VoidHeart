@@ -161,6 +161,12 @@ public final class VoidHeartSounds
     public static final SoundEvent AUROCHS_IMPACT        = register("entity.aurochs.impact");
     public static final SoundEvent AUROCHS_BREATH        = register("entity.aurochs.breath");
     public static final SoundEvent AUROCHS_GORE          = register("entity.aurochs.gore");
+    public static final MobSounds  PENITENT              = mob("penitent");
+    public static final SoundEvent PENITENT_HOOK         = register("entity.penitent.hook");
+    public static final SoundEvent PENITENT_CATCH        = register("entity.penitent.catch");
+    public static final SoundEvent PENITENT_JAB          = register("entity.penitent.jab");
+    public static final SoundEvent PENITENT_DRY          = register("entity.penitent.dry");
+    public static final SoundEvent PENITENT_CATCH_FIRE   = register("entity.penitent.catch_fire");
     public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");
     public static final SoundEvent SALT_PITS_MOOD        = register("ambient.salt_pits.mood");
     public static final SoundEvent SALT_PITS_ADDITIONS   = register("ambient.salt_pits.additions");

@@ -146,6 +146,8 @@ public final class DungeonPlan
             traps = List.of();
             gatedRooms = List.of();
         }
+        if (isSaltPits())
+            SaltPitsHazards.standPenitents(blueprint, grid, firedamp, mobs);
         // Elites draw from a random of their own so that choosing them leaves the rest of the plan as it was
         DungeonElites.assign(mobs, blueprint.difficulty(), RandomSource.create(blueprint.seed() ^ ELITE_SALT));
     }

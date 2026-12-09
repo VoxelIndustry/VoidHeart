@@ -137,7 +137,7 @@ class DungeonMobPlanTest
         int burrowed = burrowedCrabs(plan.grid(), blueprint);
         // A Palace's sentinels are its hazards, set against its walls on top of the budget as a forest's treants are, and a Foundry's Foremen by its presses
         int drawn = (int) plan.mobs().stream().filter(placement -> placement.mob() != DungeonMob.SENTINEL_STATUE && placement.mob() != DungeonMob.FOREMAN && placement.mob() != DungeonMob.SENESCHAL
-                && placement.mob() != DungeonMob.AUROCHS).count();
+                && placement.mob() != DungeonMob.AUROCHS && placement.mob() != DungeonMob.PENITENT).count();
         assertThat(drawn + burrowed).as("%s", blueprint).isLessThanOrEqualTo(budget);
         assertThat(drawn + burrowed).as("%s", blueprint).isGreaterThanOrEqualTo(budget / 2);
         assertThat(plan.mobs()).allSatisfy(placement -> assertThat(roster).contains(placement.mob()));

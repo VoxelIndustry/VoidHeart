@@ -154,6 +154,7 @@
       "net.voxelindustry.voidheart.gametest.ForemanClientTest",
       "net.voxelindustry.voidheart.gametest.SeneschalClientTest",
       "net.voxelindustry.voidheart.gametest.AurochsClientTest",
+      "net.voxelindustry.voidheart.gametest.PenitentClientTest",
       "net.voxelindustry.voidheart.gametest.PalaceClientTest",
       "net.voxelindustry.voidheart.gametest.ArmillaryClientTest",
       "net.voxelindustry.voidheart.gametest.CreativeTabClientTest",

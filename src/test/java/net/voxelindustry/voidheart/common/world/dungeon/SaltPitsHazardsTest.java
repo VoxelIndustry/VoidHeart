@@ -223,6 +223,73 @@ class SaltPitsHazardsTest
         assertThat(glow).isPositive();
     }
 
+    @ParameterizedTest
+    @MethodSource("pits")
+    void penitents_standOnTheFloorOfTheirOwnPocket(DungeonBlueprint blueprint)
+    {
+        var plan = DungeonPlan.generate(blueprint);
+        var grid = plan.grid();
+        var used = new HashSet<SaltPitsHazards.Pocket>();
+        int penitents = 0;
+        for (var mob : plan.mobs())
+        {
+            if (mob.mob() != DungeonMob.PENITENT)
+                continue;
+            penitents++;
+            var pocket = plan.firedamp().stream()
+                    .filter(candidate -> candidate.cells().stream().anyMatch(cell -> cell[0] == mob.x() && cell[1] == mob.y() && cell[2] == mob.z()))
+                    .findFirst();
+            assertThat(pocket).as("pocket holding the penitent at %d %d %d of %s", mob.x(), mob.y(), mob.z(), blueprint).isPresent();
+            assertThat(used.add(pocket.get())).as("two penitents in one pocket of %s", blueprint).isTrue();
+            var under = grid.material(mob.x(), mob.y() - 1, mob.z());
+            assertThat(under.isCube() && !under.isOpen()).as("floor %s under the penitent of %s", under, blueprint).isTrue();
+            for (int up = 0; up < SaltPitsHazards.PENITENT_HEADROOM; up++)
+                assertThat(grid.material(mob.x(), mob.y() + up, mob.z()).isOpen()).as("headroom over the penitent of %s", blueprint).isTrue();
+            for (var other : plan.mobs())
+            {
+                if (other == mob)
+                    continue;
+                int reach = other.mob().halfWidth + 1;
+                boolean near = Math.abs(other.x() - mob.x()) <= reach && Math.abs(other.z() - mob.z()) <= reach && Math.abs(other.y() - mob.y()) <= other.mob().height;
+                assertThat(near).as("%s beside the penitent of %s", other.mob(), blueprint).isFalse();
+            }
+        }
+        assertThat(penitents).as("penitents of %s", blueprint)
+                .isLessThanOrEqualTo(Math.min(plan.firedamp().size(), SaltPitsHazards.PENITENTS_PER_SIZE[blueprint.size().ordinal()]));
+    }
+
+    @Test
+    void pitsWithGas_haveAPenitent()
+    {
+        int withGas = 0;
+        int kept = 0;
+        for (var arguments : pits().toList())
+        {
+            var plan = DungeonPlan.generate((DungeonBlueprint) arguments.get()[0]);
+            if (plan.firedamp().isEmpty())
+                continue;
+            withGas++;
+            if (plan.mobs().stream().anyMatch(mob -> mob.mob() == DungeonMob.PENITENT))
+                kept++;
+        }
+        System.out.printf("Penitents in %d of %d pits with gas%n", kept, withGas);
+        assertThat(kept).as("pits with gas and a penitent").isGreaterThanOrEqualTo(withGas * 3 / 4);
+    }
+
+    @Test
+    void otherThemes_haveNoPenitent()
+    {
+        for (var theme : DungeonTheme.values())
+        {
+            if (theme == DungeonTheme.SALT_PITS)
+                continue;
+            var size = java.util.Arrays.stream(DungeonSize.values()).filter(theme::comesIn).reduce((a, b) -> b).orElseThrow();
+            var plan = DungeonPlan.generate(new DungeonBlueprint(size, theme, DungeonAddress.MAX_DIFFICULTY, DungeonLayout.values()[0], 4243L));
+            assertThat(plan.mobs()).as("mobs of %s", theme).noneMatch(mob -> mob.mob() == DungeonMob.PENITENT);
+            assertThat(DungeonMobTable.roster(theme, DungeonAddress.MAX_DIFFICULTY)).doesNotContain(DungeonMob.PENITENT);
+        }
+    }
+
     private static boolean inside(DungeonRoom room, int x, int y, int z)
     {
         return x >= room.minX() && x <= room.maxX() && y >= room.minY() && y <= room.maxY() && z >= room.minZ() && z <= room.maxZ();

@@ -40,7 +40,9 @@ public enum DungeonMob
     // A Palace's head mob, never drawn with the others: only its hazards stand one in a trapped room, on top of the budget
     SENESCHAL(Family.SENESCHAL, 1, 0, 0, 3, 1, false),
     // A Rime Bastion's head mob, never drawn with the others: only its hazards stand one in a wide hall, on top of the budget
-    AUROCHS(Family.AUROCHS, 1, 0, 1, 2, 1, false);
+    AUROCHS(Family.AUROCHS, 1, 0, 1, 2, 1, false),
+    // The Salt Pits' head mob, never drawn with the others: only its hazards stand one in a pocket of firedamp, on top of the budget
+    PENITENT(Family.PENITENT, 1, 0, 0, 2, 1, false);
 
     public enum Family
     {
@@ -52,7 +54,8 @@ public enum DungeonMob
         SENTINEL,
         FOREMAN,
         SENESCHAL,
-        AUROCHS;
+        AUROCHS,
+        PENITENT;
 
         public boolean livesIn(DungeonTheme theme)
         {
@@ -67,6 +70,7 @@ public enum DungeonMob
                 case FOREMAN -> theme == DungeonTheme.FOUNDRY;
                 case SENESCHAL -> theme == DungeonTheme.PALACE;
                 case AUROCHS -> theme == DungeonTheme.RIME;
+                case PENITENT -> theme == DungeonTheme.SALT_PITS;
             };
         }
     }
