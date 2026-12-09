@@ -11,11 +11,13 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.voxelindustry.voidheart.common.config.VoidHeartConfig;
@@ -33,8 +35,9 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * One research page pinned to the screen while the player builds: a card of how its item is made, in the corner of the world and beside any
- * inventory with room for it. The page pins and unpins it, and the read key held over nothing opens it again. Beside a container it marks what the
- * container makes up and offers to take it, and beside a crafting table it offers to lay the craft out.
+ * inventory with room for it. The page pins and unpins it, as does the pin's mark on the card beside any screen, and the read key held over nothing opens it
+ * again. Beside a container it marks what the container holds and offers to take what the craft lacks, and beside a crafting table it offers to lay the
+ * craft out.
  */
 public final class PinnedPage
 {
@@ -51,6 +54,8 @@ public final class PinnedPage
     private static @Nullable ResearchButton placeButton;
     /** The plates drawn under the card this frame, for the click that follows. */
     private static final List<Action> shownActions = new ArrayList<>();
+    /** The card drawn beside the open screen this frame, whose pin's mark a click presses. */
+    private static @Nullable ResearchItemPage shownBeside;
     /** Whether a plate took the last press, so its release does not reach the screen, which would throw what the cursor carries. */
     private static boolean            pressTaken;
 
@@ -75,6 +80,7 @@ public final class PinnedPage
                 && !(screen instanceof HoardScreen hoard && hoard.getMenu().isWorks()))
             {
                 shownActions.clear();
+                shownBeside = null;
                 ScreenEvents.afterExtract(screen).register((shown, graphics, mouseX, mouseY, partialTick) -> extractBeside(container, graphics, mouseX, mouseY, partialTick));
                 ScreenMouseEvents.allowMouseClick(screen).register((shown, event) ->
                 {
@@ -165,6 +171,7 @@ public final class PinnedPage
     private static void extractBeside(AbstractContainerScreen<?> container, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
     {
         shownActions.clear();
+        shownBeside = null;
         var minecraft = Minecraft.getInstance();
         int left = ((ContainerScreenHoveredSlotAccessor) container).voidheart$leftPos();
         if (left < ResearchItemPage.CARD_WIDTH + MARGIN * 2)
@@ -181,7 +188,8 @@ public final class PinnedPage
         int x = Math.max(MARGIN, (left - ResearchItemPage.CARD_WIDTH) / 2);
         int maxHeight = graphics.guiHeight() - MARGIN * 2 - actions.size() * (CTA_HEIGHT + CTA_GAP);
         graphics.nextStratum();
-        shown.extractCard(graphics, x, MARGIN, maxHeight, stock, null);
+        shown.extractCard(graphics, x, MARGIN, maxHeight, stock, null, mouseX, mouseY);
+        shownBeside = shown;
 
         int y = MARGIN + shown.cardHeight(maxHeight, null) + CTA_GAP;
         for (var action : actions)
@@ -194,7 +202,12 @@ public final class PinnedPage
 
         // The screen has drawn its own tooltip already, so this one is drawn at once, over the card
         var hovered = shown.cardStackAt(mouseX, mouseY);
-        if (hovered.isPresent())
+        if (shown.overCardPin(mouseX, mouseY))
+        {
+            graphics.setTooltipForNextFrame(minecraft.font, Component.translatable(MODID + ".page.unpin"), mouseX, mouseY);
+            graphics.extractDeferredElements(mouseX, mouseY, partialTick);
+        }
+        else if (hovered.isPresent())
         {
             graphics.setTooltipForNextFrame(minecraft.font, hovered.get(), mouseX, mouseY);
             graphics.extractDeferredElements(mouseX, mouseY, partialTick);
@@ -202,8 +215,8 @@ public final class PinnedPage
     }
 
     /**
-     * What the card offers beside this menu: to take from the container what a craft lacks once the container makes it up, and on a crafting table to lay out
-     * a craft the player carries all of.
+     * What the card offers beside this menu: to take from the container what a craft lacks, all of it when the container makes it up and otherwise what it
+     * holds, and on a crafting table to lay out a craft the player carries all of.
      */
     private static List<Action> actions(ResearchItemPage shown, List<ResearchItemPage.Need> needs, ResearchItemPage.Stock stock, @Nullable AbstractContainerMenu menu,
                                         Minecraft minecraft)
@@ -228,7 +241,9 @@ public final class PinnedPage
             }
             return actions;
         }
-        needs.stream().filter(need -> !need.carried(stock) && need.reachable(stock)).findFirst().ifPresent(need ->
+        // A craft the container makes up comes first, then one it holds only part of
+        needs.stream().filter(need -> !need.carried(stock) && need.reachable(stock)).findFirst()
+                .or(() -> needs.stream().filter(need -> need.helped(stock)).findFirst()).ifPresent(need ->
         {
             var parts = need.wanted().entrySet().stream().map(entry -> new RecipeSheet.Part(entry.getKey(), entry.getValue())).toList();
             actions.add(new Action(button(true), () -> ClientPlayNetworking.send(new PinnedPayloads.Gather(menu.containerId, parts))));
@@ -256,6 +271,17 @@ public final class PinnedPage
     {
         if (button != InputConstants.MOUSE_BUTTON_LEFT)
             return false;
+        if (shownBeside != null && shownBeside.overCardPin(mouseX, mouseY))
+        {
+            var minecraft = Minecraft.getInstance();
+            var item = pinned();
+            if (item != null)
+                toggle(item);
+            shownBeside = null;
+            shownActions.clear();
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 0.8F));
+            return true;
+        }
         for (var action : shownActions)
         {
             if (action.button().isMouseOver(mouseX, mouseY))
@@ -272,6 +298,12 @@ public final class PinnedPage
     public static int @Nullable [] cardSlotPosition()
     {
         return card == null ? null : card.firstSlotCenter().orElse(null);
+    }
+
+    /** The middle of the pin's mark on the card beside the open screen, for tests that unpin it there. */
+    public static int @Nullable [] cardPinPosition()
+    {
+        return shownBeside == null ? null : shownBeside.cardPinPosition();
     }
 
     /** Where the plates under the card beside the open screen stand, for tests: the middle of each, top first. */
