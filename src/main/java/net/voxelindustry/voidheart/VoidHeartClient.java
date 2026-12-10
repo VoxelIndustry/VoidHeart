@@ -422,6 +422,11 @@ public class VoidHeartClient implements ClientModInitializer
             if (context.player().containerMenu instanceof HoardMenu menu && menu.containerId == payload.containerId())
                 menu.receive(payload);
         });
+        ClientPlayNetworking.registerGlobalReceiver(WorksPayloads.Scope.TYPE, (payload, context) ->
+        {
+            if (context.player().containerMenu instanceof HoardMenu menu && menu.containerId == payload.containerId())
+                menu.receive(payload);
+        });
         ShieldingApparatusItem.openFromSlot = holder -> ClientPlayNetworking.send(new ShieldPayloads.Open(holder));
         ClientTooltipComponentCallback.EVENT.register(data -> data instanceof ApparatusTooltip tooltip ? new ClientApparatusTooltip(tooltip) : null);
         ClientTooltipComponentCallback.EVENT.register(data -> data instanceof net.voxelindustry.voidheart.client.screen.ItemRowsTooltip rows

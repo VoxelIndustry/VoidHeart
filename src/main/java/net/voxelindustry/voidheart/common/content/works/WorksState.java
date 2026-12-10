@@ -106,22 +106,40 @@ public class WorksState extends SavedData
     /** Saved with each covenant's works beside the owners'; a save from before covenants had works still loads. */
     public static final Codec<WorksState> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, Owner.CODEC).fieldOf("owners").forGetter(state -> state.owners),
-            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Owner.CODEC).optionalFieldOf("covenants", Map.of()).forGetter(state -> state.covenants)
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Owner.CODEC).optionalFieldOf("covenants", Map.of()).forGetter(state -> state.covenants),
+            UUIDUtil.STRING_CODEC.listOf().optionalFieldOf("own_works", List.of()).forGetter(state -> List.copyOf(state.ownWorks))
     ).apply(instance, WorksState::new));
 
     public static final SavedDataType<WorksState> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(MODID, "works"), WorksState::new, CODEC, null);
 
     private final Map<UUID, Owner> owners    = new HashMap<>();
     private final Map<UUID, Owner> covenants = new HashMap<>();
+    /** The players whose Reckoning they last turned to their own works while in a covenant, which otherwise opens on the covenant's. */
+    private final java.util.Set<UUID> ownWorks = new java.util.HashSet<>();
 
     public WorksState()
     {
     }
 
-    private WorksState(Map<UUID, Owner> owners, Map<UUID, Owner> covenants)
+    private WorksState(Map<UUID, Owner> owners, Map<UUID, Owner> covenants, List<UUID> ownWorks)
     {
         this.owners.putAll(owners);
         this.covenants.putAll(covenants);
+        this.ownWorks.addAll(ownWorks);
+    }
+
+    /**
+     * @return whether the player's Reckoning opens on the covenant's works when they may order for one, as it does until they turn it to their own
+     */
+    public boolean prefersCovenant(UUID player)
+    {
+        return !ownWorks.contains(player);
+    }
+
+    public void preferCovenant(UUID player, boolean covenant)
+    {
+        if (covenant ? ownWorks.remove(player) : ownWorks.add(player))
+            setDirty();
     }
 
     public static WorksState get(MinecraftServer server)

@@ -667,7 +667,7 @@ final class WorksView
         int x = sideLeft(left);
         // Titled as the main slab is, the count of orders where the main slab has its search
         int titleX = sideSlab(left) + SIDE_PAD + 2;
-        graphics.text(font, Component.translatable(MODID + ".works.side.title"), titleX, top + 8, KNOWN_COLOR, false);
+        graphics.text(font, Component.translatable(MODID + ".works.side.title" + (menu.isWorksForCovenant() ? ".covenant" : "")), titleX, top + 8, KNOWN_COLOR, false);
         if (!jobs.isEmpty())
         {
             var count = jobs.size() > JOB_ROWS ? (jobScroll + 1) + "-" + Math.min(jobs.size(), jobScroll + JOB_ROWS) + " / " + jobs.size()
@@ -810,7 +810,7 @@ final class WorksView
             return Component.translatable(MODID + ".works.whisper.ready");
         }
         if (roster)
-            return menu.getRoster().isEmpty() ? Component.translatable(MODID + ".works.whisper.no_officiant")
+            return menu.getRoster().isEmpty() ? Component.translatable(MODID + ".works.whisper.no_officiant" + (menu.isWorksForCovenant() ? ".covenant" : ""))
                     : Component.translatable(MODID + ".works.whisper.roster", menu.getRoster().size());
         if (menu.getMakeable().isEmpty())
             return Component.translatable(MODID + ".works.whisper.no_station");
@@ -996,6 +996,18 @@ final class WorksView
             return;
         var kept = menu.getKeeps().stream().anyMatch(keep -> keep.item().equals(chosen) && keep.level() == amount);
         ClientPlayNetworking.send(new WorksPayloads.Keep(menu.containerId, chosen, kept ? 0 : amount));
+    }
+
+    /**
+     * Turns the works shown to the covenant's or back to the player's own, leaving whatever was chosen.
+     */
+    void toggleScope()
+    {
+        ClientPlayNetworking.send(new WorksPayloads.SetScope(menu.containerId, !menu.isWorksForCovenant()));
+        job = null;
+        roster = false;
+        chosen = null;
+        menu.clearPlan();
     }
 
     void cancelShown()

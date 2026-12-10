@@ -38,9 +38,17 @@ public final class ReckoningSync
         var state = WorksState.get(server);
         for (var player : server.getPlayerList().getPlayers())
         {
+            // The player's own orders, and those they placed for their covenant, the oldest first
+            var jobs = new java.util.ArrayList<Map.Entry<WorksQueue.Job, WorksState.Owner>>();
             var works = state.owners().get(player.getUUID());
-            var jobs = works == null ? java.util.List.<WorksQueue.Job>of() : works.queue().jobs();
-            var shown = new WorksPayloads.Shown(jobs.isEmpty() ? Optional.empty() : Optional.of(WorksPayloads.Job.of(jobs.getFirst(), works)),
+            if (works != null)
+                works.queue().jobs().forEach(job -> jobs.add(Map.entry(job, works)));
+            var covenant = net.voxelindustry.voidheart.common.content.covenant.Covenants.of(server, player.getUUID())
+                    .map(found -> state.covenants().get(found.id())).orElse(null);
+            if (covenant != null)
+                covenant.queue().jobs().stream().filter(job -> player.getUUID().equals(job.orderer())).forEach(job -> jobs.add(Map.entry(job, covenant)));
+            jobs.sort(java.util.Comparator.comparingLong(entry -> entry.getKey().orderedAt()));
+            var shown = new WorksPayloads.Shown(jobs.isEmpty() ? Optional.empty() : Optional.of(WorksPayloads.Job.of(jobs.getFirst().getKey(), jobs.getFirst().getValue())),
                     Math.max(0, jobs.size() - 1));
             var hash = shown.hashCode();
             if (Integer.valueOf(hash).equals(SENT.get(player.getUUID())))

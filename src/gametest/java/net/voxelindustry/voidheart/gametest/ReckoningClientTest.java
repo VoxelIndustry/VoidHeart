@@ -79,6 +79,7 @@ public class ReckoningClientTest implements FabricClientGameTest
             checkPlan(context, server);
             checkOrder(context, server);
             checkKeep(context, server);
+            checkCovenantWorks(context, server);
             checkEssencePlan(context, server);
             checkCraftLeftoversNotFromHoard(server);
             checkRoster(context, server);
@@ -549,5 +550,73 @@ public class ReckoningClientTest implements FabricClientGameTest
             expect(tile != null && !tile.getView().reckoning(), "the table still holds the lens");
             expect(player.getInventory().countItem(WorksContent.MEMORIAM_LENS) == 1, "the lens did not come back");
         });
+    }
+
+    private static final java.util.UUID MATE = java.util.UUID.fromString("2b7d5e1a-8c4f-4f0e-b1a2-6d3c9e8f7a12");
+
+    private static net.voxelindustry.voidheart.common.content.hoard.HoardKey covenantKey(MinecraftServer minecraft)
+    {
+        return net.voxelindustry.voidheart.common.content.hoard.HoardKey.covenant(net.voxelindustry.voidheart.common.content.covenant.Covenants
+                .of(minecraft, player(minecraft).getUUID()).orElseThrow(() -> new AssertionError("the player is in no covenant")).id());
+    }
+
+    private static PocketHoard.Hoard covenantHoard(MinecraftServer minecraft)
+    {
+        return PocketHoard.get(minecraft).of(covenantKey(minecraft));
+    }
+
+    /**
+     * Alone, the Reckoning has no switch. In a covenant of two it opens on the covenant's works: ender shards are planned from the covenant's hoard,
+     * ordered into the covenant's queue in the player's name and made there by the Officiant widened to it. Turned to the player's own works, it stays
+     * so.
+     */
+    private static void checkCovenantWorks(ClientGameTestContext context, TestServerContext server)
+    {
+        expect(!onScreen(context, screen -> screen.getMenu().isWorksScopeAvailable()), "the switch to a covenant's works shows with no covenant");
+        server.runOnServer(minecraft ->
+        {
+            var self = player(minecraft).getUUID();
+            var covenants = net.voxelindustry.voidheart.common.content.covenant.Covenants.get(minecraft);
+            expect(covenants.change(book -> book.invite(self, MATE)).done() && covenants.change(book -> book.accept(MATE, self)).done(),
+                    "the player should found a covenant with a mate");
+            // Room a member's coffer would lend, set straight on the covenant's hoard
+            covenantHoard(minecraft).setCoffer(new BlockPos(0, -60, 0), 256);
+            covenantHoard(minecraft).insert(ItemVariant.of(Items.ENDER_PEARL), 1);
+            ((OfficiantTile) minecraft.overworld().getBlockEntity(TABLE.below())).toggleWidening(player(minecraft));
+        });
+        waitOnScreen(context, 60, "the Reckoning never turned to the covenant's works",
+                screen -> screen.getMenu().isWorksScopeAvailable() && screen.getMenu().isWorksForCovenant());
+        context.waitTicks(5);
+        shot(context, "reckoning-covenant-works");
+
+        click(context, onScreen(context, screen -> screen.makeableCenter(SHARD)));
+        waitOnScreen(context, 40, "no plan came for the covenant's ender shards", screen -> screen.getMenu().getPlan() != null && screen.getMenu().getPlan().item().equals(SHARD));
+        expect(onScreen(context, screen -> screen.getMenu().getPlan().graph().nodes().stream()
+                        .anyMatch(node -> node.item().equals(ItemVariant.of(Items.ENDER_PEARL)) && node.fromStock() >= 1)),
+                "the covenant's plan does not take the ender pearl from the covenant's hoard");
+        clickControl(context, "begin");
+        waitOnScreen(context, 40, "the covenant's order never showed", screen -> screen.getMenu().getJobs().size() == 1);
+        server.runOnServer(minecraft ->
+        {
+            var covenantJobs = WorksState.get(minecraft).of(covenantKey(minecraft)).jobs();
+            expect(covenantJobs.size() == 1 && player(minecraft).getUUID().equals(covenantJobs.getFirst().orderer()),
+                    "the order was not queued for the covenant in the player's name: " + covenantJobs);
+            expect(WorksState.get(minecraft).of(player(minecraft).getUUID()).jobs().isEmpty(), "the covenant's order went into the player's own queue");
+        });
+        waitFor(context, server, 300, "the widened Officiant never made the covenant's ender shards",
+                minecraft -> covenantHoard(minecraft).count(SHARD) >= 4);
+        waitOnScreen(context, 100, "the covenant's finished order still shows", screen -> screen.getMenu().getJobs().isEmpty());
+
+        // Turned to the player's own works, and remembered so
+        clickControl(context, "scope");
+        waitOnScreen(context, 40, "the Reckoning never turned to the player's own works", screen -> !screen.getMenu().isWorksForCovenant());
+        server.runOnServer(minecraft ->
+        {
+            expect(!WorksState.get(minecraft).prefersCovenant(player(minecraft).getUUID()), "turning to the player's own works was not remembered");
+            ((OfficiantTile) minecraft.overworld().getBlockEntity(TABLE.below())).toggleWidening(player(minecraft));
+            covenantHoard(minecraft).extract(SHARD, covenantHoard(minecraft).count(SHARD));
+            expect(net.voxelindustry.voidheart.common.content.covenant.Covenants.get(minecraft).change(book -> book.leave(MATE)).done(), "the mate could not leave");
+        });
+        waitOnScreen(context, 60, "the switch still shows with the mate gone", screen -> !screen.getMenu().isWorksScopeAvailable());
     }
 }

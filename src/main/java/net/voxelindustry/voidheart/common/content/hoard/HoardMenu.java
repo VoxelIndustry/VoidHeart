@@ -89,6 +89,12 @@ public class HoardMenu extends AbstractContainerMenu
     private List<WorksPayloads.Kept> keeps = List.of();
     @Getter
     private List<WorksPayloads.Station> roster = List.of();
+    /** Whether the viewer may turn the works to their covenant's, being in one of two or more. */
+    @Getter
+    private boolean worksScopeAvailable;
+    /** Whether the works shown are the covenant's rather than the viewer's own. */
+    @Getter
+    private boolean worksForCovenant;
 
     public HoardMenu(int containerId, Inventory inventory, Opening opening)
     {
@@ -205,6 +211,15 @@ public class HoardMenu extends AbstractContainerMenu
     public void receive(WorksPayloads.Roster roster)
     {
         this.roster = List.copyOf(roster.stations());
+    }
+
+    public void receive(WorksPayloads.Scope scope)
+    {
+        // A plan drawn for the other works no longer stands
+        if (scope.covenant() != worksForCovenant)
+            plan = null;
+        worksScopeAvailable = scope.available();
+        worksForCovenant = scope.covenant();
     }
 
     public void receive(WorksPayloads.Jobs jobs)

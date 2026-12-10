@@ -102,6 +102,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
     private ResearchButton keepButton;
     private ResearchButton cancelButton;
     private ResearchButton stationsButton;
+    private ResearchButton scopeButton;
     /** The amount to plan, typed or stepped. */
     private EditBox amountBox;
     /** Whether the left button went down on a graph, so moving it pans the graph. */
@@ -321,6 +322,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         keepButton = worksButton(x + 141, y, 27, BUTTON_H, true, "keep", button -> works.keep());
         cancelButton = worksButton(x + 63, y, 76, BUTTON_H, true, "cancel", button -> works.cancelShown());
         stationsButton = worksButton(x, y, 62, BUTTON_H, true, "stations", button -> works.roster = true);
+        scopeButton = worksButton(x + 63, y, 76, BUTTON_H, true, "scope.personal", button -> works.toggleScope());
 
         // The amount, typed or stepped, between its steps
         amountBox = new EditBox(font, leftPos + x + 28, topPos + y + 2, 20, BUTTON_H - 2, Component.translatable(MODID + ".works.amount"));
@@ -359,6 +361,14 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         boolean roster = worksTab && !graph && works.roster;
         backButton.visible = graph || roster;
         stationsButton.visible = worksTab && !graph && !roster;
+        // In a covenant of two or more, whose works are shown and ordered into
+        scopeButton.visible = worksTab && !graph && !roster && menu.isWorksScopeAvailable();
+        var scope = menu.isWorksForCovenant() ? "covenant" : "personal";
+        if (!scopeButton.getMessage().getString().equals(Component.translatable(MODID + ".works.button.scope." + scope).getString()))
+        {
+            scopeButton.setMessage(Component.translatable(MODID + ".works.button.scope." + scope));
+            scopeButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(MODID + ".works.button.scope." + scope + ".tooltip")));
+        }
         lessButton.visible = moreButton.visible = beginButton.visible = keepButton.visible = amountBox.visible = graph && !job;
         cancelButton.visible = job;
         keepButton.setMessage(Component.translatable(MODID + ".works.button." + (works.isKept() ? "kept" : "keep")));
@@ -423,6 +433,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
             case "keep" -> keepButton;
             case "cancel" -> cancelButton;
             case "stations" -> stationsButton;
+            case "scope" -> scopeButton;
             case "hoard" -> hoardTabButton;
             default -> worksTabButton;
         };

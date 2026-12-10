@@ -322,6 +322,46 @@ public final class WorksPayloads
         }
     }
 
+    /**
+     * Whose works the Reckoning shows and orders into.
+     *
+     * @param available whether the viewer may order for a covenant at all, being in one of two or more
+     * @param covenant  whether it shows the covenant's works rather than the viewer's own
+     */
+    public record Scope(int containerId, boolean available, boolean covenant) implements CustomPacketPayload
+    {
+        public static final Type<Scope> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "works_scope"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Scope> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Scope::containerId,
+                ByteBufCodecs.BOOL, Scope::available,
+                ByteBufCodecs.BOOL, Scope::covenant,
+                Scope::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type()
+        {
+            return TYPE;
+        }
+    }
+
+    /**
+     * Turns the Reckoning to the covenant's works or back to the viewer's own, remembered for the next time.
+     */
+    public record SetScope(int containerId, boolean covenant) implements CustomPacketPayload
+    {
+        public static final Type<SetScope> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "works_set_scope"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, SetScope> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, SetScope::containerId,
+                ByteBufCodecs.BOOL, SetScope::covenant,
+                SetScope::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type()
+        {
+            return TYPE;
+        }
+    }
+
     private WorksPayloads()
     {
     }
@@ -339,6 +379,8 @@ public final class WorksPayloads
         PayloadTypeRegistry.clientboundPlay().register(Jobs.TYPE, Jobs.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Shown.TYPE, Shown.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Roster.TYPE, Roster.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Scope.TYPE, Scope.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(SetScope.TYPE, SetScope.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(AskPlan.TYPE, AskPlan.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Begin.TYPE, Begin.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Cancel.TYPE, Cancel.STREAM_CODEC);
@@ -348,6 +390,7 @@ public final class WorksPayloads
         ServerPlayNetworking.registerGlobalReceiver(Begin.TYPE, (begin, context) -> session(context.player(), begin.containerId(), s -> s.begin(begin.item(), begin.count())));
         ServerPlayNetworking.registerGlobalReceiver(Cancel.TYPE, (cancel, context) -> session(context.player(), cancel.containerId(), s -> s.cancel(cancel.job())));
         ServerPlayNetworking.registerGlobalReceiver(Keep.TYPE, (keep, context) -> session(context.player(), keep.containerId(), s -> s.keep(keep.item(), keep.level())));
+        ServerPlayNetworking.registerGlobalReceiver(SetScope.TYPE, (scope, context) -> session(context.player(), scope.containerId(), s -> s.setScope(scope.covenant())));
         ServerPlayNetworking.registerGlobalReceiver(SetWayAside.TYPE, (aside, context) -> session(context.player(), aside.containerId(),
                 s -> s.setWayAside(aside.item(), aside.recipe(), aside.bringBack())));
     }
