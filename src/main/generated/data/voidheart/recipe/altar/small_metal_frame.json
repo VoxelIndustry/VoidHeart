@@ -1,33 +1,33 @@
 {
   "type": "voidheart:altar",
   "aspects": {
-    "voidheart:stillness": 3000
+    "voidheart:fiery": 1500
   },
   "inputs": {
     "minecraft:itemstack": [
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:spider_eye"
+        "item": "voidheart:listless_lead_nugget"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:ender_eye"
+        "item": "minecraft:rabbit_foot"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:void_pearl"
+        "item": "minecraft:feather"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:slime_ball"
+        "item": "minecraft:armadillo_scute"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:ender_shard"
+        "item": "voidheart:listless_lead_nugget"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:ender_shard"
+        "item": "voidheart:listless_lead_nugget"
       }
     ]
   },
@@ -35,9 +35,9 @@
     "minecraft:itemstack": [
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:shoulder_eye"
+        "item": "voidheart:small_metal_frame"
       }
     ]
   },
-  "time": 40
+  "time": 20
 }

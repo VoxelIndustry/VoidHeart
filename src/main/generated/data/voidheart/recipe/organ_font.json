@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "V": "voidheart:voidstone_polished"
+  },
+  "pattern": [
+    "V V",
+    "VVV",
+    " V "
+  ],
+  "result": {
+    "id": "voidheart:organ_font"
+  }
+}

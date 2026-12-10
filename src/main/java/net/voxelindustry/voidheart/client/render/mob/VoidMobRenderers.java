@@ -126,6 +126,10 @@ public final class VoidMobRenderers
         EntityRenderers.register(VoidHeartEntities.HARVEST_WRAITH, HarvestWraithRender::new);
         EntityRenderers.register(VoidHeartEntities.THROWN_BLIGHT_SPEAR, ThrownBlightSpearRender::new);
         EntityRenderers.register(VoidHeartEntities.ECLIPSE_BOLT, EclipseBoltRender::new);
+        EntityRenderers.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.SMALL_ABOMINATION, context -> new AbominationRender(context, net.voxelindustry.voidheart.common.content.abomination.FrameSize.SMALL));
+        EntityRenderers.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.MEDIUM_ABOMINATION, context -> new AbominationRender(context, net.voxelindustry.voidheart.common.content.abomination.FrameSize.MEDIUM));
+        EntityRenderers.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.LARGE_ABOMINATION, context -> new AbominationRender(context, net.voxelindustry.voidheart.common.content.abomination.FrameSize.LARGE));
+        AbominationRender.register();
         EntityRenderers.register(VoidHeartEntities.WRAITH_SCARAB, WraithScarabRender::new);
         EntityRenderers.register(VoidHeartEntities.WRAITH_BEAST, WraithBeastRender::new);
         EntityRenderers.register(VoidHeartEntities.CORRUPTED_CRAB_SMALL, crab(CorruptedCrab.Size.SMALL));

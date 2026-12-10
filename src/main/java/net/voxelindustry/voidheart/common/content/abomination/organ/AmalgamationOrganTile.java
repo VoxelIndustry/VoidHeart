@@ -1,0 +1,698 @@
+package net.voxelindustry.voidheart.common.content.abomination.organ;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Containers;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.WorldlyContainer;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.steamlayer.tile.TileBase;
+import net.voxelindustry.voidheart.common.content.abomination.Abomination;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationBalance;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationPart;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
+import net.voxelindustry.voidheart.common.content.abomination.BloodTier;
+import net.voxelindustry.voidheart.common.content.abomination.Calling;
+import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
+import net.voxelindustry.voidheart.common.content.abomination.FrameItem;
+import net.voxelindustry.voidheart.common.content.abomination.MakingRules;
+import net.voxelindustry.voidheart.common.content.abomination.OrganStop;
+import net.voxelindustry.voidheart.common.content.abomination.ReagentItem;
+import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.essence.EssenceType;
+import net.voxelindustry.voidheart.common.content.essence.IEssenceReceiver;
+import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.voxelindustry.voidheart.common.curse.Corruption;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
+import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+
+/**
+ * An Amalgamation Organ's console: a frame and the reagents for its parts lie in it, and its stops and seed are set from its screen. Played, it draws its
+ * maker's blood into the font and the frame's essence from relays, bar by bar, and once the hymn closes what it made rises from the font.
+ * <p>
+ * The hymn only plays on while its maker stands at the font with blood to spare and the essence keeps pace. Short of either it holds its note, and held
+ * {@link AbominationBalance#HOLD_TICKS} it spoils: the blood and essence are lost, the frame and reagents stay.
+ * <p>
+ * With no frame and the Shoulder Eye's three reagents laid, it plays the first small making instead, and a Shoulder Eye rises from the font.
+ */
+public class AmalgamationOrganTile extends TileBase implements WorldlyContainer, IEssenceReceiver
+{
+    public static final int FRAME    = 0;
+    public static final int REAGENT  = 1;
+    public static final int REAGENTS = 7;
+    public static final int SLOTS    = REAGENT + REAGENTS;
+
+    public static final int DATA_RANKS           = 0;
+    public static final int DATA_TICK            = 1;
+    public static final int DATA_TOTAL           = 2;
+    public static final int DATA_DRAUGHTS        = 3;
+    public static final int DATA_DRAUGHTS_NEEDED = 4;
+    public static final int DATA_ESSENCE         = 5;
+    public static final int DATA_ESSENCE_NEEDED  = 6;
+    public static final int DATA_SEED_LOW        = 7;
+    public static final int DATA_SEED_HIGH       = 8;
+    public static final int DATA_STOPS           = 9;
+    /** Why the laid making can't be played, as bits: {@link MakingRules.Refusal} ordinals, then the organ's own from {@link #REFUSE_NO_FRAME}. */
+    public static final int DATA_REFUSALS        = 10;
+    /** 0 while idle, 1 while the hymn plays on, 2 while it holds its note. */
+    public static final int DATA_STATE           = 11;
+    public static final int DATA_HELD            = 12;
+    public static final int DATA_COUNT           = 13;
+
+    public static final int REFUSE_NO_FRAME       = 1 << 8;
+    public static final int REFUSE_NO_FONT        = 1 << 9;
+    public static final int REFUSE_STRAY_REAGENT  = 1 << 10;
+    public static final int REFUSE_NOT_RESEARCHED = 1 << 11;
+    public static final int REFUSE_PLAYING        = 1 << 12;
+
+    public static final int BUTTON_STOP   = 0;
+    public static final int BUTTON_RECAST = 10;
+    public static final int BUTTON_PLAY   = 30;
+
+    /** Seeds are kept to 30 bits, so they cross to the screen in two halves of a menu's short data. */
+    private static final int SEED_BITS = 15;
+    private static final int SEED_MASK = (1 << SEED_BITS) - 1;
+
+    private static final Identifier MAKER_OF_LIFE = Identifier.fromNamespaceAndPath(MODID, "maker_of_life");
+    private static final Identifier SHOULDER_EYE  = Identifier.fromNamespaceAndPath(MODID, "shoulder_eye");
+
+    private final NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
+
+    // Set from the screen
+    private final Set<OrganStop> stops = EnumSet.noneOf(OrganStop.class);
+    private       int            seed;
+
+    // The making under way, if any
+    private @Nullable UUID               maker;
+    private @Nullable AbominationDesign  making;
+    private           boolean            lesson;
+    private           int                tick;
+    private           int                total;
+    private           int                draughts;
+    private           int                draughtsNeeded;
+    private           int                essence;
+    private           int                essenceNeeded;
+    private           int                held;
+
+    // Server only, refreshed now and then
+    private int     ranks;
+    private boolean font;
+    private boolean holding;
+
+    private final ContainerData data = new ContainerData()
+    {
+        @Override
+        public int get(int index)
+        {
+            return switch (index)
+            {
+                case DATA_RANKS -> ranks;
+                case DATA_TICK -> tick;
+                case DATA_TOTAL -> total;
+                case DATA_DRAUGHTS -> draughts;
+                case DATA_DRAUGHTS_NEEDED -> draughtsNeeded;
+                case DATA_ESSENCE -> essence;
+                case DATA_ESSENCE_NEEDED -> essenceNeeded;
+                case DATA_SEED_LOW -> seed & SEED_MASK;
+                case DATA_SEED_HIGH -> seed >>> SEED_BITS & SEED_MASK;
+                case DATA_STOPS -> stopBits();
+                case DATA_STATE -> isPlaying() ? (holding ? 2 : 1) : 0;
+                case DATA_HELD -> held;
+                default -> 0;
+            };
+        }
+
+        @Override
+        public void set(int index, int value)
+        {
+        }
+
+        @Override
+        public int getCount()
+        {
+            return DATA_COUNT;
+        }
+    };
+
+    public AmalgamationOrganTile(BlockPos pos, BlockState state)
+    {
+        super(AbominationContent.AMALGAMATION_ORGAN_TILE, pos, state);
+    }
+
+    public ContainerData data()
+    {
+        return data;
+    }
+
+    public boolean isPlaying()
+    {
+        return maker != null;
+    }
+
+    public int ranks()
+    {
+        return ranks;
+    }
+
+    public boolean hasFont()
+    {
+        return font;
+    }
+
+    /** Whether a making under way waits on its maker, its blood, its essence or its organ. */
+    public boolean isHolding()
+    {
+        return isPlaying() && holding;
+    }
+
+    private Direction facing()
+    {
+        return getBlockState().getValue(AmalgamationOrganBlock.FACING);
+    }
+
+    public BlockPos fontPos()
+    {
+        return OrganLayout.font(worldPosition, facing());
+    }
+
+    // Ticking ---------------------------------------------------------------------------------------------------------
+
+    public static void tick(Level level, BlockPos pos, BlockState state, AmalgamationOrganTile organ)
+    {
+        if (!(level instanceof ServerLevel serverLevel))
+            return;
+        if (level.getGameTime() % 20 == 0 || organ.isPlaying())
+            organ.survey();
+        if (organ.isPlaying())
+            organ.play(serverLevel);
+    }
+
+    /** Counts the ranks standing behind the console and looks for the font before it. */
+    public void survey()
+    {
+        if (level == null)
+            return;
+        ranks = OrganLayout.ranks(worldPosition, facing(), place -> level.getBlockState(place).getBlock() instanceof OrganPipeBlock pipe ? pipe.grade() : 0);
+        font = level.getBlockState(fontPos()).getBlock() instanceof OrganFontBlock;
+    }
+
+    private void play(ServerLevel level)
+    {
+        var player = maker == null ? null : level.getServer().getPlayerList().getPlayer(maker);
+        var fontCenter = Vec3.atBottomCenterOf(fontPos()).add(0, 0.8, 0);
+        boolean present = player != null && player.level() == level && player.isAlive()
+                && player.position().distanceTo(fontCenter.subtract(0, 0.8, 0)) <= AbominationBalance.FONT_REACH;
+        boolean standing = font && ranks >= (making == null ? 1 : making.size().ranks());
+        boolean fed = essence >= (long) essenceNeeded * (tick + 1) / total;
+
+        boolean draws = MakingRules.drawsOn(tick, draughtsNeeded, total) && draughts < draughtsNeeded;
+        boolean bled = !draws || present && player.getHealth() > AbominationBalance.MAKER_FLOOR_HEALTH + AbominationBalance.MAKER_DRAUGHT_HEALTH;
+
+        if (present && standing && fed && bled)
+        {
+            if (draws)
+                bleed(level, player, fontCenter);
+            for (var note : OrganHymn.at(tick, total, seed, ranks))
+                level.playSound(null, worldPosition, switch (note.voice())
+                {
+                    case PEDAL -> SoundEvents.NOTE_BLOCK_DIDGERIDOO.value();
+                    case BASS -> SoundEvents.NOTE_BLOCK_BASS.value();
+                    case FLUTE -> SoundEvents.NOTE_BLOCK_FLUTE.value();
+                }, SoundSource.BLOCKS, note.voice() == OrganHymn.Voice.FLUTE ? 1.2F : 1.6F, note.pitch());
+            holding = false;
+            held = 0;
+            tick++;
+            if (tick >= total)
+                finish(level, player, fontCenter);
+            setChanged();
+            return;
+        }
+
+        holding = true;
+        held++;
+        if (held % 40 == 1)
+            level.playSound(null, worldPosition, SoundEvents.NOTE_BLOCK_DIDGERIDOO.value(), SoundSource.BLOCKS, 1.4F, 0.5F);
+        if (held >= AbominationBalance.HOLD_TICKS)
+            spoil(level, player);
+        setChanged();
+    }
+
+    private void bleed(ServerLevel level, ServerPlayer player, Vec3 fontCenter)
+    {
+        player.setHealth(player.getHealth() - AbominationBalance.MAKER_DRAUGHT_HEALTH);
+        draughts++;
+        level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_HURT_SWEET_BERRY_BUSH, SoundSource.PLAYERS, 0.8F, 0.7F);
+        var from = player.position().add(0, player.getBbHeight() * 0.6, 0);
+        var blood = new DustParticleOptions(0x6E0B12, 1.2F);
+        for (int step = 0; step <= 8; step++)
+        {
+            var at = from.lerp(fontCenter, step / 8D);
+            level.sendParticles(blood, at.x, at.y, at.z, 2, 0.05, 0.05, 0.05, 0);
+        }
+    }
+
+    private void finish(ServerLevel level, @Nullable ServerPlayer player, Vec3 fontCenter)
+    {
+        var rise = Vec3.atBottomCenterOf(fontPos().above());
+        if (lesson)
+        {
+            var eye = new ItemEntity(level, rise.x, rise.y, rise.z, new ItemStack(VoidHeartItems.SHOULDER_EYE));
+            eye.setDeltaMovement(0, 0.15, 0);
+            level.addFreshEntity(eye);
+            for (int slot = REAGENT; slot < SLOTS; slot++)
+                if (!items.get(slot).isEmpty())
+                    items.get(slot).shrink(1);
+            if (player != null)
+                Corruption.raise(player, AbominationBalance.LESSON_CORRUPTION);
+        }
+        else if (making != null && maker != null)
+        {
+            var body = Abomination.typeOf(making.size()).create(level, EntitySpawnReason.MOB_SUMMONED);
+            if (body != null)
+            {
+                body.snapTo(rise.x, rise.y, rise.z, facing().toYRot(), 0);
+                body.form(making, player);
+                body.setPersistenceRequired();
+                level.addFreshEntity(body);
+                AbominationRoster.get(level.getServer()).keep(maker, making.size(), body.getUUID());
+            }
+            items.get(FRAME).shrink(1);
+            for (int slot = REAGENT; slot < SLOTS; slot++)
+                if (!items.get(slot).isEmpty())
+                    items.get(slot).shrink(1);
+            if (player != null)
+                Corruption.raise(player, MakingRules.corruption(making));
+        }
+
+        level.sendParticles(ParticleTypes.REVERSE_PORTAL, fontCenter.x, fontCenter.y + 0.4, fontCenter.z, 40, 0.3, 0.4, 0.3, 0.05);
+        level.playSound(null, fontPos(), SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.BLOCKS, 0.7F, 0.6F);
+        seed = newSeed(level);
+        reset();
+    }
+
+    private void spoil(ServerLevel level, @Nullable ServerPlayer player)
+    {
+        level.playSound(null, worldPosition, SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.BLOCKS, 2F, 0.5F);
+        level.playSound(null, fontPos(), SoundEvents.HONEY_BLOCK_BREAK, SoundSource.BLOCKS, 1F, 0.5F);
+        if (player != null)
+            player.sendOverlayMessage(Component.translatable("voidheart.organ.spoiled"));
+        reset();
+    }
+
+    private void reset()
+    {
+        maker = null;
+        making = null;
+        lesson = false;
+        tick = 0;
+        total = 0;
+        draughts = 0;
+        draughtsNeeded = 0;
+        essence = 0;
+        essenceNeeded = 0;
+        held = 0;
+        holding = false;
+        setChanged();
+        sync();
+    }
+
+    // The screen --------------------------------------------------------------------------------------------------------
+
+    /** Acts on a button pressed on a viewer's screen. */
+    public void press(ServerPlayer player, int button)
+    {
+        if (isPlaying() || level == null)
+            return;
+        if (button >= BUTTON_STOP && button < BUTTON_STOP + OrganStop.values().length)
+        {
+            var stop = OrganStop.values()[button - BUTTON_STOP];
+            if (!stops.remove(stop))
+                stops.add(stop);
+        }
+        else if (button == BUTTON_RECAST)
+            seed = newSeed(level);
+        else if (button == BUTTON_PLAY)
+            start(player);
+        setChanged();
+    }
+
+    private static int newSeed(Level level)
+    {
+        return level.getRandom().nextInt(1 << 2 * SEED_BITS);
+    }
+
+    private int stopBits()
+    {
+        int bits = 0;
+        for (var stop : stops)
+            bits |= 1 << stop.ordinal();
+        return bits;
+    }
+
+    /** Whether the reagents laid with no frame are the Shoulder Eye's, the first small making. */
+    public boolean laysLesson()
+    {
+        if (!items.get(FRAME).isEmpty())
+            return false;
+        var laid = new ArrayList<ItemStack>();
+        for (int slot = REAGENT; slot < SLOTS; slot++)
+            if (!items.get(slot).isEmpty())
+                laid.add(items.get(slot));
+        return laid.size() == 3
+                && laid.stream().anyMatch(stack -> stack.is(Items.SPIDER_EYE))
+                && laid.stream().anyMatch(stack -> stack.is(Items.ENDER_EYE))
+                && laid.stream().anyMatch(stack -> stack.is(VoidHeartItems.VOID_PEARL));
+    }
+
+    /** The making the frame and reagents laid describe, or null without a frame or with something laid that is no reagent. */
+    public @Nullable AbominationDesign laidDesign()
+    {
+        if (!(items.get(FRAME).getItem() instanceof FrameItem frame))
+            return null;
+        var parts = new ArrayList<AbominationPart>();
+        for (int slot = REAGENT; slot < SLOTS; slot++)
+        {
+            var stack = items.get(slot);
+            if (stack.isEmpty())
+                continue;
+            if (!(stack.getItem() instanceof ReagentItem reagent))
+                return null;
+            parts.add(reagent.part());
+        }
+        return new AbominationDesign(frame.size(), frame.form(), BloodTier.MAKER, parts, stops, Calling.COMPANION, seed);
+    }
+
+    /** Why this player can't play what is laid, as {@link #DATA_REFUSALS} bits, none when they can. */
+    public int refusalsFor(ServerPlayer player)
+    {
+        if (isPlaying())
+            return REFUSE_PLAYING;
+        var server = player.level().getServer();
+        int bits = font ? 0 : REFUSE_NO_FONT;
+        if (laysLesson())
+            return bits | (Knowledge.hasCompleted(server, player.getUUID(), SHOULDER_EYE) ? 0 : REFUSE_NOT_RESEARCHED);
+
+        if (!Knowledge.hasCompleted(server, player.getUUID(), MAKER_OF_LIFE))
+            bits |= REFUSE_NOT_RESEARCHED;
+        if (items.get(FRAME).isEmpty())
+            return bits | REFUSE_NO_FRAME;
+        var design = laidDesign();
+        if (design == null)
+            return bits | REFUSE_STRAY_REAGENT;
+
+        var known = EnumSet.noneOf(AbominationPart.class);
+        for (var part : AbominationPart.values())
+            if (Knowledge.hasCompleted(server, player.getUUID(), Identifier.fromNamespaceAndPath(MODID, part.family().research())))
+                known.add(part);
+        boolean taken = AbominationRoster.get(server).keptBy(player.getUUID(), design.size()).isPresent();
+        for (var refusal : MakingRules.check(design, ranks, known, taken))
+            bits |= 1 << refusal.ordinal();
+        return bits;
+    }
+
+    private void start(ServerPlayer player)
+    {
+        survey();
+        if (refusalsFor(player) != 0 || level == null)
+            return;
+        maker = player.getUUID();
+        tick = 0;
+        draughts = 0;
+        essence = 0;
+        held = 0;
+        if (laysLesson())
+        {
+            lesson = true;
+            making = null;
+            total = AbominationBalance.LESSON_TICKS;
+            draughtsNeeded = AbominationBalance.LESSON_DRAUGHTS;
+            essenceNeeded = AbominationBalance.LESSON_ESSENCE;
+        }
+        else
+        {
+            lesson = false;
+            making = laidDesign();
+            if (making == null)
+            {
+                maker = null;
+                return;
+            }
+            total = AbominationBalance.hymnTicks(making.size());
+            draughtsNeeded = MakingRules.blood(making);
+            essenceNeeded = AbominationBalance.essence(making.size());
+        }
+        setChanged();
+        sync();
+    }
+
+    /** The essence the making under way draws: its frame's form's, or Suffering for the Shoulder Eye. */
+    public @Nullable EssenceType drawing()
+    {
+        if (!isPlaying())
+            return null;
+        if (lesson || making == null)
+            return EssenceRegistry.SUFFERING;
+        return essenceOf(making.form());
+    }
+
+    public static EssenceType essenceOf(FrameForm form)
+    {
+        return switch (form)
+        {
+            case FLESH -> EssenceRegistry.SUFFERING;
+            case EARTH -> EssenceRegistry.STILLNESS;
+            case METAL -> EssenceRegistry.FIERY;
+        };
+    }
+
+    // Essence, through relays -------------------------------------------------------------------------------------------
+
+    @Override
+    public int spaceFor(EssenceType type)
+    {
+        return type == drawing() ? Math.max(0, essenceNeeded - essence) : 0;
+    }
+
+    @Override
+    public int receive(EssenceType type, int amount)
+    {
+        int taken = Math.min(amount, spaceFor(type));
+        if (taken <= 0)
+            return 0;
+        essence += taken;
+        setChanged();
+        return taken;
+    }
+
+    @Override
+    public int amountOf(EssenceType type)
+    {
+        return 0;
+    }
+
+    @Override
+    public int extract(EssenceType type, int amount)
+    {
+        return 0;
+    }
+
+    // Container, for the screen alone ---------------------------------------------------------------------------------
+
+    @Override
+    public int getContainerSize()
+    {
+        return SLOTS;
+    }
+
+    @Override
+    public boolean isEmpty()
+    {
+        return items.stream().allMatch(ItemStack::isEmpty);
+    }
+
+    @Override
+    public ItemStack getItem(int slot)
+    {
+        return items.get(slot);
+    }
+
+    @Override
+    public ItemStack removeItem(int slot, int amount)
+    {
+        if (isPlaying())
+            return ItemStack.EMPTY;
+        var taken = ContainerHelper.removeItem(items, slot, amount);
+        if (!taken.isEmpty())
+            setChanged();
+        return taken;
+    }
+
+    @Override
+    public ItemStack removeItemNoUpdate(int slot)
+    {
+        if (isPlaying())
+            return ItemStack.EMPTY;
+        return ContainerHelper.takeItem(items, slot);
+    }
+
+    @Override
+    public void setItem(int slot, ItemStack stack)
+    {
+        items.set(slot, stack);
+        stack.limitSize(getMaxStackSize(stack));
+        setChanged();
+    }
+
+    @Override
+    public boolean canPlaceItem(int slot, ItemStack stack)
+    {
+        if (isPlaying())
+            return false;
+        return slot == FRAME ? stack.getItem() instanceof FrameItem : true;
+    }
+
+    @Override
+    public boolean stillValid(Player player)
+    {
+        return level != null && level.getBlockEntity(worldPosition) == this
+                && player.distanceToSqr(Vec3.atCenterOf(worldPosition)) <= 64;
+    }
+
+    @Override
+    public void clearContent()
+    {
+        items.clear();
+        setChanged();
+    }
+
+    /** Hoppers can't reach it: what lies in it is laid by hand for one making. */
+    @Override
+    public int[] getSlotsForFace(Direction direction)
+    {
+        return new int[0];
+    }
+
+    @Override
+    public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction direction)
+    {
+        return false;
+    }
+
+    @Override
+    public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction direction)
+    {
+        return false;
+    }
+
+    // Lifecycle -----------------------------------------------------------------------------------------------------------
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state)
+    {
+        if (level != null && !level.isClientSide())
+            Containers.dropContents(level, pos, items);
+        super.preRemoveSideEffects(pos, state);
+    }
+
+    @Override
+    protected void loadAdditional(ValueInput tag)
+    {
+        super.loadAdditional(tag);
+        items.clear();
+        ContainerHelper.loadAllItems(tag, items);
+        stops.clear();
+        int bits = tag.getIntOr("stops", 0);
+        for (var stop : OrganStop.values())
+            if ((bits & 1 << stop.ordinal()) != 0)
+                stops.add(stop);
+        seed = tag.getIntOr("seed", 0) & (1 << 2 * SEED_BITS) - 1;
+
+        maker = tag.read("maker", UUIDUtil.CODEC).orElse(null);
+        making = tag.read("making", AbominationDesign.CODEC).orElse(null);
+        lesson = tag.getBooleanOr("lesson", false);
+        total = Math.max(0, tag.getIntOr("total", 0));
+        // A making saved without its design or hymn is let go rather than played on half-known
+        if (maker != null && (total <= 0 || making == null && !lesson))
+            maker = null;
+        tick = maker == null ? 0 : Math.clamp(tag.getIntOr("tick", 0), 0, total);
+        draughts = maker == null ? 0 : Math.max(0, tag.getIntOr("draughts", 0));
+        draughtsNeeded = maker == null ? 0 : Math.max(0, tag.getIntOr("draughts_needed", 0));
+        essence = maker == null ? 0 : Math.max(0, tag.getIntOr("essence", 0));
+        essenceNeeded = maker == null ? 0 : Math.max(0, tag.getIntOr("essence_needed", 0));
+        held = maker == null ? 0 : Math.max(0, tag.getIntOr("held", 0));
+        if (maker == null)
+        {
+            making = null;
+            lesson = false;
+            total = 0;
+        }
+    }
+
+    @Override
+    protected void saveAdditional(ValueOutput tag)
+    {
+        super.saveAdditional(tag);
+        ContainerHelper.saveAllItems(tag, items);
+        tag.putInt("stops", stopBits());
+        tag.putInt("seed", seed);
+        if (maker != null)
+        {
+            tag.store("maker", UUIDUtil.CODEC, maker);
+            if (making != null)
+                tag.store("making", AbominationDesign.CODEC, making);
+            tag.putBoolean("lesson", lesson);
+            tag.putInt("tick", tick);
+            tag.putInt("total", total);
+            tag.putInt("draughts", draughts);
+            tag.putInt("draughts_needed", draughtsNeeded);
+            tag.putInt("essence", essence);
+            tag.putInt("essence_needed", essenceNeeded);
+            tag.putInt("held", held);
+        }
+    }
+
+    /** For review: plays the making under way to its close at once. */
+    public boolean finishNow()
+    {
+        if (!(level instanceof ServerLevel serverLevel) || !isPlaying())
+            return false;
+        var player = maker == null ? null : serverLevel.getServer().getPlayerList().getPlayer(maker);
+        finish(serverLevel, player, Vec3.atBottomCenterOf(fontPos()).add(0, 0.8, 0));
+        return true;
+    }
+
+    public List<ItemStack> items()
+    {
+        return items;
+    }
+}

@@ -22,6 +22,8 @@ import net.minecraft.client.data.models.model.TextureSlot;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.client.data.models.model.TexturedModel;
 import net.minecraft.client.renderer.item.properties.select.ComponentContents;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
+import net.voxelindustry.voidheart.common.content.abomination.organ.OrganPipeBlock;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalDatagen;
 import net.voxelindustry.voidheart.common.content.daedalus.DaedalusStrongboxBlock;
 import net.voxelindustry.voidheart.common.content.rime.FrozenEffigyBlock;
@@ -146,6 +148,7 @@ public class ModelsProvider extends FabricModelProvider
         ForestModels.generate(generator);
         MycosisModels.generate(generator);
         registerAthanor();
+        registerAbominations();
         registerDaedalusDecor();
         registerRepairAndDoor();
         EnergyDatagen.blockModels(generator);
@@ -214,6 +217,30 @@ public class ModelsProvider extends FabricModelProvider
     /**
      * The core and alembic turn to face whoever placed them, the core glowing once lit. Their shapes and the crucible's are hand-written.
      */
+    /**
+     * The organ's console turns to face whoever placed it. Its pipes run across their row, the lowest of a column showing the mouth, and its font is a
+     * plain basin; both shapes are hand-written.
+     */
+    private void registerAbominations()
+    {
+        var organ = AbominationContent.AMALGAMATION_ORGAN;
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(organ, plainVariant(TexturedModel.ORIENTABLE_ONLY_TOP.create(organ, generator.modelOutput)))
+                .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+
+        var pipe = AbominationContent.ORGAN_PIPE;
+        var shaft = ModelLocationUtils.getModelLocation(pipe);
+        var mouth = ModelLocationUtils.getModelLocation(pipe, "_mouth");
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(pipe)
+                .with(PropertyDispatch.initial(OrganPipeBlock.AXIS, OrganPipeBlock.MOUTH)
+                        .select(net.minecraft.core.Direction.Axis.X, false, plainVariant(shaft))
+                        .select(net.minecraft.core.Direction.Axis.X, true, plainVariant(mouth))
+                        .select(net.minecraft.core.Direction.Axis.Z, false, plainVariant(shaft).with(BlockModelGenerators.Y_ROT_90))
+                        .select(net.minecraft.core.Direction.Axis.Z, true, plainVariant(mouth).with(BlockModelGenerators.Y_ROT_90))));
+
+        generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(AbominationContent.ORGAN_FONT,
+                plainVariant(ModelLocationUtils.getModelLocation(AbominationContent.ORGAN_FONT))));
+    }
+
     private void registerAthanor()
     {
         var idle = plainVariant(ModelLocationUtils.getModelLocation(VoidHeartBlocks.ATHANOR));
@@ -493,6 +520,11 @@ public class ModelsProvider extends FabricModelProvider
             generator.generateFlatItem(arm, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.IDEA_ABOUT_THE_VOID, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.SPARK_OF_UNDERSTANDING, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.LISTLESS_LEAD_NUGGET, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.HOLLOW_FEMUR, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.SEVERED_CHELA, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.GHOUL_JAW, ModelTemplates.FLAT_ITEM);
+        AbominationContent.FRAMES.values().forEach(forms -> forms.values().forEach(frame -> generator.generateFlatItem(frame, ModelTemplates.FLAT_ITEM)));
         generator.generateFlatItem(VoidHeartItems.TAINTED_BREAKTHROUGH, ModelTemplates.FLAT_ITEM);
         VoidHeartItems.SPAWN_EGGS.forEach(egg -> generator.generateFlatItem(egg, ModelTemplates.FLAT_ITEM));
         EnergyDatagen.itemModels(generator);

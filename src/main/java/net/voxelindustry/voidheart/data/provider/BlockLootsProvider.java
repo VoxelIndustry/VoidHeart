@@ -53,6 +53,9 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
     @Override
     public void generate()
     {
+        this.dropSelf(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.AMALGAMATION_ORGAN);
+        this.dropSelf(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.ORGAN_PIPE);
+        this.dropSelf(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.ORGAN_FONT);
         this.dropSelf(VoidHeartBlocks.VOID_SKELETON_HEAD);
         this.dropSelf(VoidHeartBlocks.INGROWN_KNOT);
         this.dropSelf(VoidHeartBlocks.CONDUCTOR_COIL);

@@ -34,7 +34,7 @@ final class AltarDraughts
         stillness(1_000, "apparatus_ember_ward", "apparatus_arrow_ward", "apparatus_blast_ward", "apparatus_arcane_ward", "apparatus_grudge_ward",
                 "armor_night_vision", "void_key");
         stillness(1_500, "apparatus_pulse_core", "apparatus_blink_core", "apparatus_stasis_core", "apparatus_mending_core", "hoard_coffer", "fold", "aspect_fold", "void_door");
-        stillness(3_000, "shoulder_eye", "azurium_spike", "fouled_azurium_spike", "armor_levitation",
+        stillness(3_000, "azurium_spike", "fouled_azurium_spike", "armor_levitation",
                 "wrought_anchor", "armor_rune_mount");
         stillness(4_000, "deep_siphon", "rift_key", "boundless_vessel", "armor_inertial_anchor", "armor_walking_pylon");
         // A Greater slate remembers a heavier rune; a Supreme one is cut for what the reactor's research teaches
@@ -47,6 +47,11 @@ final class AltarDraughts
         suffering(3_000, "meat_proxy", "fissure_seed");
         // Shards wrung back into a whole pearl, the way an Enderman's death once gave it
         suffering(1_000, "ender_pearl");
+
+        // A frame drinks its form's essence: flesh Suffering, earth Stillness, metal Fiery
+        suffering(1_500, "small_flesh_frame");
+        stillness(1_500, "small_earth_frame");
+        fiery(1_500, "small_metal_frame");
 
         contravoid(3_000, "void_blight_crossbow", "void_blight_rapier", "void_blight_scythe", "void_blight_spear");
         contravoid(2_000, "contravoid_reactor_core", "tesseract");

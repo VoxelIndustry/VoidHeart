@@ -222,6 +222,7 @@ public class VoidHeart implements ModInitializer
         VoidHeartMenus.registerMenus();
         EnergySetup.register();
         TwinVentricleContent.register();
+        net.voxelindustry.voidheart.common.content.abomination.AbominationContent.register();
         CrystalContent.register();
         net.voxelindustry.voidheart.common.content.rime.RimeContent.register();
         net.voxelindustry.voidheart.common.content.monastery.MonasteryContent.register();

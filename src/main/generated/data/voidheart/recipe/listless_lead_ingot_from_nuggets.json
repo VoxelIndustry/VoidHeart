@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "voidheart:listless_lead_nugget",
+    "voidheart:listless_lead_nugget",
+    "voidheart:listless_lead_nugget",
+    "voidheart:listless_lead_nugget",
+    "voidheart:listless_lead_nugget",
+    "voidheart:listless_lead_nugget",
+    "voidheart:listless_lead_nugget",
+    "voidheart:listless_lead_nugget",
+    "voidheart:listless_lead_nugget"
+  ],
+  "result": {
+    "id": "voidheart:listless_lead_ingot"
+  }
+}

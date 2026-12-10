@@ -1,0 +1,1299 @@
+-- Draws the Abominations' textures: the three sheets their generated bodies sample, the Amalgamation Organ's blocks, the small frames
+-- and harvested parts it takes, and the sigil of their research constellation.
+--
+--   entity/abomination/flesh.png, earth.png, metal.png   128x128 sheets of even materials, one per region of AbominationBodyPlan.Region:
+--       HIDE (0,0,128,64), LIMB (0,64,64,32), TRIM (64,64,64,32), TOOTH (0,96,4,3), CLAW (8,96,8,4); everything else stays clear.
+--       Boxes of any size sample HIDE, LIMB and TRIM anywhere, so each region is one material tiling on its own period, lit per feature
+--       (a sinew, a pebble, a plate's edge) rather than per face. TOOTH and CLAW are painted face by face from their 1x2x1 and 1x1x3 unwraps.
+--   block/amalgamation_organ_front.png, _side.png, _top.png   the defiled organ's console: dark wood, muted bronze, a little creeping flesh
+--   block/organ_pipe.png, organ_pipe_mouth.png, organ_pipe_end.png   one 4px pipe per 4 columns (u = 0, 4, 8, 12), tiling top to bottom
+--   block/organ_font.png, organ_font_inner.png   the font's carved voidstone basin with its bronze rim, and its stained bowl
+--   item/small_flesh_frame.png, small_earth_frame.png, small_metal_frame.png, listless_lead_nugget.png, hollow_femur.png,
+--        severed_chela.png, ghoul_jaw.png
+--   gui/research.png   only the 9x9 sigil at (60,132); every other pixel is copied as it was
+--
+-- Run from the repository root:
+--   "C:/Program Files (x86)/Steam/steamapps/common/Aseprite/Aseprite.exe" -b --script .claude/tools/abomination_textures.lua
+-- Optional: --script-param "out=<textures root to write>" and --script-param "res=<textures root to read research.png from>" (both default to the mod's).
+
+local out = app.params["out"] or "src/main/resources/assets/voidheart/textures"
+local res = app.params["res"] or out
+local pc = app.pixelColor
+local CLEAR = pc.rgba(0, 0, 0, 0)
+
+local function hex(s)
+  return pc.rgba(tonumber(s:sub(2, 3), 16), tonumber(s:sub(4, 5), 16), tonumber(s:sub(6, 7), 16), 255)
+end
+
+local function ramp(...)
+  local t = {}
+  for i, s in ipairs({ ... }) do t[i] = hex(s) end
+  return t
+end
+
+local function clamp(v, a, b)
+  if v < a then return a elseif v > b then return b end
+  return v
+end
+
+local function hash(x, y, salt)
+  local h = (math.floor(x) * 374761393 + math.floor(y) * 668265263 + (salt or 0) * 982451653) & 0xFFFFFFFF
+  h = ((h ~ (h >> 13)) * 1274126177) & 0xFFFFFFFF
+  h = h ~ (h >> 16)
+  return (h % 65536) / 65536
+end
+
+local BAYER = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } }
+local function bayer(x, y)
+  return (BAYER[math.floor(y) % 4 + 1][math.floor(x) % 4 + 1] + 0.5) / 16
+end
+
+local function rng(seed)
+  local s = (seed * 2654435761 + 12345) & 0xFFFFFFFF
+  if s == 0 then s = 0x9E3779B9 end
+  local r = {}
+  function r.next()
+    s = s ~ ((s << 13) & 0xFFFFFFFF)
+    s = s ~ (s >> 17)
+    s = s ~ ((s << 5) & 0xFFFFFFFF)
+    return s / 4294967296
+  end
+  function r.int(a, b) return a + math.floor(r.next() * (b - a + 1)) end
+  return r
+end
+
+-- Value noise repeating every pw x ph pixels, on cells of cw x ch (which must divide the period)
+local function vnoise(x, y, cw, ch, pw, ph, salt)
+  local nx, ny = pw // cw, ph // ch
+  local gx, gy = x / cw, y / ch
+  local x0, y0 = math.floor(gx), math.floor(gy)
+  local fx, fy = gx - x0, gy - y0
+  local sx, sy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+  local function g(i, j) return hash(i % nx, j % ny, salt) end
+  local a = g(x0, y0) + (g(x0 + 1, y0) - g(x0, y0)) * sx
+  local b = g(x0, y0 + 1) + (g(x0 + 1, y0 + 1) - g(x0, y0 + 1)) * sx
+  return a + (b - a) * sy
+end
+
+-- Three octaves, roughly -1..1
+local function fbm(x, y, pw, ph, salt, big)
+  big = big or 16
+  local n = 0.55 * vnoise(x, y, big, big, pw, ph, salt) + 0.3 * vnoise(x, y, big // 2, big // 2, pw, ph, salt + 1)
+      + 0.15 * vnoise(x, y, big // 4, big // 4, pw, ph, salt + 2)
+  return (n - 0.5) * 2.6
+end
+
+local function wrapDelta(a, b, p)
+  local d = (a - b) % p
+  if d > p / 2 then d = d - p end
+  return d
+end
+
+-- A wrapping canvas of ramp indices, with colour overrides for features in another material
+local function surface(w, h)
+  local s = { w = w, h = h, i = {}, o = {} }
+  function s.key(x, y) return (math.floor(y) % h) * w + (math.floor(x) % w) + 1 end
+  function s.get(x, y) return s.i[s.key(x, y)] end
+  function s.put(x, y, v)
+    local k = s.key(x, y)
+    s.i[k] = v
+    s.o[k] = nil
+  end
+  function s.add(x, y, d)
+    local k = s.key(x, y)
+    s.i[k] = s.i[k] + d
+  end
+  function s.paint(x, y, c) s.o[s.key(x, y)] = c end
+  function s.painted(x, y) return s.o[s.key(x, y)] ~= nil end
+  function s.blit(img, ox, oy, r)
+    for y = 0, h - 1 do
+      for x = 0, w - 1 do
+        local k = y * w + x + 1
+        img:drawPixel(ox + x, oy + y, s.o[k] or r[clamp(math.floor(s.i[k] + 0.5), 1, #r)])
+      end
+    end
+  end
+  return s
+end
+
+-- Base fill: noise around a ramp index, dithered, with two pixels in five (or the given share) a step up or down
+local function ground(s, base, spread, salt, big, speckle)
+  speckle = speckle or 0.4
+  for y = 0, s.h - 1 do
+    for x = 0, s.w - 1 do
+      local v = base + fbm(x, y, s.w, s.h, salt, big) * spread + (bayer(x, y) - 0.5) * 0.9
+      local i = math.floor(v + 0.5)
+      local k = hash(x, y, salt + 7)
+      if k < speckle / 2 then i = i - 1 elseif k > 1 - speckle / 2 then i = i + 1 end
+      s.put(x, y, i)
+    end
+  end
+end
+
+local function mix(a, b, t)
+  local function m(u, v) return math.floor(u + (v - u) * t + 0.5) end
+  return pc.rgba(m(pc.rgbaR(a), pc.rgbaR(b)), m(pc.rgbaG(a), pc.rgbaG(b)), m(pc.rgbaB(a), pc.rgbaB(b)), 255)
+end
+
+-- A height field of overlapping domes around the points, lit from the top left: returns a ramp position for each pixel
+local function domes(w, h, pts, fn)
+  local H, gap = {}, {}
+  for y = 0, h - 1 do
+    for x = 0, w - 1 do
+      local top, second = -0.35, -0.35
+      for _, p in ipairs(pts) do
+        local dx, dy = wrapDelta(x + 0.5, p.x, w), wrapDelta(y + 0.5, p.y, h)
+        local q = (dx * dx + dy * dy) / (p.r * p.r)
+        if q < 1 then
+          local v = (1 - q) * (0.7 + p.t * 0.5)
+          if v > top then
+            top, second = v, top
+          elseif v > second then
+            second = v
+          end
+        end
+      end
+      H[y * w + x] = top
+      gap[y * w + x] = top - second
+    end
+  end
+  local function at(x, y) return H[(y % h) * w + (x % w)] end
+  for y = 0, h - 1 do
+    for x = 0, w - 1 do
+      local gx, gy = at(x + 1, y) - at(x - 1, y), at(x, y + 1) - at(x, y - 1)
+      fn(x, y, at(x, y), gx * 0.5 + gy * 0.85, gap[y * w + x])
+    end
+  end
+end
+
+-- Points at least minDist apart on the wrapping canvas
+local function scatter(R, w, h, count, minDist, rmin, rmax)
+  local pts = {}
+  for _ = 1, count * 40 do
+    if #pts >= count then break end
+    local x, y = R.next() * w, R.next() * h
+    local ok = true
+    for _, p in ipairs(pts) do
+      local dx, dy = wrapDelta(x, p.x, w), wrapDelta(y, p.y, h)
+      if dx * dx + dy * dy < minDist * minDist then
+        ok = false
+        break
+      end
+    end
+    if ok then pts[#pts + 1] = { x = x, y = y, r = rmin + R.next() * (rmax - rmin), t = R.next(), u = R.next() } end
+  end
+  return pts
+end
+
+-- Rounded lumps around the points: fn(x, y, point, d1, d2, dx, dy) with distances in point radii and the offset from its centre
+local function lumps(s, pts, fn)
+  for y = 0, s.h - 1 do
+    for x = 0, s.w - 1 do
+      local px, py = x + 0.5, y + 0.5
+      local b1, b2, best, bdx, bdy = math.huge, math.huge, nil, 0, 0
+      for _, p in ipairs(pts) do
+        local dx, dy = wrapDelta(px, p.x, s.w), wrapDelta(py, p.y, s.h)
+        local d = math.sqrt(dx * dx + dy * dy) / p.r
+        if d < b1 then
+          b2, b1, best, bdx, bdy = b1, d, p, dx, dy
+        elseif d < b2 then
+          b2 = d
+        end
+      end
+      fn(x, y, best, b1, b2, bdx / best.r, bdy / best.r)
+    end
+  end
+end
+
+-- A wandering line: returns its pixels in order, each once
+local function wander(s, R, x, y, angle, len, turn)
+  local pts, seen = {}, {}
+  for t = 0, len do
+    local px, py = math.floor(x + 0.5), math.floor(y + 0.5)
+    local k = s.key(px, py)
+    if not seen[k] then
+      seen[k] = true
+      pts[#pts + 1] = { x = px, y = py, t = t }
+    end
+    x, y = x + math.cos(angle), y + math.sin(angle)
+    angle = angle + (R.next() - 0.5) * turn
+  end
+  return pts, seen
+end
+
+local function save(img, rel)
+  local path = out .. "/" .. rel
+  app.fs.makeAllDirectories(app.fs.filePath(path))
+  img:saveAs(path)
+end
+
+---------------------------------------------------------------------------------------------------------------------------------------
+-- Creature sheets
+---------------------------------------------------------------------------------------------------------------------------------------
+
+-- MawFlesh's muted wine flesh, dark to light
+local FLESH = ramp("#2A1218", "#3E1C24", "#4A2029", "#54242D", "#5E2A33", "#6B3038", "#72363F", "#7A3E46", "#844650", "#8C4C55", "#9A5A62")
+local BRUISE = ramp("#3A2232", "#4A2A3A")
+-- Stringy red-brown muscle
+local MUSCLE = ramp("#2A0E13", "#3A141A", "#4A1A21", "#582127", "#66282D", "#743034", "#82393B", "#904443", "#A0524F", "#B26660")
+-- Swollen pale growths, as the gorger's
+local TUMOUR = ramp("#4A2029", "#5E2A33", "#7A3E46", "#94545C", "#A86A72", "#B8747E", "#C88A90", "#D8A0A4", "#E2B4B4")
+-- Packed brown-grey earth and its pebbles
+local EARTH = ramp("#1C1713", "#26201A", "#2F2820", "#383026", "#41382D", "#4A4034", "#54493C", "#5F5446", "#6A5F50")
+local PEBBLE = ramp("#34322F", "#45423E", "#56534E", "#68645E", "#7A766F", "#8C877F")
+local PEBBLE_WARM = ramp("#3A332C", "#4C443A", "#5E5548", "#706656", "#827866", "#948A78")
+local CLAY = ramp("#15100C", "#1C1611", "#241C16", "#2C231B", "#352A20", "#3E3126", "#48392C", "#534233", "#5E4C3A", "#6E5A44")
+local STONE = ramp("#1F1E1D", "#2C2A28", "#3A3836", "#484643", "#575450", "#66625E", "#75716C", "#85807A", "#95908A")
+local LICHEN = { { hex("#5A6440"), hex("#76804E") }, { hex("#7A7A48"), hex("#96925A") }, { hex("#6E6640"), hex("#8E8456") } }
+-- Listless Lead's dull grey-violet (its sin colour #8A8BA6, mostly darker)
+local LEAD = ramp("#202130", "#2A2B3A", "#333545", "#3D3F51", "#47495C", "#515367", "#5C5E73", "#686A80", "#75778E", "#8A8BA6", "#9C9DB6", "#B0B1C8")
+
+local function fleshSheet(img)
+  -- HIDE: raw wine flesh, sinew streaks, dark dithered pores and a few bruises
+  local s = surface(128, 64)
+  ground(s, 6, 1.4, 101)
+  for y = 0, 63 do
+    for x = 0, 127 do
+      local b = fbm(x, y, 128, 64, 103) * 0.5 + 0.5
+      if b > 0.74 and bayer(x, y) < (b - 0.74) * 7 then
+        local i = clamp(s.get(x, y) - 1, 1, #FLESH)
+        s.paint(x, y, mix(FLESH[i], BRUISE[2], 0.35))
+      end
+    end
+  end
+  local R = rng(105)
+  for _ = 1, 44 do
+    local a = (R.next() - 0.5) * 1.1
+    if R.next() < 0.5 then a = a + math.pi end
+    local len = R.int(6, 16)
+    local pts, seen = wander(s, R, R.next() * 128, R.next() * 64, a, len, 0.4)
+    for _, p in ipairs(pts) do
+      if not seen[s.key(p.x, p.y + 1)] then s.put(p.x, p.y + 1, 3) end
+    end
+    for _, p in ipairs(pts) do
+      local tip = p.t <= 1 or p.t >= len - 1
+      s.put(p.x, p.y, tip and 8 or (hash(p.x, p.y, 106) < 0.3 and 10 or 9))
+    end
+  end
+  for _ = 1, 170 do
+    local x, y = R.int(0, 127), R.int(0, 63)
+    if R.next() < 0.3 then
+      -- A wider pore: a dithered dark halo, its upper rim in shadow and its lower one catching the light
+      for dy = -1, 1 do
+        for dx = -1, 2 do
+          if bayer(x + dx, y + dy) < 0.35 + (R.next() - 0.5) * 0.3 then s.add(x + dx, y + dy, -2) end
+        end
+      end
+      s.put(x, y, 1)
+      if R.next() < 0.6 then s.put(x + 1, y, 2) end
+      s.put(x, y - 1, 3)
+      s.put(x, y + 1, 8)
+    else
+      s.put(x, y, R.next() < 0.5 and 1 or 2)
+      s.put(x, y + 1, 7)
+    end
+  end
+  s.blit(img, 0, 0, FLESH)
+
+  -- LIMB: muscle in rounded bundles running down the leg, each lit on its left and shadowed on its right, its fine strands
+  -- streaked along their length; between bundles a dark parting or a pale sinew
+  local m = surface(64, 32)
+  local bundleAt, u = {}, 0
+  local F = rng(201)
+  while u < 64 do
+    local b = { start = u, w = F.int(4, 7), base = 5 + F.next() * 2, edge = F.next() < 0.4 and 9 or 2 }
+    if u + b.w > 64 then b.w = 64 - u end
+    for k = 0, b.w - 1 do bundleAt[u + k] = b end
+    u = u + b.w
+  end
+  for y = 0, 31 do
+    for x = 0, 63 do
+      local d = (vnoise(x, y, 8, 8, 64, 32, 202) - 0.5) * 3.4 + (vnoise(x, y, 4, 8, 64, 32, 207) - 0.5) * 0.6
+      local uu = math.floor(x + d) % 64
+      local b = bundleAt[uu]
+      local at = uu - b.start
+      local v
+      if at == b.w - 1 and b.w > 3 then
+        v = b.edge
+        if b.edge == 9 and hash(x, y, 208) < 0.3 then v = 8 end
+      else
+        local p = at / math.max(1, b.w - 2)
+        v = b.base + (0.45 - p) * 2.6
+        local strand = hash(uu, 0, 203)
+        if strand < 0.3 then v = v - 0.7 elseif strand > 0.75 then v = v + 0.7 end
+        local seg = hash(uu, ((y + math.floor(hash(uu, 1, 203) * 32)) % 32) // 8, 204)
+        if seg < 0.15 then v = v - 1 elseif seg > 0.88 then v = v + 1.3 end
+        v = v + (bayer(x, y) - 0.5) * 0.6
+      end
+      local k = hash(x, y, 205)
+      if k < 0.08 then v = v - 1 elseif k > 0.95 then v = v + 1 end
+      m.put(x, y, math.floor(v + 0.5))
+    end
+  end
+  m.blit(img, 0, 64, MUSCLE)
+
+  -- TRIM: swollen pale growths bulging over each other, lit from the top left, wet at their crowns, dark where they press together,
+  -- and crossed by a few dark veins
+  local t = surface(64, 32)
+  local P = rng(301)
+  local pts = scatter(P, 64, 32, 34, 4.0, 3.4, 7.0)
+  local crowns = {}
+  domes(64, 32, pts, function(x, y, height, lit, gap)
+    local v
+    if height < 0 or gap < 0.06 then
+      v = (hash(x, y, 304) < 0.3) and 1 or 2
+    elseif gap < 0.14 then
+      v = 3
+    else
+      v = 3.6 + height * 2.2 + lit * 3.4 + (bayer(x, y) - 0.5) * 0.8
+      if height > 0.6 and lit > 0.12 then crowns[#crowns + 1] = { x, y } end
+    end
+    local k = hash(x, y, 303)
+    if height >= 0 and k < 0.08 then v = v - 1 end
+    t.put(x, y, math.floor(v + 0.5))
+  end)
+  -- A wet glint on some crowns
+  for i = 1, #crowns, 9 do t.put(crowns[i][1], crowns[i][2], 9) end
+  -- Dark veins wandering over the growths, branching once now and then
+  for _ = 1, 6 do
+    local vein = wander(t, P, P.next() * 64, P.next() * 32, P.next() * math.pi * 2, P.int(9, 16), 0.7)
+    for _, q in ipairs(vein) do t.paint(q.x, q.y, mix(FLESH[4], BRUISE[2], 0.4)) end
+    if P.next() < 0.6 then
+      local q = vein[P.int(2, #vein)]
+      local twig = wander(t, P, q.x, q.y, P.next() * math.pi * 2, P.int(3, 5), 0.6)
+      for _, r in ipairs(twig) do t.paint(r.x, r.y, FLESH[5]) end
+    end
+  end
+  t.blit(img, 64, 64, TUMOUR)
+
+  -- TOOTH 1x2x1: yellowed bone, the tip (top face, upper side row) lightest, the root darker
+  local BONE = ramp("#6E6250", "#8E8068", "#A89A78", "#C2B48C", "#D8CCA4")
+  local tooth = { { 3, 5, 2, 3 }, { 4, 5, 3, 3 }, { 3, 4, 2, 2 } }
+  for y = 0, 2 do
+    for x = 0, 3 do img:drawPixel(x, 96 + y, BONE[tooth[y + 1][x + 1]]) end
+  end
+
+  -- CLAW 1x1x3: dark horn, lighter toward its tip
+  local HORN = ramp("#1A1312", "#2A201C", "#3C2F28", "#54443A", "#6E5C4C")
+  local claw = {
+    { 2, 2, 2, 3, 2, 2, 2, 2 },
+    { 2, 2, 2, 4, 3, 2, 2, 2 },
+    { 2, 2, 2, 5, 4, 2, 2, 2 },
+    { 2, 3, 4, 5, 4, 3, 2, 1 },
+  }
+  for y = 0, 3 do
+    for x = 0, 7 do img:drawPixel(8 + x, 96 + y, HORN[claw[y + 1][x + 1]]) end
+  end
+end
+
+local function earthSheet(img)
+  -- HIDE: packed earth, hairline cracks and embedded pebbles each lit on top and casting a shadow under
+  local s = surface(128, 64)
+  ground(s, 5.5, 1.2, 111)
+  for y = 0, 63 do
+    for x = 0, 127 do
+      local k = hash(x, y, 112)
+      if k < 0.035 then s.put(x, y, 8) elseif k > 0.975 then s.put(x, y, 2) end
+    end
+  end
+  local R = rng(113)
+  for _ = 1, 18 do
+    local pts = wander(s, R, R.next() * 128, R.next() * 64, R.next() * math.pi * 2, R.int(8, 24), 0.9)
+    for _, p in ipairs(pts) do
+      s.put(p.x, p.y, 1)
+      if R.next() < 0.35 then s.put(p.x, p.y + 1, 7) end
+    end
+    if R.next() < 0.4 then
+      local q = pts[R.int(1, #pts)]
+      local br = wander(s, R, q.x, q.y, R.next() * math.pi * 2, R.int(3, 7), 0.9)
+      for _, p in ipairs(br) do s.put(p.x, p.y, 1) end
+    end
+  end
+  for _ = 1, 120 do
+    local x, y = R.int(0, 127), R.int(0, 63)
+    local pb = R.next() < 0.4 and PEBBLE_WARM or PEBBLE
+    local b = R.int(2, 4)
+    local size = R.next()
+    if size < 0.45 then
+      s.paint(x, y, pb[b + 1])
+      s.put(x, y + 1, 2)
+    elseif size < 0.8 then
+      s.paint(x, y, pb[b + 2])
+      s.paint(x + 1, y, pb[b + 1])
+      s.paint(x, y + 1, pb[b])
+      s.paint(x + 1, y + 1, pb[b - 1])
+      s.put(x, y + 2, 2)
+      s.put(x + 1, y + 2, 2)
+    else
+      s.paint(x + 1, y, pb[b + 2])
+      s.paint(x, y + 1, pb[b + 1])
+      s.paint(x + 1, y + 1, pb[b + 1])
+      s.paint(x + 2, y + 1, pb[b])
+      s.paint(x + 1, y + 2, pb[b - 1])
+      s.paint(x + 2, y, pb[b + 1])
+      s.paint(x, y + 2, pb[b])
+      s.paint(x + 2, y + 2, pb[b - 1])
+      s.put(x, y + 3, 2)
+      s.put(x + 1, y + 3, 1)
+      s.put(x + 2, y + 3, 2)
+      s.put(x + 3, y + 2, 3)
+    end
+  end
+  s.blit(img, 0, 0, EARTH)
+
+  -- LIMB: twisted root, its bark in sinuous strands parted by dark furrows, caked over in places with dark clay lit along its upper rim
+  local m = surface(64, 32)
+  local strandAt, u = {}, 0
+  local Q = rng(214)
+  while u < 64 do
+    local b = { start = u, w = Q.int(2, 5), base = 6 + Q.next() * 2 }
+    if u + b.w > 64 then b.w = 64 - u end
+    for k = 0, b.w - 1 do strandAt[u + k] = b end
+    u = u + b.w
+  end
+  for y = 0, 31 do
+    for x = 0, 63 do
+      local d = (vnoise(x, y, 8, 8, 64, 32, 211) - 0.5) * 4.4 + (vnoise(x, y, 4, 8, 64, 32, 212) - 0.5) * 1.6
+      local uu = math.floor(x + d) % 64
+      local b = strandAt[uu]
+      local at = uu - b.start
+      local v
+      if at == b.w - 1 then
+        v = 2
+      else
+        v = b.base + (0.4 - at / math.max(1, b.w - 2)) * 2.2
+        local seg = hash(uu, ((y + math.floor(hash(uu, 1, 213) * 32)) % 32) // 4, 216)
+        if seg < 0.2 then v = v - 1 elseif seg > 0.9 then v = v + 1 end
+      end
+      local k = hash(x, y, 213)
+      if k < 0.12 then v = v - 1 elseif k > 0.92 then v = v + 1 end
+      m.put(x, y, math.floor(v + 0.5))
+    end
+  end
+  -- Clay packed over the root: flat and dark, dithered at its edges, its top edge catching the light
+  local caked = {}
+  for y = 0, 31 do
+    for x = 0, 63 do
+      local c = fbm(x, y, 64, 32, 217, 16) * 0.5 + 0.5
+      caked[y * 64 + x] = c > 0.6 or (c > 0.55 and bayer(x, y) < (c - 0.55) * 10)
+    end
+  end
+  local function isCaked(x, y) return caked[(y % 32) * 64 + (x % 64)] end
+  for y = 0, 31 do
+    for x = 0, 63 do
+      if isCaked(x, y) then
+        local v = 4 + (vnoise(x, y, 4, 4, 64, 32, 218) - 0.5) * 2
+        if not isCaked(x, y - 1) then v = 6.5 elseif not isCaked(x, y + 1) then v = 2.5 end
+        local k = hash(x, y, 219)
+        if k < 0.15 then v = v - 1 elseif k > 0.9 then v = v + 1 end
+        m.put(x, y, math.floor(v + 0.5))
+      end
+    end
+  end
+  m.blit(img, 0, 64, CLAY)
+
+  -- TRIM: grey boulders, each lit on top and dark in the cracks between, flecked with lichen on their upper sides
+  local t = surface(64, 32)
+  local P = rng(311)
+  local pts = scatter(P, 64, 32, 30, 5, 4.2, 6.5)
+  local tops = {}
+  lumps(t, pts, function(x, y, p, d1, d2, dx, dy)
+    local crease = d2 - d1
+    local v
+    if crease < 0.1 then
+      v = 2
+    elseif crease < 0.2 then
+      v = 3
+    else
+      local light = -(dx * 0.5 + dy * 0.85)
+      v = 5.6 + (p.t - 0.5) * 1.6 + light * 1.7 - d1 * 0.7 + (bayer(x, y) - 0.5) * 0.8
+      if light > 0.35 and d1 < 0.85 then tops[#tops + 1] = { x, y } end
+    end
+    local k = hash(x, y, 312)
+    if k < 0.15 then v = v - 1 elseif k > 0.88 then v = v + 1 end
+    t.put(x, y, math.floor(v + 0.5))
+  end)
+  for _ = 1, 26 do
+    local at = tops[P.int(1, #tops)]
+    local pair = LICHEN[P.int(1, #LICHEN)]
+    local x, y = at[1], at[2]
+    for k = 1, P.int(2, 5) do
+      t.paint(x, y, k == 1 and pair[2] or pair[1])
+      local d = P.int(1, 4)
+      if d == 1 then x = x + 1 elseif d == 2 then x = x - 1 elseif d == 3 then y = y + 1 else x = x + 1 end
+    end
+  end
+  t.blit(img, 64, 64, STONE)
+
+  -- TOOTH: a grey stone fang
+  local FANG = ramp("#3E3C3A", "#555350", "#6C6A66", "#858279", "#A09C93")
+  local tooth = { { 3, 5, 2, 3 }, { 4, 5, 3, 3 }, { 3, 3, 2, 2 } }
+  for y = 0, 2 do
+    for x = 0, 3 do img:drawPixel(x, 96 + y, FANG[tooth[y + 1][x + 1]]) end
+  end
+
+  -- CLAW: stone, paler toward the tip
+  local claw = {
+    { 2, 2, 2, 3, 2, 2, 2, 2 },
+    { 2, 2, 2, 4, 3, 2, 2, 2 },
+    { 2, 2, 2, 5, 4, 2, 2, 2 },
+    { 2, 3, 4, 5, 4, 3, 2, 1 },
+  }
+  for y = 0, 3 do
+    for x = 0, 7 do img:drawPixel(8 + x, 96 + y, STONE[claw[y + 1][x + 1] + 1]) end
+  end
+end
+
+local function metalSheet(img)
+  -- HIDE: dull lead plates, faint hammer dimples, a few dark seams lit along the plate below them
+  -- Two courses of broad plates whose joints don't line up, each plate a shade off its neighbours, the metal smooth but for dimples
+  local s = surface(128, 64)
+  local bands = { { 0, 30 }, { 30, 64 } }
+  local seams = { { 22, 83 }, { 51, 108 } }
+  local tone = { [11] = 0, [12] = -0.6, [21] = 0.5, [22] = -0.2 }
+  local R = rng(121)
+  local function plate(x, y)
+    local b = (y < 30) and 1 or 2
+    local xs = seams[b]
+    return b * 10 + ((x >= xs[1] and x < xs[2]) and 1 or 2)
+  end
+  for y = 0, 63 do
+    for x = 0, 127 do
+      local v = 6.5 + tone[plate(x, y)] + fbm(x, y, 128, 64, 122, 32) * 1.1 + (vnoise(x, y, 8, 8, 128, 64, 126) - 0.5) * 0.8
+          + (hash(x, y, 127) - 0.5) * 0.7
+      local i = math.floor(v + 0.5)
+      local k = hash(x, y, 123)
+      if k < 0.05 then i = i - 1 elseif k > 0.96 then i = i + 1 end
+      s.put(x, y, i)
+    end
+  end
+  -- Hammer dimples: a dent's upper side in shadow, its lower side lit
+  for _ = 1, 150 do
+    local x, y = R.int(0, 127), R.int(0, 63)
+    local wide = R.next() < 0.5
+    s.add(x, y, -1)
+    s.add(x, y + 1, 1)
+    if wide then
+      s.add(x + 1, y, -1)
+      s.add(x + 1, y + 1, 1)
+    end
+  end
+  for _ = 1, 40 do s.put(R.int(0, 127), R.int(0, 63), 3) end
+  for b = 1, 2 do
+    local y = bands[b][1]
+    for x = 0, 127 do
+      s.put(x, y, hash(x, y, 124) < 0.3 and 3 or 2)
+      s.add(x, y + 1, 1)
+      s.add(x, y - 1, -1)
+    end
+    for _, sx in ipairs(seams[b]) do
+      for yy = bands[b][1] + 1, bands[b][2] - 1 do
+        s.put(sx, yy, hash(sx, yy, 125) < 0.3 and 3 or 2)
+        s.add(sx + 1, yy, 1)
+        s.add(sx - 1, yy, -1)
+      end
+    end
+  end
+  s.blit(img, 0, 0, LEAD)
+
+  -- LIMB: darker lead drawn into a vertical grain, with a few bright scratches
+  local m = surface(64, 32)
+  for y = 0, 31 do
+    for x = 0, 63 do
+      local col = hash(x, 0, 221)
+      local v = 4.6
+      if col < 0.25 then v = v - 1 elseif col > 0.78 then v = v + 1 end
+      local seg = hash(x, ((y + math.floor(hash(x, 1, 222) * 32)) % 32) // 8, 223)
+      if seg < 0.2 then v = v - 1 elseif seg > 0.85 then v = v + 1 end
+      v = v + (vnoise(x, y, 8, 16, 64, 32, 224) - 0.5) * 0.9
+      local k = hash(x, y, 225)
+      if k < 0.08 then v = v - 1 elseif k > 0.95 then v = v + 1 end
+      m.put(x, y, math.floor(v + 0.5))
+    end
+  end
+  local Q = rng(226)
+  for _ = 1, 10 do
+    local x, y = Q.int(0, 63), Q.int(0, 31)
+    for k = 0, Q.int(3, 8) do m.put(x, y + k, k == 0 and 9 or 8) end
+  end
+  for _ = 1, 24 do m.put(Q.int(0, 63), Q.int(0, 31), 2) end
+  m.blit(img, 0, 64, LEAD)
+
+  -- TRIM: lighter riveted plate, rivets set irregularly, each domed and lit from the top left
+  local t = surface(64, 32)
+  ground(t, 8, 0.9, 321, 16, 0.1)
+  for x = 0, 63 do
+    t.put(x, 13, hash(x, 13, 322) < 0.3 and 4 or 3)
+    t.add(x, 14, 1)
+    t.add(x, 12, -1)
+  end
+  for _, sx in ipairs({ 23, 49 }) do
+    local y0, y1 = 14, 31
+    if sx == 49 then y0, y1 = 0, 12 end
+    for y = y0, y1 do
+      t.put(sx, y, 3)
+      t.add(sx + 1, y, 1)
+      t.add(sx - 1, y, -1)
+    end
+  end
+  local P = rng(323)
+  local rivets = scatter(P, 64, 32, 40, 5.2, 0, 0)
+  for _, r in ipairs(rivets) do
+    local x, y = math.floor(r.x), math.floor(r.y)
+    if r.t < 0.7 then
+      t.put(x, y, 11)
+      t.put(x + 1, y, 9)
+      t.put(x, y + 1, 8)
+      t.put(x + 1, y + 1, 6)
+      t.put(x + 2, y + 1, 5)
+      t.put(x + 1, y + 2, 5)
+      t.put(x + 2, y + 2, 4)
+      t.add(x - 1, y, 1)
+      t.add(x, y - 1, 1)
+    else
+      t.put(x, y, 10)
+      t.put(x + 1, y, 8)
+      t.put(x + 1, y + 1, 5)
+      t.put(x, y + 1, 6)
+    end
+  end
+  t.blit(img, 64, 64, LEAD)
+
+  -- TOOTH: a steel spike
+  local STEEL = ramp("#3E434C", "#5A606A", "#7A808A", "#9CA2AC", "#C0C6CE", "#DDE2E8")
+  local tooth = { { 4, 6, 3, 4 }, { 5, 6, 4, 3 }, { 3, 4, 2, 2 } }
+  for y = 0, 2 do
+    for x = 0, 3 do img:drawPixel(x, 96 + y, STEEL[tooth[y + 1][x + 1]]) end
+  end
+
+  -- CLAW: sharpened steel, its edge bright toward the tip
+  local claw = {
+    { 2, 2, 2, 3, 2, 2, 2, 2 },
+    { 2, 2, 2, 4, 3, 2, 2, 2 },
+    { 2, 2, 2, 6, 5, 2, 2, 2 },
+    { 2, 3, 5, 6, 5, 3, 2, 1 },
+  }
+  for y = 0, 3 do
+    for x = 0, 7 do img:drawPixel(8 + x, 96 + y, STEEL[claw[y + 1][x + 1]]) end
+  end
+end
+
+for name, paint in pairs({ flesh = fleshSheet, earth = earthSheet, metal = metalSheet }) do
+  local img = Image(128, 128, ColorMode.RGB)
+  img:clear(CLEAR)
+  paint(img)
+  save(img, "entity/abomination/" .. name .. ".png")
+end
+
+---------------------------------------------------------------------------------------------------------------------------------------
+-- The organ's blocks
+---------------------------------------------------------------------------------------------------------------------------------------
+
+local WOOD = ramp("#140C07", "#1C120B", "#24160E", "#2C1B11", "#342014", "#3E2617", "#462C1A", "#52341F", "#5A3A22", "#684528")
+local BRONZE = ramp("#1E150B", "#2E2010", "#4A3220", "#6A4A2E", "#7E5A34", "#8A6238", "#A27A48", "#B48A58", "#C8A070")
+local IVORY = ramp("#4A4238", "#6E6454", "#8E8470", "#A89C84", "#C0B498", "#D4C9AC", "#E2D8BE")
+local KEYS = ramp("#0C0808", "#161011", "#221A1A", "#30262A")
+local VOID = ramp("#1A1420", "#261B29", "#2D262F", "#312C38", "#37303A", "#3B353E", "#3E3C45", "#45464B", "#4E5057")
+local PATINA = ramp("#3E4232", "#4E5440")
+-- Organ metal: the pale tin-lead of flue pipes, a shade cooler toward Listless Lead
+local TIN = ramp("#16171D", "#22242C", "#30333C", "#40434E", "#525662", "#666A77", "#7C818D", "#959AA5", "#B1B5BE", "#CDD0D6", "#E4E6EA")
+local STAIN = ramp("#2C151A", "#35181E", "#3E1C23")
+
+local function block()
+  local img = Image(16, 16, ColorMode.RGB)
+  img:clear(CLEAR)
+  return img
+end
+
+-- Wood grain steps: a across the grain, b along it
+local function grain(a, b, salt)
+  local v = 0
+  local col = hash(a, 0, salt)
+  if col < 0.25 then v = -1 elseif col > 0.8 then v = 1 end
+  local seg = hash(a, (b + math.floor(hash(a, 1, salt) * 16)) // 5, salt + 1)
+  if seg < 0.18 then v = v - 1 elseif seg > 0.9 then v = v + 1 end
+  if hash(a, b, salt + 2) < 0.08 then v = v - 1 end
+  return v
+end
+
+local function px(img, x, y, r, i) img:drawPixel(x, y, r[clamp(i, 1, #r)]) end
+
+-- Front: the console, a wood panel of four stop knobs over two short manuals, bronze trim above and below
+do
+  local img = block()
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local w = 6 + grain(y, x, 401)
+      if x == 0 then w = 7 + grain(x, y, 402) // 2 elseif x == 15 then w = 4 + grain(x, y, 402) // 2 end
+      px(img, x, y, WOOD, w)
+    end
+  end
+  for x = 0, 15 do
+    local b = 6
+    local k = hash(x, 0, 403)
+    if k < 0.15 then b = 8 elseif k > 0.8 then b = 5 end
+    px(img, x, 0, BRONZE, b)
+    px(img, x, 1, WOOD, 3)
+    px(img, x, 15, BRONZE, hash(x, 15, 404) < 0.2 and 5 or 4)
+    if x > 0 and x < 15 then
+      px(img, x, 7, WOOD, 2)
+      px(img, x, 10, WOOD, 2)
+      px(img, x, 13, WOOD, 2)
+      px(img, x, 14, WOOD, 8 + grain(14, x, 405) // 2)
+    end
+  end
+  for _, cx in ipairs({ 2, 5, 10, 13 }) do
+    px(img, cx, 3, BRONZE, 7)
+    px(img, cx - 1, 4, BRONZE, 6)
+    px(img, cx, 4, IVORY, 6)
+    px(img, cx + 1, 4, BRONZE, 4)
+    px(img, cx, 5, BRONZE, 3)
+    px(img, cx + 1, 5, WOOD, 2)
+    px(img, cx, 6, WOOD, 3)
+  end
+  local sharps = "IKIKIIIKIKIKII"
+  for _, row in ipairs({ 8, 11 }) do
+    for i = 1, 14 do
+      local x = i
+      if sharps:sub(i, i) == "K" then
+        px(img, x, row, KEYS, hash(x, row, 406) < 0.3 and 3 or 2)
+      else
+        px(img, x, row, IVORY, 4)
+      end
+      px(img, x, row + 1, IVORY, (x % 2 == 0) and 5 or 6 + (row == 11 and 1 or 0))
+    end
+  end
+  -- A swelling of flesh creeping up from the lower left corner over the cheek and the bronze, lit on its crown, a tendril above it
+  local creep = {
+    { 0, 11, 3 },
+    { 0, 12, 6 }, { 1, 12, 3 },
+    { 0, 13, 8 }, { 1, 13, 7 }, { 2, 13, 3 },
+    { 0, 14, 7 }, { 1, 14, 9 }, { 2, 14, 6 }, { 3, 14, 3 },
+    { 0, 15, 4 }, { 1, 15, 5 }, { 2, 15, 5 }, { 3, 15, 4 }, { 4, 15, 2 },
+  }
+  for _, c in ipairs(creep) do px(img, c[1], c[2], FLESH, c[3]) end
+  save(img, "block/amalgamation_organ_front.png")
+end
+
+-- Side: a carved frame-and-panel, a lancet inlaid in bronze, the panel's lower corner gone to flesh
+do
+  local img = block()
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local frame = x <= 1 or x >= 14 or y <= 1 or y >= 14
+      local w
+      if frame then
+        local stile = (x <= 1 or x >= 14) and y > 1 and y < 14
+        w = 7 + (stile and grain(x, y, 411) or grain(y, x, 412))
+        if y == 0 then w = w + 1 elseif y == 15 then w = w - 2 end
+        if x == 0 then w = w + 1 elseif x == 15 then w = w - 1 end
+      else
+        w = 5 + grain(x, y, 413)
+        if y == 2 then w = 2 elseif x == 2 then w = 3 elseif y == 13 then w = 8 elseif x == 13 then w = 7 end
+      end
+      px(img, x, y, WOOD, w)
+    end
+  end
+  for y = 6, 10 do
+    for x = 6, 9 do px(img, x, y, WOOD, 3 + (hash(x, y, 414) < 0.3 and 1 or 0)) end
+  end
+  px(img, 7, 5, WOOD, 3)
+  px(img, 8, 5, WOOD, 4)
+  local lancet = { { 7, 4, 9 }, { 8, 4, 7 }, { 6, 5, 7 }, { 9, 5, 6 }, { 5, 6, 7 }, { 10, 6, 5 } }
+  for y = 7, 10 do
+    lancet[#lancet + 1] = { 5, y, y == 7 and 7 or 6 }
+    lancet[#lancet + 1] = { 10, y, 5 }
+  end
+  for x = 5, 10 do lancet[#lancet + 1] = { x, 11, 4 } end
+  for _, l in ipairs(lancet) do px(img, l[1], l[2], BRONZE, l[3]) end
+  local creep = {
+    { 14, 10, 3 }, { 14, 11, 5 },
+    { 13, 11, 3 },
+    { 12, 12, 3 }, { 13, 12, 7 }, { 14, 12, 4 },
+    { 11, 13, 3 }, { 12, 13, 7 }, { 13, 13, 9 }, { 14, 13, 6 }, { 15, 13, 4 },
+    { 11, 14, 4 }, { 12, 14, 6 }, { 13, 14, 8 }, { 14, 14, 7 }, { 15, 14, 5 },
+    { 10, 15, 2 }, { 11, 15, 3 }, { 12, 15, 5 }, { 13, 15, 5 }, { 14, 15, 6 }, { 15, 15, 4 },
+  }
+  for _, c in ipairs(creep) do px(img, c[1], c[2], FLESH, c[3]) end
+  save(img, "block/amalgamation_organ_side.png")
+end
+
+-- Top: boards along its length, the music desk's ledge across the back, bronze along both edges
+do
+  local img = block()
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local w = 6 + grain(y, x, 421)
+      if y <= 3 then w = w - 1 end
+      if x == 0 or x == 15 then w = w - 1 end
+      px(img, x, y, WOOD, w)
+    end
+    px(img, 0, y, WOOD, 5 + grain(y, 0, 422) // 2)
+  end
+  for x = 0, 15 do
+    px(img, x, 0, BRONZE, hash(x, 0, 423) < 0.2 and 5 or 4)
+    px(img, x, 4, WOOD, 9 + (hash(x, 4, 424) < 0.2 and 1 or 0))
+    px(img, x, 5, WOOD, 2)
+    px(img, x, 10, WOOD, 3)
+    px(img, x, 11, WOOD, 8 + grain(11, x, 425) // 2)
+    local k = hash(x, 15, 426)
+    px(img, x, 15, BRONZE, k < 0.15 and 8 or (k > 0.8 and 5 or 6))
+  end
+  save(img, "block/amalgamation_organ_top.png")
+end
+
+-- Pipes: every 4 columns one smooth metal pipe, turned by its shading alone: the left edge in half light, a sharp specular line just in from
+-- it, then falling into shadow on the right. The reflection drifts a little up the length and a few dull oxide spots sit on the shaded
+-- side; nothing streaks, so it never reads as grain.
+local PIPE_TURN = { 4, 9, 6, 2 }
+
+local function pipeBase(img)
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local c = x % 4
+      local pipe = x // 4
+      local v = PIPE_TURN[c + 1]
+      -- The reflection of the room slides along the pipe, dimming the line here and there
+      local glint = vnoise(pipe * 4, y, 4, 8, 16, 16, 431 + pipe)
+      if c == 1 then
+        if glint < 0.3 then v = v - 1 end
+        if glint > 0.78 then v = v + 1 end
+      elseif c == 2 and glint > 0.7 then
+        v = v + 1
+      end
+      -- Dull oxide on the shaded side, rare
+      if c >= 2 and hash(x, y, 432) < 0.07 then v = v - 1 end
+      px(img, x, y, TIN, v)
+    end
+  end
+end
+
+do
+  local img = block()
+  pipeBase(img)
+  save(img, "block/organ_pipe.png")
+
+  -- Mouth: the upper lip pressed flat above a dark slit, so it catches light evenly instead of turning; the lower lip's edge bright under it
+  local mouth = block()
+  pipeBase(mouth)
+  for p = 0, 3 do
+    local a, b = p * 4 + 1, p * 4 + 2
+    for y = 5, 8 do
+      px(mouth, a, y, TIN, y == 5 and 8 or 7)
+      px(mouth, b, y, TIN, y == 5 and 7 or 6)
+    end
+    px(mouth, a, 9, TIN, 9)
+    px(mouth, b, 9, TIN, 8)
+    for y = 10, 12 do
+      mouth:drawPixel(a, y, hex("#07080B"))
+      mouth:drawPixel(b, y, y == 12 and hex("#1A1C22") or hex("#0D0E12"))
+    end
+    px(mouth, p * 4, 10, TIN, 4)
+    px(mouth, p * 4 + 3, 10, TIN, 2)
+    px(mouth, a, 13, TIN, 10)
+    px(mouth, b, 13, TIN, 9)
+    px(mouth, a, 14, TIN, 4)
+    px(mouth, b, 14, TIN, 3)
+  end
+  save(mouth, "block/organ_pipe_mouth.png")
+
+  -- End: each 4x4 a thin metal rim round a dark open bore, the bore's far wall catching a little light
+  local cap = block()
+  local cell = {
+    { "c", "t", "t", "c" },
+    { "l", "1", "2", "r" },
+    { "l", "2", "3", "r" },
+    { "c", "b", "b", "c" },
+  }
+  local look = { c = TIN[4], t = TIN[9], l = TIN[8], r = TIN[5], b = TIN[4], ["1"] = hex("#060709"), ["2"] = hex("#0E0F13"), ["3"] = hex("#1E2027") }
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local ch = cell[y % 4 + 1][x % 4 + 1]
+      local c = look[ch]
+      if (ch == "t" or ch == "l") and hash(x, y, 434) < 0.25 then c = TIN[10] end
+      if (ch == "r" or ch == "b") and hash(x, y, 435) < 0.25 then c = TIN[6] end
+      cap:drawPixel(x, y, c)
+    end
+  end
+  save(cap, "block/organ_pipe_end.png")
+end
+
+-- Font: carved voidstone under a bronze rim, an arcade of small niches round its body, a ledge and a plinth
+do
+  local img = block()
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local v = 5 + (vnoise(x, y, 4, 4, 16, 16, 441) - 0.5) * 2
+      local i = math.floor(v + 0.5)
+      local k = hash(x, y, 442)
+      if k < 0.2 then i = i - 1 elseif k > 0.8 then i = i + 1 end
+      local a = x % 4
+      if y == 0 then
+        i = 8 - (k < 0.3 and 1 or 0)
+      elseif y == 2 then
+        i = 2
+      elseif y >= 4 and y <= 10 then
+        if a == 0 then
+          i = 7
+        elseif a == 3 then
+          i = 4
+        elseif y == 4 then
+          i = 2
+        elseif y == 10 then
+          i = 6
+        else
+          i = (a == 1) and 2 or 3
+          if hash(x, y, 443) < 0.2 then i = i + 1 end
+        end
+      elseif y == 11 then
+        i = 8
+      elseif y == 12 then
+        i = 2
+      elseif y == 15 then
+        i = i - 2
+      end
+      px(img, x, y, VOID, i)
+    end
+    local k = hash(y, 1, 444)
+    px(img, y, 1, BRONZE, k < 0.15 and 8 or (k > 0.8 and 5 or 6))
+  end
+  save(img, "block/organ_font.png")
+
+  -- Inner: the bowl, darker stone with faint dried stains, their rims a little darker red where the water stood
+  local bowl = block()
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local v = 3 + fbm(x, y, 16, 16, 451, 8) * 0.8 + (bayer(x, y) - 0.5) * 0.8
+      local i = math.floor(v + 0.5)
+      local k = hash(x, y, 452)
+      if k < 0.2 then i = i - 1 elseif k > 0.85 then i = i + 1 end
+      local c = VOID[clamp(i, 1, 6)]
+      -- A few blots of uneven size and outline, each ringed by a tide mark
+      local d = math.huge
+      for _, b in ipairs({ { 4.2, 4.8, 3.4 }, { 11.0, 10.6, 2.6 }, { 12.6, 2.8, 1.6 }, { 2.4, 12.4, 1.3 } }) do
+        local dx, dy = wrapDelta(x + 0.5, b[1], 16), wrapDelta(y + 0.5, b[2], 16)
+        local r = b[3] + (vnoise(x, y, 4, 4, 16, 16, 453) - 0.5) * 2.2
+        d = math.min(d, math.sqrt(dx * dx + dy * dy) / math.max(0.6, r))
+      end
+      if d < 0.72 then
+        if bayer(x, y) < 0.7 then c = STAIN[(hash(x, y, 454) < 0.4) and 2 or 1] end
+      elseif d < 0.98 then
+        c = STAIN[3]
+      elseif d < 1.25 and bayer(x, y) < 0.25 then
+        c = STAIN[1]
+      end
+      bowl:drawPixel(x, y, c)
+    end
+  end
+  save(bowl, "block/organ_font_inner.png")
+end
+
+---------------------------------------------------------------------------------------------------------------------------------------
+-- Items
+---------------------------------------------------------------------------------------------------------------------------------------
+
+local function item()
+  local img = Image(16, 16, ColorMode.RGB)
+  img:clear(CLEAR)
+  return img
+end
+
+-- Outlines every clear pixel touching a solid one: the deep colour below and right of the shape
+local function outline(img, solid, o, deep)
+  for y = 0, 15 do
+    for x = 0, 15 do
+      if not solid(x, y) and (solid(x - 1, y) or solid(x + 1, y) or solid(x, y - 1) or solid(x, y + 1)) then
+        img:drawPixel(x, y, (solid(x, y - 1) or solid(x - 1, y)) and deep or o)
+      end
+    end
+  end
+end
+
+-- The small frames: a crouched armature facing left, its skull, a cage of ribs under the spine, two folded legs and a curled tail
+local FRAME = {
+  "................",
+  "................",
+  "..............b.",
+  ".............b..",
+  "....jbbbbbbbj...",
+  ".kkk..b.b.b..b..",
+  ".kek..b.b.b..b..",
+  "..kk..b.b.b.j...",
+  "......b.b.b.b...",
+  "......jbbbj.b...",
+  ".....b.....bj...",
+  ".....b.....b....",
+  "....j.....bb....",
+  "...bb...........",
+  "................",
+  "................",
+}
+
+local function frameItem(M, rel)
+  local img = item()
+  local function at(x, y)
+    if x < 0 or y < 0 or x > 15 or y > 15 then return "." end
+    return FRAME[y + 1]:sub(x + 1, x + 1)
+  end
+  local function solid(x, y) return at(x, y) ~= "." end
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local c = at(x, y)
+      if c ~= "." then
+        local up, down, left, right = not solid(x, y - 1), not solid(x, y + 1), not solid(x - 1, y), not solid(x + 1, y)
+        local r = (c == "k") and M.skull or M.rod
+        local color
+        if c == "e" then
+          color = M.eye
+        elseif c == "j" then
+          color = (up or left) and M.joint[1] or M.joint[2]
+        elseif up and down then
+          color = r[1]
+        elseif left and right then
+          color = (y % 2 == 0) and r[2] or r[1]
+        else
+          local score = (up and 1 or 0) + (left and 1 or 0) - (down and 1 or 0) - (right and 1 or 0)
+          color = score > 0 and r[1] or (score < 0 and r[3] or r[2])
+        end
+        img:drawPixel(x, y, color)
+      end
+    end
+  end
+  if M.wrap then M.wrap(img, solid) end
+  outline(img, solid, M.out, M.deep)
+  save(img, rel)
+end
+
+frameItem({
+  rod = ramp("#D8CFBE", "#BCB2A0", "#9C9080"),
+  skull = ramp("#D8CFBE", "#BCB2A0", "#9C9080"),
+  joint = ramp("#8C4C55", "#6B3038"),
+  eye = hex("#1E0A10"),
+  out = hex("#2A1218"),
+  deep = hex("#1E0A10"),
+  -- Sinew bound round the bones here and there
+  wrap = function(img)
+    for _, p in ipairs({ { 6, 6 }, { 10, 7 }, { 8, 4 }, { 13, 5 }, { 11, 11 }, { 5, 11 } }) do img:drawPixel(p[1], p[2], hex("#7A3E46")) end
+  end,
+}, "item/small_flesh_frame.png")
+
+frameItem({
+  rod = ramp("#8A6A44", "#6E5434", "#54402A"),
+  skull = ramp("#9A7A5E", "#7E644C", "#634D3A"),
+  joint = ramp("#9A7A5E", "#74583F"),
+  eye = hex("#1C150F"),
+  out = hex("#1C150F"),
+  deep = hex("#120D09"),
+  -- Clay packed along the sticks
+  wrap = function(img)
+    for _, p in ipairs({ { 8, 9 }, { 10, 5 }, { 13, 6 }, { 12, 8 } }) do img:drawPixel(p[1], p[2], hex("#7E644C")) end
+  end,
+}, "item/small_earth_frame.png")
+
+frameItem({
+  rod = ramp("#8894A1", "#606A77", "#4C5460"),
+  skull = ramp("#8894A1", "#606A77", "#4C5460"),
+  joint = ramp("#A8B2BE", "#56606C"),
+  eye = hex("#14161C"),
+  out = hex("#2C3039"),
+  deep = hex("#252931"),
+}, "item/small_metal_frame.png")
+
+-- Listless lead nugget: the vanilla nugget's three lumps, in the ingot's palette
+do
+  local NUGGET = {
+    "................",
+    "................",
+    ".........AAA....",
+    "........ABCDA...",
+    ".......ACCDEFA..",
+    ".......ADDEFA...",
+    "....AAA.AAAA....",
+    "...ACCDA........",
+    "..ACCCDEA..AA...",
+    "..ACCDDEA.ACDA..",
+    "..ACDDEFAABCDEA.",
+    "..AEEEFFAADDEFA.",
+    "...AAAAA..AFFA..",
+    "...........AA...",
+    "................",
+    "................",
+  }
+  local look = { A = hex("#2C3039"), B = hex("#8894A1"), C = hex("#606A77"), D = hex("#56606C"), E = hex("#4C5460"), F = hex("#404752") }
+  local img = item()
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local c = NUGGET[y + 1]:sub(x + 1, x + 1)
+      if c ~= "." then
+        local color = look[c]
+        -- The ingot darkens its outline along the bottom and right
+        if c == "A" then
+          local above = NUGGET[y] and NUGGET[y]:sub(x + 1, x + 1) or "."
+          local left = x > 0 and NUGGET[y + 1]:sub(x, x) or "."
+          if (above ~= "." and above ~= "A") or (left ~= "." and left ~= "A") then color = hex("#252931") end
+        end
+        img:drawPixel(x, y, color)
+      end
+    end
+  end
+  save(img, "item/listless_lead_nugget.png")
+end
+
+-- Shapes as signed distances, shaded by their outward normal against a light from the top left
+local function sdCapsule(px, py, ax, ay, bx, by, ra, rb)
+  local pax, pay, bax, bay = px - ax, py - ay, bx - ax, by - ay
+  local h = clamp((pax * bax + pay * bay) / (bax * bax + bay * bay), 0, 1)
+  local dx, dy = pax - bax * h, pay - bay * h
+  return math.sqrt(dx * dx + dy * dy) - (ra + ((rb or ra) - ra) * h)
+end
+
+local function sdCircle(px, py, cx, cy, r)
+  return math.sqrt((px - cx) ^ 2 + (py - cy) ^ 2) - r
+end
+
+-- shapes: { sd = fn(px, py), mat = name }; mats[name] = ramp dark to light (5 steps)
+local function sdfItem(shapes, mats, o, deep, extra)
+  local img = item()
+  local function field(px, py)
+    local best, mat = math.huge, nil
+    for _, s in ipairs(shapes) do
+      local d = s.sd(px, py)
+      if d < best then best, mat = d, s.mat end
+    end
+    return best, mat
+  end
+  local solidMap = {}
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local d, mat = field(x + 0.5, y + 0.5)
+      if d <= 0 then
+        solidMap[y * 16 + x] = true
+        local e = 0.5
+        local nx = field(x + 0.5 + e, y + 0.5) - field(x + 0.5 - e, y + 0.5)
+        local ny = field(x + 0.5, y + 0.5 + e) - field(x + 0.5, y + 0.5 - e)
+        local len = math.sqrt(nx * nx + ny * ny)
+        if len > 0 then nx, ny = nx / len, ny / len end
+        local lit = -(nx * 0.6 + ny * 0.8)
+        local i
+        if d > -1.1 then
+          if lit > 0.55 then i = 5 elseif lit > 0.15 then i = 4 elseif lit > -0.35 then i = 3 elseif lit > -0.75 then i = 2 else i = 1 end
+        else
+          i = 3
+          if lit > 0.5 then i = 4 end
+        end
+        local k = hash(x, y, 501)
+        if k < 0.12 and i > 2 then i = i - 1 end
+        img:drawPixel(x, y, mats[mat][clamp(i, 1, 5)])
+      end
+    end
+  end
+  local function solid(x, y) return x >= 0 and y >= 0 and x <= 15 and y <= 15 and solidMap[y * 16 + x] == true end
+  if extra then extra(img, solid) end
+  outline(img, solid, o, deep)
+  return img
+end
+
+-- Hollow femur: a dark, void-touched bone, its knuckled end below and its other end snapped off above, open on the empty marrow
+do
+  local BONE = ramp("#2C2632", "#433A4C", "#5C5268", "#776C82", "#958AA0")
+  local img = sdfItem({
+    { sd = function(x, y) return sdCapsule(x, y, 4.2, 11.6, 10.8, 5.0, 1.05) end, mat = "bone" },
+    { sd = function(x, y) return sdCircle(x, y, 2.9, 11.6, 1.6) end, mat = "bone" },
+    { sd = function(x, y) return sdCircle(x, y, 4.4, 13.2, 1.6) end, mat = "bone" },
+    { sd = function(x, y) return sdCapsule(x, y, 10.8, 5.0, 11.2, 3.0, 0.9) end, mat = "bone" },
+    { sd = function(x, y) return sdCircle(x, y, 11.4, 2.5, 1.6) end, mat = "bone" },
+    { sd = function(x, y) return sdCircle(x, y, 12.9, 5.2, 1.1) end, mat = "bone" },
+  }, { bone = BONE }, hex("#1A1420"), hex("#0E0A12"), function(img)
+    -- The head bored through to the empty marrow
+    img:drawPixel(11, 2, hex("#0A070D"))
+    img:drawPixel(12, 3, BONE[3])
+    -- Void light seeping along a crack in the shaft
+    img:drawPixel(9, 7, hex("#5B22A8"))
+    img:drawPixel(8, 8, hex("#8A3DF0"))
+    img:drawPixel(7, 9, hex("#5B22A8"))
+  end)
+  save(img, "item/hollow_femur.png")
+end
+
+-- Severed chela: a crab's claw in dark obsidian shell, its pincer open up and to the right, the cut showing wine flesh
+do
+  local SHELL = ramp("#140E24", "#21173A", "#30224D", "#463466", "#6A5489")
+  local CUT = ramp("#3E1C24", "#5E2A33", "#7A3E46", "#A86A72", "#C88A90")
+  local img = sdfItem({
+    { sd = function(x, y) return sdCircle(x, y, 6.2, 9.6, 3.6) end, mat = "shell" },
+    { sd = function(x, y) return sdCircle(x, y, 4.4, 11.4, 2.4) end, mat = "shell" },
+    { sd = function(x, y) return sdCapsule(x, y, 7.2, 6.8, 9.4, 2.8, 1.6, 0.85) end, mat = "shell" },
+    { sd = function(x, y) return sdCapsule(x, y, 9.4, 2.8, 11.8, 1.5, 0.85, 0.3) end, mat = "shell" },
+    { sd = function(x, y) return sdCapsule(x, y, 9.0, 9.4, 12.4, 7.4, 1.5, 0.85) end, mat = "shell" },
+    { sd = function(x, y) return sdCapsule(x, y, 12.4, 7.4, 13.8, 4.6, 0.85, 0.3) end, mat = "shell" },
+    { sd = function(x, y) return sdCircle(x, y, 2.9, 13.1, 1.5) end, mat = "cut" },
+  }, { shell = SHELL, cut = CUT }, hex("#06030B"), hex("#000001"), function(img)
+    -- Glints on the shell
+    img:drawPixel(5, 7, hex("#796099"))
+    img:drawPixel(8, 4, hex("#796099"))
+  end)
+  save(img, "item/severed_chela.png")
+end
+
+-- Ghoul jaw: a grey-green lower jaw seen from the side, its pointed teeth yellowed along the top, the ramus rising behind them
+do
+  local JAW = ramp("#2E3429", "#454C3E", "#5C6452", "#747E66", "#8E987C")
+  local TOOTH = ramp("#5E5644", "#7E7456", "#A49A78", "#C2B892", "#D8CEA8")
+  local shapes = {
+    { sd = function(x, y) return sdCapsule(x, y, 2.6, 10.5, 11.6, 10.4, 1.25) end, mat = "jaw" },
+    { sd = function(x, y) return sdCircle(x, y, 2.4, 10.4, 1.5) end, mat = "jaw" },
+    { sd = function(x, y) return sdCapsule(x, y, 12.0, 10.2, 12.4, 4.6, 1.15) end, mat = "jaw" },
+    { sd = function(x, y) return sdCircle(x, y, 12.9, 3.5, 1.1) end, mat = "jaw" },
+    { sd = function(x, y) return sdCapsule(x, y, 10.6, 8.0, 10.1, 5.2, 0.75, 0.25) end, mat = "jaw" },
+  }
+  for _, t in ipairs({ { 2.5, 7.0 }, { 4.5, 5.9 }, { 6.5, 7.2 }, { 8.5, 7.6 } }) do
+    shapes[#shapes + 1] = { sd = function(x, y) return sdCapsule(x, y, t[1], 9.4, t[1], t[2], 0.5, 0.2) end, mat = "tooth" }
+  end
+  local img = sdfItem(shapes, { jaw = JAW, tooth = TOOTH }, hex("#141812"), hex("#0C0E0A"), function(img)
+    -- The sockets along the top of the bone
+    for x = 1, 9 do
+      local c = img:getPixel(x, 9)
+      if pc.rgbaA(c) > 0 then img:drawPixel(x, 9, (x % 2 == 0) and hex("#2E2A24") or hex("#3A3A30")) end
+    end
+  end)
+  save(img, "item/ghoul_jaw.png")
+end
+
+---------------------------------------------------------------------------------------------------------------------------------------
+-- Research sigil
+---------------------------------------------------------------------------------------------------------------------------------------
+
+-- A stitched homunculus, drawn like the other sigils (white strokes the map tints, a dark outline): a head, arms sewn on at the
+-- shoulders, a seam down the torso and legs spread
+local SIGIL = {
+  "..AAAAA..",
+  "..ACCCA..",
+  "AAAACAAAA",
+  "ACCACACCA",
+  "AAACACAAA",
+  "..ACCCA..",
+  ".AACACAA.",
+  ".ACAAACA.",
+  ".AAA.AAA.",
+}
+
+do
+  local sprite = app.open(res .. "/gui/research.png")
+  assert(sprite.colorMode == ColorMode.RGB, "research.png is no longer RGB")
+  local cel = sprite.cels[1]
+  local img = Image(sprite.width, sprite.height, ColorMode.RGB)
+  img:clear(CLEAR)
+  img:drawImage(cel.image, cel.position, 255, BlendMode.SRC)
+  sprite:close()
+  local look = { A = hex("#08050C"), C = hex("#FFFFFF") }
+  for y = 0, 8 do
+    for x = 0, 8 do
+      local c = SIGIL[y + 1]:sub(x + 1, x + 1)
+      local want = look[c] or CLEAR
+      local have = img:getPixel(60 + x, 132 + y)
+      assert(pc.rgbaA(have) == 0 or have == want, "research.png has something else at the sigil's place (" .. (60 + x) .. ", " .. (132 + y) .. ")")
+      img:drawPixel(60 + x, 132 + y, want)
+    end
+  end
+  save(img, "gui/research.png")
+end

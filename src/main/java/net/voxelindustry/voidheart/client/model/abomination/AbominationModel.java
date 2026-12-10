@@ -1,0 +1,109 @@
+package net.voxelindustry.voidheart.client.model.abomination;
+
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.util.Mth;
+import net.voxelindustry.voidheart.client.render.state.AbominationRenderState;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+
+/**
+ * A creature's body, built from the plan its design and seed lay out rather than from a fixed layer, so every making stands differently. Legs swing in
+ * the stride their phase gives them, the head follows the gaze, the jaw opens on a bite and the tail sways link after link.
+ */
+public class AbominationModel extends EntityModel<AbominationRenderState>
+{
+    private static final float STRIDE     = 0.6662F;
+    private static final float LEG_SWING  = 1.3F;
+    private static final float JAW_OPEN   = 0.9F;
+    private static final float TAIL_SWAY  = 0.18F;
+
+    private record Posed(ModelPart part, AbominationBodyPlan.Bone bone)
+    {
+    }
+
+    private final List<Posed> legs  = new ArrayList<>();
+    private final List<Posed> tails = new ArrayList<>();
+    private final List<Posed> heads = new ArrayList<>();
+    private final List<Posed> jaws  = new ArrayList<>();
+
+    private AbominationModel(ModelPart root, AbominationBodyPlan.Plan plan)
+    {
+        super(root);
+        var parts = new HashMap<String, ModelPart>();
+        for (var bone : plan.bones())
+        {
+            var parent = bone.parent() == null ? root : parts.get(bone.parent());
+            var part = parent.getChild(bone.name());
+            parts.put(bone.name(), part);
+            var posed = new Posed(part, bone);
+            switch (bone.role())
+            {
+                case LEG -> legs.add(posed);
+                case TAIL -> tails.add(posed);
+                case HEAD -> heads.add(posed);
+                case JAW -> jaws.add(posed);
+                default ->
+                {
+                }
+            }
+        }
+    }
+
+    /** Bakes the body a design lays out. */
+    public static AbominationModel of(AbominationDesign design)
+    {
+        var plan = AbominationBodyPlan.of(design);
+        return new AbominationModel(layer(plan).bakeRoot(), plan);
+    }
+
+    public static LayerDefinition layer(AbominationBodyPlan.Plan plan)
+    {
+        var mesh = new MeshDefinition();
+        var parts = new HashMap<String, PartDefinition>();
+        for (var bone : plan.bones())
+        {
+            var parent = bone.parent() == null ? mesh.getRoot() : parts.get(bone.parent());
+            var cubes = CubeListBuilder.create();
+            for (var cube : bone.cubes())
+                cubes.texOffs(cube.region().u, cube.region().v).addBox(cube.x(), cube.y(), cube.z(), cube.width(), cube.height(), cube.depth());
+            parts.put(bone.name(), parent.addOrReplaceChild(bone.name(), cubes,
+                    PartPose.offsetAndRotation(bone.pivotX(), bone.pivotY(), bone.pivotZ(), bone.pitch(), 0, 0)));
+        }
+        return LayerDefinition.create(mesh, AbominationBodyPlan.SHEET_WIDTH, AbominationBodyPlan.SHEET_HEIGHT);
+    }
+
+    @Override
+    public void setupAnim(AbominationRenderState state)
+    {
+        super.setupAnim(state);
+        float walk = state.walkAnimationPos;
+        float speed = Math.min(1, state.walkAnimationSpeed);
+
+        for (var leg : legs)
+            leg.part().xRot = leg.bone().pitch() + Mth.cos(walk * STRIDE + leg.bone().phase() * Mth.PI) * LEG_SWING * speed;
+
+        for (var head : heads)
+        {
+            head.part().yRot = Mth.clamp(state.yRot, -50, 50) * Mth.DEG_TO_RAD;
+            head.part().xRot = head.bone().pitch() + Mth.clamp(state.xRot, -30, 30) * Mth.DEG_TO_RAD;
+        }
+
+        float bite = Mth.sin(Mth.sqrt(state.attackTime) * Mth.PI);
+        float chew = 0.04F + 0.04F * Mth.sin(state.ageInTicks * 0.15F);
+        for (var jaw : jaws)
+            jaw.part().xRot = jaw.bone().pitch() + chew + bite * JAW_OPEN;
+
+        for (var tail : tails)
+            tail.part().yRot = Mth.sin(state.ageInTicks * 0.12F - tail.bone().phase() * 0.9F) * TAIL_SWAY * (1 + tail.bone().phase() * 0.3F)
+                    + Mth.sin(walk * STRIDE) * speed * 0.2F;
+    }
+}

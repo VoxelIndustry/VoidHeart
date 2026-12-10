@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "minecraft:book",
+    "C": "minecraft:copper_ingot",
+    "N": "minecraft:note_block",
+    "P": "minecraft:dark_oak_planks",
+    "V": "voidheart:void_pearl"
+  },
+  "pattern": [
+    "CBC",
+    "PNP",
+    "PVP"
+  ],
+  "result": {
+    "id": "voidheart:amalgamation_organ"
+  }
+}

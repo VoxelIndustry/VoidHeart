@@ -1,0 +1,198 @@
+package net.voxelindustry.voidheart.common.content.abomination;
+
+/**
+ * Every number of the Abominations, all guesses to tune in play.
+ */
+public final class AbominationBalance
+{
+    // Frames ----------------------------------------------------------------------------------------------------------
+
+    /** Health, attack damage, movement speed and armour of a frame filled with the maker's own blood, before form, parts and stops. */
+    public static double health(FrameSize size)
+    {
+        return switch (size)
+        {
+            case SMALL -> 18;
+            case MEDIUM -> 36;
+            case LARGE -> 70;
+        };
+    }
+
+    public static double damage(FrameSize size)
+    {
+        return switch (size)
+        {
+            case SMALL -> 3;
+            case MEDIUM -> 6;
+            case LARGE -> 10;
+        };
+    }
+
+    public static double speed(FrameSize size)
+    {
+        return switch (size)
+        {
+            case SMALL -> 0.30;
+            case MEDIUM -> 0.28;
+            case LARGE -> 0.26;
+        };
+    }
+
+    public static double armor(FrameSize size)
+    {
+        return switch (size)
+        {
+            case SMALL -> 0;
+            case MEDIUM -> 2;
+            case LARGE -> 4;
+        };
+    }
+
+    /** Ticks the hymn plays while a body of this size knits. */
+    public static int hymnTicks(FrameSize size)
+    {
+        return switch (size)
+        {
+            case SMALL -> 30 * 20;
+            case MEDIUM -> 60 * 20;
+            case LARGE -> 90 * 20;
+        };
+    }
+
+    /** Essence of the form drawn over a making. */
+    public static int essence(FrameSize size)
+    {
+        return switch (size)
+        {
+            case SMALL -> 400;
+            case MEDIUM -> 900;
+            case LARGE -> 1600;
+        };
+    }
+
+    /** Draughts of blood a frame takes before parts and stops. */
+    public static int baseBlood(FrameSize size)
+    {
+        return switch (size)
+        {
+            case SMALL -> 4;
+            case MEDIUM -> 8;
+            case LARGE -> 12;
+        };
+    }
+
+    /** Corruption a making of this size gives its maker, before the blood's share. */
+    public static int corruption(FrameSize size)
+    {
+        return switch (size)
+        {
+            case SMALL -> 4;
+            case MEDIUM -> 8;
+            case LARGE -> 12;
+        };
+    }
+
+    // Blood -----------------------------------------------------------------------------------------------------------
+
+    /** The part weight a blood holds. */
+    public static int budget(BloodTier blood)
+    {
+        return switch (blood)
+        {
+            case MAKER -> 3;
+            case QUICKENED -> 6;
+            case ICHOR -> 10;
+        };
+    }
+
+    /** How much more health and damage a richer blood gives the same design. */
+    public static double vigour(BloodTier blood)
+    {
+        return switch (blood)
+        {
+            case MAKER -> 1;
+            case QUICKENED -> 1.35;
+            case ICHOR -> 1.75;
+        };
+    }
+
+    /** How much more corruption a making with a richer blood gives. */
+    public static double corruptionShare(BloodTier blood)
+    {
+        return switch (blood)
+        {
+            case MAKER -> 1;
+            case QUICKENED -> 1.5;
+            case ICHOR -> 2;
+        };
+    }
+
+    /** Health a draught of the maker's own blood costs them. */
+    public static final float  MAKER_DRAUGHT_HEALTH = 1;
+    /** The font never bleeds its maker below this; the hymn holds its note while it can't, and spoils once it has held too long. */
+    public static final float  MAKER_FLOOR_HEALTH   = 3;
+    public static final int    HOLD_TICKS           = 10 * 20;
+    /** How near the font its maker must stand for it to draw their blood. */
+    public static final double FONT_REACH           = 2.5;
+
+    /** The first small making, the Shoulder Eye: a short hymn, a little blood and Suffering, and a little corruption. */
+    public static final int    LESSON_TICKS         = 15 * 20;
+    public static final int    LESSON_DRAUGHTS      = 4;
+    public static final int    LESSON_ESSENCE       = 300;
+    public static final int    LESSON_CORRUPTION    = 2;
+
+    // Forms -----------------------------------------------------------------------------------------------------------
+
+    /** Health mended each second, as a share of the most it has. Earth mends twice as fast on stone or soil, and half as fast elsewhere. */
+    public static final double FLESH_REGEN          = 0.015;
+    public static final double EARTH_REGEN          = 0.006;
+    public static final double EARTH_GROUND_FACTOR  = 2;
+    public static final double EARTH_UNGROUNDED     = 0.5;
+    /** Share of the most health a Flesh body mends from each kill it makes. */
+    public static final double FLESH_KILL_MEND      = 0.15;
+    /** Share of the most health a Listless Lead Nugget patches back into a Metal body. */
+    public static final double METAL_PATCH          = 0.1;
+
+    public static final double FLESH_FIRE_TAKEN     = 1.6;
+    public static final double EARTH_MAGIC_TAKEN    = 1.5;
+    public static final double EARTH_DAMAGE         = 1.3;
+    public static final double EARTH_SPEED          = 0.85;
+    public static final double METAL_PHYSICAL_TAKEN = 0.6;
+    public static final double METAL_SPEED          = 0.8;
+    public static final double METAL_ARMOR          = 4;
+
+    // Parts -----------------------------------------------------------------------------------------------------------
+
+    public static final double LEGS_SPEED           = 1.2;
+    public static final double CLAWS_DAMAGE         = 1.35;
+    public static final double MAW_DAMAGE           = 1.15;
+    /** Share of the harm a Maw does that it mends into a Flesh body. */
+    public static final double MAW_MEND             = 0.3;
+
+    // Stops -----------------------------------------------------------------------------------------------------------
+
+    public static final double BULK_HEALTH          = 1.3;
+    public static final double BULK_SCALE           = 1.15;
+    public static final double BULK_SPEED           = 0.9;
+    public static final int    BULK_BLOOD           = 3;
+    public static final double HASTE_SPEED          = 1.25;
+    public static final double HASTE_HEALTH         = 0.85;
+    public static final double FEROCITY_DAMAGE      = 1.3;
+    /** How far from its maker a companion chases a foe, and how far a Ferocious one strays. */
+    public static final double CHASE_RANGE          = 12;
+    public static final double FEROCITY_CHASE_RANGE = 20;
+    /** How far it notices foes, and how far a Vigilant one does. */
+    public static final double FOLLOW_RANGE         = 16;
+    public static final double VIGIL_FOLLOW_RANGE   = 24;
+
+    // Companions ------------------------------------------------------------------------------------------------------
+
+    /** A companion walks back to its maker past the first distance and is drawn to their side past the second. */
+    public static final double FOLLOW_START         = 6;
+    public static final double FOLLOW_STOP          = 2.5;
+    public static final double TELEPORT_DISTANCE    = 20;
+
+    private AbominationBalance()
+    {
+    }
+}

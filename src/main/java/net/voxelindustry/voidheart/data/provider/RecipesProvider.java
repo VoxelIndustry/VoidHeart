@@ -29,6 +29,9 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.item.BlockItem;
 import net.voxelindustry.steamlayer.recipe.data.RecipeBaseBuilder;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
+import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
+import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.steamlayer.recipe.ingredient.ItemStackRecipeIngredient;
@@ -443,9 +446,7 @@ public class RecipesProvider extends FabricRecipeProvider
             offerAltarRecipe("voidstone", new ItemStack(VoidHeartBlocks.VOIDSTONE, 8), Blocks.OBSIDIAN,
                     VoidHeartItems.ENDER_SHARD,
                     Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.COBBLESTONE);
-            offerAltarRecipe("shoulder_eye", 40, new ItemStack(VoidHeartItems.SHOULDER_EYE), Items.SPIDER_EYE,
-                    Items.ENDER_EYE, VoidHeartItems.VOID_PEARL, Items.SLIME_BALL,
-                    VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD);
+            // The Shoulder Eye is no longer bound at the altar: it is the first small making played at the Amalgamation Organ
 
             // Leather strapped around a membrane that remembers flight, with azurium to drink from a pylon's field
             offerAltarRecipe("levitation_belt", new ItemStack(VoidHeartItems.LEVITATION_BELT), Items.FEATHER,
@@ -525,6 +526,7 @@ public class RecipesProvider extends FabricRecipeProvider
             saveAltarRecipe(new AltarRecipe(altarRecipeId("voidheart"), ingredient(VoidHeartItems.VOID_HEART), ALTAR_TIME), VoidHeartItems.VOID_HEART);
 
             runeRecipes();
+            abominationRecipes();
 
             EnergyDatagen.recipes(energyRecipes());
             draughts.checkAllUsed();
@@ -978,6 +980,54 @@ public class RecipesProvider extends FabricRecipeProvider
                     .requires(shape, count)
                     .unlockedBy(getHasName(shape), has(shape))
                     .save(output, MODID + ":" + getConversionRecipeName(block, shape));
+        }
+
+        /**
+         * The organ is a lectern of dark wood and bronze over a hymnal, its pipes copper and its font polished voidstone. A Small frame is bound from the
+         * drops of small mobs around its form's material: rotten flesh for Flesh, clay for Earth, a nugget of Listless Lead for Metal.
+         */
+        private void abominationRecipes()
+        {
+            shaped(RecipeCategory.MISC, AbominationContent.AMALGAMATION_ORGAN)
+                    .pattern("CBC").pattern("PNP").pattern("PVP")
+                    .define('C', Items.COPPER_INGOT)
+                    .define('B', Items.BOOK)
+                    .define('N', Items.NOTE_BLOCK)
+                    .define('P', Items.DARK_OAK_PLANKS)
+                    .define('V', VoidHeartItems.VOID_PEARL)
+                    .unlockedBy(getHasName(Items.NOTE_BLOCK), has(Items.NOTE_BLOCK))
+                    .save(output);
+            shaped(RecipeCategory.MISC, AbominationContent.ORGAN_PIPE, 4)
+                    .pattern("C C").pattern("C C").pattern("C C")
+                    .define('C', Items.COPPER_INGOT)
+                    .unlockedBy(getHasName(Items.COPPER_INGOT), has(Items.COPPER_INGOT))
+                    .save(output);
+            shaped(RecipeCategory.MISC, AbominationContent.ORGAN_FONT)
+                    .pattern("V V").pattern("VVV").pattern(" V ")
+                    .define('V', VoidHeartBlocks.VOIDSTONE_POLISHED)
+                    .unlockedBy(getHasName(VoidHeartBlocks.VOIDSTONE_POLISHED), has(VoidHeartBlocks.VOIDSTONE_POLISHED))
+                    .save(output);
+
+            var nugget = AbominationContent.LISTLESS_LEAD_NUGGET;
+            var ingot = VoidHeartItems.LISTLESS_LEAD_INGOT;
+            shapeless(RecipeCategory.MISC, ingot)
+                    .requires(nugget, 9)
+                    .unlockedBy(getHasName(nugget), has(nugget))
+                    .save(output, MODID + ":listless_lead_ingot_from_nuggets");
+            shapeless(RecipeCategory.MISC, nugget, 9)
+                    .requires(ingot)
+                    .unlockedBy(getHasName(ingot), has(ingot))
+                    .save(output);
+
+            var flesh = AbominationContent.frameItem(FrameSize.SMALL, FrameForm.FLESH);
+            var earth = AbominationContent.frameItem(FrameSize.SMALL, FrameForm.EARTH);
+            var metal = AbominationContent.frameItem(FrameSize.SMALL, FrameForm.METAL);
+            offerAltarRecipe("small_flesh_frame", flesh, Items.ROTTEN_FLESH,
+                    Items.RABBIT_HIDE, Items.RABBIT_HIDE, Items.FEATHER, Items.FEATHER, Items.COD);
+            offerAltarRecipe("small_earth_frame", earth, Items.CLAY_BALL,
+                    Items.RABBIT_HIDE, Items.FEATHER, Items.ARMADILLO_SCUTE, Items.CLAY_BALL, Items.CLAY_BALL);
+            offerAltarRecipe("small_metal_frame", metal, nugget,
+                    Items.RABBIT_FOOT, Items.FEATHER, Items.ARMADILLO_SCUTE, nugget, nugget);
         }
 
         /** The nuggets a fallen chandelier leaves, nine to an ingot and back. */

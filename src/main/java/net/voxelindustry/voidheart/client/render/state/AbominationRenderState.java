@@ -1,0 +1,12 @@
+package net.voxelindustry.voidheart.client.render.state;
+
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
+import org.jspecify.annotations.Nullable;
+
+public class AbominationRenderState extends LivingEntityRenderState
+{
+    public @Nullable AbominationDesign design;
+    /** How far through its bite it is, from 0 to 1. */
+    public float                       attackTime;
+}

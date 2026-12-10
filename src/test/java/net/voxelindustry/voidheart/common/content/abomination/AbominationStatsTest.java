@@ -1,0 +1,145 @@
+package net.voxelindustry.voidheart.common.content.abomination;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
+
+class AbominationStatsTest
+{
+    private static AbominationStats stats(FrameSize size, FrameForm form, BloodTier blood, List<AbominationPart> parts, Set<OrganStop> stops)
+    {
+        return AbominationStats.of(new AbominationDesign(size, form, blood, parts, stops, Calling.COMPANION, 0));
+    }
+
+    private static AbominationStats plain(FrameForm form)
+    {
+        return stats(FrameSize.SMALL, form, BloodTier.MAKER, List.of(), Set.of());
+    }
+
+    @Test
+    void of_givenLargerFrames_thenStrongerAndSlower()
+    {
+        var small = stats(FrameSize.SMALL, FrameForm.FLESH, BloodTier.ICHOR, List.of(), Set.of());
+        var medium = stats(FrameSize.MEDIUM, FrameForm.FLESH, BloodTier.ICHOR, List.of(), Set.of());
+        var large = stats(FrameSize.LARGE, FrameForm.FLESH, BloodTier.ICHOR, List.of(), Set.of());
+
+        assertThat(small.health()).isLessThan(medium.health());
+        assertThat(medium.health()).isLessThan(large.health());
+        assertThat(small.damage()).isLessThan(medium.damage());
+        assertThat(medium.damage()).isLessThan(large.damage());
+        assertThat(small.speed()).isGreaterThan(medium.speed());
+        assertThat(medium.speed()).isGreaterThan(large.speed());
+    }
+
+    @Test
+    void of_givenRicherBlood_thenStrengthensMoreThanItQuickens()
+    {
+        var maker = stats(FrameSize.SMALL, FrameForm.FLESH, BloodTier.MAKER, List.of(), Set.of());
+        var ichor = stats(FrameSize.SMALL, FrameForm.FLESH, BloodTier.ICHOR, List.of(), Set.of());
+
+        double strength = ichor.health() / maker.health();
+        double quickness = ichor.speed() / maker.speed();
+        assertThat(strength).isGreaterThan(1);
+        assertThat(ichor.damage() / maker.damage()).isCloseTo(strength, within(1e-9));
+        assertThat(quickness).isGreaterThan(1).isLessThan(strength);
+    }
+
+    @Test
+    void of_givenFlesh_thenMendsAndFearsFire()
+    {
+        var flesh = plain(FrameForm.FLESH);
+
+        assertThat(flesh.regen()).isPositive();
+        assertThat(flesh.killMend()).isPositive();
+        assertThat(flesh.fireTaken()).isGreaterThan(1);
+        assertThat(flesh.magicTaken()).isEqualTo(1);
+        assertThat(flesh.physicalTaken()).isEqualTo(1);
+    }
+
+    @Test
+    void of_givenEarth_thenHitsHarderSlowerAndFearsMagic()
+    {
+        var flesh = plain(FrameForm.FLESH);
+        var earth = plain(FrameForm.EARTH);
+
+        assertThat(earth.damage()).isGreaterThan(flesh.damage());
+        assertThat(earth.speed()).isLessThan(flesh.speed());
+        assertThat(earth.magicTaken()).isGreaterThan(1);
+        assertThat(earth.fireTaken()).isEqualTo(1);
+        assertThat(earth.killMend()).isZero();
+    }
+
+    @Test
+    void of_givenMetal_thenArmouredSlowAndNeverMends()
+    {
+        var flesh = plain(FrameForm.FLESH);
+        var metal = plain(FrameForm.METAL);
+
+        assertThat(metal.armor()).isGreaterThan(flesh.armor());
+        assertThat(metal.physicalTaken()).isLessThan(1);
+        assertThat(metal.speed()).isLessThan(flesh.speed());
+        assertThat(metal.regen()).isZero();
+        assertThat(metal.regenPerSecond(FrameForm.METAL, true)).isZero();
+    }
+
+    @Test
+    void of_givenParts_thenEachTunesItsOwnNumber()
+    {
+        var plain = plain(FrameForm.EARTH);
+        var legs = stats(FrameSize.SMALL, FrameForm.EARTH, BloodTier.MAKER, List.of(AbominationPart.LEGS), Set.of());
+        var claws = stats(FrameSize.SMALL, FrameForm.EARTH, BloodTier.MAKER, List.of(AbominationPart.CLAWS), Set.of());
+        var maw = stats(FrameSize.SMALL, FrameForm.EARTH, BloodTier.MAKER, List.of(AbominationPart.MAW), Set.of());
+
+        assertThat(legs.speed()).isGreaterThan(plain.speed());
+        assertThat(legs.damage()).isEqualTo(plain.damage());
+        assertThat(claws.damage()).isGreaterThan(plain.damage());
+        assertThat(maw.damage()).isGreaterThan(plain.damage());
+        // Only a Flesh body mends by its bite
+        assertThat(maw.biteMend()).isZero();
+        assertThat(stats(FrameSize.SMALL, FrameForm.FLESH, BloodTier.MAKER, List.of(AbominationPart.MAW), Set.of()).biteMend()).isPositive();
+    }
+
+    @Test
+    void of_givenStops_thenEachTradesOneThingForAnother()
+    {
+        var plain = plain(FrameForm.FLESH);
+        var bulk = stats(FrameSize.SMALL, FrameForm.FLESH, BloodTier.MAKER, List.of(), Set.of(OrganStop.BULK));
+        var haste = stats(FrameSize.SMALL, FrameForm.FLESH, BloodTier.MAKER, List.of(), Set.of(OrganStop.HASTE));
+        var ferocity = stats(FrameSize.SMALL, FrameForm.FLESH, BloodTier.MAKER, List.of(), Set.of(OrganStop.FEROCITY));
+        var vigil = stats(FrameSize.SMALL, FrameForm.FLESH, BloodTier.MAKER, List.of(), Set.of(OrganStop.VIGIL));
+
+        assertThat(bulk.health()).isGreaterThan(plain.health());
+        assertThat(bulk.scale()).isGreaterThan(plain.scale());
+        assertThat(bulk.speed()).isLessThan(plain.speed());
+
+        assertThat(haste.speed()).isGreaterThan(plain.speed());
+        assertThat(haste.health()).isLessThan(plain.health());
+
+        assertThat(ferocity.damage()).isGreaterThan(plain.damage());
+        assertThat(ferocity.chaseRange()).isGreaterThan(plain.chaseRange());
+
+        assertThat(vigil.followRange()).isGreaterThan(plain.followRange());
+    }
+
+    @Test
+    void regenPerSecond_givenEarth_thenGroundedMendsMore()
+    {
+        var earth = plain(FrameForm.EARTH);
+
+        assertThat(earth.regenPerSecond(FrameForm.EARTH, true)).isGreaterThan(earth.regenPerSecond(FrameForm.EARTH, false));
+        assertThat(earth.regenPerSecond(FrameForm.EARTH, false)).isPositive();
+    }
+
+    @Test
+    void regenPerSecond_givenFlesh_thenTheGroundDoesNotMatter()
+    {
+        var flesh = plain(FrameForm.FLESH);
+
+        assertThat(flesh.regenPerSecond(FrameForm.FLESH, true)).isEqualTo(flesh.regenPerSecond(FrameForm.FLESH, false))
+                .isCloseTo(flesh.regen() * flesh.health(), within(1e-9));
+    }
+}
