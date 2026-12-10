@@ -389,10 +389,10 @@ public class OfficiantTile extends TileBase
             return;
 
         // Its placer's own orders, and the covenant's while it is widened to one its placer still belongs to; the older order's craft goes first
-        var offer = offer(level, station, HoardKey.personal(owner), buildingHeld(server, owner));
+        var offer = offer(level, station, HoardKey.personal(owner));
         if (servesCovenant())
         {
-            var covenant = offer(level, station, HoardKey.covenant(widenedTo), java.util.Map.of());
+            var covenant = offer(level, station, HoardKey.covenant(widenedTo));
             if (covenant != null && (offer == null || covenant.candidate().before(offer.candidate())))
                 offer = covenant;
         }
@@ -403,7 +403,7 @@ public class OfficiantTile extends TileBase
         var recipe = offer.recipe();
         var from = hoards.of(offer.scope());
         var batched = station.kind().isBatched();
-        var ingredients = batched ? Ingredients.takeBatch(recipe, from, offer.spoken(), claimed.count()) : Ingredients.take(recipe, from, offer.spoken());
+        var ingredients = batched ? Ingredients.takeBatch(recipe, offer.stock(), claimed.count()) : Ingredients.take(recipe, offer.stock());
         charge -= Ingredients.items(ingredients) * WorksBalance.ITEM_COST;
         claim = claimed;
         serving = offer.scope().isCovenant() ? offer.scope() : null;
@@ -423,19 +423,18 @@ public class OfficiantTile extends TileBase
     /**
      * Crafts one queue could start on the station now, not yet claimed.
      *
-     * @param spoken  what of the hoard is held back from crafts
+     * @param stock   what its ingredients are taken from
      * @param orderer who ordered them, whose research they were checked against
      */
-    private record Offer(HoardKey scope, UUID orderer, java.util.Map<ItemVariant, Long> spoken, WorksQueue.Candidate candidate,
-                         WorksRecipe<ItemVariant> recipe)
+    private record Offer(HoardKey scope, UUID orderer, Stock<ItemVariant> stock, WorksQueue.Candidate candidate, WorksRecipe<ItemVariant> recipe)
     {
     }
 
     /**
-     * @return the first crafts of the hoard's queue the station can start now, from that hoard and paid from the charge, each order's checked against
-     * its orderer's research; null when none can
+     * @return the first crafts of the hoard's queue the station can start now, from what its orderer may draw on and paid from the charge, each order's
+     * checked against its orderer's research; null when none can
      */
-    private @Nullable Offer offer(ServerLevel level, OfficiantStation station, HoardKey scope, java.util.Map<ItemVariant, Long> spoken)
+    private @Nullable Offer offer(ServerLevel level, OfficiantStation station, HoardKey scope)
     {
         var server = level.getServer();
         var hoard = PocketHoard.get(server).of(scope);
@@ -444,10 +443,17 @@ public class OfficiantTile extends TileBase
         @SuppressWarnings("unchecked")
         var picked = (WorksRecipe<ItemVariant>[]) new WorksRecipe[1];
         var by = new UUID[1];
+        @SuppressWarnings("unchecked")
+        var drawn = (Stock<ItemVariant>[]) new Stock[1];
+        var stocks = new java.util.HashMap<UUID, java.util.Optional<Stock<ItemVariant>>>();
         var candidate = WorksState.get(server).of(scope).peek(station.kind(), (job, task) ->
         {
             var orderer = WorksContent.ordererOf(scope, job);
             if (orderer == null)
+                return 0;
+            // A member no longer let draw on the covenant's hoard leaves their orders for it waiting
+            var stock = stocks.computeIfAbsent(orderer, who -> java.util.Optional.ofNullable(Drawing.stock(server, scope, who))).orElse(null);
+            if (stock == null)
                 return 0;
             var catalogue = WorksCatalogues.of(server, scope, orderer, hoard);
             var source = catalogue.source(task.recipe());
@@ -458,26 +464,28 @@ public class OfficiantTile extends TileBase
                 if (batched)
                 {
                     // As many of one item as the hoard holds, up to a batch and what the charge pays to lay out
-                    var batch = Ingredients.batch(recipe, hoard, spoken, Math.min(Math.min(WorksBalance.MAX_BATCH, task.remaining()), affordable));
+                    var batch = Ingredients.batch(recipe, stock, Math.min(Math.min(WorksBalance.MAX_BATCH, task.remaining()), affordable));
                     if (batch != null)
                     {
                         picked[0] = recipe;
                         by[0] = orderer;
+                        drawn[0] = stock;
                         return batch.count();
                     }
                     continue;
                 }
-                var taken = Ingredients.plan(recipe, hoard, spoken);
+                var taken = Ingredients.plan(recipe, stock);
                 if (taken != null && Ingredients.count(taken) <= affordable)
                 {
                     picked[0] = recipe;
                     by[0] = orderer;
+                    drawn[0] = stock;
                     return 1;
                 }
             }
             return 0;
         });
-        return candidate == null ? null : new Offer(scope, by[0], spoken, candidate, picked[0]);
+        return candidate == null ? null : new Offer(scope, by[0], drawn[0], candidate, picked[0]);
     }
 
     public boolean isLaying()

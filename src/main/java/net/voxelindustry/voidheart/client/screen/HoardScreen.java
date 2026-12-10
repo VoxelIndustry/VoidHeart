@@ -103,6 +103,8 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
     private ResearchButton cancelButton;
     private ResearchButton stationsButton;
     private ResearchButton scopeButton;
+    /** The scope switch's tooltip key last set, so it is only built again when it changes. */
+    private String scopeTooltip = "";
     /** The amount to plan, typed or stepped. */
     private EditBox amountBox;
     /** Whether the left button went down on a graph, so moving it pans the graph. */
@@ -362,12 +364,16 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         backButton.visible = graph || roster;
         stationsButton.visible = worksTab && !graph && !roster;
         // In a covenant of two or more, whose works are shown and ordered into
+        // Greyed out on their own works while they may not draw on the covenant's hoard
         scopeButton.visible = worksTab && !graph && !roster && menu.isWorksScopeAvailable();
+        scopeButton.active = !menu.isWorksScopeLocked();
         var scope = menu.isWorksForCovenant() ? "covenant" : "personal";
-        if (!scopeButton.getMessage().getString().equals(Component.translatable(MODID + ".works.button.scope." + scope).getString()))
+        var tooltip = MODID + ".works.button.scope." + (menu.isWorksScopeLocked() ? "locked" : scope) + ".tooltip";
+        if (!tooltip.equals(scopeTooltip))
         {
+            scopeTooltip = tooltip;
             scopeButton.setMessage(Component.translatable(MODID + ".works.button.scope." + scope));
-            scopeButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(MODID + ".works.button.scope." + scope + ".tooltip")));
+            scopeButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(tooltip)));
         }
         lessButton.visible = moreButton.visible = beginButton.visible = keepButton.visible = amountBox.visible = graph && !job;
         cancelButton.visible = job;

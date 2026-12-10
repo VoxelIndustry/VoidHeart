@@ -325,15 +325,17 @@ public final class WorksPayloads
     /**
      * Whose works the Reckoning shows and orders into.
      *
-     * @param available whether the viewer may order for a covenant at all, being in one of two or more
+     * @param available whether the viewer is in a covenant of two or more, so has covenant's works to turn to
+     * @param locked    whether they may not turn to them, not being let draw on the covenant's hoard
      * @param covenant  whether it shows the covenant's works rather than the viewer's own
      */
-    public record Scope(int containerId, boolean available, boolean covenant) implements CustomPacketPayload
+    public record Scope(int containerId, boolean available, boolean locked, boolean covenant) implements CustomPacketPayload
     {
         public static final Type<Scope> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "works_scope"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Scope> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Scope::containerId,
                 ByteBufCodecs.BOOL, Scope::available,
+                ByteBufCodecs.BOOL, Scope::locked,
                 ByteBufCodecs.BOOL, Scope::covenant,
                 Scope::new);
 

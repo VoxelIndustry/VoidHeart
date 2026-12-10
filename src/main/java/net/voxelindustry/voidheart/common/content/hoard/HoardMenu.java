@@ -92,6 +92,9 @@ public class HoardMenu extends AbstractContainerMenu
     /** Whether the viewer may turn the works to their covenant's, being in one of two or more. */
     @Getter
     private boolean worksScopeAvailable;
+    /** Whether the viewer may not turn to the covenant's works, not being let draw on its hoard. */
+    @Getter
+    private boolean worksScopeLocked;
     /** Whether the works shown are the covenant's rather than the viewer's own. */
     @Getter
     private boolean worksForCovenant;
@@ -219,6 +222,7 @@ public class HoardMenu extends AbstractContainerMenu
         if (scope.covenant() != worksForCovenant)
             plan = null;
         worksScopeAvailable = scope.available();
+        worksScopeLocked = scope.locked();
         worksForCovenant = scope.covenant();
     }
 

@@ -565,10 +565,23 @@ public class ReckoningClientTest implements FabricClientGameTest
         return PocketHoard.get(minecraft).of(covenantKey(minecraft));
     }
 
+    private static void shardPlan(ClientGameTestContext context)
+    {
+        click(context, onScreen(context, screen -> screen.makeableCenter(SHARD)));
+        waitOnScreen(context, 40, "no plan came for ender shards", screen -> screen.getMenu().getPlan() != null && screen.getMenu().getPlan().item().equals(SHARD));
+    }
+
+    private static long pearlsFromStock(ClientGameTestContext context)
+    {
+        return onScreen(context, screen -> screen.getMenu().getPlan().graph().nodes().stream()
+                .filter(node -> node.item().equals(ItemVariant.of(Items.ENDER_PEARL))).mapToLong(node -> node.fromStock()).sum());
+    }
+
     /**
-     * Alone, the Reckoning has no switch. In a covenant of two it opens on the covenant's works: ender shards are planned from the covenant's hoard,
-     * ordered into the covenant's queue in the player's name and made there by the Officiant widened to it. Turned to the player's own works, it stays
-     * so.
+     * Alone, the Reckoning has no switch. Joined to a mate's covenant, it is greyed out on the player's own works, which never take the covenant's pearl,
+     * until the mate lets them draw. Then it opens on the covenant's works: ender shards are planned from the covenant's hoard, ordered into the
+     * covenant's queue in the player's name and made there by the Officiant widened to it. Turned to the player's own works, it stays so, and their own
+     * orders now draw on the covenant's hoard where theirs falls short.
      */
     private static void checkCovenantWorks(ClientGameTestContext context, TestServerContext server)
     {
@@ -577,23 +590,31 @@ public class ReckoningClientTest implements FabricClientGameTest
         {
             var self = player(minecraft).getUUID();
             var covenants = net.voxelindustry.voidheart.common.content.covenant.Covenants.get(minecraft);
-            expect(covenants.change(book -> book.invite(self, MATE)).done() && covenants.change(book -> book.accept(MATE, self)).done(),
-                    "the player should found a covenant with a mate");
+            expect(covenants.change(book -> book.invite(MATE, self)).done() && covenants.change(book -> book.accept(self, MATE)).done(),
+                    "the player should join a mate's covenant");
             // Room a member's coffer would lend, set straight on the covenant's hoard
             covenantHoard(minecraft).setCoffer(new BlockPos(0, -60, 0), 256);
             covenantHoard(minecraft).insert(ItemVariant.of(Items.ENDER_PEARL), 1);
+            hoard(minecraft).extract(ItemVariant.of(Items.ENDER_PEARL), hoard(minecraft).count(ItemVariant.of(Items.ENDER_PEARL)));
             ((OfficiantTile) minecraft.overworld().getBlockEntity(TABLE.below())).toggleWidening(player(minecraft));
         });
-        waitOnScreen(context, 60, "the Reckoning never turned to the covenant's works",
-                screen -> screen.getMenu().isWorksScopeAvailable() && screen.getMenu().isWorksForCovenant());
+        waitOnScreen(context, 60, "the switch never showed greyed out on the player's own works", screen -> screen.getMenu().isWorksScopeAvailable()
+                && screen.getMenu().isWorksScopeLocked() && !screen.getMenu().isWorksForCovenant());
+        context.waitTicks(5);
+        shot(context, "reckoning-covenant-locked");
+        shardPlan(context);
+        expect(pearlsFromStock(context) == 0, "the player's own works took the covenant's pearl without being let draw");
+        clickControl(context, "back");
+
+        server.runOnServer(minecraft -> expect(net.voxelindustry.voidheart.common.content.covenant.Covenants.get(minecraft)
+                .change(book -> book.allowDrawing(MATE, player(minecraft).getUUID(), true)).done(), "the mate could not let the player draw"));
+        waitOnScreen(context, 60, "the Reckoning never turned to the covenant's works", screen -> screen.getMenu().isWorksScopeAvailable()
+                && !screen.getMenu().isWorksScopeLocked() && screen.getMenu().isWorksForCovenant());
         context.waitTicks(5);
         shot(context, "reckoning-covenant-works");
 
-        click(context, onScreen(context, screen -> screen.makeableCenter(SHARD)));
-        waitOnScreen(context, 40, "no plan came for the covenant's ender shards", screen -> screen.getMenu().getPlan() != null && screen.getMenu().getPlan().item().equals(SHARD));
-        expect(onScreen(context, screen -> screen.getMenu().getPlan().graph().nodes().stream()
-                        .anyMatch(node -> node.item().equals(ItemVariant.of(Items.ENDER_PEARL)) && node.fromStock() >= 1)),
-                "the covenant's plan does not take the ender pearl from the covenant's hoard");
+        shardPlan(context);
+        expect(pearlsFromStock(context) >= 1, "the covenant's plan does not take the ender pearl from the covenant's hoard");
         clickControl(context, "begin");
         waitOnScreen(context, 40, "the covenant's order never showed", screen -> screen.getMenu().getJobs().size() == 1);
         server.runOnServer(minecraft ->
@@ -607,16 +628,26 @@ public class ReckoningClientTest implements FabricClientGameTest
                 minecraft -> covenantHoard(minecraft).count(SHARD) >= 4);
         waitOnScreen(context, 100, "the covenant's finished order still shows", screen -> screen.getMenu().getJobs().isEmpty());
 
-        // Turned to the player's own works, and remembered so
+        // Turned to the player's own works, and remembered so; their own plan now draws on the covenant's pearl
         clickControl(context, "scope");
         waitOnScreen(context, 40, "the Reckoning never turned to the player's own works", screen -> !screen.getMenu().isWorksForCovenant());
         server.runOnServer(minecraft ->
         {
             expect(!WorksState.get(minecraft).prefersCovenant(player(minecraft).getUUID()), "turning to the player's own works was not remembered");
+            covenantHoard(minecraft).insert(ItemVariant.of(Items.ENDER_PEARL), 1);
+        });
+        shardPlan(context);
+        expect(pearlsFromStock(context) >= 1, "the player's own plan does not draw on the covenant's pearl once let draw");
+        clickControl(context, "back");
+
+        server.runOnServer(minecraft ->
+        {
             ((OfficiantTile) minecraft.overworld().getBlockEntity(TABLE.below())).toggleWidening(player(minecraft));
             covenantHoard(minecraft).extract(SHARD, covenantHoard(minecraft).count(SHARD));
-            expect(net.voxelindustry.voidheart.common.content.covenant.Covenants.get(minecraft).change(book -> book.leave(MATE)).done(), "the mate could not leave");
+            covenantHoard(minecraft).extract(ItemVariant.of(Items.ENDER_PEARL), 1);
+            expect(net.voxelindustry.voidheart.common.content.covenant.Covenants.get(minecraft).change(book -> book.leave(player(minecraft).getUUID())).done(),
+                    "the player could not leave");
         });
-        waitOnScreen(context, 60, "the switch still shows with the mate gone", screen -> !screen.getMenu().isWorksScopeAvailable());
+        waitOnScreen(context, 60, "the switch still shows out of the covenant", screen -> !screen.getMenu().isWorksScopeAvailable());
     }
 }

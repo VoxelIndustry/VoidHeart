@@ -209,4 +209,36 @@ class CovenantBookTest
             assertThat(book.accept(member, owner)).isEqualTo(Outcome.DONE);
         }
     }
+
+    @Test
+    void onlyTheOwnerLetsAMemberDrawAndANewMemberStartsWithout()
+    {
+        book.invite(ada, ben);
+        book.accept(ben, ada);
+        book.invite(ada, cleo);
+        book.accept(cleo, ada);
+        var covenant = book.of(ada).orElseThrow();
+        assertThat(covenant.mayDraw(ada)).as("the owner always draws").isTrue();
+        assertThat(covenant.mayDraw(ben)).as("a new member starts without drawing").isFalse();
+
+        assertThat(book.allowDrawing(ben, cleo, true)).as("only the owner hands out the right").isEqualTo(Outcome.NOT_ALLOWED);
+        assertThat(book.allowDrawing(ada, ada, true)).isEqualTo(Outcome.SELF);
+        assertThat(book.allowDrawing(ada, ben, true)).isEqualTo(Outcome.DONE);
+        assertThat(book.of(ada).orElseThrow().mayDraw(ben)).isTrue();
+        assertThat(book.allowDrawing(ada, ben, false)).isEqualTo(Outcome.DONE);
+        assertThat(book.of(ada).orElseThrow().mayDraw(ben)).isFalse();
+    }
+
+    @Test
+    void aMemberWhoLeavesAndComesBackNoLongerDraws()
+    {
+        book.invite(ada, ben);
+        book.accept(ben, ada);
+        book.allowDrawing(ada, ben, true);
+        book.leave(ben);
+        book.invite(ada, ben);
+        book.accept(ben, ada);
+
+        assertThat(book.of(ada).orElseThrow().mayDraw(ben)).isFalse();
+    }
 }

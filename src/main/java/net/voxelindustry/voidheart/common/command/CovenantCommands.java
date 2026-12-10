@@ -78,7 +78,8 @@ final class CovenantCommands
     private static String describe(MinecraftServer server, Covenant covenant)
     {
         var members = covenant.members().stream()
-                .map(member -> nameOf(server, member) + (covenant.owner().equals(member) ? " (owner)" : covenant.inviters().contains(member) ? " (invites)" : ""))
+                .map(member -> nameOf(server, member) + (covenant.owner().equals(member) ? " (owner)" : covenant.inviters().contains(member) ? " (invites)" : "")
+                        + (!covenant.owner().equals(member) && covenant.mayDraw(member) ? " (draws)" : ""))
                 .collect(Collectors.joining(", "));
         return covenant.name().orElse("Unnamed covenant") + ": " + members;
     }

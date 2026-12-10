@@ -48,12 +48,20 @@ public final class WorksSession
     }
 
     /**
-     * @return whose works it shows and orders into: the covenant's when the owner may order for one and hasn't turned it to their own
+     * @return whether the owner may turn it to the covenant's works, which the covenant's owner lets them as they let them invite
+     */
+    private boolean mayDraw()
+    {
+        return covenant().isPresent() && Drawing.drawnBy(player.level().getServer(), owner).isPresent();
+    }
+
+    /**
+     * @return whose works it shows and orders into: the covenant's when the owner may draw on it and hasn't turned it to their own
      */
     HoardKey scope()
     {
         var covenant = covenant();
-        if (covenant.isPresent() && WorksState.get(player.level().getServer()).prefersCovenant(owner))
+        if (covenant.isPresent() && mayDraw() && WorksState.get(player.level().getServer()).prefersCovenant(owner))
             return HoardKey.covenant(covenant.get());
         return HoardKey.personal(owner);
     }
@@ -75,7 +83,7 @@ public final class WorksSession
             return;
 
         // Turned to other works, everything is sent again for them
-        var scope = new WorksPayloads.Scope(containerId, covenant().isPresent(), scope().isCovenant());
+        var scope = new WorksPayloads.Scope(containerId, covenant().isPresent(), !mayDraw(), scope().isCovenant());
         if (!scope.equals(sentScope))
         {
             first = true;
@@ -164,7 +172,11 @@ public final class WorksSession
         var catalogue = catalogue();
         if (!catalogue.canOrder(item))
             return;
-        var plan = WorksPlan.plan(catalogue.lookup(), hoard.view(), item, Math.clamp(count, 1, WorksBalance.MAX_ORDER));
+        // Planned against what the owner may draw on: their own hoard first, then the covenant's if they may
+        var stock = Drawing.stock(player.level().getServer(), scope(), owner);
+        if (stock == null)
+            return;
+        var plan = WorksPlan.plan(catalogue.lookup(), stock.view(), item, Math.clamp(count, 1, WorksBalance.MAX_ORDER));
         var graph = WorksGraph.of(plan);
         var reserve = new java.util.LinkedHashMap<String, Long>();
         for (var aspect : graph.essence().keySet())
@@ -218,6 +230,9 @@ public final class WorksSession
      */
     void setScope(boolean covenant)
     {
+        // Locked to their own works while they may not draw on the covenant's hoard
+        if (covenant && !mayDraw())
+            return;
         WorksState.get(player.level().getServer()).preferCovenant(owner, covenant);
         broadcast(true);
     }

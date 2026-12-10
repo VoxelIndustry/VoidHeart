@@ -115,6 +115,11 @@ public final class WorksContent
             context.getSource().sendFailure(Component.literal("You are in no covenant"));
             return null;
         }
+        if (!joined.get().mayDraw(player.getUUID()))
+        {
+            context.getSource().sendFailure(Component.literal("Your covenant's owner has not let you draw on its hoard"));
+            return null;
+        }
         return HoardKey.covenant(joined.get().id());
     }
 
@@ -135,18 +140,22 @@ public final class WorksContent
     }
 
     /**
-     * Plans the order against the hoard the key names, with the orderer's research, and queues its crafts there with the plan drawn for them.
+     * Plans the order with the orderer's research, against what they may draw on, and queues its crafts into the hoard the key names with the plan drawn
+     * for them. A covenant's hoard takes orders only from members let draw on it.
      *
      * @param orderer who places it, whose research every craft of its plan is checked against, then and when an Officiant takes it
      */
     public static Ordered order(MinecraftServer server, HoardKey scope, UUID orderer, ItemVariant item, long asked)
     {
         var count = Math.clamp(asked, 1, WorksBalance.MAX_ORDER);
+        var stock = Drawing.stock(server, scope, orderer);
+        if (stock == null)
+            return new Ordered(null, 0);
         var hoard = PocketHoard.get(server).of(scope);
         var catalogue = WorksCatalogues.of(server, scope, orderer, hoard);
         if (!catalogue.canOrder(item))
             return new Ordered(null, 0);
-        var plan = WorksPlan.plan(catalogue.lookup(), hoard.view(), item, count);
+        var plan = WorksPlan.plan(catalogue.lookup(), stock.view(), item, count);
         var tasks = tasksOf(plan);
         if (tasks.isEmpty())
             return new Ordered(plan, 0);
@@ -234,15 +243,20 @@ public final class WorksContent
                 continue;
             var hoard = PocketHoard.get(server).of(scope);
             var catalogues = new java.util.LinkedHashMap<UUID, WorksCatalogue>();
+            // What each orderer may draw on: their own hoard less what their rebuilds hold back, then the covenant's if they may
+            var stocks = new java.util.HashMap<UUID, Map<ItemVariant, Long>>();
             for (var job : works.queue().jobs())
             {
                 var orderer = ordererOf(scope, job);
-                if (orderer != null)
-                    catalogues.computeIfAbsent(orderer, researcher -> WorksCatalogues.of(server, scope, researcher, hoard));
+                if (orderer == null)
+                    continue;
+                var stock = Drawing.stock(server, scope, orderer);
+                if (stock == null)
+                    continue;
+                catalogues.computeIfAbsent(orderer, researcher -> WorksCatalogues.of(server, scope, researcher, hoard));
+                stocks.computeIfAbsent(orderer, who -> stock.view());
             }
-            // What rebuilds hold back changes what is spare as much as the hoard does
-            var held = works.held();
-            var seen = List.<Object>of(hoard.version(), catalogues.values().stream().map(System::identityHashCode).toList(), works.queue().jobs().hashCode(), held);
+            var seen = List.<Object>of(stocks, catalogues.values().stream().map(System::identityHashCode).toList(), works.queue().jobs().hashCode());
             if (seen.equals(REPLANNED.get(scope)))
                 continue;
 
@@ -251,7 +265,8 @@ public final class WorksContent
             {
                 var graph = works.graphs().get(job.id());
                 var orderer = ordererOf(scope, job);
-                if (orderer == null || graph == null || graph.nodes().isEmpty() || job.tasks().stream().anyMatch(task -> task.working() > 0))
+                if (orderer == null || !stocks.containsKey(orderer) || graph == null || graph.nodes().isEmpty()
+                        || job.tasks().stream().anyMatch(task -> task.working() > 0))
                     continue;
                 var catalogue = catalogues.get(orderer);
                 var target = graph.nodes().getFirst();
@@ -265,7 +280,7 @@ public final class WorksContent
                 }
                 var recipes = catalogue.byId(target.recipe());
                 var makes = recipes.isEmpty() ? 1 : Math.max(1, recipes.getFirst().makes(target.item()));
-                var plan = WorksPlan.plan(catalogue.lookup(), spare(hoard, held), target.item(),
+                var plan = WorksPlan.plan(catalogue.lookup(), stocks.get(orderer), target.item(),
                         Math.min(crafts * makes, WorksBalance.MAX_ORDER));
                 var tasks = WorksQueue.merged(tasksOf(plan));
                 var left = job.tasks().stream().filter(task -> task.remaining() > 0).toList();
@@ -286,8 +301,7 @@ public final class WorksContent
                 works.tidy();
                 state.setDirty();
             }
-            REPLANNED.put(scope, List.<Object>of(hoard.version(), catalogues.values().stream().map(System::identityHashCode).toList(),
-                    works.queue().jobs().hashCode(), works.held()));
+            REPLANNED.put(scope, List.<Object>of(stocks, catalogues.values().stream().map(System::identityHashCode).toList(), works.queue().jobs().hashCode()));
         }
     }
 
