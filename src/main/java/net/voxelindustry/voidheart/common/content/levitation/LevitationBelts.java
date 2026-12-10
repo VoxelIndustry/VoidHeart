@@ -13,6 +13,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.player.Player;
 import net.voxelindustry.voidheart.common.content.armor.ArmorBalance;
 import net.voxelindustry.voidheart.common.content.armor.ArmorWear;
@@ -25,7 +26,8 @@ import static net.voxelindustry.voidheart.common.content.levitation.LevitationBa
 
 /**
  * Gives a belt wearer flight inside the field of an azurium pylon, paid from that field every tick they fly, and lets the lift fade when the field is lost
- * in flight. The jumps and the softer falls come from the belt's own attribute modifiers, worn or not near a pylon.
+ * in flight. The softer falls and quicker stride come from the belt's own attribute modifiers, worn or not near a pylon, and the higher jumps from
+ * {@link #jumpBonus}.
  * <p>
  * A Void Armor frame with wings fitted flies the same way anywhere, paying from its own charge, and its lift fades the same way when the frame cuts them.
  * <p>
@@ -72,6 +74,20 @@ public final class LevitationBelts
             return false;
         var attachment = TrinketsApi.getAttachment(player);
         return attachment != null && attachment.isEquipped(stack -> stack.getItem() instanceof LevitationBeltItem, true);
+    }
+
+    /**
+     * @return what the belt adds to the jump strength of the jump the player is making: only one they make themselves, never one auto-jump sets off, and
+     * not off stairs, where a lifted jump would fling them up the flight. Only the local player knows a jump's intent, and it alone moves itself.
+     */
+    public static double jumpBonus(Player player, double strength)
+    {
+        if (strength <= 0 || !(player instanceof JumpIntent intent) || !intent.voidheart$jumpedOnPurpose() || !wearing(player))
+            return 0;
+        var level = player.level();
+        if (level.getBlockState(player.blockPosition()).is(BlockTags.STAIRS) || level.getBlockState(player.getOnPos()).is(BlockTags.STAIRS))
+            return 0;
+        return LevitationBalance.JUMP_BONUS;
     }
 
     public static void tickServer(MinecraftServer server)
