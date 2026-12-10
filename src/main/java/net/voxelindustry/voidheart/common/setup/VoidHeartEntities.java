@@ -161,6 +161,8 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.Taken> TAKEN;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.Captive> CAPTIVE;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.Herald> HERALD;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.Standard> STANDARD;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.RuneBanner> RUNE_BANNER;
 
     public static void registerEntities()
     {
@@ -269,6 +271,18 @@ public class VoidHeartEntities
                 .eyeHeight(1.8F)
                 .clientTrackingRange(10));
         FabricDefaultAttributeRegistry.register(HERALD, net.voxelindustry.voidheart.common.content.shores.army.Herald.createAttributes());
+        STANDARD = register("standard", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.army.Standard::new, MobCategory.MONSTER)
+                .sized(0.6F, 2.1F)
+                .eyeHeight(1.8F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(STANDARD, net.voxelindustry.voidheart.common.content.shores.army.Standard.createAttributes());
+        // Planted by a Standard in a fight, never counted toward any spawning
+        RUNE_BANNER = register("rune_banner", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.army.RuneBanner::new, MobCategory.MISC)
+                .sized(0.5F, 2.6F)
+                .eyeHeight(2.2F)
+                .clientTrackingRange(10)
+                .noLootTable());
+        FabricDefaultAttributeRegistry.register(RUNE_BANNER, net.voxelindustry.voidheart.common.content.shores.army.RuneBanner.createAttributes());
 
         // Sized as the mob it was raised from, once it knows which
         HARVEST_WRAITH = register("harvest_wraith", EntityType.Builder.of(HarvestWraith::new, MobCategory.MISC)

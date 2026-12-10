@@ -1,8 +1,9 @@
 -- Draws the Taken: the same pale hood, mantle and tattered tabard over the gear of the world each was taken from, one texture per origin, and its spawn egg;
 -- and in each origin's free corner the bare head and wrist cord of its captives, who wear the same gear under no hood, with their spawn egg.
 -- Run with Aseprite: --script-param "out=src/main/resources/assets/voidheart/textures" --script this file.
--- Writes entity/taken/<origin>.png for every TakenOrigin, entity/shores/herald.png, and item/taken_spawn_egg.png, item/captive_spawn_egg.png and
--- item/herald_spawn_egg.png. Each box of TakenModel is painted where its texOffs unwraps it:
+-- Writes entity/taken/<origin>.png for every TakenOrigin, entity/shores/herald.png, entity/shores/standard.png and standard_glow.png, and
+-- item/taken_spawn_egg.png, item/captive_spawn_egg.png, item/herald_spawn_egg.png and item/standard_spawn_egg.png. Each box of TakenModel is painted
+-- where its texOffs unwraps it:
 -- top and bottom side by side, then right, front, left and back in a row. Only the tabard, a flat plate, may hold clear texels.
 local out = app.params["out"]
 local pc = app.pixelColor
@@ -30,6 +31,14 @@ local BLOOD = hex("1A0E10")
 local PALLID = hex("8E857A")
 local HAIRS = { hex("3A2A20"), hex("1E1A1C"), hex("7A766E"), hex("5A3020"), hex("8A7A5A") }
 local CORD = hex("4A3C2E")
+-- The shielding rune: a green cut into the cloth, and the light it gives
+local RUNE = hex("3E9C7A")
+local RUNE_LIGHT = hex("8AF0BC")
+-- The rune on a banner's 9-wide cloth, by row from its top: an eye over a stave forking at its foot
+local BANNER_RUNE = {
+  [3] = "....#....", [4] = "...#.#...", [5] = "..#...#..", [6] = "...#.#...", [7] = "....#....", [8] = "....#....",
+  [9] = ".#..#..#.", [10] = "..#.#.#..", [11] = "...###...", [12] = "....#....", [13] = "....#....",
+}
 
 -- Sin metals, as their sins' colours run darker on a blade
 local ARROGANT = hex("A9B6C8")
@@ -232,6 +241,14 @@ local function paint(origin)
       end
       put(x0 + 1, 47, shade(CLOTH, -24)) put(x0 + 2, 47, shade(CLOTH, -24))
     end
+  elseif origin.standard then
+    -- the banner's rune, small, front and back: an eye over a stave
+    for side = 0, 1 do
+      local x0 = side * 6
+      for _, p in ipairs({ {2, 38}, {3, 38}, {1, 39}, {4, 39}, {2, 40}, {3, 40}, {2, 41}, {3, 41}, {2, 42}, {3, 42}, {1, 43}, {4, 43}, {2, 44}, {3, 44}, {2, 45}, {3, 45} }) do
+        if hash(x0 + p[1], p[2], 58) > 0.08 then put(x0 + p[1], p[2], RUNE) end
+      end
+    end
   else
     -- the muster's mark: a stroke with two bars, worn
     for y = 38, 46 do if hash(2, y, 54) > 0.15 then put(2, y, shade(CLOTH_DARK, -24)) put(3, y, shade(CLOTH_DARK, -18)) end end
@@ -263,6 +280,51 @@ local function paint(origin)
     put(102, 4, hex("000000"))
     app.fs.makeAllDirectories(out .. "/entity/shores")
     img:saveAs(out .. "/entity/shores/" .. origin.id .. ".png")
+    return
+  end
+
+  if origin.standard then
+    -- The banner, each box of StandardModel.banner where its texOffs unwraps it: a dark pole, its crossbar capped in pale metal, a pale finial, and
+    -- the cloth front and back, hemmed under the crossbar, the rune down its middle and its foot cut into a swallowtail
+    local wood, cap = origin.haft, origin.finial
+    box(64, 0, 1, 40, 1, wood, 94)
+    for y = 1, 40 do if hash(65, y, 95) < 0.12 then for x = 64, 67 do put(x, y, shade(wood, -14)) end end end
+    box(70, 0, 11, 1, 1, wood, 96)
+    for _, x in ipairs({ 70, 71, 81, 82, 83, 93 }) do put(x, 1, cap) end
+    put(71, 0, cap) put(81, 0, cap) put(82, 0, shade(cap, -20)) put(92, 0, shade(cap, -20))
+    box(70, 4, 1, 2, 1, cap, 97)
+    local glow = Image(W, H, ColorMode.RGB)
+    for y = 0, H - 1 do for x = 0, W - 1 do glow:drawPixel(x, y, pc.rgba(0, 0, 0, 0)) end end
+    for side = 0, 1 do
+      local x0 = 96 + side * 9
+      fill(x0, 0, 9, 18, side == 0 and CLOTH or shade(CLOTH, -6), 98 + side)
+      for x = x0, x0 + 8 do put(x, 0, CLOTH_DARK) put(x, 1, shade(CLOTH, 12)) end
+      for y = 2, 14 do
+        if hash(x0, y, 100) < 0.5 then put(x0, y, shade(get(x0, y), -10)) end
+        if hash(x0 + 8, y, 101) < 0.5 then put(x0 + 8, y, shade(get(x0 + 8, y), -10)) end
+      end
+      for row, line in pairs(BANNER_RUNE) do
+        for k = 1, 9 do
+          if line:sub(k, k) == "#" then
+            put(x0 + k - 1, row, RUNE)
+            glow:drawPixel(x0 + k - 1, row, pc.rgba(RUNE_LIGHT[1], RUNE_LIGHT[2], RUNE_LIGHT[3], 230))
+          end
+        end
+      end
+      -- the swallowtail, its edges frayed
+      for k = 0, 2 do
+        for x = 4 - k, 4 + k do clear(x0 + x, 15 + k) end
+      end
+      for x = x0, x0 + 8 do
+        local y = 14
+        while y < 18 and pc.rgbaA(img:getPixel(x, y + 1)) > 0 do y = y + 1 end
+        if y < 18 then put(x, y, CLOTH_DARK) end
+        if y == 17 and hash(x, 7, 102) < 0.4 then clear(x, 17) end
+      end
+    end
+    app.fs.makeAllDirectories(out .. "/entity/shores")
+    img:saveAs(out .. "/entity/shores/" .. origin.id .. ".png")
+    glow:saveAs(out .. "/entity/shores/" .. origin.id .. "_glow.png")
     return
   end
 
@@ -335,6 +397,11 @@ local HERALD = { id = "herald", herald = true, body = hex("5A5650"), dark = hex(
   legs = hex("4A4640"), boots = hex("2E2A26"), trim = hex("3E9C7A"), work = "robe", mantle = hex("343A36"), tabard = hex("2C322E"), horn = hex("D2C6A8") }
 paint(HERALD)
 
+-- A standard bearer: the pale hood and tabard, marked with the banner's rune, over a mantle of dark green and grey plate, and its banner
+local STANDARD = { id = "standard", standard = true, body = hex("4C5450"), dark = hex("323834"), sleeve = hex("5A625E"), bracer = hex("8E968E"),
+  legs = hex("3E4440"), boots = hex("262A28"), trim = hex("3E9C7A"), work = "plate", mantle = hex("2A3A32"), haft = hex("3A3230"), finial = hex("C8C0A8") }
+paint(STANDARD)
+
 -- The eggs keep the shape and spots of the Legionary's, recoloured: its shades ranked onto a ramp, its outline the ramp's first, its spots two colours
 local function lightOf(v) return (pc.rgbaR(v) + pc.rgbaG(v) + pc.rgbaB(v)) / 3 end
 local function isSpot(v) return math.max(pc.rgbaR(v), pc.rgbaG(v), pc.rgbaB(v)) - math.min(pc.rgbaR(v), pc.rgbaG(v), pc.rgbaB(v)) > 50 end
@@ -383,3 +450,5 @@ egg("taken", { SHADOW_RIM, CLOTH_DARK, shade(CLOTH, -8), shade(CLOTH, 10) }, SHA
 egg("captive", { SHADOW_RIM, shade(PALLID, -28), shade(PALLID, -8), shade(PALLID, 8) }, HAIRS[1], CORD)
 -- The herald's: its dark tabard, spotted with its bone horn and pale hood
 egg("herald", { SHADOW_RIM, shade(HERALD.tabard, -8), HERALD.tabard, shade(HERALD.tabard, 18) }, HERALD.horn, CLOTH)
+-- The standard bearer's: its dark green mantle, spotted with the rune's green and its pale cloth
+egg("standard", { SHADOW_RIM, shade(STANDARD.mantle, -6), STANDARD.mantle, shade(STANDARD.mantle, 20) }, RUNE, CLOTH)

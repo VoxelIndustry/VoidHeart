@@ -2,7 +2,9 @@ package net.voxelindustry.voidheart.common.content.shores.army;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.Level;
@@ -162,6 +164,22 @@ public abstract class ArmyMob extends VoidMonster
     public boolean backAtGate(ServerLevel level)
     {
         return gate != null && distanceToSqr(Vec3.atBottomCenterOf(gate)) < AT_GATE * AT_GATE && level.getNearestPlayer(this, GATE_UNSEEN) == null;
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage)
+    {
+        // A rune banner near takes most of a blow, short of what nothing wards against
+        if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY))
+        {
+            var banner = RuneBanner.shieldAt(level, this);
+            if (banner != null && damage > 0)
+            {
+                damage *= RuneBanner.SHIELDED;
+                RuneBanner.showShield(level, banner, this);
+            }
+        }
+        return super.hurtServer(level, source, damage);
     }
 
     @Override

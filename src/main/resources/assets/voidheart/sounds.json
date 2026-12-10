@@ -4742,6 +4742,98 @@
       }
     ]
   },
+  "entity.standard.ambient": {
+    "subtitle": "subtitles.voidheart.entity.standard.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie_villager.ambient",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.8
+      }
+    ]
+  },
+  "entity.standard.hurt": {
+    "subtitle": "subtitles.voidheart.entity.standard.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.pillager.hurt",
+        "type": "event",
+        "pitch": 0.55
+      }
+    ]
+  },
+  "entity.standard.death": {
+    "subtitle": "subtitles.voidheart.entity.standard.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie_villager.death",
+        "type": "event",
+        "pitch": 0.55
+      }
+    ]
+  },
+  "entity.standard.step": {
+    "subtitle": "subtitles.voidheart.entity.standard.step",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.step",
+        "type": "event",
+        "pitch": 1.4,
+        "volume": 0.5
+      }
+    ]
+  },
+  "entity.standard.plant": {
+    "subtitle": "subtitles.voidheart.entity.standard.plant",
+    "sounds": [
+      {
+        "name": "minecraft:entity.armor_stand.place",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.standard.take_up": {
+    "subtitle": "subtitles.voidheart.entity.standard.take_up",
+    "sounds": [
+      {
+        "name": "minecraft:entity.armor_stand.hit",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.rune_banner.hurt": {
+    "subtitle": "subtitles.voidheart.entity.rune_banner.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.armor_stand.hit",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.rune_banner.break": {
+    "subtitle": "subtitles.voidheart.entity.rune_banner.break",
+    "sounds": [
+      {
+        "name": "minecraft:entity.armor_stand.break",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.rune_banner.ward": {
+    "subtitle": "subtitles.voidheart.entity.rune_banner.ward",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.hit",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
   "block.void_altar.ignite": {
     "subtitle": "subtitles.voidheart.block.void_altar.ignite",
     "sounds": [

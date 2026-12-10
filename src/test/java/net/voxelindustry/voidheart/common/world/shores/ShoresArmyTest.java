@@ -69,6 +69,29 @@ class ShoresArmyTest
     }
 
     @Test
+    void eachCompanyHasAStandardBearerBeforeItsFrontRank()
+    {
+        forEachArmy((seed, plan, dominion, army) ->
+        {
+            var muster = plan.muster(dominion);
+            var standards = army.posts().stream().filter(post -> post.kind() == ShoresArmy.Kind.STANDARD).toList();
+            assertThat(standards).hasSize(2);
+            var yard = army.posts().stream().filter(post -> post.kind() == ShoresArmy.Kind.YARD).toList();
+            for (var standard : standards)
+            {
+                int side = Integer.signum(standard.x() - muster.axis());
+                var company = yard.stream().filter(post -> Integer.signum(post.x() - muster.axis()) == side).toList();
+                int front = company.stream().mapToInt(post -> -post.z()).max().orElseThrow();
+                assertThat(-standard.z()).isEqualTo(front + ShoresArmy.STANDARD_BEFORE);
+                assertThat(standard.yaw()).isEqualTo(ShoresArmy.FACING_INLAND);
+                // On the yard's level, before the company's middle file
+                assertThat(standard.y()).isEqualTo(company.getFirst().y());
+                assertThat(Math.abs(standard.x() - muster.axis())).isEqualTo(ShoresArmy.COMPANY_U);
+            }
+        });
+    }
+
+    @Test
     void heraldsStandOnTheSeawardWallsWalkLookingOutToSea()
     {
         forEachArmy((seed, plan, dominion, army) ->

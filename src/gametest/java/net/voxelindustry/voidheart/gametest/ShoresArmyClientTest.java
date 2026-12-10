@@ -97,8 +97,17 @@ public class ShoresArmyClientTest implements FabricClientGameTest
         int checked = 0;
         for (var post : posts)
         {
-            if (Math.abs(post.x() - near.x()) > 24 || Math.abs(post.z() - near.z()) > 24)
+            if (Math.abs(post.x() - near.x()) > 24 || Math.abs(post.z() - near.z()) > 24 || post.kind() == ShoresArmy.Kind.WALL)
                 continue;
+            if (post.kind() == ShoresArmy.Kind.STANDARD)
+            {
+                // A standard bearer, its banner in hand
+                var bearers = level.getEntities(VoidHeartEntities.STANDARD, new AABB(new BlockPos(post.x(), post.y(), post.z())).inflate(AT_POST),
+                        bearer -> bearer.isAlive() && bearer.carriesBanner());
+                expect(!bearers.isEmpty(), "A standard bearer should stand at its post " + post + " with its banner");
+                checked++;
+                continue;
+            }
             var found = level.getEntities(VoidHeartEntities.TAKEN, new AABB(new BlockPos(post.x(), post.y(), post.z())).inflate(AT_POST), Taken::isAlive);
             expect(!found.isEmpty(), "A Taken should stand at its post " + post);
             var spot = net.minecraft.world.phys.Vec3.atBottomCenterOf(new BlockPos(post.x(), post.y(), post.z()));

@@ -269,6 +269,12 @@ public final class VoidHeartSounds
     public static final MobSounds  HERALD                = mob("herald");
     public static final SoundEvent HERALD_WIND           = register("entity.herald.wind");
     public static final SoundEvent HERALD_CALL           = register("entity.herald.call");
+    public static final MobSounds  STANDARD              = mob("standard");
+    public static final SoundEvent STANDARD_PLANT        = register("entity.standard.plant");
+    public static final SoundEvent STANDARD_TAKE_UP      = register("entity.standard.take_up");
+    public static final SoundEvent RUNE_BANNER_HURT      = register("entity.rune_banner.hurt");
+    public static final SoundEvent RUNE_BANNER_BREAK     = register("entity.rune_banner.break");
+    public static final SoundEvent RUNE_BANNER_WARD      = register("entity.rune_banner.ward");
     public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");
     public static final SoundEvent SALT_PITS_MOOD        = register("ambient.salt_pits.mood");
     public static final SoundEvent SALT_PITS_ADDITIONS   = register("ambient.salt_pits.additions");
