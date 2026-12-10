@@ -288,6 +288,11 @@ public final class VoidHeartSounds
     public static final MobSounds  GLEANER               = mob("gleaner");
     public static final SoundEvent GLEANER_SNATCH        = register("entity.gleaner.snatch");
     public static final SoundEvent GLEANER_RUMMAGE       = register("entity.gleaner.rummage");
+    public static final MobSounds  BACKWASH              = mob("backwash");
+    public static final SoundEvent BACKWASH_RISE         = register("entity.backwash.rise");
+    public static final SoundEvent BACKWASH_REAR         = register("entity.backwash.rear");
+    public static final SoundEvent BACKWASH_SEIZE        = register("entity.backwash.seize");
+    public static final SoundEvent BACKWASH_SINK         = register("entity.backwash.sink");
     public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");
     public static final SoundEvent SALT_PITS_MOOD        = register("ambient.salt_pits.mood");
     public static final SoundEvent SALT_PITS_ADDITIONS   = register("ambient.salt_pits.additions");

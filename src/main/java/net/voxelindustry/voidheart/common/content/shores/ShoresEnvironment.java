@@ -13,8 +13,8 @@ import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * The Shores' weather and watch: the tide, the Weeping and throne sight, each run from {@link ShoresClocks}, the musters' waves that answer it, and the
- * Gleaners' watch over the wrecks.
+ * The Shores' weather and watch: the tide, the Weeping and throne sight, each run from {@link ShoresClocks}, the musters' waves that answer it, the
+ * Gleaners' watch over the wrecks and the Backwashes the high tide raises.
  */
 public final class ShoresEnvironment
 {
@@ -36,6 +36,7 @@ public final class ShoresEnvironment
         ServerTickEvents.END_SERVER_TICK.register(ThroneWatch::tickServer);
         net.voxelindustry.voidheart.common.content.shores.army.MusterWaves.register();
         net.voxelindustry.voidheart.common.content.shores.natives.Gleaner.register();
+        net.voxelindustry.voidheart.common.content.shores.natives.BackwashSurf.register();
         WEEPING_SPLASH = Registry.register(BuiltInRegistries.PARTICLE_TYPE, Identifier.fromNamespaceAndPath(MODID, "weeping_splash"), FabricParticleTypes.simple(false));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ShoresClocks.sendTo(handler.getPlayer()));
     }

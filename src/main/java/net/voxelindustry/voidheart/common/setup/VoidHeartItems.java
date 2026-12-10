@@ -284,6 +284,7 @@ public class VoidHeartItems
         registerSpawnEgg("novice", VoidHeartEntities.NOVICE);
         registerSpawnEgg("wreck_engine", VoidHeartEntities.WRECK_ENGINE);
         registerSpawnEgg("gleaner", VoidHeartEntities.GLEANER);
+        registerSpawnEgg("backwash", VoidHeartEntities.BACKWASH);
     }
 
     private static void registerSpawnEgg(String mob, EntityType<?> type)

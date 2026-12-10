@@ -5061,6 +5061,90 @@
       }
     ]
   },
+  "entity.backwash.ambient": {
+    "subtitle": "subtitles.voidheart.entity.backwash.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.drowned.ambient_water",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.backwash.hurt": {
+    "subtitle": "subtitles.voidheart.entity.backwash.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.drowned.hurt_water",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.backwash.death": {
+    "subtitle": "subtitles.voidheart.entity.backwash.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.drowned.death_water",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.backwash.step": {
+    "subtitle": "subtitles.voidheart.entity.backwash.step",
+    "sounds": [
+      {
+        "name": "minecraft:block.sand.step",
+        "type": "event",
+        "pitch": 1.0,
+        "volume": 0.1
+      }
+    ]
+  },
+  "entity.backwash.rise": {
+    "subtitle": "subtitles.voidheart.entity.backwash.rise",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.emerge",
+        "type": "event",
+        "pitch": 1.5,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.backwash.rear": {
+    "subtitle": "subtitles.voidheart.entity.backwash.rear",
+    "sounds": [
+      {
+        "name": "minecraft:entity.drowned.shoot",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.backwash.seize": {
+    "subtitle": "subtitles.voidheart.entity.backwash.seize",
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.bite",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.backwash.sink": {
+    "subtitle": "subtitles.voidheart.entity.backwash.sink",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.dig",
+        "type": "event",
+        "pitch": 1.5,
+        "volume": 0.5
+      }
+    ]
+  },
   "block.void_altar.ignite": {
     "subtitle": "subtitles.voidheart.block.void_altar.ignite",
     "sounds": [

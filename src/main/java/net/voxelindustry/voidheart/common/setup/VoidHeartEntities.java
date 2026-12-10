@@ -168,6 +168,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.WreckEngine> WRECK_ENGINE;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.WreckDebris> WRECK_DEBRIS;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.natives.Gleaner> GLEANER;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.natives.Backwash> BACKWASH;
 
     public static void registerEntities()
     {
@@ -312,6 +313,13 @@ public class VoidHeartEntities
                 .eyeHeight(1.15F)
                 .clientTrackingRange(10));
         FabricDefaultAttributeRegistry.register(GLEANER, net.voxelindustry.voidheart.common.content.shores.natives.Gleaner.createAttributes());
+        // Raised out of the tide near a player and gone when it sinks, never kept with the world
+        BACKWASH = register("backwash", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.natives.Backwash::new, MobCategory.MONSTER)
+                .sized(0.8F, 3.4F)
+                .eyeHeight(3.0F)
+                .clientTrackingRange(10)
+                .noSave());
+        FabricDefaultAttributeRegistry.register(BACKWASH, net.voxelindustry.voidheart.common.content.shores.natives.Backwash.createAttributes());
         WRECK_DEBRIS = register("wreck_debris", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.army.WreckDebris>of(
                         net.voxelindustry.voidheart.common.content.shores.army.WreckDebris::new, MobCategory.MISC)
                 .sized(0.9F, 0.9F)
