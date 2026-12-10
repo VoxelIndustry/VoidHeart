@@ -6,6 +6,7 @@ import net.minecraft.resources.ResourceKey;
 import net.voxelindustry.voidheart.common.util.CodecUtil;
 
 import java.util.Arrays;
+import java.util.Objects;
 
 public class MultiEssenceStorage implements IEssenceStorage
 {
@@ -157,5 +158,36 @@ public class MultiEssenceStorage implements IEssenceStorage
     public int storageCount()
     {
         return amounts.length;
+    }
+
+    /**
+     * Equal by content, since this is an item component: stacks and hoard kinds match on it after a save or a trip to the client. A free slot may
+     * hold null or the empty aspect, which read the same.
+     */
+    @Override
+    public boolean equals(Object other)
+    {
+        if (!(other instanceof MultiEssenceStorage storage) || storage.maximumAmount != maximumAmount || !Arrays.equals(storage.amounts, amounts))
+            return false;
+        for (int i = 0; i < types.length; i++)
+        {
+            if (slotType(types[i]) != slotType(storage.types[i]))
+                return false;
+        }
+        return true;
+    }
+
+    @Override
+    public int hashCode()
+    {
+        var hash = 31 * maximumAmount + Arrays.hashCode(amounts);
+        for (var type : types)
+            hash = 31 * hash + Objects.hashCode(slotType(type));
+        return hash;
+    }
+
+    private static EssenceType slotType(EssenceType type)
+    {
+        return type == EssenceRegistry.EMPTY ? null : type;
     }
 }

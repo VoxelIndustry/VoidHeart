@@ -142,12 +142,12 @@ public final class RelayNetwork
             }
         }
 
-        // Only shown, the forge draws the essence itself once its craft completes, so it comes last and never holds a relay another aspect needs;
-        // it may share a relay already carrying its own aspect, as the forge's draw does
+        // Only shown, the forge draws the essence itself as its item shatters, so it comes last and never holds a relay another aspect needs;
+        // it may share a relay already carrying its own aspect, as the forge's draw does, and comes from a store, the only kind the forge draws on
         for (var collector : fed.values())
         {
             var aspect = collector.storage().type();
-            var path = findPath(level, relays, flowCarries, collector.getBlockPos(), aspect, receiver -> receiver.amountOf(aspect) > 0);
+            var path = findPath(level, relays, flowCarries, collector.getBlockPos(), aspect, receiver -> receiver.isStore() && receiver.amountOf(aspect) > 0);
             if (path == null)
                 continue;
 
@@ -400,7 +400,8 @@ public final class RelayNetwork
             if (store.amountOf(aspect) > 0)
                 suppliers.put(pos, store);
         });
-        reachable(level, collectorPos, relay -> relay.linkedCollectors().contains(collectorPos), receiver -> receiver.amountOf(aspect) > 0)
+        // Only storages: a machine on the network holds its essence for its own work
+        reachable(level, collectorPos, relay -> relay.linkedCollectors().contains(collectorPos), receiver -> receiver.isStore() && receiver.amountOf(aspect) > 0)
                 .forEach(suppliers::putIfAbsent);
         return suppliers;
     }

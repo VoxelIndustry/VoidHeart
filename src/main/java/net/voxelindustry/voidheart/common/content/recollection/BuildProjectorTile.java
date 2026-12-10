@@ -1,5 +1,8 @@
 package net.voxelindustry.voidheart.common.content.recollection;
 
+import net.voxelindustry.voidheart.common.content.essence.GreatRavenousStorageBlock;
+import net.voxelindustry.voidheart.common.content.essence.RavenousStorageMatrixBlock;
+import net.voxelindustry.voidheart.common.content.essence.RavenousStorageMatrixBlock.RavenousStorageMatrixPart;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.UUIDUtil;
@@ -148,6 +151,11 @@ public class BuildProjectorTile extends TileBase
     {
         if (state.getBlock() instanceof AbstractCauldronBlock && !state.is(Blocks.CAULDRON))
             return Blocks.CAULDRON.defaultBlockState();
+        // A matrix's columns come with its core, and a great storage's blocks are laid loose and join into a cube as the last one stands
+        if (state.getBlock() instanceof RavenousStorageMatrixBlock)
+            return state.getValue(RavenousStorageMatrixBlock.PART) == RavenousStorageMatrixPart.BASE ? state.getBlock().defaultBlockState() : Blocks.AIR.defaultBlockState();
+        if (state.getBlock() instanceof GreatRavenousStorageBlock)
+            return state.getBlock().defaultBlockState();
         for (var property : state.getProperties())
         {
             if (property.getName().equals("age") || property == BlockStateProperties.BERRIES || property == BlockStateProperties.LEVEL_HONEY

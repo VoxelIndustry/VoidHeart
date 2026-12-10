@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -16,6 +17,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.phys.BlockHitResult;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.world.VoidPocketState;
@@ -28,6 +30,43 @@ public class VoidKeyItem extends Item
         super(properties
                 .rarity(Rarity.UNCOMMON)
                 .stacksTo(1));
+    }
+
+    /**
+     * A door handles a plain click before the item in hand, opening instead. So a blank key binds to a void door in the pocket, and a bound key
+     * links any other door, ahead of the door's own use, without the player having to sneak.
+     */
+    public static InteractionResult useBeforeDoor(Player player, Level level, InteractionHand hand, BlockHitResult hit)
+    {
+        var stack = player.getItemInHand(hand);
+        // Adventure mode keeps the item's own rule, so a key only acts there through a sneaking use
+        if (player.isSpectator() || !player.getAbilities().mayBuild || !(stack.getItem() instanceof VoidKeyItem key))
+            return InteractionResult.PASS;
+        var pos = hit.getBlockPos();
+        var state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof DoorBlock))
+            return InteractionResult.PASS;
+        var binding = state.getBlock() == VoidHeartBlocks.VOID_DOOR && key.isBlank(stack) && level.dimension().equals(VoidHeart.VOID_WORLD_KEY);
+        // A door the key already leads through opens to be walked into, and a dungeon's doors open as ever: sneaking still links or tells why not
+        var linking = state.getBlock() != VoidHeartBlocks.VOID_DOOR && !key.isBlank(stack) && !DungeonTeleportLock.isLocked(player)
+                && !leadsTo(level, pos, state, stack);
+        if (!binding && !linking)
+            return InteractionResult.PASS;
+        var result = key.useOn(new UseOnContext(player, hand, hit));
+        // Refused a door of someone else's pocket, the key leaves it to open as it would
+        return result == InteractionResult.FAIL ? InteractionResult.PASS : InteractionResult.SUCCESS;
+    }
+
+    /**
+     * Whether the door is already linked to the key's void door. Only the server knows the links, so a client asks the server by sending the use.
+     */
+    private static boolean leadsTo(Level level, BlockPos pos, BlockState state, ItemStack stack)
+    {
+        var link = stack.get(VoidHeartDataComponents.DOOR_LINK);
+        if (link == null || !(level instanceof ServerLevel serverLevel))
+            return false;
+        var lower = state.getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
+        return VoidDoorLinks.get(serverLevel.getServer()).getVoidDoor(GlobalPos.of(level.dimension(), lower)).filter(link.doorPos()::equals).isPresent();
     }
 
     @Override
