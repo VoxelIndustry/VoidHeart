@@ -60,7 +60,8 @@ public final class WorksJade
             var claim = officiant.getClaim();
             if (claim == null || owner == null)
                 return;
-            var recipes = WorksCatalogues.of(level.getServer(), owner, PocketHoard.get(level.getServer()).of(owner)).byId(claim.recipe());
+            var serving = officiant.servingKey();
+            var recipes = WorksCatalogues.of(level.getServer(), serving, officiant.orderer(), PocketHoard.get(level.getServer()).of(serving)).byId(claim.recipe());
             tag.putString("making", recipes.isEmpty() ? claim.recipe() : recipes.getFirst().outputs().getFirst().item().toStack().getHoverName().getString());
             if (officiant.isLaying())
             {
@@ -85,6 +86,8 @@ public final class WorksJade
             if (!data.contains("station"))
                 return;
             data.getString("owner").ifPresent(name -> tooltip.add(Component.translatable(MODID + ".jade.officiant.owner", name).withStyle(ChatFormatting.GRAY)));
+            if (accessor.getBlockEntity() instanceof OfficiantTile officiant && officiant.getWidenedTo() != null)
+                tooltip.add(Component.translatable(MODID + ".jade.widened").withStyle(ChatFormatting.DARK_AQUA));
             data.getString("blocker").ifPresent(blocker -> tooltip.add(switch (blocker)
             {
                 case "forbidden" -> Component.translatable(MODID + ".hoard.forbidden").withStyle(ChatFormatting.RED);

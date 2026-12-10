@@ -163,6 +163,12 @@ final class FoldStorage extends SnapshotParticipant<Integer> implements Storage<
     protected void onFinalCommit()
     {
         fold.pay(moved());
+        // What hoppers and pipes moved through a widened Fold counts as its placer's
+        var hoard = fold.hoard();
+        if (hoard != null && hoard.key().isCovenant() && fold.getLevel() != null && fold.getLevel().getServer() != null)
+            for (var move : journal)
+                HoardLogs.item(fold.getLevel().getServer(), hoard.key(), fold.owner(), move.amount() > 0 ? HoardLedger.Kind.PUT : HoardLedger.Kind.TOOK,
+                        move.variant(), Math.abs(move.amount()));
         journal.clear();
         OPEN.remove(this);
     }

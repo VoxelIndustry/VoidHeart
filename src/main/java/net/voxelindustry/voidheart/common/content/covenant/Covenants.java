@@ -7,9 +7,11 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 import net.voxelindustry.voidheart.common.content.covenant.CovenantBook.Covenant;
 import net.voxelindustry.voidheart.common.content.covenant.CovenantBook.Outcome;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -26,7 +28,20 @@ public final class Covenants extends SavedData
             CovenantBook.CODEC.xmap(Covenants::new, covenants -> covenants.book),
             null);
 
+    /**
+     * Told of each member who left a covenant or was sent away, and each covenant dissolved, once the change that did it is made.
+     */
+    @FunctionalInterface
+    public interface PartingListener
+    {
+        void parted(MinecraftServer server, CovenantBook.Parting parting);
+    }
+
+    private static final List<PartingListener> LISTENERS = new CopyOnWriteArrayList<>();
+
     private final CovenantBook book;
+    /** The server whose data this is, set as it is fetched, so a change can tell the listeners. Not saved. */
+    private MinecraftServer server;
 
     public Covenants()
     {
@@ -40,7 +55,14 @@ public final class Covenants extends SavedData
 
     public static Covenants get(MinecraftServer server)
     {
-        return server.overworld().getDataStorage().computeIfAbsent(TYPE);
+        var covenants = server.overworld().getDataStorage().computeIfAbsent(TYPE);
+        covenants.server = server;
+        return covenants;
+    }
+
+    public static void onParting(PartingListener listener)
+    {
+        LISTENERS.add(listener);
     }
 
     public static Optional<Covenant> of(MinecraftServer server, UUID player)
@@ -68,9 +90,15 @@ public final class Covenants extends SavedData
     /** Changes the book, and saves it whatever came of the change. */
     public Outcome change(Function<CovenantBook, Outcome> change)
     {
+        var before = book.rolls();
         var outcome = change.apply(book);
         // Even a refusal can change the book: an acceptance refused still spends its invitation
         setDirty();
+        if (server != null)
+        {
+            for (var parting : book.partingsSince(before))
+                LISTENERS.forEach(listener -> listener.parted(server, parting));
+        }
         return outcome;
     }
 }

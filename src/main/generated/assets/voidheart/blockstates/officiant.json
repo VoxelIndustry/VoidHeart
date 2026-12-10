@@ -1,7 +1,16 @@
 {
   "variants": {
-    "": {
+    "covenant=false,lit=false": {
+      "model": "voidheart:block/officiant_dim"
+    },
+    "covenant=false,lit=true": {
       "model": "voidheart:block/officiant"
+    },
+    "covenant=true,lit=false": {
+      "model": "voidheart:block/officiant_covenant"
+    },
+    "covenant=true,lit=true": {
+      "model": "voidheart:block/officiant_covenant_lit"
     }
   }
 }

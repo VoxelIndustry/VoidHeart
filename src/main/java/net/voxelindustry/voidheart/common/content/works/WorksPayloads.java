@@ -99,11 +99,15 @@ public final class WorksPayloads
         }
     }
 
-    public record Begin(int containerId, ItemVariant item, long count) implements CustomPacketPayload
+    /**
+     * @param covenant whether the works shown were the covenant's, so an order meant for one queue never lands in the other
+     */
+    public record Begin(int containerId, boolean covenant, ItemVariant item, long count) implements CustomPacketPayload
     {
         public static final Type<Begin> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "works_begin"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Begin> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Begin::containerId,
+                ByteBufCodecs.BOOL, Begin::covenant,
                 ItemVariant.PACKET_CODEC, Begin::item,
                 ByteBufCodecs.VAR_LONG, Begin::count,
                 Begin::new);
@@ -115,11 +119,15 @@ public final class WorksPayloads
         }
     }
 
-    public record Cancel(int containerId, int job) implements CustomPacketPayload
+    /**
+     * @param covenant whether the works shown were the covenant's, since each queue numbers its jobs on its own
+     */
+    public record Cancel(int containerId, boolean covenant, int job) implements CustomPacketPayload
     {
         public static final Type<Cancel> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "works_cancel"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Cancel> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Cancel::containerId,
+                ByteBufCodecs.BOOL, Cancel::covenant,
                 ByteBufCodecs.VAR_INT, Cancel::job,
                 Cancel::new);
 
@@ -180,11 +188,12 @@ public final class WorksPayloads
     /**
      * @param level how many to keep in the hoard, 0 to stop keeping it
      */
-    public record Keep(int containerId, ItemVariant item, long level) implements CustomPacketPayload
+    public record Keep(int containerId, boolean covenant, ItemVariant item, long level) implements CustomPacketPayload
     {
         public static final Type<Keep> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "works_keep"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Keep> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Keep::containerId,
+                ByteBufCodecs.BOOL, Keep::covenant,
                 ItemVariant.PACKET_CODEC, Keep::item,
                 ByteBufCodecs.VAR_LONG, Keep::level,
                 Keep::new);
@@ -327,6 +336,48 @@ public final class WorksPayloads
         }
     }
 
+    /**
+     * Whose works the Reckoning shows and orders into.
+     *
+     * @param available whether the viewer is in a covenant of two or more, so has covenant's works to turn to
+     * @param locked    whether they may not turn to them, not being let draw on the covenant's hoard
+     * @param covenant  whether it shows the covenant's works rather than the viewer's own
+     */
+    public record Scope(int containerId, boolean available, boolean locked, boolean covenant) implements CustomPacketPayload
+    {
+        public static final Type<Scope> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "works_scope"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Scope> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Scope::containerId,
+                ByteBufCodecs.BOOL, Scope::available,
+                ByteBufCodecs.BOOL, Scope::locked,
+                ByteBufCodecs.BOOL, Scope::covenant,
+                Scope::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type()
+        {
+            return TYPE;
+        }
+    }
+
+    /**
+     * Turns the Reckoning to the covenant's works or back to the viewer's own, remembered for the next time.
+     */
+    public record SetScope(int containerId, boolean covenant) implements CustomPacketPayload
+    {
+        public static final Type<SetScope> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "works_set_scope"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, SetScope> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, SetScope::containerId,
+                ByteBufCodecs.BOOL, SetScope::covenant,
+                SetScope::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type()
+        {
+            return TYPE;
+        }
+    }
+
     private WorksPayloads()
     {
     }
@@ -344,15 +395,18 @@ public final class WorksPayloads
         PayloadTypeRegistry.clientboundPlay().register(Jobs.TYPE, Jobs.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Shown.TYPE, Shown.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Roster.TYPE, Roster.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Scope.TYPE, Scope.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(SetScope.TYPE, SetScope.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(AskPlan.TYPE, AskPlan.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Begin.TYPE, Begin.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Cancel.TYPE, Cancel.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Keep.TYPE, Keep.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SetWayAside.TYPE, SetWayAside.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(AskPlan.TYPE, (ask, context) -> session(context.player(), ask.containerId(), s -> s.plan(ask.item(), ask.count())));
-        ServerPlayNetworking.registerGlobalReceiver(Begin.TYPE, (begin, context) -> session(context.player(), begin.containerId(), s -> s.begin(begin.item(), begin.count())));
-        ServerPlayNetworking.registerGlobalReceiver(Cancel.TYPE, (cancel, context) -> session(context.player(), cancel.containerId(), s -> s.cancel(cancel.job())));
-        ServerPlayNetworking.registerGlobalReceiver(Keep.TYPE, (keep, context) -> session(context.player(), keep.containerId(), s -> s.keep(keep.item(), keep.level())));
+        ServerPlayNetworking.registerGlobalReceiver(Begin.TYPE, (begin, context) -> session(context.player(), begin.containerId(), s -> s.begin(begin.covenant(), begin.item(), begin.count())));
+        ServerPlayNetworking.registerGlobalReceiver(Cancel.TYPE, (cancel, context) -> session(context.player(), cancel.containerId(), s -> s.cancel(cancel.covenant(), cancel.job())));
+        ServerPlayNetworking.registerGlobalReceiver(Keep.TYPE, (keep, context) -> session(context.player(), keep.containerId(), s -> s.keep(keep.covenant(), keep.item(), keep.level())));
+        ServerPlayNetworking.registerGlobalReceiver(SetScope.TYPE, (scope, context) -> session(context.player(), scope.containerId(), s -> s.setScope(scope.covenant())));
         ServerPlayNetworking.registerGlobalReceiver(SetWayAside.TYPE, (aside, context) -> session(context.player(), aside.containerId(),
                 s -> s.setWayAside(aside.item(), aside.recipe(), aside.bringBack())));
     }

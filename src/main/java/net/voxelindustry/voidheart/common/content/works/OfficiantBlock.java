@@ -1,7 +1,10 @@
 package net.voxelindustry.voidheart.common.content.works;
 
+import net.voxelindustry.voidheart.common.content.hoard.CovenantLook;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -32,6 +35,13 @@ public class OfficiantBlock extends Block implements EntityBlock
     public OfficiantBlock(Properties properties)
     {
         super(properties);
+        registerDefaultState(defaultBlockState().setValue(CovenantLook.COVENANT, false).setValue(CovenantLook.LIT, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
+    {
+        builder.add(CovenantLook.COVENANT, CovenantLook.LIT);
     }
 
     @Override
@@ -56,6 +66,13 @@ public class OfficiantBlock extends Block implements EntityBlock
     {
         if (level.isClientSide() || !(level.getBlockEntity(pos) instanceof OfficiantTile officiant))
             return InteractionResult.SUCCESS;
+
+        // Sneaking widens it to its placer's covenant, or keeps it for them again
+        if (player.isShiftKeyDown())
+        {
+            officiant.toggleWidening((ServerPlayer) player);
+            return InteractionResult.SUCCESS;
+        }
 
         var kind = officiant.stationKind();
         if (kind == null)

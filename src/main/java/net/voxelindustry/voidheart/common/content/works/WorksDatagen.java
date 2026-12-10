@@ -8,6 +8,7 @@ import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.data.loot.BlockLootSubProvider;
 import net.minecraft.resources.Identifier;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
+import net.voxelindustry.voidheart.common.content.hoard.CovenantLookModels;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
@@ -31,15 +32,18 @@ public final class WorksDatagen
     }
 
     /**
-     * An engraved eye on each side, since it watches the station it serves; chiseled on top, where the station stands.
+     * An engraved eye on each side, since it watches the station it serves, its pupil lit while it is connected and the covenant's sigil under it once
+     * widened; chiseled on top, where the station stands.
      */
     public static void blockModels(BlockModelGenerators generators)
     {
-        var model = ModelTemplates.CUBE_BOTTOM_TOP.create(WorksContent.OFFICIANT, new TextureMapping()
-                .put(TextureSlot.SIDE, blockTexture("voidstone_engraved_eye"))
-                .put(TextureSlot.TOP, blockTexture("voidstone_chiseled"))
-                .put(TextureSlot.BOTTOM, blockTexture("voidstone_polished")), generators.modelOutput);
-        generators.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(WorksContent.OFFICIANT, plainVariant(model)));
+        var sides = java.util.EnumSet.of(net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.SOUTH, net.minecraft.core.Direction.EAST,
+                net.minecraft.core.Direction.WEST);
+        CovenantLookModels.generate(generators, WorksContent.OFFICIANT, ModelTemplates.CUBE_BOTTOM_TOP, suffix -> new TextureMapping()
+                        .put(TextureSlot.SIDE, blockTexture("officiant_side" + suffix))
+                        .put(TextureSlot.TOP, blockTexture("voidstone_chiseled"))
+                        .put(TextureSlot.BOTTOM, blockTexture("voidstone_polished")),
+                suffix -> CovenantLookModels.bottomTop("officiant_side", "voidstone_chiseled", "voidstone_polished", suffix, false), sides);
     }
 
     public static void itemModels(net.minecraft.client.data.models.ItemModelGenerators generators)

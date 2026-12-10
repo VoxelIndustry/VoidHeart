@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.content.works;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -362,5 +363,72 @@ class WorksQueueTest
 
         assertThat(queue.cancel(first)).isTrue();
         assertThat(queue.jobs()).extracting(WorksQueue.Job::what).containsExactly("b");
+    }
+
+    @Test
+    void peek_givenACraftThatCanStart_thenClaimsNothingUntilTaken()
+    {
+        var queue = new WorksQueue();
+        queue.order("pearls", 1, List.of(task("pearl", StationKind.ALTAR, 2)));
+
+        var candidate = queue.peek(StationKind.ALTAR, (job, any) -> 1);
+
+        assertThat(queue.jobs().getFirst().tasks().getFirst().working()).isZero();
+        assertThat(queue.take(candidate)).isEqualTo(new WorksQueue.Claim(1, "pearl", StationKind.ALTAR));
+        assertThat(queue.jobs().getFirst().tasks().getFirst()).isEqualTo(new WorksQueue.Task("pearl", StationKind.ALTAR, 1, 1));
+    }
+
+    @Test
+    void peek_givenAnOrderWhoseOrdererCannotStartIt_thenTakesTheNextOrder()
+    {
+        var queue = new WorksQueue();
+        var unread = UUID.randomUUID();
+        var reader = UUID.randomUUID();
+        queue.order("first", 1, List.of(task("pearl", StationKind.ALTAR, 1)), unread, 10);
+        var second = queue.order("second", 1, List.of(task("pearl", StationKind.ALTAR, 1)), reader, 20);
+
+        var candidate = queue.peek(StationKind.ALTAR, (job, any) -> reader.equals(job.orderer()) ? 1 : 0);
+
+        assertThat(candidate.job()).isEqualTo(second);
+        assertThat(candidate.orderedAt()).isEqualTo(20);
+    }
+
+    @Test
+    void before_givenTwoQueuesCandidates_thenTheOlderOrderGoesFirstAndATieToNeither()
+    {
+        var older = new WorksQueue.Candidate(4, 0, "pearl", StationKind.ALTAR, 1, 10);
+        var newer = new WorksQueue.Candidate(1, 0, "pearl", StationKind.ALTAR, 1, 30);
+
+        assertThat(older.before(newer)).isTrue();
+        assertThat(newer.before(older)).isFalse();
+        assertThat(older.before(older)).isFalse();
+    }
+
+    @Test
+    void codec_givenAnOrderWithItsOrderer_thenKeepsWhoPlacedItAndWhenThroughSavingAndReplanning()
+    {
+        var queue = new WorksQueue();
+        var orderer = UUID.randomUUID();
+        var job = queue.order("pearls", 1, List.of(task("pearl", StationKind.ALTAR, 1)), orderer, 42);
+
+        var loaded = roundTrip(queue);
+        loaded.replan(job, List.of(task("shard", StationKind.TABLE, 1), task("pearl", StationKind.ALTAR, 1)));
+
+        assertThat(loaded.jobs().getFirst().orderer()).isEqualTo(orderer);
+        assertThat(loaded.jobs().getFirst().orderedAt()).isEqualTo(42);
+    }
+
+    @Test
+    void codec_givenAnOrderSavedBeforeOrderersWereKept_thenLoadsWithNoOrdererAsTheOldest()
+    {
+        var queue = new WorksQueue();
+        queue.order("pearls", 1, List.of(task("pearl", StationKind.ALTAR, 1)));
+        var saved = WorksQueue.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, queue).getOrThrow().getAsJsonObject();
+        saved.getAsJsonArray("jobs").forEach(job -> job.getAsJsonObject().remove("ordered_at"));
+
+        var loaded = WorksQueue.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, saved).getOrThrow();
+
+        assertThat(loaded.jobs().getFirst().orderer()).isNull();
+        assertThat(loaded.jobs().getFirst().orderedAt()).isZero();
     }
 }

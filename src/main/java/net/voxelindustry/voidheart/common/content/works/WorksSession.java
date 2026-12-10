@@ -4,6 +4,8 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.voxelindustry.voidheart.common.content.covenant.Covenants;
+import net.voxelindustry.voidheart.common.content.hoard.HoardKey;
 import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
 import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
 
@@ -16,7 +18,9 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * The server side of one open Reckoning: it sends what the owner's stations can make and their orders whenever these change, and answers plans asked
- * for, orders begun and cancelled, levels to keep, and ways of making a kind set aside.
+ * for, orders begun and cancelled, levels to keep, and ways of making a kind set aside. In a covenant of two or more it shows the covenant's works
+ * instead, unless the owner turned it to their own: what the Officiants widened to the covenant can make from its hoard with the owner's research, and
+ * every member's orders.
  */
 public final class WorksSession
 {
@@ -28,6 +32,8 @@ public final class WorksSession
     private int sentMakeable;
     private int sentJobs;
     private int sentRoster;
+    @org.jetbrains.annotations.Nullable
+    private WorksPayloads.Scope sentScope;
 
     public WorksSession(ServerPlayer player, UUID owner, int containerId)
     {
@@ -38,9 +44,41 @@ public final class WorksSession
         sentJobs = 1;
     }
 
+    /**
+     * @return the covenant the owner may order for, being in one of two or more
+     */
+    private java.util.Optional<UUID> covenant()
+    {
+        return Covenants.of(player.level().getServer(), owner).filter(found -> found.members().size() >= 2).map(found -> found.id());
+    }
+
+    /**
+     * @return whether the owner may turn it to the covenant's works, which the covenant's owner lets them as they let them invite
+     */
+    private boolean mayDraw()
+    {
+        return covenant().isPresent() && Drawing.drawnBy(player.level().getServer(), owner).isPresent();
+    }
+
+    /**
+     * @return whose works it shows and orders into: the covenant's when the owner may draw on it and hasn't turned it to their own
+     */
+    HoardKey scope()
+    {
+        var covenant = covenant();
+        if (covenant.isPresent() && mayDraw() && WorksState.get(player.level().getServer()).prefersCovenant(owner))
+            return HoardKey.covenant(covenant.get());
+        return HoardKey.personal(owner);
+    }
+
     private PocketHoard.Hoard hoard()
     {
-        return PocketHoard.get(player.level().getServer()).of(owner);
+        return PocketHoard.get(player.level().getServer()).of(scope());
+    }
+
+    private WorksCatalogue catalogue()
+    {
+        return WorksCatalogues.of(player.level().getServer(), scope(), owner, hoard());
     }
 
     public void broadcast(boolean first)
@@ -49,7 +87,16 @@ public final class WorksSession
         if (!first && server.getTickCount() % REFRESH_TICKS != 0)
             return;
 
-        var makeable = new ArrayList<>(WorksCatalogues.of(server, owner, hoard()).outputs());
+        // Turned to other works, everything is sent again for them
+        var scope = new WorksPayloads.Scope(containerId, covenant().isPresent(), !mayDraw(), scope().isCovenant());
+        if (!scope.equals(sentScope))
+        {
+            first = true;
+            sentScope = scope;
+            ServerPlayNetworking.send(player, scope);
+        }
+
+        var makeable = new ArrayList<>(catalogue().outputs());
         makeable.sort(java.util.Comparator.comparing(item -> item.toStack().getHoverName().getString()));
         if (first || makeable.hashCode() != sentMakeable)
         {
@@ -79,14 +126,14 @@ public final class WorksSession
     }
 
     /**
-     * Each of the owner's loaded Officiants, nearest first: its station, what it is doing, and for a forge what that build makes.
+     * Each loaded Officiant serving the works shown, nearest first: its station, what it is doing, and for a forge what that build makes.
      */
     private WorksPayloads.Roster roster()
     {
-        var server = player.level().getServer();
-        var catalogue = WorksCatalogues.of(server, owner, hoard());
+        var scope = scope();
+        var catalogue = catalogue();
         var stations = new ArrayList<WorksPayloads.Station>();
-        var officiants = new ArrayList<>(OfficiantTile.loadedOf(owner));
+        var officiants = new ArrayList<>(scope.isCovenant() ? OfficiantTile.loadedFor(scope.id()) : OfficiantTile.loadedOf(owner));
         officiants.sort(java.util.Comparator.comparing((OfficiantTile officiant) -> officiant.getLevel() != player.level())
                 .thenComparingDouble(officiant -> officiant.getBlockPos().distSqr(player.blockPosition())));
         for (var officiant : officiants)
@@ -116,7 +163,7 @@ public final class WorksSession
 
     private WorksPayloads.Jobs jobs()
     {
-        var works = WorksState.get(player.level().getServer()).owner(owner);
+        var works = WorksState.get(player.level().getServer()).works(scope());
         var jobs = new ArrayList<WorksPayloads.Job>();
         for (var job : works.queue().jobs())
             jobs.add(WorksPayloads.Job.of(job, works));
@@ -126,12 +173,15 @@ public final class WorksSession
 
     void plan(ItemVariant item, long count)
     {
-        var server = player.level().getServer();
         var hoard = hoard();
-        var catalogue = WorksCatalogues.of(server, owner, hoard);
+        var catalogue = catalogue();
         if (!catalogue.canOrder(item))
             return;
-        var plan = WorksPlan.plan(catalogue.lookup(), hoard.view(), item, Math.clamp(count, 1, WorksBalance.MAX_ORDER));
+        // Planned against what the owner may draw on: their own hoard first, then the covenant's if they may
+        var stock = Drawing.stock(player.level().getServer(), scope(), owner);
+        if (stock == null)
+            return;
+        var plan = WorksPlan.plan(catalogue.lookup(), stock.view(), item, Math.clamp(count, 1, WorksBalance.MAX_ORDER));
         var graph = WorksGraph.of(plan);
         var reserve = new java.util.LinkedHashMap<String, Long>();
         for (var aspect : graph.essence().keySet())
@@ -164,7 +214,7 @@ public final class WorksSession
     void setWayAside(ItemVariant item, String recipe, boolean bringBack)
     {
         var server = player.level().getServer();
-        var ways = WorksCatalogues.of(server, owner, hoard()).waysFor(item);
+        var ways = catalogue().waysFor(item);
         if (ways.ids().isEmpty())
             return;
         var state = WorksState.get(server);
@@ -175,32 +225,69 @@ public final class WorksSession
         state.setDirty();
     }
 
-    void begin(ItemVariant item, long count)
+    /**
+     * @return whether the works the viewer saw when they acted are still those it shows: their scope may have turned since, as when the covenant's owner
+     * stopped letting them draw, and an action meant for one queue must not land in the other
+     */
+    private boolean shows(boolean covenant)
     {
-        WorksContent.order(player.level().getServer(), owner, item, Math.clamp(count, 1, WorksBalance.MAX_ORDER));
+        if (scope().isCovenant() == covenant)
+            return true;
+        broadcast(true);
+        return false;
+    }
+
+    void begin(boolean covenant, ItemVariant item, long count)
+    {
+        if (!shows(covenant))
+            return;
+        WorksContent.order(player.level().getServer(), scope(), owner, item, Math.clamp(count, 1, WorksBalance.MAX_ORDER));
         broadcast(true);
     }
 
-    void cancel(int job)
+    void cancel(boolean covenant, int job)
     {
-        WorksState.get(player.level().getServer()).edit(owner).cancel(job);
+        if (!shows(covenant))
+            return;
+        WorksContent.cancel(player.level().getServer(), scope(), job, player.getUUID());
         broadcast(true);
     }
 
-    void keep(ItemVariant item, long level)
+    /**
+     * Turns it to the covenant's works or the owner's own, remembered for the next Reckoning they open.
+     */
+    void setScope(boolean covenant)
     {
+        // Locked to their own works while they may not draw on the covenant's hoard
+        if (covenant && !mayDraw())
+            return;
+        WorksState.get(player.level().getServer()).preferCovenant(owner, covenant);
+        broadcast(true);
+    }
+
+    void keep(boolean covenant, ItemVariant item, long level)
+    {
+        if (!shows(covenant))
+            return;
+        var scope = scope();
         var state = WorksState.get(player.level().getServer());
-        var works = state.owner(owner);
+        var works = state.works(scope);
         if (level <= 0)
         {
             // The order the level placed goes with it, so keeping the item again never orders the same shortfall twice
             works.keeps().remove(item);
+            works.keepers().remove(item);
             var job = works.keepJobs().remove(item);
             if (job != null)
                 works.queue().cancel(job);
         }
-        else if (WorksCatalogues.of(player.level().getServer(), owner, hoard()).canOrder(item))
+        else if (catalogue().canOrder(item))
+        {
             works.keeps().put(item, Math.min(level, WorksBalance.MAX_ORDER));
+            // A covenant's level is ordered in the name of whoever set it last, with their research
+            if (scope.isCovenant())
+                works.keepers().put(item, owner);
+        }
         state.setDirty();
         broadcast(true);
     }

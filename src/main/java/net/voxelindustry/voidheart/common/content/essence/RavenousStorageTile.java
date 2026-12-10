@@ -1,16 +1,23 @@
 package net.voxelindustry.voidheart.common.content.essence;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.voxelindustry.steamlayer.tile.TileBase;
 import net.voxelindustry.voidheart.common.content.essence.RavenousStorageBlock.RavenousStoragePart;
+import net.voxelindustry.voidheart.common.content.hoard.HoardKey;
 import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
 import net.voxelindustry.voidheart.common.content.hoard.ReserveVessels;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Objects;
+import java.util.UUID;
 
 /**
  * A vat of one aspect. Standing in a pocket, it pours what it holds into the pocket's reserve, leaves the relays, and shows the reserve's fill for its
@@ -25,6 +32,12 @@ public class RavenousStorageTile extends TileBase implements IEssenceReceiver, R
      * Whether it has joined its pocket's reserve, its storage then only showing the reserve's fill.
      */
     private boolean vessel;
+    /** The reserve it joined, or null if none, or its pocket owner's if it joined before covenants were kept. */
+    @Nullable
+    private HoardKey joinedKey;
+    /** The covenant its pocket's owner widened it to, or null while it is kept for them. */
+    @Nullable
+    private UUID widenedTo;
 
     public RavenousStorageTile(BlockPos pos, BlockState state)
     {
@@ -118,6 +131,8 @@ public class RavenousStorageTile extends TileBase implements IEssenceReceiver, R
 
         storage = nbt.read("storage", EssenceStorage.CODEC).orElse(storage);
         vessel = nbt.getBooleanOr("vessel", false);
+        joinedKey = nbt.read("joined", HoardKey.CODEC).orElse(null);
+        widenedTo = nbt.read("widened_to", UUIDUtil.CODEC).orElse(null);
     }
 
     @Override
@@ -128,6 +143,10 @@ public class RavenousStorageTile extends TileBase implements IEssenceReceiver, R
         nbt.store("storage", EssenceStorage.CODEC, storage);
         if (vessel)
             nbt.putBoolean("vessel", true);
+        if (vessel && joinedKey != null)
+            nbt.store("joined", HoardKey.CODEC, joinedKey);
+        if (widenedTo != null)
+            nbt.store("widened_to", UUIDUtil.CODEC, widenedTo);
     }
 
     // As a vessel of its pocket's reserve
@@ -152,9 +171,36 @@ public class RavenousStorageTile extends TileBase implements IEssenceReceiver, R
         return worldPosition;
     }
 
+    @Override
     public boolean isVessel()
     {
         return vessel;
+    }
+
+    @Override
+    public @Nullable HoardKey joinedTo()
+    {
+        return vessel ? joinedKey : null;
+    }
+
+    @Override
+    public @Nullable UUID widenedTo()
+    {
+        return widenedTo;
+    }
+
+    /**
+     * Flips it between its pocket's owner and their covenant, for a player who sneak-clicked it.
+     */
+    public void toggleWidening(ServerPlayer player)
+    {
+        var next = ReserveVessels.toggle(this, player);
+        if (!Objects.equals(next, widenedTo))
+        {
+            widenedTo = next;
+            net.voxelindustry.voidheart.common.content.hoard.CovenantLook.show(level, worldPosition, widenedTo != null, false);
+            setChanged();
+        }
     }
 
     @Override
@@ -165,6 +211,7 @@ public class RavenousStorageTile extends TileBase implements IEssenceReceiver, R
         {
             hoard.addVessel(id, storage.type(), CAPACITY, vessel ? 0 : storage.amount());
             vessel = true;
+            joinedKey = hoard.key();
             setChanged();
         }
         var shown = hoard.reserve().shown(id);
@@ -183,14 +230,16 @@ public class RavenousStorageTile extends TileBase implements IEssenceReceiver, R
     }
 
     /**
-     * Leaves the pocket's reserve, taking its share back into itself, as it is broken or dropped.
+     * Leaves the reserve it joined, taking its share back into itself, as it is broken or dropped or its reserve changes.
      */
+    @Override
     public void leaveReserve()
     {
         if (!vessel || !(level instanceof ServerLevel server))
             return;
         vessel = false;
-        var share = ReserveVessels.pocketAt(server, worldPosition).map(hoard -> hoard.removeVessel(ReserveVessels.slot(worldPosition, 0)));
+        var share = ReserveVessels.joinedHoard(server, worldPosition, joinedKey).map(hoard -> hoard.removeVessel(ReserveVessels.slot(worldPosition, 0)));
+        joinedKey = null;
         var type = share.map(taken -> taken.aspect()).orElse(null);
         var amount = share.map(taken -> taken.amount()).orElse(0L);
         var held = new EssenceStorage(type == null ? storage.type() : type, CAPACITY);
@@ -198,6 +247,12 @@ public class RavenousStorageTile extends TileBase implements IEssenceReceiver, R
             held.fill(type, (int) Math.min(CAPACITY, amount));
         storage = held;
         setChanged();
+    }
+
+    @Override
+    public void showHeld()
+    {
+        changed();
     }
 
     @Override

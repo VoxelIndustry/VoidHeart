@@ -167,6 +167,22 @@ public final class WorksCatalogue
         return orderable(item) || riteCatalysts.contains(item.getItem());
     }
 
+    /**
+     * @return whether the owner may use the recipe, any recipe when there is no owner, as for the catalogue of everything the works know
+     */
+    private static boolean usable(MinecraftServer server, @org.jetbrains.annotations.Nullable UUID owner, Identifier recipe)
+    {
+        return owner == null || Knowledge.canUse(server, owner, recipe);
+    }
+
+    /**
+     * @return every kind some recipe in it makes
+     */
+    public java.util.Set<Item> made()
+    {
+        return java.util.Collections.unmodifiableSet(byOutput.keySet());
+    }
+
     public static boolean orderable(Identifier id)
     {
         return VoidHeart.MODID.equals(id.getNamespace());
@@ -239,7 +255,7 @@ public final class WorksCatalogue
         for (var recipe : all)
         {
             var id = recipe.getId().toString();
-            if (id.equals(VOID_HEART_RITE) || !recipe.hasOutputType(ItemStack.class) || !Knowledge.canUse(server, owner, recipe.getId()))
+            if (id.equals(VOID_HEART_RITE) || !recipe.hasOutputType(ItemStack.class) || !usable(server, owner, recipe.getId()))
                 continue;
 
             var inputs = recipe.getRecipeInputs(ItemStack.class);
@@ -315,7 +331,7 @@ public final class WorksCatalogue
             if (!(holder.value() instanceof CraftingRecipe crafting) || !(crafting instanceof ShapedRecipe || crafting instanceof ShapelessRecipe))
                 continue;
             var id = holder.id().identifier();
-            if (!Knowledge.canUse(server, owner, id))
+            if (!usable(server, owner, id))
                 continue;
 
             var slots = slotsOf(crafting);
@@ -348,7 +364,7 @@ public final class WorksCatalogue
             if (!(holder.value() instanceof SmeltingRecipe smelting))
                 continue;
             var id = holder.id().identifier();
-            if (!Knowledge.canUse(server, owner, id))
+            if (!usable(server, owner, id))
                 continue;
 
             var options = smelting.input().items().map(item -> ItemVariant.of(item.value())).distinct().toList();
@@ -372,7 +388,7 @@ public final class WorksCatalogue
             if (!(holder.value() instanceof StonecutterRecipe cutting))
                 continue;
             var id = holder.id().identifier();
-            if (!Knowledge.canUse(server, owner, id))
+            if (!usable(server, owner, id))
                 continue;
 
             var options = cutting.input().items().map(item -> ItemVariant.of(item.value())).distinct().toList();
@@ -396,7 +412,7 @@ public final class WorksCatalogue
         for (var recipe : all)
         {
             var output = recipe.getOutput();
-            if (output.isEmpty() || !Knowledge.canUse(server, owner, recipe.getId()))
+            if (output.isEmpty() || !usable(server, owner, recipe.getId()))
                 continue;
             var ingredients = new ArrayList<WorksRecipe.Ingredient<ItemVariant>>();
             ingredients.add(exactly(recipe.getBase().getRaw().copyWithCount(1)));

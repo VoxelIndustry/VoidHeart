@@ -16,6 +16,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.works.ItemKnowing;
 import net.voxelindustry.voidheart.common.content.works.WorksPayloads;
 import net.voxelindustry.voidheart.common.content.works.WorksSession;
 import org.jetbrains.annotations.Nullable;
@@ -54,12 +55,18 @@ public class HoardMenu extends AbstractContainerMenu
     private final BlockPos source;
     @Getter
     private final boolean works;
+    /** The hoard it shows, null on the client. */
     @Nullable
-    private final UUID owner;
+    private final HoardKey key;
     private long sentVersion = -1;
+    /** What the viewer knew when the listing was last sent, for a covenant's hoard veils what they have yet to learn. */
+    private int sentKnowing;
     @Nullable
     private final WorksSession session;
     private boolean sessionStarted;
+    /** The covenant's log, server side. */
+    @Nullable
+    private final HoardLogSession log;
 
     // Client only
     private final List<HoardPayloads.Entry> pending = new ArrayList<>();
@@ -88,20 +95,51 @@ public class HoardMenu extends AbstractContainerMenu
     private List<WorksPayloads.Kept> keeps = List.of();
     @Getter
     private List<WorksPayloads.Station> roster = List.of();
+    /** Whether the viewer may turn the works to their covenant's, being in one of two or more. */
+    @Getter
+    private boolean worksScopeAvailable;
+    /** Whether the viewer may not turn to the covenant's works, not being let draw on its hoard. */
+    @Getter
+    private boolean worksScopeLocked;
+    /** Whether the works shown are the covenant's rather than the viewer's own. */
+    @Getter
+    private boolean worksForCovenant;
+
+    // Client only, the covenant's log
+    /** Whether the viewer has a covenant's log to read here. */
+    @Getter
+    private boolean logAvailable;
+    @Getter
+    private List<HoardLogPayloads.Event> logEvents = List.of();
+    /** Whether older events are left to ask for. */
+    @Getter
+    private boolean logMore;
+    /** Whether events were asked for and have not arrived yet. */
+    @Getter
+    private boolean logAsked;
+    /** Counts up each time the events change. */
+    @Getter
+    private int logListing;
+    /** Whether the newest events came since the server last said whether there is a log, which starts it over. */
+    @Getter
+    private boolean logFetched;
 
     public HoardMenu(int containerId, Inventory inventory, Opening opening)
     {
         this(containerId, inventory, opening, null);
     }
 
-    private HoardMenu(int containerId, Inventory inventory, Opening opening, @Nullable UUID owner)
+    private HoardMenu(int containerId, Inventory inventory, Opening opening, @Nullable HoardKey key)
     {
         super(HoardContent.HOARD_MENU, containerId);
         this.player = inventory.player;
         this.source = opening.source();
         this.works = opening.works();
-        this.owner = owner;
-        this.session = works && owner != null && inventory.player instanceof ServerPlayer serverPlayer ? new WorksSession(serverPlayer, owner, containerId) : null;
+        this.key = key;
+        // Works are planned on a player's own hoard
+        this.session = works && key != null && !key.isCovenant() && inventory.player instanceof ServerPlayer serverPlayer
+                ? new WorksSession(serverPlayer, key.id(), containerId) : null;
+        this.log = key != null && inventory.player instanceof ServerPlayer serverPlayer ? new HoardLogSession(serverPlayer, containerId, key, works) : null;
 
         for (int row = 0; row < 3; row++)
             for (int column = 0; column < 9; column++)
@@ -123,7 +161,20 @@ public class HoardMenu extends AbstractContainerMenu
      */
     public static void open(ServerPlayer player, @Nullable UUID owner, BlockPos source, boolean works)
     {
-        if (owner == null)
+        open(player, owner == null ? null : HoardKey.personal(owner), source, works);
+    }
+
+    /**
+     * Opens a hoard, a player's own or a covenant's, seen from the block at source.
+     */
+    public static void open(ServerPlayer player, @Nullable HoardKey key, BlockPos source)
+    {
+        open(player, key, source, false);
+    }
+
+    private static void open(ServerPlayer player, @Nullable HoardKey key, BlockPos source, boolean works)
+    {
+        if (key == null)
         {
             player.sendOverlayMessage(Component.translatable(MODID + ".hoard.no_pocket"));
             return;
@@ -151,21 +202,72 @@ public class HoardMenu extends AbstractContainerMenu
             @Override
             public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player)
             {
-                return new HoardMenu(containerId, inventory, opening, owner);
+                return new HoardMenu(containerId, inventory, opening, key);
             }
         });
     }
 
     private PocketHoard.@Nullable Hoard hoard()
     {
-        if (owner == null || !(player instanceof ServerPlayer serverPlayer) || HoardReach.forbidden(serverPlayer.level()))
+        if (key == null || !(player instanceof ServerPlayer serverPlayer) || HoardReach.forbidden(serverPlayer.level()) || !foldStillOpens(serverPlayer))
             return null;
-        return PocketHoard.get(serverPlayer.level().getServer()).of(owner);
+        return PocketHoard.get(serverPlayer.level().getServer()).of(key);
+    }
+
+    /**
+     * @return whether the Fold it was opened from, if it was, still opens onto the same hoard for the viewer: its placer may have widened or narrowed it,
+     * or left the covenant, since
+     */
+    private boolean foldStillOpens(ServerPlayer viewer)
+    {
+        if (!(viewer.level().getBlockEntity(source) instanceof FoldTile fold))
+            return true;
+        return fold.hoardKey().map(key::equals).orElse(false)
+                && (fold.getOwner() == null || Widening.reaches(viewer.level().getServer(), viewer.getUUID(), fold.getOwner(), fold.getWidenedTo()));
     }
 
     public @Nullable WorksSession session()
     {
         return session;
+    }
+
+    /**
+     * @return the covenant's log for this screen, on the server
+     */
+    HoardLogSession log()
+    {
+        return java.util.Objects.requireNonNull(log);
+    }
+
+    /**
+     * Client side: the ask for the log's newest events, or for older ones past those held, to send; null while an ask is on its way or nothing older
+     * is left.
+     */
+    public HoardLogPayloads.@Nullable Ask askLog(boolean older)
+    {
+        if (logAsked || older && (!logMore || logEvents.isEmpty()))
+            return null;
+        logAsked = true;
+        return older ? HoardLogPayloads.Ask.after(containerId, logEvents.getLast().cursor()) : HoardLogPayloads.Ask.newest(containerId);
+    }
+
+    public void receive(HoardLogPayloads.Entries entries)
+    {
+        logAvailable = entries.available();
+        // Saying only whether there is a log, the server starts over and forgets what it sent: asked again, it sends the newest
+        boolean announced = entries.fresh() && entries.events().isEmpty() && !logAsked && !entries.more();
+        if (entries.fresh())
+            logEvents = List.copyOf(entries.events());
+        else
+        {
+            var all = new ArrayList<>(logEvents);
+            all.addAll(entries.events());
+            logEvents = List.copyOf(all);
+        }
+        logFetched = !announced;
+        logAsked = false;
+        logMore = entries.more();
+        logListing++;
     }
 
     public void receive(WorksPayloads.Makeable page)
@@ -191,6 +293,16 @@ public class HoardMenu extends AbstractContainerMenu
         this.roster = List.copyOf(roster.stations());
     }
 
+    public void receive(WorksPayloads.Scope scope)
+    {
+        // A plan drawn for the other works no longer stands
+        if (scope.covenant() != worksForCovenant)
+            plan = null;
+        worksScopeAvailable = scope.available();
+        worksScopeLocked = scope.locked();
+        worksForCovenant = scope.covenant();
+    }
+
     public void receive(WorksPayloads.Jobs jobs)
     {
         this.jobs = List.copyOf(jobs.jobs());
@@ -214,12 +326,18 @@ public class HoardMenu extends AbstractContainerMenu
             session.broadcast(!sessionStarted);
             sessionStarted = true;
         }
+        if (log != null)
+            log.broadcast();
         var hoard = hoard();
-        if (hoard == null || hoard.version() == sentVersion || !(player instanceof ServerPlayer serverPlayer))
+        if (hoard == null || !(player instanceof ServerPlayer serverPlayer))
+            return;
+        var knowing = hoard.key().isCovenant() ? ItemKnowing.revision(serverPlayer.level().getServer(), serverPlayer.getUUID()) : 0;
+        if (hoard.version() == sentVersion && knowing == sentKnowing)
             return;
 
         sentVersion = hoard.version();
-        var all = hoard.view().entrySet().stream().map(entry -> new HoardPayloads.Entry(entry.getKey(), entry.getValue())).toList();
+        sentKnowing = knowing;
+        var all = listing(serverPlayer, hoard);
         var pages = Math.max(1, (all.size() + HoardPayloads.PAGE_SIZE - 1) / HoardPayloads.PAGE_SIZE);
         for (int page = 0; page < pages; page++)
         {
@@ -227,6 +345,27 @@ public class HoardMenu extends AbstractContainerMenu
             var entries = all.subList(from, Math.min(all.size(), from + HoardPayloads.PAGE_SIZE));
             ServerPlayNetworking.send(serverPlayer, new HoardPayloads.Page(containerId, page, pages, hoard.total(), hoard.capacity(), List.copyOf(entries)));
         }
+    }
+
+    /**
+     * @return what the hoard holds as the viewer may see it. In a covenant's hoard, every kind no recipe they researched makes is gathered into one
+     * blank entry counting them all, so the server never names it to them.
+     */
+    private static List<HoardPayloads.Entry> listing(ServerPlayer viewer, PocketHoard.Hoard hoard)
+    {
+        var entries = new ArrayList<HoardPayloads.Entry>();
+        long veiled = 0;
+        var server = viewer.level().getServer();
+        for (var entry : hoard.view().entrySet())
+        {
+            if (hoard.key().isCovenant() && !ItemKnowing.knows(server, viewer.getUUID(), entry.getKey().getItem()))
+                veiled += entry.getValue();
+            else
+                entries.add(new HoardPayloads.Entry(entry.getKey(), entry.getValue()));
+        }
+        if (veiled > 0)
+            entries.add(new HoardPayloads.Entry(ItemVariant.blank(), veiled));
+        return entries;
     }
 
     /**
@@ -250,7 +389,7 @@ public class HoardMenu extends AbstractContainerMenu
     void take(ItemVariant variant, boolean toInventory)
     {
         var hoard = hoard();
-        if (hoard == null || variant.isBlank())
+        if (hoard == null || variant.isBlank() || !knows(hoard, variant))
             return;
 
         var carried = getCarried();
@@ -268,11 +407,28 @@ public class HoardMenu extends AbstractContainerMenu
             player.getInventory().add(stack);
             if (!stack.isEmpty())
                 hoard.restore(variant, stack.getCount());
+            taken -= stack.getCount();
         }
         else if (carried.isEmpty())
             setCarried(variant.toStack(taken));
         else
             carried.grow(taken);
+        log(HoardLedger.Kind.TOOK, variant, taken);
+    }
+
+    /**
+     * @return whether the player may see this kind in the hoard: always in their own, and in a covenant's only once a recipe they researched makes it
+     */
+    private boolean knows(PocketHoard.Hoard hoard, ItemVariant variant)
+    {
+        return !hoard.key().isCovenant() || !(player instanceof ServerPlayer serverPlayer) || ItemKnowing.knows(serverPlayer.level().getServer(), player.getUUID(), variant.getItem());
+    }
+
+    /** Counts what the player moved in the ledger, when the hoard is a covenant's. */
+    private void log(HoardLedger.Kind kind, ItemVariant variant, long count)
+    {
+        if (player instanceof ServerPlayer serverPlayer)
+            HoardLogs.item(serverPlayer.level().getServer(), key, player.getUUID(), kind, variant, count);
     }
 
     void putCarried()
@@ -282,8 +438,10 @@ public class HoardMenu extends AbstractContainerMenu
         if (hoard == null || carried.isEmpty())
             return;
 
-        var put = (int) hoard.insert(ItemVariant.of(carried), carried.getCount());
+        var variant = ItemVariant.of(carried);
+        var put = (int) hoard.insert(variant, carried.getCount());
         carried.shrink(put);
+        log(HoardLedger.Kind.PUT, variant, put);
     }
 
     @Override
@@ -295,9 +453,11 @@ public class HoardMenu extends AbstractContainerMenu
             return ItemStack.EMPTY;
 
         var stack = slot.getItem();
-        var put = (int) hoard.insert(ItemVariant.of(stack), stack.getCount());
+        var variant = ItemVariant.of(stack);
+        var put = (int) hoard.insert(variant, stack.getCount());
         if (put > 0)
         {
+            log(HoardLedger.Kind.PUT, variant, put);
             stack.shrink(put);
             slot.setChanged();
         }
@@ -307,6 +467,13 @@ public class HoardMenu extends AbstractContainerMenu
     @Override
     public boolean stillValid(Player player)
     {
-        return player.isAlive() && !HoardReach.forbidden(player.level()) && player.distanceToSqr(Vec3.atCenterOf(source)) <= REACH_SQR;
+        if (!player.isAlive() || HoardReach.forbidden(player.level()) || player.distanceToSqr(Vec3.atCenterOf(source)) > REACH_SQR)
+            return false;
+        if (key != null && player instanceof ServerPlayer serverPlayer && !foldStillOpens(serverPlayer))
+            return false;
+        // A covenant's hoard closes on a viewer who leaves it
+        return key == null || !key.isCovenant() || !(player instanceof ServerPlayer serverPlayer)
+                || net.voxelindustry.voidheart.common.content.covenant.Covenants.of(serverPlayer.level().getServer(), player.getUUID())
+                .map(covenant -> covenant.id().equals(key.id())).orElse(false);
     }
 }

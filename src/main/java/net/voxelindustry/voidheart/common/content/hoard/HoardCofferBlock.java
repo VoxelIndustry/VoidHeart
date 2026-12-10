@@ -1,10 +1,12 @@
 package net.voxelindustry.voidheart.common.content.hoard;
 
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.util.Prediction;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -28,6 +30,13 @@ public class HoardCofferBlock extends Block implements EntityBlock
     public HoardCofferBlock(Properties properties)
     {
         super(properties);
+        registerDefaultState(defaultBlockState().setValue(CovenantLook.COVENANT, false).setValue(CovenantLook.LIT, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
+    {
+        builder.add(CovenantLook.COVENANT, CovenantLook.LIT);
     }
 
     @Override
@@ -62,7 +71,18 @@ public class HoardCofferBlock extends Block implements EntityBlock
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit)
     {
-        if (!player.isShiftKeyDown() || !(level.getBlockEntity(pos) instanceof HoardCofferTile coffer) || coffer.getBundle().isEmpty())
+        if (!(level.getBlockEntity(pos) instanceof HoardCofferTile coffer))
+            return InteractionResult.PASS;
+
+        // Sneaking widens it to its owner's covenant, or keeps it for them again
+        if (player.isShiftKeyDown())
+        {
+            if (player instanceof ServerPlayer serverPlayer)
+                coffer.toggleWidening(serverPlayer);
+            return level.isClientSide() ? InteractionResult.CONSUME : InteractionResult.SUCCESS_SERVER;
+        }
+
+        if (coffer.getBundle().isEmpty())
             return InteractionResult.PASS;
 
         // Only the server knows whose pocket this is, so the client leaves the swing to it rather than guess
