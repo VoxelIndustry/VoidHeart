@@ -331,6 +331,7 @@ final class PocketCommands
             player.teleport(player.findRespawnPositionAndUseSpawnBlock(true, TeleportTransition.DO_NOTHING));
         clear(level, heartData.pocketPos(), heartData.heartRise());
         level.setBlock(heartData.pocketPos(), Blocks.AIR.defaultBlockState(), CLEAR_FLAGS);
+        net.voxelindustry.voidheart.common.world.pocket.PocketChunkHold.release(level, heartData.pocketPos());
         state(source).removePocket(owner.id());
         source.sendSuccess(() -> Component.literal("Deleted the pocket of " + owner.name()), true);
         return 1;

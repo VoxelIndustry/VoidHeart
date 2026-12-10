@@ -24,6 +24,7 @@
       "net.voxelindustry.voidheart.gametest.SecondHeartClientTest",
       "net.voxelindustry.voidheart.gametest.TwinVentricleClientTest",
       "net.voxelindustry.voidheart.gametest.AvengingReachClientTest",
+      "net.voxelindustry.voidheart.gametest.PocketHoldClientTest",
       "net.voxelindustry.voidheart.gametest.KleinStarClientTest",
       "net.voxelindustry.voidheart.gametest.VoidBlightClientTest",
       "net.voxelindustry.voidheart.gametest.WraithVeilClientTest",

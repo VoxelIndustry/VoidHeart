@@ -378,6 +378,7 @@ public class VoidHeart implements ModInitializer
         AnchorGlints.register();
         ServerTickEvents.END_SERVER_TICK.register(AnchorGlints::tickServer);
         RiftGlints.register();
+        net.voxelindustry.voidheart.common.world.pocket.PocketChunkHold.register();
         ServerTickEvents.END_SERVER_TICK.register(RiftGlints::tickServer);
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
         {

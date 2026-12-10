@@ -133,14 +133,36 @@ final class WorksView
 
     // What is shown
 
+    private List<ItemVariant> listed = List.of();
+    @Nullable
+    private String            listedQuery;
+    private int               listedListing = -1;
+
+    /**
+     * What the search finds among what can be made: by name first, then what only its tooltip names. Worked out when the search or the list changes,
+     * since tooltips are too dear to read every frame.
+     */
     List<ItemVariant> listed(String query)
     {
+        if (query.equals(listedQuery) && menu.getMakeableListing() == listedListing)
+            return listed;
+
         var items = new ArrayList<ItemVariant>();
+        var byTooltip = new ArrayList<ItemVariant>();
+        var minecraft = Minecraft.getInstance();
         for (var item : menu.getMakeable())
         {
-            if (query.isEmpty() || item.toStack().getHoverName().getString().toLowerCase(Locale.ROOT).contains(query))
+            var stack = item.toStack();
+            int match = HoardOrder.match(query, stack.getHoverName().getString(), () -> HoardScreen.tooltipText(minecraft, stack));
+            if (match == HoardOrder.NAME_MATCH)
                 items.add(item);
+            else if (match == HoardOrder.TOOLTIP_MATCH)
+                byTooltip.add(item);
         }
+        items.addAll(byTooltip);
+        listed = items;
+        listedQuery = query;
+        listedListing = menu.getMakeableListing();
         return items;
     }
 

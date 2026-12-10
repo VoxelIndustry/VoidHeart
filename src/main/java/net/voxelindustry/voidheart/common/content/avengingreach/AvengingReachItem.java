@@ -39,6 +39,11 @@ public class AvengingReachItem extends Item
         this.number = number;
     }
 
+    public int number()
+    {
+        return number;
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag)
     {

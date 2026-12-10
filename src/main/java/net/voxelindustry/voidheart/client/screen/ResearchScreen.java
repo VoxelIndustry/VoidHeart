@@ -32,7 +32,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.voxelindustry.voidheart.client.scene.ResearchScenes;
+import net.voxelindustry.voidheart.client.AvengingReachTooltip;
 import net.voxelindustry.voidheart.client.InsightMemory;
+import net.voxelindustry.voidheart.common.content.avengingreach.AvengingReach;
 import net.voxelindustry.voidheart.common.content.oil.Brew;
 import net.voxelindustry.voidheart.common.content.oil.Elixirs;
 import net.voxelindustry.voidheart.common.content.levitation.LevitationBalance;
@@ -221,7 +223,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         }
     }
 
-    private record Unlock(Identifier item, ItemStack stack, Component name, Bounds bounds, boolean named, boolean litany)
+    private record Unlock(Identifier item, ItemStack stack, Component name, Bounds bounds, boolean named, boolean litany, boolean taken)
     {
     }
 
@@ -2027,9 +2029,14 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             if (hovered)
                 graphics.fill(bounds.x() - 1, bounds.y(), bounds.x() + bounds.width() + 1, bounds.y() + bounds.height(), (UNLOCK_HOVER << 24) | (tint & 0xFFFFFF));
             graphics.item(stack, itemX, itemY);
+            // A graft whose arm has grown already is struck out: it can't be eaten again
+            boolean taken = !given.litany() && AvengingReach.bears(minecraft.player, stack);
+            var name = taken ? given.name().copy().withStyle(style -> style.withStrikethrough(true)) : given.name();
+            if (taken)
+                graphics.fill(itemX, itemY, itemX + GLYPH_SIZE, itemY + GLYPH_SIZE, SPENT_SHADE);
             if (named)
-                graphics.text(font, given.name(), itemX + GLYPH_SIZE + 4, itemY + 4, hovered ? TEXT_COLOR : FRONTIER_COLOR);
-            unlockSlots.add(new Unlock(given.id(), stack, given.name(), bounds, named, given.litany()));
+                graphics.text(font, name, itemX + GLYPH_SIZE + 4, itemY + 4, taken ? MUTED_COLOR : hovered ? TEXT_COLOR : FRONTIER_COLOR);
+            unlockSlots.add(new Unlock(given.id(), stack, name, bounds, named, given.litany(), taken));
         }
         return y + (named ? unlocks.size() * UNLOCK_ROW : (unlocks.size() + columns - 1) / columns * UNLOCK_PITCH);
     }
@@ -2246,9 +2253,16 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         }
 
         unlockSlots.stream().filter(slot -> slot.bounds().contains(mouseX, mouseY)).findFirst()
-                .ifPresent(slot -> graphics.setComponentTooltipForNextFrame(font, slot.named()
-                        ? List.of(Component.translatable("voidheart.page.read").withColor(MUTED_COLOR))
-                        : List.of(slot.name(), Component.translatable("voidheart.page.read").withColor(MUTED_COLOR)), mouseX, mouseY));
+                .ifPresent(slot ->
+                {
+                    var lines = new ArrayList<Component>();
+                    if (!slot.named())
+                        lines.add(slot.name());
+                    if (slot.taken())
+                        lines.add(AvengingReachTooltip.taken());
+                    lines.add(Component.translatable("voidheart.page.read").withColor(MUTED_COLOR));
+                    graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
+                });
 
         var fed = fedOpen ? fedAt(mouseX, mouseY) : null;
         if (fed != null)
@@ -2367,7 +2381,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         }
 
         // The search's results lie over the knowledge card, but its plate lies under it
-        if (pages.isEmpty() && event.button() == InputConstants.MOUSE_BUTTON_LEFT && (!underCard(event.x(), event.y()) || search.overResults(event.x(), event.y())))
+        // A right press on the plate clears it
+        boolean clearing = event.button() == InputConstants.MOUSE_BUTTON_RIGHT && search.plate().contains(event.x(), event.y()) && !underCard(event.x(), event.y());
+        if (pages.isEmpty() && (clearing || event.button() == InputConstants.MOUSE_BUTTON_LEFT && (!underCard(event.x(), event.y()) || search.overResults(event.x(), event.y()))))
         {
             boolean taken = search.mouseClicked(event, doubleClick);
             if (search.focused())
@@ -2869,6 +2885,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         };
     }
 
+    public boolean unlockTaken(int index)
+    {
+        return unlockSlots.get(index).taken();
+    }
+
     public int[] unlockPosition(int index)
     {
         var bounds = unlockSlots.get(index).bounds();
@@ -3133,6 +3154,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     public String searchQuery()
     {
         return search.field.getValue();
+    }
+
+    /** @return the suggestion the search shows after its caret, for tests */
+    public String searchHint()
+    {
+        return search.hint();
     }
 
     public Map<String, String> describedTexts()

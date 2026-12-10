@@ -356,6 +356,7 @@ public class VoidHeartClient implements ClientModInitializer
         ItemTooltipCallback.EVENT.register(OilTooltip::append);
         ItemTooltipCallback.EVENT.register(GearRuneTooltip::append);
         ItemTooltipCallback.EVENT.register(BrewTooltip::append);
+        net.voxelindustry.voidheart.client.AvengingReachTooltip.register();
         ClientTickEvents.END_CLIENT_TICK.register(OilEmbers::tick);
         LevitationClient.register();
         net.voxelindustry.voidheart.client.render.altar.AltarChoiceHint.register();
@@ -521,6 +522,7 @@ public class VoidHeartClient implements ClientModInitializer
             TormenterHeads.clear();
             WallPassages.clearClient();
             AvengingReachRender.clear();
+            net.voxelindustry.voidheart.client.render.mob.WardGlanceRender.clear();
             KleinStarRender.leave();
             Litanies.forget();
             ArmorModulesRender.clear();
@@ -574,6 +576,7 @@ public class VoidHeartClient implements ClientModInitializer
         WallPassageRender.register();
         MosaicDoorHint.register();
         AvengingReachRender.register();
+        net.voxelindustry.voidheart.client.render.mob.WardGlanceRender.register();
         KleinStarRender.register();
 
         var particles = ParticleProviderRegistry.getInstance();

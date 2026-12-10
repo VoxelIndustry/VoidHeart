@@ -14,6 +14,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.render.mob.WardGlanceRender;
 import net.voxelindustry.voidheart.common.content.mob.EliteMobs;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonAddress;
@@ -109,7 +110,43 @@ public class DungeonPartyClientTest implements FabricClientGameTest
         server.runCommand("execute as @a run tp @s " + origin.x + " " + (origin.y + 1.2) + " " + (origin.z - 7) + " facing " + origin.x + " " + (origin.y + 1.6) + " " + origin.z);
         context.waitTicks(20);
         context.takeScreenshot("elite-flames-turned");
+        wardGlances(context, server, row, origin);
         server.runOnServer(minecraft -> row.forEach(Entity::discard));
+    }
+
+    /**
+     * A blow on a warded elite glances off: shards light up where it met the ward and fall away, and the last charge shatters wider.
+     */
+    private static void wardGlances(ClientGameTestContext context, TestServerContext server, List<Mob> row, Vec3 origin)
+    {
+        server.runOnServer(minecraft -> row.forEach(mob -> mob.setXRot(0)));
+        server.runCommand("execute as @a run tp @s " + (origin.x + 1.2) + " " + (origin.y + 0.4) + " " + (origin.z - 3.2) + " facing " + origin.x + " " + (origin.y + 1.2) + " " + origin.z);
+        context.waitTicks(10);
+        for (int hit = 0; hit < DungeonBalance.WARD_CHARGES; hit++)
+        {
+            boolean last = hit == DungeonBalance.WARD_CHARGES - 1;
+            server.runOnServer(minecraft ->
+            {
+                var player = player(minecraft);
+                for (var mob : row)
+                {
+                    mob.damageCooldownTime = 0;
+                    mob.hurtServer((ServerLevel) mob.level(), mob.damageSources().playerAttack(player), 1);
+                }
+            });
+            GameTestKit.waitForClient(context, 10, "the client never drew a glance off the ward", minecraft -> WardGlanceRender.active() > 0);
+            if (hit == 0 || last)
+            {
+                String name = last ? "ward-glance-broken-" : "ward-glance-";
+                context.takeScreenshot(name + "lit");
+                context.waitTicks(3);
+                context.takeScreenshot(name + "cracking");
+                context.waitTicks(3);
+                context.takeScreenshot(name + "falling");
+            }
+            context.waitTicks(12);
+        }
+        server.runOnServer(minecraft -> row.forEach(mob -> expect(mob.getHealth() == mob.getMaxHealth(), "the ward let a blow through onto " + mob)));
     }
 
     private static void checkElitesGenerated(TestServerContext server)

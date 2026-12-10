@@ -68,6 +68,27 @@ public class ResearchSearchClientTest implements FabricClientGameTest
             context.getInput().pressKey(InputConstants.KEY_ESCAPE);
             context.waitTicks(5);
 
+            // Part of a name is finished in faint text after the caret, which Tab takes, and a right click on the plate clears the search
+            click(context, screen(context).searchPosition());
+            context.getInput().typeChars("void al");
+            context.waitTicks(3);
+            var hint = context.computeOnClient(client -> ((ResearchScreen) client.gui.screen()).searchHint());
+            expect(hint.equals("tar"), "Typing 'void al' should suggest 'tar', suggested '" + hint + "'");
+            context.takeScreenshot("research-search-hint");
+            context.getInput().pressKey(InputConstants.KEY_TAB);
+            context.waitTicks(2);
+            var query = context.computeOnClient(client -> ((ResearchScreen) client.gui.screen()).searchQuery());
+            expect(query.equals("void altar"), "Tab should take the suggestion, the search holds '" + query + "'");
+            int[] plate = screen(context).searchPosition();
+            double scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
+            context.getInput().setCursorPos(plate[0] * scale, plate[1] * scale);
+            context.waitTicks(2);
+            context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+            context.waitTicks(2);
+            expectClient(context, "A right click on the plate should clear the search", client -> ((ResearchScreen) client.gui.screen()).searchQuery().isEmpty());
+            context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+            context.waitTicks(2);
+
             // Ctrl+F from the map, a word found only in a text
             context.getInput().holdControl();
             context.getInput().pressKey(InputConstants.KEY_F);
