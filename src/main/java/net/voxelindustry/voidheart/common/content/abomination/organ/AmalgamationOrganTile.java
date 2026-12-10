@@ -93,12 +93,14 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     public static final int DATA_CALLING         = 13;
     public static final int DATA_COUNT           = 14;
 
-    public static final int REFUSE_NO_FRAME       = 1 << 8;
-    public static final int REFUSE_NO_FONT        = 1 << 9;
-    public static final int REFUSE_STRAY_REAGENT  = 1 << 10;
-    public static final int REFUSE_NOT_RESEARCHED = 1 << 11;
-    public static final int REFUSE_PLAYING        = 1 << 12;
-    public static final int REFUSE_NO_JAR         = 1 << 13;
+    // Past the rules' ten refusals, filling the sixteen bits a menu's short data carries; a client reads the last one back sign-extended, which only
+    // ever sets bits nothing tests
+    public static final int REFUSE_NO_FRAME       = 1 << 10;
+    public static final int REFUSE_NO_FONT        = 1 << 11;
+    public static final int REFUSE_STRAY_REAGENT  = 1 << 12;
+    public static final int REFUSE_NOT_RESEARCHED = 1 << 13;
+    public static final int REFUSE_PLAYING        = 1 << 14;
+    public static final int REFUSE_NO_JAR         = 1 << 15;
 
     public static final int BUTTON_STOP   = 0;
     public static final int BUTTON_RECAST = 10;
@@ -469,7 +471,7 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
 
         var known = EnumSet.noneOf(AbominationPart.class);
         for (var part : AbominationPart.values())
-            if (Knowledge.hasCompleted(server, player.getUUID(), Identifier.fromNamespaceAndPath(MODID, part.family().research())))
+            if (Knowledge.hasCompleted(server, player.getUUID(), Identifier.fromNamespaceAndPath(MODID, part.research())))
                 known.add(part);
         boolean taken = AbominationRoster.get(server).keptBy(player.getUUID(), design.size()).isPresent();
         for (var refusal : MakingRules.check(design, ranks, known, taken))

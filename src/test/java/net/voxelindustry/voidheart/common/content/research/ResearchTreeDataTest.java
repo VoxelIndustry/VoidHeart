@@ -337,6 +337,8 @@ class ResearchTreeDataTest
             id("avenging_reach"), Set.of("voidheart:altar/avenging_reach_2", "voidheart:altar/avenging_reach_3", "voidheart:altar/avenging_reach_4"),
             id("void_husbandry"), Set.of("voidheart:altar/experience_skull"),
             id("kindred_oils"), Set.of("voidheart:athanor/kernacian_oil"),
+            // Kneaded earth is worked with abyssal silt; flesh and metal makers rise through the ranks without it
+            id("second_rank"), Set.of("voidheart:kneaded_earth_from_clay"),
             // Bulwark Elixir is made from what the surface gives
             id("quicksilver_rite"), Set.of("voidheart:athanor/ember_draught", "voidheart:athanor/stillwater", "voidheart:athanor/insight_elixir",
                     "voidheart:athanor/clarity_draught"));

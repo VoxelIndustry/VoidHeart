@@ -9,15 +9,20 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -26,14 +31,18 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.ai.navigation.WallClimberNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeTile;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimes;
@@ -51,6 +60,10 @@ import java.util.UUID;
  * guardian keeps to the wind chime nearest where it was let out, and fights what comes into the ring around it; a labourer works the ring around its own
  * chime, carrying to the containers by its post, and only fights what strikes it. With no chime in reach either holds its ground where it was let out.
  * It dies for good, freeing its maker's place for a body of its size and leaving part of its frame and what it carried; put in a jar it keeps its place.
+ * <p>
+ * A mount with a saddle back carries its maker or their mates, one on a Medium frame and two on a Large; the first steers it as a horse is steered, and
+ * unridden it follows its maker. Hooked legs climb walls as a spider does. Fins breathe water, and a ridden finned mount swims where its rider looks.
+ * Wings carry a ridden mount where its rider looks, jump to rise, and let an unridden body glide; in the dungeons and the Daedalus they stay folded.
  */
 public class Abomination extends PathfinderMob implements OwnableEntity
 {
@@ -61,6 +74,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     private static final int REGEN_INTERVAL       = 20;
     private static final int CHIME_CHECK_INTERVAL = 40;
     private static final int ALARM_INTERVAL       = 20;
+    /** How much of the way its wings open or fold each tick. */
+    private static final float WING_FOLD_STEP     = 0.2F;
 
     private AbominationDesign                     design;
     private AbominationStats                      stats;
@@ -74,6 +89,11 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     /** Where a guardian with no chime holds its ground. */
     private @Nullable BlockPos                    post;
     private final LabourBrain                     labour;
+    /** Whether hooked legs held a wall on its last move, so it climbs as a spider does. Each side works it out from its own moves. */
+    private boolean                               climbing;
+    /** On the client, how far its wings are spread, now and on the last tick. */
+    private float                                 wingSpread;
+    private float                                 wingSpreadO;
 
     public Abomination(EntityType<? extends Abomination> type, Level level)
     {
@@ -139,6 +159,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         this.design = design.size() == sizeOf(getType()) ? design : new AbominationDesign(sizeOf(getType()), design.form(), design.blood(), design.parts(),
                 design.stops(), design.calling(), design.seed());
         stats = AbominationStats.of(this.design);
+        navigation = this.design.has(AbominationPart.HOOKED_LEGS) ? new WallClimberNavigation(this, level()) : new GroundPathNavigation(this, level());
+        navigation.setCanFloat(floats());
         entityData.set(DATA_DESIGN, this.design.pack());
         entityData.set(DATA_SEED, this.design.seed());
         applyStats();
@@ -155,6 +177,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         setBase(Attributes.ARMOR, stats.armor());
         setBase(Attributes.FOLLOW_RANGE, stats.followRange());
         setBase(Attributes.SCALE, stats.scale());
+        setBase(Attributes.STEP_HEIGHT, stats.stepHeight());
+        setBase(Attributes.WATER_MOVEMENT_EFFICIENCY, stats.waterEfficiency());
         if (getHealth() > getMaxHealth())
             setHealth(getMaxHealth());
     }
@@ -234,7 +258,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     boolean shouldFollowMaker()
     {
         var owner = getOwner();
-        return owner != null && !keepsHome() && !isStaying() && !isPassenger() && !owner.isSpectator() && owner.level() == level();
+        return owner != null && !keepsHome() && !isStaying() && !isPassenger() && !isVehicle() && !owner.isSpectator() && owner.level() == level();
     }
 
     /** Draws it to its maker's side when it has fallen too far behind, as a tamed animal is. */
@@ -362,7 +386,14 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     @Override
     protected void registerGoals()
     {
-        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(0, new FloatGoal(this)
+        {
+            @Override
+            public boolean canUse()
+            {
+                return floats() && super.canUse();
+            }
+        });
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2, true));
         goalSelector.addGoal(3, new AbominationGoals.Labour(this));
         goalSelector.addGoal(4, new AbominationGoals.FollowMaker(this));
@@ -454,6 +485,237 @@ public class Abomination extends PathfinderMob implements OwnableEntity
                || below.is(BlockTags.STONE_BRICKS) || below.is(BlockTags.SAND);
     }
 
+    // Moving ----------------------------------------------------------------------------------------------------------
+
+    public boolean isMount()
+    {
+        return design.calling() == Calling.MOUNT;
+    }
+
+    /** How many riders it carries: one on a Medium mount and two on a Large, none without a saddle back. */
+    public int seats()
+    {
+        if (!isMount() || !design.has(AbominationPart.SADDLE_BACK))
+            return 0;
+        return switch (design.size())
+        {
+            case SMALL -> 0;
+            case MEDIUM -> 1;
+            case LARGE -> 2;
+        };
+    }
+
+    /** How far its wings are spread, from 0 folded to 1 open. */
+    public float wingSpread(float partialTick)
+    {
+        return Mth.lerp(partialTick, wingSpreadO, wingSpread);
+    }
+
+    /** Whether its wings open where it stands, so it flies ridden and glides unridden. */
+    public boolean wingsOpen()
+    {
+        return design.has(AbominationPart.WINGS) && !WingFold.folds(level().dimension().identifier());
+    }
+
+    /** Whether it keeps to the surface of water: all but Metal without fins, which sinks and walks the bottom. */
+    boolean floats()
+    {
+        return design.form() != FrameForm.METAL || design.has(AbominationPart.FINS);
+    }
+
+    /** Whether a rider flies it, so it moves where they look and gravity lets it be. */
+    public boolean flying()
+    {
+        return getControllingPassenger() instanceof Player && wingsOpen() && !isInWater();
+    }
+
+    @Override
+    public boolean canBreatheUnderwater()
+    {
+        return design.has(AbominationPart.FINS) || design.form() == FrameForm.METAL || super.canBreatheUnderwater();
+    }
+
+    @Override
+    public boolean dismountsUnderwater()
+    {
+        return !design.has(AbominationPart.FINS);
+    }
+
+    @Override
+    public boolean onClimbable()
+    {
+        return climbing || super.onClimbable();
+    }
+
+    @Override
+    public boolean causeFallDamage(double fallDistance, float damageModifier, DamageSource damageSource)
+    {
+        // Open wings break its fall and its riders'
+        if (wingsOpen())
+            return false;
+        return super.causeFallDamage(fallDistance, damageModifier, damageSource);
+    }
+
+    @Override
+    public void tick()
+    {
+        super.tick();
+        climbing = design.has(AbominationPart.HOOKED_LEGS) && horizontalCollision;
+        if (level().isClientSide())
+        {
+            // Wings open once it leaves the ground and fold as it lands
+            wingSpreadO = wingSpread;
+            float target = wingsOpen() && !onGround() && !isInWater() ? 1 : 0;
+            wingSpread += Mth.clamp(target - wingSpread, -WING_FOLD_STEP, WING_FOLD_STEP);
+        }
+        // Its riders keep their breath while it swims, from the moment it enters the water
+        if (!level().isClientSide() && design.has(AbominationPart.FINS) && isVehicle() && isInWater())
+            for (var passenger : getPassengers())
+                if (passenger instanceof LivingEntity rider)
+                {
+                    var breath = rider.getEffect(MobEffects.BREATH_OF_THE_NAUTILUS);
+                    if (breath == null || breath.getDuration() <= 20)
+                        rider.addEffect(new MobEffectInstance(MobEffects.BREATH_OF_THE_NAUTILUS, 60, 0, true, false, true));
+                }
+    }
+
+    @Override
+    public void travel(Vec3 input)
+    {
+        if (flying())
+        {
+            travelFlying(input, getSpeed());
+            resetFallDistance();
+            return;
+        }
+        super.travel(input);
+        // Unridden, open wings slow its fall to a glide
+        if (wingsOpen() && !onGround() && !isInWater() && getDeltaMovement().y < -AbominationBalance.GLIDE_FALL)
+        {
+            var motion = getDeltaMovement();
+            setDeltaMovement(motion.x, -AbominationBalance.GLIDE_FALL, motion.z);
+        }
+    }
+
+    @Override
+    protected void travelInWater(Vec3 input, double baseGravity, boolean isFalling, double oldY)
+    {
+        // A ridden finned mount swims where its rider looks, neither sinking nor rising on its own
+        if (design.has(AbominationPart.FINS) && getControllingPassenger() instanceof Player)
+        {
+            moveRelative(getSpeed(), input);
+            move(MoverType.SELF, getDeltaMovement());
+            setDeltaMovement(getDeltaMovement().scale(0.9));
+            return;
+        }
+        super.travelInWater(input, baseGravity, isFalling, oldY);
+    }
+
+    /** Metal without fins goes through water as through air: it drops to the floor and walks it. */
+    @Override
+    protected boolean shouldTravelInFluid(FluidState fluid)
+    {
+        return (floats() || !fluid.is(FluidTags.WATER)) && super.shouldTravelInFluid(fluid);
+    }
+
+    @Override
+    public boolean isPushedByFluid()
+    {
+        return floats() && super.isPushedByFluid();
+    }
+
+    // Riding ----------------------------------------------------------------------------------------------------------
+
+    /** Whether this player may ride it: its maker or a mate of theirs. */
+    public boolean mayRide(Player player)
+    {
+        var makerId = makerId();
+        if (makerId == null || player.getUUID().equals(makerId))
+            return true;
+        return level() instanceof ServerLevel level && RuneAllies.allied(level, makerId, player);
+    }
+
+    @Override
+    protected boolean canAddPassenger(Entity passenger)
+    {
+        return getPassengers().size() < seats();
+    }
+
+    @Override
+    public @Nullable LivingEntity getControllingPassenger()
+    {
+        return seats() > 0 && getFirstPassenger() instanceof Player player ? player : super.getControllingPassenger();
+    }
+
+    @Override
+    protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale)
+    {
+        // The rider sits on its back; on a Large frame the second sits behind the first
+        float forward = 0;
+        if (getPassengers().size() > 1)
+            forward = getPassengers().indexOf(passenger) == 0 ? 0.2F : -0.45F;
+        return new Vec3(0, dimensions.height() * 0.92F, forward * scale).yRot(-getYRot() * Mth.DEG_TO_RAD);
+    }
+
+    @Override
+    protected void addPassenger(Entity passenger)
+    {
+        super.addPassenger(passenger);
+        navigation.stop();
+        setTarget(null);
+    }
+
+    @Override
+    protected Vec3 getRiddenInput(Player controller, Vec3 selfInput)
+    {
+        if (flying() || isInWater() && design.has(AbominationPart.FINS))
+        {
+            // Where the rider looks, as a happy ghast or a nautilus goes; jump rises
+            float forward = 0;
+            float up = 0;
+            if (controller.zza != 0)
+            {
+                forward = Mth.cos(controller.getXRot() * Mth.DEG_TO_RAD);
+                up = -Mth.sin(controller.getXRot() * Mth.DEG_TO_RAD);
+                if (controller.zza < 0)
+                {
+                    forward *= -0.5F;
+                    up *= -0.5F;
+                }
+            }
+            if (controller.isJumping())
+                up += 0.5F;
+            return new Vec3(controller.xxa * 0.5F, up, forward);
+        }
+        float forward = controller.zza <= 0 ? controller.zza * 0.25F : controller.zza;
+        return new Vec3(controller.xxa * 0.5F, 0, forward);
+    }
+
+    @Override
+    protected void tickRidden(Player controller, Vec3 riddenInput)
+    {
+        super.tickRidden(controller, riddenInput);
+        setRot(controller.getYRot(), controller.getXRot() * 0.5F);
+        yRotO = yBodyRot = yHeadRot = getYRot();
+        // On the ground a rider's jump makes it leap
+        if (isLocalInstanceAuthoritative() && controller.isJumping() && onGround() && !flying() && !isInWater())
+        {
+            var motion = getDeltaMovement();
+            setDeltaMovement(motion.x, AbominationBalance.MOUNT_JUMP, motion.z);
+            needsSync = true;
+        }
+    }
+
+    @Override
+    protected float getRiddenSpeed(Player controller)
+    {
+        if (flying())
+            return (float) stats.flySpeed();
+        if (isInWater() && design.has(AbominationPart.FINS))
+            return (float) stats.swimSpeed();
+        return (float) getAttributeValue(Attributes.MOVEMENT_SPEED);
+    }
+
     // Harm ------------------------------------------------------------------------------------------------------------
 
     @Override
@@ -495,10 +757,20 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand)
     {
+        var stack = player.getItemInHand(hand);
+        // A mount takes its maker or a mate on an empty hand, while it has a seat free
+        if (stack.isEmpty() && !player.isSecondaryUseActive() && seats() > 0 && canAddPassenger(player) && !isPassenger())
+        {
+            if (!level().isClientSide() && mayRide(player))
+            {
+                setStaying(false);
+                player.startRiding(this);
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (!player.getUUID().equals(makerId()))
             return super.mobInteract(player, hand);
 
-        var stack = player.getItemInHand(hand);
         if (design.form() == FrameForm.METAL && stack.is(AbominationContent.LISTLESS_LEAD_NUGGET) && getHealth() < getMaxHealth())
         {
             if (!level().isClientSide())

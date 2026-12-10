@@ -12,7 +12,8 @@ import java.util.Random;
 
 /**
  * Lays out a body from its design: a torso on legs, a head, perhaps a tail, the parts snapped onto it (sacs slung on the flanks, jointed arms folded
- * under the chest), and lumps, stones or plates by its form. The seed
+ * under the chest, hooks on its feet, fins on its back and flanks, wings folded along its flanks, a seat over its back), and lumps, stones or plates by
+ * its form, kept clear of the seat. The seed
  * stretches and squeezes each piece within its size's bounds, so that no two bodies look alike, and the same design always looks the same. Pure, in model
  * pixels with y down and the feet at {@link #GROUND}, the head toward -z.
  * <p>
@@ -25,7 +26,7 @@ public final class AbominationBodyPlan
 
     /** The texture sheet each form is painted on, and its regions. */
     public static final int SHEET_WIDTH  = 128;
-    public static final int SHEET_HEIGHT = 128;
+    public static final int SHEET_HEIGHT = 160;
 
     public enum Region
     {
@@ -35,7 +36,11 @@ public final class AbominationBodyPlan
         TOOTH(0, 96, 4, 3),
         CLAW(8, 96, 8, 4),
         // Clear of the claws' unwrap, which runs past its region for the longer claws
-        SAC(32, 96, 48, 32);
+        SAC(32, 96, 48, 32),
+        WING(80, 96, 48, 32),
+        // Below the claws' and fingers' unwrap
+        FIN(0, 104, 32, 24),
+        SADDLE(0, 128, 64, 32);
 
         public final int u, v, width, height;
 
@@ -62,7 +67,13 @@ public final class AbominationBodyPlan
         /** An upper arm, hung from the chest. */
         ARM,
         /** A forearm and its fingers, hung from the upper arm. */
-        FOREARM
+        FOREARM,
+        /** A wing's strut and membrane, folded along a flank at rest. */
+        WING,
+        /** A fin standing on the back or reaching from a flank. */
+        FIN,
+        /** The seat over its back, its pommel and cantle. */
+        SADDLE
     }
 
     /** One box, in its bone's frame. */
@@ -85,11 +96,17 @@ public final class AbominationBodyPlan
      *
      * @param parent the bone it hangs from, or null for the body's root
      * @param phase  for a leg, where in the stride it moves; for a tail, its link from the root
-     * @param side   for a leg or arm, -1 on the left and 1 on the right
+     * @param side   for a leg, arm, wing or fin, -1 on the left and 1 on the right
+     * @param roll   its turn about the body's length at rest, for a flank fin leaning down from the flank
      */
     public record Bone(String name, @Nullable String parent, Role role, float pivotX, float pivotY, float pivotZ, float pitch, List<Cube> cubes, float phase,
-                       int side)
+                       int side, float roll)
     {
+        public Bone(String name, @Nullable String parent, Role role, float pivotX, float pivotY, float pivotZ, float pitch, List<Cube> cubes, float phase,
+                    int side)
+        {
+            this(name, parent, role, pivotX, pivotY, pivotZ, pitch, cubes, phase, side, 0);
+        }
     }
 
     public record Plan(List<Bone> bones)
@@ -138,12 +155,20 @@ public final class AbominationBodyPlan
 
         legs(design, frame, bones, length, width, height, legLength, legThick);
         head(design, frame, random, bones, length, width, height);
+        // How far past the flanks the sacs reach, so folded wings lie over them
+        float flank = width / 2;
         if (design.has(AbominationPart.POUCH))
-            sacs(random, bones, length, width, height);
+            flank = sacs(random, bones, length, width, height);
         if (design.has(AbominationPart.ARMS))
             arms(frame, random, bones, length, width, height, legLength, legThick);
         tail(random, bones, length, width, height);
-        trims(design.form(), random, bones, length, width, height);
+        // The seat takes the middle of the back; trims and a dorsal fin keep behind or before it
+        float[] seat = design.has(AbominationPart.SADDLE_BACK) ? saddle(random, bones, length, width, height) : null;
+        if (design.has(AbominationPart.FINS))
+            fins(random, bones, length, width, height, seat, design.has(AbominationPart.WINGS));
+        if (design.has(AbominationPart.WINGS))
+            wings(random, bones, length, width, height, flank);
+        trims(design.form(), random, bones, length, width, height, seat);
         return new Plan(List.copyOf(bones));
     }
 
@@ -169,6 +194,8 @@ public final class AbominationBodyPlan
                 cubes.add(new Cube(Region.LIMB, -thick / 2, -1, -thick / 2, thick, legLength + 1, thick));
                 if (fore && clawed)
                     claws(frame, cubes, thick, legLength);
+                if (design.has(AbominationPart.HOOKED_LEGS))
+                    hook(frame, cubes, thick, legLength);
                 // Diagonal legs step together; a middle pair steps against both
                 float phase = (pair % 2 == 0) == (side < 0) ? 0 : (float) Math.PI;
                 bones.add(new Bone("leg_" + pair + (side < 0 ? "_left" : "_right"), "torso", Role.LEG, x, height / 2, z, 0, cubes, phase, side));
@@ -187,6 +214,17 @@ public final class AbominationBodyPlan
             float reach = hook == 0 ? 0.5F : 0;
             cubes.add(new Cube(Region.CLAW, hook * (thick / 2 - 0.75F) - 0.5F, legLength - 1.5F - lift, -thick / 2 - claw - reach + 0.5F, 1, 1, claw + reach));
         }
+    }
+
+    /**
+     * A hooked spur out of the back of the foot, sunk half a pixel into it, lifted off the ground and off the claws' planes, to hold a wall by.
+     */
+    private static void hook(Frame frame, List<Cube> cubes, float thick, float legLength)
+    {
+        float reach = frame.claw() - 0.5F;
+        cubes.add(new Cube(Region.CLAW, -0.5F, legLength - 1.95F, thick / 2 - 0.5F, 1, 1, reach + 0.5F));
+        // A second, shorter hook higher up the shin, so it reads as a climbing limb from the side
+        cubes.add(new Cube(Region.CLAW, -0.4F, legLength * 0.45F - 0.35F, thick / 2 - 0.5F, 0.8F, 0.8F, Math.max(1.2F, reach * 0.6F) + 0.5F));
     }
 
     private static void head(AbominationDesign design, Frame frame, Random random, List<Bone> bones, float length, float width, float height)
@@ -230,7 +268,7 @@ public final class AbominationBodyPlan
      * A sac slung on each flank like a saddlebag, a pixel sunk into it, behind the middle and within the torso's height so it never meets a leg's root.
      * Set off from the half-pixel grid by fifths, so none of its faces lies in the torso's, a leg's or a trim's plane.
      */
-    private static void sacs(Random random, List<Bone> bones, float length, float width, float height)
+    private static float sacs(Random random, List<Bone> bones, float length, float width, float height)
     {
         float out = Math.max(3, Math.round(width * vary(random, 0.35F, 0.45F)));
         float tall = Math.max(2, Math.min(height - 1, Math.round(height * vary(random, 0.55F, 0.7F))));
@@ -243,6 +281,76 @@ public final class AbominationBodyPlan
             float x = side < 0 ? -inner - out : inner;
             bones.add(new Bone(side < 0 ? "sac_left" : "sac_right", "torso", Role.SAC, 0, 0, 0, 0, List.of(new Cube(Region.SAC, x, top, back - along, out,
                     tall, along)), 0, side));
+        }
+        return width / 2 - 1.2F + out;
+    }
+
+    /**
+     * A broad seat over the middle of the back, a little before it, sunk a third of a pixel into it: a pommel rising at its front and a cantle at its
+     * back, both narrower than the seat. Set off the half-pixel grid by fractions, so no face lies in the torso's or a trim's plane.
+     *
+     * @return the stretch along the back it takes, from front to back, which trims and a dorsal fin keep out of
+     */
+    private static float[] saddle(Random random, List<Bone> bones, float length, float width, float height)
+    {
+        float seatWidth = Math.max(3, width - 1.4F);
+        float seatDepth = Math.max(4, Math.round(length * vary(random, 0.42F, 0.5F))) + 0.3F;
+        float front = -seatDepth / 2 - Math.round(length * 0.05F) - 0.15F;
+        float top = -height / 2 - 1.2F;
+        float pommel = Math.max(2, seatWidth * 0.45F) + 0.1F;
+        float cantle = Math.max(2.5F, seatWidth * 0.75F) + 0.2F;
+        var cubes = List.of(
+                new Cube(Region.SADDLE, -seatWidth / 2, top, front, seatWidth, 1.5F, seatDepth),
+                new Cube(Region.SADDLE, -pommel / 2, top - 1.45F, front - 0.35F, pommel, 1.7F, 1.4F),
+                new Cube(Region.SADDLE, -cantle / 2, top - 1.15F, front + seatDepth - 1.55F, cantle, 1.4F, 1.8F));
+        bones.add(new Bone("saddle", "torso", Role.SADDLE, 0, 0, 0, 0, cubes, 0, 0));
+        return new float[] { front - 0.6F, front + seatDepth + 0.6F };
+    }
+
+    /**
+     * A fin standing up along the back, behind the seat if there is one, and a fin reaching flat from each flank a little below its top. Each is half a
+     * pixel thick and sunk into the torso, its faces off the torso's planes.
+     */
+    private static void fins(Random random, List<Bone> bones, float length, float width, float height, float @Nullable [] seat, boolean winged)
+    {
+        float tall = Math.max(2, Math.round(height * vary(random, 0.45F, 0.65F))) + 0.5F;
+        float from = seat == null ? -length * vary(random, 0.3F, 0.15F) : seat[1];
+        float to = length / 2 - 0.7F;
+        if (to - from >= 2)
+            bones.add(new Bone("fin_dorsal", "torso", Role.FIN, 0, -height / 2, 0, 0, List.of(new Cube(Region.FIN, -0.25F, -tall + 0.4F, from, 0.5F, tall,
+                    Math.min(to - from, 20))), 0, 0));
+
+        float reach = Math.max(2, Math.round(width * vary(random, 0.3F, 0.45F))) + 0.3F;
+        float along = Math.max(2, Math.round(length * vary(random, 0.2F, 0.3F))) + 0.2F;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            float x = side * (width / 2 - 0.6F);
+            float lean = (float) Math.toRadians(side * vary(random, 8, 18));
+            // Under a folded wing's strut when it has wings, so the two never meet
+            float y = winged ? -height / 2 + Math.max(2.85F, height * 0.45F) : -height / 2 + 1.35F;
+            bones.add(new Bone(side < 0 ? "fin_left" : "fin_right", "torso", Role.FIN, x, y, -length * 0.22F, 0,
+                    List.of(new Cube(Region.FIN, side < 0 ? -reach : 0, -0.25F, -along / 2, reach, 0.5F, along)), 0, side, lean));
+        }
+    }
+
+    /**
+     * A wing folded along each flank, its strut along the top and its membrane hanging from it over the flank, the sacs too. Its root stands a little
+     * outside the flank, so the membrane's inner face never lies in the torso's or a sac's plane.
+     */
+    private static void wings(Random random, List<Bone> bones, float length, float width, float height, float flank)
+    {
+        float depth = Math.min(16, Math.max(5, Math.round(length * vary(random, 0.7F, 0.85F))));
+        float drop = Math.min(32 - depth - 1, Math.max(4, Math.round(height * vary(random, 0.9F, 1.2F))));
+        float strut = 1.2F;
+        float z = -length / 2 + Math.max(1.5F, length * 0.18F);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            float x = side * (flank + 0.55F);
+            var cubes = List.of(
+                    new Cube(Region.LIMB, -strut / 2, -strut / 2, -0.4F, strut, strut, depth + 0.4F),
+                    // The membrane hangs from inside the strut, its far edge a little short of the strut's tip
+                    new Cube(Region.WING, -0.25F, 0.1F, 0.3F, 0.5F, drop, depth - 1.1F));
+            bones.add(new Bone(side < 0 ? "wing_left" : "wing_right", "torso", Role.WING, x, -height / 2 + 0.85F, z, 0, cubes, 0, side));
         }
     }
 
@@ -307,8 +415,8 @@ public final class AbominationBodyPlan
         }
     }
 
-    /** Swellings for Flesh, boulders for Earth and plates for Metal, along the back. */
-    private static void trims(FrameForm form, Random random, List<Bone> bones, float length, float width, float height)
+    /** Swellings for Flesh, boulders for Earth and plates for Metal, along the back, none under the seat. */
+    private static void trims(FrameForm form, Random random, List<Bone> bones, float length, float width, float height, float @Nullable [] seat)
     {
         var cubes = new ArrayList<Cube>();
         switch (form)
@@ -352,6 +460,8 @@ public final class AbominationBodyPlan
                 }
             }
         }
+        if (seat != null)
+            cubes.removeIf(cube -> cube.z() < seat[1] && cube.z() + cube.depth() > seat[0]);
         if (!cubes.isEmpty())
             bones.add(new Bone("trim", "torso", Role.TRIM, 0, 0, 0, 0, List.copyOf(cubes), 0, 0));
     }

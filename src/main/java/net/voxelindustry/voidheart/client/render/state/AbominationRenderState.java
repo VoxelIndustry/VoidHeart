@@ -9,4 +9,6 @@ public class AbominationRenderState extends LivingEntityRenderState
     public @Nullable AbominationDesign design;
     /** How far through its bite it is, from 0 to 1. */
     public float                       attackTime;
+    /** How far its wings are spread, from 0 folded along its flanks to 1 open. */
+    public float                       wingSpread;
 }

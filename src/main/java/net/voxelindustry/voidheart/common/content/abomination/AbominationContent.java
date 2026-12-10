@@ -43,6 +43,10 @@ public final class AbominationContent
 {
     public static Block AMALGAMATION_ORGAN;
     public static Block ORGAN_PIPE;
+    public static Block SINEWED_ORGAN_PIPE;
+    public static Block MARROWED_ORGAN_PIPE;
+    public static Block KNITTED_FLESH_BLOCK;
+    public static Block KNEADED_EARTH_BLOCK;
     public static Block ORGAN_FONT;
     public static Block WIND_CHIME;
 
@@ -56,9 +60,15 @@ public final class AbominationContent
     public static Item GHOUL_JAW;
     public static Item ALMS_SAC;
     public static Item CLUTCHING_HAND;
+    public static Item HOOKED_DACTYL;
+    public static Item FANNED_CIRRUS;
+    public static Item FLITTING_MEMBRANE;
+    public static Item WRAITH_WITHERS;
+    public static Item KNITTED_FLESH;
+    public static Item KNEADED_EARTH;
     public static GlassJarItem GLASS_JAR;
 
-    /** The frames registered so far, by size then form; Medium and Large come with the organ's later ranks. */
+    /** Every frame, by size then form. */
     public static final Map<FrameSize, Map<FrameForm, FrameItem>> FRAMES = new EnumMap<>(FrameSize.class);
 
     public static EntityType<Abomination> SMALL_ABOMINATION;
@@ -83,6 +93,28 @@ public final class AbominationContent
                 .strength(3F, 6F)
                 .sound(SoundType.COPPER)
                 .noOcclusion(), true);
+        // Each later rank's pipes are bound in more flesh
+        SINEWED_ORGAN_PIPE = VoidHeartBlocks.registerBlock("sinewed_organ_pipe", properties -> new OrganPipeBlock(properties, 2), BlockBehaviour.Properties.of()
+                .mapColor(MapColor.TERRACOTTA_RED)
+                .requiresCorrectToolForDrops()
+                .strength(3F, 6F)
+                .sound(SoundType.COPPER)
+                .noOcclusion(), true);
+        MARROWED_ORGAN_PIPE = VoidHeartBlocks.registerBlock("marrowed_organ_pipe", properties -> new OrganPipeBlock(properties, 3), BlockBehaviour.Properties.of()
+                .mapColor(MapColor.CRIMSON_STEM)
+                .requiresCorrectToolForDrops()
+                .strength(3.5F, 6F)
+                .sound(SoundType.BONE_BLOCK)
+                .noOcclusion(), true);
+        KNITTED_FLESH_BLOCK = VoidHeartBlocks.registerBlock("knitted_flesh_block", net.minecraft.world.level.block.Block::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_RED)
+                .strength(0.8F)
+                .sound(SoundType.SLIME_BLOCK), true);
+        KNEADED_EARTH_BLOCK = VoidHeartBlocks.registerBlock("kneaded_earth_block", net.minecraft.world.level.block.Block::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.DIRT)
+                .instrument(NoteBlockInstrument.FLUTE)
+                .strength(0.6F)
+                .sound(SoundType.GRAVEL), true);
         ORGAN_FONT = VoidHeartBlocks.registerBlock("organ_font", OrganFontBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_BLACK)
                 .instrument(NoteBlockInstrument.BASEDRUM)
@@ -110,9 +142,16 @@ public final class AbominationContent
         GHOUL_JAW = VoidHeartItems.registerItem("ghoul_jaw", properties -> new ReagentItem(properties, AbominationPart.MAW));
         ALMS_SAC = VoidHeartItems.registerItem("alms_sac", properties -> new ReagentItem(properties, AbominationPart.POUCH));
         CLUTCHING_HAND = VoidHeartItems.registerItem("clutching_hand", properties -> new ReagentItem(properties, AbominationPart.ARMS));
+        HOOKED_DACTYL = VoidHeartItems.registerItem("hooked_dactyl", properties -> new ReagentItem(properties, AbominationPart.HOOKED_LEGS));
+        FANNED_CIRRUS = VoidHeartItems.registerItem("fanned_cirrus", properties -> new ReagentItem(properties, AbominationPart.FINS));
+        FLITTING_MEMBRANE = VoidHeartItems.registerItem("flitting_membrane", properties -> new ReagentItem(properties, AbominationPart.WINGS));
+        WRAITH_WITHERS = VoidHeartItems.registerItem("wraith_withers", properties -> new ReagentItem(properties, AbominationPart.SADDLE_BACK));
+        KNITTED_FLESH = VoidHeartItems.registerItem("knitted_flesh", Item::new);
+        KNEADED_EARTH = VoidHeartItems.registerItem("kneaded_earth", Item::new);
         GLASS_JAR = VoidHeartItems.registerItem("glass_jar", GlassJarItem::new);
-        for (var form : FrameForm.values())
-            frame(FrameSize.SMALL, form);
+        for (var size : FrameSize.values())
+            for (var form : FrameForm.values())
+                frame(size, form);
 
         SMALL_ABOMINATION = entity("small_abomination", 0.7F, 0.7F);
         MEDIUM_ABOMINATION = entity("medium_abomination", 1.1F, 1.1F);

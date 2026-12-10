@@ -48,6 +48,12 @@ public final class AbominationBalance
         };
     }
 
+    /** How high a step it takes in its stride: a Medium or Large body walks up a block as a horse does, ridden or not. */
+    public static float stepHeight(FrameSize size)
+    {
+        return size == FrameSize.SMALL ? 0.6F : 1;
+    }
+
     /** Ticks the hymn plays while a body of this size knits. */
     public static int hymnTicks(FrameSize size)
     {
@@ -168,6 +174,15 @@ public final class AbominationBalance
     public static final double MAW_DAMAGE           = 1.15;
     /** Share of the harm a Maw does that it mends into a Flesh body. */
     public static final double MAW_MEND             = 0.3;
+    /** A ridden winged body's flying speed, and a finned one's swimming speed, as shares of its walking speed. */
+    public static final double WINGS_FLY_SHARE      = 0.16;
+    public static final double FINS_SWIM_SHARE      = 0.15;
+    /** How fast a winged body falls at most while it glides, in blocks a tick. */
+    public static final double GLIDE_FALL           = 0.12;
+    /** How well a finned body swims unridden, as the water movement efficiency depth strider gives. */
+    public static final double FINS_WATER_EFFICIENCY = 1;
+    /** How high a ridden mount leaps. */
+    public static final double MOUNT_JUMP           = 0.6;
 
     // Stops -----------------------------------------------------------------------------------------------------------
 

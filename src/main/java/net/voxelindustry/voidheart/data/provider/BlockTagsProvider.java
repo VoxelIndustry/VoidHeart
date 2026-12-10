@@ -173,6 +173,11 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
             hoe.add(block.builtInRegistryHolder().key());
         for (var block : java.util.List.of(InvasionContent.BREACH_GRISTLE, InvasionContent.BREACH_BONE, InvasionContent.RIB_BONE))
             pickaxeMineable.add(block.builtInRegistryHolder().key());
+        // Knitted flesh is cut as flesh is, kneaded earth dug as clay is
+        builder(BlockTags.MINEABLE_WITH_HOE).setReplace(false).add(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.KNITTED_FLESH_BLOCK
+                .builtInRegistryHolder().key());
+        builder(BlockTags.MINEABLE_WITH_SHOVEL).setReplace(false).add(net.voxelindustry.voidheart.common.content.abomination.AbominationContent
+                .KNEADED_EARTH_BLOCK.builtInRegistryHolder().key());
 
         snowTags();
     }

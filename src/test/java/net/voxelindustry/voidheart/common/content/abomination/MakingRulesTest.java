@@ -7,12 +7,14 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.IntStream;
 
-import static net.voxelindustry.voidheart.common.content.abomination.MakingRules.Refusal.CALLING_NOT_OFFERED;
 import static net.voxelindustry.voidheart.common.content.abomination.MakingRules.Refusal.MAKER_BLOOD_SMALL_ONLY;
+import static net.voxelindustry.voidheart.common.content.abomination.MakingRules.Refusal.NO_SADDLE;
 import static net.voxelindustry.voidheart.common.content.abomination.MakingRules.Refusal.OVER_BUDGET;
 import static net.voxelindustry.voidheart.common.content.abomination.MakingRules.Refusal.PLACE_TAKEN;
+import static net.voxelindustry.voidheart.common.content.abomination.MakingRules.Refusal.SADDLE_UNRIDDEN;
 import static net.voxelindustry.voidheart.common.content.abomination.MakingRules.Refusal.TOO_FEW_RANKS;
 import static net.voxelindustry.voidheart.common.content.abomination.MakingRules.Refusal.TOO_MANY_PARTS;
+import static net.voxelindustry.voidheart.common.content.abomination.MakingRules.Refusal.TOO_SMALL_TO_RIDE;
 import static net.voxelindustry.voidheart.common.content.abomination.MakingRules.Refusal.UNKNOWN_PART;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -85,11 +87,42 @@ class MakingRulesTest
     }
 
     @Test
-    void check_givenCallingNotBuiltYet_thenRefusesIt()
+    void check_givenMediumMountWithSaddleBack_thenNothingRefuses()
     {
-        var design = design(FrameSize.SMALL, BloodTier.MAKER, List.of(), Set.of(), Calling.MOUNT);
+        var design = design(FrameSize.MEDIUM, BloodTier.QUICKENED, List.of(AbominationPart.SADDLE_BACK, AbominationPart.WINGS), Set.of(), Calling.MOUNT);
 
-        assertThat(MakingRules.check(design, 1, ALL_KNOWN, false)).containsExactly(CALLING_NOT_OFFERED);
+        assertThat(MakingRules.check(design, 2, ALL_KNOWN, false)).isEmpty();
+    }
+
+    @Test
+    void check_givenMountWithoutSaddleBack_thenRefusesNoSaddle()
+    {
+        var design = design(FrameSize.MEDIUM, BloodTier.QUICKENED, List.of(AbominationPart.LEGS), Set.of(), Calling.MOUNT);
+
+        assertThat(MakingRules.check(design, 2, ALL_KNOWN, false)).containsExactly(NO_SADDLE);
+    }
+
+    @Test
+    void check_givenSmallMount_thenRefusesTooSmallToRide()
+    {
+        var design = design(FrameSize.SMALL, BloodTier.MAKER, List.of(AbominationPart.SADDLE_BACK), Set.of(), Calling.MOUNT);
+
+        assertThat(MakingRules.check(design, 1, ALL_KNOWN, false)).containsExactly(TOO_SMALL_TO_RIDE);
+    }
+
+    @Test
+    void check_givenSaddleBackOnAnotherCalling_thenRefusesItUnridden()
+    {
+        var design = design(FrameSize.LARGE, BloodTier.ICHOR, List.of(AbominationPart.SADDLE_BACK), Set.of(), Calling.COMPANION);
+
+        assertThat(MakingRules.check(design, 3, ALL_KNOWN, false)).containsExactly(SADDLE_UNRIDDEN);
+    }
+
+    @Test
+    void check_givenEveryCalling_thenTheOrganOffersIt()
+    {
+        for (var calling : Calling.values())
+            assertThat(calling.built()).as(calling.name()).isTrue();
     }
 
     @Test
@@ -119,7 +152,7 @@ class MakingRulesTest
                 Calling.MOUNT);
 
         assertThat(MakingRules.check(design, 0, Set.of(), true))
-                .containsExactly(OVER_BUDGET, MAKER_BLOOD_SMALL_ONLY, TOO_FEW_RANKS, UNKNOWN_PART, CALLING_NOT_OFFERED, PLACE_TAKEN);
+                .containsExactly(OVER_BUDGET, MAKER_BLOOD_SMALL_ONLY, TOO_FEW_RANKS, UNKNOWN_PART, PLACE_TAKEN, NO_SADDLE);
     }
 
     @Test

@@ -1044,6 +1044,51 @@ public class RecipesProvider extends FabricRecipeProvider
                     Items.RABBIT_HIDE, Items.FEATHER, Items.ARMADILLO_SCUTE, Items.CLAY_BALL, Items.CLAY_BALL);
             offerAltarRecipe("small_metal_frame", metal, nugget,
                     Items.RABBIT_FOOT, Items.FEATHER, Items.ARMADILLO_SCUTE, nugget, nugget);
+
+            // The second and third ranks: pipes bound in more flesh, the frames' finer grades and their blocks, and the larger frames, each on the
+            // drops of medium or large mobs round its own grade of its form's material
+            var knitted = AbominationContent.KNITTED_FLESH;
+            var kneaded = AbominationContent.KNEADED_EARTH;
+            shapeless(RecipeCategory.MISC, knitted)
+                    .requires(Items.ROTTEN_FLESH, 3)
+                    .requires(Items.STRING)
+                    .unlockedBy(getHasName(Items.ROTTEN_FLESH), has(Items.ROTTEN_FLESH))
+                    .save(output, MODID + ":knitted_flesh_from_rotten_flesh");
+            shapeless(RecipeCategory.MISC, kneaded, 2)
+                    .requires(Items.CLAY_BALL, 2)
+                    .requires(Items.GRAVEL)
+                    .requires(VoidHeartBlocks.ABYSSAL_SILT)
+                    .unlockedBy(getHasName(VoidHeartBlocks.ABYSSAL_SILT), has(VoidHeartBlocks.ABYSSAL_SILT))
+                    .save(output, MODID + ":kneaded_earth_from_clay");
+            nineBlockStorageRecipes(RecipeCategory.MISC, knitted, RecipeCategory.BUILDING_BLOCKS, AbominationContent.KNITTED_FLESH_BLOCK);
+            nineBlockStorageRecipes(RecipeCategory.MISC, kneaded, RecipeCategory.BUILDING_BLOCKS, AbominationContent.KNEADED_EARTH_BLOCK);
+            shaped(RecipeCategory.MISC, AbominationContent.SINEWED_ORGAN_PIPE, 4)
+                    .pattern("PKP").pattern("KGK").pattern("PKP")
+                    .define('P', AbominationContent.ORGAN_PIPE)
+                    .define('K', knitted)
+                    .define('G', Items.GOLD_INGOT)
+                    .unlockedBy(getHasName(knitted), has(knitted))
+                    .save(output);
+            shaped(RecipeCategory.MISC, AbominationContent.MARROWED_ORGAN_PIPE, 4)
+                    .pattern("PBP").pattern("BLB").pattern("PBP")
+                    .define('P', AbominationContent.SINEWED_ORGAN_PIPE)
+                    .define('B', Items.BONE_BLOCK)
+                    .define('L', ingot)
+                    .unlockedBy(getHasName(AbominationContent.SINEWED_ORGAN_PIPE), has(AbominationContent.SINEWED_ORGAN_PIPE))
+                    .save(output);
+
+            offerAltarRecipe("medium_flesh_frame", AbominationContent.frameItem(FrameSize.MEDIUM, FrameForm.FLESH), knitted,
+                    Items.LEATHER, Items.LEATHER, Items.PORKCHOP, Items.MUTTON, Items.SPIDER_EYE);
+            offerAltarRecipe("medium_earth_frame", AbominationContent.frameItem(FrameSize.MEDIUM, FrameForm.EARTH), kneaded,
+                    Items.BONE, Items.BONE, Items.LEATHER, Items.MUTTON, Items.BEEF);
+            offerAltarRecipe("medium_metal_frame", AbominationContent.frameItem(FrameSize.MEDIUM, FrameForm.METAL), ingot,
+                    Items.BONE, Items.BONE, Items.LEATHER, Items.STRING, Items.GUNPOWDER);
+            offerAltarRecipe("large_flesh_frame", AbominationContent.frameItem(FrameSize.LARGE, FrameForm.FLESH), AbominationContent.KNITTED_FLESH_BLOCK,
+                    Items.PHANTOM_MEMBRANE, Items.PHANTOM_MEMBRANE, Items.INK_SAC, Items.SLIME_BALL, Items.GHAST_TEAR);
+            offerAltarRecipe("large_earth_frame", AbominationContent.frameItem(FrameSize.LARGE, FrameForm.EARTH), AbominationContent.KNEADED_EARTH_BLOCK,
+                    Items.TURTLE_SCUTE, Items.TURTLE_SCUTE, Items.INK_SAC, Items.MAGMA_CREAM, Items.GHAST_TEAR);
+            offerAltarRecipe("large_metal_frame", AbominationContent.frameItem(FrameSize.LARGE, FrameForm.METAL), VoidHeartBlocks.LISTLESS_LEAD_BLOCK,
+                    Items.SHULKER_SHELL, Items.PHANTOM_MEMBRANE, Items.TURTLE_SCUTE, Items.MAGMA_CREAM, Items.GHAST_TEAR);
         }
 
         /** The nuggets a fallen chandelier leaves, nine to an ingot and back. */

@@ -13,9 +13,14 @@ import static net.voxelindustry.voidheart.common.content.abomination.Abomination
  * @param biteMend      share of the harm its blows do that it mends
  * @param chaseRange    how far from its maker it chases a foe
  * @param carrySlots    stacks a labourer carries on each trip
+ * @param flySpeed      a ridden winged body's push through the air each tick, 0 without wings
+ * @param swimSpeed     a ridden finned body's push through water each tick, 0 without fins
+ * @param waterEfficiency how freely it moves through water unridden, from 0 to 1
+ * @param stepHeight    how high a step it takes in its stride
  */
 public record AbominationStats(double health, double damage, double speed, double armor, double scale, double followRange, double regen, double fireTaken,
-                               double magicTaken, double physicalTaken, double killMend, double biteMend, double chaseRange, int carrySlots)
+                               double magicTaken, double physicalTaken, double killMend, double biteMend, double chaseRange, int carrySlots, double flySpeed,
+                               double swimSpeed, double waterEfficiency, float stepHeight)
 {
     public static AbominationStats of(AbominationDesign design)
     {
@@ -91,8 +96,11 @@ public record AbominationStats(double health, double damage, double speed, doubl
             followRange = VIGIL_FOLLOW_RANGE;
 
         int carrySlots = design.has(AbominationPart.POUCH) ? AbominationBalance.pouchSlots(size) : AbominationBalance.BARE_SLOTS;
+        double flySpeed = design.has(AbominationPart.WINGS) ? speed * WINGS_FLY_SHARE : 0;
+        double swimSpeed = design.has(AbominationPart.FINS) ? speed * FINS_SWIM_SHARE : 0;
+        double waterEfficiency = design.has(AbominationPart.FINS) ? FINS_WATER_EFFICIENCY : 0;
         return new AbominationStats(health, damage, speed, armor, scale, followRange, regen, fireTaken, magicTaken, physicalTaken, killMend, biteMend,
-                chaseRange, carrySlots);
+                chaseRange, carrySlots, flySpeed, swimSpeed, waterEfficiency, AbominationBalance.stepHeight(size));
     }
 
     /**

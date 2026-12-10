@@ -79,6 +79,7 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
         super.extractRenderState(abomination, state, partialTicks);
         state.design = abomination.design();
         state.attackTime = abomination.getSwingAnimation(partialTicks);
+        state.wingSpread = abomination.wingSpread(partialTicks);
     }
 
     @Override

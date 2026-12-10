@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "axis=x,mouth=false": {
+      "model": "voidheart:block/sinewed_organ_pipe"
+    },
+    "axis=x,mouth=true": {
+      "model": "voidheart:block/sinewed_organ_pipe_mouth"
+    },
+    "axis=z,mouth=false": {
+      "model": "voidheart:block/sinewed_organ_pipe",
+      "y": 90
+    },
+    "axis=z,mouth=true": {
+      "model": "voidheart:block/sinewed_organ_pipe_mouth",
+      "y": 90
+    }
+  }
+}

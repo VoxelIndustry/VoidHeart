@@ -15,7 +15,8 @@ import net.voxelindustry.voidheart.common.content.rune.RuneAllies;
 import java.util.EnumSet;
 
 /**
- * What a companion does for its maker: keep near them, and turn on whoever hurts them or whatever they strike. What a guardian does for its chime: keep
+ * What a companion does for its maker: keep near them, and turn on whoever hurts them or whatever they strike. A mount keeps near its maker too, but only
+ * turns on whoever strikes it or its rider. What a guardian does for its chime: keep
  * near it, and turn on monsters that come into its ring and on whoever strikes it, its maker, a mate or their creatures there. What a labourer does: work
  * its chime's ring, and keep near the chime when there is nothing to do.
  */
@@ -107,7 +108,8 @@ final class AbominationGoals
         @Override
         public boolean canUse()
         {
-            var owner = body.getOwner();
+            // A mount defends whoever rides it rather than its maker
+            var owner = body.isMount() ? body.getControllingPassenger() : body.getOwner();
             if (owner == null || body.isStaying() || body.keepsHome())
                 return false;
             var source = owner.getLastDamageSource(100);
@@ -122,7 +124,7 @@ final class AbominationGoals
         public void start()
         {
             mob.setTarget(attacker);
-            var owner = body.getOwner();
+            var owner = body.isMount() ? body.getControllingPassenger() : body.getOwner();
             if (owner != null)
                 timestamp = owner.getLastHurtByMobTimestamp();
             super.start();
@@ -147,7 +149,8 @@ final class AbominationGoals
         public boolean canUse()
         {
             var owner = body.getOwner();
-            if (owner == null || body.isStaying() || body.keepsHome())
+            // A mount fights only what strikes it or its rider
+            if (owner == null || body.isStaying() || body.keepsHome() || body.isMount())
                 return false;
             struck = owner.getLastHurtMob();
             return struck != null && owner.getLastHurtMobTimestamp() != timestamp && canAttack(struck, TargetingConditions.DEFAULT)

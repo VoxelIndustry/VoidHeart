@@ -18,7 +18,7 @@ import java.util.List;
 /**
  * A creature's body, built from the plan its design and seed lay out rather than from a fixed layer, so every making stands differently. Legs swing in
  * the stride their phase gives them, the head follows the gaze, the jaw opens on a bite and the tail sways link after link. Arms reach out on a swing, as
- * a labourer works, and sway a little at rest.
+ * a labourer works, and sway a little at rest. Wings fold along the flanks at rest and swing out and beat once it leaves the ground; fins ripple.
  */
 public class AbominationModel extends EntityModel<AbominationRenderState>
 {
@@ -29,6 +29,11 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
     private static final float ARM_REACH  = 0.9F;
     private static final float ARM_OPEN   = 0.8F;
     private static final float ARM_SWAY   = 0.06F;
+    /** How far a spread wing swings out from its flank, how far it beats and how fast. */
+    private static final float WING_OPEN  = 1.35F;
+    private static final float WING_BEAT  = 0.4F;
+    private static final float WING_RATE  = 0.45F;
+    private static final float FIN_RIPPLE = 0.08F;
 
     private record Posed(ModelPart part, AbominationBodyPlan.Bone bone)
     {
@@ -40,6 +45,8 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
     private final List<Posed> jaws  = new ArrayList<>();
     private final List<Posed> arms  = new ArrayList<>();
     private final List<Posed> forearms = new ArrayList<>();
+    private final List<Posed> wings = new ArrayList<>();
+    private final List<Posed> fins  = new ArrayList<>();
 
     private AbominationModel(ModelPart root, AbominationBodyPlan.Plan plan)
     {
@@ -59,6 +66,8 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
                 case JAW -> jaws.add(posed);
                 case ARM -> arms.add(posed);
                 case FOREARM -> forearms.add(posed);
+                case WING -> wings.add(posed);
+                case FIN -> fins.add(posed);
                 default ->
                 {
                 }
@@ -84,7 +93,7 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
             for (var cube : bone.cubes())
                 cubes.texOffs(cube.region().u, cube.region().v).addBox(cube.x(), cube.y(), cube.z(), cube.width(), cube.height(), cube.depth());
             parts.put(bone.name(), parent.addOrReplaceChild(bone.name(), cubes,
-                    PartPose.offsetAndRotation(bone.pivotX(), bone.pivotY(), bone.pivotZ(), bone.pitch(), 0, 0)));
+                    PartPose.offsetAndRotation(bone.pivotX(), bone.pivotY(), bone.pivotZ(), bone.pitch(), 0, bone.roll())));
         }
         return LayerDefinition.create(mesh, AbominationBodyPlan.SHEET_WIDTH, AbominationBodyPlan.SHEET_HEIGHT);
     }
@@ -115,6 +124,13 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
             arm.part().xRot = arm.bone().pitch() - bite * ARM_REACH + Mth.sin(state.ageInTicks * 0.1F + arm.bone().side()) * ARM_SWAY;
         for (var forearm : forearms)
             forearm.part().xRot = forearm.bone().pitch() + bite * ARM_OPEN;
+
+        // A spread wing swings out about the strut, its membrane reaching sideways, and beats
+        float beat = Mth.sin(state.ageInTicks * WING_RATE) * WING_BEAT * state.wingSpread;
+        for (var wing : wings)
+            wing.part().zRot = wing.bone().roll() - wing.bone().side() * (state.wingSpread * WING_OPEN + beat);
+        for (var fin : fins)
+            fin.part().zRot = fin.bone().roll() + Mth.sin(state.ageInTicks * 0.2F + fin.bone().side()) * FIN_RIPPLE;
 
         for (var tail : tails)
             tail.part().yRot = Mth.sin(state.ageInTicks * 0.12F - tail.bone().phase() * 0.9F) * TAIL_SWAY * (1 + tail.bone().phase() * 0.3F)

@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.command;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -61,7 +62,9 @@ public final class AbominationCommands
                 .then(literal("release")
                         .then(argument("size", StringArgumentType.word()).suggests((context, suggestions) -> SharedSuggestionProvider.suggest(names(FrameSize.values()), suggestions))
                                 .executes(AbominationCommands::release)))
-                .then(literal("organ").executes(AbominationCommands::organ))
+                .then(literal("organ").executes(context -> organ(context, 1))
+                        .then(argument("ranks", IntegerArgumentType.integer(1, OrganLayout.MAX_RANKS))
+                                .executes(context -> organ(context, IntegerArgumentType.getInteger(context, "ranks")))))
                 .then(literal("finish").executes(AbominationCommands::finish)));
     }
 
@@ -164,8 +167,8 @@ public final class AbominationCommands
         return freed ? 1 : 0;
     }
 
-    /** Stands a console facing the caller two blocks ahead, one rank of pipes behind it and the font on the caller's side. */
-    private static int organ(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    /** Stands a console facing the caller two blocks ahead, its ranks of pipes behind it, each of its own grade, and the font on the caller's side. */
+    private static int organ(CommandContext<CommandSourceStack> context, int ranks) throws CommandSyntaxException
     {
         var player = context.getSource().getPlayerOrException();
         var level = context.getSource().getLevel();
@@ -173,9 +176,18 @@ public final class AbominationCommands
         var facing = toward.getOpposite();
         var console = player.blockPosition().relative(toward, 3);
         level.setBlock(console, AbominationContent.AMALGAMATION_ORGAN.defaultBlockState().setValue(AmalgamationOrganBlock.FACING, facing), Block.UPDATE_ALL);
-        for (var pipe : OrganLayout.rank(console, facing, 1))
-            level.setBlock(pipe, AbominationContent.ORGAN_PIPE.defaultBlockState().setValue(OrganPipeBlock.AXIS, facing.getClockWise().getAxis())
-                    .setValue(OrganPipeBlock.MOUTH, !level.getBlockState(pipe.below()).is(AbominationContent.ORGAN_PIPE)), Block.UPDATE_ALL);
+        for (int rank = 1; rank <= ranks; rank++)
+        {
+            var block = switch (rank)
+            {
+                case 1 -> AbominationContent.ORGAN_PIPE;
+                case 2 -> AbominationContent.SINEWED_ORGAN_PIPE;
+                default -> AbominationContent.MARROWED_ORGAN_PIPE;
+            };
+            for (var pipe : OrganLayout.rank(console, facing, rank))
+                level.setBlock(pipe, block.defaultBlockState().setValue(OrganPipeBlock.AXIS, facing.getClockWise().getAxis())
+                        .setValue(OrganPipeBlock.MOUTH, !(level.getBlockState(pipe.below()).getBlock() instanceof OrganPipeBlock)), Block.UPDATE_ALL);
+        }
         level.setBlock(OrganLayout.font(console, facing), AbominationContent.ORGAN_FONT.defaultBlockState(), Block.UPDATE_ALL);
         if (level.getBlockEntity(console) instanceof AmalgamationOrganTile organ)
             organ.survey();

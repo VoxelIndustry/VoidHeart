@@ -158,4 +158,33 @@ class AbominationStatsTest
         assertThat(medium.carrySlots()).isGreaterThan(small.carrySlots());
         assertThat(large.carrySlots()).isGreaterThan(medium.carrySlots());
     }
+
+    @Test
+    void of_givenMovementParts_thenEachGivesItsOwnWay()
+    {
+        var plain = AbominationStats.of(new AbominationDesign(FrameSize.MEDIUM, FrameForm.FLESH, BloodTier.QUICKENED, List.of(), Set.of(), Calling.MOUNT, 0));
+        var winged = AbominationStats.of(new AbominationDesign(FrameSize.MEDIUM, FrameForm.FLESH, BloodTier.QUICKENED, List.of(AbominationPart.WINGS),
+                Set.of(), Calling.MOUNT, 0));
+        var finned = AbominationStats.of(new AbominationDesign(FrameSize.MEDIUM, FrameForm.FLESH, BloodTier.QUICKENED, List.of(AbominationPart.FINS),
+                Set.of(), Calling.MOUNT, 0));
+
+        assertThat(plain.flySpeed()).isZero();
+        assertThat(plain.swimSpeed()).isZero();
+        assertThat(plain.waterEfficiency()).isZero();
+        assertThat(winged.flySpeed()).isPositive();
+        assertThat(winged.swimSpeed()).isZero();
+        assertThat(finned.swimSpeed()).isPositive();
+        assertThat(finned.waterEfficiency()).isEqualTo(AbominationBalance.FINS_WATER_EFFICIENCY);
+        assertThat(finned.flySpeed()).isZero();
+    }
+
+    @Test
+    void of_givenMediumOrLarge_thenStepsUpAWholeBlock()
+    {
+        for (var size : FrameSize.values())
+        {
+            var stats = AbominationStats.of(new AbominationDesign(size, FrameForm.EARTH, BloodTier.MAKER, List.of(), Set.of(), Calling.COMPANION, 0));
+            assertThat(stats.stepHeight()).as(size.name()).isEqualTo(size == FrameSize.SMALL ? 0.6F : 1F);
+        }
+    }
 }

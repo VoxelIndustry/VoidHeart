@@ -108,4 +108,20 @@ class AbominationDesignTest
 
         assertThat(design.size()).isEqualTo(FrameSize.LARGE);
     }
+
+    @Test
+    void pack_givenEveryPartAndStop_thenUnpacksTheSame()
+    {
+        var design = new AbominationDesign(FrameSize.LARGE, FrameForm.METAL, BloodTier.ICHOR, List.of(AbominationPart.values()),
+                java.util.EnumSet.allOf(OrganStop.class), Calling.MOUNT, 77);
+
+        var back = AbominationDesign.unpack(design.pack(), 77);
+
+        assertThat(back.parts()).containsExactlyInAnyOrder(AbominationPart.values());
+        assertThat(back.stops()).isEqualTo(design.stops());
+        assertThat(back.calling()).isEqualTo(Calling.MOUNT);
+        assertThat(back.size()).isEqualTo(FrameSize.LARGE);
+        assertThat(back.form()).isEqualTo(FrameForm.METAL);
+        assertThat(back.blood()).isEqualTo(BloodTier.ICHOR);
+    }
 }

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "K": "voidheart:knitted_flesh",
+    "P": "voidheart:organ_pipe"
+  },
+  "pattern": [
+    "PKP",
+    "KGK",
+    "PKP"
+  ],
+  "result": {
+    "count": 4,
+    "id": "voidheart:sinewed_organ_pipe"
+  }
+}

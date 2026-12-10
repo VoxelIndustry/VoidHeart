@@ -16,8 +16,8 @@ public enum Calling implements StringRepresentable
     GUARDIAN(true),
     /** Keeps to a chime and works around it. */
     LABOURER(true),
-    /** Carries riders. */
-    MOUNT(false);
+    /** Carries riders, and follows its maker when none sits on it. */
+    MOUNT(true);
 
     public static final Codec<Calling> CODEC = StringRepresentable.fromEnum(Calling::values);
 
@@ -28,7 +28,7 @@ public enum Calling implements StringRepresentable
         this.built = built;
     }
 
-    /** Whether the organ offers it yet. Companions, guardians and labourers are made so far; mounts come with their work. */
+    /** Whether the organ offers it yet. */
     public boolean built()
     {
         return built;

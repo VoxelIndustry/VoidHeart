@@ -230,15 +230,20 @@ public class ModelsProvider extends FabricModelProvider
         generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(organ, plainVariant(TexturedModel.ORIENTABLE_ONLY_TOP.create(organ, generator.modelOutput)))
                 .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
 
-        var pipe = AbominationContent.ORGAN_PIPE;
-        var shaft = ModelLocationUtils.getModelLocation(pipe);
-        var mouth = ModelLocationUtils.getModelLocation(pipe, "_mouth");
-        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(pipe)
-                .with(PropertyDispatch.initial(OrganPipeBlock.AXIS, OrganPipeBlock.MOUTH)
-                        .select(net.minecraft.core.Direction.Axis.X, false, plainVariant(shaft))
-                        .select(net.minecraft.core.Direction.Axis.X, true, plainVariant(mouth))
-                        .select(net.minecraft.core.Direction.Axis.Z, false, plainVariant(shaft).with(BlockModelGenerators.Y_ROT_90))
-                        .select(net.minecraft.core.Direction.Axis.Z, true, plainVariant(mouth).with(BlockModelGenerators.Y_ROT_90))));
+        // Each grade's pipe models are hand-written, the later ones as children of the first with their own textures
+        for (var pipe : java.util.List.of(AbominationContent.ORGAN_PIPE, AbominationContent.SINEWED_ORGAN_PIPE, AbominationContent.MARROWED_ORGAN_PIPE))
+        {
+            var shaft = ModelLocationUtils.getModelLocation(pipe);
+            var mouth = ModelLocationUtils.getModelLocation(pipe, "_mouth");
+            generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(pipe)
+                    .with(PropertyDispatch.initial(OrganPipeBlock.AXIS, OrganPipeBlock.MOUTH)
+                            .select(net.minecraft.core.Direction.Axis.X, false, plainVariant(shaft))
+                            .select(net.minecraft.core.Direction.Axis.X, true, plainVariant(mouth))
+                            .select(net.minecraft.core.Direction.Axis.Z, false, plainVariant(shaft).with(BlockModelGenerators.Y_ROT_90))
+                            .select(net.minecraft.core.Direction.Axis.Z, true, plainVariant(mouth).with(BlockModelGenerators.Y_ROT_90))));
+        }
+        generator.createTrivialCube(AbominationContent.KNITTED_FLESH_BLOCK);
+        generator.createTrivialCube(AbominationContent.KNEADED_EARTH_BLOCK);
 
         generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(AbominationContent.ORGAN_FONT,
                 plainVariant(ModelLocationUtils.getModelLocation(AbominationContent.ORGAN_FONT))));
@@ -545,6 +550,12 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(AbominationContent.GHOUL_JAW, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.ALMS_SAC, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.CLUTCHING_HAND, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.HOOKED_DACTYL, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.FANNED_CIRRUS, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.FLITTING_MEMBRANE, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.WRAITH_WITHERS, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.KNITTED_FLESH, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.KNEADED_EARTH, ModelTemplates.FLAT_ITEM);
         AbominationContent.FRAMES.values().forEach(forms -> forms.values().forEach(frame -> generator.generateFlatItem(frame, ModelTemplates.FLAT_ITEM)));
         generator.generateFlatItem(VoidHeartItems.TAINTED_BREAKTHROUGH, ModelTemplates.FLAT_ITEM);
         VoidHeartItems.SPAWN_EGGS.forEach(egg -> generator.generateFlatItem(egg, ModelTemplates.FLAT_ITEM));

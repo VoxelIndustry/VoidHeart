@@ -1,16 +1,19 @@
 -- Draws the Abominations' textures: the three sheets their generated bodies sample, the Amalgamation Organ's blocks, the small frames
 -- and harvested parts it takes, and the sigil of their research constellation.
 --
---   entity/abomination/flesh.png, earth.png, metal.png   128x128 sheets of even materials, one per region of AbominationBodyPlan.Region:
---       HIDE (0,0,128,64), LIMB (0,64,64,32), TRIM (64,64,64,32), TOOTH (0,96,4,3), CLAW (8,96,8,4), SAC (32,96,48,32); everything
---       else stays clear.
+--   entity/abomination/flesh.png, earth.png, metal.png   128x160 sheets of even materials, one per region of AbominationBodyPlan.Region:
+--       HIDE (0,0,128,64), LIMB (0,64,64,32), TRIM (64,64,64,32), TOOTH (0,96,4,3), CLAW (8,96,8,4), SAC (32,96,48,32),
+--       WING (80,96,48,32), FIN (0,104,32,24), SADDLE (0,128,64,32); everything else stays clear.
 --       Boxes of any size sample HIDE, LIMB and TRIM anywhere, so each region is one material tiling on its own period, lit per feature
 --       (a sinew, a pebble, a plate's edge) rather than per face. TOOTH and CLAW are painted face by face from their 1x2x1 and 1x1x3 unwraps.
 --   block/amalgamation_organ_front.png, _side.png, _top.png   the defiled organ's console: dark wood, muted bronze, a little creeping flesh
 --   block/organ_pipe.png, organ_pipe_mouth.png, organ_pipe_end.png   one 4px pipe per 4 columns (u = 0, 4, 8, 12), tiling top to bottom
 --   block/organ_font.png, organ_font_inner.png   the font's carved voidstone basin with its bronze rim, and its stained bowl
+--   block/sinewed_organ_pipe*.png, marrowed_organ_pipe*.png   the later ranks' pipes, bound in sinew and swallowed by flesh
+--   block/knitted_flesh_block.png, kneaded_earth_block.png
 --   item/small_flesh_frame.png, small_earth_frame.png, small_metal_frame.png, listless_lead_nugget.png, hollow_femur.png,
---        severed_chela.png, ghoul_jaw.png, alms_sac.png, clutching_hand.png
+--        severed_chela.png, ghoul_jaw.png, alms_sac.png, clutching_hand.png, the medium and large frames, knitted_flesh.png,
+--        kneaded_earth.png, hooked_dactyl.png, fanned_cirrus.png, flitting_membrane.png, wraith_withers.png
 --   gui/research.png   only the 9x9 sigil at (60,132); every other pixel is copied as it was
 --
 -- Run from the repository root:
@@ -751,11 +754,116 @@ local function sacRegion(img, name)
   end
 end
 
+-- WING (80,96,48,32), FIN (0,104,32,24), SADDLE (0,128,64,32): the movement parts and the seat, each one even material like HIDE
+local function moverRegions(img, name)
+  local P = rng(501)
+  local wing, fin, seat = surface(48, 32), surface(32, 24), surface(64, 32)
+  if name == "flesh" then
+    -- Wing: a thin stretched membrane, darker than the hide, with paler taut patches and dark veins running out along it
+    ground(wing, 4, 1.1, 502, 16, 0.3)
+    for y = 0, 31 do
+      for x = 0, 47 do
+        local taut = fbm(x, y, 48, 32, 503, 16)
+        if taut > 0.3 and bayer(x, y) < (taut - 0.3) * 2 then wing.add(x, y, 2) end
+      end
+    end
+    for _ = 1, 9 do
+      local vein = wander(wing, P, P.next() * 48, P.next() * 32, (P.next() - 0.5) * 0.8, P.int(14, 26), 0.35)
+      for _, q in ipairs(vein) do wing.paint(q.x, q.y, mix(FLESH[2], BRUISE[1], 0.5)) end
+    end
+    wing.blit(img, 80, 96, FLESH)
+    -- Fin: pale flesh webbed between dark rays a few pixels apart, lit at the web's middle
+    ground(fin, 6, 0.8, 512, 8, 0.25)
+    for x = 0, 31 do
+      local ray = x % 4
+      for y = 0, 23 do
+        if ray == 0 then fin.put(x, y, 2) elseif ray == 2 then fin.add(x, y, 2) end
+      end
+    end
+    fin.blit(img, 0, 104, TUMOUR)
+    -- Seat: dark hide drawn tight over the withers, a ridge of sinew every eight rows and a sheen worn into it
+    ground(seat, 4, 0.9, 522, 16, 0.3)
+    for y = 0, 31 do
+      for x = 0, 63 do
+        local row = y % 8
+        if row == 0 then seat.add(x, y, 3) elseif row == 1 then seat.add(x, y, 1) elseif row == 7 then seat.add(x, y, -2) end
+        if row == 4 and (x + y) % 6 == 0 then seat.put(x, y, 8) end
+      end
+    end
+    seat.blit(img, 0, 128, MUSCLE)
+  elseif name == "earth" then
+    -- Wing: thin leaves of fired clay, split by fine cracks, each leaf lit along its upper edge
+    ground(wing, 5, 0.9, 532, 16, 0.3)
+    for _ = 1, 12 do
+      local crack = wander(wing, P, P.next() * 48, P.next() * 32, P.next() * math.pi * 2, P.int(6, 14), 0.9)
+      for _, q in ipairs(crack) do
+        wing.put(q.x, q.y, 1)
+        wing.add(q.x, q.y - 1, 2)
+      end
+    end
+    wing.blit(img, 80, 96, CLAY)
+    -- Fin: a ridged blade of stone, each ridge lit on top
+    ground(fin, 5, 0.7, 542, 8, 0.25)
+    for x = 0, 31 do
+      for y = 0, 23 do
+        local r = (x + y // 3) % 5
+        if r == 0 then fin.add(x, y, 2) elseif r == 1 then fin.add(x, y, 1) elseif r == 4 then fin.add(x, y, -2) end
+      end
+    end
+    fin.blit(img, 0, 104, STONE)
+    -- Seat: packed earth pressed into courses, a pebble set in it here and there
+    ground(seat, 5, 0.8, 552, 16, 0.35)
+    for y = 0, 31 do
+      for x = 0, 63 do
+        if y % 6 == 0 then seat.add(x, y, -2) elseif y % 6 == 1 then seat.add(x, y, 1) end
+      end
+    end
+    for _ = 1, 22 do
+      local x, y = P.int(0, 63), P.int(0, 31)
+      seat.paint(x, y, PEBBLE[4])
+      seat.paint(x + 1, y, PEBBLE[3])
+      seat.paint(x, y + 1, PEBBLE[2])
+    end
+    seat.blit(img, 0, 128, EARTH)
+  else
+    -- Wing: lead foil beaten thin over ribs, each rib a bright line with a shadow under it, rivets along it
+    ground(wing, 5, 0.7, 562, 16, 0.2)
+    for y = 0, 31 do
+      local rib = y % 8
+      for x = 0, 47 do
+        if rib == 0 then wing.put(x, y, 9) elseif rib == 1 then wing.put(x, y, 7) elseif rib == 2 then wing.add(x, y, -2) end
+        if rib == 1 and x % 6 == 3 then wing.put(x, y, 11) end
+      end
+    end
+    wing.blit(img, 80, 96, LEAD)
+    -- Fin: lead blade with ribs running up it
+    ground(fin, 6, 0.6, 572, 8, 0.2)
+    for x = 0, 31 do
+      for y = 0, 23 do
+        local r = x % 5
+        if r == 0 then fin.put(x, y, 9) elseif r == 1 then fin.add(x, y, -2) end
+      end
+    end
+    fin.blit(img, 0, 104, LEAD)
+    -- Seat: quilted lead plate, each pad lit at its top left and riveted at its corners
+    ground(seat, 5, 0.6, 582, 16, 0.2)
+    for y = 0, 31 do
+      for x = 0, 63 do
+        local a, b = x % 8, y % 8
+        if a == 0 or b == 0 then seat.put(x, y, 2) elseif a == 1 or b == 1 then seat.add(x, y, 2) elseif a == 7 or b == 7 then seat.add(x, y, -1) end
+        if a == 0 and b == 0 then seat.put(x, y, 10) end
+      end
+    end
+    seat.blit(img, 0, 128, LEAD)
+  end
+end
+
 for name, paint in pairs({ flesh = fleshSheet, earth = earthSheet, metal = metalSheet }) do
-  local img = Image(128, 128, ColorMode.RGB)
+  local img = Image(128, 160, ColorMode.RGB)
   img:clear(CLEAR)
   paint(img)
   sacRegion(img, name)
+  moverRegions(img, name)
   save(img, "entity/abomination/" .. name .. ".png")
 end
 
@@ -990,6 +1098,84 @@ do
     end
   end
   save(cap, "block/organ_pipe_end.png")
+
+  -- The later ranks: the same pipes, the second bound round with bands of sinew and a strand climbing between them, the third half swallowed by
+  -- flesh with knuckles of bone pushing through. The mouth's slit and lips stay clear, so every grade still sounds.
+  local SINEW = ramp("#2A0E13", "#4A1A21", "#66282D", "#82393B", "#A0524F")
+  local function mouthPixel(x, y) local c = x % 4 return (c == 1 or c == 2) and y >= 5 and y <= 14 end
+  local function sinewed(img, mouthed)
+    for p = 0, 3 do
+      for _, band in ipairs({ (p * 7 + 3) % 16 }) do
+        for c = 0, 3 do
+          local x = p * 4 + c
+          for dy = 0, 1 do
+            local y = (band + dy) % 16
+            if not (mouthed and mouthPixel(x, y)) then
+              local i = (dy == 0) and (c == 0 and 4 or (c == 3 and 2 or 3)) or (c == 3 and 1 or 2)
+              px(img, x, y, SINEW, i)
+            end
+          end
+        end
+      end
+      -- On every other pipe a strand runs on up its shaded side from the band
+      if p % 2 == 1 then
+        local x = p * 4 + 2
+        for y = (p * 7 + 5) % 16, (p * 7 + 5) % 16 + 4 do
+          if not (mouthed and mouthPixel(x, y % 16)) then px(img, x, y % 16, SINEW, 2) end
+        end
+      end
+    end
+  end
+  local function marrowed(img, mouthed)
+    sinewed(img, mouthed)
+    for y = 0, 15 do
+      for x = 0, 15 do
+        if not (mouthed and mouthPixel(x, y)) then
+          local f = fbm(x, y, 16, 16, 461, 8)
+          if f > 0.05 then
+            local c = x % 4
+            local i = (c == 0) and 7 or (c == 3 and 3 or 5)
+            if hash(x, y, 462) < 0.2 then i = i - 1 end
+            if f < 0.2 and bayer(x, y) < 0.5 then i = i - 2 end
+            px(img, x, y, FLESH, i)
+          end
+        end
+      end
+    end
+    -- Knuckles of bone through the flesh, lit on top
+    for _, k in ipairs({ { 1, 3 }, { 9, 6 }, { 5, 12 }, { 13, 14 } }) do
+      local x, y = k[1], k[2]
+      if not (mouthed and (mouthPixel(x, y) or mouthPixel(x + 1, y))) then
+        img:drawPixel(x, y, IVORY[6])
+        img:drawPixel(x + 1, y, IVORY[4])
+        img:drawPixel(x, (y + 1) % 16, IVORY[3])
+        img:drawPixel(x + 1, (y + 1) % 16, IVORY[2])
+      end
+    end
+  end
+  for _, grade in ipairs({ { "sinewed", sinewed }, { "marrowed", marrowed } }) do
+    local name, overlay = grade[1], grade[2]
+    local shaft = block()
+    shaft:drawImage(img)
+    overlay(shaft, false)
+    save(shaft, "block/" .. name .. "_organ_pipe.png")
+    local lips = block()
+    lips:drawImage(mouth)
+    overlay(lips, true)
+    save(lips, "block/" .. name .. "_organ_pipe_mouth.png")
+    -- The bores stay open; flesh rims them on the third rank
+    local bore = block()
+    bore:drawImage(cap)
+    if name == "marrowed" then
+      for y = 0, 15 do
+        for x = 0, 15 do
+          local a, b = x % 4, y % 4
+          if (a == 0 or a == 3 or b == 0 or b == 3) and hash(x, y, 463) < 0.55 then px(bore, x, y, FLESH, (b == 0 or a == 0) and 7 or 4) end
+        end
+      end
+    end
+    save(bore, "block/" .. name .. "_organ_pipe_end.png")
+  end
 end
 
 -- Font: carved voidstone under a bronze rim, an arcade of small niches round its body, a ledge and a plinth
@@ -1105,9 +1291,10 @@ local FRAME = {
 
 local function frameItem(M, rel)
   local img = item()
+  local pattern = M.pattern or FRAME
   local function at(x, y)
     if x < 0 or y < 0 or x > 15 or y > 15 then return "." end
-    return FRAME[y + 1]:sub(x + 1, x + 1)
+    return pattern[y + 1]:sub(x + 1, x + 1)
   end
   local function solid(x, y) return at(x, y) ~= "." end
   for y = 0, 15 do
@@ -1592,4 +1779,249 @@ do
   put(4, 10, BRONZE, 5)
   outline(img, function(x, y) return x >= 0 and x < 16 and y >= 0 and y < 16 and solid[y * 16 + x] end, hex("#0E0A0C"), hex("#060406"))
   save(img, "item/wind_chime.png")
+end
+
+---------------------------------------------------------------------------------------------------------------------------------------
+-- The second and third ranks: larger frames, their materials, and the movement parts' and seat's reagents
+---------------------------------------------------------------------------------------------------------------------------------------
+
+local MEDIUM_FRAME = {
+  "................",
+  "...............b",
+  "..............b.",
+  "...jbbbbbbbbbbj.",
+  "kkk..b.b.b.b..b.",
+  "kek..b.b.b.b..b.",
+  "kkk..b.b.b.b..b.",
+  ".k...b.b.b.b.j..",
+  ".....jbbbbbj.b..",
+  ".....b......bj..",
+  ".....b......b...",
+  ".....b......b...",
+  "....j......bb...",
+  "...bb...........",
+  "................",
+  "................",
+}
+
+local LARGE_FRAME = {
+  "k.............b.",
+  ".k...........b..",
+  "kkjbbbbbbbbbbj..",
+  "kkkbbbbbbbbbbb..",
+  "kek.b.b.b.b.b.b.",
+  "kkk.b.b.b.b.b.b.",
+  ".k..b.b.b.b.b.b.",
+  "....b.b.b.b.b.j.",
+  "....jbbbbbbbj.b.",
+  "....b........b..",
+  "....b........b..",
+  "....b........b..",
+  "....b........j..",
+  "...j........bb..",
+  "..bb............",
+  "................",
+}
+
+local FRAME_LOOKS = {
+  flesh = {
+    rod = ramp("#D8CFBE", "#BCB2A0", "#9C9080"),
+    skull = ramp("#D8CFBE", "#BCB2A0", "#9C9080"),
+    joint = ramp("#8C4C55", "#6B3038"),
+    eye = hex("#1E0A10"),
+    out = hex("#2A1218"),
+    deep = hex("#1E0A10"),
+    wraps = { { 6, 5 }, { 10, 6 }, { 8, 3 }, { 12, 3 }, { 12, 10 }, { 5, 10 }, { 7, 8 } },
+    wrap = hex("#7A3E46"),
+  },
+  earth = {
+    rod = ramp("#8A6A44", "#6E5434", "#54402A"),
+    skull = ramp("#9A7A5E", "#7E644C", "#634D3A"),
+    joint = ramp("#9A7A5E", "#74583F"),
+    eye = hex("#1C150F"),
+    out = hex("#1C150F"),
+    deep = hex("#120D09"),
+    wraps = { { 8, 8 }, { 10, 3 }, { 13, 5 }, { 12, 9 }, { 5, 11 } },
+    wrap = hex("#7E644C"),
+  },
+  metal = {
+    rod = ramp("#8894A1", "#606A77", "#4C5460"),
+    skull = ramp("#8894A1", "#606A77", "#4C5460"),
+    joint = ramp("#A8B2BE", "#56606C"),
+    eye = hex("#14161C"),
+    out = hex("#2C3039"),
+    deep = hex("#252931"),
+    wraps = {},
+  },
+}
+
+for _, size in ipairs({ { "medium", MEDIUM_FRAME }, { "large", LARGE_FRAME } }) do
+  for _, form in ipairs({ "flesh", "earth", "metal" }) do
+    local L = FRAME_LOOKS[form]
+    frameItem({
+      pattern = size[2], rod = L.rod, skull = L.skull, joint = L.joint, eye = L.eye, out = L.out, deep = L.deep,
+      wrap = function(img, solid)
+        for _, p in ipairs(L.wraps) do
+          if solid(p[1], p[2]) then img:drawPixel(p[1], p[2], L.wrap) end
+        end
+      end,
+    }, "item/" .. size[1] .. "_" .. form .. "_frame.png")
+  end
+end
+
+-- Knitted flesh: three strips of rotten flesh laid together and bound round twice with pale string
+do
+  local ROT = ramp("#3A1C1C", "#5A2C28", "#7A4234", "#8E5C40", "#A27450")
+  local STRING = ramp("#6E6A60", "#8E897E", "#B4AEA2", "#D2CCC0", "#E8E4DA")
+  local img = sdfItem({
+    { sd = function(x, y) return sdCapsule(x, y, 3.0, 11.0, 12.4, 4.2, 1.7) end, mat = "rot" },
+    { sd = function(x, y) return sdCapsule(x, y, 3.8, 13.0, 13.2, 6.0, 1.4) end, mat = "rot" },
+    { sd = function(x, y) return sdCapsule(x, y, 2.6, 8.6, 11.0, 2.6, 1.2) end, mat = "rot" },
+    { sd = function(x, y) return sdCapsule(x, y, 5.6, 5.6, 8.4, 10.6, 0.55) end, mat = "string" },
+    { sd = function(x, y) return sdCapsule(x, y, 8.8, 3.6, 11.6, 8.4, 0.55) end, mat = "string" },
+  }, { rot = ROT, string = STRING }, hex("#141810"), hex("#0A0C08"), function(img)
+    img:drawPixel(4, 10, hex("#5E6A48"))
+    img:drawPixel(10, 7, hex("#5E6A48"))
+  end)
+  save(img, "item/knitted_flesh.png")
+end
+
+-- Kneaded earth: a worked lump of clay and silt, folded over on itself, flecked with gravel
+do
+  local LUMP = ramp("#2C231B", "#41352A", "#5A4A3A", "#74604A", "#8A745A")
+  local img = sdfItem({
+    { sd = function(x, y) return sdCircle(x, y, 7.4, 9.0, 4.8) end, mat = "lump" },
+    { sd = function(x, y) return sdCircle(x, y, 10.6, 7.2, 3.0) end, mat = "lump" },
+    { sd = function(x, y) return sdCircle(x, y, 5.0, 6.4, 2.6) end, mat = "lump" },
+  }, { lump = LUMP }, hex("#140F0B"), hex("#0A0705"), function(img, solid)
+    for _, p in ipairs({ { 6, 9 }, { 9, 11 }, { 11, 6 }, { 4, 7 }, { 8, 6 } }) do
+      if solid(p[1], p[2]) then img:drawPixel(p[1], p[2], PEBBLE[4]) end
+    end
+    -- The fold, a dark crease across the lump
+    for _, p in ipairs({ { 5, 10 }, { 6, 11 }, { 7, 11 }, { 8, 12 } }) do img:drawPixel(p[1], p[2], LUMP[1]) end
+  end)
+  save(img, "item/kneaded_earth.png")
+end
+
+-- Hooked dactyl: a crab's leg tip in dark shell, two segments bent at a joint, ending in a curled hook
+do
+  local SHELL = ramp("#140E24", "#21173A", "#30224D", "#463466", "#6A5489")
+  local img = sdfItem({
+    { sd = function(x, y) return sdCapsule(x, y, 3.0, 13.0, 7.6, 7.8, 1.5, 1.1) end, mat = "shell" },
+    { sd = function(x, y) return sdCapsule(x, y, 7.6, 7.8, 11.6, 4.0, 1.1, 0.7) end, mat = "shell" },
+    { sd = function(x, y) return sdCapsule(x, y, 11.6, 4.0, 13.4, 3.4, 0.7, 0.5) end, mat = "shell" },
+    { sd = function(x, y) return sdCapsule(x, y, 13.4, 3.4, 13.8, 5.4, 0.5, 0.3) end, mat = "shell" },
+    { sd = function(x, y) return sdCircle(x, y, 7.6, 7.8, 1.5) end, mat = "shell" },
+  }, { shell = SHELL }, hex("#06030B"), hex("#000001"), function(img)
+    img:drawPixel(6, 8, hex("#796099"))
+    img:drawPixel(10, 4, hex("#796099"))
+    img:drawPixel(3, 13, hex("#5E2A33"))
+  end)
+  save(img, "item/hooked_dactyl.png")
+end
+
+-- Fanned cirrus: a barnacle's feathery feeding legs, curled rays fanning from a shell-plated base
+do
+  local RAY = ramp("#4A4038", "#6E6050", "#968470", "#B8A68C", "#D8C8AC")
+  local PLATE = ramp("#2A2A30", "#3E3E46", "#55555E", "#6E6E78", "#8A8A94")
+  local shapes = { { sd = function(x, y) return sdCircle(x, y, 4.0, 12.2, 2.6) end, mat = "plate" } }
+  for i = 0, 4 do
+    local a = math.rad(-95 + i * 22)
+    local ex, ey = 4.0 + math.cos(a) * 10.0, 12.2 + math.sin(a) * 10.0
+    shapes[#shapes + 1] = { sd = function(x, y) return sdCapsule(x, y, 4.0, 12.2, ex, ey, 0.75, 0.4) end, mat = "ray" }
+  end
+  local img = sdfItem(shapes, { ray = RAY, plate = PLATE }, hex("#141210"), hex("#0A0908"), function(img, solid)
+    -- Fine bristles along the rays
+    for y = 0, 15 do
+      for x = 0, 15 do
+        if solid(x, y) and not solid(x + 1, y - 1) and hash(x, y, 611) < 0.4 and y < 11 then img:drawPixel(x, y, RAY[5]) end
+      end
+    end
+  end)
+  save(img, "item/fanned_cirrus.png")
+end
+
+-- Flitting membrane: a torn wing of thin wine membrane stretched between three finger bones
+do
+  local SKIN = ramp("#2A1218", "#3E1C24", "#5E2A33", "#7A3E46", "#9A5A62")
+  local BONE = ramp("#4A4238", "#6E6454", "#8E8470", "#A89C84", "#C0B498")
+  local shapes = {}
+  -- The membrane, as a fan of overlapping discs between the fingers
+  for _, d in ipairs({ { 6.0, 9.0, 3.6 }, { 9.0, 8.4, 3.4 }, { 11.4, 9.6, 2.8 }, { 7.6, 11.6, 2.6 }, { 10.2, 11.4, 2.4 }, { 4.6, 6.6, 2.4 } }) do
+    shapes[#shapes + 1] = { sd = function(x, y) return sdCircle(x, y, d[1], d[2], d[3]) end, mat = "skin" }
+  end
+  for _, f in ipairs({ { 3.0, 4.0, 13.6, 8.4 }, { 3.0, 4.0, 11.4, 13.4 }, { 3.0, 4.0, 6.6, 13.8 } }) do
+    shapes[#shapes + 1] = { sd = function(x, y) return sdCapsule(x, y, f[1], f[2], f[3], f[4], 0.6, 0.4) end, mat = "bone" }
+  end
+  shapes[#shapes + 1] = { sd = function(x, y) return sdCircle(x, y, 3.0, 4.0, 1.4) end, mat = "bone" }
+  local img = sdfItem(shapes, { skin = SKIN, bone = BONE }, hex("#140810"), hex("#0A0408"), function(img, solid)
+    -- A tear along its trailing edge
+    for _, p in ipairs({ { 12, 12 }, { 13, 11 }, { 9, 14 } }) do img:drawPixel(p[1], p[2], CLEAR) end
+  end)
+  save(img, "item/flitting_membrane.png")
+end
+
+-- Wraith withers: a slab of smoky wraith hide drawn over a ridge of pale vertebrae, wisps trailing off its edges
+do
+  local HIDE = ramp("#151220", "#221C30", "#302842", "#433856", "#5A4C70")
+  local KNOB = ramp("#5E5644", "#7E7456", "#A49A78", "#C2B892", "#D8CEA8")
+  local shapes = {
+    { sd = function(x, y) return sdCapsule(x, y, 3.4, 9.6, 12.6, 7.4, 3.2, 2.6) end, mat = "hide" },
+  }
+  for i = 0, 3 do
+    local cx, cy = 4.6 + i * 2.5, 7.0 - i * 0.55
+    shapes[#shapes + 1] = { sd = function(x, y) return sdCircle(x, y, cx, cy, 1.1) end, mat = "knob" }
+  end
+  local img = sdfItem(shapes, { hide = HIDE, knob = KNOB }, hex("#08060E"), hex("#030206"), function(img, solid)
+    -- Wisps trailing from its lower edge
+    for _, p in ipairs({ { 4, 13 }, { 5, 14 }, { 8, 13 }, { 9, 14 }, { 12, 11 }, { 13, 12 } }) do img:drawPixel(p[1], p[2], HIDE[4]) end
+  end)
+  save(img, "item/wraith_withers.png")
+end
+
+-- Block of knitted flesh: strips of flesh laid in courses, each bound across with string at staggered places, so stacked blocks read as one bale
+do
+  local ROT = ramp("#2A1416", "#3A1C1C", "#4A2420", "#5A2C28", "#6A362E", "#7A4234", "#8E5C40", "#9A6848", "#A27450")
+  local STRING = ramp("#6E6A60", "#8E897E", "#B4AEA2", "#D2CCC0")
+  local s = surface(16, 16)
+  ground(s, 5, 0.9, 621, 8, 0.35)
+  for y = 0, 15 do
+    local row = y % 4
+    for x = 0, 15 do
+      if row == 0 then s.add(x, y, 2) elseif row == 3 then s.add(x, y, -2) end
+    end
+  end
+  for course = 0, 3 do
+    local x = (course * 7 + 3) % 16
+    for y = course * 4, course * 4 + 3 do
+      s.paint(x, y, STRING[(y % 4 == 0) and 4 or 3])
+      s.paint((x + 1) % 16, y, STRING[2])
+    end
+  end
+  local P = rng(622)
+  -- Green rot in its folds here and there
+  for _ = 1, 7 do s.paint(P.int(0, 15), P.int(0, 15), hex("#4E5A3C")) end
+  local img = block()
+  s.blit(img, 0, 0, ROT)
+  save(img, "block/knitted_flesh_block.png")
+end
+
+-- Block of kneaded earth: clay and silt worked into each other in swirls, gravel pressed through it
+do
+  local s = surface(16, 16)
+  ground(s, 6, 1.1, 631, 8, 0.35)
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local swirl = math.sin((x + fbm(x, y, 16, 16, 632, 8) * 3) * 0.8 + y * 0.4)
+      if swirl > 0.7 then s.add(x, y, 2) elseif swirl < -0.75 then s.add(x, y, -1) end
+    end
+  end
+  local P = rng(633)
+  for _ = 1, 9 do
+    local x, y = P.int(0, 15), P.int(0, 15)
+    s.paint(x, y, PEBBLE[P.int(3, 5)])
+  end
+  local img = block()
+  s.blit(img, 0, 0, CLAY)
+  save(img, "block/kneaded_earth_block.png")
 end
