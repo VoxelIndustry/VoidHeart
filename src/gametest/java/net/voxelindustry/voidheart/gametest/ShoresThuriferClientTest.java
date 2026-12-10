@@ -18,6 +18,7 @@ import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimState;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Thurifer;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.ThuriferIncense;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.ThuriferPattern;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
@@ -219,6 +220,9 @@ public class ShoresThuriferClientTest implements FabricClientGameTest
                        && rings(minecraft, hall).isEmpty();
             });
             server.runOnServer(minecraft -> expect(!PilgrimState.get(minecraft).stands(dominion), "The Thurifer's fall should be kept"));
+            waitFor(context, server, SETTLE_TICKS * 3, "The player who fought the Thurifer should be given its censer once", minecraft ->
+                    player(minecraft).getInventory().contains(stack -> stack.is(VoidHeartItems.THURIFERS_CENSER))
+                    && PilgrimState.get(minecraft).owed(player(minecraft).getUUID()) == 0);
             hold(context, server, THIN_TICKS, minecraft -> holdAt(minecraft, naveX, hall[1] + ALOFT, naveZ, atThrone));
             expect(thickness(context) == 0, "The incense should thin away once the Thurifer falls");
             server.runCommand("execute as @a at @a run voidheart shores pilgrim reset");
@@ -312,6 +316,8 @@ public class ShoresThuriferClientTest implements FabricClientGameTest
         if (player.distanceToSqr(x, y, z) > 0.01)
             player.teleportTo(x, y, z);
         player.setDeltaMovement(Vec3.ZERO);
+        // Held up, they would otherwise gather a fall long enough to kill them when let down
+        player.resetFallDistance();
         if (lookAt != null)
             player.lookAt(EntityAnchorArgument.Anchor.EYES, lookAt);
     }

@@ -55,10 +55,16 @@ public class HymnRing extends Entity
         var ring = new HymnRing(VoidHeartEntities.HYMN_RING, level);
         ring.keeper = keeper;
         ring.setPos(from);
-        ring.entityData.set(DATA_LOW, low);
-        ring.entityData.set(DATA_HIGH, high);
+        ring.bound(low, high);
         level.addFreshEntity(ring);
         return ring;
+    }
+
+    /** Sets the box it is clipped to, corner to corner, both inclusive: the floor it runs on lies under the low corner's height. */
+    protected void bound(BlockPos low, BlockPos high)
+    {
+        entityData.set(DATA_LOW, low);
+        entityData.set(DATA_HIGH, high);
     }
 
     /** Its hall's open inside, corner to corner, both inclusive. */
@@ -114,11 +120,23 @@ public class HymnRing extends Entity
         super.tick();
         if (!(level() instanceof ServerLevel level))
             return;
-        if (keeper == null || !keeper.isAlive() || !keeper.isAwake() || ThuriferPattern.radius(tickCount - 1) > reach())
+        if (spent())
         {
             discard();
             return;
         }
+        sweep(level);
+    }
+
+    /** Whether it has crossed all it runs over, or what sent it is gone. */
+    protected boolean spent()
+    {
+        return keeper == null || !keeper.isAlive() || !keeper.isAwake() || ThuriferPattern.radius(tickCount - 1) > reach();
+    }
+
+    /** Strikes whatever its band passes over this tick: the players in its hall. */
+    protected void sweep(ServerLevel level)
+    {
         var low = low();
         var high = high();
         for (var player : level.players())
@@ -130,11 +148,17 @@ public class HymnRing extends Entity
                 continue;
             if (!ThuriferPattern.sweeps(tickCount, Math.hypot(player.getX() - getX(), player.getZ() - getZ())))
                 continue;
-            double top = floorTop(level, player.getX(), player.getY(), player.getZ());
-            if (!Double.isNaN(top) && ThuriferPattern.clears(player.getY() - top))
+            if (aloft(level, player))
                 continue;
             burn(level, player);
         }
+    }
+
+    /** Whether something stands clear enough of the floor under it for a ring to pass under it. */
+    protected static boolean aloft(ServerLevel level, Entity entity)
+    {
+        double top = floorTop(level, entity.getX(), entity.getY(), entity.getZ());
+        return !Double.isNaN(top) && ThuriferPattern.clears(entity.getY() - top);
     }
 
     private void burn(ServerLevel level, Player player)

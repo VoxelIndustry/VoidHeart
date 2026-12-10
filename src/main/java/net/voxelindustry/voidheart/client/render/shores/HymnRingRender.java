@@ -27,7 +27,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 /**
  * A ring of false light running out along the Thurifer's hall: a low wall of pale gold light rays standing at its radius, over a band of glow on the floor
  * as wide as it burns, both rising and falling with the floor under them and left out where a wall or pillar stands. Each is a dark gold tint laid over
- * the stone first, then the light added over it, so it stays gold on pale stone. It fades in as it leaves its Thurifer and out as it reaches the walls.
+ * the stone first, then the light added over it, so it stays gold on pale stone. It fades in as it leaves where it rose and out as it reaches its end, the
+ * walls for the Thurifer's, the fall's reach for a carrier's of its censer.
  * The floor under it is read once a frame, while extracting, a point every {@link #SEGMENT} blocks of its round. Per frame: up to {@link #MOST_SEGMENTS}
  * segments of two to four quads for each ring in view, a hymn sending up to five.
  */
@@ -55,9 +56,10 @@ public class HymnRingRender extends EntityRenderer<HymnRing, HymnRingRender.Stat
     /** The tint laid under the light, and how bright the light is over it. */
     private static final int   TINT          = ARGB.color(110, 0x6A4410);
     private static final int   LIGHT         = ARGB.color(230, 0xFFF1C8);
-    /** Over how many blocks it fades in leaving its Thurifer and out reaching the walls. */
+    /** Over how many blocks it fades in leaving where it rose and out reaching its end, at the most, and at most what share of a small ring's reach. */
     private static final float FADE_IN       = 1.2F;
     private static final float FADE_OUT      = 2.5F;
+    private static final float FADE_SHARE    = 0.3F;
     /** How far apart in height two points of its round may lie before it steps between them rather than slanting. */
     private static final float STEP          = 0.1F;
 
@@ -94,7 +96,8 @@ public class HymnRingRender extends EntityRenderer<HymnRing, HymnRingRender.Stat
         float radius = (float) ring.radius(partialTicks);
         double reach = ring.reach();
         state.radius = radius;
-        state.fade = Mth.clamp(radius / FADE_IN, 0, 1) * Mth.clamp((float) (reach - radius) / FADE_OUT, 0, 1);
+        float fadeIn = Math.min(FADE_IN, (float) reach * FADE_SHARE), fadeOut = Math.min(FADE_OUT, (float) reach * FADE_SHARE);
+        state.fade = Mth.clamp(radius / fadeIn, 0, 1) * Mth.clamp((float) (reach - radius) / fadeOut, 0, 1);
         int count = Mth.clamp(Mth.ceil(Mth.TWO_PI * radius / SEGMENT), FEWEST, MOST_SEGMENTS);
         state.count = count;
         var low = ring.low();

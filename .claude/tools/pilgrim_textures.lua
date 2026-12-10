@@ -1276,6 +1276,73 @@ local function incensePuff()
   seed = saved
   return img
 end
+-- The Thurifer's Censer as carried, on a sheet of its own: a short chain of gold links, a cap, a lid pierced with a hole on each side and a wider bowl
+-- beaded round its middle, lit along its top rows and dark along its bottom ones; and, on a sheet of the same layout for the glowing pass, only the
+-- lid's holes, lit with embers. Its own seed
+local CENSER_WORN_BOXES = { chain = { 0, 0, 1, 3, 1 }, cap = { 6, 0, 2, 1, 2 }, lid = { 0, 6, 3, 1, 3 }, bowl = { 0, 12, 4, 2, 4 } }
+local function censerWorn(glow)
+  local saved = seed
+  seed = glow and 2171 or 2170
+  local img = Image(32, 32, ColorMode.RGBA)
+  local function holed(face, x) return face ~= "up" and face ~= "down" and x == 1 end
+  if glow then
+    paintBox(img, CENSER_WORN_BOXES.lid, function(face, x) return holed(face, x) and EMBER[randInt(2, 3)] or nil end)
+    seed = saved
+    return img
+  end
+  paintBox(img, CENSER_WORN_BOXES.chain, function(face, x, y) return (y % 2 == 0) and GOLD[5] or GOLD[3] end)
+  paintBox(img, CENSER_WORN_BOXES.cap, function(face) return face == "up" and GOLD[3] or GOLD[6] end)
+  paintBox(img, CENSER_WORN_BOXES.lid, function(face, x, y, w, h)
+    if holed(face, x) then return CENSER_HOLE end
+    if face == "down" then return (x == 1 and y == 1) and GOLD[4] or GOLD[5] end
+    return (rand() < 0.3) and GOLD[4] or GOLD[5]
+  end)
+  paintBox(img, CENSER_WORN_BOXES.bowl, function(face, x, y, w, h)
+    if face == "down" then return (x == 0 or y == 0 or x == w - 1 or y == h - 1) and GOLD[5] or CENSER_HOLE end
+    if face == "up" then return (rand() < 0.3) and GOLD[1] or GOLD[2] end
+    if y == 0 then return (x % 2 == 0) and GOLD[6] or GOLD[4] end
+    return (rand() < 0.25) and GOLD[2] or GOLD[3]
+  end)
+  seed = saved
+  return img
+end
+-- Its icon: the censer hanging from a loop of chain, its domed lid pierced with embers showing through, a wisp of smoke rising beside the chain, its
+-- bowl round and lit along its upper left over a narrow foot. Lighter than the worn one, so it reads on a slot
+local function censerIcon()
+  local saved = seed
+  seed = 2172
+  local img = Image(16, 16, ColorMode.RGBA)
+  local function put(x, y, color) img:drawPixel(x, y, hex(color)) end
+  -- The chain, a loop at its top
+  for _, p in ipairs({ { 7, 0, 5 }, { 8, 0, 5 }, { 6, 1, 4 }, { 9, 1, 4 }, { 7, 2, 6 }, { 8, 3, 4 }, { 7, 4, 6 } }) do put(p[1], p[2], GOLD[p[3]]) end
+  -- A wisp of smoke
+  for _, p in ipairs({ { 10, 2 }, { 11, 3 }, { 11, 4 }, { 10, 5 } }) do put(p[1], p[2], SMOKE[(p[2] % 2 == 0) and 3 or 2]) end
+  -- The finial and the domed lid, pierced
+  put(7, 5, GOLD[6]); put(8, 5, GOLD[4])
+  for x = 6, 9 do put(x, 6, (x == 6) and GOLD[6] or GOLD[5]) end
+  for x = 5, 10 do
+    if x == 6 or x == 9 then put(x, 7, CENSER_HOLE) elseif x == 7 or x == 8 then put(x, 7, EMBER[x - 6]) else put(x, 7, (x == 5) and GOLD[6] or GOLD[4]) end
+  end
+  for x = 5, 10 do put(x, 8, (x == 5) and GOLD[5] or (x == 10) and GOLD[2] or GOLD[4]) end
+  -- The bowl, round, beaded round its middle
+  local rows = { { 4, 11 }, { 4, 11 }, { 5, 10 }, { 6, 9 } }
+  for i, row in ipairs(rows) do
+    local y = 8 + i
+    for x = row[1], row[2] do
+      local color
+      if i == 2 then color = (x % 2 == 0) and GOLD[7] or GOLD[3]
+      elseif x == row[1] or i == 1 then color = GOLD[6]
+      elseif x == row[2] or i == #rows then color = GOLD[2]
+      else color = (rand() < 0.25) and GOLD[3] or GOLD[4] end
+      put(x, y, color)
+    end
+  end
+  -- The foot
+  for x = 6, 9 do put(x, 13, (x == 6) and GOLD[4] or GOLD[2]) end
+  for x = 5, 10 do put(x, 14, (x == 5) and GOLD[4] or (x == 10) and GOLD[1] or GOLD[3]) end
+  seed = saved
+  return img
+end
 local veil = bloodVeil()
 if blocks then
   veil:saveAs(blocks .. "/blood_veil.png")
@@ -1303,11 +1370,14 @@ if entity then
   thuriferCenser():saveAs(entity .. "/thurifer_censer.png")
   hymnRing():saveAs(entity .. "/hymn_ring.png")
   incensePuff():saveAs(entity .. "/incense_puff.png")
+  censerWorn(false):saveAs(entity .. "/thurifers_censer.png")
+  censerWorn(true):saveAs(entity .. "/thurifers_censer_glow.png")
   bitingCoin():saveAs(entity .. "/biting_coin.png")
 end
 if items then
   icon():saveAs(items .. "/weepers_veil.png")
   oarIcon():saveAs(items .. "/ferrymans_oar.png")
+  censerIcon():saveAs(items .. "/thurifers_censer.png")
   snufferIcon():saveAs(items .. "/lamplighters_snuffer.png")
   ledgerIcon():saveAs(items .. "/tallymans_ledger.png")
   purseIcon():saveAs(items .. "/almoners_purse.png")

@@ -182,6 +182,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.Almoner> ALMONER;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.Thurifer> THURIFER;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.HymnRing> HYMN_RING;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.CenserRing> CENSER_RING;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.BitingCoin> BITING_COIN;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.PurseCoin>  PURSE_COIN;
 
@@ -408,6 +409,13 @@ public class VoidHeartEntities
         FabricDefaultAttributeRegistry.register(THURIFER, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes());
         HYMN_RING = register("hymn_ring", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.pilgrim.HymnRing>of(
                         net.voxelindustry.voidheart.common.content.shores.pilgrim.HymnRing::new, MobCategory.MISC)
+                .sized(0.5F, 0.5F)
+                .clientTrackingRange(12)
+                .updateInterval(20)
+                .noSave()
+                .noSummon());
+        CENSER_RING = register("censer_ring", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.pilgrim.CenserRing>of(
+                        net.voxelindustry.voidheart.common.content.shores.pilgrim.CenserRing::new, MobCategory.MISC)
                 .sized(0.5F, 0.5F)
                 .clientTrackingRange(12)
                 .updateInterval(20)
