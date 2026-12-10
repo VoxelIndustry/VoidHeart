@@ -480,7 +480,7 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
         remember(floor);
     }
 
-    /** Where blood lies on the floor of its hall under a place, the block over the first floor it finds, or null if none is there. */
+    /** Where blood lies on the floor of its hall under a place, the block over the first floor it finds, or null if none is there or it is taken. */
     protected @Nullable BlockPos floorUnder(ServerLevel level, ShoresCitadel citadel, double x, double z)
     {
         int[] hall = citadel.hall();
@@ -492,7 +492,10 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
             cursor.setY(y);
             var below = cursor.below();
             if (level.getBlockState(below).isFaceSturdy(level, below, Direction.UP))
-                return level.getBlockState(cursor).isAir() || level.getBlockState(cursor).is(ShoresContent.BLACK_BLOOD_POOL) ? cursor.immutable() : null;
+            {
+                var state = level.getBlockState(cursor);
+                return state.isAir() || state.is(ShoresContent.BLACK_BLOOD_POOL) || state.is(ShoresContent.COIN_DRIFT) ? cursor.immutable() : null;
+            }
         }
         return null;
     }

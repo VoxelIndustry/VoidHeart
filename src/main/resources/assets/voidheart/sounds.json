@@ -8488,6 +8488,17 @@
       }
     ]
   },
+  "entity.almoner.drift": {
+    "subtitle": "subtitles.voidheart.entity.almoner.drift",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.place",
+        "type": "event",
+        "pitch": 1.5,
+        "volume": 1.0
+      }
+    ]
+  },
   "entity.biting_coin.land": {
     "subtitle": "subtitles.voidheart.entity.biting_coin.land",
     "sounds": [

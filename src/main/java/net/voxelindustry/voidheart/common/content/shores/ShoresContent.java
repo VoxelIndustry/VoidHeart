@@ -46,6 +46,7 @@ public final class ShoresContent
     // The Lamplighter's lamps in its hall, snuffed and kindled in its fight
     public static Block NAVE_LAMP;
     public static Block TALLY_STONE;
+    public static Block COIN_DRIFT;
 
     /** The light a rune panel's lit lines give the hall around them. */
     public static final int RUNE_LIGHT = 7;
@@ -132,6 +133,20 @@ public final class ShoresContent
                         .noLootTable()
                         .pushReaction(PushReaction.IMMOVEABLE), true);
         registerLamps();
+        registerDrifts();
+    }
+
+    private static void registerDrifts()
+    {
+        COIN_DRIFT = VoidHeartBlocks.registerBlock("coin_drift", net.voxelindustry.voidheart.common.content.shores.pilgrim.CoinDriftBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.GOLD)
+                        .sound(net.voxelindustry.voidheart.common.content.shores.pilgrim.CoinDriftBlock.CLINKING)
+                        .strength(-1, 3600000)
+                        .speedFactor(net.voxelindustry.voidheart.common.content.shores.pilgrim.CoinDriftBlock.SLOWING)
+                        .noLootTable()
+                        .isValidSpawn((state, level, pos, type) -> false)
+                        .pushReaction(PushReaction.IMMOVEABLE), false);
     }
 
     private static void registerLamps()

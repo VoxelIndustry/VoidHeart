@@ -40,6 +40,8 @@ final class ShoresModels
     private static final int RUNE_EMISSION = 15;
     /** A pool's plain variants and its glossy one, as {@code .claude/tools/shores_weeping.lua} draws them. */
     private static final int[] POOL_WEIGHTS = { 4, 4, 1 };
+    /** How often each of the coin drift's tops lies, each turned any of four ways. */
+    private static final int[] DRIFT_WEIGHTS = { 4, 4, 2 };
     /** How far over the ground a pool's film lies, a tenth of a pixel as vanilla lays sculk veins. */
     private static final double POOL_LIFT   = 0.1;
 
@@ -65,6 +67,7 @@ final class ShoresModels
         bloodVeil(generator);
         naveLamp(generator);
         tallyStone(generator);
+        coinDrift(generator);
     }
 
     /**
@@ -504,6 +507,65 @@ final class ShoresModels
         }
         element.add("faces", faces);
         return element;
+    }
+
+    /** Drifts of gold coin, a model for each depth and top, the tops turned any of four ways so the heaps never line up. */
+    private static void coinDrift(BlockModelGenerators generator)
+    {
+        var block = ShoresContent.COIN_DRIFT;
+        var dispatch = PropertyDispatch.initial(net.voxelindustry.voidheart.common.content.shores.pilgrim.CoinDriftBlock.DEPTH);
+        Identifier first = null;
+        for (int depth = 1; depth <= net.voxelindustry.voidheart.common.content.shores.pilgrim.AlmonerDrifts.DEPTHS; depth++)
+        {
+            int height = net.voxelindustry.voidheart.common.content.shores.pilgrim.CoinDriftBlock.height(depth);
+            var variants = new ArrayList<Weighted<Variant>>();
+            for (int index = 0; index < DRIFT_WEIGHTS.length; index++)
+            {
+                var model = ModelLocationUtils.getModelLocation(block, "_" + depth + "_" + index);
+                var top = MODID + ":block/shores/coin_drift_" + index;
+                generator.modelOutput.accept(model, () -> driftModel(top, height));
+                var plain = new Variant(model);
+                variants.add(new Weighted<>(plain, DRIFT_WEIGHTS[index]));
+                variants.add(new Weighted<>(plain.with(BlockModelGenerators.Y_ROT_90), DRIFT_WEIGHTS[index]));
+                variants.add(new Weighted<>(plain.with(BlockModelGenerators.Y_ROT_180), DRIFT_WEIGHTS[index]));
+                variants.add(new Weighted<>(plain.with(BlockModelGenerators.Y_ROT_270), DRIFT_WEIGHTS[index]));
+                if (first == null)
+                    first = model;
+            }
+            dispatch.select(depth, new MultiVariant(WeightedList.of(variants)));
+        }
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(dispatch));
+        generator.registerSimpleItemModel(block, first);
+    }
+
+    private static JsonObject driftModel(String top, int height)
+    {
+        var textures = new JsonObject();
+        textures.addProperty("particle", top);
+        textures.addProperty("top", top);
+        textures.addProperty("side", MODID + ":block/shores/coin_drift_side");
+
+        var faces = new JsonObject();
+        for (var face : Direction.values())
+        {
+            var json = new JsonObject();
+            json.addProperty("texture", face.getAxis().isHorizontal() ? "#side" : "#top");
+            json.add("uv", face.getAxis().isHorizontal() ? vector(0, 16 - height, 16, 16) : vector(0, 0, 16, 16));
+            if (face != Direction.UP)
+                json.addProperty("cullface", face.getSerializedName());
+            faces.add(face.getSerializedName(), json);
+        }
+        var element = new JsonObject();
+        element.add("from", vector(0, 0, 0));
+        element.add("to", vector(16, height, 16));
+        element.add("faces", faces);
+        var elements = new JsonArray();
+        elements.add(element);
+
+        var model = new JsonObject();
+        model.add("textures", textures);
+        model.add("elements", elements);
+        return model;
     }
 
     private static JsonArray vector(int... values)

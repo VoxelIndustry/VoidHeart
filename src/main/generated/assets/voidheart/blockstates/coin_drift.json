@@ -1,0 +1,181 @@
+{
+  "variants": {
+    "depth=1": [
+      {
+        "model": "voidheart:block/coin_drift_1_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/coin_drift_1_0",
+        "weight": 4,
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/coin_drift_1_0",
+        "weight": 4,
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/coin_drift_1_0",
+        "weight": 4,
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/coin_drift_1_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/coin_drift_1_1",
+        "weight": 4,
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/coin_drift_1_1",
+        "weight": 4,
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/coin_drift_1_1",
+        "weight": 4,
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/coin_drift_1_2",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/coin_drift_1_2",
+        "weight": 2,
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/coin_drift_1_2",
+        "weight": 2,
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/coin_drift_1_2",
+        "weight": 2,
+        "y": 270
+      }
+    ],
+    "depth=2": [
+      {
+        "model": "voidheart:block/coin_drift_2_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/coin_drift_2_0",
+        "weight": 4,
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/coin_drift_2_0",
+        "weight": 4,
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/coin_drift_2_0",
+        "weight": 4,
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/coin_drift_2_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/coin_drift_2_1",
+        "weight": 4,
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/coin_drift_2_1",
+        "weight": 4,
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/coin_drift_2_1",
+        "weight": 4,
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/coin_drift_2_2",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/coin_drift_2_2",
+        "weight": 2,
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/coin_drift_2_2",
+        "weight": 2,
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/coin_drift_2_2",
+        "weight": 2,
+        "y": 270
+      }
+    ],
+    "depth=3": [
+      {
+        "model": "voidheart:block/coin_drift_3_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/coin_drift_3_0",
+        "weight": 4,
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/coin_drift_3_0",
+        "weight": 4,
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/coin_drift_3_0",
+        "weight": 4,
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/coin_drift_3_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/coin_drift_3_1",
+        "weight": 4,
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/coin_drift_3_1",
+        "weight": 4,
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/coin_drift_3_1",
+        "weight": 4,
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/coin_drift_3_2",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/coin_drift_3_2",
+        "weight": 2,
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/coin_drift_3_2",
+        "weight": 2,
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/coin_drift_3_2",
+        "weight": 2,
+        "y": 270
+      }
+    ]
+  }
+}

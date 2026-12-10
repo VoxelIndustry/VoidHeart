@@ -4957,6 +4957,8 @@
   "subtitles.voidheart.entity.biting_coin.land": "A coin lands",
   "subtitles.voidheart.entity.biting_coin.open": "A coin opens",
   "subtitles.voidheart.entity.biting_coin.snap": "A coin bites",
+  "subtitles.voidheart.entity.almoner.drift": "Coins pour",
+  "block.voidheart.coin_drift": "Coin Drift",
   "block.voidheart.kiln_crucible": "Kiln Crucible",
   "entity.voidheart.cap_mother": "Cap Mother",
   "entity.voidheart.cap_sprout": "Cap Sprout",

@@ -9,7 +9,7 @@
 -- Its mark is a count of glowing green strokes, the near-white line struck across it, and the long stroke that falls when it runs out.
 -- The Tallyman's Ledger, its relic, is a small book of the same leather slung at the small of the back, its icon the ledger hanging from its chain.
 -- The Almoner's purse hangs from a gold cord, coins heaped in its mouth and a sigil stitched on its belly that glows green; its biting coin is a
--- gold coin struck with a hood, hiding a red mouth ringed with teeth.
+-- gold coin struck with a hood, hiding a red mouth ringed with teeth; its hall's drifts are heaps of the same coins.
 -- The Lamplighter's lantern is a cage of verdigrised bronze round a pale green-white flame, on a sheet of its own, and its nave lamps the same bronze over a
 -- wick, their flames tongues of the same fire in four heights, the least guttering; the dark of its hall is a smoky near-black sheet that tiles.
 -- The Weeper's Veil, its relic, is the same lace worn over a player's face with a track of blood under each eye, its icon the veil hanging from its band,
@@ -1023,11 +1023,75 @@ local function bitingCoin()
   seed = saved
   return img
 end
+-- The coin drifts of the Almoner's hall: a top of coins heaped over one another, the gaps between them deep in shadow, each coin's rim lit toward the top
+-- left and dark toward the bottom right, some tipped so they show as ovals, now and then a glint; coins run over the edges and come back on the far side,
+-- so the tops join whichever way each is turned. Three tops, each with its own seed, and a side of coins edge on in rows. Every pixel opaque
+local function wrapPixel(img, x, y, color)
+  img:drawPixel(x % 16, y % 16, hex(color))
+end
+local function coinDriftTop(index)
+  local saved = seed
+  seed = 2110 + index
+  local img = Image(16, 16, ColorMode.RGB)
+  for y = 0, 15 do
+    for x = 0, 15 do img:drawPixel(x, y, hex((rand() < 0.3) and GOLD[1] or GOLD[2])) end
+  end
+  for coin = 1, 14 do
+    local cx, cy = rand() * 16, rand() * 16
+    local rx = 2.1 + rand() * 0.9
+    local ry = (rand() < 0.35) and rx * (0.55 + rand() * 0.2) or rx
+    local struck = rand() < 0.5
+    for y = math.floor(cy - ry) - 1, math.ceil(cy + ry) + 1 do
+      for x = math.floor(cx - rx) - 1, math.ceil(cx + rx) + 1 do
+        local dx, dy = (x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry
+        local d = dx * dx + dy * dy
+        if d <= 1 then
+          local color
+          if d > 0.55 then
+            color = (dx + dy < -0.2) and GOLD[6] or (dx + dy > 0.3) and GOLD[3] or GOLD[5]
+          elseif struck and d < 0.12 then
+            color = GOLD[3]
+          else
+            local r = rand()
+            color = r < 0.25 and GOLD[5] or r < 0.35 and GOLD[3] or GOLD[4]
+          end
+          wrapPixel(img, x, y, color)
+        end
+      end
+    end
+  end
+  for glint = 1, 1 + index % 2 do
+    wrapPixel(img, randInt(0, 15), randInt(0, 15), GOLD[7])
+  end
+  seed = saved
+  return img
+end
+local function coinDriftSide()
+  local saved = seed
+  seed = 2120
+  local img = Image(16, 16, ColorMode.RGB)
+  for y = 0, 15 do
+    local x = randInt(0, 3)
+    for gap = 0, 15 do img:drawPixel(gap, y, hex(GOLD[1])) end
+    while x < 20 do
+      local length = randInt(3, 6)
+      for along = 0, length - 1 do
+        local color = (along == 0 or along == length - 1) and GOLD[3] or ((rand() < 0.3) and GOLD[5] or GOLD[4])
+        wrapPixel(img, x + along, y, color)
+      end
+      x = x + length + randInt(0, 1)
+    end
+  end
+  seed = saved
+  return img
+end
 local veil = bloodVeil()
 if blocks then
   veil:saveAs(blocks .. "/blood_veil.png")
   naveLampFrame():saveAs(blocks .. "/nave_lamp_frame.png")
   naveLampWick():saveAs(blocks .. "/nave_lamp_wick.png")
+  for index = 0, 2 do coinDriftTop(index):saveAs(blocks .. "/coin_drift_" .. index .. ".png") end
+  coinDriftSide():saveAs(blocks .. "/coin_drift_side.png")
   local heights = { 3, 6, 7, 8 }
   for flame = 1, 4 do naveLampFlame(heights[flame], flame == 1):saveAs(blocks .. "/nave_lamp_flame_" .. flame .. ".png") end
 end

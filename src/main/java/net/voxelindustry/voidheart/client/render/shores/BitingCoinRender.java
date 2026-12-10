@@ -27,7 +27,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 /**
  * The Almoner's biting coin: a gold coin twelve block pixels across and two thick, a lid over a base hinged at its back. Flung, it flies its arc from the
  * purse turning end over end; landed, it lies still with a star of light glinting on it now and then, more often as its time runs out; then its lid creaks
- * open on a red mouth ringed with teeth, slams shut, chews a moment if it bit someone, and shrinks away. The coin takes the hall's light, the glint is lit
+ * open on a red mouth ringed with teeth, slams shut, chews a moment if it bit someone, and shrinks away. Landed in a drift, it isn't drawn until it opens. The coin takes the hall's light, the glint is lit
  * whatever the light. Its sides are worked out once, a face for each edge of its round, so it reads as a coin edge on.
  */
 public class BitingCoinRender extends EntityRenderer<BitingCoin, BitingCoinRender.State>
@@ -122,6 +122,7 @@ public class BitingCoinRender extends EntityRenderer<BitingCoin, BitingCoinRende
         float   fromY;
         float   fromZ;
         boolean bit;
+        boolean hidden;
         float   heading;
         int     seed;
     }
@@ -149,6 +150,7 @@ public class BitingCoinRender extends EntityRenderer<BitingCoin, BitingCoinRende
         state.fromY = from.y();
         state.fromZ = from.z();
         state.bit = coin.bit();
+        state.hidden = coin.hidden();
         state.heading = coin.getYRot();
         state.seed = coin.getId();
     }
@@ -196,6 +198,12 @@ public class BitingCoinRender extends EntityRenderer<BitingCoin, BitingCoinRende
         }
 
         int snaps = AlmonerPattern.snapsAt(flight);
+        // In a drift it lies out of sight until it opens
+        if (state.hidden && age < snaps && AlmonerPattern.open(age, flight) <= 0)
+        {
+            poseStack.popPose();
+            return;
+        }
         float chewing = state.bit && age > snaps + AlmonerPattern.SNAP ? age - snaps - AlmonerPattern.SNAP : -1;
         float gape = AlmonerPattern.open(age, flight) * GAPE_DEGREES;
         if (chewing >= 0)
@@ -213,7 +221,7 @@ public class BitingCoinRender extends EntityRenderer<BitingCoin, BitingCoinRende
         poseStack.popPose();
         poseStack.popPose();
 
-        float glint = glint(age, flight, snaps - AlmonerPattern.OPENS, state.seed);
+        float glint = state.hidden ? 0 : glint(age, flight, snaps - AlmonerPattern.OPENS, state.seed);
         if (glint > 0)
         {
             poseStack.pushPose();
