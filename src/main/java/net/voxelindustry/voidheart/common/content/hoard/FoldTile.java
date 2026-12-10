@@ -50,6 +50,11 @@ public class FoldTile extends TileBase
         return storage;
     }
 
+    @Nullable UUID owner()
+    {
+        return owner;
+    }
+
     public void setOwner(UUID owner)
     {
         this.owner = owner;

@@ -113,7 +113,8 @@ public final class HoardContent
     public static void registerCommands(LiteralArgumentBuilder<CommandSourceStack> builder, CommandBuildContext registries)
     {
         builder.then(hoardCommands(literal("hoard"), registries, HoardContent::callerHoard)
-                .then(hoardCommands(literal("covenant"), registries, HoardContent::covenantHoard)));
+                .then(hoardCommands(literal("covenant"), registries, HoardContent::covenantHoard)
+                        .then(literal("log").executes(on(HoardContent::covenantHoard, HoardContent::log)))));
     }
 
     /**
@@ -194,11 +195,12 @@ public final class HoardContent
     /**
      * Pours essence straight into the reserve, for review.
      */
-    private static int pour(CommandContext<CommandSourceStack> context, PocketHoard.Hoard hoard)
+    private static int pour(CommandContext<CommandSourceStack> context, PocketHoard.Hoard hoard) throws CommandSyntaxException
     {
         var id = net.minecraft.commands.arguments.IdentifierArgument.getId(context, "aspect");
         var aspect = net.voxelindustry.voidheart.common.content.essence.EssenceRegistry.ESSENCE_REGISTRY.getValue(id);
         var put = hoard.insertEssence(aspect, IntegerArgumentType.getInteger(context, "amount"));
+        HoardLogs.essence(context.getSource().getServer(), hoard.key(), context.getSource().getPlayerOrException().getUUID(), HoardLedger.Kind.PUT, aspect, put);
         context.getSource().sendSuccess(() -> Component.literal("Poured " + put + " ").append(Component.translatable(aspect.translatableName())), false);
         return (int) put;
     }
@@ -207,7 +209,39 @@ public final class HoardContent
     {
         var stack = ItemArgument.getItem(context, "item").createItemStack(1);
         var put = hoard.insert(ItemVariant.of(stack), IntegerArgumentType.getInteger(context, "count"));
+        HoardLogs.item(context.getSource().getServer(), hoard.key(), context.getSource().getPlayerOrException().getUUID(), HoardLedger.Kind.PUT,
+                ItemVariant.of(stack), put);
         context.getSource().sendSuccess(() -> Component.literal("Put " + put + " ").append(stack.getHoverName()).append(" in the " + title(hoard).toLowerCase(java.util.Locale.ROOT)), false);
         return (int) put;
+    }
+
+    /** How many of the newest events the log command shows. */
+    private static final int LOG_SHOWN = 20;
+
+    /**
+     * Shows the newest events of the covenant's ledger, a line per member per period.
+     */
+    private static int log(CommandContext<CommandSourceStack> context, PocketHoard.Hoard hoard)
+    {
+        var source = context.getSource();
+        var server = source.getServer();
+        var page = HoardLogs.get(server).of(hoard.key().id()).map(ledger -> ledger.page(null, LOG_SHOWN)).orElse(java.util.List.of());
+        if (page.isEmpty())
+            source.sendSuccess(() -> Component.literal("Nothing in the covenant's log"), false);
+        var format = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(java.time.ZoneOffset.UTC);
+        for (var event : page)
+        {
+            var name = net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads.nameOf(server, event.member());
+            var line = Component.literal(format.format(java.time.Instant.ofEpochMilli(event.start())) + (event.day() ? " (day) " : " ")
+                    + (name.isEmpty() ? event.member().toString() : name) + ":");
+            for (var moved : event.lines())
+            {
+                line.append(" " + moved.kind().name().toLowerCase(java.util.Locale.ROOT) + " " + moved.count() + " ");
+                line.append(moved.subject().<Component>map(item -> item.toStack().getHoverName(), aspect -> Component.translatable(aspect.translatableName())));
+                line.append(";");
+            }
+            source.sendSuccess(() -> line, false);
+        }
+        return page.size();
     }
 }

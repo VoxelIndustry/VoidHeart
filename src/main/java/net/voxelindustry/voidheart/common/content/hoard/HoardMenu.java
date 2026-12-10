@@ -303,11 +303,20 @@ public class HoardMenu extends AbstractContainerMenu
             player.getInventory().add(stack);
             if (!stack.isEmpty())
                 hoard.restore(variant, stack.getCount());
+            taken -= stack.getCount();
         }
         else if (carried.isEmpty())
             setCarried(variant.toStack(taken));
         else
             carried.grow(taken);
+        log(HoardLedger.Kind.TOOK, variant, taken);
+    }
+
+    /** Counts what the player moved in the ledger, when the hoard is a covenant's. */
+    private void log(HoardLedger.Kind kind, ItemVariant variant, long count)
+    {
+        if (player instanceof ServerPlayer serverPlayer)
+            HoardLogs.item(serverPlayer.level().getServer(), key, player.getUUID(), kind, variant, count);
     }
 
     void putCarried()
@@ -317,8 +326,10 @@ public class HoardMenu extends AbstractContainerMenu
         if (hoard == null || carried.isEmpty())
             return;
 
-        var put = (int) hoard.insert(ItemVariant.of(carried), carried.getCount());
+        var variant = ItemVariant.of(carried);
+        var put = (int) hoard.insert(variant, carried.getCount());
         carried.shrink(put);
+        log(HoardLedger.Kind.PUT, variant, put);
     }
 
     @Override
@@ -330,9 +341,11 @@ public class HoardMenu extends AbstractContainerMenu
             return ItemStack.EMPTY;
 
         var stack = slot.getItem();
-        var put = (int) hoard.insert(ItemVariant.of(stack), stack.getCount());
+        var variant = ItemVariant.of(stack);
+        var put = (int) hoard.insert(variant, stack.getCount());
         if (put > 0)
         {
+            log(HoardLedger.Kind.PUT, variant, put);
             stack.shrink(put);
             slot.setChanged();
         }

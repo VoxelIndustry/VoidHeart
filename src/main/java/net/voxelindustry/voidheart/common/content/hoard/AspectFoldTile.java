@@ -129,7 +129,10 @@ public class AspectFoldTile extends TileBase implements IEssenceReceiver
             return 0;
         var paid = VoidEnergy.draw(serverLevel, worldPosition, HoardBalance.toll(contravoid(type), wanted));
         var letIn = Math.min(wanted, HoardBalance.affordableEssence(contravoid(type), paid));
-        return clamp(hoard().insertEssence(type, letIn));
+        var hoard = hoard();
+        var put = clamp(hoard.insertEssence(type, letIn));
+        HoardLogs.essence(serverLevel.getServer(), hoard.key(), owner, HoardLedger.Kind.PUT, type, put);
+        return put;
     }
 
     @Override
@@ -147,7 +150,10 @@ public class AspectFoldTile extends TileBase implements IEssenceReceiver
         var hoard = hoard();
         if (hoard == null || !isOpen())
             return 0;
-        return clamp(hoard.extractEssence(type, amount));
+        var taken = clamp(hoard.extractEssence(type, amount));
+        if (level instanceof ServerLevel serverLevel)
+            HoardLogs.essence(serverLevel.getServer(), hoard.key(), owner, HoardLedger.Kind.TOOK, type, taken);
+        return taken;
     }
 
     /**
@@ -158,7 +164,12 @@ public class AspectFoldTile extends TileBase implements IEssenceReceiver
     {
         var hoard = hoard();
         if (hoard != null && amount > 0)
+        {
             hoard.restoreEssence(type, amount);
+            // Given back as soon as taken, so it was never taken
+            if (level instanceof ServerLevel serverLevel)
+                HoardLogs.essence(serverLevel.getServer(), hoard.key(), owner, HoardLedger.Kind.TOOK, type, -amount);
+        }
     }
 
     @Override

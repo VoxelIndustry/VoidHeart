@@ -49,6 +49,7 @@ import net.voxelindustry.voidheart.common.content.hoard.FoldTile;
 import net.voxelindustry.voidheart.common.content.hoard.HoardBalance;
 import net.voxelindustry.voidheart.common.content.hoard.HoardCofferTile;
 import net.voxelindustry.voidheart.common.content.hoard.HoardContent;
+import net.voxelindustry.voidheart.common.content.hoard.HoardLedger;
 import net.voxelindustry.voidheart.common.content.hoard.HoardMenu;
 import net.voxelindustry.voidheart.common.content.hoard.HoardReach;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
@@ -678,6 +679,8 @@ public class HoardClientTest implements FabricClientGameTest
             expect(covenant.count(DIAMOND) == COVENANT_DIAMONDS, "the covenant's hoard holds " + covenant.count(DIAMOND) + " diamonds");
             expect(covenant.key().isCovenant(), "the covenant's hoard is keyed as a player's own");
             expect(hoard(minecraft).count(DIAMOND) == own, "filling the covenant's hoard put diamonds in the player's own");
+            expect(logged(minecraft, covenantId(minecraft), player(minecraft).getUUID(), HoardLedger.Kind.PUT, Items.DIAMOND) == COVENANT_DIAMONDS,
+                    "the covenant's log does not count the diamonds the player put in");
         });
         return own;
     }
@@ -748,6 +751,43 @@ public class HoardClientTest implements FabricClientGameTest
             player.closeContainer();
             sneakClick(player, level, FOLD);
             expect(fold.getWidenedTo() != null, "the player flipped a Fold their mate set down");
+
+            // What moves through the mate's widened Fold counts as the mate's; what the player puts in by hand, as theirs; an aborted move, as no one's
+            var covenantId = covenantId(minecraft);
+            try (var transaction = Transaction.openOuter())
+            {
+                expect(fold.storage().insert(DIRT, 3, transaction) == 3, "the mate's widened Fold took no dirt");
+                transaction.abort();
+            }
+            try (var transaction = Transaction.openOuter())
+            {
+                fold.storage().insert(DIRT, 3, transaction);
+                transaction.commit();
+            }
+            expect(logged(minecraft, covenantId, MATE, HoardLedger.Kind.PUT, Items.DIRT) == 3,
+                    "the covenant's log counts " + logged(minecraft, covenantId, MATE, HoardLedger.Kind.PUT, Items.DIRT) + " dirt through the mate's Fold, expected 3");
+            expect(logged(minecraft, covenantId, player.getUUID(), HoardLedger.Kind.PUT, Items.DIRT) == 0, "the mate's Fold's dirt was counted as the player's");
+            plainClick(player, level, FOLD);
+            var menu = (HoardMenu) player.containerMenu;
+            player.getInventory().setItem(9, new ItemStack(Items.COBBLESTONE, 5));
+            var slot = java.util.stream.IntStream.range(0, menu.slots.size())
+                    .filter(index -> menu.slots.get(index).container == player.getInventory() && menu.slots.get(index).getContainerSlot() == 9).findFirst().orElseThrow();
+            menu.quickMoveStack(player, slot);
+            player.closeContainer();
+            expect(logged(minecraft, covenantId, player.getUUID(), HoardLedger.Kind.PUT, Items.COBBLESTONE) == 5,
+                    "the covenant's log does not count the cobblestone the player put in by hand");
+            int shown;
+            try
+            {
+                shown = minecraft.getCommands().getDispatcher().execute("voidheart hoard covenant log", minecraft.createCommandSourceStack().withEntity(player));
+            }
+            catch (com.mojang.brigadier.exceptions.CommandSyntaxException exception)
+            {
+                throw new AssertionError("the covenant log command failed", exception);
+            }
+            expect(shown >= 2, "the covenant log command shows " + shown + " event(s), expected the player's and the mate's");
+            covenantHoard(minecraft).extract(DIRT, 3);
+            covenantHoard(minecraft).extract(COBBLE, 5);
             fold.setOwner(player.getUUID());
             sneakClick(player, level, FOLD);
             expect(fold.getWidenedTo() == null && fold.hoard() != null && !fold.hoard().key().isCovenant(), "a Fold kept again should open onto the player's own hoard");

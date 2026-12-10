@@ -20,6 +20,8 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.voxelindustry.steamlayer.tile.TileBase;
 import net.voxelindustry.voidheart.common.content.hoard.HoardKey;
+import net.voxelindustry.voidheart.common.content.hoard.HoardLedger;
+import net.voxelindustry.voidheart.common.content.hoard.HoardLogs;
 import net.voxelindustry.voidheart.common.content.hoard.HoardReach;
 import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
 import net.voxelindustry.voidheart.common.content.hoard.Widening;
@@ -74,6 +76,8 @@ public class OfficiantTile extends TileBase
     private HoardKey serving;
     @Nullable
     private UUID servingFor;
+    /** The covenant whose ledger counts the craft it works, having drawn on or crafting into its hoard, or null. */
+    private UUID logsTo;
     /** What goes back to the hoard: results, remainders, strays, or the ingredients of a craft that never ran. */
     private final List<ItemStack> held = new ArrayList<>();
     private int waited;
@@ -378,7 +382,10 @@ public class OfficiantTile extends TileBase
             if (outcome.failed())
                 WorksState.get(server).edit(servingKey()).giveBack(claim);
             else
+            {
                 WorksState.get(server).edit(servingKey()).finish(claim);
+                logCraft(server, claim.count());
+            }
             release();
             setChanged();
             store(level, hoard);
@@ -403,7 +410,12 @@ public class OfficiantTile extends TileBase
         var recipe = offer.recipe();
         var from = hoards.of(offer.scope());
         var batched = station.kind().isBatched();
+        var drawsOn = Drawing.drawnBy(server, offer.orderer()).flatMap(hoards::findCovenant);
+        var drawnBefore = drawsOn.map(PocketHoard.Hoard::version).orElse(0L);
         var ingredients = batched ? Ingredients.takeBatch(recipe, offer.stock(), claimed.count()) : Ingredients.take(recipe, offer.stock());
+        // A craft into the covenant's hoard, or one that took anything of it, is counted in its ledger as the craft
+        logsTo = offer.scope().isCovenant() ? offer.scope().id()
+                : drawsOn.filter(covenant -> covenant.version() != drawnBefore).map(covenant -> covenant.key().id()).orElse(null);
         charge -= Ingredients.items(ingredients) * WorksBalance.ITEM_COST;
         claim = claimed;
         serving = offer.scope().isCovenant() ? offer.scope() : null;
@@ -632,14 +644,30 @@ public class OfficiantTile extends TileBase
             return false;
         items.stream().filter(stack -> !stack.isEmpty()).forEach(stack -> officiant.held.add(stack.copy()));
         WorksState.get(serverLevel.getServer()).edit(officiant.servingKey()).finish(officiant.claim, done);
+        officiant.logCraft(serverLevel.getServer(), Math.min(done, officiant.claim.count()));
         officiant.release();
         officiant.setChanged();
         return true;
     }
 
+    /**
+     * Counts the crafts its claim made in the ledger of the covenant it drew on or crafted into, as what they made, under who ordered them.
+     */
+    private void logCraft(net.minecraft.server.MinecraftServer server, long crafts)
+    {
+        if (logsTo == null || claim == null || crafts <= 0)
+            return;
+        var recipes = WorksCatalogues.of(server, servingKey(), orderer(), PocketHoard.get(server).of(servingKey())).byId(claim.recipe());
+        if (recipes.isEmpty() || recipes.getFirst().outputs().isEmpty())
+            return;
+        var made = recipes.getFirst().outputs().getFirst();
+        HoardLogs.item(server, HoardKey.covenant(logsTo), orderer(), HoardLedger.Kind.CRAFTED, made.item(), made.count() * crafts);
+    }
+
     private void release()
     {
         claim = null;
+        logsTo = null;
         ticket = null;
         workedAt = null;
         waited = 0;
@@ -734,6 +762,7 @@ public class OfficiantTile extends TileBase
             works.finish(claim);
         else
             works.finish(claim, left.done());
+        logCraft(level.getServer(), claim.station().isInstant() ? claim.count() : left.done());
         release();
         setChanged();
         store(level, hoard);
@@ -824,6 +853,7 @@ public class OfficiantTile extends TileBase
                     WorksState.get(serverLevel.getServer()).edit(servingKey()).finish(claim);
                 else
                     WorksState.get(serverLevel.getServer()).edit(servingKey()).finish(claim, left.done());
+                logCraft(serverLevel.getServer(), claim.station().isInstant() ? claim.count() : left.items().isEmpty() ? 0 : left.done());
             }
             release();
         }
@@ -839,6 +869,7 @@ public class OfficiantTile extends TileBase
         claim = tag.read("claim", WorksQueue.Claim.CODEC).orElse(null);
         serving = tag.read("serving", HoardKey.CODEC).orElse(null);
         servingFor = serving == null ? null : tag.read("serving_for", UUIDUtil.CODEC).orElse(null);
+        logsTo = claim == null ? null : tag.read("logs_to", UUIDUtil.CODEC).orElse(null);
         ticket = claim == null ? null : tag.read("ticket", UUIDUtil.CODEC).orElse(null);
         workedAt = claim == null ? null : tag.read("worked_at", BlockPos.CODEC).orElse(null);
         held.clear();
@@ -871,6 +902,8 @@ public class OfficiantTile extends TileBase
             tag.store("serving_for", UUIDUtil.CODEC, servingFor);
         if (claim != null && ticket != null)
             tag.store("ticket", UUIDUtil.CODEC, ticket);
+        if (claim != null && logsTo != null)
+            tag.store("logs_to", UUIDUtil.CODEC, logsTo);
         if (claim != null && workedAt != null)
             tag.store("worked_at", BlockPos.CODEC, workedAt);
         if (!held.isEmpty())

@@ -376,4 +376,19 @@ public final class GameTestKit
         }
         throw new AssertionError("No district of " + theme);
     }
+
+    /**
+     * @return how many of the item the covenant's ledger counts under the member for that kind of move, across every period
+     */
+    public static long logged(MinecraftServer minecraft, java.util.UUID covenant, java.util.UUID member,
+                              net.voxelindustry.voidheart.common.content.hoard.HoardLedger.Kind kind, net.minecraft.world.item.Item item)
+    {
+        return net.voxelindustry.voidheart.common.content.hoard.HoardLogs.get(minecraft).of(covenant)
+                .map(ledger -> ledger.page(null, Integer.MAX_VALUE).stream()
+                        .filter(event -> event.member().equals(member))
+                        .flatMap(event -> event.lines().stream())
+                        .filter(line -> line.kind() == kind && line.subject().left().filter(variant -> variant.getItem() == item).isPresent())
+                        .mapToLong(line -> line.count()).sum())
+                .orElse(0L);
+    }
 }

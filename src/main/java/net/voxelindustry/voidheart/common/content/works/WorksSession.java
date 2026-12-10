@@ -221,7 +221,7 @@ public final class WorksSession
 
     void cancel(int job)
     {
-        WorksState.get(player.level().getServer()).edit(scope()).cancel(job);
+        WorksContent.cancel(player.level().getServer(), scope(), job, player.getUUID());
         broadcast(true);
     }
 

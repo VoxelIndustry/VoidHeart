@@ -21,6 +21,8 @@ import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.voxelindustry.voidheart.common.content.hoard.HoardKey;
+import net.voxelindustry.voidheart.common.content.hoard.HoardLogs;
+import net.voxelindustry.voidheart.common.content.hoard.HoardLedger;
 import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.item.LoreBlockItem;
@@ -385,13 +387,31 @@ public final class WorksContent
         return jobs.size();
     }
 
+    /**
+     * Cancels an order as a player asked, counting what it was to make under them in the covenant's ledger when it was the covenant's.
+     *
+     * @return whether there was such an order
+     */
+    public static boolean cancel(MinecraftServer server, HoardKey scope, int job, UUID by)
+    {
+        var state = WorksState.get(server);
+        var found = state.of(scope).jobs().stream().filter(existing -> existing.id() == job).findFirst();
+        if (found.isEmpty())
+            return false;
+        var graph = state.works(scope).graphs().get(job);
+        state.edit(scope).cancel(job);
+        if (graph != null && !graph.nodes().isEmpty())
+            HoardLogs.item(server, scope, by, HoardLedger.Kind.CANCELLED, graph.nodes().getFirst().item(), found.get().count());
+        return true;
+    }
+
     private static int cancel(CommandContext<CommandSourceStack> context, boolean covenant) throws CommandSyntaxException
     {
         var scope = scope(context, covenant);
         if (scope == null)
             return 0;
         var job = IntegerArgumentType.getInteger(context, "job");
-        var cancelled = WorksState.get(context.getSource().getServer()).edit(scope).cancel(job);
+        var cancelled = cancel(context.getSource().getServer(), scope, job, context.getSource().getPlayerOrException().getUUID());
         context.getSource().sendSuccess(() -> Component.literal(cancelled ? "Cancelled order #" + job : "No order #" + job), false);
         return cancelled ? 1 : 0;
     }

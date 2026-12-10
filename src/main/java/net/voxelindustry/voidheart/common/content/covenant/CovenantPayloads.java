@@ -311,7 +311,7 @@ public final class CovenantPayloads
         return new Person(id, nameOf(server, id), server.getPlayerList().getPlayer(id) != null);
     }
 
-    static String nameOf(MinecraftServer server, UUID id)
+    public static String nameOf(MinecraftServer server, UUID id)
     {
         var online = server.getPlayerList().getPlayer(id);
         if (online != null)
