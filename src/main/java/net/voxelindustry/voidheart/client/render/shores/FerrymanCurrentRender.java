@@ -14,8 +14,10 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.Ferryman;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymanCurrent;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymanPattern;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymanTide;
 
 /**
  * The Ferryman's current: a lane of the tide's starry dark over its hall's floor, a hand deep. Through its telegraph only dark wet streaks run along the
@@ -26,8 +28,11 @@ import net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymanPattern
  */
 public class FerrymanCurrentRender extends EntityRenderer<FerrymanCurrent, FerrymanCurrentRender.State>
 {
-    /** How deep the sheet lies over the floor, and how far over it the foam floats. */
+    /** How deep the sheet lies over the floor, how far it stands over its hall's tide while that is in, and how far over it the foam floats. */
     private static final float  DEPTH        = 0.16F;
+    private static final float  OVER_TIDE    = 0.04F;
+    /** How far off its Ferryman may hover. */
+    private static final double FERRYMAN_NEAR = 64;
     private static final float  FOAM_LIFT    = 0.012F;
     /** How fast the crests roll toward the Ferryman while it runs, and through its telegraph, in blocks a tick, and how long a tile of them is. */
     private static final float  RUN_SPEED    = 0.22F;
@@ -51,6 +56,7 @@ public class FerrymanCurrentRender extends EntityRenderer<FerrymanCurrent, Ferry
         float width;
         int   flow;
         float age;
+        float depth;
         final float[] covered = new float[2];
     }
 
@@ -75,6 +81,11 @@ public class FerrymanCurrentRender extends EntityRenderer<FerrymanCurrent, Ferry
         state.flow = current.flow();
         state.age = current.tickCount + partialTicks;
         FerrymanPattern.covered(state.age, state.length, state.flow, state.covered);
+        // Over its hall's tide while that is in, so the current still shows running through it
+        state.depth = DEPTH;
+        for (var ferryman : current.level().getEntitiesOfClass(Ferryman.class, current.getBoundingBox().inflate(FERRYMAN_NEAR)))
+            if (ferryman.tideLevel() > 0)
+                state.depth = (float) FerrymanTide.DEPTH + OVER_TIDE;
     }
 
     @Override
@@ -111,21 +122,21 @@ public class FerrymanCurrentRender extends EntityRenderer<FerrymanCurrent, Ferry
         {
             float[] a = corner(dirX, dirZ, near, -half), b = corner(dirX, dirZ, far, -half);
             float[] c = corner(dirX, dirZ, far, half), d = corner(dirX, dirZ, near, half);
-            plain(pose, buffer, a[0], DEPTH, a[1], b[0], DEPTH, b[1], c[0], DEPTH, c[1], d[0], DEPTH, d[1]);
-            plain(pose, buffer, a[0], 0, a[1], b[0], 0, b[1], b[0], DEPTH, b[1], a[0], DEPTH, a[1]);
-            plain(pose, buffer, d[0], 0, d[1], c[0], 0, c[1], c[0], DEPTH, c[1], d[0], DEPTH, d[1]);
-            plain(pose, buffer, a[0], 0, a[1], d[0], 0, d[1], d[0], DEPTH, d[1], a[0], DEPTH, a[1]);
-            plain(pose, buffer, b[0], 0, b[1], c[0], 0, c[1], c[0], DEPTH, c[1], b[0], DEPTH, b[1]);
+            plain(pose, buffer, a[0], state.depth, a[1], b[0], state.depth, b[1], c[0], state.depth, c[1], d[0], state.depth, d[1]);
+            plain(pose, buffer, a[0], 0, a[1], b[0], 0, b[1], b[0], state.depth, b[1], a[0], state.depth, a[1]);
+            plain(pose, buffer, d[0], 0, d[1], c[0], 0, c[1], c[0], state.depth, c[1], d[0], state.depth, d[1]);
+            plain(pose, buffer, a[0], 0, a[1], d[0], 0, d[1], d[0], state.depth, d[1], a[0], state.depth, a[1]);
+            plain(pose, buffer, b[0], 0, b[1], c[0], 0, c[1], c[0], state.depth, c[1], b[0], state.depth, b[1]);
         });
         float scroll = state.age * RUN_SPEED / CREST_TILE;
         collector.submitCustomGeometry(poseStack, CREST, (pose, buffer) ->
-                foam(pose, buffer, dirX, dirZ, half, near, far, DEPTH + FOAM_LIFT, scroll, CREST_TILE, CREST_ALPHA, CREST_ALPHA, TideRender.FOAM_TINT, light));
+                foam(pose, buffer, dirX, dirZ, half, near, far, state.depth + FOAM_LIFT, scroll, CREST_TILE, CREST_ALPHA, CREST_ALPHA, TideRender.FOAM_TINT, light));
         // A fringe of foam at the front rushing in, or at the end draining back
         boolean rushing = near > 0;
         float fringeFrom = rushing ? near : Math.max(0, far - FRINGE_DEPTH);
         float fringeTo = rushing ? Math.min(far, near + FRINGE_DEPTH) : far;
         collector.submitCustomGeometry(poseStack, FRINGE, (pose, buffer) ->
-                foam(pose, buffer, dirX, dirZ, half, fringeFrom, fringeTo, DEPTH + FOAM_LIFT * 2, 0, FRINGE_DEPTH,
+                foam(pose, buffer, dirX, dirZ, half, fringeFrom, fringeTo, state.depth + FOAM_LIFT * 2, 0, FRINGE_DEPTH,
                         rushing ? FRINGE_ALPHA : 0, rushing ? 0 : FRINGE_ALPHA, TideRender.FOAM_TINT, light));
     }
 

@@ -8322,5 +8322,20 @@
         "volume": 0.8
       }
     ]
+  },
+  "entity.ferryman.flood": {
+    "subtitle": "subtitles.voidheart.entity.ferryman.flood",
+    "sounds": [
+      {
+        "name": "minecraft:ambient/nether/basalt_deltas/long_debris1",
+        "pitch": 0.28,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:ambient/nether/basalt_deltas/long_debris2",
+        "pitch": 0.28,
+        "volume": 1.0
+      }
+    ]
   }
 }

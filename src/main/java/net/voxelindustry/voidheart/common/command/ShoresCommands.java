@@ -18,6 +18,7 @@ import net.voxelindustry.voidheart.common.content.shores.ShoresClocks;
 import net.voxelindustry.voidheart.common.content.shores.ThroneWatch;
 import net.voxelindustry.voidheart.common.content.shores.army.MusterMending;
 import net.voxelindustry.voidheart.common.content.shores.army.MusterWaves;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.Ferryman;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimHalls;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimRunes;
@@ -209,6 +210,10 @@ final class ShoresCommands
                         .executes(context -> goToHall(context, IntegerArgumentType.getInteger(context, "dominion"))))
                 .then(literal("rune").then(argument("broken", IntegerArgumentType.integer(0, PilgrimRunes.RUNES - 1))
                         .executes(context -> breakRunes(context, IntegerArgumentType.getInteger(context, "broken")))));
+        var flood = literal("flood");
+        for (var phase : ShoresTide.Phase.values())
+            flood.then(literal(phase.name().toLowerCase(Locale.ROOT)).executes(context -> floodHall(context, phase)));
+        node.then(flood);
         for (var act : PilgrimAct.values())
             node.then(literal(act.name().toLowerCase(Locale.ROOT)).executes(context -> actOnPilgrim(context, act)));
         return node;
@@ -309,6 +314,21 @@ final class ShoresCommands
         pilgrim.setHealth(Math.min(pilgrim.getHealth(), PilgrimRunes.healthAt(broken, pilgrim.getMaxHealth())));
         context.getSource().sendSuccess(() -> Component.literal("The " + pilgrim.kind().getSerializedName() + " is down to its " + (PilgrimRunes.RUNES - broken)
                 + " last runes"), true);
+        return 1;
+    }
+
+    /** Sets the Ferryman's hall's tide to the middle of a part of its round. */
+    private static int floodHall(CommandContext<CommandSourceStack> context, ShoresTide.Phase phase) throws CommandSyntaxException
+    {
+        var pilgrim = pilgrimHere(context);
+        if (pilgrim == null)
+            return 0;
+        if (!(pilgrim instanceof Ferryman ferryman) || !ferryman.turnTide(phase.ordinal()))
+        {
+            context.getSource().sendFailure(Component.literal("Only the Ferryman's hall floods, from its first broken rune"));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal("The Ferryman's hall's tide turns " + phase.name().toLowerCase(Locale.ROOT)), true);
         return 1;
     }
 

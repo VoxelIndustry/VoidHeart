@@ -3,22 +3,26 @@ package net.voxelindustry.voidheart.gametest;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
+import net.voxelindustry.voidheart.common.content.shores.natives.Backwash;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Ferryman;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymanCurrent;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymanPattern;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimRunes;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimState;
+import net.voxelindustry.voidheart.common.world.shores.ShoresCitadel;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.IntStream;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
@@ -26,8 +30,10 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 /**
  * The Ferryman on real blocks: it hangs dormant before its throne holding its oar upright, and struck it wakes; it sends a current of the tide down its
  * hall at the player, whose floor first runs with surf, then the tide rushes in and draws the player standing in it toward the Ferryman; it draws its oar
- * back and sweeps it round, throwing a player near it away; with its pattern grown it sends two currents at once; and slain it falls, lifting the veil, and
- * re-forms when reset. Takes pictures of it dormant, the current's telegraph and its tide running, the oar drawn back and mid-sweep, and two currents.
+ * back and sweeps it round, throwing a player near it away; with its pattern grown it sends two currents at once, and its hall's own tide comes in from
+ * the side walls until at high water only the slabs and the dais are dry, drawing a player in it toward the wall, with a Backwash rising out of it beside
+ * them; and slain it falls, lifting the veil, and re-forms when reset. Takes pictures of it dormant, the current's telegraph and its tide running, the oar
+ * drawn back and mid-sweep, two currents, its hall's tide coming in and at high water, and a Backwash rising out of it.
  */
 public class ShoresFerrymanClientTest implements FabricClientGameTest
 {
@@ -51,8 +57,16 @@ public class ShoresFerrymanClientTest implements FabricClientGameTest
     private static final int NAVE_BACK    = 16;
     /** The raised slab nearest its throne on its west side, from which the two currents are seen. */
     private static final int SLAB         = 4;
-    /** With its pattern grown to its third step, it sends two currents at once. */
+    /** With its pattern grown to its third step, it sends two currents at once, and its hall's tide covers its whole open floor at high water. */
     private static final int GROWN        = PilgrimRunes.STEP_EVERY * 2;
+    /** How far down the nave the flood is seen from a corner of the dais, so far aside of its throne, how long the client may take to see it turn, and where on the floor the player stands in it. */
+    private static final int FLOOD_LOOK         = 34;
+    private static final int FLOOD_ASIDE        = 7;
+    private static final int FLOOD_WAIT_TICKS   = 60;
+    private static final double FLOOD_IN        = 6.5;
+    /** Down the nave from the Ferryman's throne, between the slabs and clear of where it hovers. */
+    private static final int FLOOD_BACK         = 24;
+    private static final int BACKWASH_WAIT_TICKS = 400;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -192,7 +206,70 @@ public class ShoresFerrymanClientTest implements FabricClientGameTest
                     throne[2] + LANE_LOOK));
             context.waitTicks(FerrymanPattern.FUSE + SETTLE_TICKS);
             context.takeScreenshot("shores-ferryman-currents");
+
+            // Its hall's own tide comes in from the side walls, seen down the nave from a corner of the dais with its currents put away: coming in, then at
+            // high water over the whole open floor
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+            String fromDais = in + aimedPose(throne[0] - FLOOD_ASIDE, hall[1] + ShoresCitadel.DAIS_RISE, throne[2] + 1, throne[0], hall[1],
+                    throne[2] + FLOOD_LOOK);
+            server.runCommand("execute as @a at @a run voidheart shores pilgrim flood rising");
+            server.runCommand(fromDais);
+            waitForClient(context, FLOOD_WAIT_TICKS, "The client should see the hall's tide coming in", minecraft ->
+            {
+                float level = clientFerryman(minecraft).map(Ferryman::tideLevel).orElse(0F);
+                return level > 0.3F && level < 0.7F;
+            });
+            server.runCommand("kill @e[type=voidheart:ferryman_current]");
+            context.waitTicks(2);
+            context.takeScreenshot("shores-ferryman-flood-rising");
+            server.runCommand("execute as @a at @a run voidheart shores pilgrim flood high");
+            server.runCommand(fromDais);
+            waitForClient(context, FLOOD_WAIT_TICKS, "The client should see the hall's tide at high water",
+                    minecraft -> clientFerryman(minecraft).map(Ferryman::tideLevel).orElse(0F) >= 1);
+            server.runCommand("kill @e[type=voidheart:ferryman_current]");
+            context.waitTicks(2);
+            context.takeScreenshot("shores-ferryman-flood-high");
+            server.runOnServer(minecraft ->
+            {
+                var ferryman = ferryman(minecraft, hall);
+                expect(ferryman.tideLevel() >= 1, "The hall's tide should stand at high water");
+                for (int[] cell : citadel.hallFloor())
+                    expect(ferryman.inTide(cell[0] + 0.5, hall[1], cell[1] + 0.5), "High water should cover the open floor at " + cell[0] + ", " + cell[1]);
+                for (int[] raised : citadel.slabs())
+                    expect(!ferryman.inTide((raised[0] + raised[2]) / 2.0 + 0.5, hall[1] + 1, (raised[1] + raised[3]) / 2.0 + 0.5),
+                            "The raised slabs should stay dry");
+                var dais = citadel.stations().getFirst();
+                expect(!ferryman.inTide(dais[0], hall[1] + ShoresCitadel.DAIS_RISE, dais[2]), "The dais should stay dry");
+            });
+
+            // Stood in it on the floor, it draws the player toward the nearer side wall, and a Backwash rises out of it between them and the wall
+            double floodX = hall[0] + FLOOD_IN, floodZ = throne[2] + FLOOD_BACK;
             server.runCommand("effect clear @a minecraft:invisibility");
+            server.runCommand(in + aimedPose(floodX, hall[1], floodZ, hall[0], hall[1], floodZ));
+            // Its currents may run over them too, so the tide's own draw is read as the client works it out rather than from how they move
+            waitForClient(context, SETTLE_TICKS, "The hall's tide should draw the player toward the west wall", minecraft ->
+            {
+                var pull = clientFerryman(minecraft).map(ferryman -> ferryman.tidePull(minecraft.player)).orElse(null);
+                return pull != null && pull.x < 0;
+            });
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+            waitFor(context, server, BACKWASH_WAIT_TICKS, "A Backwash should rise out of the hall's tide near the player and reach for them", minecraft ->
+            {
+                var player = player(minecraft);
+                if (player.distanceToSqr(floodX, hall[1], floodZ) > 4 && backwashes(minecraft, hall).isEmpty())
+                    player.teleportTo(floodX, hall[1], floodZ);
+                return backwashes(minecraft, hall).stream().anyMatch(backwash -> backwash.state() == Backwash.REARING || backwash.state() == Backwash.HOLDING);
+            });
+            context.waitTicks(Backwash.REAR_TICKS / 2);
+            context.takeScreenshot("shores-ferryman-flood-backwash");
+            server.runOnServer(minecraft ->
+            {
+                var player = player(minecraft);
+                for (var backwash : backwashes(minecraft, hall))
+                    expect(backwash.getX() < player.getX() + 1, "The Backwash should rise between the player and the wall");
+            });
+            server.runCommand("execute as @a at @a run voidheart shores pilgrim flood low");
+            waitFor(context, server, BACKWASH_WAIT_TICKS, "The hall's Backwashes should sink as its tide goes out", minecraft -> backwashes(minecraft, hall).isEmpty());
             context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
 
             // Slain, it falls: the veil lifts and its fall is kept, and reset it re-forms
@@ -229,6 +306,19 @@ public class ShoresFerrymanClientTest implements FabricClientGameTest
     private static List<FerrymanCurrent> currents(MinecraftServer minecraft, int[] hall)
     {
         return VoidShores.level(minecraft).getEntitiesOfClass(FerrymanCurrent.class, box(hall));
+    }
+
+    /** The Backwashes risen out of its hall's tide. */
+    private static List<Backwash> backwashes(MinecraftServer minecraft, int[] hall)
+    {
+        return VoidShores.level(minecraft).getEntitiesOfClass(Backwash.class, box(hall), backwash -> backwash.entityTags().contains(Ferryman.HALL_BACKWASH));
+    }
+
+    /** The Ferryman as the client sees it, nearest the player. */
+    private static Optional<Ferryman> clientFerryman(Minecraft minecraft)
+    {
+        var found = minecraft.level.getEntitiesOfClass(Ferryman.class, minecraft.player.getBoundingBox().inflate(96), Ferryman::isAlive);
+        return found.isEmpty() ? Optional.empty() : Optional.of(found.getFirst());
     }
 
     private static AABB box(int[] hall)

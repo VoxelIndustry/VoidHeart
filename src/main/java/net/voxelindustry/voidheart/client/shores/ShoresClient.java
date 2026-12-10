@@ -10,9 +10,11 @@ import net.minecraft.util.Mth;
 import net.voxelindustry.voidheart.client.render.shores.ShoresMobRenderers;
 import net.voxelindustry.voidheart.client.render.shores.ShoresSkyRender;
 import net.voxelindustry.voidheart.client.render.shores.ThroneSightRender;
+import net.voxelindustry.voidheart.client.render.shores.HallTideRender;
 import net.voxelindustry.voidheart.client.render.shores.TideRender;
 import net.voxelindustry.voidheart.common.content.shores.ShoresClocks;
 import net.voxelindustry.voidheart.common.content.shores.ShoresTideEffects;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.Ferryman;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymanCurrent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTerrain;
@@ -20,8 +22,8 @@ import net.voxelindustry.voidheart.common.world.shores.ShoresTide;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 
 /**
- * The client's side of the Shores' weather: the clocks as the server last sent them, the tide drawing the player seaward and a Ferryman's current toward
- * it, the tide's sounds, a swell growing through the minute before it rises and its surf breaking near the front while it is in, and the Weeping's rain
+ * The client's side of the Shores' weather: the clocks as the server last sent them, the tide drawing the player seaward, a Ferryman's current toward
+ * it and its hall's tide toward the side walls, the tide's sounds, a swell growing through the minute before it rises and its surf breaking near the front while it is in, and the Weeping's rain
  * ({@link WeepingWeather}).
  */
 public final class ShoresClient
@@ -57,6 +59,7 @@ public final class ShoresClient
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(ShoresClient::forget));
         ClientTickEvents.END_CLIENT_TICK.register(ShoresClient::tick);
         TideRender.register();
+        HallTideRender.register();
         WeepingWeather.register();
         ThroneSightRender.register();
         ShoresSkyRender.register();
@@ -96,6 +99,12 @@ public final class ShoresClient
         for (var current : minecraft.level.getEntitiesOfClass(FerrymanCurrent.class, player.getBoundingBox().inflate(CURRENT_REACH)))
         {
             var pull = current.pull(player);
+            if (pull != null)
+                player.setDeltaMovement(player.getDeltaMovement().add(pull));
+        }
+        for (var ferryman : minecraft.level.getEntitiesOfClass(Ferryman.class, player.getBoundingBox().inflate(CURRENT_REACH)))
+        {
+            var pull = ferryman.tidePull(player);
             if (pull != null)
                 player.setDeltaMovement(player.getDeltaMovement().add(pull));
         }

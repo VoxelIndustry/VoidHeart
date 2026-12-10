@@ -23,11 +23,14 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTide;
 import org.jspecify.annotations.Nullable;
 
+import java.util.function.BooleanSupplier;
+
 /**
  * A long pale arm of the surf. With the tide in it rises out of the tide's sheet near someone at its edge ({@link BackwashSurf}), sways, and once they
  * come within its reach rears back, then seizes them if they are still there and drags them out toward where it rose and on seaward, until it has held
  * them a while, is struck hard enough to let go, or loses them. Then it sinks back. It never moves from where it rose, and it isn't kept when the world
- * saves.
+ * saves. One risen out of another tide than the coast's, such as a Ferryman's hall's, is told when that tide is in and which way its sea lies
+ * ({@link #riseFrom}).
  */
 public class Backwash extends VoidMonster
 {
@@ -59,6 +62,9 @@ public class Backwash extends VoidMonster
     private int     stateSince;
     private @Nullable Player held;
     private float   struckWhileHolding;
+    /** The tide it rose from when not the coast's, and which way that tide's sea lies; the coast's lies south. */
+    private @Nullable BooleanSupplier tideIn;
+    private Vec3    seaward = new Vec3(0, 0, 1);
 
     public Backwash(EntityType<? extends Backwash> type, Level level)
     {
@@ -116,8 +122,17 @@ public class Backwash extends VoidMonster
         return state() == HOLDING ? held : null;
     }
 
+    /** Rises out of another tide than the coast's: it stays while that tide is in, and drags whoever it holds toward that tide's sea. */
+    public void riseFrom(BooleanSupplier tideIn, Vec3 seaward)
+    {
+        this.tideIn = tideIn;
+        this.seaward = seaward.normalize();
+    }
+
     private boolean tideIn(ServerLevel level)
     {
+        if (tideIn != null)
+            return tideIn.getAsBoolean();
         return ShoresTide.reach(level.getGameTime() + ShoresClocks.get(level.getServer()).tideShift()) >= BackwashRise.TIDE_IN;
     }
 
@@ -219,8 +234,8 @@ public class Backwash extends VoidMonster
     {
         var toward = new Vec3(getX() - player.getX(), 0, getZ() - player.getZ());
         toward = toward.lengthSqr() < 0.25 ? Vec3.ZERO : toward.normalize();
-        var pull = toward.scale(1 - SEAWARD).add(0, 0, SEAWARD);
-        pull = pull.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, PULL) : pull.normalize().scale(PULL);
+        var pull = toward.scale(1 - SEAWARD).add(seaward.scale(SEAWARD));
+        pull = pull.lengthSqr() < 1.0E-4 ? seaward.scale(PULL) : pull.normalize().scale(PULL);
         player.setDeltaMovement(pull.x, Math.min(player.getDeltaMovement().y, 0.05), pull.z);
         player.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 10, HELD_SLOW, false, false));
         if (player instanceof ServerPlayer server)
