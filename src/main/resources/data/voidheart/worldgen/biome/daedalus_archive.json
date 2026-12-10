@@ -1,5 +1,18 @@
 {
   "attributes": {
+    "minecraft:audio/ambient_sounds": {
+      "additions": {
+        "sound": "voidheart:ambient.daedalus.archive.additions",
+        "tick_chance": 0.006
+      },
+      "loop": "voidheart:ambient.daedalus.archive.loop",
+      "mood": {
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "sound": "voidheart:ambient.daedalus.archive.mood",
+        "tick_delay": 6000
+      }
+    },
     "minecraft:visual/fog_color": "#0d0a07",
     "minecraft:visual/fog_start_distance": 12.0,
     "minecraft:visual/fog_end_distance": 72.0

@@ -365,6 +365,7 @@ public class VoidHeartClient implements ClientModInitializer
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.MonasteryFog::tick);
         net.voxelindustry.voidheart.client.SingingSway.register();
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.SingingSway::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.DeafHearing::tick);
         ClientTickEvents.END_CLIENT_TICK.register(InsightMemory::tick);
         ClientTickEvents.END_CLIENT_TICK.register(ArmorSight::tick);
         ArmorWings.register();

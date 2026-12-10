@@ -174,7 +174,10 @@ public class DaedalusSpawningClientTest implements FabricClientGameTest
             boolean jumping = !mob.onGround() && !level.getBlockState(mob.blockPosition().below(2)).isAir();
             // And one that has walked to a ledge stands on its edge, with its middle over the drop
             boolean onAnEdge = mob.onGround() && !level.noCollision(mob, mob.getBoundingBox().move(0, -0.05, 0));
-            expect(!level.getBlockState(mob.blockPosition().below()).isAir() || jumping || onAnEdge || mob instanceof CrawlerMonster || mob.getType() == VoidHeartEntities.EYE_MAW || mob.getType() == VoidHeartEntities.ARCANE_EYE,
+            // The Pendulum hangs over its atrium's well on its chain
+            boolean hung = mob instanceof net.voxelindustry.voidheart.common.content.mob.Pendulum pendulum && pendulum.well() != null
+                           && pendulum.well().holds(mob.getX(), mob.getY(), mob.getZ());
+            expect(!level.getBlockState(mob.blockPosition().below()).isAir() || jumping || onAnEdge || hung || mob instanceof CrawlerMonster || mob.getType() == VoidHeartEntities.EYE_MAW || mob.getType() == VoidHeartEntities.ARCANE_EYE,
                     name + " spawned over nothing at " + mob.blockPosition() + " in " + theme + ", on ground " + mob.onGround() + ", moving " + mob.getDeltaMovement()
                     + ", two below " + level.getBlockState(mob.blockPosition().below(2)) + ", plates near " + BlockPos.betweenClosedStream(mob.getBoundingBox().inflate(2))
                             .filter(at -> level.getBlockState(at).is(VoidHeartBlocks.BULKHEAD_PLATE)).count());

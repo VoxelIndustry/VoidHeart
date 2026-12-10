@@ -72,6 +72,7 @@ public class VoidHeartTiles
     public static BlockEntityType<BulkheadLintelTile> BULKHEAD_LINTEL;
     public static BlockEntityType<net.voxelindustry.voidheart.common.content.daedalus.CisternIntakeTile> CISTERN_INTAKE;
     public static BlockEntityType<net.voxelindustry.voidheart.common.content.daedalus.SpeakingHornTile> SPEAKING_HORN;
+    public static BlockEntityType<net.voxelindustry.voidheart.common.content.daedalus.CatalogueDrawerTile> CATALOGUE_DRAWER;
     public static BlockEntityType<net.voxelindustry.voidheart.common.content.daedalus.ArcCollarTile> ARC_COLLAR;
     public static BlockEntityType<net.voxelindustry.voidheart.common.content.daedalus.RollingStacksTile> ROLLING_STACKS;
     public static BlockEntityType<net.voxelindustry.voidheart.common.content.daedalus.SwingingFlightTile> SWINGING_FLIGHT;
@@ -237,6 +238,8 @@ public class VoidHeartTiles
                 "cistern_intake");
         registerTile(SPEAKING_HORN = FabricBlockEntityTypeBuilder.create(net.voxelindustry.voidheart.common.content.daedalus.SpeakingHornTile::new, VoidHeartBlocks.SPEAKING_HORN).build(),
                 "speaking_horn");
+        registerTile(CATALOGUE_DRAWER = FabricBlockEntityTypeBuilder.create(net.voxelindustry.voidheart.common.content.daedalus.CatalogueDrawerTile::new, VoidHeartBlocks.CATALOGUE_DRAWER).build(),
+                "catalogue_drawer");
         registerTile(ARC_COLLAR = FabricBlockEntityTypeBuilder.create(net.voxelindustry.voidheart.common.content.daedalus.ArcCollarTile::new, VoidHeartBlocks.ARC_COLLAR).build(),
                 "arc_collar");
         registerTile(ROLLING_STACKS = FabricBlockEntityTypeBuilder.create(net.voxelindustry.voidheart.common.content.daedalus.RollingStacksTile::new, VoidHeartBlocks.STACK_RAIL).build(),

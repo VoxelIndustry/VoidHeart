@@ -35,6 +35,10 @@ import net.voxelindustry.voidheart.common.content.mob.FallenAdept;
 import net.voxelindustry.voidheart.common.content.mob.FallenBishop;
 import net.voxelindustry.voidheart.common.content.mob.FallenElder;
 import net.voxelindustry.voidheart.common.content.mob.FallenNovice;
+import net.voxelindustry.voidheart.common.content.mob.Conductor;
+import net.voxelindustry.voidheart.common.content.mob.Crier;
+import net.voxelindustry.voidheart.common.content.mob.Diver;
+import net.voxelindustry.voidheart.common.content.mob.Ingrown;
 import net.voxelindustry.voidheart.common.content.mob.KernacianDragoon;
 import net.voxelindustry.voidheart.common.content.mob.LargeEyeMaw;
 import net.voxelindustry.voidheart.common.content.mob.Legionary;
@@ -107,6 +111,12 @@ public class VoidHeartEntities
     public static EntityType<Legionary> LEGIONARY;
     public static EntityType<Centurion> CENTURION;
     public static EntityType<KernacianDragoon> KERNACIAN_DRAGOON;
+    public static EntityType<Ingrown> INGROWN;
+    public static EntityType<Conductor> CONDUCTOR;
+    public static EntityType<Crier> CRIER;
+    public static EntityType<Diver> DIVER;
+    public static EntityType<net.voxelindustry.voidheart.common.content.mob.Registrar> REGISTRAR;
+    public static EntityType<net.voxelindustry.voidheart.common.content.mob.Pendulum> PENDULUM;
     public static EntityType<net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess> KERNACIAN_MESS;
     public static EntityType<Treant> TREANT;
     public static EntityType<UnderwayKeyEntity> UNDERWAY_KEY;
@@ -546,6 +556,39 @@ public class VoidHeartEntities
                 .clientTrackingRange(10)
                 .updateInterval(1));
         FabricDefaultAttributeRegistry.register(KERNACIAN_DRAGOON, KernacianDragoon.createAttributes());
+
+        INGROWN = register("ingrown", EntityType.Builder.of(Ingrown::new, MobCategory.MONSTER)
+                .sized(1.6F, 2.4F)
+                .eyeHeight(2.05F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(INGROWN, Ingrown.createAttributes());
+        CONDUCTOR = register("conductor", EntityType.Builder.of(Conductor::new, MobCategory.MONSTER)
+                .sized(0.8F, 2.7F)
+                .eyeHeight(2.35F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(CONDUCTOR, Conductor.createAttributes());
+        CRIER = register("crier", EntityType.Builder.of(Crier::new, MobCategory.MONSTER)
+                .sized(1.0F, 2.1F)
+                .eyeHeight(1.6F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(CRIER, Crier.createAttributes());
+        DIVER = register("diver", EntityType.Builder.of(Diver::new, MobCategory.MONSTER)
+                .sized(1.1F, 2.2F)
+                .eyeHeight(1.75F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(DIVER, Diver.createAttributes());
+        REGISTRAR = register("registrar", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.mob.Registrar::new, MobCategory.MONSTER)
+                .sized(1.0F, 2.6F)
+                .eyeHeight(2.1F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(REGISTRAR, net.voxelindustry.voidheart.common.content.mob.Registrar.createAttributes());
+        // Its chain runs far up its atrium's well, so the client hears of it from farther, and its swing is sent every tick
+        PENDULUM = register("pendulum", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.mob.Pendulum::new, MobCategory.MONSTER)
+                .sized((float) net.voxelindustry.voidheart.common.world.daedalus.PendulumSwing.WIDTH, (float) net.voxelindustry.voidheart.common.world.daedalus.PendulumSwing.HEIGHT)
+                .eyeHeight(1.4F)
+                .clientTrackingRange(16)
+                .updateInterval(1));
+        FabricDefaultAttributeRegistry.register(PENDULUM, net.voxelindustry.voidheart.common.content.mob.Pendulum.createAttributes());
         KERNACIAN_MESS = register("kernacian_mess", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess::new, MobCategory.MONSTER)
                 .sized(1.4F, 4.5F)
                 .eyeHeight(4F)

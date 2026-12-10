@@ -205,6 +205,14 @@ public class VoidHeartBlocks
     public static Block STACK_RAIL;
     public static Block STACK_END;
     public static Block FLIGHT_TURNTABLE;
+    public static Block INGROWN_RIDGE;
+    public static Block INGROWN_KNOT;
+    public static Block CONDUCTOR_COIL;
+    public static Block CRIER_BELL;
+    public static Block DIVER_HELMET;
+    public static Block CATALOGUE_DRAWER;
+    public static Block REGISTRAR_LEDGER;
+    public static Block PENDULUM_EYE;
     public static Block FUNERARY_ORB;
     public static Block SARCOPHAGUS;
     public static Block VOIDSTONE_GLYPHS;
@@ -621,6 +629,69 @@ public class VoidHeartBlocks
                 .isValidSpawn(VoidHeartBlocks::never)
                 .pushReaction(PushReaction.IMMOVEABLE)
                 .noLootTable(), true);
+        // Raised by the Ingrown's slam, it crumbles of itself and drops nothing
+        INGROWN_RIDGE = registerBlock("ingrown_ridge", net.voxelindustry.voidheart.common.content.daedalus.IngrownRidgeBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_BLACK)
+                .instrument(NoteBlockInstrument.BASEDRUM)
+                .sound(SoundType.STONE)
+                .strength(0.8F, 1.0F)
+                .isValidSpawn(VoidHeartBlocks::never)
+                .pushReaction(PushReaction.POPPED)
+                .noLootTable(), false);
+        INGROWN_KNOT = registerBlock("ingrown_knot", net.voxelindustry.voidheart.common.content.daedalus.IngrownKnotBlock::new, BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.COLOR_BLACK)
+                        .instrument(NoteBlockInstrument.BASEDRUM)
+                        .requiresCorrectToolForDrops()
+                        .sound(SoundType.STONE)
+                        .strength(1.5F, 6.0F)
+                        .noOcclusion(),
+                (block, properties) -> new LoreBlockItem(block, properties, MODID + ".ingrown_knot.lore"));
+        CONDUCTOR_COIL = registerBlock("conductor_coil", net.voxelindustry.voidheart.common.content.daedalus.ConductorCoilBlock::new, BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.COLOR_ORANGE)
+                        .requiresCorrectToolForDrops()
+                        .sound(SoundType.COPPER)
+                        .strength(2.0F, 6.0F)
+                        .noOcclusion(),
+                (block, properties) -> new LoreBlockItem(block, properties, MODID + ".conductor_coil.lore"));
+        CRIER_BELL = registerBlock("crier_bell", net.voxelindustry.voidheart.common.content.daedalus.CrierBellBlock::new, BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.GOLD)
+                        .requiresCorrectToolForDrops()
+                        .sound(SoundType.METAL)
+                        .strength(2.0F, 6.0F)
+                        .noOcclusion(),
+                (block, properties) -> new LoreBlockItem(block, properties, MODID + ".crier_bell.lore"));
+        DIVER_HELMET = registerBlock("diver_helmet", net.voxelindustry.voidheart.common.content.daedalus.DiverHelmetBlock::new, BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.GOLD)
+                        .requiresCorrectToolForDrops()
+                        .sound(SoundType.COPPER)
+                        .strength(2.0F, 6.0F)
+                        .noOcclusion(),
+                (block, properties) -> new LoreBlockItem(block, properties, MODID + ".diver_helmet.lore"));
+        REGISTRAR_LEDGER = registerBlock("registrar_ledger", net.voxelindustry.voidheart.common.content.daedalus.RegistrarLedgerBlock::new, BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.COLOR_BROWN)
+                        .sound(SoundType.CHISELED_BOOKSHELF)
+                        .strength(1.5F, 3.0F)
+                        .noOcclusion(),
+                (block, properties) -> new LoreBlockItem(block, properties, MODID + ".registrar_ledger.lore"));
+        PENDULUM_EYE = registerBlock("pendulum_eye", net.voxelindustry.voidheart.common.content.daedalus.PendulumEyeBlock::new, BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.COLOR_BLACK)
+                        .requiresCorrectToolForDrops()
+                        .sound(SoundType.CHAIN)
+                        .strength(2.0F, 6.0F)
+                        .lightLevel(net.voxelindustry.voidheart.common.content.daedalus.PendulumEyeBlock::light)
+                        .noOcclusion(),
+                (block, properties) -> new LoreBlockItem(block, properties, MODID + ".pendulum_eye.lore"));
+        // An archive's catalogue drawer breaks like its wall while empty and can't be broken while it holds something; it only comes away whole under silk
+        // touch, and no blast shifts it
+        CATALOGUE_DRAWER = registerBlock("catalogue_drawer", net.voxelindustry.voidheart.common.content.daedalus.CatalogueDrawerBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_BLACK)
+                .instrument(NoteBlockInstrument.BASEDRUM)
+                .requiresCorrectToolForDrops()
+                .sound(SoundType.DEEPSLATE_BRICKS)
+                .strength(3.0F, 3600000.0F)
+                .lightLevel(net.voxelindustry.voidheart.common.content.daedalus.CatalogueDrawerBlock::light)
+                .pushReaction(PushReaction.IMMOVEABLE)
+                .isValidSpawn(VoidHeartBlocks::never), true);
         FUNERARY_ORB = registerBlock("funerary_orb", FuneraryOrbBlock::new, shroudStone().noOcclusion().noCollision().lightLevel(state -> 13)
                 .sound(SoundType.AMETHYST), true);
         SARCOPHAGUS = registerBlock("sarcophagus", SarcophagusBlock::new, shroudStone().noOcclusion(), false);

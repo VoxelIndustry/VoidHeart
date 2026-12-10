@@ -18,6 +18,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.common.content.mob.CorruptedBarnacle;
 import net.voxelindustry.voidheart.common.content.mob.CorruptedCrab;
+import net.voxelindustry.voidheart.common.content.mob.Diver;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 import net.voxelindustry.voidheart.common.world.daedalus.IntakeCycle;
@@ -103,7 +104,7 @@ public class CisternIntakeTile extends BlockEntity
     {
         if (entity.isSpectator() || entity.isPassenger() || entity.noPhysics || !entity.isInWater())
             return false;
-        if (entity instanceof CorruptedCrab || entity instanceof CorruptedBarnacle)
+        if (entity instanceof CorruptedCrab || entity instanceof CorruptedBarnacle || entity instanceof Diver)
             return false;
         if (entity instanceof Player player)
             return level.isClientSide() && player.isLocalInstanceAuthoritative() && !player.getAbilities().flying;

@@ -15,6 +15,21 @@ import net.minecraft.network.chat.Component;
 import net.voxelindustry.voidheart.common.content.armillary.DaedalusConnections;
 import net.voxelindustry.voidheart.common.content.carving.Carving;
 import net.voxelindustry.voidheart.common.content.daedalus.BulkheadLintelTile;
+import net.voxelindustry.voidheart.common.content.mob.Crier;
+import net.voxelindustry.voidheart.common.content.mob.Diver;
+import net.voxelindustry.voidheart.common.content.mob.Pendulum;
+import net.voxelindustry.voidheart.common.content.mob.Registrar;
+import net.voxelindustry.voidheart.common.content.mob.Ingrown;
+import net.minecraft.server.level.ServerPlayer;
+import org.jspecify.annotations.Nullable;
+import net.voxelindustry.voidheart.common.world.daedalus.DaedalusWardens;
+import net.voxelindustry.voidheart.common.world.daedalus.ConductorRing;
+import net.voxelindustry.voidheart.common.world.daedalus.CrierCry;
+import net.voxelindustry.voidheart.common.world.daedalus.DiverDraw;
+import net.voxelindustry.voidheart.common.world.daedalus.RegistrarStamp;
+import net.voxelindustry.voidheart.common.content.mob.Conductor;
+import net.minecraft.world.entity.monster.Monster;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.voxelindustry.voidheart.common.content.carving.CarvingKind;
 import net.voxelindustry.voidheart.common.content.carving.Carvings;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
@@ -26,6 +41,7 @@ import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -73,6 +89,14 @@ final class DaedalusCommands
                         .then(literal("wall").executes(DaedalusCommands::wall)
                                 .then(literal("swallow").executes(DaedalusCommands::swallowByWall))
                                 .then(literal("free").executes(DaedalusCommands::freeFromWall))))
+                .then(literal("warden").executes(context -> warden(context, null))
+                        .then(literal("strike").executes(DaedalusCommands::wardenStrike))
+                        .then(literal("charge")
+                                .then(argument("charge", IntegerArgumentType.integer(0, ConductorRing.MAX_CHARGE)).executes(DaedalusCommands::wardenCharge)))
+                        .then(argument("theme", StringArgumentType.word())
+                                .suggests((context, suggestions) -> SharedSuggestionProvider.suggest(Arrays.stream(DaedalusTheme.values())
+                                        .filter(theme -> DaedalusWardens.of(theme) != null).map(DaedalusTheme::getSerializedName), suggestions))
+                                .executes(context -> warden(context, StringArgumentType.getString(context, "theme")))))
                 .then(literal("party").executes(DaedalusCommands::party)
                         .then(literal("newcomer").executes(DaedalusCommands::newcomer)))
                 .then(literal("carving")
@@ -224,6 +248,96 @@ final class DaedalusCommands
         var gate = VoidDaedalus.visitShroud(player);
         DaedalusConnections.forget(player);
         context.getSource().sendSuccess(() -> Component.literal("Before the shroud gate at " + gate.x() + " " + gate.y() + " " + gate.z()), false);
+        return 1;
+    }
+
+    private static final double WARDEN_RANGE = 48;
+
+    private static int warden(CommandContext<CommandSourceStack> context, @Nullable String themeName) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        DaedalusTheme theme = null;
+        if (themeName != null)
+        {
+            theme = Arrays.stream(DaedalusTheme.values()).filter(value -> value.getSerializedName().equals(themeName) && DaedalusWardens.of(value) != null).findFirst()
+                    .orElseThrow(() -> new SimpleCommandExceptionType(Component.literal("No warden keeps a " + themeName + " district")).create());
+        }
+        var at = VoidDaedalus.visitWarden(player, theme);
+        DaedalusConnections.forget(player);
+        context.getSource().sendSuccess(() -> Component.literal("Before the warden's post at " + at.getX() + " " + at.getY() + " " + at.getZ()), false);
+        return 1;
+    }
+
+    private static Monster nearestWarden(ServerPlayer player) throws CommandSyntaxException
+    {
+        return nearest(player, Monster.class, mob -> mob instanceof Ingrown || mob instanceof Conductor || mob instanceof Crier || mob instanceof Diver
+                                                     || mob instanceof Registrar || mob instanceof Pendulum, "warden");
+    }
+
+    private static <T extends Monster> T nearest(ServerPlayer player, Class<T> kind, java.util.function.Predicate<T> which, String name) throws CommandSyntaxException
+    {
+        return player.level().getEntitiesOfClass(kind, player.getBoundingBox().inflate(WARDEN_RANGE), which)
+                .stream()
+                .min(Comparator.comparingDouble(player::distanceToSqr))
+                .orElseThrow(() -> new SimpleCommandExceptionType(Component.literal("No " + name + " within " + (int) WARDEN_RANGE + " blocks")).create());
+    }
+
+    /** Sets the nearest warden on the player and has it strike as soon as it can: the Ingrown slams the floor, the Conductor plants its staff, the Crier
+     * cries wherever the player stands, the Diver hisses and takes hold of the player if they are still in reach, the Registrar opens its ledger and stamps whoever stands
+     * before it, the Pendulum goes after the player at once if they stand on one of its walkways. */
+    private static int wardenStrike(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var warden = nearestWarden(player);
+        warden.setTarget(player);
+        if (warden instanceof Ingrown ingrown)
+        {
+            if (!ingrown.slamNow())
+                throw new SimpleCommandExceptionType(Component.literal("The Ingrown is already slamming")).create();
+            context.getSource().sendSuccess(() -> Component.literal("The Ingrown slams once it sees you, 3.5 to 11 blocks away on its floor"), false);
+        }
+        else if (warden instanceof Conductor conductor)
+        {
+            if (!conductor.plantNow())
+                throw new SimpleCommandExceptionType(Component.literal("The Conductor is already planting its staff")).create();
+            context.getSource().sendSuccess(() -> Component.literal("The Conductor plants its staff once it sees you within " + (int) ConductorRing.REACH + " blocks"), false);
+        }
+        else if (warden instanceof Crier crier)
+        {
+            if (!crier.cryNow())
+                throw new SimpleCommandExceptionType(Component.literal("The Crier is already crying")).create();
+            context.getSource().sendSuccess(() -> Component.literal("The Crier cries out of itself and every horn within " + (int) CrierCry.REACH + " blocks"), false);
+        }
+        else if (warden instanceof Diver diver)
+        {
+            if (!diver.grabNow())
+                throw new SimpleCommandExceptionType(Component.literal("The Diver is already grabbing")).create();
+            context.getSource().sendSuccess(() -> Component.literal("The Diver hisses, and takes hold of you if you are still within " + DiverDraw.REACH + " blocks"), false);
+        }
+        else if (warden instanceof Registrar registrar)
+        {
+            if (!registrar.stampNow())
+                throw new SimpleCommandExceptionType(Component.literal("The Registrar is already stamping")).create();
+            context.getSource().sendSuccess(() -> Component.literal("The Registrar opens its ledger, and stamps you if you stand before it within " + RegistrarStamp.REACH + " blocks"), false);
+        }
+        else if (warden instanceof Pendulum pendulum)
+        {
+            if (!pendulum.strikeNow())
+                throw new SimpleCommandExceptionType(Component.literal("The Pendulum hangs over no well, or you are not in its atrium")).create();
+            context.getSource().sendSuccess(() -> Component.literal("The Pendulum swings for the walkway you stand on"), false);
+        }
+        return 1;
+    }
+
+    /** Sets how many charges the nearest Conductor holds. */
+    private static int wardenCharge(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        int charge = IntegerArgumentType.getInteger(context, "charge");
+        // The nearest Conductor, whatever other warden stands nearer
+        var conductor = nearest(player, Conductor.class, mob -> true, "Conductor");
+        conductor.setCharge(charge);
+        context.getSource().sendSuccess(() -> Component.literal("The Conductor holds " + charge + " of " + ConductorRing.MAX_CHARGE + " charges"), false);
         return 1;
     }
 

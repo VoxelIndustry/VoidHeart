@@ -22,6 +22,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.mob.Automaton;
+import net.voxelindustry.voidheart.common.content.mob.Conductor;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
@@ -32,8 +33,9 @@ import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 
 /**
  * Keeps a pair of collars' clock from the leading collar. The server shows its phase on all eight collars, which the client reads, and while it arcs strikes
- * each creature in the aisle, or in reach of the line wearing metal, once: hurt, slowed, and an automaton overloaded. A pair missing a collar from either
- * face stays dark. The client sends sparks climbing the collars as they charge, faster as the charge runs out, and the renderer draws the arc.
+ * each creature in the aisle, or in reach of the line wearing metal, once: hurt, slowed, and an automaton overloaded, though a Conductor drinks the arc
+ * instead. A pair missing a collar from either face stays dark. The client sends sparks climbing the collars as they charge, faster as the charge runs out,
+ * and the renderer draws the arc.
  */
 public class ArcCollarTile extends BlockEntity
 {
@@ -102,7 +104,7 @@ public class ArcCollarTile extends BlockEntity
     }
 
     /** Whether both faces the arc runs between still have all their collars. */
-    static boolean intact(Level level, BlockPos lead, boolean alongX)
+    public static boolean intact(Level level, BlockPos lead, boolean alongX)
     {
         int near = DaedalusArcs.COLUMN_WIDTH - 1;
         int far = DaedalusArcs.COLUMN_WIDTH + DaedalusArcs.GAP;
@@ -178,6 +180,12 @@ public class ArcCollarTile extends BlockEntity
         {
             if (!struck.add(entity.getId()))
                 continue;
+            // A Conductor takes the arc into its mast unhurt
+            if (entity instanceof Conductor conductor)
+            {
+                conductor.drink(level);
+                continue;
+            }
             entity.hurtServer(level, level.damageSources().lightningBolt(), ArcCycle.DAMAGE);
             entity.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, ArcCycle.SLOW_TICKS, ArcCycle.SLOW_AMPLIFIER));
             if (entity instanceof Automaton automaton)

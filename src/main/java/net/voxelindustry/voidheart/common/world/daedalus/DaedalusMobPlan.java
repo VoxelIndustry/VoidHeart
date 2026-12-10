@@ -38,6 +38,7 @@ public final class DaedalusMobPlan
     private static final int CELLS_PER_EXTRA_GROUP = 4;
     private static final int VAULT_BONUS = 6;
     private static final int DRAGOON_ROOMS_TRIED = 12;
+    private static final int WARDEN_ROOMS_TRIED = 4;
 
     /**
      * @param group     placements made together share it, as the two halves of a Legionary pair do
@@ -208,6 +209,12 @@ public final class DaedalusMobPlan
             {
                 if (roster.hasFlyers())
                     placeInOpenAir((int) (budget * DaedalusBalance.OPEN_AIR_SHARE));
+                // The warden picks its spot before its garrison gathers round it, as the Dragoon does
+                var warden = DaedalusWardens.of(plan.theme);
+                if (warden == DaedalusMob.PENDULUM)
+                    placePendulum();
+                else if (warden != null)
+                    placeWarden(warden, dragoonRoom);
                 var garrisons = plan.garrisons().rooms();
                 for (int index = 0; index < garrisons.size(); index++)
                 {
@@ -300,6 +307,23 @@ public final class DaedalusMobPlan
         }
 
         /**
+         * The Pendulum keeps no garrison room but the atrium its plan gives it, hung over the middle of its well at its middle walkway.
+         */
+        private void placePendulum()
+        {
+            var well = plan.pendulum();
+            if (well == null)
+                return;
+            int k = (well.floors().get(DaedalusPendulum.startFloor(plan, well)) - 1) / DistrictPos.CELL;
+            int x = well.minX() + (well.maxX() - well.minX() + 1) / 2;
+            int z = well.minZ() + (well.maxZ() - well.minZ() + 1) / 2;
+            int i = Math.floorDiv(x - plan.pos.originX(), DistrictPos.CELL);
+            int j = Math.floorDiv(z - plan.pos.originZ(), DistrictPos.CELL);
+            add(new Placement(DaedalusMob.PENDULUM, i, k, j, groups++, ANYWHERE, x - plan.pos.originX() - i * DistrictPos.CELL, z - plan.pos.originZ() - j * DistrictPos.CELL,
+                    random.nextLong()));
+        }
+
+        /**
          * Painting is the only way to know where furniture leaves room to stand, so the dragoon's spot is tried on the cells of the best rooms in turn until one fits.
          */
         private Room placeDragoon()
@@ -319,32 +343,78 @@ public final class DaedalusMobPlan
             for (int index = 0; index < Math.min(DRAGOON_ROOMS_TRIED, candidates.size()); index++)
             {
                 var room = candidates.get(index);
-                int facing = doorSide(room);
-                long salt = random.nextLong();
-                // The middle of the room in blocks, then each of its floor cells from the nearest
-                int middleX = room.minI() * DistrictPos.CELL + room.cellsWide() * DistrictPos.CELL / 2;
-                int middleZ = room.minJ() * DistrictPos.CELL + room.cellsDeep() * DistrictPos.CELL / 2;
-                var cells = new ArrayList<int[]>();
-                for (int j = room.minJ(); j <= room.maxJ(); j++)
-                {
-                    for (int i = room.minI(); i <= room.maxI(); i++)
-                        cells.add(new int[] { i, j });
-                }
-                cells.sort(java.util.Comparator.comparingInt(cell -> Math.abs(cell[0] * DistrictPos.CELL + 4 - middleX) + Math.abs(cell[1] * DistrictPos.CELL + 4 - middleZ)));
+                var placement = fitInMiddle(DaedalusMob.KERNACIAN_DRAGOON, room, canvas, 0);
+                if (placement == null)
+                    continue;
+                groups++;
+                add(placement);
+                return room;
+            }
+            return null;
+        }
 
-                for (int[] cell : cells)
-                {
-                    int localX = Math.clamp(middleX - cell[0] * DistrictPos.CELL, 0, DistrictPos.CELL - 1);
-                    int localZ = Math.clamp(middleZ - cell[1] * DistrictPos.CELL, 0, DistrictPos.CELL - 1);
-                    var placement = new Placement(DaedalusMob.KERNACIAN_DRAGOON, cell[0], room.minK(), cell[1], groups, facing, localX, localZ, salt);
-                    canvas.reset(placement.chunkX(plan.pos) * 16, placement.chunkZ(plan.pos) * 16);
-                    DistrictPainter.paint(plan, canvas);
-                    if (DaedalusMobSpots.find(canvas, plan.pos, placement, new HashSet<>()) == null)
-                        continue;
-                    groups++;
-                    add(placement);
-                    return room;
-                }
+        /**
+         * The theme's warden keeps the garrison room it suits best and joins its garrison, so the room's strongbox waits for it too. The Dragoon's room is
+         * left to the Dragoon.
+         */
+        private void placeWarden(DaedalusMob warden, @Nullable Room dragoonRoom)
+        {
+            var garrisons = plan.garrisons().rooms();
+            var candidates = new ArrayList<Integer>();
+            for (int index = 0; index < garrisons.size(); index++)
+            {
+                if (!garrisons.get(index).equals(dragoonRoom))
+                    candidates.add(index);
+            }
+            // Scored once each, as a score may walk the whole district's hazard
+            var scores = new int[garrisons.size()];
+            for (int index : candidates)
+                scores[index] = DaedalusWardens.score(warden, plan, garrisons.get(index));
+            candidates.sort((a, b) -> Integer.compare(scores[b], scores[a]));
+
+            var canvas = new DaedalusCanvas(16, 16);
+            for (int index = 0; index < Math.min(WARDEN_ROOMS_TRIED, candidates.size()); index++)
+            {
+                int garrison = candidates.get(index);
+                var placement = fitInMiddle(warden, garrisons.get(garrison), canvas, LANDING_CLEARANCE);
+                if (placement == null)
+                    continue;
+                groups++;
+                add(placement.inGarrison(garrison));
+                return;
+            }
+        }
+
+        /**
+         * Painting is the only way to know where furniture leaves room to stand, so the spot is tried on each floor cell of the room from the nearest to its
+         * middle until one fits, facing a door of the room's. Cells nearer a bridge's landing than the clearance are passed over.
+         */
+        private @Nullable Placement fitInMiddle(DaedalusMob mob, Room room, DaedalusCanvas canvas, double clearance)
+        {
+            int facing = doorSide(room);
+            long salt = random.nextLong();
+            // The middle of the room in blocks, then each of its floor cells from the nearest
+            int middleX = room.minI() * DistrictPos.CELL + room.cellsWide() * DistrictPos.CELL / 2;
+            int middleZ = room.minJ() * DistrictPos.CELL + room.cellsDeep() * DistrictPos.CELL / 2;
+            var cells = new ArrayList<int[]>();
+            for (int j = room.minJ(); j <= room.maxJ(); j++)
+            {
+                for (int i = room.minI(); i <= room.maxI(); i++)
+                    cells.add(new int[] { i, j });
+            }
+            cells.sort(java.util.Comparator.comparingInt(cell -> Math.abs(cell[0] * DistrictPos.CELL + 4 - middleX) + Math.abs(cell[1] * DistrictPos.CELL + 4 - middleZ)));
+
+            for (int[] cell : cells)
+            {
+                if (clearance > 0 && distanceToLanding(cell[0], room.minK(), cell[1]) < clearance)
+                    continue;
+                int localX = Math.clamp(middleX - cell[0] * DistrictPos.CELL, 0, DistrictPos.CELL - 1);
+                int localZ = Math.clamp(middleZ - cell[1] * DistrictPos.CELL, 0, DistrictPos.CELL - 1);
+                var placement = new Placement(mob, cell[0], room.minK(), cell[1], groups, facing, localX, localZ, salt);
+                canvas.reset(placement.chunkX(plan.pos) * 16, placement.chunkZ(plan.pos) * 16);
+                DistrictPainter.paint(plan, canvas);
+                if (DaedalusMobSpots.find(canvas, plan.pos, placement, new HashSet<>()) != null)
+                    return placement;
             }
             return null;
         }

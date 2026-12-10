@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=east,rippling=false": {
+      "model": "voidheart:block/ingrown_knot",
+      "y": 90
+    },
+    "facing=east,rippling=true": {
+      "model": "voidheart:block/ingrown_knot_rippling",
+      "y": 90
+    },
+    "facing=north,rippling=false": {
+      "model": "voidheart:block/ingrown_knot"
+    },
+    "facing=north,rippling=true": {
+      "model": "voidheart:block/ingrown_knot_rippling"
+    },
+    "facing=south,rippling=false": {
+      "model": "voidheart:block/ingrown_knot",
+      "y": 180
+    },
+    "facing=south,rippling=true": {
+      "model": "voidheart:block/ingrown_knot_rippling",
+      "y": 180
+    },
+    "facing=west,rippling=false": {
+      "model": "voidheart:block/ingrown_knot",
+      "y": 270
+    },
+    "facing=west,rippling=true": {
+      "model": "voidheart:block/ingrown_knot_rippling",
+      "y": 270
+    }
+  }
+}

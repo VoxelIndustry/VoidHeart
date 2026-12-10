@@ -153,7 +153,8 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
             motion.add(block.builtInRegistryHolder().key());
         // The Writhing's living stone; the dead eldritch stone in its walls holds nothing
         var engulfing = builder(VoidHeartTags.ENGULFING);
-        for (var block : java.util.List.of(VoidHeartBlocks.VOIDSTONE_WRITHING, VoidHeartBlocks.VOIDSTONE_WRITHING_BLOSSOM, VoidHeartBlocks.VOIDSTONE_WRITHING_MAW))
+        for (var block : java.util.List.of(VoidHeartBlocks.VOIDSTONE_WRITHING, VoidHeartBlocks.VOIDSTONE_WRITHING_BLOSSOM, VoidHeartBlocks.VOIDSTONE_WRITHING_MAW,
+                VoidHeartBlocks.INGROWN_RIDGE))
             engulfing.add(block.builtInRegistryHolder().key());
         // Salt Pits: salt bars a wraith's way through walls, timber and carts come away to an axe, spilled ore to a shovel
         var wraithProof = builder(SaltPitsContent.WRAITH_PROOF).setReplace(false);

@@ -67,7 +67,13 @@ class DaedalusOutranksDepthFiveTest
             entry("CAP_MOTHER", new double[] { 120, 9 }),
             // A colony is six to ten bells of 14 health, each stinging for 2
             entry("COLONY", new double[] { 112, 2 }),
-            entry("LAMMERGEIER", new double[] { 90, 4 }));
+            entry("LAMMERGEIER", new double[] { 90, 4 }),
+            entry("INGROWN", new double[] { 230, 14 }),
+            entry("CONDUCTOR", new double[] { 210, 14 }),
+            entry("CRIER", new double[] { 200, 14 }),
+            entry("DIVER", new double[] { 240, 14 }),
+            entry("REGISTRAR", new double[] { 220, 14 }),
+            entry("PENDULUM", new double[] { 260, 16 }));
 
     /** A mob a player must take seriously: an elite, or one with this much health to begin with. */
     private static final double STRONG_HEALTH = 60;

@@ -31,7 +31,7 @@ public class SpeakingHornBlock extends Block implements EntityBlock
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty SOUNDING = BooleanProperty.create("sounding");
     /** The block event that blows the dust out of its mouth on every client watching. */
-    static final int PUFF = 1;
+    public static final int PUFF = 1;
     private static final int PUFFS = 8;
 
     public SpeakingHornBlock(Properties properties)

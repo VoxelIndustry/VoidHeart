@@ -43,6 +43,8 @@ public final class VoidDaedalus
     private static final int SHROUD_STAND_BACK = 2;
     /** How far out of its doorway, from a bulkhead, the player is stood. */
     private static final int BULKHEAD_STAND_BACK = 4;
+    private static final int WARDEN_SEARCH_RADIUS = 8;
+    private static final int WARDEN_STAND_BACK = 6;
     /** How far from an intake to look for a walkway or causeway to stand on. */
     private static final int INTAKE_STAND_SEARCH = 10;
     /** How far out from a horn's mouth the player is stood, which a cell room's passage always has room for. */
@@ -177,6 +179,80 @@ public final class VoidDaedalus
         if (nearest[0] == null)
             throw new IllegalStateException("No bulkhead in district " + district.x() + " " + district.z());
         return nearest[0];
+    }
+
+    /**
+     * Stands the player in the room of the nearest warden, or the nearest of one theme's, between it and the door it watches, facing the spot it took
+     * shape on, searching out from the district they are in or from the middle.
+     *
+     * @return the spot it took shape on
+     */
+    public static BlockPos visitWarden(ServerPlayer player, @Nullable DaedalusTheme theme)
+    {
+        var level = level(player.level().getServer());
+        long seed = level.getSeed();
+        var from = player.level() == level ? DistrictPos.at(player.getBlockX(), player.getBlockZ()) : new DistrictPos(0, 0);
+        var canvas = new DaedalusCanvas(16, 16);
+        for (int radius = 0; radius <= WARDEN_SEARCH_RADIUS; radius++)
+        {
+            for (int z = -radius; z <= radius; z++)
+            {
+                for (int x = -radius; x <= radius; x++)
+                {
+                    if (Math.max(Math.abs(x), Math.abs(z)) != radius)
+                        continue;
+                    var pos = new DistrictPos(from.x() + x, from.z() + z);
+                    var here = DaedalusTheme.at(pos);
+                    if (DaedalusWardens.of(here) == null || theme != null && here != theme)
+                        continue;
+                    var plan = DistrictPlans.get(seed, pos);
+                    var warden = plan.mobs().placements().stream().filter(placement -> DaedalusWardens.isWarden(placement.mob())).findFirst().orElse(null);
+                    if (warden == null)
+                        continue;
+                    // The Pendulum hangs over its well: the player is stood on its middle walkway, at the rail, facing across
+                    var well = warden.mob() == DaedalusMob.PENDULUM ? plan.pendulum() : null;
+                    if (well != null)
+                    {
+                        int floorY = well.floors().get(DaedalusPendulum.startFloor(plan, well));
+                        for (int direction = 0; direction < Compass.COUNT; direction++)
+                        {
+                            boolean alongX = Compass.isAlongX(direction);
+                            double out = (alongX ? well.halfX() : well.halfZ()) + 1.5;
+                            var stand = new Vec3(well.centreX() + Compass.dx(direction) * out, floorY + 1, well.centreZ() + Compass.dz(direction) * out);
+                            level.getChunk(BlockPos.containing(stand));
+                            if (direction == Compass.COUNT - 1 || level.noCollision(player.getDimensions(player.getPose()).makeBoundingBox(stand)))
+                            {
+                                TeleportUtil.teleport(player, level, stand, Compass.yaw(Compass.opposite(direction)), 0);
+                                return BlockPos.containing(well.centreX(), floorY + 1, well.centreZ());
+                            }
+                        }
+                    }
+                    int chunkX = warden.chunkX(pos);
+                    int chunkZ = warden.chunkZ(pos);
+                    canvas.reset(chunkX * 16, chunkZ * 16);
+                    DistrictPainter.paint(plan, canvas);
+                    for (var stood : DaedalusMobSpawner.stand(plan, canvas, plan.mobs().inChunk(chunkX, chunkZ)))
+                    {
+                        if (stood.placement() != warden)
+                            continue;
+                        var at = stood.pos();
+                        int facing = warden.facing();
+                        // Back toward the door it watches, as near as the room's furniture allows
+                        for (int back = WARDEN_STAND_BACK; back >= 2; back--)
+                        {
+                            var stand = new Vec3(at.getX() + 0.5 + Compass.dx(facing) * back, at.getY(), at.getZ() + 0.5 + Compass.dz(facing) * back);
+                            level.getChunk(BlockPos.containing(stand));
+                            if (back == 2 || level.noCollision(player.getDimensions(player.getPose()).makeBoundingBox(stand)))
+                            {
+                                TeleportUtil.teleport(player, level, stand, Compass.yaw(Compass.opposite(facing)), 0);
+                                return at;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        throw new IllegalStateException("No warden within " + WARDEN_SEARCH_RADIUS + " districts");
     }
 
     /** Stands the player a few blocks out from the nearest bulkhead's doorway, facing it. */

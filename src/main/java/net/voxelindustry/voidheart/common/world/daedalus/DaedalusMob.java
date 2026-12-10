@@ -21,6 +21,14 @@ public enum DaedalusMob
     CENTURION(0, 3, 1),
     // A block wide, so it can stand in a single column where a tiny room has no more
     KERNACIAN_DRAGOON(1, 3, 1, Placing.FLOOR, 0),
+    // The wardens, one to a district of their theme (DaedalusWardens)
+    INGROWN(1, 3, 1),
+    CONDUCTOR(0, 3, 1),
+    CRIER(0, 3, 1),
+    DIVER(0, 3, 1),
+    REGISTRAR(0, 3, 1),
+    // Hung from its winch over its atrium's well rather than standing anywhere (DaedalusPendulum)
+    PENDULUM(0, 3, 1, Placing.HUNG),
 
     FALLEN_NOVICE(0, 2, 1),
     FALLEN_ADEPT(0, 2, 1),
@@ -38,7 +46,9 @@ public enum DaedalusMob
         FLOOR,
         AIR,
         // A block set against a wall, floor or ceiling rather than a mob
-        SURFACE
+        SURFACE,
+        // Hung on a chain where its plan says, rather than finding a spot
+        HUNG
     }
 
     public final int halfWidth;
