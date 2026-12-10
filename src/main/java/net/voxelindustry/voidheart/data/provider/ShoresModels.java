@@ -50,7 +50,9 @@ final class ShoresModels
         paleAshlar(generator);
         bledAshlar(generator);
         runeCutAshlar(generator);
-        varied(generator, ShoresContent.PALE_FLAGSTONE, "pale_flagstone", 10, 8, 5, 3);
+        var flagstone = varied(generator, ShoresContent.PALE_FLAGSTONE, "pale_flagstone", 10, 8, 5, 3);
+        generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(ShoresContent.CITADEL_FLAGSTONE, flagstone));
+        generator.registerSimpleItemModel(ShoresContent.CITADEL_FLAGSTONE, ModelLocationUtils.getModelLocation(ShoresContent.PALE_FLAGSTONE, "_0"));
         niche(generator);
     }
 
@@ -75,34 +77,54 @@ final class ShoresModels
     private static void paleAshlar(BlockModelGenerators generator)
     {
         var block = ShoresContent.PALE_ASHLAR;
-        var dispatch = PropertyDispatch.initial(CoursedBlock.COURSE);
+        var courses = new MultiVariant[2];
         for (int course = 0; course <= 1; course++)
-            dispatch.select(course, cubes(generator, block, "_c" + course, "pale_ashlar_c" + course, 10, 8, 4, 2));
-        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(dispatch));
-        generator.registerSimpleItemModel(block, ModelLocationUtils.getModelLocation(block, "_c0_0"));
+            courses[course] = cubes(generator, block, "_c" + course, "pale_ashlar_c" + course, 10, 8, 4, 2);
+        for (var target : List.of(block, ShoresContent.CITADEL_ASHLAR))
+        {
+            var dispatch = PropertyDispatch.initial(CoursedBlock.COURSE);
+            for (int course = 0; course <= 1; course++)
+                dispatch.select(course, courses[course]);
+            generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(target).with(dispatch));
+            generator.registerSimpleItemModel(target, ModelLocationUtils.getModelLocation(block, "_c0_0"));
+        }
 
         var stairs = ShoresContent.PALE_ASHLAR_STAIRS;
         var stone = texture("pale_ashlar_c0_0");
         var faces = new TextureMapping().put(TextureSlot.SIDE, stone).put(TextureSlot.TOP, stone).put(TextureSlot.BOTTOM, stone);
         var straight = ModelTemplates.STAIRS_STRAIGHT.create(stairs, faces, generator.modelOutput);
-        generator.blockStateOutput.accept(BlockModelGenerators.createStairs(stairs,
-                BlockModelGenerators.plainVariant(ModelTemplates.STAIRS_INNER.create(stairs, faces, generator.modelOutput)), BlockModelGenerators.plainVariant(straight),
-                BlockModelGenerators.plainVariant(ModelTemplates.STAIRS_OUTER.create(stairs, faces, generator.modelOutput))));
-        generator.registerSimpleItemModel(stairs, straight);
+        var inner = ModelTemplates.STAIRS_INNER.create(stairs, faces, generator.modelOutput);
+        var outer = ModelTemplates.STAIRS_OUTER.create(stairs, faces, generator.modelOutput);
+        for (var target : List.of(stairs, ShoresContent.CITADEL_ASHLAR_STAIRS))
+        {
+            generator.blockStateOutput.accept(BlockModelGenerators.createStairs(target, BlockModelGenerators.plainVariant(inner),
+                    BlockModelGenerators.plainVariant(straight), BlockModelGenerators.plainVariant(outer)));
+            generator.registerSimpleItemModel(target, straight);
+        }
     }
 
     private static void bledAshlar(BlockModelGenerators generator)
     {
         var block = ShoresContent.BLED_ASHLAR;
-        var dispatch = PropertyDispatch.initial(CoursedBlock.COURSE, BledAshlarBlock.END);
+        var runs = new MultiVariant[2];
+        var ends = new MultiVariant[2];
         for (int course = 0; course <= 1; course++)
         {
-            dispatch.select(course, false, cubes(generator, block, "_c" + course, "bled_ashlar_c" + course, 1, 1));
-            var end = ModelTemplates.CUBE_ALL.createWithSuffix(block, "_end_c" + course, TextureMapping.cube(texture("bled_ashlar_end_c" + course)), generator.modelOutput);
-            dispatch.select(course, true, BlockModelGenerators.plainVariant(end));
+            runs[course] = cubes(generator, block, "_c" + course, "bled_ashlar_c" + course, 1, 1);
+            ends[course] = BlockModelGenerators.plainVariant(ModelTemplates.CUBE_ALL.createWithSuffix(block, "_end_c" + course,
+                    TextureMapping.cube(texture("bled_ashlar_end_c" + course)), generator.modelOutput));
         }
-        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(dispatch));
-        generator.registerSimpleItemModel(block, ModelLocationUtils.getModelLocation(block, "_c0_0"));
+        for (var target : List.of(block, ShoresContent.CITADEL_BLED_ASHLAR))
+        {
+            var dispatch = PropertyDispatch.initial(CoursedBlock.COURSE, BledAshlarBlock.END);
+            for (int course = 0; course <= 1; course++)
+            {
+                dispatch.select(course, false, runs[course]);
+                dispatch.select(course, true, ends[course]);
+            }
+            generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(target).with(dispatch));
+            generator.registerSimpleItemModel(target, ModelLocationUtils.getModelLocation(block, "_c0_0"));
+        }
     }
 
     /** A dressed face cut with a rune, and over its sides the rune's lines again, lit in full whatever the light around. */
@@ -120,8 +142,11 @@ final class ShoresModels
                 first = model;
             variants.add(new Weighted<>(new Variant(model), 1));
         }
-        generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block, new MultiVariant(WeightedList.of(variants))));
-        generator.registerSimpleItemModel(block, first);
+        for (var target : List.of(block, ShoresContent.CITADEL_RUNE_ASHLAR))
+        {
+            generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(target, new MultiVariant(WeightedList.of(variants))));
+            generator.registerSimpleItemModel(target, first);
+        }
     }
 
     private static JsonObject runeModel(int rune)
@@ -179,22 +204,24 @@ final class ShoresModels
     {
         var block = ShoresContent.PALE_NICHE;
         var end = texture("pale_ashlar_c0_0");
-        var dispatch = PropertyDispatch.initial(PaleNicheBlock.PART);
-        Identifier shaft = null;
+        var models = new java.util.EnumMap<PaleNicheBlock.Part, Identifier>(PaleNicheBlock.Part.class);
         for (var part : PaleNicheBlock.Part.values())
         {
             var name = part.getSerializedName();
-            var model = ModelTemplates.CUBE_BOTTOM_TOP.createWithSuffix(block, "_" + name, new TextureMapping().put(TextureSlot.SIDE, texture("pale_niche_" + name))
-                    .put(TextureSlot.TOP, end).put(TextureSlot.BOTTOM, end), generator.modelOutput);
-            if (part == PaleNicheBlock.Part.SHAFT)
-                shaft = model;
-            dispatch.select(part, BlockModelGenerators.plainVariant(model));
+            models.put(part, ModelTemplates.CUBE_BOTTOM_TOP.createWithSuffix(block, "_" + name, new TextureMapping().put(TextureSlot.SIDE, texture("pale_niche_" + name))
+                    .put(TextureSlot.TOP, end).put(TextureSlot.BOTTOM, end), generator.modelOutput));
         }
-        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(dispatch));
-        generator.registerSimpleItemModel(block, shaft);
+        for (var target : List.of(block, ShoresContent.CITADEL_NICHE))
+        {
+            var dispatch = PropertyDispatch.initial(PaleNicheBlock.PART);
+            for (var part : PaleNicheBlock.Part.values())
+                dispatch.select(part, BlockModelGenerators.plainVariant(models.get(part)));
+            generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(target).with(dispatch));
+            generator.registerSimpleItemModel(target, models.get(PaleNicheBlock.Part.SHAFT));
+        }
     }
 
-    private static void varied(BlockModelGenerators generator, Block block, String name, int... weights)
+    private static MultiVariant varied(BlockModelGenerators generator, Block block, String name, int... weights)
     {
         var variants = new ArrayList<Weighted<Variant>>();
         Identifier first = null;
@@ -206,7 +233,9 @@ final class ShoresModels
                 first = model;
             variants.add(new Weighted<>(new Variant(model), weights[index]));
         }
-        generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block, new MultiVariant(WeightedList.of(variants))));
+        var multi = new MultiVariant(WeightedList.of(variants));
+        generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block, multi));
         generator.registerSimpleItemModel(block, first);
+        return multi;
     }
 }

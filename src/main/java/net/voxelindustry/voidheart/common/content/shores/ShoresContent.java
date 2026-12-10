@@ -6,6 +6,7 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 
 /**
@@ -26,6 +27,14 @@ public final class ShoresContent
     public static Block RUNE_CUT_ASHLAR;
     public static Block PALE_FLAGSTONE;
     public static Block PALE_NICHE;
+
+    // The same stone as a citadel is built of, which nothing breaks: a throne hall is entered by its gate
+    public static Block CITADEL_ASHLAR;
+    public static Block CITADEL_ASHLAR_STAIRS;
+    public static Block CITADEL_BLED_ASHLAR;
+    public static Block CITADEL_RUNE_ASHLAR;
+    public static Block CITADEL_FLAGSTONE;
+    public static Block CITADEL_NICHE;
 
     /** The light a rune panel's lit lines give the hall around them. */
     public static final int RUNE_LIGHT = 7;
@@ -65,6 +74,25 @@ public final class ShoresContent
         RUNE_CUT_ASHLAR = VoidHeartBlocks.registerBlock("rune_cut_ashlar", Block::new, paleStone().lightLevel(state -> RUNE_LIGHT), true);
         PALE_FLAGSTONE = VoidHeartBlocks.registerBlock("pale_flagstone", Block::new, paleStone(), true);
         PALE_NICHE = VoidHeartBlocks.registerBlock("pale_niche", PaleNicheBlock::new, paleStone(), true);
+
+        CITADEL_ASHLAR = VoidHeartBlocks.registerBlock("citadel_ashlar", CoursedBlock::new, citadelStone(), false);
+        CITADEL_ASHLAR_STAIRS = VoidHeartBlocks.registerBlock("citadel_ashlar_stairs",
+                properties -> new CustomStairsBlock(CITADEL_ASHLAR.defaultBlockState(), properties), citadelStone(), false);
+        CITADEL_BLED_ASHLAR = VoidHeartBlocks.registerBlock("citadel_bled_ashlar", BledAshlarBlock::new, citadelStone(), false);
+        CITADEL_RUNE_ASHLAR = VoidHeartBlocks.registerBlock("citadel_rune_ashlar", Block::new, citadelStone().lightLevel(state -> RUNE_LIGHT), false);
+        CITADEL_FLAGSTONE = VoidHeartBlocks.registerBlock("citadel_flagstone", Block::new, citadelStone(), false);
+        CITADEL_NICHE = VoidHeartBlocks.registerBlock("citadel_niche", PaleNicheBlock::new, citadelStone(), false);
+    }
+
+    private static BlockBehaviour.Properties citadelStone()
+    {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.QUARTZ)
+                .instrument(NoteBlockInstrument.BASEDRUM)
+                .sound(SoundType.CALCITE)
+                .strength(-1.0F, 3600000.0F)
+                .noLootTable()
+                .pushReaction(PushReaction.IMMOVEABLE);
     }
 
     private static BlockBehaviour.Properties paleStone()

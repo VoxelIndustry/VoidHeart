@@ -196,6 +196,12 @@ public final class ShoresCitadel
         return EMPTY;
     }
 
+    /** Whether a column is the citadel's, whose stone nothing breaks, rather than the way's. */
+    public boolean sealed(int x, int z)
+    {
+        return -z >= forecourt;
+    }
+
     /** The height range a column may hold built blocks in, low and high inclusive, or null for none. */
     public int[] builtSpan(int x, int z)
     {

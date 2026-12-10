@@ -123,32 +123,40 @@ final class ShoresChunkWriter
                 if (span == null)
                     continue;
                 int land = lands[dz * SECTION + dx];
+                boolean sealed = citadel.sealed(x, z);
                 for (int y = Math.max(minY, span[0]); y <= Math.min(maxY, span[1]); y++)
                 {
                     var build = citadel.at(x, y, z, land);
                     if (build == ShoresBuild.EMPTY)
                         continue;
-                    sections[chunk.getSectionIndex(y)].setBlockState(dx, y & (SECTION - 1), dz, state(build, y), false);
+                    sections[chunk.getSectionIndex(y)].setBlockState(dx, y & (SECTION - 1), dz, state(build, y, sealed), false);
                 }
             }
         }
     }
 
-    private static BlockState state(ShoresBuild build, int y)
+    /**
+     * @param sealed whether it is part of a citadel, built of the stone nothing breaks, rather than of the way, which can be quarried
+     */
+    private static BlockState state(ShoresBuild build, int y, boolean sealed)
     {
+        var ashlar = sealed ? ShoresContent.CITADEL_ASHLAR : ShoresContent.PALE_ASHLAR;
+        var bled = sealed ? ShoresContent.CITADEL_BLED_ASHLAR : ShoresContent.BLED_ASHLAR;
+        var niche = sealed ? ShoresContent.CITADEL_NICHE : ShoresContent.PALE_NICHE;
         return switch (build)
         {
             case EMPTY, AIR -> Blocks.AIR.defaultBlockState();
             case FILL -> ShoresContent.SHORE_ROCK.defaultBlockState();
-            case ASHLAR -> CoursedBlock.at(ShoresContent.PALE_ASHLAR.defaultBlockState(), y);
-            case BLED -> CoursedBlock.at(ShoresContent.BLED_ASHLAR.defaultBlockState(), y);
-            case BLED_END -> CoursedBlock.at(ShoresContent.BLED_ASHLAR.defaultBlockState(), y).setValue(BledAshlarBlock.END, true);
-            case RUNE -> ShoresContent.RUNE_CUT_ASHLAR.defaultBlockState();
-            case FLAGSTONE -> ShoresContent.PALE_FLAGSTONE.defaultBlockState();
-            case STAIR -> ShoresContent.PALE_ASHLAR_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.NORTH);
-            case NICHE_BASE -> ShoresContent.PALE_NICHE.defaultBlockState().setValue(PaleNicheBlock.PART, PaleNicheBlock.Part.BASE);
-            case NICHE_SHAFT -> ShoresContent.PALE_NICHE.defaultBlockState().setValue(PaleNicheBlock.PART, PaleNicheBlock.Part.SHAFT);
-            case NICHE_ARCH -> ShoresContent.PALE_NICHE.defaultBlockState().setValue(PaleNicheBlock.PART, PaleNicheBlock.Part.ARCH);
+            case ASHLAR -> CoursedBlock.at(ashlar.defaultBlockState(), y);
+            case BLED -> CoursedBlock.at(bled.defaultBlockState(), y);
+            case BLED_END -> CoursedBlock.at(bled.defaultBlockState(), y).setValue(BledAshlarBlock.END, true);
+            case RUNE -> (sealed ? ShoresContent.CITADEL_RUNE_ASHLAR : ShoresContent.RUNE_CUT_ASHLAR).defaultBlockState();
+            case FLAGSTONE -> (sealed ? ShoresContent.CITADEL_FLAGSTONE : ShoresContent.PALE_FLAGSTONE).defaultBlockState();
+            case STAIR -> (sealed ? ShoresContent.CITADEL_ASHLAR_STAIRS : ShoresContent.PALE_ASHLAR_STAIRS).defaultBlockState()
+                    .setValue(StairBlock.FACING, Direction.NORTH);
+            case NICHE_BASE -> niche.defaultBlockState().setValue(PaleNicheBlock.PART, PaleNicheBlock.Part.BASE);
+            case NICHE_SHAFT -> niche.defaultBlockState().setValue(PaleNicheBlock.PART, PaleNicheBlock.Part.SHAFT);
+            case NICHE_ARCH -> niche.defaultBlockState().setValue(PaleNicheBlock.PART, PaleNicheBlock.Part.ARCH);
         };
     }
 }

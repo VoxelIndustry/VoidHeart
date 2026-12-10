@@ -86,13 +86,13 @@ public class ShoresCitadelClientTest implements FabricClientGameTest
         var before = citadel.beforeThrone();
         var feet = new BlockPos(before[0], before[1], before[2]);
         expect(level.getBlockState(feet).isAir(), "The player should stand in the open before the throne");
-        expect(level.getBlockState(feet.below()).is(ShoresContent.PALE_FLAGSTONE), "The dais should be flagstone, not " + level.getBlockState(feet.below()));
+        expect(level.getBlockState(feet.below()).is(ShoresContent.CITADEL_FLAGSTONE), "The dais should be citadel flagstone, not " + level.getBlockState(feet.below()));
         var player = player(minecraft);
         expect(player.blockPosition().equals(feet), "The throne command should stand the player at " + feet + ", not " + player.blockPosition());
 
         int firstStep = -(citadel.forecourt() + 70);
         var step = level.getBlockState(new BlockPos(citadel.axis(), citadel.level(), firstStep));
-        expect(step.is(ShoresContent.PALE_ASHLAR_STAIRS) && step.getValue(StairBlock.FACING) == Direction.NORTH,
+        expect(step.is(ShoresContent.CITADEL_ASHLAR_STAIRS) && step.getValue(StairBlock.FACING) == Direction.NORTH,
                 "The dais should be climbed by stairs facing inland, not " + step);
 
         int checked = 0;
@@ -100,13 +100,20 @@ public class ShoresCitadelClientTest implements FabricClientGameTest
         {
             var wall = new BlockPos(citadel.axis() + 12, citadel.level() + h, -(citadel.forecourt() + 28));
             var state = level.getBlockState(wall);
-            if (state.is(ShoresContent.PALE_ASHLAR))
+            if (state.is(ShoresContent.CITADEL_ASHLAR))
             {
                 expect(state.getValue(CoursedBlock.COURSE) == (wall.getY() & 1), "Ashlar at " + wall + " should be laid in course " + (wall.getY() & 1));
+                expect(state.getDestroySpeed(level, wall) < 0, "The hall's wall at " + wall + " should not break");
                 checked++;
             }
         }
-        expect(checked > 4, "The hall's east wall should be ashlar, " + checked + " blocks were");
+        expect(checked > 4, "The hall's east wall should be citadel ashlar, " + checked + " blocks were");
+
+        // The way's stone can be quarried: a gate's pier is plain pale ashlar
+        int gate = citadel.gates().getFirst();
+        var pier = new BlockPos(citadel.axis() + ShoresCitadel.KERB + 1, citadel.floorAt(gate) + 8, -gate);
+        var pierState = level.getBlockState(pier);
+        expect(pierState.is(ShoresContent.PALE_ASHLAR) && pierState.getDestroySpeed(level, pier) > 0, "A gate's pier should be pale ashlar that breaks, not " + pierState);
     }
 
     private static void shoot(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server, String name,

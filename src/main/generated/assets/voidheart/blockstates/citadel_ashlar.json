@@ -1,0 +1,40 @@
+{
+  "variants": {
+    "course=0": [
+      {
+        "model": "voidheart:block/pale_ashlar_c0_0",
+        "weight": 10
+      },
+      {
+        "model": "voidheart:block/pale_ashlar_c0_1",
+        "weight": 8
+      },
+      {
+        "model": "voidheart:block/pale_ashlar_c0_2",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/pale_ashlar_c0_3",
+        "weight": 2
+      }
+    ],
+    "course=1": [
+      {
+        "model": "voidheart:block/pale_ashlar_c1_0",
+        "weight": 10
+      },
+      {
+        "model": "voidheart:block/pale_ashlar_c1_1",
+        "weight": 8
+      },
+      {
+        "model": "voidheart:block/pale_ashlar_c1_2",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/pale_ashlar_c1_3",
+        "weight": 2
+      }
+    ]
+  }
+}

@@ -20,6 +20,12 @@
     "voidheart:bled_ashlar",
     "voidheart:rune_cut_ashlar",
     "voidheart:pale_flagstone",
-    "voidheart:pale_niche"
+    "voidheart:pale_niche",
+    "voidheart:citadel_ashlar",
+    "voidheart:citadel_ashlar_stairs",
+    "voidheart:citadel_bled_ashlar",
+    "voidheart:citadel_rune_ashlar",
+    "voidheart:citadel_flagstone",
+    "voidheart:citadel_niche"
   ]
 }
