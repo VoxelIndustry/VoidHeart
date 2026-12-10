@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 import net.voxelindustry.voidheart.common.world.shores.ShoresBiomeSource;
+import net.voxelindustry.voidheart.common.world.shores.ShoresMuster;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTerrain;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
@@ -92,7 +93,7 @@ public class ShoresCoastClientTest implements FabricClientGameTest
     }
 
     /**
-     * Every column around the landing stands as high as the plan says.
+     * Every column around the landing stands as high as the plan says, what the pilgrims built on it included.
      */
     private static void checkWorldMatchesPlan(MinecraftServer minecraft, long seed, BlockPos landing)
     {
@@ -103,7 +104,7 @@ public class ShoresCoastClientTest implements FabricClientGameTest
         {
             for (int z = -MATCH_REACH * 4; z <= MATCH_REACH; z++)
             {
-                int planned = ShoresTerrain.surface(ShoresPlan.of(seed), x, z);
+                int planned = ShoresTerrain.writtenTop(ShoresPlan.of(seed), x, z);
                 int written = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
                 boolean empty = written < level.getMinY();
                 if (planned == ShoresTerrain.NONE ? !empty : planned != written)
@@ -129,9 +130,11 @@ public class ShoresCoastClientTest implements FabricClientGameTest
         expect(STRAND_GROUND.contains(strand), "The landing should stand on bone sand or black glass, not " + strand);
         expect(level.getBlockState(landing).isAir(), "The landing should be open");
 
+        // Beside the muster's camp, where the land is left as it lies
         int inlandZ = -(ShoresTerrain.MUSTERS - 40);
-        int top = ShoresTerrain.top(seed, landing.getX(), inlandZ);
-        var inland = level.getBlockState(new BlockPos(landing.getX(), top, inlandZ)).getBlock();
+        int inlandX = ShoresPlan.of(seed).citadelX(DOMINION) + ShoresMuster.CAMP_HALF + ShoresMuster.CAMP_BLEND + 8;
+        int top = ShoresTerrain.top(seed, inlandX, inlandZ);
+        var inland = level.getBlockState(new BlockPos(inlandX, top, inlandZ)).getBlock();
         expect(INLAND_GROUND.contains(inland), "The land inland should be ash or rock, not " + inland);
 
         int bottom = ShoresTerrain.bottom(seed, landing.getX(), landing.getZ(), landing.getY() - 1);

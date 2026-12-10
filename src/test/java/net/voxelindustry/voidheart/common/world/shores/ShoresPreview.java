@@ -15,8 +15,8 @@ import static net.voxelindustry.voidheart.common.world.shores.ShoresTerrain.*;
 
 /**
  * Draws the coast to review it without starting a game: the whole coast from above, one dominion at a block a pixel, cuts from the sea to the headlands
- * and along a border, and a citadel from above, along its way and across its hall. Run with {@code DUNGEON_PREVIEW=true}, images go to
- * build/shores-preview.
+ * and along a border, a citadel from above, along its way and across its hall, and a muster from above, along its road and across each kiln. Run with
+ * {@code DUNGEON_PREVIEW=true}, images go to build/shores-preview.
  */
 @EnabledIfEnvironmentVariable(named = "DUNGEON_PREVIEW", matches = "true")
 class ShoresPreview
@@ -29,6 +29,7 @@ class ShoresPreview
     private static final int  PLAN_SCALE = 4;
     private static final int  CUT_HEIGHT = 200;
     private static final int  CITADEL_CUT_HEIGHT = 240;
+    private static final int  MUSTER_CUT_HEIGHT = 110;
     private static final ShoresPlan PLAN = ShoresPlan.of(SEED);
 
     @Test
@@ -60,33 +61,59 @@ class ShoresPreview
                     new File(FOLDER, "citadel_" + name + "_way.png"));
             ImageIO.write(cutAlong(-(citadel.forecourt() + 50), citadel.axis() - 40, citadel.axis() + 40, CITADEL_CUT_HEIGHT), "png",
                     new File(FOLDER, "citadel_" + name + "_hall.png"));
+
+            var muster = plan.muster(shown);
+            ImageIO.write(musterPlan(muster), "png", new File(FOLDER, "muster_" + name + "_plan.png"));
+            ImageIO.write(cutInland(muster.axis(), ShoresMuster.ROAD_START - 20, ShoresCitadel.WAY_START + 40, MUSTER_CUT_HEIGHT), "png",
+                    new File(FOLDER, "muster_" + name + "_road.png"));
+            for (int index = 0; index < muster.kilns().size(); index++)
+            {
+                var kiln = muster.kilns().get(index);
+                ImageIO.write(cutAlong(kiln[2], muster.axis() - ShoresMuster.CAMP_HALF - 8, muster.axis() + ShoresMuster.CAMP_HALF + 8, MUSTER_CUT_HEIGHT),
+                        "png", new File(FOLDER, "muster_" + name + "_kiln_" + index + ".png"));
+            }
         }
     }
 
     /** A citadel and the way's top from above, each block four pixels, the highest thing in each column shaded by its height. */
     private static BufferedImage citadelPlan(ShoresCitadel citadel)
     {
-        int from = citadel.forecourt() - 60;
-        int to = citadel.forecourt() + ShoresCitadel.LENGTH + 10;
-        int west = citadel.axis() - ShoresCitadel.HALF - 8;
-        int east = citadel.axis() + ShoresCitadel.HALF + 8;
+        return planView(citadel.axis() - ShoresCitadel.HALF - 8, citadel.axis() + ShoresCitadel.HALF + 8, citadel.forecourt() - 60,
+                citadel.forecourt() + ShoresCitadel.LENGTH + 10, citadel.level());
+    }
+
+    /** A muster from above, from the road's end at the tide to the way's first gate. */
+    private static BufferedImage musterPlan(ShoresMuster muster)
+    {
+        return planView(muster.axis() - ShoresMuster.CAMP_HALF - 16, muster.axis() + ShoresMuster.CAMP_HALF + 16, ShoresMuster.ROAD_START - 8,
+                ShoresCitadel.WAY_START + 16, muster.terraces().getFirst().level());
+    }
+
+    /** What was built from above, each block four pixels, the highest thing in each column shaded by its height over a base. */
+    private static BufferedImage planView(int west, int east, int from, int to, int base)
+    {
         var image = new BufferedImage((east - west) * PLAN_SCALE, (to - from) * PLAN_SCALE, BufferedImage.TYPE_INT_RGB);
         for (int x = west; x < east; x++)
         {
             for (int inland = from; inland < to; inland++)
             {
                 int color = shade(x, -inland, 1);
-                var span = citadel.builtSpan(x, -inland);
                 int top = surface(PLAN, x, -inland);
-                if (span != null)
+                int land = top(PLAN, x, -inland);
+                search:
+                for (var structure : PLAN.structures(dominionNear(x)))
                 {
-                    for (int y = span[1]; y >= span[0] && y > top; y--)
+                    var span = structure.builtSpan(x, -inland);
+                    if (span == null)
+                        continue;
+                    for (int y = span[1]; y >= span[0]; y--)
                     {
-                        var build = citadel.at(x, y, -inland, top(PLAN, x, -inland));
-                        if (build.solid())
+                        var build = structure.at(x, y, -inland, land);
+                        if (build.solid() || build == ShoresBuild.EMPTY && y <= top)
                         {
-                            color = scale(color(build), 0.55F + (y - citadel.level()) / 90F);
-                            break;
+                            if (build.solid())
+                                color = scale(color(build), 0.55F + (y - base) / 90F);
+                            break search;
                         }
                     }
                 }
@@ -106,7 +133,7 @@ class ShoresPreview
             case BLED, BLED_END -> 0x2A1A22;
             case RUNE -> 0x7CE39A;
             case FLAGSTONE -> 0xCFC9B6;
-            case STAIR -> 0xB0A996;
+            case STAIR, STAIR_SOUTH -> 0xB0A996;
             case NICHE_BASE, NICHE_SHAFT, NICHE_ARCH -> 0x4A443C;
             case FILL -> 0x3A2F44;
             case EMPTY, AIR -> VOID;
@@ -237,15 +264,16 @@ class ShoresPreview
             } : y == bottom ? UNDERSIDE : 0x3A2F44;
             image.setRGB(px, py, color);
         }
-        var citadel = PLAN.citadel(dominionNear(x));
-        var span = citadel.builtSpan(x, z);
-        if (span != null)
+        int land = top(PLAN, x, z);
+        for (var structure : PLAN.structures(dominionNear(x)))
         {
-            int land = top(PLAN, x, z);
+            var span = structure.builtSpan(x, z);
+            if (span == null)
+                continue;
             for (int y = span[0]; y <= span[1]; y++)
             {
                 int py = height - 1 - y;
-                var build = citadel.at(x, y, z, land);
+                var build = structure.at(x, y, z, land);
                 if (py >= 0 && py < height && build != ShoresBuild.EMPTY)
                     image.setRGB(px, py, build == ShoresBuild.AIR ? VOID : color(build));
             }

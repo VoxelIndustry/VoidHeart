@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.world.shores;
 
+import java.util.List;
+
 /**
  * The coast's land, column by column, from the seed alone: one long slab over the void, its strand along the sea of nothing to the south and its land rising
  * north through the musters and the processional way to an escarpment, with the headlands' plateau over it. A ridge or a ravine parts each dominion from the
@@ -126,11 +128,66 @@ public final class ShoresTerrain
     }
 
     /**
-     * @return the top block of a column as it is written: the land, levelled where a way or citadel stands on it
+     * @return the top block of a column as it is written: the land, levelled where a muster, way or citadel stands on it
      */
     public static int surface(ShoresPlan plan, int x, int z)
     {
-        return plan.citadel(dominionNear(x)).groundTop(x, z, top(plan, x, z));
+        return graded(plan, x, z, top(plan, x, z));
+    }
+
+    /**
+     * @return the top block of a column whose own land top is given, once what the pilgrims built there has levelled it
+     */
+    public static int graded(ShoresPlan plan, int x, int z, int land)
+    {
+        int top = land;
+        for (var structure : plan.structures(dominionNear(x)))
+            top = structure.groundTop(x, z, top);
+        return top;
+    }
+
+    /**
+     * @return the highest solid block of a column as it is written, what the pilgrims built over it included, or {@link #NONE} where there is nothing
+     */
+    public static int writtenTop(ShoresPlan plan, int x, int z)
+    {
+        int land = top(plan, x, z);
+        int ground = graded(plan, x, z, land);
+        var structures = plan.structures(dominionNear(x));
+        int high = ground;
+        int low = ground == NONE ? Integer.MAX_VALUE : ground;
+        for (var structure : structures)
+        {
+            var span = structure.builtSpan(x, z);
+            if (span != null)
+            {
+                high = Math.max(high, span[1]);
+                low = Math.min(low, span[0]);
+            }
+        }
+        if (low == Integer.MAX_VALUE)
+            return NONE;
+        for (int y = high; y >= low; y--)
+        {
+            var build = builtAt(structures, x, y, z, land);
+            if (build == ShoresBuild.EMPTY ? ground != NONE && y <= ground : build.solid())
+                return y;
+        }
+        return ground;
+    }
+
+    private static ShoresBuild builtAt(List<ShoresStructure> structures, int x, int y, int z, int land)
+    {
+        for (var structure : structures)
+        {
+            var span = structure.builtSpan(x, z);
+            if (span == null || y < span[0] || y > span[1])
+                continue;
+            var build = structure.at(x, y, z, land);
+            if (build != ShoresBuild.EMPTY)
+                return build;
+        }
+        return ShoresBuild.EMPTY;
     }
 
     /**

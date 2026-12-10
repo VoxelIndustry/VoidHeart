@@ -17,8 +17,8 @@ import static net.voxelindustry.voidheart.common.world.shores.ShoresTerrain.NONE
 
 /**
  * Writes the coast's land straight into a chunk's sections at the terrain step, column by column from {@link ShoresTerrain}: its ground over its rock down to
- * its underside, levelled where a way or citadel stands, and then what the pilgrims built from {@link ShoresCitadel}. A column's neighbours are worked out
- * too, a block round the chunk, so bare rock shows where the land climbs steeply.
+ * its underside, levelled where a muster, way or citadel stands, and then what the pilgrims built from {@link ShoresMuster} and {@link ShoresCitadel}. A
+ * column's neighbours are worked out too, a block round the chunk, so bare rock shows where the land climbs steeply.
  */
 final class ShoresChunkWriter
 {
@@ -47,7 +47,7 @@ final class ShoresChunkWriter
                 int x = minX + dx;
                 int z = minZ + dz;
                 int land = ShoresTerrain.top(plan, x, z);
-                int top = plan.citadel(ShoresTerrain.dominionNear(x)).groundTop(x, z, land);
+                int top = ShoresTerrain.graded(plan, x, z, land);
                 tops[(dz + 1) * SPAN + dx + 1] = top;
                 boolean inside = dx >= 0 && dx < SECTION && dz >= 0 && dz < SECTION;
                 if (inside)
@@ -104,7 +104,7 @@ final class ShoresChunkWriter
         Heightmap.primeHeightmaps(chunk, EnumSet.of(Heightmap.Types.OCEAN_FLOOR_WG, Heightmap.Types.WORLD_SURFACE_WG));
     }
 
-    /** What the pilgrims built over the land: the processional ways and the citadels. */
+    /** What the pilgrims built over the land: the musters, the processional ways and the citadels. */
     private static void build(ChunkAccess chunk, ShoresPlan plan, int[] lands)
     {
         int minX = chunk.getPos().getMinBlockX();
@@ -118,18 +118,20 @@ final class ShoresChunkWriter
             {
                 int x = minX + dx;
                 int z = minZ + dz;
-                var citadel = plan.citadel(ShoresTerrain.dominionNear(x));
-                var span = citadel.builtSpan(x, z);
-                if (span == null)
-                    continue;
                 int land = lands[dz * SECTION + dx];
-                boolean sealed = citadel.sealed(x, z);
-                for (int y = Math.max(minY, span[0]); y <= Math.min(maxY, span[1]); y++)
+                for (var structure : plan.structures(ShoresTerrain.dominionNear(x)))
                 {
-                    var build = citadel.at(x, y, z, land);
-                    if (build == ShoresBuild.EMPTY)
+                    var span = structure.builtSpan(x, z);
+                    if (span == null)
                         continue;
-                    sections[chunk.getSectionIndex(y)].setBlockState(dx, y & (SECTION - 1), dz, state(build, y, sealed), false);
+                    boolean sealed = structure.sealed(x, z);
+                    for (int y = Math.max(minY, span[0]); y <= Math.min(maxY, span[1]); y++)
+                    {
+                        var build = structure.at(x, y, z, land);
+                        if (build == ShoresBuild.EMPTY)
+                            continue;
+                        sections[chunk.getSectionIndex(y)].setBlockState(dx, y & (SECTION - 1), dz, state(build, y, sealed), false);
+                    }
                 }
             }
         }
@@ -154,6 +156,8 @@ final class ShoresChunkWriter
             case FLAGSTONE -> (sealed ? ShoresContent.CITADEL_FLAGSTONE : ShoresContent.PALE_FLAGSTONE).defaultBlockState();
             case STAIR -> (sealed ? ShoresContent.CITADEL_ASHLAR_STAIRS : ShoresContent.PALE_ASHLAR_STAIRS).defaultBlockState()
                     .setValue(StairBlock.FACING, Direction.NORTH);
+            case STAIR_SOUTH -> (sealed ? ShoresContent.CITADEL_ASHLAR_STAIRS : ShoresContent.PALE_ASHLAR_STAIRS).defaultBlockState()
+                    .setValue(StairBlock.FACING, Direction.SOUTH);
             case NICHE_BASE -> niche.defaultBlockState().setValue(PaleNicheBlock.PART, PaleNicheBlock.Part.BASE);
             case NICHE_SHAFT -> niche.defaultBlockState().setValue(PaleNicheBlock.PART, PaleNicheBlock.Part.SHAFT);
             case NICHE_ARCH -> niche.defaultBlockState().setValue(PaleNicheBlock.PART, PaleNicheBlock.Part.ARCH);

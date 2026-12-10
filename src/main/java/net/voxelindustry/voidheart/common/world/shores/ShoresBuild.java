@@ -19,6 +19,8 @@ public enum ShoresBuild
     FLAGSTONE,
     /** A stair climbing north, inland. */
     STAIR,
+    /** A stair climbing south, toward the sea. */
+    STAIR_SOUTH,
     NICHE_BASE,
     NICHE_SHAFT,
     NICHE_ARCH;

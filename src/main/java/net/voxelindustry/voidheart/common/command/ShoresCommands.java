@@ -21,13 +21,15 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 /**
- * A way onto the Shores and off them for review, leading back through no armillary, to a dominion's processional way, citadel or throne, and their mosaic
- * read or forgotten without laying it.
+ * A way onto the Shores and off them for review, leading back through no armillary, to a dominion's muster and its first kiln, processional way, citadel or
+ * throne, and their mosaic read or forgotten without laying it.
  */
 final class ShoresCommands
 {
     /** North, inland, up the way. */
     private static final float FACING_INLAND = 180;
+    private static final float FACING_EAST   = -90;
+    private static final float FACING_WEST   = 90;
 
     private ShoresCommands()
     {
@@ -41,6 +43,8 @@ final class ShoresCommands
                                 .executes(context -> enter(context, IntegerArgumentType.getInteger(context, "dominion")))))
                 .then(literal("leave").executes(ShoresCommands::leave))
                 .then(literal("where").executes(ShoresCommands::where))
+                .then(place("muster", Place.MUSTER))
+                .then(place("kiln", Place.KILN))
                 .then(place("way", Place.WAY))
                 .then(place("citadel", Place.CITADEL))
                 .then(place("throne", Place.THRONE))
@@ -49,9 +53,11 @@ final class ShoresCommands
                         .then(literal("forget").executes(ShoresCommands::forget))));
     }
 
-    /** Where on a dominion's processional way and citadel a review command stands the player, facing inland. */
+    /** Where in a dominion's muster, processional way and citadel a review command stands the player, facing inland or a kiln. */
     private enum Place
     {
+        MUSTER,
+        KILN,
         WAY,
         CITADEL,
         THRONE
@@ -75,14 +81,24 @@ final class ShoresCommands
         }
         int here = player.level().dimension() == VoidShores.WORLD_KEY ? VoidShores.dominionAt(player.getBlockX()) : -1;
         int dominion = asked >= 0 ? asked : Math.max(here, 0);
-        var citadel = ShoresPlan.of(level.getSeed()).citadel(dominion);
+        var plan = ShoresPlan.of(level.getSeed());
+        var citadel = plan.citadel(dominion);
+        var muster = plan.muster(dominion);
+        if (muster == null && (place == Place.MUSTER || place == Place.KILN))
+        {
+            context.getSource().sendFailure(Component.literal("Dominion " + dominion + " has no muster"));
+            return 0;
+        }
         int[] at = switch (place)
         {
+            case MUSTER -> muster.beforeGate();
+            case KILN -> muster.beforeKiln(0);
             case WAY -> new int[] { citadel.axis(), citadel.floorAt(ShoresCitadel.WAY_START), -ShoresCitadel.WAY_START + 2 };
             case CITADEL -> new int[] { citadel.axis(), citadel.level(), -(citadel.forecourt() + 2) };
             case THRONE -> citadel.beforeThrone();
         };
-        TeleportUtil.teleport(player, level, new Vec3(at[0] + 0.5, at[1], at[2] + 0.5), FACING_INLAND, 0);
+        float yaw = place == Place.KILN ? (at[3] > 0 ? FACING_EAST : FACING_WEST) : FACING_INLAND;
+        TeleportUtil.teleport(player, level, new Vec3(at[0] + 0.5, at[1], at[2] + 0.5), yaw, 0);
         ShoresConnections.forget(player);
         return 1;
     }

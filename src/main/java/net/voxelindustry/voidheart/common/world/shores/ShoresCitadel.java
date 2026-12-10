@@ -15,7 +15,7 @@ import static net.voxelindustry.voidheart.common.world.shores.ShoresBuild.*;
  * Distances inland are {@code -z}; the citadel is laid out in its own frame, {@code u} across from its axis, {@code v} inland from the forecourt's south
  * edge and {@code h} up from its floor, which is the height feet stand at.
  */
-public final class ShoresCitadel
+public final class ShoresCitadel implements ShoresStructure
 {
     // The processional way
     /** Where the way starts, at the musters' inland edge. */
@@ -160,6 +160,7 @@ public final class ShoresCitadel
     /**
      * The top block of a column once the way and the citadel have levelled it, given the land's own top there.
      */
+    @Override
     public int groundTop(int x, int z, int land)
     {
         int u = x - axis;
@@ -185,6 +186,7 @@ public final class ShoresCitadel
     /**
      * What the way or the citadel puts at a block, given its column's land top, or {@link ShoresBuild#EMPTY} where they leave the land as it is.
      */
+    @Override
     public ShoresBuild at(int x, int y, int z, int land)
     {
         int u = x - axis;
@@ -197,12 +199,14 @@ public final class ShoresCitadel
     }
 
     /** Whether a column is the citadel's, whose stone nothing breaks, rather than the way's. */
+    @Override
     public boolean sealed(int x, int z)
     {
         return -z >= forecourt;
     }
 
     /** The height range a column may hold built blocks in, low and high inclusive, or null for none. */
+    @Override
     public int[] builtSpan(int x, int z)
     {
         int u = Math.abs(x - axis);
@@ -446,7 +450,10 @@ public final class ShoresCitadel
             int inset = step / 2 + 1;
             if (u0 + inset > u1 - inset || v0 + inset > v1 - inset)
             {
-                box((u0 + u1) / 2, (u0 + u1 + 1) / 2, (v0 + v1) / 2, (v0 + v1 + 1) / 2, base + step, base + step + 1, ASHLAR);
+                // Rounded down either side of the middle, so towers west of the axis end in a point like those east of it
+                int u = Math.floorDiv(u0 + u1, 2);
+                int along = Math.floorDiv(v0 + v1, 2);
+                box(u, Math.floorDiv(u0 + u1 + 1, 2), along, Math.floorDiv(v0 + v1 + 1, 2), base + step, base + step + 1, ASHLAR);
                 return;
             }
             box(u0 + inset, u1 - inset, v0 + inset, v1 - inset, base + step, base + step, ASHLAR);

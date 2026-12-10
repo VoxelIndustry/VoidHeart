@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.world.shores;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.SplittableRandom;
 import java.util.concurrent.ConcurrentHashMap;
@@ -34,6 +35,9 @@ public final class ShoresPlan
     private final Border[] borders = new Border[DOMINIONS];
     private final int[] citadelX = new int[DOMINIONS];
     private final ShoresCitadel[] citadels = new ShoresCitadel[DOMINIONS];
+    private final ShoresMuster[] musters = new ShoresMuster[DOMINIONS];
+    @SuppressWarnings("unchecked")
+    private final List<ShoresStructure>[] structures = new List[DOMINIONS];
 
     private ShoresPlan(long seed)
     {
@@ -130,5 +134,40 @@ public final class ShoresPlan
             }
         }
         return citadel;
+    }
+
+    /** A dominion's muster, laid out on first use, or null for the sealed dominion, which has no army. */
+    public ShoresMuster muster(int dominion)
+    {
+        if (dominion == ShoresLanding.SEALED)
+            return null;
+        var muster = musters[dominion];
+        if (muster == null)
+        {
+            var citadel = citadel(dominion);
+            synchronized (musters)
+            {
+                muster = musters[dominion];
+                if (muster == null)
+                {
+                    muster = new ShoresMuster(this, citadel);
+                    musters[dominion] = muster;
+                }
+            }
+        }
+        return muster;
+    }
+
+    /** What the pilgrims built in a dominion, in the order it levels the land: its muster, then its way and citadel. */
+    public List<ShoresStructure> structures(int dominion)
+    {
+        var built = structures[dominion];
+        if (built == null)
+        {
+            var muster = muster(dominion);
+            built = muster == null ? List.of(citadel(dominion)) : List.of(muster, citadel(dominion));
+            structures[dominion] = built;
+        }
+        return built;
     }
 }
