@@ -1,0 +1,72 @@
+package net.voxelindustry.voidheart.common.world.shores;
+
+/**
+ * The Weeping, each dominion's black rain, on a clock of its own read from the seed and the game time. Time is cut into twenty-minute spells, and in each
+ * the rain begins within its first five minutes and falls two to four, so one rain starts fifteen to twenty-five minutes after the last and never runs into
+ * the next. Pure, so the server and every client agree on where it rains.
+ */
+public final class ShoresWeeping
+{
+    public static final int MINUTE = ShoresTide.MINUTE;
+
+    /** One rain falls in each spell. */
+    public static final int SPELL        = 20 * MINUTE;
+    /** How late in its spell a rain may begin. */
+    public static final int START_SPREAD = 5 * MINUTE;
+    public static final int LEAST        = 2 * MINUTE;
+    public static final int MOST         = 4 * MINUTE;
+
+    /** How long the rain takes to set in and to clear, for what the eye and ear take of it. */
+    public static final int EASE = 10 * 20;
+
+    private static final long SALT = 0x5745455049_4E47L;
+
+    private ShoresWeeping()
+    {
+    }
+
+    /** The key the rain's clock runs from, worked out from the world's seed one way, so clients can be given it without the seed. */
+    public static long key(long seed)
+    {
+        return mix(seed ^ SALT);
+    }
+
+    /** When the rain of a spell begins and ends, as game times, end exclusive. */
+    public static long[] rain(long key, int dominion, long spell)
+    {
+        long hash = mix(key ^ (dominion * 0x9E3779B97F4A7C15L) ^ (spell * 0xC2B2AE3D27D4EB4FL));
+        long start = spell * SPELL + Math.floorMod(hash, (long) START_SPREAD);
+        long length = LEAST + Math.floorMod(hash >>> 32, (long) (MOST - LEAST + 1));
+        return new long[] { start, start + length };
+    }
+
+    /** The rain falling over a dominion at a time, or the next one to fall there. */
+    public static long[] around(long key, int dominion, long time)
+    {
+        long spell = Math.floorDiv(time, SPELL);
+        var rain = rain(key, dominion, spell);
+        return time < rain[1] ? rain : rain(key, dominion, spell + 1);
+    }
+
+    public static boolean weeping(long key, int dominion, long time)
+    {
+        var rain = around(key, dominion, time);
+        return time >= rain[0] && time < rain[1];
+    }
+
+    /** How hard it rains, 0 when dry to 1 once set in, easing over {@link #EASE} at either end. */
+    public static float strength(long key, int dominion, double time)
+    {
+        var rain = around(key, dominion, (long) Math.floor(time));
+        double in = (time - rain[0]) / EASE;
+        double out = (rain[1] - time) / EASE;
+        return (float) Math.clamp(Math.min(in, out), 0, 1);
+    }
+
+    private static long mix(long value)
+    {
+        value = (value ^ (value >>> 33)) * 0xFF51AFD7ED558CCDL;
+        value = (value ^ (value >>> 33)) * 0xC4CEB9FE1A85EC53L;
+        return value ^ (value >>> 33);
+    }
+}

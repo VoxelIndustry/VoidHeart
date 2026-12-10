@@ -397,6 +397,9 @@ public final class VoidHeartSounds
     public static final SoundEvent GUNLAYER_GLANCE = register("entity.gunlayer.glance");
     public static final SoundEvent GUNLAYER_CLUB   = register("entity.gunlayer.club");
     public static final SoundEvent GUNLAYER_TROPHY_TURN = register("block.gunlayer_rangefinder.turn");
+    // The Shores' tide of nothing: the swell heard before it rises, and its surf breaking along its front
+    public static final SoundEvent SHORES_SWELL          = register("ambient.shores.swell");
+    public static final SoundEvent SHORES_SURF           = register("ambient.shores.surf");
 
     private VoidHeartSounds()
     {

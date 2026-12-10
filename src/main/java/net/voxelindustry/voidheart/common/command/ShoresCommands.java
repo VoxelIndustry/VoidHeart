@@ -11,11 +11,13 @@ import net.voxelindustry.voidheart.common.content.armillary.ShoresConnections;
 import net.voxelindustry.voidheart.common.content.carving.CarvingKind;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeState;
+import net.voxelindustry.voidheart.common.content.shores.ShoresClocks;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
 import net.voxelindustry.voidheart.common.world.shores.ShoresCitadel;
 import net.voxelindustry.voidheart.common.world.shores.ShoresLanding;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTerrain;
+import net.voxelindustry.voidheart.common.world.shores.ShoresTide;
 import net.voxelindustry.voidheart.common.world.shores.ShoresWreck;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 
@@ -28,7 +30,7 @@ import static net.minecraft.commands.Commands.literal;
 
 /**
  * A way onto the Shores and off them for review, leading back through no armillary, to a dominion's muster and its first kiln, processional way, citadel,
- * throne or wrecks, and their mosaic read or forgotten without laying it.
+ * throne or wrecks, their tide turned, and their mosaic read or forgotten without laying it.
  */
 final class ShoresCommands
 {
@@ -55,6 +57,7 @@ final class ShoresCommands
                 .then(place("citadel", Place.CITADEL))
                 .then(place("throne", Place.THRONE))
                 .then(wreck())
+                .then(tide())
                 .then(literal("mosaic")
                         .then(literal("read").executes(ShoresCommands::read))
                         .then(literal("forget").executes(ShoresCommands::forget))));
@@ -75,6 +78,52 @@ final class ShoresCommands
         return literal(name).executes(context -> goTo(context, place, -1))
                 .then(argument("dominion", IntegerArgumentType.integer(0, ShoresLanding.DOMINIONS - 1))
                         .executes(context -> goTo(context, place, IntegerArgumentType.getInteger(context, "dominion"))));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> tide()
+    {
+        var node = literal("tide").executes(ShoresCommands::tellTide);
+        for (var phase : ShoresTide.Phase.values())
+            node.then(literal(phase.name().toLowerCase(Locale.ROOT)).executes(context -> turnTide(context, phase)));
+        return node;
+    }
+
+    private static int tellTide(CommandContext<CommandSourceStack> context)
+    {
+        var server = context.getSource().getServer();
+        var level = VoidShores.level(server);
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
+            return 0;
+        }
+        long time = level.getGameTime() + ShoresClocks.get(server).tideShift();
+        var phase = ShoresTide.phase(time);
+        long left = ShoresTide.start(phase) + switch (phase)
+        {
+            case LOW -> ShoresTide.LOW;
+            case RISING -> ShoresTide.RISE;
+            case HIGH -> ShoresTide.HIGH;
+            case FALLING -> ShoresTide.FALL;
+        } - ShoresTide.inCycle(time);
+        context.getSource().sendSuccess(() -> Component.literal("The tide is " + phase.name().toLowerCase(Locale.ROOT) + ", " + Math.round(ShoresTide.line(time))
+                + " blocks in, for " + left / 20 + " more seconds"), false);
+        return 1;
+    }
+
+    /** Turns the coast's tide to the start of a phase now, for every player. */
+    private static int turnTide(CommandContext<CommandSourceStack> context, ShoresTide.Phase phase)
+    {
+        var server = context.getSource().getServer();
+        var level = VoidShores.level(server);
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
+            return 0;
+        }
+        ShoresClocks.get(server).setTide(server, level.getGameTime(), phase);
+        context.getSource().sendSuccess(() -> Component.literal("The tide turns " + phase.name().toLowerCase(Locale.ROOT)), true);
+        return 1;
     }
 
     /** Which wrecks a review command may stand the player before: any, one kind, or those of the tide zone. */
