@@ -104,7 +104,7 @@ final class ShoresChunkWriter
         Heightmap.primeHeightmaps(chunk, EnumSet.of(Heightmap.Types.OCEAN_FLOOR_WG, Heightmap.Types.WORLD_SURFACE_WG));
     }
 
-    /** What the pilgrims built over the land: the musters, the processional ways and the citadels. */
+    /** What stands over the land: the musters, the processional ways and the citadels the pilgrims built, and the wrecks of the worlds they took. */
     private static void build(ChunkAccess chunk, ShoresPlan plan, int[] lands)
     {
         int minX = chunk.getPos().getMinBlockX();
@@ -130,6 +130,11 @@ final class ShoresChunkWriter
                         var build = structure.at(x, y, z, land);
                         if (build == ShoresBuild.EMPTY)
                             continue;
+                        if (build == ShoresBuild.WRECK)
+                        {
+                            ShoresWreckBlocks.write(chunk, ((ShoresWrecks) structure).wreckAt(x, z), x, y, z, plan.seed());
+                            continue;
+                        }
                         sections[chunk.getSectionIndex(y)].setBlockState(dx, y & (SECTION - 1), dz, state(build, y, sealed), false);
                     }
                 }
@@ -147,7 +152,7 @@ final class ShoresChunkWriter
         var niche = sealed ? ShoresContent.CITADEL_NICHE : ShoresContent.PALE_NICHE;
         return switch (build)
         {
-            case EMPTY, AIR -> Blocks.AIR.defaultBlockState();
+            case EMPTY, AIR, WRECK -> Blocks.AIR.defaultBlockState();
             case FILL -> ShoresContent.SHORE_ROCK.defaultBlockState();
             case ASHLAR -> CoursedBlock.at(ashlar.defaultBlockState(), y);
             case BLED -> CoursedBlock.at(bled.defaultBlockState(), y);

@@ -36,6 +36,7 @@ public final class ShoresPlan
     private final int[] citadelX = new int[DOMINIONS];
     private final ShoresCitadel[] citadels = new ShoresCitadel[DOMINIONS];
     private final ShoresMuster[] musters = new ShoresMuster[DOMINIONS];
+    private final ShoresWrecks[] wrecks = new ShoresWrecks[DOMINIONS];
     @SuppressWarnings("unchecked")
     private final List<ShoresStructure>[] structures = new List[DOMINIONS];
 
@@ -158,14 +159,38 @@ public final class ShoresPlan
         return muster;
     }
 
-    /** What the pilgrims built in a dominion, in the order it levels the land: its muster, then its way and citadel. */
+    /** The wrecks on a dominion's strand, laid out on first use. */
+    public ShoresWrecks wrecks(int dominion)
+    {
+        var laid = wrecks[dominion];
+        if (laid == null)
+        {
+            muster(dominion);
+            citadel(dominion);
+            synchronized (wrecks)
+            {
+                laid = wrecks[dominion];
+                if (laid == null)
+                {
+                    laid = new ShoresWrecks(this, dominion);
+                    wrecks[dominion] = laid;
+                }
+            }
+        }
+        return laid;
+    }
+
+    /**
+     * What stands on a dominion, in the order it levels the land: its muster, then its way and citadel, then the wrecks on its strand, which level
+     * nothing.
+     */
     public List<ShoresStructure> structures(int dominion)
     {
         var built = structures[dominion];
         if (built == null)
         {
             var muster = muster(dominion);
-            built = muster == null ? List.of(citadel(dominion)) : List.of(muster, citadel(dominion));
+            built = muster == null ? List.of(citadel(dominion), wrecks(dominion)) : List.of(muster, citadel(dominion), wrecks(dominion));
             structures[dominion] = built;
         }
         return built;

@@ -15,14 +15,20 @@ import net.voxelindustry.voidheart.common.util.TeleportUtil;
 import net.voxelindustry.voidheart.common.world.shores.ShoresCitadel;
 import net.voxelindustry.voidheart.common.world.shores.ShoresLanding;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
+import net.voxelindustry.voidheart.common.world.shores.ShoresTerrain;
+import net.voxelindustry.voidheart.common.world.shores.ShoresWreck;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
+
+import java.util.Comparator;
+import java.util.Locale;
+import java.util.stream.Collectors;
 
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 /**
- * A way onto the Shores and off them for review, leading back through no armillary, to a dominion's muster and its first kiln, processional way, citadel or
- * throne, and their mosaic read or forgotten without laying it.
+ * A way onto the Shores and off them for review, leading back through no armillary, to a dominion's muster and its first kiln, processional way, citadel,
+ * throne or wrecks, and their mosaic read or forgotten without laying it.
  */
 final class ShoresCommands
 {
@@ -48,6 +54,7 @@ final class ShoresCommands
                 .then(place("way", Place.WAY))
                 .then(place("citadel", Place.CITADEL))
                 .then(place("throne", Place.THRONE))
+                .then(wreck())
                 .then(literal("mosaic")
                         .then(literal("read").executes(ShoresCommands::read))
                         .then(literal("forget").executes(ShoresCommands::forget))));
@@ -68,6 +75,78 @@ final class ShoresCommands
         return literal(name).executes(context -> goTo(context, place, -1))
                 .then(argument("dominion", IntegerArgumentType.integer(0, ShoresLanding.DOMINIONS - 1))
                         .executes(context -> goTo(context, place, IntegerArgumentType.getInteger(context, "dominion"))));
+    }
+
+    /** Which wrecks a review command may stand the player before: any, one kind, or those of the tide zone. */
+    private enum WreckChoice
+    {
+        ANY,
+        DUNGEON,
+        DAEDALUS,
+        OVERWORLD,
+        TIDE;
+
+        boolean takes(ShoresWreck wreck)
+        {
+            return switch (this)
+            {
+                case ANY -> true;
+                case TIDE -> wreck.tide();
+                default -> wreck.kind().name().equals(name());
+            };
+        }
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> wreck()
+    {
+        var node = literal("wreck").executes(context -> goToWreck(context, WreckChoice.ANY, -1))
+                .then(argument("dominion", IntegerArgumentType.integer(0, ShoresLanding.DOMINIONS - 1))
+                        .executes(context -> goToWreck(context, WreckChoice.ANY, IntegerArgumentType.getInteger(context, "dominion"))));
+        for (var choice : WreckChoice.values())
+        {
+            if (choice == WreckChoice.ANY)
+                continue;
+            node.then(literal(choice.name().toLowerCase(Locale.ROOT)).executes(context -> goToWreck(context, choice, -1))
+                    .then(argument("dominion", IntegerArgumentType.integer(0, ShoresLanding.DOMINIONS - 1))
+                            .executes(context -> goToWreck(context, choice, IntegerArgumentType.getInteger(context, "dominion")))));
+        }
+        return node;
+    }
+
+    /** Stands the player on the sand seaward of the nearest wreck of a kind, facing inland onto it, and names where its chests lie. */
+    private static int goToWreck(CommandContext<CommandSourceStack> context, WreckChoice choice, int asked) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
+            return 0;
+        }
+        boolean onShores = player.level().dimension() == VoidShores.WORLD_KEY;
+        int here = onShores ? VoidShores.dominionAt(player.getBlockX()) : -1;
+        int dominion = asked >= 0 ? asked : Math.max(here, 0);
+        var plan = ShoresPlan.of(level.getSeed());
+        boolean near = onShores && dominion == here;
+        var wreck = plan.wrecks(dominion).wrecks().stream()
+                .filter(choice::takes)
+                .min(Comparator.comparingDouble(each -> near ? player.distanceToSqr((each.minX() + each.maxX()) / 2D, player.getY(),
+                        (each.minZ() + each.maxZ()) / 2D) : 0))
+                .orElse(null);
+        if (wreck == null)
+        {
+            context.getSource().sendFailure(Component.literal("Dominion " + dominion + " has no " + choice.name().toLowerCase(Locale.ROOT) + " wreck"));
+            return 0;
+        }
+        int x = (wreck.minX() + wreck.maxX()) / 2;
+        int z = wreck.maxZ() + 1;
+        int top = ShoresTerrain.writtenTop(plan, x, z);
+        TeleportUtil.teleport(player, level, new Vec3(x + 0.5, (top == ShoresTerrain.NONE ? wreck.maxY() : top) + 1, z + 0.5), FACING_INLAND, 0);
+        ShoresConnections.forget(player);
+        var chests = wreck.chests().stream().map(chest -> chest[0] + " " + chest[1] + " " + chest[2]).collect(Collectors.joining(", "));
+        context.getSource().sendSuccess(() -> Component.literal((wreck.tide() ? "Tide " : "") + wreck.kind().name().toLowerCase(Locale.ROOT)
+                + " wreck, chests at " + chests), false);
+        return 1;
     }
 
     private static int goTo(CommandContext<CommandSourceStack> context, Place place, int asked) throws CommandSyntaxException
