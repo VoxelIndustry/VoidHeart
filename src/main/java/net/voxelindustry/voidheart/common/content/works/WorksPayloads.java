@@ -4,6 +4,8 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -64,8 +66,10 @@ public final class WorksPayloads
     /**
      * @param reserve what the owner's essence reserve holds of each aspect the plan drinks, by aspect id
      * @param choices the kinds of the plan with more than one way to make them, or a way set aside
+     * @param awaits  what the hoard must hold before the item can be made at all, empty when nothing
      */
-    public record Plan(int containerId, ItemVariant item, long count, WorksGraph graph, Map<String, Long> reserve, List<Choice> choices)
+    public record Plan(int containerId, ItemVariant item, long count, WorksGraph graph, Map<String, Long> reserve, List<Choice> choices,
+                       Optional<Component> awaits)
             implements CustomPacketPayload
     {
         public static final Type<Plan> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "works_plan"));
@@ -77,6 +81,7 @@ public final class WorksPayloads
                 ByteBufCodecs.<RegistryFriendlyByteBuf, String, Long, Map<String, Long>>map(LinkedHashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.VAR_LONG),
                 plan -> new LinkedHashMap<>(plan.reserve()),
                 Choice.STREAM_CODEC.apply(ByteBufCodecs.list()), Plan::choices,
+                ComponentSerialization.OPTIONAL_STREAM_CODEC, Plan::awaits,
                 Plan::new);
 
         /**

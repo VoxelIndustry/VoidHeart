@@ -13,6 +13,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Blocks;
+import net.voxelindustry.voidheart.common.content.rune.Glyph;
+import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
+import net.voxelindustry.voidheart.common.content.rune.RuneContent;
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.client.render.oculus.ReckoningHologram;
 import net.voxelindustry.voidheart.client.screen.HoardScreen;
@@ -80,6 +85,7 @@ public class ReckoningClientTest implements FabricClientGameTest
             checkOrder(context, server);
             checkKeep(context, server);
             checkEssencePlan(context, server);
+            checkAwaitedRite(context, server);
             checkCraftLeftoversNotFromHoard(server);
             checkRoster(context, server);
             checkUnservedTable(context, server);
@@ -429,6 +435,34 @@ public class ReckoningClientTest implements FabricClientGameTest
         hover(context, onScreen(context, screen -> screen.nodeCenter(shown.nodes().size())));
         shot(context, "reckoning-plan-essence");
         clickControl(context, "back");
+    }
+
+    /**
+     * With no inscribed slate held, the Graven Mark is still listed and its plan says what it awaits; one held lists the mark of its rune instead.
+     */
+    private static void checkAwaitedRite(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft -> Knowledge.lockOf(minecraft.registryAccess(), GravenMarks.RECIPE).ifPresent(knowledge(minecraft)::grant));
+        var mark = ItemVariant.of(RuneContent.GRAVEN_MARK);
+        waitOnScreen(context, 260, "the Graven Mark was not listed with no slate held", screen -> screen.getMenu().getMakeable().contains(mark));
+        click(context, onScreen(context, screen -> screen.makeableCenter(mark)));
+        waitOnScreen(context, 40, "no plan came for the Graven Mark", screen -> screen.getMenu().getPlan() != null && screen.getMenu().getPlan().item().equals(mark));
+        var whisper = onScreen(context, HoardScreen::worksWhisper);
+        expect(whisper.equals("Hoard a body-rune slate"), "the Graven Mark's plan says " + whisper);
+        hover(context, onScreen(context, screen -> screen.nodeCenter(0)));
+        shot(context, "reckoning-plan-awaiting");
+        clickControl(context, "begin");
+        context.waitTicks(10);
+        expect(onScreen(context, screen -> screen.getMenu().getJobs().isEmpty()), "an order began for a mark with no slate to take");
+
+        // A slate hoarded while the plan is open takes the view back to the list, where the mark of its rune stands instead
+        var slate = new ItemStack(RuneContent.LESSER_SLATE);
+        slate.set(VoidHeartDataComponents.RUNE, GearRuneClientTest.rune(RuneCarrier.BODY, Glyph.STILLNESS, Glyph.TOUCH, Glyph.WOUND));
+        server.runOnServer(minecraft -> hoard(minecraft).insert(ItemVariant.of(slate), 1));
+        waitOnScreen(context, 80, "the plan stayed awaiting a slate already hoarded",
+                screen -> screen.worksWhisper().equals("Choose what to make") && !screen.getMenu().getMakeable().contains(mark)
+                        && screen.getMenu().getMakeable().stream().anyMatch(item -> item.getItem() == RuneContent.GRAVEN_MARK));
+        server.runOnServer(minecraft -> hoard(minecraft).extract(ItemVariant.of(slate), 1));
     }
 
     /**

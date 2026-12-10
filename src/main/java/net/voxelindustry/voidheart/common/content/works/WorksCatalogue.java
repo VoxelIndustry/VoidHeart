@@ -35,8 +35,8 @@ import java.util.function.Function;
 /**
  * What one owner's stations can make, as the planner sees it: the altar rites, athanor brews and crafting-table recipes the owner has researched, the
  * smelting recipes of a Void Furnace, the stonecutter's cuts, and the forge recipes the builds their Officiants serve can run. A rite changing one item
- * it is given is offered once for each such item in the hoard. Rites, table, stonecutter and smelting recipes are known even while no Officiant serves
- * their station, so a plan can show the station it is waiting on; they come after every recipe a served station runs, and only what served stations
+ * it is given is offered once for each such item in the hoard; with none held, one making VoidHeart's own item is still listed, awaiting it. Rites,
+ * table, stonecutter and smelting recipes are known even while no Officiant serves their station, so a plan can show the station it is waiting on; they come after every recipe a served station runs, and only what served stations
  * make is offered to choose. The recipes the owner set aside, such as a wasteful way among several making one item, are never planned with, even
  * when that leaves an item no way to be made, until the owner brings them back; a craft already ordered with one still finds it.
  */
@@ -53,6 +53,17 @@ public final class WorksCatalogue
     private final Set<ItemVariant> riteResults = new java.util.HashSet<>();
     /** Every item some rite transforms, held or not. */
     private final Set<Item> riteCatalysts = new java.util.HashSet<>();
+
+    /** What each rite changing an item it is given makes of a plain one, by the item it makes. */
+    private final Map<ItemVariant, Awaited> awaited = new LinkedHashMap<>();
+
+    /**
+     * @param recipe   the rite's id
+     * @param catalyst a plain item of the kind the rite works on
+     */
+    public record Awaited(Identifier recipe, ItemStack catalyst)
+    {
+    }
 
     private WorksCatalogue()
     {
@@ -162,7 +173,7 @@ public final class WorksCatalogue
     }
 
     /**
-     * @return every orderable kind some recipe a served station runs makes
+     * @return every orderable kind some recipe a served station runs makes, and those a served altar's rite awaits an item for
      */
     public java.util.Set<ItemVariant> outputs()
     {
@@ -170,7 +181,22 @@ public final class WorksCatalogue
         // A kind whose every way is set aside is still offered, so its plan shows it lacking and its ways can be brought back
         byOutput.values().forEach(recipes -> recipes.stream().filter(recipe -> served.contains(recipe.station()))
                 .map(recipe -> recipe.outputs().getFirst().item()).filter(this::canOrder).forEach(outputs::add));
+        if (served.contains(StationKind.ALTAR))
+            awaited.keySet().stream().filter(item -> awaited(item) != null).forEach(outputs::add);
         return outputs;
+    }
+
+    /**
+     * @return the rite that would make the item were something it works on in the hoard, or null when it can be made now or no rite waits so
+     */
+    public @Nullable Awaited awaited(ItemVariant item)
+    {
+        var waiting = awaited.get(item);
+        if (waiting == null || !allRecipesFor(item).isEmpty())
+            return null;
+        // The rite runs on something held, so it makes that item's own kind instead. Another rite or recipe making the same item doesn't count
+        var rite = waiting.recipe().toString();
+        return byOutput.getOrDefault(item.getItem(), List.of()).stream().anyMatch(recipe -> recipe.id().equals(rite)) ? null : waiting;
     }
 
     public Function<ItemVariant, List<WorksRecipe<ItemVariant>>> lookup()
@@ -239,6 +265,14 @@ public final class WorksCatalogue
             // begun still finds it once its item has left the hoard
             sources.putIfAbsent(id, recipe);
             recipe.catalystChoices().forEach(choice -> riteCatalysts.add(choice.getItem()));
+            // A rite taking any of a tag, such as a sin infusion, makes no one item until something is held
+            if (!recipe.hasTagCatalyst())
+            {
+                var catalyst = recipe.catalystChoices().getFirst();
+                var plain = ItemVariant.of(recipe.resultFor(catalyst));
+                if (orderable(plain))
+                    awaited.put(plain, new Awaited(recipe.getId(), catalyst));
+            }
             for (var held : hoard.keySet())
             {
                 var stack = held.toStack();

@@ -2,12 +2,17 @@ package net.voxelindustry.voidheart.common.content.works;
 
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
+import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * The server side of one open Reckoning: it sends what the owner's stations can make and their orders whenever these change, and answers plans asked
@@ -143,7 +148,14 @@ public final class WorksSession
                 choices.add(new WorksPayloads.Choice(node.item(), ways.ids().size(),
                         ways.setAside().stream().map(aside -> new WorksPayloads.Aside(aside.id(), aside.station().ordinal())).toList()));
         }
-        ServerPlayNetworking.send(player, new WorksPayloads.Plan(containerId, item, count, graph, reserve, choices));
+        var awaits = Optional.ofNullable(catalogue.awaited(item)).map(WorksSession::awaitLine);
+        ServerPlayNetworking.send(player, new WorksPayloads.Plan(containerId, item, count, graph, reserve, choices, awaits));
+    }
+
+    private static Component awaitLine(WorksCatalogue.Awaited awaited)
+    {
+        return awaited.recipe().equals(GravenMarks.RECIPE) ? Component.translatable(MODID + ".works.awaits.graven_mark")
+                : Component.translatable(MODID + ".works.awaits", awaited.catalyst().getHoverName());
     }
 
     /**
