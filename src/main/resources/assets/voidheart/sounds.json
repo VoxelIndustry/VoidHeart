@@ -5145,6 +5145,69 @@
       }
     ]
   },
+  "entity.wreckbound.ambient": {
+    "subtitle": "subtitles.voidheart.entity.wreckbound.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.ambient",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.wreckbound.hurt": {
+    "subtitle": "subtitles.voidheart.entity.wreckbound.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.hurt",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.wreckbound.death": {
+    "subtitle": "subtitles.voidheart.entity.wreckbound.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.death",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.wreckbound.step": {
+    "subtitle": "subtitles.voidheart.entity.wreckbound.step",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.step",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.wreckbound.bind": {
+    "subtitle": "subtitles.voidheart.entity.wreckbound.bind",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.place",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.wreckbound.loose": {
+    "subtitle": "subtitles.voidheart.entity.wreckbound.loose",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.break",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.7
+      }
+    ]
+  },
   "block.void_altar.ignite": {
     "subtitle": "subtitles.voidheart.block.void_altar.ignite",
     "sounds": [

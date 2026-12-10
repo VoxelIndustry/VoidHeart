@@ -11,6 +11,7 @@ import net.voxelindustry.voidheart.client.model.mob.RuneBannerModel;
 import net.voxelindustry.voidheart.client.model.mob.StandardModel;
 import net.voxelindustry.voidheart.client.model.mob.TakenModel;
 import net.voxelindustry.voidheart.client.model.mob.WreckEngineModel;
+import net.voxelindustry.voidheart.client.model.mob.WreckboundModel;
 import net.voxelindustry.voidheart.common.content.shores.army.TakenOrigin;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 
@@ -44,5 +45,7 @@ public final class ShoresMobRenderers
         EntityRenderers.register(VoidHeartEntities.GLEANER, GleanerRender::new);
         ModelLayerRegistry.registerModelLayer(BackwashModel.LAYER, BackwashModel::createLayer);
         EntityRenderers.register(VoidHeartEntities.BACKWASH, BackwashRender::new);
+        ModelLayerRegistry.registerModelLayer(WreckboundModel.LAYER, WreckboundModel::createLayer);
+        EntityRenderers.register(VoidHeartEntities.WRECKBOUND, WreckboundRender::new);
     }
 }

@@ -169,6 +169,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.WreckDebris> WRECK_DEBRIS;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.natives.Gleaner> GLEANER;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.natives.Backwash> BACKWASH;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.natives.Wreckbound> WRECKBOUND;
 
     public static void registerEntities()
     {
@@ -320,6 +321,11 @@ public class VoidHeartEntities
                 .clientTrackingRange(10)
                 .noSave());
         FabricDefaultAttributeRegistry.register(BACKWASH, net.voxelindustry.voidheart.common.content.shores.natives.Backwash.createAttributes());
+        WRECKBOUND = register("wreckbound", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.natives.Wreckbound::new, MobCategory.MONSTER)
+                .sized(1.2F, 2.4F)
+                .eyeHeight(1.9F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(WRECKBOUND, net.voxelindustry.voidheart.common.content.shores.natives.Wreckbound.createAttributes());
         WRECK_DEBRIS = register("wreck_debris", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.army.WreckDebris>of(
                         net.voxelindustry.voidheart.common.content.shores.army.WreckDebris::new, MobCategory.MISC)
                 .sized(0.9F, 0.9F)

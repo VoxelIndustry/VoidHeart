@@ -293,6 +293,9 @@ public final class VoidHeartSounds
     public static final SoundEvent BACKWASH_REAR         = register("entity.backwash.rear");
     public static final SoundEvent BACKWASH_SEIZE        = register("entity.backwash.seize");
     public static final SoundEvent BACKWASH_SINK         = register("entity.backwash.sink");
+    public static final MobSounds  WRECKBOUND            = mob("wreckbound");
+    public static final SoundEvent WRECKBOUND_BIND       = register("entity.wreckbound.bind");
+    public static final SoundEvent WRECKBOUND_LOOSE      = register("entity.wreckbound.loose");
     public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");
     public static final SoundEvent SALT_PITS_MOOD        = register("ambient.salt_pits.mood");
     public static final SoundEvent SALT_PITS_ADDITIONS   = register("ambient.salt_pits.additions");

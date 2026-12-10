@@ -42,6 +42,37 @@ class ShoresNativesTest
     }
 
     @Test
+    void aboutAWreckInThreeKeepsAWreckboundInsideItNearItsChest()
+    {
+        int[] wrecksSeen = new int[1], bound = new int[1];
+        forEachDominion((seed, plan, dominion, natives) ->
+        {
+            var wrecks = plan.wrecks(dominion).wrecks();
+            wrecksSeen[0] += wrecks.size();
+            for (var stand : natives.stands())
+            {
+                if (stand.kind() != ShoresNatives.Kind.WRECKBOUND)
+                    continue;
+                bound[0]++;
+                var wreck = wrecks.get(stand.wreck());
+                assertThat(wreck.inFootprint(stand.x(), stand.z())).as("%s inside its wreck, seed %d", stand, seed).isTrue();
+                assertThat(natives.stands().stream().filter(other -> other.kind() == ShoresNatives.Kind.WRECKBOUND && other.wreck() == stand.wreck()))
+                        .as("one to a wreck").hasSize(1);
+                int[] chest = wreck.chests().getFirst();
+                assertThat(Math.max(Math.abs(stand.x() - chest[0]), Math.abs(stand.z() - chest[2]))).as("%s off its chest", stand)
+                        .isGreaterThanOrEqualTo(ShoresNatives.BOUND_OFF_CHEST);
+                // Room on each side for its breadth
+                for (int[] side : new int[][] { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } })
+                {
+                    for (int up = 0; up < ShoresNatives.HEADROOM; up++)
+                        assertThat(wreck.code(stand.x() + side[0], stand.y() + up, stand.z() + side[1])).as("beside %s", stand).isZero();
+                }
+            }
+        });
+        assertThat((double) bound[0] / wrecksSeen[0]).as("share of wrecks keeping one").isBetween(0.2, 0.5);
+    }
+
+    @Test
     void everyNativeStandsOnTheGroundWithRoomOverIt()
     {
         forEachDominion((seed, plan, dominion, natives) ->

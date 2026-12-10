@@ -71,6 +71,17 @@ public enum TakenOrigin
         return VALUES[Math.floorMod(index, VALUES.length)];
     }
 
+    /** The world a wreck was torn from: the overworld, the Daedalus, or the dungeon theme its hall was cut from. */
+    public static TakenOrigin ofWreck(net.voxelindustry.voidheart.common.world.shores.ShoresWreck wreck)
+    {
+        return switch (wreck.kind())
+        {
+            case OVERWORLD -> OVERWORLD;
+            case DAEDALUS -> DAEDALUS;
+            case DUNGEON -> VALUES[Math.clamp(CATHEDRAL.ordinal() + wreck.theme(), CATHEDRAL.ordinal(), VALUES.length - 1)];
+        };
+    }
+
     /**
      * An origin drawn by weight: about three Taken in ten were taken from overworlds, a sixth from the Daedalus and the rest from the dungeons' worlds.
      *
