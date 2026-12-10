@@ -6,18 +6,25 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.daedalus.DaedalusStrongboxBlock;
 import net.voxelindustry.voidheart.common.content.mob.CrawlerMonster;
+import net.voxelindustry.voidheart.common.content.mob.EliteMobs;
 import net.voxelindustry.voidheart.common.content.mob.KernacianDragoon;
 import net.voxelindustry.voidheart.common.content.mob.Legionary;
 import net.voxelindustry.voidheart.common.content.mob.VoidMonster;
@@ -25,11 +32,14 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusBridges;
+import net.voxelindustry.voidheart.common.world.daedalus.DaedalusGarrisonState;
+import net.voxelindustry.voidheart.common.world.daedalus.DaedalusGarrisons;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusMobPlan;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusMobSpawner;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusReinforcements;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusRoster;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusTheme;
+import net.voxelindustry.voidheart.common.world.daedalus.DistrictPlans;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonBalance;
@@ -60,6 +70,8 @@ public class DaedalusSpawningClientTest implements FabricClientGameTest
     private static final double AT_POST = 1.2;
     private static final int WAKE_TICKS = 600;
     private static final double AWAY = 5;
+    private static final double MIN_ELITE_SHARE = 0.15;
+    private static final int UNSEAL_TICKS = 100;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -90,6 +102,7 @@ public class DaedalusSpawningClientTest implements FabricClientGameTest
             checkGuard(context, server);
             for (var theme : DaedalusTheme.values())
                 checkDistrict(context, world, server, theme);
+            checkStrongbox(context, world, server);
             checkFence(context, world, server);
             checkParty(context, server);
 
@@ -145,16 +158,26 @@ public class DaedalusSpawningClientTest implements FabricClientGameTest
         var counts = new TreeMap<String, Integer>();
         KernacianDragoon dragoon = null;
         int dragoons = 0;
+        int elites = 0;
         var mobs = level.getEntitiesOfClass(Mob.class, bounds(pos), mob -> mob instanceof VoidMonster);
         for (var mob : mobs)
         {
             var name = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).getPath();
             counts.merge(name, 1, Integer::sum);
-            expect(level.noCollision(mob), name + " spawned inside a block at " + mob.position() + " in " + theme + ": " + level.getBlockState(mob.blockPosition()) + " / "
+            if (EliteMobs.isElite(mob))
+                elites++;
+            // An immaterial mob, such as a wandering wraith beast, drifts through props once it has stood up
+            expect(mob.noPhysics || level.noCollision(mob), name + " spawned inside a block at " + mob.position() + " in " + theme + ": " + level.getBlockState(mob.blockPosition()) + " / "
                                           + level.getBlockState(mob.blockPosition().above()) + " / " + level.getBlockState(mob.blockPosition().above(2)) + ", below " + level.getBlockState(mob.blockPosition().below())
                                           + ", box " + mob.getBoundingBox() + " hits " + collisions(level, mob));
-            expect(!level.getBlockState(mob.blockPosition().below()).isAir() || mob instanceof CrawlerMonster || mob.getType() == VoidHeartEntities.EYE_MAW || mob.getType() == VoidHeartEntities.ARCANE_EYE,
-                    name + " spawned over nothing at " + mob.blockPosition() + " in " + theme);
+            // A mob caught mid-jump stands a block over the ground
+            boolean jumping = !mob.onGround() && !level.getBlockState(mob.blockPosition().below(2)).isAir();
+            // And one that has walked to a ledge stands on its edge, with its middle over the drop
+            boolean onAnEdge = mob.onGround() && !level.noCollision(mob, mob.getBoundingBox().move(0, -0.05, 0));
+            expect(!level.getBlockState(mob.blockPosition().below()).isAir() || jumping || onAnEdge || mob instanceof CrawlerMonster || mob.getType() == VoidHeartEntities.EYE_MAW || mob.getType() == VoidHeartEntities.ARCANE_EYE,
+                    name + " spawned over nothing at " + mob.blockPosition() + " in " + theme + ", on ground " + mob.onGround() + ", moving " + mob.getDeltaMovement()
+                    + ", two below " + level.getBlockState(mob.blockPosition().below(2)) + ", plates near " + BlockPos.betweenClosedStream(mob.getBoundingBox().inflate(2))
+                            .filter(at -> level.getBlockState(at).is(VoidHeartBlocks.BULKHEAD_PLATE)).count());
             expect(mob.isPersistenceRequired(), name + " would despawn");
             if (mob instanceof KernacianDragoon found)
             {
@@ -181,8 +204,9 @@ public class DaedalusSpawningClientTest implements FabricClientGameTest
         expect(dragoon.post() != null && dragoon.post().equals(dragoon.blockPosition()), "The " + theme + " dragoon should stand at its post, it is at " + dragoon.blockPosition() + " for " + dragoon.post());
         expect(mobs.size() >= MIN_MOBS, "Only " + mobs.size() + " mobs in the " + theme + " district " + pos);
         expect(roster.hasNests() == (nests > 0), nests + " nests in " + theme);
+        expect(elites >= mobs.size() * MIN_ELITE_SHARE, "Only " + elites + " elites of " + mobs.size() + " mobs in the " + theme + " district " + pos);
 
-        String summary = theme + " " + pos + ": " + mobs.size() + " mobs, " + nests + " nests " + counts;
+        String summary = theme + " " + pos + ": " + mobs.size() + " mobs, " + elites + " elites, " + nests + " nests " + counts;
         return new Census(mobs.size(), summary, dragoon.blockPosition(), dragoon.getYRot());
     }
 
@@ -241,6 +265,157 @@ public class DaedalusSpawningClientTest implements FabricClientGameTest
             shoot(context, world, server, name + "-" + group.name(), group.x(), group.y(), group.z(), group.yaw(), group.pitch());
     }
 
+    // ---------------------------------------------------------------------------------------------
+    // Strongboxes
+    // ---------------------------------------------------------------------------------------------
+
+    private record Box(BlockPos pos, int garrison, Direction facing)
+    {
+    }
+
+    /**
+     * A garrison's strongbox stays sealed while one of its garrison stands, refusing a real click, and opens on its loot once they have all fallen,
+     * while another garrison's strongbox stays sealed.
+     */
+    private static void checkStrongbox(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
+    {
+        var pos = closestDistrict(DaedalusTheme.GALLERY);
+        String area = pos.originX() + " " + pos.originZ() + " " + (pos.originX() + DistrictPos.SIZE - 1) + " " + (pos.originZ() + DistrictPos.SIZE - 1);
+        server.runCommand("execute in voidheart:daedalus run forceload add " + area);
+        boolean loaded = false;
+        for (int waited = 0; waited < CHUNK_TIMEOUT_TICKS && !loaded; waited += 10)
+        {
+            context.waitTicks(10);
+            loaded = server.computeOnServer(minecraft -> entitiesLoaded(minecraft, pos));
+        }
+        expect(loaded, "The entities of the strongbox's district never loaded");
+
+        var boxes = server.computeOnServer(minecraft -> strongboxes(minecraft, pos));
+        var held = server.computeOnServer(minecraft ->
+        {
+            var found = new java.util.ArrayList<Box>();
+            for (var box : boxes)
+            {
+                var guards = garrison(minecraft, pos, box.garrison());
+                if (!guards.isEmpty() && guards.stream().noneMatch(mob -> mob instanceof KernacianDragoon) && clearBefore(VoidDaedalus.level(minecraft), box))
+                    found.add(box);
+            }
+            return found;
+        });
+        System.out.println("[DaedalusStrongbox] " + boxes.size() + " strongboxes in " + pos + ", " + held.size() + " held by a garrison without the dragoon");
+        expect(held.size() >= 2, "The district should hold at least two strongboxes kept by a garrison, found " + held.size() + " of " + boxes.size());
+        var box = held.getFirst();
+        var other = held.get(1);
+        expect(server.computeOnServer(minecraft -> sealed(minecraft, box.pos()) && sealed(minecraft, other.pos())), "Strongboxes should start sealed");
+
+        server.runCommand("gamemode creative @a");
+        double feetX = box.pos().getX() + 0.5 + box.facing().getStepX() * 2.5;
+        double feetZ = box.pos().getZ() + 0.5 + box.facing().getStepZ() * 2.5;
+        server.runCommand("execute in voidheart:daedalus run tp @a " + aimedPose(feetX, box.pos().getY(), feetZ, box.pos().getX() + 0.5, box.pos().getY() + 0.5, box.pos().getZ() + 0.5));
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+        });
+        context.waitTicks(ARRIVAL_TICKS);
+        world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        context.waitTicks(5);
+        var aimed = context.computeOnClient(minecraft -> minecraft.hitResult instanceof BlockHitResult hit ? hit.getBlockPos() : null);
+        expect(box.pos().equals(aimed), "The crosshair should rest on the strongbox at " + box.pos() + ", got " + aimed);
+        rightClick(context);
+        context.waitTicks(5);
+        expect(context.computeOnClient(minecraft -> minecraft.gui.screen() == null), "A sealed strongbox should not open");
+        var refused = overlay(context);
+        expect(refused.contains("garrison"), "A sealed strongbox should say why it stays shut, said '" + refused + "'");
+        context.takeScreenshot("daedalus-strongbox-sealed");
+
+        int killed = server.computeOnServer(minecraft ->
+        {
+            var guards = garrison(minecraft, pos, box.garrison());
+            for (var mob : guards)
+                mob.kill(VoidDaedalus.level(minecraft));
+            return guards.size();
+        });
+        waitFor(context, server, UNSEAL_TICKS, () -> "The strongbox should open once its garrison of " + killed + " has fallen", minecraft -> !sealed(minecraft, box.pos()));
+        expect(server.computeOnServer(minecraft -> sealed(minecraft, other.pos())), "Another garrison's strongbox should stay sealed");
+        // A body still falling may stand between the camera and the box and take the click
+        waitFor(context, server, 60, () -> "The garrison's bodies should be gone", minecraft ->
+        {
+            var tag = DaedalusGarrisonState.tag(pos, box.garrison());
+            return VoidDaedalus.level(minecraft).getEntitiesOfClass(LivingEntity.class, bounds(pos), mob -> mob.entityTags().contains(tag)).isEmpty();
+        });
+        context.waitTicks(10);
+        context.takeScreenshot("daedalus-strongbox-unsealed");
+
+        rightClick(context);
+        context.waitTicks(10);
+        expect(context.computeOnClient(minecraft -> minecraft.gui.screen() instanceof ContainerScreen), "An open strongbox should show what it holds");
+        int stacks = server.computeOnServer(minecraft ->
+        {
+            var tile = (Container) VoidDaedalus.level(minecraft).getBlockEntity(box.pos());
+            int count = 0;
+            for (int slot = 0; slot < tile.getContainerSize(); slot++)
+                count += tile.getItem(slot).isEmpty() ? 0 : 1;
+            return count;
+        });
+        System.out.println("[DaedalusStrongbox] garrison " + box.garrison() + " of " + killed + " fell, its strongbox held " + stacks + " stacks");
+        expect(stacks >= 5, "An opened strongbox should hold its loot, held " + stacks + " stacks");
+        context.takeScreenshot("daedalus-strongbox-loot");
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(5);
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        server.runCommand("gamemode spectator @a");
+        server.runCommand("execute in voidheart:daedalus run forceload remove " + area);
+    }
+
+    private static java.util.List<Box> strongboxes(MinecraftServer minecraft, DistrictPos pos)
+    {
+        var level = VoidDaedalus.level(minecraft);
+        var plan = DistrictPlans.get(level.getSeed(), pos);
+        var found = new java.util.ArrayList<Box>();
+        for (int cz = pos.originZ() >> 4; cz < (pos.originZ() + DistrictPos.SIZE) >> 4; cz++)
+        {
+            for (int cx = pos.originX() >> 4; cx < (pos.originX() + DistrictPos.SIZE) >> 4; cx++)
+            {
+                for (var at : level.getChunk(cx, cz).getBlockEntitiesPos())
+                {
+                    var state = level.getBlockState(at);
+                    if (state.is(VoidHeartBlocks.DAEDALUS_STRONGBOX))
+                        found.add(new Box(at.immutable(), DaedalusGarrisons.at(plan, at.getX(), at.getY(), at.getZ()), state.getValue(DaedalusStrongboxBlock.FACING)));
+                }
+            }
+        }
+        found.sort(java.util.Comparator.comparingLong(box -> box.pos().asLong()));
+        return found;
+    }
+
+    private static java.util.List<LivingEntity> garrison(MinecraftServer minecraft, DistrictPos pos, int garrison)
+    {
+        var tag = DaedalusGarrisonState.tag(pos, garrison);
+        return VoidDaedalus.level(minecraft).getEntitiesOfClass(LivingEntity.class, bounds(pos), mob -> mob.isAlive() && mob.entityTags().contains(tag));
+    }
+
+    private static boolean sealed(MinecraftServer minecraft, BlockPos pos)
+    {
+        var state = VoidDaedalus.level(minecraft).getBlockState(pos);
+        expect(state.is(VoidHeartBlocks.DAEDALUS_STRONGBOX), "The strongbox at " + pos + " is gone, " + state + " stands there");
+        return state.getValue(DaedalusStrongboxBlock.SEALED);
+    }
+
+    /** Whether a player can stand where it faces, two and three blocks out, to look at it. */
+    private static boolean clearBefore(ServerLevel level, Box box)
+    {
+        for (int out = 1; out <= 3; out++)
+        {
+            var feet = box.pos().relative(box.facing(), out);
+            if (!level.getBlockState(feet).isAir() || !level.getBlockState(feet.above()).isAir())
+                return false;
+        }
+        return true;
+    }
+
     /**
      * A newcomer to a district not yet cleared brings a wave that takes shape out of sight, and one to a cleared district brings nothing.
      */
@@ -271,29 +446,37 @@ public class DaedalusSpawningClientTest implements FabricClientGameTest
         int wanted = (int) Math.round(DaedalusMobPlan.BUDGET * DungeonBalance.REINFORCEMENT_SHARE);
         expect(brought >= wanted * 0.8, "A newcomer should bring about " + wanted + " mobs, brought " + brought);
 
+        // Each newcomer is judged where it first takes shape, since some walk off and a wraith beast passes into walls once it stands
+        var shapedWrong = new java.util.ArrayList<String>();
+        var seen = new java.util.HashSet<java.util.UUID>(standing);
         boolean[] done = { false };
-        for (int waited = 0; waited < PARTY_TIMEOUT_TICKS && !done[0]; waited += 20)
+        for (int waited = 0; waited < PARTY_TIMEOUT_TICKS && !done[0]; waited++)
         {
-            context.waitTicks(20);
-            done[0] = server.computeOnServer(minecraft -> DaedalusReinforcements.state(minecraft).pending(pos).isEmpty());
+            context.waitTicks(1);
+            done[0] = server.computeOnServer(minecraft ->
+            {
+                var player = player(minecraft);
+                for (var mob : tracked(minecraft, pos))
+                {
+                    if (!seen.add(mob.getUUID()))
+                        continue;
+                    if (mob.distanceTo(player) < DungeonBalance.REINFORCEMENT_CLEARANCE - 1)
+                        shapedWrong.add("A reinforcement took shape beside the player: " + mob);
+                    if (!VoidDaedalus.level(minecraft).noCollision(mob))
+                        shapedWrong.add("A reinforcement took shape inside a block: " + mob);
+                }
+                return DaedalusReinforcements.state(minecraft).pending(pos).isEmpty();
+            });
         }
+        expect(shapedWrong.isEmpty(), String.join("; ", shapedWrong));
         server.runOnServer(minecraft ->
         {
-            var player = player(minecraft);
             var mobs = tracked(minecraft, pos);
             var state = DaedalusReinforcements.state(minecraft);
             int pending = state.pending(pos).size();
             System.out.println("[DaedalusParty] newcomer brought " + brought + ": " + before + " -> " + mobs.size() + " loaded, " + pending + " waiting, party " + state.party(pos));
             expect(mobs.size() - before >= brought / 2, "Most reinforcements should have taken shape: " + before + " -> " + mobs.size() + " of " + brought);
             expect(mobs.size() - before + pending <= brought, "No more than the wave should come");
-            for (var mob : mobs)
-            {
-                if (!standing.contains(mob.getUUID()))
-                {
-                    expect(mob.distanceTo(player) >= DungeonBalance.REINFORCEMENT_CLEARANCE - 1, "A reinforcement took shape beside the player: " + mob);
-                    expect(VoidDaedalus.level(minecraft).noCollision(mob), "A reinforcement took shape inside a block: " + mob);
-                }
-            }
         });
         server.runCommand("execute as @a run voidheart daedalus party");
 

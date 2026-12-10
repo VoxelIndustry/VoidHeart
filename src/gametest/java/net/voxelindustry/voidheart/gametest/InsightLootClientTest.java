@@ -20,6 +20,8 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.daedalus.DaedalusStrongboxBlock;
+import net.voxelindustry.voidheart.common.content.daedalus.DaedalusStrongboxTile;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
@@ -39,7 +41,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 public class InsightLootClientTest implements FabricClientGameTest
 {
     private static final int ROLLS = 600;
-    private static final ResourceKey<LootTable> CACHE = ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(MODID, "chests/daedalus_cache"));
+    private static final ResourceKey<LootTable> CACHE = ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(MODID, "chests/daedalus_cache/archive"));
+    private static final ResourceKey<LootTable> STRONGBOX = ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(MODID, "chests/daedalus_strongbox/archive"));
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -57,14 +60,18 @@ public class InsightLootClientTest implements FabricClientGameTest
                 expect(dungeons != null, "The dungeon dimension should exist");
                 var table = table(minecraft, "chests/dungeon_cathedral");
 
-                checkShare(table, dungeons, inside(DungeonSize.SMALL), VoidHeartItems.IDEA_ABOUT_THE_VOID, 0.5, 0.7, "small");
-                checkShare(table, dungeons, inside(DungeonSize.MEDIUM), VoidHeartItems.IDEA_ABOUT_THE_VOID, 0.22, 0.38, "medium");
+                // Every size rolls an idea at the same chance, and only large ones a spark
+                checkShare(table, dungeons, inside(DungeonSize.SMALL), VoidHeartItems.IDEA_ABOUT_THE_VOID, 0.4, 0.6, "small");
+                checkShare(table, dungeons, inside(DungeonSize.MEDIUM), VoidHeartItems.IDEA_ABOUT_THE_VOID, 0.4, 0.6, "medium");
                 checkShare(table, dungeons, inside(DungeonSize.LARGE), VoidHeartItems.SPARK_OF_UNDERSTANDING, 0.07, 0.17, "large");
-                checkShare(table, dungeons, inside(DungeonSize.LARGE), VoidHeartItems.IDEA_ABOUT_THE_VOID, 0, 0, "large ideas");
+                checkShare(table, dungeons, inside(DungeonSize.LARGE), VoidHeartItems.IDEA_ABOUT_THE_VOID, 0.4, 0.6, "large ideas");
                 checkShare(table, dungeons, inside(DungeonSize.SMALL), VoidHeartItems.SPARK_OF_UNDERSTANDING, 0, 0, "small sparks");
                 checkShare(table, minecraft.overworld(), inside(DungeonSize.SMALL), VoidHeartItems.IDEA_ABOUT_THE_VOID, 0, 0, "outside the dungeons");
 
                 checkShare(minecraft.reloadableRegistries().getLootTable(CACHE), VoidDaedalus.level(minecraft), Vec3.ZERO, VoidHeartItems.SPARK_OF_UNDERSTANDING, 0.4, 0.6, "Daedalus cache");
+                var strongbox = minecraft.reloadableRegistries().getLootTable(STRONGBOX);
+                checkShare(strongbox, VoidDaedalus.level(minecraft), Vec3.ZERO, VoidHeartItems.SPARK_OF_UNDERSTANDING, 0.15, 0.35, "Daedalus strongbox");
+                checkShare(strongbox, VoidDaedalus.level(minecraft), Vec3.ZERO, VoidHeartItems.IDEA_ABOUT_THE_VOID, 0.5, 0.7, "Daedalus strongbox");
             });
 
             // The Dragoon always carries a breakthrough
@@ -94,15 +101,16 @@ public class InsightLootClientTest implements FabricClientGameTest
                 expect(player.getMainHandItem().getCount() == 1, "Using one should take only one");
             });
 
-            // A district generated for real holds caches whose barrels roll the cache table
+            // A district generated for real holds caches whose barrels roll their theme's cache table, and sealed strongboxes
             server.runOnServer(minecraft ->
             {
                 var level = VoidDaedalus.level(minecraft);
-                int caches = 0;
+                int[] found = new int[2];
                 for (int districtX = 0; districtX < 2; districtX++)
-                    caches += cachesIn(level, new DistrictPos(districtX, 0));
-                System.out.println("[Insights] caches in two generated districts: " + caches);
-                expect(caches > 0, "Two districts should hold at least one cache");
+                    cachesIn(level, new DistrictPos(districtX, 0), found);
+                System.out.println("[Insights] caches in two generated districts: " + found[0] + ", strongboxes: " + found[1]);
+                expect(found[0] > 0, "Two districts should hold at least one cache");
+                expect(found[1] > 20, "Two districts should hold a strongbox in most of their garrisons, found " + found[1]);
             });
         }
     }
@@ -132,9 +140,8 @@ public class InsightLootClientTest implements FabricClientGameTest
         expect(share >= least && share <= most, "Expected " + item + " in " + least + " to " + most + " of " + what + " chests, got " + share);
     }
 
-    private static int cachesIn(ServerLevel level, DistrictPos district)
+    private static void cachesIn(ServerLevel level, DistrictPos district, int[] found)
     {
-        int caches = 0;
         int fromX = district.originX() >> 4;
         int fromZ = district.originZ() >> 4;
         int chunks = DistrictPos.SIZE >> 4;
@@ -147,13 +154,24 @@ public class InsightLootClientTest implements FabricClientGameTest
                 {
                     if (entity instanceof RandomizableContainerBlockEntity container && entity.getBlockState().is(Blocks.BARREL))
                     {
-                        expect(CACHE.equals(container.getLootTable()), "A barrel in the Daedalus at " + entity.getBlockPos() + " should roll the cache table, it rolls " + container.getLootTable());
-                        caches++;
+                        expect(rolls(container, "chests/daedalus_cache/"), "A barrel in the Daedalus at " + entity.getBlockPos() + " should roll a cache table, it rolls " + container.getLootTable());
+                        found[0]++;
+                    }
+                    else if (entity instanceof DaedalusStrongboxTile strongbox)
+                    {
+                        expect(rolls(strongbox, "chests/daedalus_strongbox/"), "A strongbox at " + entity.getBlockPos() + " should roll a strongbox table, it rolls " + strongbox.getLootTable());
+                        expect(entity.getBlockState().getValue(DaedalusStrongboxBlock.SEALED), "A strongbox at " + entity.getBlockPos() + " should start sealed");
+                        found[1]++;
                     }
                 }
             }
         }
-        return caches;
+    }
+
+    private static boolean rolls(RandomizableContainerBlockEntity container, String folder)
+    {
+        var table = container.getLootTable();
+        return table != null && table.identifier().getNamespace().equals(MODID) && table.identifier().getPath().startsWith(folder);
     }
 
     private static LootTable table(MinecraftServer minecraft, String path)

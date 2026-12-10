@@ -112,7 +112,7 @@ public final class DaedalusMobSpots
                 for (int up = 0; up < height; up++)
                 {
                     var body = canvas.get(x + dx, y + up, z + dz);
-                    if (body != AIR && !(up == 0 && body == CARPET))
+                    if (body != AIR && !(up == 0 && body == CARPET) || canvas.isKeptClear(x + dx, y + up, z + dz))
                         return false;
                 }
             }

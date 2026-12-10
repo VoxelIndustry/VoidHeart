@@ -213,6 +213,8 @@
       "net.voxelindustry.voidheart.gametest.DaedalusDecorClientTest",
       "net.voxelindustry.voidheart.gametest.DaedalusMobsClientTest",
       "net.voxelindustry.voidheart.gametest.DaedalusSpawningClientTest",
+      "net.voxelindustry.voidheart.gametest.DaedalusBulkheadClientTest",
+      "net.voxelindustry.voidheart.gametest.DaedalusHazardsClientTest",
       "net.voxelindustry.voidheart.gametest.KernacianDragoonClientTest",
       "net.voxelindustry.voidheart.gametest.EnergyFoundationClientTest",
       "net.voxelindustry.voidheart.gametest.VoidGridClientTest",

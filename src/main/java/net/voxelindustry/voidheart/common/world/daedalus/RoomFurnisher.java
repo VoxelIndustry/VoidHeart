@@ -39,7 +39,7 @@ final class RoomFurnisher
     private static final int COLONNADE_CELLS = 3;
     private static final int SHRINE_ODDS = 3;
     /** One room in this many keeps a cache in one of its corners. */
-    private static final int CACHE_ODDS = 5;
+    private static final int CACHE_ODDS = 8;
     private static final int RITUAL_ODDS = 3;
     private static final int VAULT_RELIC_ODDS = 2;
     private static final int RITUAL_ROOM = 13;
@@ -84,6 +84,8 @@ final class RoomFurnisher
     }
 
     private final List<int[]> doorZones = new ArrayList<>();
+    /** The floor of the room's rolling stacks while it is furnished, as {min x, min z, max x, max z}, or null. */
+    private int[] bayZone;
     private final RoomRelics relics;
     private final RoomFeatures features;
 
@@ -461,6 +463,24 @@ final class RoomFurnisher
 
     void furnish(Room room)
     {
+        // Nothing stands where rolling stacks roll, or where what they crush lands
+        var bay = room.shape() == RoomShape.STACKS ? DaedalusStacks.inRoom(plan, room) : null;
+        bayZone = bay == null ? null : DaedalusStacks.zone(bay);
+        try
+        {
+            furnishClear(room);
+        } finally
+        {
+            bayZone = null;
+        }
+    }
+
+    private void furnishClear(Room room)
+    {
+        // Its strongbox comes first, so that no furniture takes its corner
+        boolean garrisoned = plan.garrisons().indexOf(room) >= 0;
+        if (garrisoned)
+            stashStrongbox(room);
         switch (room.shape())
         {
             case PLAIN -> furnishPlain(room);
@@ -470,7 +490,16 @@ final class RoomFurnisher
             case COLONNADE -> furnishColonnade(room);
             case FLOOD -> furnishFlood(room);
             case VAULT -> furnishVault(room);
-            case ATRIUM -> hangFromTop(centreX(room), centreZ(room), topAir(room.maxK()), (room.maxK() - room.minK()) * CELL / 2);
+            case ATRIUM ->
+            {
+                int top = topAir(room.maxK());
+                int length = (room.maxK() - room.minK()) * CELL / 2;
+                // A chandelier hangs clear of the headroom over a swinging flight's middle
+                var swinging = DaedalusFlights.inRoom(plan, room);
+                if (swinging != null)
+                    length = Math.min(length, top - swinging.highY() - DaedalusFlights.HEADROOM - 1);
+                hangFromTop(centreX(room), centreZ(room), top, length);
+            }
             case SHROUD -> raiseShroudGate();
             default ->
             {
@@ -479,7 +508,11 @@ final class RoomFurnisher
         }
         switch (room.shape())
         {
-            case PLAIN, CELL, CHAMBER, STACKS, COLONNADE, VAULT -> stashCache(room);
+            case PLAIN, CELL, CHAMBER, STACKS, COLONNADE, VAULT ->
+            {
+                if (!garrisoned)
+                    stashCache(room);
+            }
             default ->
             {
                 // No floor of their own to keep anything on.
@@ -506,8 +539,89 @@ final class RoomFurnisher
         int corner = DaedalusHash.pick(hash(room, 41), 4);
         int x = corner == 0 || corner == 3 ? minX(room) : maxX(room);
         int z = corner < 2 ? minZ(room) : maxZ(room);
-        if (isClear(x, z) && canvas.raw(x, y, z) == DaedalusMaterial.AIR.ordinal() && !canvas.get(x, y - 1, z).isPassable())
+        if (isClear(x, z) && canvas.raw(x, y, z) == DaedalusMaterial.AIR.ordinal() && canvas.get(x, y - 1, z).holdsProps())
             canvas.set(x, y, z, DaedalusMaterial.CACHE);
+    }
+
+    /**
+     * A garrison's strongbox, kept to one cell of the room clear of its landings, a corner cell when it has one, and within that cell to the spot
+     * nearest the room's walls that stands on bare floor with air over it and no doorway before it. Should that cell have no room, the others
+     * sharing its chunk are tried, then all of them again with only the doorways themselves kept clear. Only the chunk holding the cell decides,
+     * so every chunk comes to the same answer. The chunk writer makes it a strongbox rather than a barrel.
+     */
+    private void stashStrongbox(Room room)
+    {
+        int k = room.minK();
+        var cells = new ArrayList<int[]>();
+        var corners = new ArrayList<int[]>();
+        for (int j = room.minJ(); j <= room.maxJ(); j++)
+        {
+            for (int i = room.minI(); i <= room.maxI(); i++)
+            {
+                if (DaedalusMobPlan.distanceToLanding(plan, i, k, j) < DaedalusMobPlan.LANDING_CLEARANCE)
+                    continue;
+                cells.add(new int[] { i, j });
+                if ((i == room.minI() || i == room.maxI()) && (j == room.minJ() || j == room.maxJ()))
+                    corners.add(new int[] { i, j });
+            }
+        }
+        if (cells.isEmpty())
+            return;
+        var from = corners.isEmpty() ? cells : corners;
+        var chosen = from.get(DaedalusHash.pick(hash(room, 41), from.size()));
+        int chunkX = cellX(chosen[0]) >> 4;
+        int chunkZ = cellZ(chosen[1]) >> 4;
+        if (cellX(chosen[0]) < canvas.minX() || cellX(chosen[0]) + LAST > canvas.maxX() || cellZ(chosen[1]) < canvas.minZ() || cellZ(chosen[1]) + LAST > canvas.maxZ())
+            return;
+
+        var order = new ArrayList<int[]>();
+        order.add(chosen);
+        for (var cell : cells)
+        {
+            if (cell != chosen && cellX(cell[0]) >> 4 == chunkX && cellZ(cell[1]) >> 4 == chunkZ)
+                order.add(cell);
+        }
+
+        int y = floorY(k) + 1;
+        for (int pass = 0; pass < 2; pass++)
+        {
+            if (pass == 0)
+                collectDoors(room, k, 1, DOOR_CLEARANCE);
+            else
+                collectDoors(room, k, 0, 1);
+            for (var cell : order)
+            {
+                var spots = new ArrayList<int[]>();
+                for (int z = cellZ(cell[1]) + 1; z < cellZ(cell[1]) + LAST; z++)
+                {
+                    for (int x = cellX(cell[0]) + 1; x < cellX(cell[0]) + LAST; x++)
+                        spots.add(new int[] { x, z, fromWalls(room, x, z) });
+                }
+                spots.sort((a, b) -> a[2] != b[2] ? Integer.compare(a[2], b[2]) : Long.compare(DaedalusHash.mix(a[0], a[1], room.variant(), 42), DaedalusHash.mix(b[0], b[1], room.variant(), 42)));
+                for (var spot : spots)
+                {
+                    int x = spot[0];
+                    int z = spot[1];
+                    if (isClear(x, z) && canvas.raw(x, y, z) == DaedalusMaterial.AIR.ordinal() && canvas.raw(x, y + 1, z) == DaedalusMaterial.AIR.ordinal()
+                            && isBareFloor(canvas.get(x, y - 1, z)))
+                    {
+                        canvas.set(x, y, z, DaedalusMaterial.CACHE);
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
+    /** How far a spot stands from the room's walls, both ways together, so its corners come first. */
+    private int fromWalls(Room room, int x, int z)
+    {
+        return Math.min(x - minX(room), maxX(room) - x) + Math.min(z - minZ(room), maxZ(room) - z);
+    }
+
+    private static boolean isBareFloor(DaedalusMaterial material)
+    {
+        return material == DaedalusMaterial.FLOOR || material == DaedalusMaterial.FLOOR_TRIM || material == DaedalusMaterial.FLOOR_INLAY;
     }
 
     /**
@@ -602,8 +716,16 @@ final class RoomFurnisher
         }
     }
 
+    /** Whether this lies over the room's rolling stacks or the floor past their ends, where nothing may hang into their roll. */
+    private boolean isInBay(int x, int z)
+    {
+        return bayZone != null && x >= bayZone[0] && x <= bayZone[2] && z >= bayZone[1] && z <= bayZone[3];
+    }
+
     private boolean isClear(int x, int z)
     {
+        if (isInBay(x, z))
+            return false;
         for (int[] zone : doorZones)
         {
             if (x >= zone[0] && x <= zone[2] && z >= zone[1] && z <= zone[3])
@@ -614,7 +736,7 @@ final class RoomFurnisher
 
     private boolean placeOnFloor(int x, int y, int z, DaedalusProp prop, int facing)
     {
-        if (!isClear(x, z) || canvas.raw(x, y, z) != DaedalusMaterial.AIR.ordinal() || canvas.get(x, y - 1, z).isPassable())
+        if (!isClear(x, z) || canvas.raw(x, y, z) != DaedalusMaterial.AIR.ordinal() || !canvas.get(x, y - 1, z).holdsProps())
             return false;
         canvas.setProp(x, y, z, prop, facing);
         return true;
@@ -625,7 +747,7 @@ final class RoomFurnisher
      */
     private boolean placeOverRunner(int x, int y, int z, DaedalusProp prop, int facing)
     {
-        if (canvas.raw(x, y, z) == DaedalusMaterial.CARPET.ordinal() && isClear(x, z) && !canvas.get(x, y - 1, z).isPassable())
+        if (canvas.raw(x, y, z) == DaedalusMaterial.CARPET.ordinal() && isClear(x, z) && canvas.get(x, y - 1, z).holdsProps())
         {
             canvas.setProp(x, y, z, prop, facing);
             return true;
@@ -633,9 +755,10 @@ final class RoomFurnisher
         return placeOnFloor(x, y, z, prop, facing);
     }
 
+    // Never straight over a cache or strongbox, whose top stays clear to reach
     private void placeOnWall(int x, int y, int z, DaedalusProp prop, int facing)
     {
-        if (isClear(x, z) && canvas.raw(x, y, z) == DaedalusMaterial.AIR.ordinal())
+        if (isClear(x, z) && canvas.raw(x, y, z) == DaedalusMaterial.AIR.ordinal() && canvas.get(x, y - 1, z) != DaedalusMaterial.CACHE)
             canvas.setProp(x, y, z, prop, facing);
     }
 
@@ -656,7 +779,7 @@ final class RoomFurnisher
     private void hangFromTop(int x, int z, int top, int length, DaedalusProp prop)
     {
         int bottom = top - length;
-        if (bottom < 1)
+        if (bottom < 1 || isInBay(x, z))
             return;
         for (int y = top; y >= bottom - 1; y--)
         {
@@ -1074,7 +1197,7 @@ final class RoomFurnisher
      */
     private void raiseShelf(int x, int y, int z)
     {
-        if (!isClear(x, z) || canvas.raw(x, y, z) != DaedalusMaterial.AIR.ordinal() || canvas.raw(x, y + 1, z) != DaedalusMaterial.AIR.ordinal() || canvas.get(x, y - 1, z).isPassable())
+        if (!isClear(x, z) || canvas.raw(x, y, z) != DaedalusMaterial.AIR.ordinal() || canvas.raw(x, y + 1, z) != DaedalusMaterial.AIR.ordinal() || !canvas.get(x, y - 1, z).holdsProps())
             return;
         canvas.fill(x, y, z, x, y + 1, z, DaedalusMaterial.SHELF);
     }
@@ -1417,7 +1540,7 @@ final class RoomFurnisher
 
     private void placeCellProp(int x, int y, int z, DaedalusProp prop, int facing)
     {
-        if (canvas.raw(x, y, z) == DaedalusMaterial.AIR.ordinal() && !canvas.get(x, y - 1, z).isPassable())
+        if (canvas.raw(x, y, z) == DaedalusMaterial.AIR.ordinal() && canvas.get(x, y - 1, z).holdsProps())
             canvas.setProp(x, y, z, prop, facing);
     }
 

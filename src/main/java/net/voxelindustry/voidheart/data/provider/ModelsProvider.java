@@ -23,6 +23,7 @@ import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.client.data.models.model.TexturedModel;
 import net.minecraft.client.renderer.item.properties.select.ComponentContents;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalDatagen;
+import net.voxelindustry.voidheart.common.content.daedalus.DaedalusStrongboxBlock;
 import net.voxelindustry.voidheart.common.content.rime.FrozenEffigyBlock;
 import net.voxelindustry.voidheart.common.content.rime.RimeContent;
 import net.voxelindustry.voidheart.common.content.rime.RimeIcicleBlock;
@@ -139,6 +140,7 @@ public class ModelsProvider extends FabricModelProvider
         TheatreModels.generate(generator);
         FoundryModels.generate(generator);
         PalaceModels.generate(generator);
+        DaedalusHazardModels.generate(generator);
         CathedralModels.generate(generator);
         VoidTempleModels.generate(generator);
         ForestModels.generate(generator);
@@ -542,6 +544,26 @@ public class ModelsProvider extends FabricModelProvider
         generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(VoidHeartBlocks.SHROUD_ALTAR,
                         plainVariant(ModelLocationUtils.getModelLocation(VoidHeartBlocks.SHROUD_ALTAR)))
                 .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+        registerStrongbox();
+    }
+
+    /**
+     * A garrison's strongbox shows its lock shut on its front while sealed and drawn back once open, the same sides and lid either way.
+     */
+    private void registerStrongbox()
+    {
+        var box = VoidHeartBlocks.DAEDALUS_STRONGBOX;
+        var sealed = new TextureMapping()
+                .put(TextureSlot.FRONT, TextureMapping.getBlockTexture(box, "_front_sealed"))
+                .put(TextureSlot.SIDE, TextureMapping.getBlockTexture(box, "_side"))
+                .put(TextureSlot.TOP, TextureMapping.getBlockTexture(box, "_top"));
+        var open = sealed.copyAndUpdate(TextureSlot.FRONT, TextureMapping.getBlockTexture(box, "_front"));
+        var sealedModel = ModelTemplates.CUBE_ORIENTABLE.createWithSuffix(box, "_sealed", sealed, generator.modelOutput);
+        var openModel = ModelTemplates.CUBE_ORIENTABLE.create(box, open, generator.modelOutput);
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(box)
+                .with(BlockModelGenerators.createBooleanModelDispatch(DaedalusStrongboxBlock.SEALED, plainVariant(sealedModel), plainVariant(openModel)))
+                .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+        generator.registerSimpleItemModel(box, sealedModel);
     }
 
     private void registerMausoleum()

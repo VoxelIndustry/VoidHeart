@@ -9,14 +9,17 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.voxelindustry.voidheart.common.content.mob.CorruptedBarnacle;
+import net.voxelindustry.voidheart.common.content.mob.EliteMobs;
 import net.voxelindustry.voidheart.common.content.mob.KernacianDragoon;
 import net.voxelindustry.voidheart.common.content.mob.Legionary;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Map;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -50,7 +53,56 @@ public final class DaedalusMobSpawner
         canvas.reset(minX, minZ);
         DistrictPainter.paint(plan, canvas);
 
-        // Nests grew at the terrain step, found first in their cells just as here, so mobs are kept off them
+        int planned = (int) placements.stream().filter(placement -> placement.mob().isMob()).count();
+        int finished = 0;
+        Legionary waiting = null;
+        Stood waitingStood = null;
+        for (var stood : stand(plan, canvas, placements))
+        {
+            var placement = stood.placement();
+            var mob = create(region, placement, stood.pos());
+            if (mob == null)
+                continue;
+
+            // Each half of a pair is placed by the plan, as the one a Legionary brings along could land where nothing is built yet
+            if (mob instanceof Legionary legionary)
+            {
+                if (waiting != null)
+                {
+                    legionary.pairWith(waiting);
+                    finish(region, waiting, waitingStood.pos(), plan.pos, waitingStood.placement());
+                    finish(region, legionary, stood.pos(), plan.pos, placement);
+                    finished += 2;
+                    waiting = null;
+                    continue;
+                }
+                waiting = legionary;
+                waitingStood = stood;
+                continue;
+            }
+            finish(region, mob, stood.pos(), plan.pos, placement);
+            finished++;
+        }
+        // Those that found no room never existed, so they cannot die toward the district being cleared
+        if (finished < planned)
+            DaedalusReinforcements.skippedAtGeneration(plan.pos, planned - finished);
+    }
+
+    /**
+     * A planned mob with the spot it takes shape on.
+     */
+    record Stood(DaedalusMobPlan.Placement placement, BlockPos pos)
+    {
+    }
+
+    /**
+     * Which of a chunk's planned mobs find room to stand as it generates, and where, in the order they are made: a Legionary only with the
+     * other half of its pair, which follows it. Nests grew at the terrain step, found first in their cells just as here, so mobs are kept off them.
+     *
+     * @param canvas the chunk, painted
+     */
+    static List<Stood> stand(DistrictPlan plan, DaedalusCanvas canvas, List<DaedalusMobPlan.Placement> placements)
+    {
         var taken = new HashMap<Long, Set<Long>>();
         for (var placement : placements)
         {
@@ -58,46 +110,61 @@ public final class DaedalusMobSpawner
                 DaedalusMobSpots.find(canvas, plan.pos, placement, taken.computeIfAbsent(cellKey(placement), key -> new HashSet<>()));
         }
 
-        Legionary waiting = null;
-        int waitingGroup = -1;
-        int planned = 0;
-        int finished = 0;
+        var stood = new ArrayList<Stood>();
+        Stood waiting = null;
         for (var placement : placements)
         {
             if (!placement.mob().isMob())
                 continue;
-            planned++;
             var spot = DaedalusMobSpots.find(canvas, plan.pos, placement, taken.computeIfAbsent(cellKey(placement), key -> new HashSet<>()));
             if (spot == null)
                 continue;
-            var pos = new BlockPos(spot.x(), spot.y(), spot.z());
-
-            var mob = create(region, placement, pos);
-            if (mob == null)
-                continue;
-
-            // Each half of a pair is placed by the plan, as the one a Legionary brings along could land where nothing is built yet
-            if (mob instanceof Legionary legionary)
+            var here = new Stood(placement, new BlockPos(spot.x(), spot.y(), spot.z()));
+            if (placement.mob() == DaedalusMob.LEGIONARY)
             {
-                if (waiting != null && waitingGroup == placement.group())
+                if (waiting != null && waiting.placement().group() == placement.group())
                 {
-                    legionary.pairWith(waiting);
-                    finish(region, waiting, pos);
-                    finish(region, legionary, pos);
-                    finished += 2;
+                    stood.add(waiting);
+                    stood.add(here);
                     waiting = null;
-                    continue;
                 }
-                waiting = legionary;
-                waitingGroup = placement.group();
+                else
+                    waiting = here;
                 continue;
             }
-            finish(region, mob, pos);
-            finished++;
+            stood.add(here);
         }
-        // Those that found no room never existed, so they cannot die toward the district being cleared
-        if (finished < planned)
-            DaedalusReinforcements.skippedAtGeneration(plan.pos, planned - finished);
+        return stood;
+    }
+
+    /**
+     * How many of a garrison's mobs stood up as their chunks generated, worked out again from the plan: what must fall for its strongbox to open.
+     */
+    public static int standing(DistrictPlan plan, int garrison)
+    {
+        var mobs = plan.mobs();
+        var chunks = new LinkedHashSet<Long>();
+        for (var placement : mobs.placements())
+        {
+            if (placement.garrison() == garrison)
+                chunks.add((long) placement.chunkX(plan.pos) << 32 | (placement.chunkZ(plan.pos) & 0xFFFFFFFFL));
+        }
+
+        int standing = 0;
+        var canvas = new DaedalusCanvas(16, 16);
+        for (long chunk : chunks)
+        {
+            int chunkX = (int) (chunk >> 32);
+            int chunkZ = (int) chunk;
+            canvas.reset(chunkX * 16, chunkZ * 16);
+            DistrictPainter.paint(plan, canvas);
+            for (var stood : stand(plan, canvas, mobs.inChunk(chunkX, chunkZ)))
+            {
+                if (stood.placement().garrison() == garrison)
+                    standing++;
+            }
+        }
+        return standing;
     }
 
     /**
@@ -128,19 +195,24 @@ public final class DaedalusMobSpawner
     }
 
     /**
-     * Stands up one reinforcement. A Legionary brings its partner along as it is finalized, and that partner counts as the other half of its pair.
+     * Stands up one reinforcement. A Legionary brings its partner along as it is finalized, and that partner counts as the other half of its pair,
+     * taking that half's elite affix if it has one.
      *
+     * @param partnerPlacement the other half of a Legionary's pair, if it still waited
      * @return the mobs that took shape: none, one, or a Legionary's pair
      */
-    static int spawnAt(ServerLevel level, DaedalusMobPlan.Placement placement, BlockPos pos)
+    static int spawnAt(ServerLevel level, DistrictPos district, DaedalusMobPlan.Placement placement, DaedalusMobPlan.@Nullable Placement partnerPlacement,
+                       BlockPos pos)
     {
         var mob = create(level, placement, pos);
         if (mob == null)
             return 0;
-        finish(level, mob, pos);
+        finish(level, mob, pos, district, placement);
         if (mob instanceof Legionary legionary && legionary.partner() != null && level.getEntity(legionary.partner()) instanceof Legionary partner)
         {
             partner.addTag(TRACKED_TAG);
+            if (partnerPlacement != null && partnerPlacement.elite() != null)
+                EliteMobs.make(partner, partnerPlacement.elite());
             return 2;
         }
         return 1;
@@ -177,12 +249,17 @@ public final class DaedalusMobSpawner
         return mob;
     }
 
-    private static void finish(ServerLevelAccessor region, Mob mob, BlockPos pos)
+    private static void finish(ServerLevelAccessor region, Mob mob, BlockPos pos, DistrictPos district, DaedalusMobPlan.Placement placement)
     {
         mob.setPersistenceRequired();
         // Counted when it dies, so that a party knows how much of the district has fallen
         mob.addTag(TRACKED_TAG);
+        // And its garrison's strongbox how much of it still stands
+        if (placement.garrison() != DaedalusMobPlan.NO_GARRISON)
+            mob.addTag(DaedalusGarrisonState.tag(district, placement.garrison()));
         mob.finalizeSpawn(region, region.getCurrentDifficultyAt(pos), EntitySpawnReason.STRUCTURE, null);
+        if (placement.elite() != null)
+            EliteMobs.make(mob, placement.elite());
         region.addFreshEntityWithPassengers(mob);
     }
 
@@ -199,6 +276,7 @@ public final class DaedalusMobSpawner
             case VOID_GHOUL -> VoidHeartEntities.VOID_GHOUL;
             case WRAITH -> VoidHeartEntities.WRAITH;
             case WRAITH_SCARAB -> VoidHeartEntities.WRAITH_SCARAB;
+            case WRAITH_BEAST -> VoidHeartEntities.WRAITH_BEAST;
             case STALKING_WRAITH -> VoidHeartEntities.STALKING_WRAITH;
             case FALLEN_BISHOP -> VoidHeartEntities.FALLEN_BISHOP;
             case MALIGNANT_BOULDER -> VoidHeartEntities.MALIGNANT_BOULDER;

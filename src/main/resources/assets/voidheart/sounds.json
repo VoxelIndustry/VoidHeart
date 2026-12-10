@@ -4930,5 +4930,305 @@
         "volume": 0.35
       }
     ]
+  },
+  "block.bulkhead.grind": {
+    "subtitle": "subtitles.voidheart.block.bulkhead.grind",
+    "sounds": [
+      {
+        "name": "minecraft:block.grindstone.use",
+        "type": "event",
+        "pitch": 0.45,
+        "volume": 0.8
+      }
+    ]
+  },
+  "block.bulkhead.clank": {
+    "subtitle": "subtitles.voidheart.block.bulkhead.clank",
+    "sounds": [
+      {
+        "name": "minecraft:block.copper_trapdoor.close",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 0.9
+      },
+      {
+        "name": "minecraft:block.chain.place",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.8
+      }
+    ]
+  },
+  "block.bulkhead.slam": {
+    "subtitle": "subtitles.voidheart.block.bulkhead.slam",
+    "sounds": [
+      {
+        "name": "minecraft:block.anvil.land",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:block.copper_door.close",
+        "type": "event",
+        "pitch": 0.45,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.bulkhead.raise": {
+    "subtitle": "subtitles.voidheart.block.bulkhead.raise",
+    "sounds": [
+      {
+        "name": "minecraft:block.grindstone.use",
+        "type": "event",
+        "pitch": 0.65,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:block.copper_trapdoor.open",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 0.8
+      }
+    ]
+  },
+  "block.cistern_intake.stir": {
+    "subtitle": "subtitles.voidheart.block.cistern_intake.stir",
+    "sounds": [
+      {
+        "name": "minecraft:block.bubble_column.upwards_ambient",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.cistern_intake.draw": {
+    "subtitle": "subtitles.voidheart.block.cistern_intake.draw",
+    "sounds": [
+      {
+        "name": "minecraft:block.bubble_column.whirlpool_ambient",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.cistern_intake.throb": {
+    "subtitle": "subtitles.voidheart.block.cistern_intake.throb",
+    "sounds": [
+      {
+        "name": "minecraft:block.conduit.ambient.short",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.9
+      },
+      {
+        "name": "minecraft:block.bubble_column.whirlpool_ambient",
+        "type": "event",
+        "pitch": 0.45,
+        "volume": 0.6
+      }
+    ]
+  },
+  "block.speaking_horn.sound": {
+    "subtitle": "subtitles.voidheart.block.speaking_horn.sound",
+    "sounds": [
+      {
+        "name": "minecraft:note/didgeridoo",
+        "pitch": 0.5,
+        "volume": 0.9,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "minecraft:note/didgeridoo",
+        "pitch": 0.6,
+        "volume": 0.8,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "block.arc_collar.crackle": {
+    "subtitle": "subtitles.voidheart.block.arc_collar.crackle",
+    "sounds": [
+      {
+        "name": "minecraft:block.campfire.crackle",
+        "type": "event",
+        "pitch": 1.4,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.arc_collar.arc": {
+    "subtitle": "subtitles.voidheart.block.arc_collar.arc",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.thunder",
+        "type": "event",
+        "pitch": 1.6,
+        "volume": 0.55
+      }
+    ]
+  },
+  "block.arc_collar.strike": {
+    "subtitle": "subtitles.voidheart.block.arc_collar.strike",
+    "sounds": [
+      {
+        "name": "minecraft:entity.lightning_bolt.impact",
+        "type": "event",
+        "pitch": 1.7,
+        "volume": 0.7
+      }
+    ]
+  },
+  "block.rolling_stacks.ratchet": {
+    "subtitle": "subtitles.voidheart.block.rolling_stacks.ratchet",
+    "sounds": [
+      {
+        "name": "minecraft:item.crossbow.loading_middle",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.8
+      }
+    ]
+  },
+  "block.rolling_stacks.roll": {
+    "subtitle": "subtitles.voidheart.block.rolling_stacks.roll",
+    "sounds": [
+      {
+        "name": "minecraft:block.piston.extend",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.7
+      }
+    ]
+  },
+  "block.rolling_stacks.crush": {
+    "subtitle": "subtitles.voidheart.block.rolling_stacks.crush",
+    "sounds": [
+      {
+        "name": "minecraft:block.bone_block.break",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.rolling_stacks.jam": {
+    "subtitle": "subtitles.voidheart.block.rolling_stacks.jam",
+    "sounds": [
+      {
+        "name": "minecraft:block.grindstone.use",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.8
+      }
+    ]
+  },
+  "block.swinging_flight.rattle": {
+    "subtitle": "subtitles.voidheart.block.swinging_flight.rattle",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.place",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.9
+      },
+      {
+        "name": "minecraft:block.chain.hit",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.swinging_flight.grind": {
+    "subtitle": "subtitles.voidheart.block.swinging_flight.grind",
+    "sounds": [
+      {
+        "name": "minecraft:block.grindstone.use",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.8
+      }
+    ]
+  },
+  "block.swinging_flight.swing": {
+    "subtitle": "subtitles.voidheart.block.swinging_flight.swing",
+    "sounds": [
+      {
+        "name": "minecraft:block.piston.contract",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.swinging_flight.lock": {
+    "subtitle": "subtitles.voidheart.block.swinging_flight.lock",
+    "sounds": [
+      {
+        "name": "minecraft:block.anvil.land",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.6
+      }
+    ]
+  },
+  "block.writhing_wall.ripple": {
+    "subtitle": "subtitles.voidheart.block.writhing_wall.ripple",
+    "sounds": [
+      {
+        "name": "minecraft:block.sculk.spread",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.9
+      }
+    ]
+  },
+  "block.writhing_wall.swallow": {
+    "subtitle": "subtitles.voidheart.block.writhing_wall.swallow",
+    "sounds": [
+      {
+        "name": "minecraft:entity.slime.squish",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.writhing_wall.squeeze": {
+    "subtitle": "subtitles.voidheart.block.writhing_wall.squeeze",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.heartbeat",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.writhing_wall.strike": {
+    "subtitle": "subtitles.voidheart.block.writhing_wall.strike",
+    "sounds": [
+      {
+        "name": "minecraft:block.mud.hit",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.writhing_wall.spit": {
+    "subtitle": "subtitles.voidheart.block.writhing_wall.spit",
+    "sounds": [
+      {
+        "name": "minecraft:entity.slime.jump",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 1.0
+      }
+    ]
   }
 }

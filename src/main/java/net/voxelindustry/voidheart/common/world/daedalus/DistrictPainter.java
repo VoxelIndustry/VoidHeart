@@ -24,6 +24,8 @@ final class DistrictPainter
     private static final int PILASTER_SPACING = 16;
     /** Wide enough for a flight on the two rows inside the wall's row, with the rail beyond it. */
     static final int RING_WIDTH = 4;
+    /** How wide the middle of a cell room's passage opens, wider than the passages leading to it. */
+    static final int CELL_HUB_WIDTH = 4;
     /** How far a flight keeps from the ends of its wall, clear of the flights on the walls beside it. */
     private static final int FLIGHT_MARGIN = 3;
     private static final int STACK_END_LANE = 3;
@@ -59,14 +61,17 @@ final class DistrictPainter
     static void paint(DistrictPlan plan, DaedalusCanvas canvas)
     {
         new DistrictPainter(plan, canvas).paint();
+        DaedalusArcs.keepAislesClear(plan, canvas);
+        DaedalusStacks.keepBaysClear(plan, canvas);
+        DaedalusFlights.keepFlightsClear(plan, canvas);
     }
 
-    private static int laneLow(int width)
+    static int laneLow(int width)
     {
         return LANE_CENTRE - (width - 1) / 2;
     }
 
-    private static int laneHigh(int width)
+    static int laneHigh(int width)
     {
         return LANE_CENTRE + width / 2;
     }
@@ -163,9 +168,15 @@ final class DistrictPainter
 
     private int corridorWidth(int i, int k, int j)
     {
-        if (theme == DaedalusTheme.WARREN && (plan.cellHash(i, k, j) & 1) == 0)
+        return corridorWidth(plan, i, k, j);
+    }
+
+    /** How wide a corridor cell's passage runs: a warren's are two or three wide by turns, any other theme's as its layout says. */
+    static int corridorWidth(DistrictPlan plan, int i, int k, int j)
+    {
+        if (plan.theme == DaedalusTheme.WARREN && (plan.cellHash(i, k, j) & 1) == 0)
             return 2;
-        return layout.corridorWidth();
+        return plan.theme.layout().corridorWidth();
     }
 
     private void paintCorridor(int i, int k, int j)
@@ -448,7 +459,7 @@ final class DistrictPainter
         if (room.shape() == RoomShape.CELL)
         {
             int doorWidth = corridorWidth(i, k, j);
-            paintPassage(i, k, j, 4, layout.roomHeight() - 1, doorWidth, layout.corridorHeight(), plan.cellHash(i, k, j));
+            paintPassage(i, k, j, CELL_HUB_WIDTH, layout.roomHeight() - 1, doorWidth, layout.corridorHeight(), plan.cellHash(i, k, j));
             return;
         }
 
@@ -765,9 +776,11 @@ final class DistrictPainter
 
     /**
      * Rows of shelves running the room's length. They stop short of its ends, so the aisles all meet in a clear lane at each end where doors arrive, and stay out of the lanes at its sides for the same reason.
+     * One run of them between crosswalks may be a bay of rolling stacks instead ({@link DaedalusStacks}).
      */
     private void decorateStacks(Room room)
     {
+        var bay = DaedalusStacks.inRoom(plan, room);
         boolean alongX = (room.variant() & 1) != 0;
         int bottom = floorY(room.minK()) + 1;
         int top = roomTop(room);
@@ -779,23 +792,51 @@ final class DistrictPainter
         for (int crossCell = 0; crossCell < crossCells; crossCell++)
         {
             if (crossCell > 0)
-                paintShelfRow(alongX, crossOrigin + crossCell * CELL + 1, alongStart, alongEnd, bottom, top);
+                paintShelfRow(alongX, crossOrigin + crossCell * CELL + 1, alongStart, alongEnd, bottom, top, bay);
             if (crossCell < crossCells - 1)
-                paintShelfRow(alongX, crossOrigin + crossCell * CELL + 5, alongStart, alongEnd, bottom, top);
+                paintShelfRow(alongX, crossOrigin + crossCell * CELL + 5, alongStart, alongEnd, bottom, top, bay);
         }
+        if (bay != null)
+            paintBay(bay);
     }
 
-    private void paintShelfRow(boolean alongX, int cross, int alongStart, int alongEnd, int bottom, int top)
+    private void paintShelfRow(boolean alongX, int cross, int alongStart, int alongEnd, int bottom, int top, DaedalusStacks.Bay bay)
     {
+        int bayStart = bay == null ? 0 : alongX ? bay.x() : bay.z();
+        int bayEnd = bay == null ? -1 : bayStart + bay.length() - 1;
         for (int along = alongStart; along <= alongEnd; along++)
         {
-            int relative = Math.floorMod(along, CELL * 3);
-            if (relative >= 2 && relative <= 4)
+            if (DaedalusStacks.isCrosswalk(along) || along >= bayStart && along <= bayEnd)
                 continue;
             int x = alongX ? along : cross;
             int z = alongX ? cross : along;
+            int relative = Math.floorMod(along, CELL * 3);
             canvas.fill(x, bottom, z, x, top - 1, z, relative % SHELF_UPRIGHT_SPACING == 0 ? COLUMN : SHELF);
             canvas.set(x, top, z, TRIM);
+        }
+    }
+
+    /**
+     * A bay of rolling stacks with its first aisle open: carriages of shelves under a cap, emptied around of whatever the floor's detail laid there. The
+     * chunk writer lays the rails and the carriages' ends.
+     */
+    private void paintBay(DaedalusStacks.Bay bay)
+    {
+        int top = bay.y() + DaedalusStacks.HEIGHT - 1;
+        for (int along = 0; along < bay.length(); along++)
+        {
+            for (int across = 0; across < bay.width(); across++)
+            {
+                int x = bay.worldX(across, along);
+                int z = bay.worldZ(across, along);
+                if (bay.carriageAt(across, bay.aisle()) < 0)
+                    canvas.fill(x, bay.y(), z, x, top, z, AIR);
+                else
+                {
+                    canvas.fill(x, bay.y(), z, x, top - 1, z, SHELF);
+                    canvas.set(x, top, z, TRIM);
+                }
+            }
         }
     }
 
@@ -820,13 +861,21 @@ final class DistrictPainter
 
     /**
      * A walkway round the walls at every upper tier, with the flight that climbs to it. A flight keeps to the two rows inside the wall's row, so that row stays free for doors on both floors and the rail beyond the flight still guards it.
+     * In a stairwell's square atrium, one flight spans the well on a turntable instead ({@link DaedalusFlights}).
      */
     private void paintRings(Room room)
     {
         for (int k = room.minK() + 1; k <= room.maxK(); k++)
             paintRing(room, floorY(k));
+        var swinging = DaedalusFlights.inRoom(plan, room);
+        int swingingTier = swinging == null ? -1 : DaedalusFlights.tier(swinging);
         for (int k = room.minK(); k < room.maxK(); k++)
-            paintRingFlight(room, k);
+        {
+            if (k != swingingTier)
+                paintRingFlight(room, k);
+        }
+        if (swinging != null)
+            DaedalusFlights.paint(canvas, swinging, swinging.initial());
     }
 
     private void paintRing(Room room, int y)
@@ -856,7 +905,7 @@ final class DistrictPainter
 
     private void paintRingFlight(Room room, int k)
     {
-        int side = (room.variant() + k) & 3;
+        int side = DaedalusFlights.wallFlightSide(room, k);
         boolean alongX = side == Compass.NORTH || side == Compass.SOUTH;
         int alongMin = alongX ? interiorMinX(room) : interiorMinZ(room);
         int alongMax = alongX ? interiorMaxX(room) : interiorMaxZ(room);

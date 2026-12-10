@@ -32,6 +32,8 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.daedalus.BulkheadLintelTile;
+import net.voxelindustry.voidheart.common.content.daedalus.BulkheadPlateBlock;
 import net.voxelindustry.voidheart.common.content.oil.OilCoating;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayKeyEntity;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
@@ -433,6 +435,9 @@ public class MalignantBoulder extends VoidMonster
 
         private boolean canBreak(BlockState state, BlockPos pos)
         {
+            // A Daedalus bulkhead holds against anything but a boulder, which bursts it open until it would next rise
+            if (state.getBlock() instanceof BulkheadPlateBlock)
+                return true;
             return state.getDestroySpeed(level(), pos) >= 0 && !state.is(BlockTags.WITHER_IMMUNE) && !state.hasBlockEntity();
         }
 
@@ -456,7 +461,11 @@ public class MalignantBoulder extends VoidMonster
                 return;
 
             for (var pos : breaking)
+            {
+                if (level.getBlockState(pos).getBlock() instanceof BulkheadPlateBlock)
+                    BulkheadLintelTile.burst(level, pos);
                 level.destroyBlock(pos, false, MalignantBoulder.this);
+            }
             playSound(VoidHeartSounds.BOULDER_BREAK, 1.4F, 1);
             stopBreaking();
         }

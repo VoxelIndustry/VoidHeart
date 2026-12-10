@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "phase=arc": {
+      "model": "voidheart:block/arc_collar_arc"
+    },
+    "phase=charge": {
+      "model": "voidheart:block/arc_collar_charge"
+    },
+    "phase=rest": {
+      "model": "voidheart:block/arc_collar"
+    }
+  }
+}

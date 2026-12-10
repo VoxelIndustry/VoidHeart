@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "voidheart:block/daedalus_strongbox_front",
+    "side": "voidheart:block/daedalus_strongbox_side",
+    "top": "voidheart:block/daedalus_strongbox_top"
+  }
+}

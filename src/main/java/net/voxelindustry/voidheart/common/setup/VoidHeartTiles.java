@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.setup;
 
+import net.voxelindustry.voidheart.common.content.daedalus.BulkheadLintelTile;
+import net.voxelindustry.voidheart.common.content.daedalus.DaedalusStrongboxTile;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -66,6 +68,13 @@ public class VoidHeartTiles
     public static BlockEntityType<ArmillaryRiftTile> ARMILLARY_RIFT;
     public static BlockEntityType<BlessedCradleTile> BLESSED_CRADLE;
     public static BlockEntityType<ShroudAltarTile> SHROUD_ALTAR;
+    public static BlockEntityType<DaedalusStrongboxTile> DAEDALUS_STRONGBOX;
+    public static BlockEntityType<BulkheadLintelTile> BULKHEAD_LINTEL;
+    public static BlockEntityType<net.voxelindustry.voidheart.common.content.daedalus.CisternIntakeTile> CISTERN_INTAKE;
+    public static BlockEntityType<net.voxelindustry.voidheart.common.content.daedalus.SpeakingHornTile> SPEAKING_HORN;
+    public static BlockEntityType<net.voxelindustry.voidheart.common.content.daedalus.ArcCollarTile> ARC_COLLAR;
+    public static BlockEntityType<net.voxelindustry.voidheart.common.content.daedalus.RollingStacksTile> ROLLING_STACKS;
+    public static BlockEntityType<net.voxelindustry.voidheart.common.content.daedalus.SwingingFlightTile> SWINGING_FLIGHT;
     public static BlockEntityType<FuneraryOrbTile> FUNERARY_ORB;
     public static BlockEntityType<SarcophagusTile> SARCOPHAGUS;
     public static BlockEntityType<VoidDoorTile> VOID_DOOR;
@@ -220,6 +229,20 @@ public class VoidHeartTiles
                 "barnacle_nest");
         registerTile(DORMANT_TREANT = FabricBlockEntityTypeBuilder.create(DormantTreantTile::new, VoidHeartBlocks.DORMANT_TREANT).build(),
                 "dormant_treant");
+        registerTile(DAEDALUS_STRONGBOX = FabricBlockEntityTypeBuilder.create(DaedalusStrongboxTile::new, VoidHeartBlocks.DAEDALUS_STRONGBOX).build(),
+                "daedalus_strongbox");
+        registerTile(BULKHEAD_LINTEL = FabricBlockEntityTypeBuilder.create(BulkheadLintelTile::new, VoidHeartBlocks.BULKHEAD_LINTEL).build(),
+                "bulkhead_lintel");
+        registerTile(CISTERN_INTAKE = FabricBlockEntityTypeBuilder.create(net.voxelindustry.voidheart.common.content.daedalus.CisternIntakeTile::new, VoidHeartBlocks.CISTERN_INTAKE).build(),
+                "cistern_intake");
+        registerTile(SPEAKING_HORN = FabricBlockEntityTypeBuilder.create(net.voxelindustry.voidheart.common.content.daedalus.SpeakingHornTile::new, VoidHeartBlocks.SPEAKING_HORN).build(),
+                "speaking_horn");
+        registerTile(ARC_COLLAR = FabricBlockEntityTypeBuilder.create(net.voxelindustry.voidheart.common.content.daedalus.ArcCollarTile::new, VoidHeartBlocks.ARC_COLLAR).build(),
+                "arc_collar");
+        registerTile(ROLLING_STACKS = FabricBlockEntityTypeBuilder.create(net.voxelindustry.voidheart.common.content.daedalus.RollingStacksTile::new, VoidHeartBlocks.STACK_RAIL).build(),
+                "rolling_stacks");
+        registerTile(SWINGING_FLIGHT = FabricBlockEntityTypeBuilder.create(net.voxelindustry.voidheart.common.content.daedalus.SwingingFlightTile::new, VoidHeartBlocks.FLIGHT_TURNTABLE).build(),
+                "swinging_flight");
     }
 
     public static void registerTile(BlockEntityType<?> type, String name)

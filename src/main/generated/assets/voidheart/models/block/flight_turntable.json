@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "voidheart:block/voidstone_polished",
+    "side": "voidheart:block/flight_turntable_side",
+    "top": "voidheart:block/flight_turntable_top"
+  }
+}

@@ -35,6 +35,7 @@
     "MixinLivingEntitySins",
     "MixinLivingEntitySkin",
     "MixinLivingEntityAnchor",
+    "MixinLivingEntityWrithingHold",
     "MixinEntityAnchor",
     "MixinLivingEntityVoidArmor",
     "MixinLivingEntityWallPassage",

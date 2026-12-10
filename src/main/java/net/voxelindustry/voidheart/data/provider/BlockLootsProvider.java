@@ -329,6 +329,11 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         // Like a vanilla bookshelf, only silk touch lifts it whole, and a ruined one has a single book left worth keeping
         add(VoidHeartBlocks.VOIDSTONE_BOOKSHELF, block -> createSingleItemTableWithSilkTouch(block, Items.BOOK, ContextIntProviders.exactly(3)));
         add(VoidHeartBlocks.RUINED_VOIDSTONE_BOOKSHELF, block -> createSingleItemTableWithSilkTouch(block, Items.BOOK, ContextIntProviders.exactly(1)));
+        // A cistern's intake only comes away whole under silk touch, and keeps drawing wherever it is set
+        dropWhenSilkTouch(VoidHeartBlocks.CISTERN_INTAKE);
+        dropWhenSilkTouch(VoidHeartBlocks.SPEAKING_HORN);
+        dropWhenSilkTouch(VoidHeartBlocks.ARC_COLLAR);
+        dropWhenSilkTouch(VoidHeartBlocks.STACK_END);
     }
 
     /**

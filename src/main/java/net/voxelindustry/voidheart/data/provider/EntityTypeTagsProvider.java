@@ -85,6 +85,11 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
                 .add(vanilla("wither"))
                 .add(vanilla("warden"))
                 .add(vanilla("elder_guardian"));
+        // Wraiths pass through the Writhing's walls, crawlers live on them, and no boss is held by one
+        tag(VoidHeartTags.SLIPS_WRITHING_WALLS, HARVEST_WRAITH, CORRUPTED_BARNACLE, CORRUPTED_CRAB_SMALL, CORRUPTED_CRAB_MEDIUM, CORRUPTED_CRAB_LARGE,
+                KERNACIAN_DRAGOON)
+                .addTag(VoidHeartTags.MOBS_WRAITHS)
+                .addTag(VoidHeartTags.RUNE_BOSSES);
         // The same bosses stand fast against the spear blight's hole
         tag(ThrownBlightSpear.UNPULLABLE).addTag(HarvestWraith.UNHARVESTABLE);
     }
