@@ -43,7 +43,7 @@ public final class HoardBalance
     }
 
     /**
-     * @return how many items a coffer holding a rubrum bundle of that size adds to its pocket's hoard: a medium bundle holds a chest of full stacks
+     * @return how many items a coffer holding a memoriam bundle of that size adds to its pocket's hoard: a medium bundle holds a chest of full stacks
      */
     public static long cofferCapacity(BundleSize size)
     {

@@ -160,7 +160,7 @@ public class AspectPassageClientTest implements FabricClientGameTest
 
         var coffer = center.offset(3, 0, -3);
         level.setBlockAndUpdate(coffer, HoardContent.HOARD_COFFER.defaultBlockState());
-        ((HoardCofferTile) level.getBlockEntity(coffer)).setBundle(new ItemStack(CrystalBundles.bundle(CrystalKind.RUBRUM, BundleSize.LARGE)));
+        ((HoardCofferTile) level.getBlockEntity(coffer)).setBundle(new ItemStack(CrystalBundles.bundle(CrystalKind.MEMORIAM, BundleSize.LARGE)));
 
         storage(level, fieryVessel(minecraft), EssenceRegistry.FIERY, FIERY_HELD);
         storage(level, stillVessel(minecraft), EssenceRegistry.STILLNESS, STILLNESS_HELD);

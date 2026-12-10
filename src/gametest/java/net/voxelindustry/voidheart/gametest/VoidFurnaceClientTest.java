@@ -166,7 +166,7 @@ public class VoidFurnaceClientTest implements FabricClientGameTest
         pockets.createPocket(voidLevel, owner);
         var coffer = pockets.getHeartData(owner).pocketPos().offset(3, 0, 3);
         voidLevel.setBlockAndUpdate(coffer, HoardContent.HOARD_COFFER.defaultBlockState());
-        ((HoardCofferTile) voidLevel.getBlockEntity(coffer)).setBundle(new ItemStack(CrystalBundles.bundle(CrystalKind.RUBRUM, BundleSize.LARGE)));
+        ((HoardCofferTile) voidLevel.getBlockEntity(coffer)).setBundle(new ItemStack(CrystalBundles.bundle(CrystalKind.MEMORIAM, BundleSize.LARGE)));
         level.setBlockAndUpdate(OFFICIANT, WorksContent.OFFICIANT.defaultBlockState());
         ((OfficiantTile) level.getBlockEntity(OFFICIANT)).setOwner(owner);
         furnace(minecraft, SERVED);

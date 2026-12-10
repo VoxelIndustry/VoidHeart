@@ -125,7 +125,7 @@ public class HoardClientTest implements FabricClientGameTest
     }
 
     /**
-     * The pocket's coffer, its hoard half full, shows a pool of rubrum in its lid's socket.
+     * The pocket's coffer, its hoard half full, shows a pool of memoriam in its lid's socket.
      */
     private static void checkCofferPool(ClientGameTestContext context, TestServerContext server)
     {
@@ -157,13 +157,13 @@ public class HoardClientTest implements FabricClientGameTest
         return pocket.offset(3, 0, 3);
     }
 
-    private static ItemStack largeRubrum()
+    private static ItemStack largeMemoriam()
     {
-        return new ItemStack(CrystalBundles.bundle(CrystalKind.RUBRUM, BundleSize.LARGE));
+        return new ItemStack(CrystalBundles.bundle(CrystalKind.MEMORIAM, BundleSize.LARGE));
     }
 
     /**
-     * A coffer in the pocket gives the hoard a large bundle's room; one in the overworld gives none.
+     * A coffer refuses a rubrum bundle and takes a memoriam one; in the pocket it gives the hoard a large bundle's room, in the overworld none.
      */
     private static void checkCofferRoom(TestServerContext server)
     {
@@ -172,14 +172,20 @@ public class HoardClientTest implements FabricClientGameTest
             var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
             var inPocket = pocketCoffer(minecraft);
             voidLevel.setBlockAndUpdate(inPocket, HoardContent.HOARD_COFFER.defaultBlockState());
-            ((HoardCofferTile) voidLevel.getBlockEntity(inPocket)).setBundle(largeRubrum());
+            var player = player(minecraft);
+            var hit = new BlockHitResult(Vec3.atCenterOf(inPocket), Direction.UP, inPocket, false);
+            var rubrum = new ItemStack(CrystalBundles.bundle(CrystalKind.RUBRUM, BundleSize.LARGE));
+            voidLevel.getBlockState(inPocket).useItemOn(rubrum, voidLevel, player, InteractionHand.MAIN_HAND, hit);
+            expect(((HoardCofferTile) voidLevel.getBlockEntity(inPocket)).getBundle().isEmpty(), "a coffer took a rubrum bundle");
+            voidLevel.getBlockState(inPocket).useItemOn(largeMemoriam(), voidLevel, player, InteractionHand.MAIN_HAND, hit);
+            expect(!((HoardCofferTile) voidLevel.getBlockEntity(inPocket)).getBundle().isEmpty(), "a coffer refused a memoriam bundle");
             var room = HoardBalance.cofferCapacity(BundleSize.LARGE);
             expect(hoard(minecraft).capacity() == room, "a large bundle in the pocket gave " + hoard(minecraft).capacity() + " room, expected " + room);
 
             var overworld = minecraft.overworld();
             overworld.setBlockAndUpdate(OUTER_COFFER, HoardContent.HOARD_COFFER.defaultBlockState());
             var outer = (HoardCofferTile) overworld.getBlockEntity(OUTER_COFFER);
-            outer.setBundle(largeRubrum());
+            outer.setBundle(largeMemoriam());
             expect(outer.pocketOwner().isEmpty(), "a coffer in the overworld claims a pocket");
             expect(hoard(minecraft).capacity() == room, "a coffer outside the pocket added room: " + hoard(minecraft).capacity());
         });
@@ -339,13 +345,13 @@ public class HoardClientTest implements FabricClientGameTest
             pockets.createPocket(voidLevel, stranger);
             var coffer = pockets.getHeartData(stranger).pocketPos().offset(3, 0, 3);
             voidLevel.setBlockAndUpdate(coffer, HoardContent.HOARD_COFFER.defaultBlockState());
-            ((HoardCofferTile) voidLevel.getBlockEntity(coffer)).setBundle(largeRubrum());
+            ((HoardCofferTile) voidLevel.getBlockEntity(coffer)).setBundle(largeMemoriam());
 
             player.setShiftKeyDown(true);
             voidLevel.getBlockState(coffer).useWithoutItem(voidLevel, player, new BlockHitResult(Vec3.atCenterOf(coffer), Direction.UP, coffer, false));
             player.setShiftKeyDown(false);
             expect(!((HoardCofferTile) voidLevel.getBlockEntity(coffer)).getBundle().isEmpty(), "a coffer in someone else's pocket gave its bundle up");
-            expect(!player.getInventory().contains(stack -> stack.is(largeRubrum().getItem())), "the bundle from someone else's coffer ended up with the player");
+            expect(!player.getInventory().contains(stack -> stack.is(largeMemoriam().getItem())), "the bundle from someone else's coffer ended up with the player");
             voidLevel.removeBlock(coffer, false);
         });
 
