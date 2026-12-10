@@ -298,8 +298,18 @@ public class SwingingFlightTile extends BlockEntity
     private void swing(ServerLevel level, Flight flight, List<Piece> taken, long index)
     {
         var air = Blocks.AIR.defaultBlockState();
+        // Every piece comes away before anything round it hears of it, so a piece hanging on another, such as a torch on a tread, is carried rather
+        // than also dropped as its support goes
         for (var piece : taken)
-            level.setBlock(at(flight, way, piece), air, Block.UPDATE_ALL);
+            level.setBlock(at(flight, way, piece), air, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        for (var piece : taken)
+        {
+            var pos = at(flight, way, piece);
+            air.updateNeighbourShapes(level, pos, Block.UPDATE_ALL);
+            level.updateNeighborsAt(pos, air.getBlock());
+            // What a piece tells round it as it goes, now none is left to drop: a powered rail's or plate's power leaving the blocks it fed
+            piece.state().affectNeighborsAfterRemoval(level, pos, false);
+        }
         swingFrom = way;
         swingTo = flight.other(way);
         swingCycle = index;

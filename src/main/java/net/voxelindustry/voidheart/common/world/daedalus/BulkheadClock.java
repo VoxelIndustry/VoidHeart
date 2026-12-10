@@ -108,13 +108,13 @@ public final class BulkheadClock
     }
 
     /**
-     * Until when a plate burst open at this time stays open: until it would next rise anyway, or, burst while already rising, only until this
-     * opening ends, so the burst never keeps it from the next closure.
+     * Until when a plate burst open at this time stays open: until the end of the opening it is in or comes to next, when it would stand open anyway.
+     * Ending as it starts to rise would drop again the rows it hadn't raised yet, and ending later would keep it from the next closure.
      */
     public long burstEnd(long gameTime)
     {
         int t = cycleTime(gameTime);
         int opened = shut + rows * RAISE_TICKS;
-        return t >= shut && t < opened ? gameTime + opened - t : nextOpening(gameTime);
+        return t < opened ? gameTime + opened - t : gameTime + period - t + opened;
     }
 }

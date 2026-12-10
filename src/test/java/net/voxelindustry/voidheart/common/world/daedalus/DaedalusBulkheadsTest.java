@@ -106,15 +106,16 @@ class DaedalusBulkheadsTest
         for (long time = 0; time < 4000; time++)
         {
             long end = clock.burstEnd(time);
+            // It ends as an opening does, with no row left to drop again
+            assertThat(clock.phase(end - 1)).isEqualTo(BulkheadClock.Phase.OPENING);
+            assertThat(clock.phase(end)).isIn(BulkheadClock.Phase.OPEN, BulkheadClock.Phase.WARNING);
+            assertThat(clock.rowsDown(end)).isZero();
             if (clock.phase(time) == BulkheadClock.Phase.OPENING)
-            {
-                assertThat(clock.phase(end - 1)).isEqualTo(BulkheadClock.Phase.OPENING);
-                assertThat(clock.phase(end)).isIn(BulkheadClock.Phase.OPEN, BulkheadClock.Phase.WARNING);
                 // So the next closure still comes
                 assertThat(end).isLessThan(clock.nextOpening(time));
-            }
             else
-                assertThat(end).isEqualTo(clock.nextOpening(time));
+                // Through the opening it comes to next, and no further
+                assertThat(end).isEqualTo(clock.nextOpening(time) + 4L * BulkheadClock.RAISE_TICKS);
         }
     }
 

@@ -1146,12 +1146,25 @@ public class DaedalusHazardsClientTest implements FabricClientGameTest
             expectLying(level, flight, first, "Jammed");
         });
 
-        // Seen from beside it, swinging the other way round
+        // Seen from beside it, swinging the other way round, with a torch on its low deck that it carries along and never drops
+        var torch = walk(flight, first, 0, 0).above();
+        server.runOnServer(minecraft -> VoidDaedalus.level(minecraft).setBlockAndUpdate(torch, net.minecraft.world.level.block.Blocks.TORCH.defaultBlockState()));
         beside(context, server, flight);
         context.takeScreenshot("daedalus-flight-side");
         swing(context, server, flight, "daedalus-flight-side", null, null);
         context.takeScreenshot("daedalus-flight-side-landed");
-        server.runOnServer(minecraft -> expectLying(VoidDaedalus.level(minecraft), flight, second, "Swung from beside"));
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            expectLying(level, flight, second, "Swung from beside");
+            var carried = walk(flight, second, 0, 0).above();
+            expect(level.getBlockState(carried).is(net.minecraft.world.level.block.Blocks.TORCH), "The torch on the low deck should be carried to " + carried + ", found "
+                                                                                              + level.getBlockState(carried));
+            var dropped = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                    new net.minecraft.world.phys.AABB(flight.centreX(), flight.floorY(), flight.centreZ(), flight.centreX(), flight.highY(), flight.centreZ()).inflate(16));
+            expect(dropped.isEmpty(), "A swing should drop nothing it carries, dropped " + dropped);
+            level.setBlockAndUpdate(carried, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        });
         server.runCommand("effect clear @a minecraft:night_vision");
     }
 
