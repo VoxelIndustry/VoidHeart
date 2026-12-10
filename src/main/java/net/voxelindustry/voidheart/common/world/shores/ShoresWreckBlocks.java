@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.lighting.LightEngine;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusMaterial;
@@ -95,6 +96,17 @@ public final class ShoresWreckBlocks
                     .state(raw, (below & ShoresWreck.DRIFT) != 0 ? DaedalusMaterial.FILL.ordinal() : below & ShoresWreck.CODE, x, y, z);
             case OVERWORLD -> overworld(raw, wreck.theme());
         };
+        // Grass under anything that shuts out the light, drift above all, is dirt, as vanilla would soon make it
+        if (state.is(Blocks.GRASS_BLOCK))
+        {
+            int above = wreck.code(x, y + 1, z);
+            if (above != 0)
+            {
+                var over = state(wreck, above, code, x, y + 1, z);
+                if (LightEngine.getLightDampeningInto(state, over, Direction.UP, over.getLightDampening()) >= 15)
+                    state = Blocks.DIRT.defaultBlockState();
+            }
+        }
         if (state.hasProperty(BlockStateProperties.LIT))
             state = state.setValue(BlockStateProperties.LIT, false);
         if (state.hasProperty(BlockStateProperties.WATERLOGGED))
