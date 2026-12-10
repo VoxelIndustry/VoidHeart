@@ -200,6 +200,20 @@ class DaedalusArcsTest
     }
 
     @Test
+    void skippingToTheNextArc_startsANewTurn()
+    {
+        var cycle = new ArcCycle(ArcCycle.seed(5, 14, -40));
+        long now = 0;
+        while (cycle.phase(now) != ArcCycle.Phase.ARC)
+            now++;
+        now += 3;
+        long next = now + cycle.shiftTo(now, ArcCycle.Phase.ARC);
+        assertThat(cycle.phase(next)).isEqualTo(ArcCycle.Phase.ARC);
+        assertThat(cycle.turn(next)).isEqualTo(cycle.turn(now) + 1);
+        assertThat(cycle.turn(now - 3)).as("one arc is one turn").isEqualTo(cycle.turn(now + ArcCycle.ARC_TICKS - 4));
+    }
+
+    @Test
     void pairsWithTheirOwnSeeds_keepTheirOwnTime()
     {
         var periods = new HashSet<Integer>();
@@ -229,6 +243,9 @@ class DaedalusArcsTest
         assertThat(ArcCycle.strikes(0, y, 0, true, body(5, floor + 1, 4.6), true)).as("in metal, out of reach").isFalse();
         assertThat(ArcCycle.strikes(0, y, 0, true, body(-2, floor + 1, 1), true)).as("in metal, behind the first column").isFalse();
         assertThat(ArcCycle.strikes(0, y, 0, true, body(5, floor + 5, 1), false)).as("high over the aisle").isFalse();
+        // Beside the first column, near the line's end: within reach at its corner, which a box grown only sideways missed
+        var besideTheColumn = new AABB(0.7, 11, 2.7, 1.3, 12.8, 3.3);
+        assertThat(ArcCycle.strikes(0, y, 0, true, besideTheColumn, true)).as("in metal, beside the first column's face").isTrue();
         // The same pair turned along z
         assertThat(ArcCycle.strikes(0, y, 0, false, body(1, floor + 1, 5), false)).isTrue();
         assertThat(ArcCycle.strikes(0, y, 0, false, body(3, floor + 1, 5), true)).isTrue();

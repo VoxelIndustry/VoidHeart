@@ -166,6 +166,23 @@ class WrithingGripTest
     }
 
     @Test
+    void aCreatureMovedAlongTheWallIsNoLongerBeforeIt()
+    {
+        var contact = new WrithingGrip.Contact(10, 65, 5, 1, 0);
+        assertThat(contact.before(9.4, 64, 4.7, 10, 65.8, 5.3)).isTrue();
+        // Half a block past the block's edge across the face, or up it, still counts
+        assertThat(contact.before(9.4, 64, 5.9, 10, 65.8, 6.4)).isTrue();
+        assertThat(contact.before(9.4, 66.2, 4.7, 10, 68, 5.3)).isTrue();
+        // A teleport along the wall, no further out, leaves it
+        assertThat(contact.before(9.4, 64, 8.7, 10, 65.8, 9.3)).isFalse();
+        assertThat(contact.before(9.4, 70, 4.7, 10, 71.8, 5.3)).isFalse();
+
+        var northern = new WrithingGrip.Contact(5, 65, 5, 0, -1);
+        assertThat(northern.before(4.7, 64, 6, 5.3, 65.8, 6.6)).isTrue();
+        assertThat(northern.before(1.7, 64, 6, 2.3, 65.8, 6.6)).isFalse();
+    }
+
+    @Test
     void theFloorAndDeadStoneHoldNothing()
     {
         // Standing on living stone with no wall beside

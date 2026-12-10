@@ -289,8 +289,12 @@ public final class DaedalusMobPlan
             for (int attempt = 0; attempt < rooms.length; attempt++)
             {
                 var room = rooms[random.nextInt(rooms.length)];
-                if (distanceToLanding(room.minI(), room.minK(), room.minJ()) >= LANDING_CLEARANCE)
-                    return new int[] { room.minI() + random.nextInt(room.cellsWide()), room.minK() + random.nextInt(room.maxK() - room.minK() + 1), room.minJ() + random.nextInt(room.cellsDeep()) };
+                // The cell itself must clear the landings, not only the room's corner
+                int i = room.minI() + random.nextInt(room.cellsWide());
+                int k = room.minK() + random.nextInt(room.maxK() - room.minK() + 1);
+                int j = room.minJ() + random.nextInt(room.cellsDeep());
+                if (distanceToLanding(i, k, j) >= LANDING_CLEARANCE)
+                    return new int[] { i, k, j };
             }
             return null;
         }

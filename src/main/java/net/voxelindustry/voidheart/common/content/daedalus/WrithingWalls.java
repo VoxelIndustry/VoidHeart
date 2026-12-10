@@ -276,7 +276,9 @@ public final class WrithingWalls
             return false;
         var box = creature.getBoundingBox();
         var contact = new WrithingGrip.Contact(grip.wall().getX(), grip.wall().getY(), grip.wall().getZ(), -grip.face().getStepX(), -grip.face().getStepZ());
-        return contact.gap(box.minX, box.minZ, box.maxX, box.maxZ) <= WrithingGrip.LOOSE;
+        // Out from the face, or along it, as a teleport such as a Blink Core's carries a held player, lets it go
+        return contact.gap(box.minX, box.minZ, box.maxX, box.maxZ) <= WrithingGrip.LOOSE
+               && contact.before(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
     }
 
     private static void swallowed(ServerLevel level, LivingEntity creature, WrithingGrip.Contact contact)

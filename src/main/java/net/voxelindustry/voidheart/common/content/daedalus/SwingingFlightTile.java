@@ -48,6 +48,7 @@ public class SwingingFlightTile extends BlockEntity
     static final double REACH = 48;
     private static final int RATTLE_EVERY_TICKS = 4;
     private static final int GRIND_EVERY_TICKS = 10;
+    private static final int MEND_EVERY_TICKS = 20;
     private static final float RATTLE_PITCH_LOW = 0.6F;
     private static final float RATTLE_PITCH_RISE = 0.5F;
     private static final BlockParticleOption DUST = new BlockParticleOption(ParticleTypes.FALLING_DUST, Blocks.CONCRETE_POWDER.lightGray().defaultBlockState());
@@ -82,7 +83,7 @@ public class SwingingFlightTile extends BlockEntity
     /** How many swings it has started, so a client tells a new one from the last. */
     private int swings;
 
-    /** On a client, its game time when it saw this swing start, to draw it from then whatever its clock says. */
+    /** On a client, its game time when it saw this swing start, so a clock trailing the server's still draws it from then. */
     private long seenAt = Long.MIN_VALUE;
 
     public SwingingFlightTile(BlockPos pos, BlockState state)
@@ -144,10 +145,15 @@ public class SwingingFlightTile extends BlockEntity
         return swings;
     }
 
-    /** On a client, when it saw the swing under way start. */
-    public long seenAt()
+    /**
+     * How far round the swing under way has come, from 0 to 1, for the clients to draw: by the flight's own clock, which the server lands it by, or from
+     * when this client saw it start if its clock trails the server's.
+     */
+    public float swingProgress(long gameTime, float partialTicks)
     {
-        return seenAt;
+        float byClock = cycle().swingProgress(gameTime + shift, partialTicks, swingCycle);
+        float sinceSeen = seenAt == Long.MIN_VALUE ? 0 : Math.clamp((gameTime - seenAt + partialTicks) / FlightCycle.SWING_TICKS, 0, 1);
+        return Math.max(byClock, sinceSeen);
     }
 
     /** Its state in words, for review. */
@@ -191,6 +197,9 @@ public class SwingingFlightTile extends BlockEntity
                 sound(server, middle(flight), VoidHeartSounds.SWINGING_FLIGHT_GRIND, 0.9F, 0.8F);
             return;
         }
+        // The rails where it doesn't lie stay closed, mended once whatever stood in a gap has gone
+        if (now % MEND_EVERY_TICKS == 0)
+            mend(server, flight, flight.other(way));
         if (phase == Phase.REST)
             return;
         if (armedCycle != index)
@@ -302,20 +311,25 @@ public class SwingingFlightTile extends BlockEntity
         sound(level, middle(flight), VoidHeartSounds.SWINGING_FLIGHT_SWING, 1.2F, 1);
     }
 
-    /** Sets the flight down on the way it swung onto, turned a quarter, sweeping aside what little stood there, and opens the rails it lands at. */
+    /**
+     * Sets the flight down on the way it swung onto, turned a quarter, sweeping aside what little stood there, and opens the rails it lands at. A block
+     * wedged where it lands since it was taken up sends it back the way it came, unless that is wedged too.
+     */
     private void land(ServerLevel level, Flight flight)
     {
-        var rotation = flight.turnsClockwise(swingFrom) ? Rotation.CLOCKWISE_90 : Rotation.COUNTERCLOCKWISE_90;
+        boolean back = jammed(level, flight, swingFrom, pieces) && !jammed(level, flight, swingTo, pieces);
+        int onto = back ? swingFrom : swingTo;
+        var rotation = back ? Rotation.NONE : flight.turnsClockwise(swingFrom) ? Rotation.CLOCKWISE_90 : Rotation.COUNTERCLOCKWISE_90;
         for (var piece : pieces)
         {
-            var target = at(flight, swingTo, piece);
+            var target = at(flight, onto, piece);
             var there = level.getBlockState(target);
             if (!there.isAir())
                 level.destroyBlock(target, true);
             level.setBlock(target, piece.state().rotate(rotation), Block.UPDATE_ALL);
         }
-        open(level, flight, swingTo);
-        way = swingTo;
+        open(level, flight, onto);
+        way = onto;
         swingFrom = -1;
         swingTo = -1;
         pieces = List.of();

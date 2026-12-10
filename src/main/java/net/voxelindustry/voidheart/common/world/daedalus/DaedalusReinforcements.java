@@ -163,7 +163,8 @@ public final class DaedalusReinforcements
                 continue;
 
             int wanted = drop(state, pos, pending, partner);
-            int stood = DaedalusMobSpawner.spawnAt(level, pos, placement, spot);
+            var partnerPlacement = partner == null ? null : plan.reinforcements(partner.wave()).get(partner.index());
+            int stood = DaedalusMobSpawner.spawnAt(level, pos, placement, partnerPlacement, spot);
             if (stood < wanted)
             {
                 int missing = wanted - stood;

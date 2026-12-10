@@ -1,6 +1,5 @@
 package net.voxelindustry.voidheart.gametest;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -20,8 +19,11 @@ import net.voxelindustry.voidheart.common.content.daedalus.BulkheadPlateBlock;
 import net.voxelindustry.voidheart.common.content.mob.MalignantBoulder;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.world.daedalus.Compass;
+import net.voxelindustry.voidheart.common.world.daedalus.DistrictPlans;
+import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 
+import java.util.HashSet;
 import java.util.List;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
@@ -57,30 +59,37 @@ public class DaedalusBulkheadClientTest implements FabricClientGameTest
             server.runCommand("difficulty normal");
             server.runCommand("gamemode creative @a");
             context.waitTicks(20);
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            context.getInput().pressKey(InputConstants.KEY_F1);
-
-            server.runCommand("execute as @a run voidheart daedalus visit archive");
-            context.waitTicks(ARRIVAL_TICKS);
-            server.runCommand("execute as @a run voidheart daedalus bulkhead");
-            context.waitTicks(ARRIVAL_TICKS);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            var site = server.computeOnServer(minecraft ->
+            var saved = context.computeOnClient(minecraft -> new GameTestKit.ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
             {
-                var found = VoidDaedalus.nearestBulkhead(player(minecraft));
-                return new Site(found.x(), found.floorY(), found.z(), found.bulkhead().direction());
-            });
-            waitFor(context, server, CHUNK_TIMEOUT_TICKS, "The bulkhead's lintel should be loaded", minecraft -> lintel(minecraft, site) != null);
-            // The garrisons stand where they were placed; none may wander into the shots
-            server.runCommand("execute as @a at @s run kill @e[type=!minecraft:player,distance=..64]");
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                hideGui(context, true);
 
-            checkLintels(server, site);
-            checkClosing(context, world, server, site);
-            checkBurst(context, server, site);
+                server.runCommand("execute as @a run voidheart daedalus visit archive");
+                context.waitTicks(ARRIVAL_TICKS);
+                server.runCommand("execute as @a run voidheart daedalus bulkhead");
+                context.waitTicks(ARRIVAL_TICKS);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                var site = server.computeOnServer(minecraft ->
+                {
+                    var found = VoidDaedalus.nearestBulkhead(player(minecraft));
+                    return new Site(found.x(), found.floorY(), found.z(), found.bulkhead().direction());
+                });
+                waitFor(context, server, CHUNK_TIMEOUT_TICKS, "The bulkhead's lintel should be loaded", minecraft -> lintel(minecraft, site) != null);
+                // The garrisons stand where they were placed; none may wander into the shots
+                server.runCommand("execute as @a at @s run kill @e[type=!minecraft:player,distance=..64]");
 
-            context.getInput().pressKey(InputConstants.KEY_F1);
-            server.runCommand("execute as @a run voidheart daedalus leave");
-            context.waitTicks(10);
+                checkLintels(server, site);
+                checkClosing(context, world, server, site);
+                checkBurst(context, server, site);
+
+                server.runCommand("execute as @a run voidheart daedalus leave");
+                context.waitTicks(10);
+            }
+            finally
+            {
+                GameTestKit.restoreClient(context, server, saved);
+            }
         }
     }
 
@@ -153,7 +162,17 @@ public class DaedalusBulkheadClientTest implements FabricClientGameTest
         server.runOnServer(minecraft ->
         {
             var lintels = doorway(minecraft, site);
-            expect(lintels.size() >= 2, "A bulkhead should hang a lintel over each of its columns, found " + lintels.size());
+            // Every column the plan gives the doorway, the outer ones as well as the middle
+            var level = VoidDaedalus.level(minecraft);
+            var found = VoidDaedalus.nearestBulkhead(player(minecraft));
+            var planned = new HashSet<Long>();
+            DistrictPlans.get(level.getSeed(), DistrictPos.at(found.x(), found.z())).bulkheads()
+                    .forEachColumn(found.bulkhead(), (x, z, floorY, middle) -> planned.add(BlockPos.asLong(x, 0, z)));
+            var hung = new HashSet<Long>();
+            for (var lintel : lintels)
+                hung.add(BlockPos.asLong(lintel.getBlockPos().getX(), 0, lintel.getBlockPos().getZ()));
+            expect(planned.size() >= 2 && hung.equals(planned), "A bulkhead should hang a lintel over each of its " + planned.size() + " planned columns, found "
+                                                                + lintels.size());
             expect(lintels.stream().filter(BulkheadLintelTile::isVoice).count() == 1, "Exactly one column of a doorway should give its sounds");
             for (var lintel : lintels)
             {

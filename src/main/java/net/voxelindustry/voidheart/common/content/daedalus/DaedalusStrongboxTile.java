@@ -40,8 +40,6 @@ public class DaedalusStrongboxTile extends RandomizableContainerBlockEntity
     private static final Component NAME = Component.translatable("block." + MODID + ".daedalus_strongbox");
     private static final int SIZE = 27;
     private static final int CHECK_INTERVAL = 20;
-    // How far around it a garrison is looked for when it can't be counted
-    private static final int GARRISON_REACH = 48;
     // Apart from NO_GARRISON, which is an answer
     private static final int UNKNOWN = -2;
 
@@ -100,22 +98,26 @@ public class DaedalusStrongboxTile extends RandomizableContainerBlockEntity
     }
 
     /**
-     * Whether none of its garrison is left anywhere around it, with every chunk there loaded, which frees a strongbox whose garrison never stood
-     * in full: chunks generated before garrisons were, or mobs taken by something other than death.
+     * Whether none of its garrison is left anywhere in its district, with every chunk of it loaded, which frees a strongbox whose garrison never
+     * stood in full: chunks generated before garrisons were, or mobs taken by something other than death. Its mobs are fenced into the district,
+     * not the room, so the whole district is searched: one that wandered off is still standing.
      */
     private boolean garrisonGone(ServerLevel level, DistrictPos district, int index)
     {
-        var pos = getBlockPos();
-        for (int chunkZ = (pos.getZ() - GARRISON_REACH) >> 4; chunkZ <= (pos.getZ() + GARRISON_REACH) >> 4; chunkZ++)
+        int minX = district.originX();
+        int minZ = district.originZ();
+        int maxX = minX + DistrictPos.SIZE - 1;
+        int maxZ = minZ + DistrictPos.SIZE - 1;
+        for (int chunkZ = minZ >> 4; chunkZ <= maxZ >> 4; chunkZ++)
         {
-            for (int chunkX = (pos.getX() - GARRISON_REACH) >> 4; chunkX <= (pos.getX() + GARRISON_REACH) >> 4; chunkX++)
+            for (int chunkX = minX >> 4; chunkX <= maxX >> 4; chunkX++)
             {
                 if (!level.areEntitiesActuallyLoadedAndTicking(new ChunkPos(chunkX, chunkZ)))
                     return false;
             }
         }
         var tag = DaedalusGarrisonState.tag(district, index);
-        return level.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(GARRISON_REACH, DistrictPos.HEIGHT, GARRISON_REACH),
+        return level.getEntitiesOfClass(LivingEntity.class, new AABB(minX, level.getMinY(), minZ, maxX + 1, level.getMaxY() + 1, maxZ + 1),
                 entity -> entity.isAlive() && entity.entityTags().contains(tag)).isEmpty();
     }
 

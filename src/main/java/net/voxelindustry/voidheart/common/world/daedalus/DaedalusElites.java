@@ -30,11 +30,15 @@ public final class DaedalusElites
     }
 
     /**
-     * A Legionary's copies would each bring a partner of their own, so a pair's half never splits.
+     * A Legionary's copies would each bring a partner of their own, so a pair's half never splits. A Wraith Beast glides after its foe at a pace of
+     * its own, which no movement speed hastens.
      */
     public static List<EliteAffix> affixes(DaedalusMob mob)
     {
-        return Arrays.stream(EliteAffix.values()).filter(affix -> mob != DaedalusMob.LEGIONARY || affix != EliteAffix.SPLITTING).toList();
+        return Arrays.stream(EliteAffix.values())
+                .filter(affix -> mob != DaedalusMob.LEGIONARY || affix != EliteAffix.SPLITTING)
+                .filter(affix -> mob != DaedalusMob.WRAITH_BEAST || affix != EliteAffix.HASTENED)
+                .toList();
     }
 
     /**

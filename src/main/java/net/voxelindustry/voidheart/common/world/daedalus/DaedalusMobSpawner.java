@@ -195,11 +195,14 @@ public final class DaedalusMobSpawner
     }
 
     /**
-     * Stands up one reinforcement. A Legionary brings its partner along as it is finalized, and that partner counts as the other half of its pair.
+     * Stands up one reinforcement. A Legionary brings its partner along as it is finalized, and that partner counts as the other half of its pair,
+     * taking that half's elite affix if it has one.
      *
+     * @param partnerPlacement the other half of a Legionary's pair, if it still waited
      * @return the mobs that took shape: none, one, or a Legionary's pair
      */
-    static int spawnAt(ServerLevel level, DistrictPos district, DaedalusMobPlan.Placement placement, BlockPos pos)
+    static int spawnAt(ServerLevel level, DistrictPos district, DaedalusMobPlan.Placement placement, DaedalusMobPlan.@Nullable Placement partnerPlacement,
+                       BlockPos pos)
     {
         var mob = create(level, placement, pos);
         if (mob == null)
@@ -208,6 +211,8 @@ public final class DaedalusMobSpawner
         if (mob instanceof Legionary legionary && legionary.partner() != null && level.getEntity(legionary.partner()) instanceof Legionary partner)
         {
             partner.addTag(TRACKED_TAG);
+            if (partnerPlacement != null && partnerPlacement.elite() != null)
+                EliteMobs.make(partner, partnerPlacement.elite());
             return 2;
         }
         return 1;

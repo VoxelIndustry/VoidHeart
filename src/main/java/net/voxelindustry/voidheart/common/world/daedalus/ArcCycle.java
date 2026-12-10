@@ -84,6 +84,12 @@ public final class ArcCycle
         return t < 0 ? 0 : Math.min(1, t / (float) CHARGE_TICKS);
     }
 
+    /** Which turn of the cycle this time falls in, so a strike is dealt once a turn even when review starts the next turn's arc early. */
+    public long turn(long gameTime)
+    {
+        return Math.floorDiv(gameTime + offset, (long) period);
+    }
+
     int startOf(Phase phase)
     {
         return switch (phase)
@@ -133,7 +139,8 @@ public final class ArcCycle
     {
         var from = from(leadX, y, leadZ, alongX);
         var to = to(leadX, y, leadZ, alongX);
-        return new AABB(from, to).inflate(alongX ? 0 : METAL_REACH, METAL_REACH, alongX ? METAL_REACH : 0);
+        // Every way, so metal beside a column's face near the line's end is reached too
+        return new AABB(from, to).inflate(METAL_REACH);
     }
 
     /** The point on the arc's line nearest to this one, where a fork to it leaves the line. */
