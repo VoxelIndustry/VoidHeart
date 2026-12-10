@@ -15,6 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimState;
 import net.voxelindustry.voidheart.common.world.shores.ShoresLanding;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTide;
@@ -91,7 +92,7 @@ public final class ShoresClocks extends SavedData
         var level = VoidShores.level(server);
         long key = level == null ? 0 : ShoresWeeping.key(level.getSeed());
         return new Times(tideShift, key, List.copyOf(weepFrom), List.copyOf(weepUntil), List.copyOf(sightShift), calmUntil, List.copyOf(sightHeld),
-                eyes(level));
+                eyes(level), PilgrimState.get(server).fallenMask());
     }
 
     private List<Long> eyes(@Nullable ServerLevel level)
@@ -156,6 +157,12 @@ public final class ShoresClocks extends SavedData
         changed(server);
     }
 
+    /** Sends every player the clocks again, after something they read from changed, such as a pilgrim falling or re-forming. */
+    public void sync(MinecraftServer server)
+    {
+        changed(server);
+    }
+
     private void changed(MinecraftServer server)
     {
         setDirty();
@@ -179,13 +186,14 @@ public final class ShoresClocks extends SavedData
      * @param calmUntil until when review holds the Weeping's clock off
      * @param sightHeld per dominion, the sight time its throne sight last halted at, see {@link ThroneSight#at}
      * @param eyes      per dominion, where its throne sight looks out from as a packed block position, or {@link #NO_EYE} for none
+     * @param fallen    a bit for each dominion whose pilgrim has fallen and not yet re-formed
      */
     public record Times(long tideShift, long weepKey, List<Long> weepFrom, List<Long> weepUntil, List<Long> sightShift, long calmUntil,
-                        List<Long> sightHeld, List<Long> eyes)
+                        List<Long> sightHeld, List<Long> eyes, int fallen)
     {
         public static final Times NONE = new Times(0, 0, Collections.nCopies(VoidShores.DOMINIONS, 0L), Collections.nCopies(VoidShores.DOMINIONS, 0L),
                 Collections.nCopies(VoidShores.DOMINIONS, 0L), 0, Collections.nCopies(VoidShores.DOMINIONS, NOT_HELD),
-                Collections.nCopies(VoidShores.DOMINIONS, NO_EYE));
+                Collections.nCopies(VoidShores.DOMINIONS, NO_EYE), 0);
 
         static final StreamCodec<RegistryFriendlyByteBuf, Times> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_LONG, Times::tideShift,
@@ -196,6 +204,7 @@ public final class ShoresClocks extends SavedData
                 ByteBufCodecs.VAR_LONG, Times::calmUntil,
                 ByteBufCodecs.LONG.apply(ByteBufCodecs.list()), Times::sightHeld,
                 ByteBufCodecs.LONG.apply(ByteBufCodecs.list()), Times::eyes,
+                ByteBufCodecs.VAR_INT, Times::fallen,
                 Times::new);
 
         /** The time the tide reads, the coast's game time shifted. */
@@ -229,6 +238,12 @@ public final class ShoresClocks extends SavedData
         {
             long held = dominion < 0 || dominion >= sightHeld.size() ? NOT_HELD : sightHeld.get(dominion);
             return held != NOT_HELD && time + sightShift(dominion) < held;
+        }
+
+        /** Whether a dominion's pilgrim stands, so its throne keeps watch. */
+        public boolean stands(int dominion)
+        {
+            return (fallen & 1 << dominion) == 0;
         }
 
         /** Where a dominion's throne sight looks out from, or null where none does. */

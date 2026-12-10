@@ -8091,5 +8091,146 @@
         "volume": 0.3
       }
     ]
+  },
+  "entity.pilgrim.ambient": {
+    "subtitle": "subtitles.voidheart.entity.pilgrim.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.listening",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.pilgrim.hurt": {
+    "subtitle": "subtitles.voidheart.entity.pilgrim.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.allay.hurt",
+        "type": "event",
+        "pitch": 0.45,
+        "volume": 0.9
+      }
+    ]
+  },
+  "entity.pilgrim.death": {
+    "subtitle": "subtitles.voidheart.entity.pilgrim.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.death",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 1.2
+      }
+    ]
+  },
+  "entity.pilgrim.step": {
+    "sounds": [
+      {
+        "name": "minecraft:intentionally_empty",
+        "type": "event"
+      }
+    ]
+  },
+  "entity.pilgrim.wake": {
+    "subtitle": "subtitles.voidheart.entity.pilgrim.wake",
+    "sounds": [
+      {
+        "name": "minecraft:block.sculk_shrieker.shriek",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.pilgrim.rune_break": {
+    "subtitle": "subtitles.voidheart.entity.pilgrim.rune_break",
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.break",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:block.honey_block.break",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.pilgrim.muster": {
+    "subtitle": "subtitles.voidheart.entity.pilgrim.muster",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.emerge",
+        "type": "event",
+        "pitch": 1.2,
+        "volume": 0.7
+      }
+    ]
+  },
+  "entity.pilgrim.relic": {
+    "subtitle": "subtitles.voidheart.entity.pilgrim.relic",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.blood_veil.fall": {
+    "subtitle": "subtitles.voidheart.block.blood_veil.fall",
+    "sounds": [
+      {
+        "name": "minecraft:block.honey_block.slide",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.blood_veil.lift": {
+    "subtitle": "subtitles.voidheart.block.blood_veil.lift",
+    "sounds": [
+      {
+        "name": "minecraft:block.honey_block.break",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.weeper.weep": {
+    "subtitle": "subtitles.voidheart.entity.weeper.weep",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ghast.ambient",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 0.8
+      }
+    ]
+  },
+  "entity.weeper.tear": {
+    "subtitle": "subtitles.voidheart.entity.weeper.tear",
+    "sounds": [
+      {
+        "name": "minecraft:block.honey_block.fall",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:entity.slime.squish",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.6
+      }
+    ]
   }
 }

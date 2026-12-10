@@ -175,6 +175,70 @@ class ShoresCitadelTest
         return 0;
     }
 
+    /** How much room a pilgrim takes about a station: half its width and its height, rounded out to blocks. */
+    private static final double PILGRIM_HALF   = 0.6;
+    private static final double PILGRIM_HEIGHT = 3.5;
+
+    @Test
+    void aPilgrimsStationsHangInTheOpenHall()
+    {
+        for (long seed : SEEDS)
+        {
+            var plan = ShoresPlan.of(seed);
+            for (int dominion = 0; dominion < VoidShores.DOMINIONS; dominion++)
+            {
+                var citadel = plan.citadel(dominion);
+                var stations = citadel.stations();
+                assertThat(stations).hasSizeGreaterThan(2);
+                for (var station : stations)
+                {
+                    assertThat(citadel.inHall(station[0], station[1], station[2])).as("seed %d dominion %d station in the hall", seed, dominion).isTrue();
+                    for (int x = (int) Math.floor(station[0] - PILGRIM_HALF); x <= (int) Math.floor(station[0] + PILGRIM_HALF); x++)
+                        for (int z = (int) Math.floor(station[2] - PILGRIM_HALF); z <= (int) Math.floor(station[2] + PILGRIM_HALF); z++)
+                            for (int y = (int) Math.floor(station[1]); y <= (int) Math.floor(station[1] + PILGRIM_HEIGHT); y++)
+                                assertThat(citadel.at(x, y, z, 0)).as("seed %d dominion %d station clear at %d %d %d", seed, dominion, x, y, z)
+                                        .isEqualTo(ShoresBuild.AIR);
+                    // It hangs over something, a little off it
+                    int under = (int) Math.floor(station[1]) - 1;
+                    assertThat(citadel.at((int) Math.floor(station[0]), under, (int) Math.floor(station[2]), 0)).isEqualTo(ShoresBuild.AIR);
+                    assertThat(citadel.at((int) Math.floor(station[0]), under - 1, (int) Math.floor(station[2]), 0).solid()).isTrue();
+                }
+            }
+        }
+    }
+
+    @Test
+    void theWayInsVeilClosesThePassageWhole()
+    {
+        for (long seed : SEEDS)
+        {
+            var plan = ShoresPlan.of(seed);
+            for (int dominion = 0; dominion < VoidShores.DOMINIONS; dominion++)
+            {
+                var citadel = plan.citadel(dominion);
+                var cells = citadel.wayIn();
+                assertThat(cells).isNotEmpty();
+                int z = cells.getFirst()[2];
+                var closed = new java.util.HashSet<Long>();
+                for (int[] cell : cells)
+                {
+                    assertThat(cell[2]).isEqualTo(z);
+                    assertThat(citadel.at(cell[0], cell[1], cell[2], 0)).as("seed %d dominion %d way in at %d %d", seed, dominion, cell[0], cell[1])
+                            .isEqualTo(ShoresBuild.AIR);
+                    assertThat(citadel.inHall(cell[0] + 0.5, cell[1], cell[2] + 0.5)).isFalse();
+                    assertThat(citadel.inHall(cell[0] + 0.5, cell[1], cell[2] - 0.5)).isTrue();
+                    closed.add((long) cell[0] << 32 | cell[1] & 0xFFFFFFFFL);
+                }
+                // Nothing of the passage at that face is left open
+                int[] hall = citadel.hall();
+                for (int x = hall[0]; x <= hall[3]; x++)
+                    for (int y = hall[1]; y <= hall[4]; y++)
+                        if (citadel.at(x, y, z, 0) == ShoresBuild.AIR)
+                            assertThat(closed).as("seed %d dominion %d open at %d %d", seed, dominion, x, y).contains((long) x << 32 | y & 0xFFFFFFFFL);
+            }
+        }
+    }
+
     @Test
     void throneSightLooksOutFromTheSpiresFaceOverTheHall()
     {

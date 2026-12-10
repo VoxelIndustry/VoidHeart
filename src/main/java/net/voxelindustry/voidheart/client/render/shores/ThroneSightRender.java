@@ -146,7 +146,7 @@ public final class ThroneSightRender
         for (int dominion = 0; dominion < VoidShores.DOMINIONS; dominion++)
         {
             var eyePos = times.eye(dominion);
-            if (eyePos == null || !ThroneWatch.stands(dominion))
+            if (eyePos == null || !times.stands(dominion))
                 continue;
             var eye = Vec3.atCenterOf(eyePos);
             if (Math.abs(eye.x - camera.x) > VIEW_REACH || Math.abs(eye.z - camera.z) > VIEW_REACH)

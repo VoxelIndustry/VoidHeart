@@ -47,5 +47,7 @@ public final class ShoresMobRenderers
         EntityRenderers.register(VoidHeartEntities.BACKWASH, BackwashRender::new);
         ModelLayerRegistry.registerModelLayer(WreckboundModel.LAYER, WreckboundModel::createLayer);
         EntityRenderers.register(VoidHeartEntities.WRECKBOUND, WreckboundRender::new);
+        EntityRenderers.register(VoidHeartEntities.WEEPER, PilgrimRender::new);
+        EntityRenderers.register(VoidHeartEntities.WEEPER_TEAR, WeeperTearRender::new);
     }
 }

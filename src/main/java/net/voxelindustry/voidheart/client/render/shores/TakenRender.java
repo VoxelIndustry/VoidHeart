@@ -62,6 +62,15 @@ public class TakenRender extends MobRenderer<Taken, TakenRenderState, TakenModel
         state.aggressive = taken.isAggressive();
         state.attack = taken.getSwingAnimation(partialTicks);
         state.atAttention = !state.aggressive && state.walkAnimationSpeed < STANDING;
+        state.sunk = taken.sunk(partialTicks) * taken.getBbHeight();
+    }
+
+    /** Rising out of black blood or sinking back into it, it stands that far under the floor. */
+    @Override
+    protected void setupRotations(TakenRenderState state, PoseStack poseStack, float bodyRot, float scale)
+    {
+        poseStack.translate(0, -state.sunk, 0);
+        super.setupRotations(state, poseStack, bodyRot, scale);
     }
 
     @Override

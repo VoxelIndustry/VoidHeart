@@ -38,6 +38,7 @@ public final class ShoresContent
 
     // What the Weeping leaves on open ground, drying once it stops
     public static Block BLACK_BLOOD_POOL;
+    public static Block BLOOD_VEIL;
 
     // What stands on each muster kiln's hearth, where captives are made Taken
     public static Block KILN_CRUCIBLE;
@@ -104,6 +105,16 @@ public final class ShoresContent
                 .speedFactor(BLACK_BLOOD_SLOWING)
                 .noLootTable()
                 .pushReaction(PushReaction.POPPED), false);
+
+        BLOOD_VEIL = VoidHeartBlocks.registerBlock("blood_veil", net.voxelindustry.voidheart.common.content.shores.pilgrim.BloodVeilBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.COLOR_BLACK)
+                        .sound(SoundType.HONEY_BLOCK)
+                        .strength(-1, 3600000)
+                        .noOcclusion()
+                        .noLootTable()
+                        .isValidSpawn((state, level, pos, type) -> false)
+                        .pushReaction(PushReaction.IMMOVEABLE), false);
 
         KILN_CRUCIBLE = VoidHeartBlocks.registerBlock("kiln_crucible", net.voxelindustry.voidheart.common.content.shores.army.KilnCrucibleBlock::new,
                 BlockBehaviour.Properties.of()

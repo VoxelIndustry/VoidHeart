@@ -32,6 +32,17 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
     public static final int   RUNES  = 11;
     // The glyphs are as wide as the narrow chest otherwise, leaving no room for their halo
     private static final float RUNE_SCALE = 0.85F;
+    private static final float RUNE_Y     = 7.2F;
+    private static final float RUNE_Z     = -3.2F;
+
+    // The veil: its box's corner on the texture, its size, and where it hangs from the cowl
+    private static final int   VEIL_U      = 100;
+    private static final int   VEIL_V      = 100;
+    public static final int    VEIL_WIDTH  = 10;
+    public static final int    VEIL_LENGTH = 15;
+    private static final float VEIL_TOP    = -8.2F;
+    private static final float VEIL_Z      = -6.7F;
+    private static final float VEIL_TILT   = -0.08F;
     public static final float HEM_Y  = 36;
     public static final float NECK_Y = 1.6F;
 
@@ -129,6 +140,7 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
     private final ModelPart   hoodCore;
     private final ModelPart   hoodHalo;
     private final ModelPart   baton;
+    private final ModelPart   veil;
     private final ModelPart   runes;
     private final ModelPart[] runeParts = new ModelPart[RUNES];
     private final ModelPart[] strips    = new ModelPart[STRIPS.length];
@@ -150,6 +162,7 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         hoodCore = cowl.getChild("hood_core");
         hoodHalo = cowl.getChild("hood_halo");
         baton = root.getChild("baton");
+        veil = cowl.getChild("veil");
         runes = root.getChild("runes");
         for (int i = 0; i < RUNES; i++)
             runeParts[i] = runes.getChild("rune" + i);
@@ -264,6 +277,10 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         cowl.addOrReplaceChild("hood_halo",
                 CubeListBuilder.create().texOffs(64, 72).addBox(-10, -10, 0, 20, 20, 0, Set.of(Direction.NORTH)),
                 PartPose.offset(0, -4, -7));
+        // A veil hanging from the brim over the opening, only ever drawn in its own pass, from a texture of its own laid out on this one's free corner
+        cowl.addOrReplaceChild("veil",
+                CubeListBuilder.create().texOffs(VEIL_U, VEIL_V).addBox(-VEIL_WIDTH / 2F, 0, 0, VEIL_WIDTH, VEIL_LENGTH, 0, Set.of(Direction.NORTH)),
+                PartPose.offsetAndRotation(0, VEIL_TOP, VEIL_Z, VEIL_TILT, 0, 0));
 
         var baton = root.addOrReplaceChild("baton",
                 CubeListBuilder.create()
@@ -278,7 +295,7 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
                 CubeListBuilder.create().texOffs(108, 72).addBox(-1.5F, 25, -1.5F, 3, 1, 3, new CubeDeformation(-0.3F)),
                 PartPose.ZERO);
 
-        var runes = root.addOrReplaceChild("runes", CubeListBuilder.create(), PartPose.offset(0, 7.2F, -3.2F));
+        var runes = root.addOrReplaceChild("runes", CubeListBuilder.create(), PartPose.offset(0, RUNE_Y, RUNE_Z));
         for (int i = 0; i < RUNES; i++)
         {
             runes.addOrReplaceChild("rune" + i,
@@ -298,11 +315,12 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         var pass = state.pass;
 
         clothing.visible = pass == Pass.BODY;
-        head.visible = pass == Pass.BODY || pass == Pass.HOOD;
+        head.visible = pass == Pass.BODY || pass == Pass.HOOD || pass == Pass.EMBLEM;
         hoodCore.visible = pass == Pass.HOOD;
         hoodHalo.visible = pass == Pass.HOOD;
         baton.visible = pose.leader && (pass == Pass.BODY || pass == Pass.BATON);
         runes.visible = pass == Pass.RUNE;
+        veil.visible = pass == Pass.EMBLEM && pose.emblem == Emblem.VEIL;
 
         head.yRot = pose.headYaw;
         head.xRot = pose.headPitch;
@@ -310,8 +328,11 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
 
         if (pass == Pass.RUNE)
         {
-            runes.xScale = RUNE_SCALE;
-            runes.yScale = RUNE_SCALE;
+            runes.x = pose.runeX;
+            runes.y = pose.runeY;
+            runes.z = pose.runeZ;
+            runes.xScale = pose.runeScale;
+            runes.yScale = pose.runeScale;
             for (int i = 0; i < RUNES; i++)
                 runeParts[i].visible = i == pose.rune;
         }
@@ -532,7 +553,13 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
      */
     public enum Pass
     {
-        BODY, RUNE, HOOD, BATON
+        BODY, RUNE, HOOD, BATON, EMBLEM
+    }
+
+    /** What a figure carries of its own, drawn in the {@link Pass#EMBLEM} pass from its own texture. */
+    public enum Emblem
+    {
+        NONE, VEIL
     }
 
     /**
@@ -552,6 +579,12 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         public float raise;
         public boolean leader;
         public int rune;
+        /** Where its rune is drawn and how large: on the chest unless moved. */
+        public float runeX = 0;
+        public float runeY = RUNE_Y;
+        public float runeZ = RUNE_Z;
+        public float runeScale = RUNE_SCALE;
+        public Emblem emblem = Emblem.NONE;
     }
 
     public record State(Pose pose, Pass pass)

@@ -64,11 +64,19 @@ public final class ShoresCitadel implements ShoresStructure
     static final int FIRST_BAY     = 26, BAY = 8, LAST_BAY = 82;
     static final int LANCET_LOW    = 10, LANCET_HIGH = 21;
     static final int TURRET_TOP    = 44;
-    static final int DAIS_V0       = 73, DAIS_V1 = 82, DAIS_HALF = 8, DAIS_STAIR_HALF = 6, DAIS_RISE = 3;
+    static final int DAIS_V0       = 73, DAIS_V1 = 82, DAIS_HALF = 8, DAIS_STAIR_HALF = 6;
+    /** How high the dais stands over the hall's floor. */
+    public static final int DAIS_RISE = 3;
     public static final int THRONE_V = 78;
     static final int SPIRE_V0      = 86, SPIRE_V1 = 96, SPIRE_HALF = 6, SPIRE_TOP = 62;
     /** How far under the spire's cap throne sight looks out from. */
     static final int EYE_UNDER_TOP = 4;
+    /** Where its pilgrim hovers in the nave: how far either side of the aisle, the rows along it and the one in the aisle itself. */
+    static final int    STATION_U     = 6;
+    static final int[]  STATION_ROWS  = { 36, 56 };
+    static final int    STATION_AISLE = 46;
+    /** How far over the floor its hem hangs. */
+    static final double STATION_HOVER = 1;
 
     private static final long WAY_SALT = 0x3A7_5E1L;
 
@@ -162,6 +170,53 @@ public final class ShoresCitadel implements ShoresStructure
     public int[] beforeThrone()
     {
         return new int[] { axis, level + DAIS_RISE, -(forecourt + THRONE_V - 3) };
+    }
+
+    /** The throne hall's open inside in world coordinates, x0, y0, z0, x1, y1, z1 inclusive, its floor under y0. */
+    public int[] hall()
+    {
+        int lift = grand ? GRAND_LIFT : 0;
+        return new int[] { axis - HALL_INNER, level, -(forecourt + HALL_V1 - 2), axis + HALL_INNER, level + WALL_TOP + lift, -(forecourt + HALL_V0 + 2) };
+    }
+
+    /** Whether a place lies in the throne hall's open inside. */
+    public boolean inHall(double x, double y, double z)
+    {
+        int[] hall = hall();
+        return x >= hall[0] && x < hall[3] + 1 && y >= hall[1] && y < hall[4] + 1 && z >= hall[2] && z < hall[5] + 1;
+    }
+
+    /**
+     * Where its pilgrim hovers in the hall, in world coordinates x, the height its hem hangs at and z, each the middle of a block: its throne first, over
+     * the dais before the seat, then the nave's, two rows either side of the aisle and one in it.
+     */
+    public List<double[]> stations()
+    {
+        var stations = new ArrayList<double[]>();
+        stations.add(station(0, THRONE_V - 3, DAIS_RISE));
+        for (int v : STATION_ROWS)
+        {
+            stations.add(station(-STATION_U, v, 0));
+            stations.add(station(STATION_U, v, 0));
+        }
+        stations.add(station(0, STATION_AISLE, 0));
+        return stations;
+    }
+
+    private double[] station(int u, int v, int floor)
+    {
+        return new double[] { axis + u + 0.5, level + floor + STATION_HOVER, -(forecourt + v) + 0.5 };
+    }
+
+    /** The blocks of the hall's way in, in world coordinates x, y, z: the passage through its south wall at its inner face, which a veil closes. */
+    public List<int[]> wayIn()
+    {
+        var cells = new ArrayList<int[]>();
+        int v = HALL_V0 + 1;
+        for (int u = -PAVED_HALF; u <= PAVED_HALF; u++)
+            for (int h = 0; h < GATE_SPRING + PAVED_HALF - Math.abs(u); h++)
+                cells.add(new int[] { axis + u, level + h, -(forecourt + v) });
+        return cells;
     }
 
     // ---- The land under them

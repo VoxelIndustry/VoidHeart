@@ -18,11 +18,13 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimHalls;
 import org.jspecify.annotations.Nullable;
 
 /**
  * A pool of black blood the Weeping leaves on open ground. It is a film over the block under it, slowing whoever wades through, and joined to the pools
- * beside it so a blob of them reads as one puddle. It keeps checking the sky over it and dries away a while after the rain stops.
+ * beside it so a blob of them reads as one puddle. It keeps checking the sky over it and dries away a while after the rain stops, unless a pilgrim's fight
+ * holds it in its throne hall.
  */
 public class BlackBloodPoolBlock extends Block
 {
@@ -103,7 +105,7 @@ public class BlackBloodPoolBlock extends Block
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random)
     {
-        if (ShoresWeepingEffects.weepingAt(level, pos.getX()) <= 0 && random.nextFloat() < DRY_CHANCE)
+        if (ShoresWeepingEffects.weepingAt(level, pos.getX()) <= 0 && !PilgrimHalls.holdsBlood(level, pos) && random.nextFloat() < DRY_CHANCE)
             level.removeBlock(pos, false);
         else
             level.scheduleTick(pos, this, CHECK + random.nextInt(CHECK_SPREAD));

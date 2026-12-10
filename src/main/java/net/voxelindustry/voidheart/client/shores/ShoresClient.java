@@ -83,6 +83,7 @@ public final class ShoresClient
         if (!synced || player == null || minecraft.level == null || minecraft.isPaused() || minecraft.level.dimension() != VoidShores.WORLD_KEY)
             return;
         WeepingWeather.tick(minecraft.level, player.getX());
+        PilgrimBlood.tick(minecraft);
         long gameTime = minecraft.level.getGameTime();
         double time = times.tide(gameTime);
 

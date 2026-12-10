@@ -19,6 +19,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimState;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTerrain;
 import net.voxelindustry.voidheart.common.world.shores.ThroneSight;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
@@ -100,10 +101,10 @@ public final class ThroneWatch
         HALT_PASS[dominion] = Long.MIN_VALUE;
     }
 
-    /** Whether a dominion's pilgrim stands, so its throne keeps watch. Every pilgrim stands until they can be fought. */
-    public static boolean stands(int dominion)
+    /** Whether a dominion's pilgrim stands, so its throne keeps watch: until it falls, and again once it re-forms. */
+    public static boolean stands(MinecraftServer server, int dominion)
     {
-        return true;
+        return PilgrimState.get(server).stands(dominion);
     }
 
     /** Where someone was last seen in a dominion, or null if no one has been. */
@@ -126,7 +127,7 @@ public final class ThroneWatch
                 continue;
             int dominion = ShoresTerrain.dominionNear(player.getBlockX());
             var eye = times.eye(dominion);
-            if (eye == null || !stands(dominion))
+            if (eye == null || !stands(server, dominion))
                 continue;
             var eyeAt = Vec3.atCenterOf(eye);
 

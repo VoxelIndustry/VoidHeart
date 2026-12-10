@@ -170,6 +170,8 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.natives.Gleaner> GLEANER;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.natives.Backwash> BACKWASH;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.natives.Wreckbound> WRECKBOUND;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.Weeper> WEEPER;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperTear> WEEPER_TEAR;
 
     public static void registerEntities()
     {
@@ -326,6 +328,17 @@ public class VoidHeartEntities
                 .eyeHeight(1.9F)
                 .clientTrackingRange(10));
         FabricDefaultAttributeRegistry.register(WRECKBOUND, net.voxelindustry.voidheart.common.content.shores.natives.Wreckbound.createAttributes());
+        WEEPER = register("weeper", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.pilgrim.Weeper::new, MobCategory.MONSTER)
+                .sized(1.2F, 3.5F)
+                .eyeHeight(3.0F)
+                .fireImmune()
+                .clientTrackingRange(12));
+        FabricDefaultAttributeRegistry.register(WEEPER, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes());
+        WEEPER_TEAR = register("weeper_tear", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperTear>of(
+                        net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperTear::new, MobCategory.MISC)
+                .sized(0.5F, 0.1F)
+                .clientTrackingRange(8)
+                .updateInterval(20));
         WRECK_DEBRIS = register("wreck_debris", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.army.WreckDebris>of(
                         net.voxelindustry.voidheart.common.content.shores.army.WreckDebris::new, MobCategory.MISC)
                 .sized(0.9F, 0.9F)

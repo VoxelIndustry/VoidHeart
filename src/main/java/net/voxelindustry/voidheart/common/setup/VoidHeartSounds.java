@@ -296,6 +296,15 @@ public final class VoidHeartSounds
     public static final MobSounds  WRECKBOUND            = mob("wreckbound");
     public static final SoundEvent WRECKBOUND_BIND       = register("entity.wreckbound.bind");
     public static final SoundEvent WRECKBOUND_LOOSE      = register("entity.wreckbound.loose");
+    public static final MobSounds  PILGRIM               = mob("pilgrim");
+    public static final SoundEvent PILGRIM_WAKE          = register("entity.pilgrim.wake");
+    public static final SoundEvent PILGRIM_RUNE_BREAK    = register("entity.pilgrim.rune_break");
+    public static final SoundEvent PILGRIM_MUSTER        = register("entity.pilgrim.muster");
+    public static final SoundEvent PILGRIM_RELIC         = register("entity.pilgrim.relic");
+    public static final SoundEvent BLOOD_VEIL_FALL       = register("block.blood_veil.fall");
+    public static final SoundEvent BLOOD_VEIL_LIFT       = register("block.blood_veil.lift");
+    public static final SoundEvent WEEPER_WEEP           = register("entity.weeper.weep");
+    public static final SoundEvent WEEPER_TEAR           = register("entity.weeper.tear");
     public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");
     public static final SoundEvent SALT_PITS_MOOD        = register("ambient.salt_pits.mood");
     public static final SoundEvent SALT_PITS_ADDITIONS   = register("ambient.salt_pits.additions");

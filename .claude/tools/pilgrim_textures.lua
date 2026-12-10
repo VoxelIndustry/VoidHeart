@@ -1,0 +1,187 @@
+-- Draws the pilgrims' textures: the blood veil that seals a throne hall, the Weeper's lace veil laid on the free corner of the figure's sheet, and the stain and
+-- falling slug of the Weeper's tears.
+-- The blood veil is a block-wide sheet of black blood pouring down, each column with its own streaks, some falling a pixel a tick and some two, so the
+-- whole loop closes in eight frames. The lace is a lattice of black thread over clear holes, a solid band at the brow embroidered in red, its hem ragged,
+-- with two tracks of blood running down from where the eyes would be. The stain spreads in six frames, ragged and wet at its rim, at a pixel a sixteenth
+-- of a block across its three blocks. The slug is a column of beads falling behind one large drop.
+-- Params: blocks=<dir> (textures/block/shores), entity=<dir> (textures/entity/shores/pilgrim), optional sample=<png> (a 10x10 wall of veil, frame 0)
+local blocks = app.params["blocks"]
+local entity = app.params["entity"]
+local sample = app.params["sample"]
+local pc = app.pixelColor
+
+local seed = 47
+local function rand()
+  seed = (seed * 1103515245 + 12345) % 2147483648
+  return seed / 2147483648
+end
+local function randInt(low, high) return low + math.floor(rand() * (high - low + 1)) end
+
+local function hex(h, alpha)
+  return pc.rgba(tonumber(h:sub(2, 3), 16), tonumber(h:sub(4, 5), 16), tonumber(h:sub(6, 7), 16), alpha or 255)
+end
+
+-- Black blood, deepest to its red cast, as the Weeping's pools; its meniscus, a deeper red and the gloss
+local BLOOD = { "#0B0608", "#10070A", "#15090D" }
+local MENISCUS = "#2A0E14"
+local RED = "#3A1218"
+local GLOSS = { "#3F303B", "#56444F" }
+-- The figure's thread, as its robe's darkest shades
+local THREAD = { "#0E0B12", "#17121C", "#221C2A" }
+
+-- The blood veil: 16 columns, each a loop of streaks over the deep blood, falling one or two pixels a frame
+local FRAMES = 8
+local function bloodVeil()
+  local img = Image(16, 16 * FRAMES, ColorMode.RGB)
+  for x = 0, 15 do
+    local speed = rand() < 0.45 and 1 or 2
+    local period = speed * FRAMES
+    local column = {}
+    local shade = randInt(1, 3)
+    for y = 0, period - 1 do
+      if rand() < 0.12 then shade = randInt(1, 3) end
+      column[y] = BLOOD[shade]
+    end
+    -- Now and then a streak of the red cast, a long one in a fast column, sometimes headed by a glint
+    if rand() < 0.7 then
+      local start, length = randInt(0, period - 1), period > 8 and randInt(4, 8) or randInt(2, 3)
+      for i = 0, length - 1 do column[(start + i) % period] = i == length - 1 and rand() < 0.35 and GLOSS[1] or MENISCUS end
+    end
+    for frame = 0, FRAMES - 1 do
+      for y = 0, 15 do
+        local source = (y - frame * speed) % period
+        img:drawPixel(x, frame * 16 + y, hex(column[source]))
+      end
+    end
+  end
+  return img
+end
+
+-- The lace, drawn into the free corner of the figure's sheet where the veil's face takes its texture: ten wide, fifteen long
+local VEIL_U, VEIL_V, VEIL_W, VEIL_H = 100, 100, 10, 15
+local function lace()
+  local img = Image(128, 128, ColorMode.RGB)
+  local hem = {}
+  for x = 0, VEIL_W - 1 do hem[x] = randInt(VEIL_H - 3, VEIL_H - 1) end
+  for y = 0, VEIL_H - 1 do
+    for x = 0, VEIL_W - 1 do
+      local color
+      if y < 2 then
+        -- The band at the brow, a running stitch of red along it
+        color = (y == 1 and x % 2 == 0) and hex(MENISCUS) or hex(THREAD[y == 0 and 3 or 2])
+      elseif y <= hem[x] then
+        local a, b = (x + y) % 3, (x - y) % 3
+        if a == 0 or b == 0 then
+          color = hex(THREAD[(a == 0 and b == 0) and 3 or randInt(1, 2)])
+        end
+      end
+      if color then img:drawPixel(VEIL_U + x, VEIL_V + y, color) end
+    end
+  end
+  -- Tears of blood soaked down the lace from under each eye, and dripping past its hem
+  for _, eye in ipairs({ 2, 7 }) do
+    local x = eye
+    for y = 3, hem[x] + 1 do
+      if y <= VEIL_H - 1 then img:drawPixel(VEIL_U + x, VEIL_V + y, hex(y > hem[x] and MENISCUS or RED)) end
+      if rand() < 0.2 then x = math.max(0, math.min(VEIL_W - 1, x + (rand() < 0.5 and -1 or 1))) end
+    end
+  end
+  return img
+end
+
+-- The stain: six frames, each a step further spread, the ragged outline keeping its shape as it grows
+local STAIN, STAIN_FRAMES = 48, 6
+local RADII = { 5, 9, 13, 16, 19, 22 }
+local function stain()
+  local img = Image(STAIN, STAIN * STAIN_FRAMES, ColorMode.RGB)
+  local waves = {}
+  for i = 1, 4 do waves[i] = { phase = rand() * math.pi * 2, depth = 0.03 + rand() * 0.04, count = i + 2 } end
+  local function edge(angle, radius)
+    local r = 1
+    for _, w in ipairs(waves) do r = r + w.depth * math.sin(angle * w.count + w.phase) end
+    return radius * r
+  end
+  local glossX, glossY = randInt(-5, -2), randInt(-5, -2)
+  local grain = {}
+  for i = 0, STAIN * STAIN - 1 do grain[i] = rand() < 0.55 and 1 or (rand() < 0.6 and 2 or 3) end
+  local spatter = {}
+  for i = 1, 14 do spatter[i] = { angle = rand() * math.pi * 2, out = 1 + rand() * 4, from = randInt(3, STAIN_FRAMES) } end
+  local middle = STAIN / 2 - 0.5
+  for frame = 1, STAIN_FRAMES do
+    local radius = RADII[frame]
+    for y = 0, STAIN - 1 do
+      for x = 0, STAIN - 1 do
+        local dx, dy = x - middle, y - middle
+        local distance = math.sqrt(dx * dx + dy * dy)
+        local reach = edge(math.atan(dy, dx), radius)
+        if distance <= reach then
+          local color
+          if reach - distance < 1.6 then
+            color = hex(MENISCUS, 200)
+          elseif frame >= 3 and math.abs(dy - glossY) < 0.5 and dx - glossX >= 0 and dx - glossX < 3 then
+            color = hex(GLOSS[dx - glossX < 1 and 2 or 1], 235)
+          else
+            color = hex(BLOOD[grain[x + y * STAIN]], 235)
+          end
+          img:drawPixel(x, (frame - 1) * STAIN + y, color)
+        end
+      end
+    end
+    for _, s in ipairs(spatter) do
+      if frame >= s.from then
+        local r = edge(s.angle, radius) + s.out
+        local x, y = math.floor(middle + math.cos(s.angle) * r + 0.5), math.floor(middle + math.sin(s.angle) * r + 0.5)
+        if x >= 0 and x < STAIN and y >= 0 and y < STAIN then img:drawPixel(x, (frame - 1) * STAIN + y, hex(MENISCUS, 200)) end
+      end
+    end
+  end
+  return img
+end
+
+-- The falling slug: eight wide and thirty-two long, its head at the top thinning to a thread, one large drop leading at the foot
+local function slug()
+  local img = Image(8, 32, ColorMode.RGB)
+  local y = 31
+  -- The leading drop, round at its foot
+  local drop = { { 3, 4 }, { 2, 5 }, { 2, 5 }, { 2, 5 }, { 3, 4 }, { 3, 4 } }
+  for i, span in ipairs(drop) do
+    for x = span[1], span[2] do img:drawPixel(x, y - i + 1, hex(BLOOD[randInt(1, 2)])) end
+    if i == 1 then img:drawPixel(span[1], y, hex(MENISCUS)) end
+  end
+  img:drawPixel(4, y - 3, hex(GLOSS[2]))
+  y = y - #drop
+  -- Beads trailing behind, smaller and further apart toward the head
+  while y > 1 do
+    local gap = randInt(1, 2) + (y < 14 and 1 or 0)
+    y = y - gap
+    local length = y > 14 and randInt(2, 3) or randInt(1, 2)
+    local wide = y > 10
+    for i = 0, length - 1 do
+      if y - i >= 0 then
+        img:drawPixel(4, y - i, hex(BLOOD[randInt(1, 3)], y < 8 and 190 or 255))
+        if wide then img:drawPixel(3, y - i, hex(i == 0 and MENISCUS or BLOOD[2], 255)) end
+      end
+    end
+    y = y - length
+  end
+  return img
+end
+
+local veil = bloodVeil()
+if blocks then veil:saveAs(blocks .. "/blood_veil.png") end
+if entity then
+  lace():saveAs(entity .. "/weeper_veil.png")
+  stain():saveAs(entity .. "/weeper_tear.png")
+  slug():saveAs(entity .. "/weeper_tear_fall.png")
+end
+if sample then
+  local out = Image(160, 160, ColorMode.RGB)
+  for by = 0, 9 do
+    for bx = 0, 9 do
+      for y = 0, 15 do
+        for x = 0, 15 do out:drawPixel(bx * 16 + x, by * 16 + y, veil:getPixel(x, y)) end
+      end
+    end
+  end
+  out:saveAs(sample)
+end

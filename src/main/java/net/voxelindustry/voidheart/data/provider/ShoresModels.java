@@ -62,6 +62,49 @@ final class ShoresModels
         niche(generator);
         bloodPool(generator);
         kilnCrucible(generator);
+        bloodVeil(generator);
+    }
+
+    /** A pilgrim's blood veil: a sheet of falling black blood a pixel thick across the way in, both its faces flowing. */
+    private static void bloodVeil(BlockModelGenerators generator)
+    {
+        var block = ShoresContent.BLOOD_VEIL;
+        var texture = MODID + ":block/shores/blood_veil";
+        var model = ModelLocationUtils.getModelLocation(block);
+        generator.modelOutput.accept(model, () ->
+        {
+            var textures = new JsonObject();
+            textures.addProperty("particle", texture);
+            textures.addProperty("veil", texture);
+            var faces = new JsonObject();
+            for (var face : new Direction[] { Direction.NORTH, Direction.SOUTH })
+            {
+                var json = new JsonObject();
+                json.addProperty("texture", "#veil");
+                json.add("uv", vector(0, 0, 16, 16));
+                faces.add(face.getSerializedName(), json);
+            }
+            var element = new JsonObject();
+            element.add("from", decimals(0, 0, 7.5));
+            element.add("to", decimals(16, 16, 8.5));
+            element.add("faces", faces);
+            var elements = new JsonArray();
+            elements.add(element);
+            var json = new JsonObject();
+            json.add("textures", textures);
+            json.add("elements", elements);
+            return json;
+        });
+        generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block, BlockModelGenerators.plainVariant(model)));
+        generator.registerSimpleItemModel(block, generator.createFlatItemModel(block.asItem(), texture("blood_veil")));
+    }
+
+    private static JsonArray decimals(double... values)
+    {
+        var array = new JsonArray();
+        for (double value : values)
+            array.add(value);
+        return array;
     }
 
     /**

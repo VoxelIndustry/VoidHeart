@@ -216,7 +216,7 @@ public final class MusterWaves
         if (sighting == null || sighting.time() <= ANSWERED[dominion] || WAVES[dominion] != null)
             return;
         ANSWERED[dominion] = sighting.time();
-        if (level.getDifficulty() == Difficulty.PEACEFUL || !ThroneWatch.stands(dominion) || now - MusterState.get(level.getServer()).lastWave(dominion) < WAVE_EVERY)
+        if (level.getDifficulty() == Difficulty.PEACEFUL || !ThroneWatch.stands(level.getServer(), dominion) || now - MusterState.get(level.getServer()).lastWave(dominion) < WAVE_EVERY)
             return;
         var muster = ShoresPlan.of(level.getSeed()).muster(dominion);
         if (muster == null || !ShoresMarch.answers(muster, sighting.at().getX() + 0.5, -sighting.at().getZ() - 0.5))
@@ -270,7 +270,7 @@ public final class MusterWaves
      */
     public static int call(ServerLevel level, int dominion, Vec3 toward, long now)
     {
-        if (level.getDifficulty() == Difficulty.PEACEFUL || !ThroneWatch.stands(dominion) || !ShoresMarch.heeds(-toward.z)
+        if (level.getDifficulty() == Difficulty.PEACEFUL || !ThroneWatch.stands(level.getServer(), dominion) || !ShoresMarch.heeds(-toward.z)
                 || now - MusterState.get(level.getServer()).lastWave(dominion) < CALLED_REST)
             return -1;
         return send(level, dominion, toward, now);

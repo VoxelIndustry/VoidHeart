@@ -11,12 +11,17 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.armillary.ShoresConnections;
 import net.voxelindustry.voidheart.common.content.carving.CarvingKind;
+import net.voxelindustry.voidheart.common.content.fight.FightParties;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeState;
 import net.voxelindustry.voidheart.common.content.shores.ShoresClocks;
 import net.voxelindustry.voidheart.common.content.shores.ThroneWatch;
 import net.voxelindustry.voidheart.common.content.shores.army.MusterMending;
 import net.voxelindustry.voidheart.common.content.shores.army.MusterWaves;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimHalls;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimRunes;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimState;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
 import net.voxelindustry.voidheart.common.world.shores.ShoresCitadel;
 import net.voxelindustry.voidheart.common.world.shores.ShoresLanding;
@@ -29,6 +34,8 @@ import net.voxelindustry.voidheart.common.world.shores.ShoresWreck;
 import net.voxelindustry.voidheart.common.world.shores.ThroneSight;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.Comparator;
 import java.util.Locale;
 import java.util.stream.Collectors;
@@ -38,7 +45,8 @@ import static net.minecraft.commands.Commands.literal;
 
 /**
  * A way onto the Shores and off them for review, leading back through no armillary, to a dominion's muster and its first kiln, processional way, citadel,
- * throne or wrecks, their tide turned, the Weeping called or stopped, and their mosaic read or forgotten without laying it.
+ * throne or wrecks, their tide turned, the Weeping called or stopped, their pilgrims woken, broken, slain or re-formed, and their mosaic read or forgotten
+ * without laying it.
  */
 final class ShoresCommands
 {
@@ -89,6 +97,7 @@ final class ShoresCommands
                         .then(literal("stop").executes(context -> weep(context, false, -1))
                                 .then(argument("dominion", IntegerArgumentType.integer(0, VoidShores.DOMINIONS - 1))
                                         .executes(context -> weep(context, false, IntegerArgumentType.getInteger(context, "dominion"))))))
+                .then(pilgrim())
                 .then(literal("mosaic")
                         .then(literal("read").executes(ShoresCommands::read))
                         .then(literal("forget").executes(ShoresCommands::forget))));
@@ -180,6 +189,127 @@ final class ShoresCommands
         return literal(name).executes(context -> goTo(context, place, -1))
                 .then(argument("dominion", IntegerArgumentType.integer(0, ShoresLanding.DOMINIONS - 1))
                         .executes(context -> goTo(context, place, IntegerArgumentType.getInteger(context, "dominion"))));
+    }
+
+    /** How far into its throne hall the pilgrim command stands the player, from the way in, facing the throne. */
+    private static final int HALL_INTO = 8;
+
+    private enum PilgrimAct
+    {
+        SPAWN,
+        WAKE,
+        SLAY,
+        RESET
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> pilgrim()
+    {
+        var node = literal("pilgrim").executes(context -> goToHall(context, -1))
+                .then(argument("dominion", IntegerArgumentType.integer(0, ShoresLanding.DOMINIONS - 1))
+                        .executes(context -> goToHall(context, IntegerArgumentType.getInteger(context, "dominion"))))
+                .then(literal("rune").then(argument("broken", IntegerArgumentType.integer(0, PilgrimRunes.RUNES - 1))
+                        .executes(context -> breakRunes(context, IntegerArgumentType.getInteger(context, "broken")))));
+        for (var act : PilgrimAct.values())
+            node.then(literal(act.name().toLowerCase(Locale.ROOT)).executes(context -> actOnPilgrim(context, act)));
+        return node;
+    }
+
+    /** Stands the player just inside a dominion's throne hall, facing its pilgrim over the nave. */
+    private static int goToHall(CommandContext<CommandSourceStack> context, int asked) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
+            return 0;
+        }
+        int here = player.level().dimension() == VoidShores.WORLD_KEY ? VoidShores.dominionAt(player.getBlockX()) : -1;
+        int dominion = asked >= 0 ? asked : Math.max(here, 0);
+        var citadel = ShoresPlan.of(level.getSeed()).citadel(dominion);
+        int[] hall = citadel.hall();
+        TeleportUtil.teleport(player, level, new Vec3(citadel.axis() + 0.5, hall[1], hall[5] - HALL_INTO + 0.5), FACING_INLAND, 0);
+        ShoresConnections.forget(player);
+        var state = PilgrimState.get(context.getSource().getServer());
+        context.getSource().sendSuccess(() -> Component.literal("Dominion " + dominion + "'s " + ShoresPlan.of(level.getSeed()).pilgrim(dominion).getSerializedName()
+                + (state.stands(dominion) ? " stands" : " has fallen and is re-forming")), false);
+        return 1;
+    }
+
+    /** The pilgrim of the dominion the player stands in, raised if it isn't, or null with the reason sent. */
+    private static @Nullable Pilgrim pilgrimHere(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null || player.level() != level)
+        {
+            context.getSource().sendFailure(Component.literal("Not on the Shores"));
+            return null;
+        }
+        int dominion = VoidShores.dominionAt(player.getBlockX());
+        var pilgrim = PilgrimHalls.raise(level, dominion, true);
+        if (pilgrim == null)
+            context.getSource().sendFailure(Component.literal("Dominion " + dominion + "'s pilgrim can't stand here yet: it has none built, its hall isn't loaded or it has fallen"));
+        return pilgrim;
+    }
+
+    private static int actOnPilgrim(CommandContext<CommandSourceStack> context, PilgrimAct act) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        if (act == PilgrimAct.RESET && player.level() instanceof ServerLevel level && level == VoidShores.level(context.getSource().getServer()))
+        {
+            // A fallen pilgrim re-forms at once; one standing lays its fight out again
+            int dominion = VoidShores.dominionAt(player.getBlockX());
+            if (!PilgrimState.get(context.getSource().getServer()).stands(dominion))
+            {
+                PilgrimHalls.reform(level, dominion);
+                context.getSource().sendSuccess(() -> Component.literal("Dominion " + dominion + "'s pilgrim re-forms"), true);
+                return 1;
+            }
+        }
+        var pilgrim = pilgrimHere(context);
+        if (pilgrim == null)
+            return 0;
+        var level = (ServerLevel) pilgrim.level();
+        switch (act)
+        {
+            case SPAWN -> context.getSource().sendSuccess(() -> Component.literal("The " + pilgrim.kind().getSerializedName() + " stands at "
+                    + pilgrim.blockPosition().toShortString()), false);
+            case WAKE ->
+            {
+                FightParties.engage(pilgrim, player);
+                pilgrim.wake(level);
+                context.getSource().sendSuccess(() -> Component.literal("The " + pilgrim.kind().getSerializedName() + " wakes"), true);
+            }
+            case SLAY ->
+            {
+                FightParties.engage(pilgrim, player);
+                pilgrim.wake(level);
+                pilgrim.kill(level);
+                context.getSource().sendSuccess(() -> Component.literal("The " + pilgrim.kind().getSerializedName() + " falls"), true);
+            }
+            case RESET ->
+            {
+                pilgrim.layOut(level);
+                context.getSource().sendSuccess(() -> Component.literal("The " + pilgrim.kind().getSerializedName() + "'s fight is laid out again"), true);
+            }
+        }
+        return 1;
+    }
+
+    /** Wakes the pilgrim and brings its health down to where that many runes have broken, as blows would. */
+    private static int breakRunes(CommandContext<CommandSourceStack> context, int broken) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var pilgrim = pilgrimHere(context);
+        if (pilgrim == null)
+            return 0;
+        FightParties.engage(pilgrim, player);
+        pilgrim.wake((ServerLevel) pilgrim.level());
+        pilgrim.setHealth(Math.min(pilgrim.getHealth(), PilgrimRunes.healthAt(broken, pilgrim.getMaxHealth())));
+        context.getSource().sendSuccess(() -> Component.literal("The " + pilgrim.kind().getSerializedName() + " is down to its " + (PilgrimRunes.RUNES - broken)
+                + " last runes"), true);
+        return 1;
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> tide()
@@ -283,7 +413,7 @@ final class ShoresCommands
         int dominion = ShoresTerrain.dominionNear(player.getBlockX());
         var clocks = ShoresClocks.get(server);
         long now = level.getGameTime();
-        if (clocks.times(server).eye(dominion) == null || !ThroneWatch.stands(dominion))
+        if (clocks.times(server).eye(dominion) == null || !ThroneWatch.stands(server, dominion))
         {
             context.getSource().sendFailure(Component.literal("Dominion " + dominion + " keeps no watch"));
             return 0;
