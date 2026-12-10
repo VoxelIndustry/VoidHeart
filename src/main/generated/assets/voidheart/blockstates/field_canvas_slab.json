@@ -1,0 +1,23 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "voidheart:block/field_canvas_slab"
+    },
+    "type=double": [
+      {
+        "model": "voidheart:block/field_canvas_0",
+        "weight": 10
+      },
+      {
+        "model": "voidheart:block/field_canvas_1",
+        "weight": 5
+      },
+      {
+        "model": "voidheart:block/field_canvas_2"
+      }
+    ],
+    "type=top": {
+      "model": "voidheart:block/field_canvas_slab_top"
+    }
+  }
+}

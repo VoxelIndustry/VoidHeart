@@ -26,6 +26,9 @@
     "voidheart:citadel_bled_ashlar",
     "voidheart:citadel_rune_ashlar",
     "voidheart:citadel_flagstone",
-    "voidheart:citadel_niche"
+    "voidheart:citadel_niche",
+    "voidheart:field_canvas",
+    "voidheart:field_canvas_stairs",
+    "voidheart:field_canvas_slab"
   ]
 }

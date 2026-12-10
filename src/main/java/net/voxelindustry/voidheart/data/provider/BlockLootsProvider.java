@@ -140,8 +140,9 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         dropSaltPits();
         for (var block : List.of(ShoresContent.BONE_SAND, ShoresContent.BLACK_GLASS, ShoresContent.ASH_SOIL, ShoresContent.SHORE_ROCK,
                 ShoresContent.PALE_ASHLAR, ShoresContent.PALE_ASHLAR_STAIRS, ShoresContent.BLED_ASHLAR, ShoresContent.RUNE_CUT_ASHLAR, ShoresContent.PALE_FLAGSTONE,
-                ShoresContent.PALE_NICHE))
+                ShoresContent.PALE_NICHE, ShoresContent.FIELD_CANVAS, ShoresContent.FIELD_CANVAS_STAIRS))
             dropSelf(block);
+        add(ShoresContent.FIELD_CANVAS_SLAB, this::createSlabItemTable);
         dropGeode();
         dropTheatre();
         dropFoundry();

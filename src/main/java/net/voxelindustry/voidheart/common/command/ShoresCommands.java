@@ -93,6 +93,7 @@ final class ShoresCommands
                 .then(place("way", Place.WAY))
                 .then(place("citadel", Place.CITADEL))
                 .then(place("throne", Place.THRONE))
+                .then(literal("camp").executes(ShoresCommands::camp))
                 .then(wreck())
                 .then(tide())
                 .then(literal("sight").executes(context -> sight(context, -1))
@@ -753,6 +754,22 @@ final class ShoresCommands
                 : FACING_INLAND;
         float pitch = place == Place.PEN ? PEN_PITCH : place == Place.HERALD ? HERALD_PITCH : 0;
         TeleportUtil.teleport(player, level, new Vec3(at[0] + 0.5, at[1], at[2] + 0.5), yaw, pitch);
+        ShoresConnections.forget(player);
+        return 1;
+    }
+
+    /** Stands the player at the sealed dominion's camp's west edge, facing into it. */
+    private static int camp(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
+            return 0;
+        }
+        var at = ShoresPlan.of(level.getSeed()).camp(ShoresLanding.SEALED).entrance();
+        TeleportUtil.teleport(player, level, new Vec3(at[0] + 0.5, at[1], at[2] + 0.5), FACING_EAST, 0);
         ShoresConnections.forget(player);
         return 1;
     }

@@ -137,6 +137,11 @@ final class ShoresChunkWriter
                             ShoresWreckBlocks.write(chunk, ((ShoresWrecks) structure).wreckAt(x, z), x, y, z, plan.seed());
                             continue;
                         }
+                        if (build == ShoresBuild.CAMP)
+                        {
+                            ShoresCampBlocks.write(chunk, (ShoresCamp) structure, x, y, z);
+                            continue;
+                        }
                         var state = state(build, y, sealed);
                         sections[chunk.getSectionIndex(y)].setBlockState(dx, y & (SECTION - 1), dz, state, false);
                         if (state.getBlock() instanceof EntityBlock block)
@@ -162,7 +167,7 @@ final class ShoresChunkWriter
         var niche = sealed ? ShoresContent.CITADEL_NICHE : ShoresContent.PALE_NICHE;
         return switch (build)
         {
-            case EMPTY, AIR, WRECK -> Blocks.AIR.defaultBlockState();
+            case EMPTY, AIR, WRECK, CAMP -> Blocks.AIR.defaultBlockState();
             case FILL -> ShoresContent.SHORE_ROCK.defaultBlockState();
             case ASHLAR -> CoursedBlock.at(ashlar.defaultBlockState(), y);
             case BLED -> CoursedBlock.at(bled.defaultBlockState(), y);

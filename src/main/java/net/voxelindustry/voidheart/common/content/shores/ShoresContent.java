@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.content.shores;
 
 import net.minecraft.world.level.block.Block;
 import net.voxelindustry.voidheart.common.block.CustomStairsBlock;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
@@ -17,7 +18,8 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 /**
  * The blocks of the Shores' coast: bone sand on the strand, the black glass the surf leaves where it licks it, the ash soil inland and the dark violet rock
  * of the cliffs and of the land's underside, from {@code .claude/tools/shores_textures.lua}; and the pale stone the pilgrims build their ways and citadels of,
- * from {@code .claude/tools/shores_citadel.lua}; and the pools of black blood the Weeping leaves, from {@code .claude/tools/shores_weeping.lua}.
+ * from {@code .claude/tools/shores_citadel.lua}; and the pools of black blood the Weeping leaves, from {@code .claude/tools/shores_weeping.lua}; and the
+ * canvas of the sealed dominion's camp, from {@code .claude/tools/shores_camp.lua}.
  */
 public final class ShoresContent
 {
@@ -55,6 +57,10 @@ public final class ShoresContent
     public static Block NAVE_LAMP;
     public static Block TALLY_STONE;
     public static Block COIN_DRIFT;
+
+    public static Block FIELD_CANVAS;
+    public static Block FIELD_CANVAS_STAIRS;
+    public static Block FIELD_CANVAS_SLAB;
 
     /** The light a rune panel's lit lines give the hall around them. */
     public static final int RUNE_LIGHT = 7;
@@ -165,6 +171,26 @@ public final class ShoresContent
                         .pushReaction(PushReaction.IMMOVEABLE), true);
         registerLamps();
         registerDrifts();
+        registerCanvas();
+    }
+
+    /** The camp's tents: cloth, so it drops by hand. */
+    private static void registerCanvas()
+    {
+        FIELD_CANVAS = VoidHeartBlocks.registerBlock("field_canvas", Block::new, canvas(), true);
+        FIELD_CANVAS_STAIRS = VoidHeartBlocks.registerBlock("field_canvas_stairs",
+                properties -> new CustomStairsBlock(FIELD_CANVAS.defaultBlockState(), properties), canvas(), true);
+        FIELD_CANVAS_SLAB = VoidHeartBlocks.registerBlock("field_canvas_slab", SlabBlock::new, canvas(), true);
+    }
+
+    private static BlockBehaviour.Properties canvas()
+    {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.TERRACOTTA_LIGHT_GRAY)
+                .instrument(NoteBlockInstrument.GUITAR)
+                .sound(SoundType.WOOL)
+                .strength(0.8F)
+                .ignitedByLava();
     }
 
     private static void registerDrifts()

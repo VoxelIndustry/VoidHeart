@@ -38,6 +38,8 @@ final class ShoresModels
 {
     private static final int RUNES         = 4;
     private static final int RUNE_EMISSION = 15;
+    /** The field canvas's plain variant, its ash-streaked one and its patched one, as {@code .claude/tools/shores_camp.lua} draws them. */
+    private static final int[] CANVAS_WEIGHTS = { 10, 5, 1 };
     /** A pool's plain variants and its glossy one, as {@code .claude/tools/shores_weeping.lua} draws them. */
     private static final int[] POOL_WEIGHTS = { 4, 4, 1 };
     /** How often each of the coin drift's tops lies, each turned any of four ways. */
@@ -73,6 +75,27 @@ final class ShoresModels
         tallyStone(generator);
         coinDrift(generator);
         sealedApparatus(generator);
+        fieldCanvas(generator);
+    }
+
+    private static void fieldCanvas(BlockModelGenerators generator)
+    {
+        var full = varied(generator, ShoresContent.FIELD_CANVAS, "field_canvas", CANVAS_WEIGHTS);
+        var cloth = texture("field_canvas_0");
+        var faces = new TextureMapping().put(TextureSlot.SIDE, cloth).put(TextureSlot.TOP, cloth).put(TextureSlot.BOTTOM, cloth);
+
+        var stairs = ShoresContent.FIELD_CANVAS_STAIRS;
+        var straight = ModelTemplates.STAIRS_STRAIGHT.create(stairs, faces, generator.modelOutput);
+        generator.blockStateOutput.accept(BlockModelGenerators.createStairs(stairs,
+                BlockModelGenerators.plainVariant(ModelTemplates.STAIRS_INNER.create(stairs, faces, generator.modelOutput)), BlockModelGenerators.plainVariant(straight),
+                BlockModelGenerators.plainVariant(ModelTemplates.STAIRS_OUTER.create(stairs, faces, generator.modelOutput))));
+        generator.registerSimpleItemModel(stairs, straight);
+
+        var slab = ShoresContent.FIELD_CANVAS_SLAB;
+        var bottom = ModelTemplates.SLAB_BOTTOM.create(slab, faces, generator.modelOutput);
+        generator.blockStateOutput.accept(BlockModelGenerators.createSlab(slab, BlockModelGenerators.plainVariant(bottom),
+                BlockModelGenerators.plainVariant(ModelTemplates.SLAB_TOP.create(slab, faces, generator.modelOutput)), full));
+        generator.registerSimpleItemModel(slab, bottom);
     }
 
     /** The apparatus draws itself from its foot's block entity, so its block only needs a texture for its dust and icon. */
