@@ -18,6 +18,7 @@ import net.voxelindustry.voidheart.common.world.shores.ShoresLanding;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTerrain;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTide;
+import net.voxelindustry.voidheart.common.world.shores.ShoresWeeping;
 import net.voxelindustry.voidheart.common.world.shores.ShoresWreck;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 
@@ -30,7 +31,7 @@ import static net.minecraft.commands.Commands.literal;
 
 /**
  * A way onto the Shores and off them for review, leading back through no armillary, to a dominion's muster and its first kiln, processional way, citadel,
- * throne or wrecks, their tide turned, and their mosaic read or forgotten without laying it.
+ * throne or wrecks, their tide turned, the Weeping called or stopped, and their mosaic read or forgotten without laying it.
  */
 final class ShoresCommands
 {
@@ -38,6 +39,8 @@ final class ShoresCommands
     private static final float FACING_INLAND = 180;
     private static final float FACING_EAST   = -90;
     private static final float FACING_WEST   = 90;
+    /** How long a Weeping called by review falls. */
+    private static final int   REVIEW_WEEP   = 3 * ShoresWeeping.MINUTE;
 
     private ShoresCommands()
     {
@@ -58,6 +61,14 @@ final class ShoresCommands
                 .then(place("throne", Place.THRONE))
                 .then(wreck())
                 .then(tide())
+                .then(literal("weep").executes(context -> weep(context, true, -1))
+                        .then(argument("dominion", IntegerArgumentType.integer(0, VoidShores.DOMINIONS - 1))
+                                .executes(context -> weep(context, true, IntegerArgumentType.getInteger(context, "dominion"))))
+                        .then(literal("calm").then(argument("minutes", IntegerArgumentType.integer(0))
+                                .executes(context -> calm(context, IntegerArgumentType.getInteger(context, "minutes")))))
+                        .then(literal("stop").executes(context -> weep(context, false, -1))
+                                .then(argument("dominion", IntegerArgumentType.integer(0, VoidShores.DOMINIONS - 1))
+                                        .executes(context -> weep(context, false, IntegerArgumentType.getInteger(context, "dominion"))))))
                 .then(literal("mosaic")
                         .then(literal("read").executes(ShoresCommands::read))
                         .then(literal("forget").executes(ShoresCommands::forget))));
@@ -123,6 +134,60 @@ final class ShoresCommands
         }
         ShoresClocks.get(server).setTide(server, level.getGameTime(), phase);
         context.getSource().sendSuccess(() -> Component.literal("The tide turns " + phase.name().toLowerCase(Locale.ROOT)), true);
+        return 1;
+    }
+
+    /**
+     * Calls the Weeping down over a dominion, or the player's, now for {@link #REVIEW_WEEP}, or stops it there, easing it out from where it stands.
+     */
+    private static int weep(CommandContext<CommandSourceStack> context, boolean start, int chosen) throws CommandSyntaxException
+    {
+        var server = context.getSource().getServer();
+        var level = VoidShores.level(server);
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
+            return 0;
+        }
+        int dominion = chosen;
+        if (dominion < 0)
+        {
+            var player = context.getSource().getPlayerOrException();
+            if (player.level().dimension() != VoidShores.WORLD_KEY)
+            {
+                context.getSource().sendFailure(Component.literal("Not on the Shores"));
+                return 0;
+            }
+            dominion = ShoresTerrain.dominionNear(player.getBlockX());
+        }
+        long now = level.getGameTime();
+        var clocks = ShoresClocks.get(server);
+        if (start)
+            clocks.setWeep(server, dominion, now, now + REVIEW_WEEP);
+        else
+        {
+            var stop = ShoresWeeping.stop(now, clocks.times(server).weeping(dominion, now));
+            clocks.setWeep(server, dominion, stop[0], stop[1]);
+        }
+        int called = dominion;
+        context.getSource().sendSuccess(() -> Component.literal((start ? "The Weeping falls over dominion " : "The Weeping stops over dominion ") + called),
+                true);
+        return 1;
+    }
+
+    /** Holds the Weeping's clock off the whole coast for a while, so review sees the Shores dry unless it calls a rain; 0 lets it fall again. */
+    private static int calm(CommandContext<CommandSourceStack> context, int minutes)
+    {
+        var server = context.getSource().getServer();
+        var level = VoidShores.level(server);
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
+            return 0;
+        }
+        ShoresClocks.get(server).setCalm(server, minutes == 0 ? 0 : level.getGameTime() + (long) minutes * ShoresWeeping.MINUTE);
+        context.getSource().sendSuccess(() -> Component.literal(minutes == 0 ? "The Weeping keeps its clock again"
+                : "The Weeping holds off for " + minutes + " minutes"), true);
         return 1;
     }
 

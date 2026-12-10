@@ -34,7 +34,8 @@ public final class ShoresClocks extends SavedData
             Codec.LONG.optionalFieldOf("tide_shift", 0L).forGetter(clocks -> clocks.tideShift),
             Codec.LONG.listOf().optionalFieldOf("weep_from", List.of()).forGetter(clocks -> List.copyOf(clocks.weepFrom)),
             Codec.LONG.listOf().optionalFieldOf("weep_until", List.of()).forGetter(clocks -> List.copyOf(clocks.weepUntil)),
-            Codec.LONG.listOf().optionalFieldOf("sight_shift", List.of()).forGetter(clocks -> List.copyOf(clocks.sightShift))
+            Codec.LONG.listOf().optionalFieldOf("sight_shift", List.of()).forGetter(clocks -> List.copyOf(clocks.sightShift)),
+            Codec.LONG.optionalFieldOf("calm_until", 0L).forGetter(clocks -> clocks.calmUntil)
     ).apply(instance, ShoresClocks::new));
 
     public static final SavedDataType<ShoresClocks> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(MODID, "shores_clocks"), ShoresClocks::new, CODEC,
@@ -44,14 +45,16 @@ public final class ShoresClocks extends SavedData
     private final List<Long> weepFrom   = new ArrayList<>(Collections.nCopies(VoidShores.DOMINIONS, 0L));
     private final List<Long> weepUntil  = new ArrayList<>(Collections.nCopies(VoidShores.DOMINIONS, 0L));
     private final List<Long> sightShift = new ArrayList<>(Collections.nCopies(VoidShores.DOMINIONS, 0L));
+    private long             calmUntil;
 
     public ShoresClocks()
     {
     }
 
-    private ShoresClocks(long tideShift, List<Long> weepFrom, List<Long> weepUntil, List<Long> sightShift)
+    private ShoresClocks(long tideShift, List<Long> weepFrom, List<Long> weepUntil, List<Long> sightShift, long calmUntil)
     {
         this.tideShift = tideShift;
+        this.calmUntil = calmUntil;
         copy(weepFrom, this.weepFrom);
         copy(weepUntil, this.weepUntil);
         copy(sightShift, this.sightShift);
@@ -72,7 +75,7 @@ public final class ShoresClocks extends SavedData
     {
         var level = VoidShores.level(server);
         long key = level == null ? 0 : ShoresWeeping.key(level.getSeed());
-        return new Times(tideShift, key, List.copyOf(weepFrom), List.copyOf(weepUntil), List.copyOf(sightShift));
+        return new Times(tideShift, key, List.copyOf(weepFrom), List.copyOf(weepUntil), List.copyOf(sightShift), calmUntil);
     }
 
     public long tideShift()
@@ -92,6 +95,13 @@ public final class ShoresClocks extends SavedData
     {
         weepFrom.set(dominion, from);
         weepUntil.set(dominion, until);
+        changed(server);
+    }
+
+    /** Holds the Weeping's clock off every dominion until a time, for review; a rain called by review still falls. */
+    public void setCalm(MinecraftServer server, long until)
+    {
+        calmUntil = until;
         changed(server);
     }
 
@@ -122,11 +132,12 @@ public final class ShoresClocks extends SavedData
      * @param weepKey   the key the Weeping's clock runs from, see {@link ShoresWeeping#key}
      * @param weepFrom  per dominion, when a Weeping called by review began
      * @param weepUntil per dominion, when it ends, at or before {@code weepFrom} for none
+     * @param calmUntil until when review holds the Weeping's clock off
      */
-    public record Times(long tideShift, long weepKey, List<Long> weepFrom, List<Long> weepUntil, List<Long> sightShift)
+    public record Times(long tideShift, long weepKey, List<Long> weepFrom, List<Long> weepUntil, List<Long> sightShift, long calmUntil)
     {
         public static final Times NONE = new Times(0, 0, Collections.nCopies(VoidShores.DOMINIONS, 0L), Collections.nCopies(VoidShores.DOMINIONS, 0L),
-                Collections.nCopies(VoidShores.DOMINIONS, 0L));
+                Collections.nCopies(VoidShores.DOMINIONS, 0L), 0);
 
         static final StreamCodec<RegistryFriendlyByteBuf, Times> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_LONG, Times::tideShift,
@@ -134,6 +145,7 @@ public final class ShoresClocks extends SavedData
                 ByteBufCodecs.VAR_LONG.apply(ByteBufCodecs.list()), Times::weepFrom,
                 ByteBufCodecs.VAR_LONG.apply(ByteBufCodecs.list()), Times::weepUntil,
                 ByteBufCodecs.VAR_LONG.apply(ByteBufCodecs.list()), Times::sightShift,
+                ByteBufCodecs.VAR_LONG, Times::calmUntil,
                 Times::new);
 
         /** The time the tide reads, the coast's game time shifted. */
@@ -147,11 +159,7 @@ public final class ShoresClocks extends SavedData
         {
             if (dominion < 0 || dominion >= weepFrom.size())
                 return 0;
-            long from = weepFrom.get(dominion);
-            long until = weepUntil.get(dominion);
-            if (until > from && time >= from - ShoresWeeping.EASE && time < until + ShoresWeeping.EASE)
-                return (float) Math.clamp(Math.min((time - from) / ShoresWeeping.EASE, (until - time) / ShoresWeeping.EASE), 0, 1);
-            return ShoresWeeping.strength(weepKey, dominion, time);
+            return ShoresWeeping.strength(weepKey, dominion, time, weepFrom.get(dominion), weepUntil.get(dominion), calmUntil);
         }
 
         public long sightShift(int dominion)

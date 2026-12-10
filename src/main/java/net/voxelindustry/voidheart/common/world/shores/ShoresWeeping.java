@@ -63,6 +63,42 @@ public final class ShoresWeeping
         return (float) Math.clamp(Math.min(in, out), 0, 1);
     }
 
+    /**
+     * How hard it rains when review has called a rain from {@code from} to {@code until}, or ended one there. Within that window, easing included, the
+     * review's rain falls in place of the clock's; a rain of the clock's that would overlap the window does not fall at all, so a stopped rain stays
+     * stopped. With {@code until} at or before {@code from}, the clock alone decides.
+     */
+    public static float strength(long key, int dominion, double time, long from, long until)
+    {
+        return strength(key, dominion, time, from, until, Long.MIN_VALUE);
+    }
+
+    /** {@link #strength(long, int, double, long, long)}, with the clock's rain held off until {@code calmUntil}; review's still falls. */
+    public static float strength(long key, int dominion, double time, long from, long until, long calmUntil)
+    {
+        boolean called = until > from;
+        if (called && time >= from - EASE && time < until + EASE)
+            return (float) Math.clamp(Math.min((time - from) / EASE, (until - time) / EASE), 0, 1);
+        if (time < calmUntil)
+            return 0;
+        if (!called)
+            return strength(key, dominion, time);
+        var rain = around(key, dominion, (long) Math.floor(time));
+        if (rain[0] < until + EASE && rain[1] > from - EASE)
+            return 0;
+        return strength(key, dominion, time);
+    }
+
+    /**
+     * The window that ends a rain falling at {@code strength} now, easing it out from where it stands, and holding off any rain of the clock's it
+     * overlaps.
+     */
+    public static long[] stop(long now, float strength)
+    {
+        long until = now + Math.round(strength * EASE);
+        return new long[] { now - EASE, until };
+    }
+
     private static long mix(long value)
     {
         value = (value ^ (value >>> 33)) * 0xFF51AFD7ED558CCDL;

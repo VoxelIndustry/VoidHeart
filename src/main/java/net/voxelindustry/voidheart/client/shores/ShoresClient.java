@@ -15,8 +15,8 @@ import net.voxelindustry.voidheart.common.world.shores.ShoresTide;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 
 /**
- * The client's side of the Shores' weather: the clocks as the server last sent them, the tide drawing the player seaward, and the tide's sounds, a swell
- * growing through the minute before it rises and its surf breaking near the front while it is in.
+ * The client's side of the Shores' weather: the clocks as the server last sent them, the tide drawing the player seaward, the tide's sounds, a swell
+ * growing through the minute before it rises and its surf breaking near the front while it is in, and the Weeping's rain ({@link WeepingWeather}).
  */
 public final class ShoresClient
 {
@@ -43,6 +43,7 @@ public final class ShoresClient
         ClientPlayNetworking.registerGlobalReceiver(ShoresClocks.Sync.TYPE, (payload, context) -> times = payload.times());
         ClientTickEvents.END_CLIENT_TICK.register(ShoresClient::tick);
         TideRender.register();
+        WeepingWeather.register();
     }
 
     public static ShoresClocks.Times times()
@@ -55,6 +56,7 @@ public final class ShoresClient
         var player = minecraft.player;
         if (player == null || minecraft.level == null || minecraft.isPaused() || minecraft.level.dimension() != VoidShores.WORLD_KEY)
             return;
+        WeepingWeather.tick(minecraft.level, player.getX());
         long gameTime = minecraft.level.getGameTime();
         double time = times.tide(gameTime);
 

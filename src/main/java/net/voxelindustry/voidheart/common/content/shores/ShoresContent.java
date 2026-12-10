@@ -12,7 +12,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 /**
  * The blocks of the Shores' coast: bone sand on the strand, the black glass the surf leaves where it licks it, the ash soil inland and the dark violet rock
  * of the cliffs and of the land's underside, from {@code .claude/tools/shores_textures.lua}; and the pale stone the pilgrims build their ways and citadels of,
- * from {@code .claude/tools/shores_citadel.lua}.
+ * from {@code .claude/tools/shores_citadel.lua}; and the pools of black blood the Weeping leaves, from {@code .claude/tools/shores_weeping.lua}.
  */
 public final class ShoresContent
 {
@@ -36,8 +36,13 @@ public final class ShoresContent
     public static Block CITADEL_FLAGSTONE;
     public static Block CITADEL_NICHE;
 
+    // What the Weeping leaves on open ground, drying once it stops
+    public static Block BLACK_BLOOD_POOL;
+
     /** The light a rune panel's lit lines give the hall around them. */
     public static final int RUNE_LIGHT = 7;
+    /** How much a pool of black blood slows whoever wades through it, a little less than soul sand. */
+    public static final float BLACK_BLOOD_SLOWING = 0.5F;
 
     private ShoresContent()
     {
@@ -82,6 +87,17 @@ public final class ShoresContent
         CITADEL_RUNE_ASHLAR = VoidHeartBlocks.registerBlock("citadel_rune_ashlar", Block::new, citadelStone().lightLevel(state -> RUNE_LIGHT), false);
         CITADEL_FLAGSTONE = VoidHeartBlocks.registerBlock("citadel_flagstone", Block::new, citadelStone(), false);
         CITADEL_NICHE = VoidHeartBlocks.registerBlock("citadel_niche", PaleNicheBlock::new, citadelStone(), false);
+
+        BLACK_BLOOD_POOL = VoidHeartBlocks.registerBlock("black_blood_pool", BlackBloodPoolBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_BLACK)
+                .sound(SoundType.HONEY_BLOCK)
+                .noCollision()
+                .noOcclusion()
+                .instabreak()
+                .replaceable()
+                .speedFactor(BLACK_BLOOD_SLOWING)
+                .noLootTable()
+                .pushReaction(PushReaction.POPPED), false);
     }
 
     private static BlockBehaviour.Properties citadelStone()

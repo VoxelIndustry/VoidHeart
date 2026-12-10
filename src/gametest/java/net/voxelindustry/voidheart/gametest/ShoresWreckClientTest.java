@@ -42,6 +42,8 @@ public class ShoresWreckClientTest implements FabricClientGameTest
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
+            // The Weeping's clock would bring rain and fog into the pictures on the sped-up clock
+            server.runCommand("voidheart shores weep calm 600");
             world.getConnection().waitForChunksRender();
             server.runCommand("gamemode spectator @a");
             context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));

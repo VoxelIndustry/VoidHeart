@@ -2,12 +2,22 @@ package net.voxelindustry.voidheart.common.content.shores;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
+import net.minecraft.core.Registry;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * The Shores' weather and watch: the tide, the Weeping and throne sight, each run from {@link ShoresClocks}.
  */
 public final class ShoresEnvironment
 {
+    /** The Weeping's splash where it strikes the ground, the rain's own splash darkened. */
+    public static SimpleParticleType WEEPING_SPLASH;
+
     private ShoresEnvironment()
     {
     }
@@ -16,6 +26,8 @@ public final class ShoresEnvironment
     {
         ShoresClocks.register();
         ServerTickEvents.END_SERVER_TICK.register(ShoresTideEffects::tickServer);
+        ServerTickEvents.END_SERVER_TICK.register(ShoresWeepingEffects::tickServer);
+        WEEPING_SPLASH = Registry.register(BuiltInRegistries.PARTICLE_TYPE, Identifier.fromNamespaceAndPath(MODID, "weeping_splash"), FabricParticleTypes.simple(false));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ShoresClocks.sendTo(handler.getPlayer()));
     }
 }

@@ -17,6 +17,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.random.Weighted;
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.level.block.Block;
+import net.voxelindustry.voidheart.common.content.shores.BlackBloodPoolBlock;
 import net.voxelindustry.voidheart.common.content.shores.BledAshlarBlock;
 import net.voxelindustry.voidheart.common.content.shores.CoursedBlock;
 import net.voxelindustry.voidheart.common.content.shores.PaleNicheBlock;
@@ -36,6 +37,10 @@ final class ShoresModels
 {
     private static final int RUNES         = 4;
     private static final int RUNE_EMISSION = 15;
+    /** A pool's plain variants and its glossy one, as {@code .claude/tools/shores_weeping.lua} draws them. */
+    private static final int[] POOL_WEIGHTS = { 4, 4, 1 };
+    /** How far over the ground a pool's film lies, a tenth of a pixel as vanilla lays sculk veins. */
+    private static final double POOL_LIFT   = 0.1;
 
     private ShoresModels()
     {
@@ -54,6 +59,60 @@ final class ShoresModels
         generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(ShoresContent.CITADEL_FLAGSTONE, flagstone));
         generator.registerSimpleItemModel(ShoresContent.CITADEL_FLAGSTONE, ModelLocationUtils.getModelLocation(ShoresContent.PALE_FLAGSTONE, "_0"));
         niche(generator);
+        bloodPool(generator);
+    }
+
+    /** A film of black blood over the ground, cut to its joinings with the pools beside it: north 1, east 2, south 4, west 8. */
+    private static void bloodPool(BlockModelGenerators generator)
+    {
+        var block = ShoresContent.BLACK_BLOOD_POOL;
+        var dispatch = PropertyDispatch.initial(BlackBloodPoolBlock.NORTH, BlackBloodPoolBlock.EAST, BlackBloodPoolBlock.SOUTH, BlackBloodPoolBlock.WEST);
+        for (int mask = 0; mask < 16; mask++)
+        {
+            var variants = new ArrayList<Weighted<Variant>>();
+            for (int index = 0; index < POOL_WEIGHTS.length; index++)
+            {
+                var texture = MODID + ":block/shores/black_blood_pool_" + mask + "_" + index;
+                var model = ModelLocationUtils.getModelLocation(block, "_" + mask + "_" + index);
+                generator.modelOutput.accept(model, () -> poolModel(texture));
+                variants.add(new Weighted<>(new Variant(model), POOL_WEIGHTS[index]));
+            }
+            dispatch.select((mask & 1) != 0, (mask & 2) != 0, (mask & 4) != 0, (mask & 8) != 0, new MultiVariant(WeightedList.of(variants)));
+        }
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(dispatch));
+        generator.registerSimpleItemModel(block, generator.createFlatItemModel(block.asItem(), texture("black_blood_pool_0_0")));
+    }
+
+    private static JsonObject poolModel(String texture)
+    {
+        var textures = new JsonObject();
+        textures.addProperty("particle", texture);
+        textures.addProperty("pool", texture);
+
+        var up = new JsonObject();
+        up.addProperty("texture", "#pool");
+        up.add("uv", vector(0, 0, 16, 16));
+        var faces = new JsonObject();
+        faces.add("up", up);
+        var element = new JsonObject();
+        var from = new JsonArray();
+        from.add(0);
+        from.add(POOL_LIFT);
+        from.add(0);
+        var to = new JsonArray();
+        to.add(16);
+        to.add(POOL_LIFT);
+        to.add(16);
+        element.add("from", from);
+        element.add("to", to);
+        element.add("faces", faces);
+        var elements = new JsonArray();
+        elements.add(element);
+
+        var model = new JsonObject();
+        model.add("textures", textures);
+        model.add("elements", elements);
+        return model;
     }
 
     private static Material texture(String name)
