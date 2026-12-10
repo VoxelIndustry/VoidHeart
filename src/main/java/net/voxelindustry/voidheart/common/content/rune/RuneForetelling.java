@@ -253,19 +253,6 @@ public final class RuneForetelling
         int litanyDemand = Litanies.demand(rune);
         var trigger = rune.single(GlyphRole.TRIGGER).orElse(carrier.defaultTrigger());
         boolean searing = rune.has(Glyph.SEARING);
-        // An Offering held or worn keeps no charge: it is paid in experience, from the skulls near its user and then their own
-        if (rune.has(Glyph.OFFERING) && carrier != RuneCarrier.FACE && carrier != RuneCarrier.COMPLEX_NODE && carrier != RuneCarrier.BODY)
-        {
-            int rests = switch (carrier)
-            {
-                case STAFF -> RuneBalance.cooldown(rune);
-                case ARMOR -> rest(trigger == null ? GearTriggers.rest(Glyph.WOUND) : GearTriggers.rest(trigger), searing);
-                default -> 0;
-            };
-            int points = RunePayment.experience(cost);
-            return line(rests > 0 ? Component.translatable(KEY + "cost.offering.rests", points, seconds(rests))
-                        : Component.translatable(KEY + "cost.offering", points), ChatFormatting.DARK_GRAY);
-        }
         var text = switch (carrier)
         {
             // A litany it is laid as sizes the staff, but here it answers as its glyphs and draws their cost

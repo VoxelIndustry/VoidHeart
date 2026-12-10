@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.armillary;
 
+import net.voxelindustry.voidheart.common.content.essence.VoidHarvest;
 import net.voxelindustry.voidheart.common.advancement.Milestone;
 import lombok.Getter;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
@@ -227,6 +228,8 @@ public class ArmillaryTile extends TileBase
         }
 
         carryLegacyReach(level.getServer());
+        if (holdsConnection() && VoidHarvest.pours(time, worldPosition))
+            VoidHarvest.emit(level, worldPosition, voidPoured());
         if (drawPower(level) && formed)
         {
             var event = chart.tick(rules(), level.getRandom(), reach(level.getServer()));
@@ -514,6 +517,16 @@ public class ArmillaryTile extends TileBase
     private boolean holdsConnection()
     {
         return connection != null || daedalus != ArmillaryRiftTile.NONE;
+    }
+
+    /**
+     * Void essence a second the way it holds open pours into collectors nearby, more the deeper it goes.
+     */
+    private int voidPoured()
+    {
+        if (daedalus != ArmillaryRiftTile.NONE)
+            return VoidHarvest.ARMILLARY_DAEDALUS;
+        return connection == null ? 0 : VoidHarvest.fromBubble(connection.difficulty());
     }
 
     private boolean followConnection(ServerLevel level)

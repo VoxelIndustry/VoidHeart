@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.compat.jade;
 
 import net.minecraft.ChatFormatting;
 import net.voxelindustry.voidheart.common.content.essence.EssenceReceivers;
+import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.IEssenceReceiver;
 import net.voxelindustry.voidheart.common.content.essence.RavenousCollectorTile;
@@ -103,7 +104,7 @@ public class RavenousRelayProvider implements IServerDataProvider<BlockAccessor>
                 return;
 
             if (data.contains("transmittedName"))
-                tooltip.add(Component.translatable(MODID + ".jade.relay.transmitting", Component.translatable(data.getStringOr("transmittedName", ""))));
+                tooltip.add(Component.translatable(MODID + ".jade.relay.transmitting", EssenceType.named(data.getStringOr("transmittedName", ""))));
             else if (data.contains("idleReason"))
                 tooltip.add(Component.translatable(MODID + ".jade.relay.idle." + data.getStringOr("idleReason", "")).withStyle(ChatFormatting.YELLOW));
             else

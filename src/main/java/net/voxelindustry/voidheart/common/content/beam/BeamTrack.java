@@ -20,7 +20,7 @@ import java.util.List;
 public record BeamTrack(BlockPos origin, Direction direction, int pairs, BeamNodeKind emitter, BlockPos emitterPos, @Nullable BlockPos collector)
 {
     /**
-     * Where a collector or experience skull may sit over the track: centred one block above each of its pairs.
+     * Where a collector may sit over the track: centred one block above each of its pairs.
      */
     public List<BlockPos> pairTops()
     {

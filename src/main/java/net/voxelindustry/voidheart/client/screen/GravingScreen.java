@@ -23,6 +23,7 @@ import net.voxelindustry.voidheart.common.content.rune.RuneContent;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
 import net.voxelindustry.voidheart.common.content.rune.GravingMenu;
+import net.voxelindustry.voidheart.common.content.rune.GravingTableTile;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
 import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
@@ -89,7 +90,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private static final int BAR_H      = 5;
     private static final int NOTCH      = 5;
     private static final int VIALS_Y    = 26;
-    private static final int VIAL_W     = 12;
+    private static final int VIAL_W     = 8;
     private static final int VIAL_H     = 10;
     private static final int LIFT_W     = 62;
     private static final int PALETTE_Y  = 44;
@@ -104,14 +105,18 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private static final int SIDE_TABLET  = 7;
     private static final int PLATE        = 18;
     private static final int PLATE_GAP    = 0;
-    private static final int VIAL_GAP     = 6;
     private static final int PLATES_ROW   = 4;
     private static final int SECTION_GAP  = 6;
     private static final int LABEL_H      = 11;
     private static final int RESERVE_VIAL_W = 12;
     private static final int RESERVE_VIAL_H = 22;
+    /** The reserve's vials stand three to a row, so the amounts under them have room. */
+    private static final int RESERVE_ROW    = 3;
+    private static final int RESERVE_GAP    = 12;
+    private static final int RESERVE_ICON   = 8;
+    private static final int RESERVE_ROW_H  = RESERVE_VIAL_H + 14;
     /** The hoard's slab is only as tall as what it shows. */
-    private static final int SIDE_H         = WELL_Y + 4 + LABEL_H + 2 * PLATE + SECTION_GAP + LABEL_H + RESERVE_VIAL_H + 12 + 4 + 10;
+    private static final int SIDE_H         = WELL_Y + 4 + LABEL_H + 2 * PLATE + SECTION_GAP + LABEL_H + RESERVE_ROW_H + RESERVE_VIAL_H + 12 + 4 + 10;
     /** Reserve shown full at this much essence, since the reserve's own room isn't synced. */
     private static final int RESERVE_SHOWN = 2_000;
     private static final int DRAWN_COLOR  = 0xFF7CE8D6;
@@ -189,7 +194,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     /** Every profane glyph the Deities teach, whatever its part, is the colour of raw flesh. */
     private static final int PROFANE_RGB    = 0xB23A48;
 
-    private static final Glyph[]     VIALS = {Glyph.FIERY, Glyph.STILLNESS, Glyph.SUFFERING, Glyph.CONTRAVOID};
+    private static final Glyph[]     VIALS = {Glyph.FIERY, Glyph.STILLNESS, Glyph.SUFFERING, Glyph.CONTRAVOID, Glyph.VOID, Glyph.OFFERING};
     private static final GlyphRole[] ROWS  = {GlyphRole.ELEMENT, GlyphRole.FORM, GlyphRole.TEMPER, GlyphRole.TARGET, GlyphRole.TRIGGER};
 
     private static final Identifier PANEL       = Identifier.fromNamespaceAndPath(MODID, "dynamic/graving_panel");
@@ -872,7 +877,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     /**
      * One thing the hoard holds toward a price, where it sits in the hoard's tablet.
      */
-    private record Stock(Component name, ItemStack icon, int essenceColor, int count, boolean drawn, int x, int y)
+    private record Stock(Component name, ItemStack icon, @Nullable Identifier essenceIcon, int essenceColor, int count, boolean drawn, int x, int y)
     {
     }
 
@@ -886,7 +891,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         var stocks = new ArrayList<Stock>();
         int x0 = tablet.x() + (tablet.width() - PLATES_ROW * PLATE) / 2;
         int y = tablet.y() + 4 + LABEL_H;
-        stocks.add(new Stock(new ItemStack(RuneContent.GRAVING_INK).getHoverName(), new ItemStack(RuneContent.GRAVING_INK), 0, menu.hoardInk(),
+        stocks.add(new Stock(new ItemStack(RuneContent.GRAVING_INK).getHoverName(), new ItemStack(RuneContent.GRAVING_INK), null, 0, menu.hoardInk(),
                 picked != null && RuneBalance.cost(picked).payment() == RuneBalance.Payment.INK, x0, y));
         var tempers = Glyph.of(GlyphRole.TEMPER).stream().filter(temper -> temper.habit() != null).toList();
         for (int i = 0; i < tempers.size(); i++)
@@ -894,16 +899,18 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             var temper = tempers.get(i);
             int at = i + 1;
             stocks.add(new Stock(Component.translatable(MODID + ".graving_screen.stock.shard", Component.translatable(temper.habit().translationKey())),
-                    CrystalBundles.shards(CrystalKind.AZURIUM, 1, temper.habit()), 0, menu.hoardShards(temper), picked == temper,
+                    CrystalBundles.shards(CrystalKind.AZURIUM, 1, temper.habit()), null, 0, menu.hoardShards(temper), picked == temper,
                     x0 + at % PLATES_ROW * PLATE, y + at / PLATES_ROW * PLATE));
         }
 
         y += 2 * PLATE + SECTION_GAP + LABEL_H;
-        int vialsWidth = VIALS.length * RESERVE_VIAL_W + (VIALS.length - 1) * VIAL_GAP;
-        int vx = tablet.x() + (tablet.width() - vialsWidth) / 2;
+        // Each vial has its essence's icon on its left, so the row is centred with the first icon
+        int vialsWidth = RESERVE_ROW * RESERVE_VIAL_W + (RESERVE_ROW - 1) * RESERVE_GAP + RESERVE_ICON + 2;
+        int vx = tablet.x() + (tablet.width() - vialsWidth) / 2 + RESERVE_ICON + 2;
         for (int i = 0; i < VIALS.length; i++)
-            stocks.add(new Stock(Component.translatable(MODID + ".graving_screen.stock.reserve", RuneText.name(VIALS[i])), ItemStack.EMPTY,
-                    0xFF000000 | rgb(VIALS[i]), menu.reserve(VIALS[i]), picked == VIALS[i], vx + i * (RESERVE_VIAL_W + VIAL_GAP), y));
+            stocks.add(new Stock(withIcon(VIALS[i], Component.translatable(MODID + ".graving_screen.stock.reserve", RuneText.name(VIALS[i]))), ItemStack.EMPTY, essenceIcon(VIALS[i]),
+                    0xFF000000 | rgb(VIALS[i]), menu.reserve(VIALS[i]), picked == VIALS[i], vx + i % RESERVE_ROW * (RESERVE_VIAL_W + RESERVE_GAP),
+                    y + i / RESERVE_ROW * RESERVE_ROW_H));
         return stocks;
     }
 
@@ -915,7 +922,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
 
         var stocks = stocks();
         label(graphics, tablet, stocks.getFirst().y() - LABEL_H, "stock");
-        label(graphics, tablet, stocks.get(stocks.size() - 1).y() - LABEL_H, "reserve_label");
+        label(graphics, tablet, stocks.get(stocks.size() - VIALS.length).y() - LABEL_H, "reserve_label");
         for (var stock : stocks)
         {
             if (stock.icon().isEmpty())
@@ -963,6 +970,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         int fill = (int) Math.ceil((RESERVE_VIAL_H - 2) * Math.min(1F, stock.count() / (float) RESERVE_SHOWN));
         graphics.fill(x + 1, y + RESERVE_VIAL_H - 1 - fill, x + RESERVE_VIAL_W - 1, y + RESERVE_VIAL_H - 1, stock.essenceColor());
         graphics.outline(x, y, RESERVE_VIAL_W, RESERVE_VIAL_H, stock.drawn() ? DRAWN_COLOR : CELL_LINE);
+        if (stock.essenceIcon() != null)
+            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, stock.essenceIcon(), x - RESERVE_ICON - 2, y + (RESERVE_VIAL_H - RESERVE_ICON) / 2, RESERVE_ICON, RESERVE_ICON);
         var shown = compact(stock.count());
         graphics.text(font, shown, x + (RESERVE_VIAL_W - font.width(shown)) / 2, y + RESERVE_VIAL_H + 3,
                 stock.count() == 0 ? LACK_COLOR : stock.drawn() ? PICKED_COLOR : MUTED_COLOR, false);
@@ -1141,7 +1150,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     }
 
     /**
-     * Beside the socket: the rune's weight against what the player bears, notched every five, with what the picked glyph would add; under it the table's four
+     * Beside the socket: the rune's weight against what the player bears, notched every five, with what the picked glyph would add; under it the table's six
      * essence vials and, for a staff holding a slate, the way to lift it out. Below: the glyphs the player knows.
      */
     private void extractTablet(GuiGraphicsExtractor graphics, @Nullable Rune rune, int mouseX, int mouseY)
@@ -1176,7 +1185,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
 
         for (int i = 0; i < VIALS.length; i++)
         {
-            int x = barX + i * (VIAL_W + 3);
+            int x = barX + i * (VIAL_W + 2);
             int y = tablet.y() + VIALS_Y;
             int fill = VIAL_H * menu.tank(VIALS[i]) / RuneBalance.TABLE_TANK;
             graphics.fill(x, y, x + VIAL_W, y + VIAL_H, BAR_BACK);
@@ -1440,6 +1449,12 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable(MODID + ".graving_screen.foresight.rehearse.hint")), mouseX, mouseY);
         else if (showsForesight() && foresight.toggleUnder(mouseX, mouseY) != null)
             graphics.setComponentTooltipForNextFrame(font, List.of(foresight.toggleUnder(mouseX, mouseY)), mouseX, mouseY);
+        else if (vialUnder(mouseX, mouseY) != null)
+        {
+            var vial = vialUnder(mouseX, mouseY);
+            graphics.setComponentTooltipForNextFrame(font, List.of(withIcon(vial,
+                    Component.translatable(MODID + ".graving_screen.vial", RuneText.name(vial), menu.tank(vial), RuneBalance.TABLE_TANK))), mouseX, mouseY);
+        }
         else if (stockUnder(mouseX, mouseY) != null)
             graphics.setComponentTooltipForNextFrame(font, List.of(stockUnder(mouseX, mouseY)), mouseX, mouseY);
         else if (overHoard(mouseX, mouseY))
@@ -1448,6 +1463,42 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             graphics.setComponentTooltipForNextFrame(font, nodeTooltip(nodeUnder(mouseX, mouseY)), mouseX, mouseY);
         else if (staffHoldsSlate() && overLift(mouseX, mouseY))
             graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable(MODID + ".graving_screen.lift.hint")), mouseX, mouseY);
+    }
+
+    /**
+     * The table's vial under the pointer, or null.
+     */
+    private @Nullable Glyph vialUnder(int mouseX, int mouseY)
+    {
+        if (!showsTable())
+            return null;
+        var tablet = tablet();
+        int y = tablet.y() + VIALS_Y;
+        if (mouseY < y || mouseY >= y + VIAL_H)
+            return null;
+        for (int i = 0; i < VIALS.length; i++)
+        {
+            int x = tablet.x() + BAR_X + i * (VIAL_W + 2);
+            if (mouseX >= x && mouseX < x + VIAL_W)
+                return VIALS[i];
+        }
+        return null;
+    }
+
+    /**
+     * A line about an element's essence with that essence's icon before it
+     */
+    private static Component withIcon(Glyph element, Component line)
+    {
+        var essence = GravingTableTile.essenceOf(element);
+        return essence == null ? line : essence.beside(line);
+    }
+
+    private static @Nullable Identifier essenceIcon(Glyph element)
+    {
+        var essence = GravingTableTile.essenceOf(element);
+        return essence == null || essence.glyph() == null ? null
+                : Identifier.fromNamespaceAndPath(essence.identifier().getNamespace(), "essence/" + essence.identifier().getPath());
     }
 
     /**

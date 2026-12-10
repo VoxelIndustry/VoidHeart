@@ -16,8 +16,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * The tethers Offering Beams bind: each feeds its target's health, pulse by pulse, from its giver's experience, the skulls near them first, until it runs its
- * course or breaks on distance, a wall between, or a giver with nothing left to give. A rune laid in the world gives from where it lies, already paid.
+ * The tethers Offering Beams bind: each feeds its target's health, pulse by pulse, until it runs its course or breaks on distance or a wall between. The
+ * beam's Offering paid for every pulse when it was cast.
  */
 public final class RuneTethers
 {
@@ -79,22 +79,14 @@ public final class RuneTethers
             boolean alive = target.isAlive() && !target.isRemoved() && target.level() == level;
             boolean seen = alive && level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, giver != null ? giver : target))
                     .getType() == HitResult.Type.MISS;
-            int points = RunePayment.experience(RuneBalance.TETHER_PULSE_COST);
-            boolean free = giver == null || giver.hasInfiniteMaterials();
-            // Only a pulse is paid for, so the skulls about the giver are counted only on a pulse's tick
-            boolean canPay = free || age % RuneBalance.TETHER_PULSE_TICKS != 0 || RunePayment.experienceGivable(giver) >= points;
-            var state = TetherRule.at(age, tether.lasts(), from.distanceTo(to), tether.reach(), alive, seen, canPay);
+            var state = TetherRule.at(age, tether.lasts(), from.distanceTo(to), tether.reach(), alive, seen, true);
             if (state == TetherRule.State.ENDS)
             {
                 iterator.remove();
                 continue;
             }
             if (state == TetherRule.State.PULSES)
-            {
-                if (!free)
-                    RunePayment.giveUp(giver, points);
                 tether.act().heal(target, RuneBalance.TETHER_HEAL);
-            }
             if (age % DRAW_TICKS == 0)
                 RuneCasting.drawLine(level, Glyph.OFFERING, from.add(0, -0.2, 0), to);
         }

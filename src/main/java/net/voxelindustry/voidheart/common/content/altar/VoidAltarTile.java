@@ -26,15 +26,14 @@ import net.voxelindustry.steamlayer.network.tilesync.TileSyncElement;
 import net.voxelindustry.steamlayer.recipe.state.RecipeState;
 import net.voxelindustry.steamlayer.tile.TileBase;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.athanor.AthanorMath;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.essence.OfferingHarvest;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.essence.IEssenceReceiver;
 import net.voxelindustry.voidheart.common.content.essence.RelayNetwork;
 import net.voxelindustry.voidheart.common.content.pillar.PillarLinkedTile;
-import net.voxelindustry.voidheart.common.content.repair.ExperienceSkullTile;
 import net.voxelindustry.voidheart.common.content.pillar.VoidPillarTile;
 import net.minecraft.ChatFormatting;
 import net.minecraft.server.level.ServerPlayer;
@@ -69,8 +68,6 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
     public static final int WARMING_TIME = 80;
     public static final int COOLING_TIME = 60;
     public static final int ITEM_EATING_TIME = 60;
-    public static final int EXPERIENCE_EATING_TIME = 60;
-    public static final int SKULL_SEARCH_RADIUS = 4;
     public static final int IDLE_RETRY_TICKS = 10;
     // Shards of an offering thrown up its stream each tick, and how long an ended stream is kept for the client to draw it drawing back
     private static final int STREAM_SHARDS        = 2;
@@ -97,9 +94,6 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
     private BlockPos consumingPillarPos = BlockPos.ZERO;
     private ItemStack cachedToConsume = ItemStack.EMPTY;
 
-    private int experienceConsumed;
-    private BlockPos consumingSkullPos = BlockPos.ZERO;
-    private int skullConsumeProgress;
 
     /**
      * Essence the rite has drunk so far, given back to the stores it can reach if the rite stops.
@@ -154,9 +148,8 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
 
     private final List<VoidPillarTile> pillars = new ArrayList<>();
 
-    // Only told to Jade: whether the item on the altar is a rite's result, kept so a reload leaves it unblamed, and whether the last look for a skull to drain found none
+    // Only told to Jade: whether the item on the altar is a rite's result, kept so a reload leaves it unblamed
     private boolean resultLying;
-    private boolean noSkull;
 
     private final Collection<Identifier> syncElements = singletonList(AltarCraftingSyncElement.IDENTIFIER);
 
@@ -181,9 +174,6 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
 
     private Vector3f bezierFirstPoint;
     private Vector3f bezierSecondPoint;
-
-    private Vector3f skullBezierFirstPoint;
-    private Vector3f skullBezierSecondPoint;
 
     // The streams drawn up into the rift, when it last swallowed one and when it last closed on a finished rite, in client game time
     @Getter
@@ -250,47 +240,20 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
             if (changed && previousConsumingPillarIndex != -1)
             {
                 swallowedAt = now;
-                endRibbons(false, now);
+                endRibbons(now);
             }
             // A new offering gets its stream, and so does one a stopped rite resumes on, whose stream ended when it stopped
-            boolean streaming = ribbons.stream().anyMatch(ribbon -> !ribbon.experience() && ribbon.endedAt() < 0);
+            boolean streaming = ribbons.stream().anyMatch(ribbon -> ribbon.endedAt() < 0);
             if (consumingPillarIndex != -1 && isCrafting && (changed || !streaming))
             {
                 computeBezier();
-                ribbons.add(new AltarRibbon(pillarStreamStart(), bezierFirstPoint, bezierSecondPoint, AltarStreams.riftCenter(getBlockPos()), false, now, -1));
+                ribbons.add(new AltarRibbon(pillarStreamStart(), bezierFirstPoint, bezierSecondPoint, AltarStreams.riftCenter(getBlockPos()), now, -1));
             }
         }
 
-        if (isClient() && tag.read("consumingSkullPos", Codec.PASSTHROUGH).isPresent())
-        {
-            var previousConsumingSkullPos = consumingSkullPos;
-            var savedSkullPos = tag.getLongOr("consumingSkullPos", 0L);
-            consumingSkullPos = savedSkullPos == 0L ? BlockPos.ZERO : BlockPos.of(savedSkullPos);
-
-            boolean changed = !consumingSkullPos.equals(previousConsumingSkullPos);
-            long now = clientTime();
-            if (changed && previousConsumingSkullPos != BlockPos.ZERO)
-            {
-                swallowedAt = now;
-                endRibbons(true, now);
-            }
-            // As for offerings: a skull a resumed rite still feeds on gets its stream back
-            boolean streaming = ribbons.stream().anyMatch(ribbon -> ribbon.experience() && ribbon.endedAt() < 0);
-            if (consumingSkullPos != BlockPos.ZERO && isCrafting && (changed || !streaming))
-            {
-                computeSkullBezier();
-                ribbons.add(new AltarRibbon(skullStreamStart(), skullBezierFirstPoint, skullBezierSecondPoint, AltarStreams.riftCenter(getBlockPos()), true, now, -1));
-            }
-        }
-
-        // A stopped rite keeps its skull, so every stream ends with it, not only the offerings'
         if (isClient() && !isCrafting)
-        {
-            endRibbons(false, clientTime());
-            endRibbons(true, clientTime());
-        }
+            endRibbons(clientTime());
 
-        experienceConsumed = tag.getIntOr("experienceConsumed", 0);
         owner = tag.read("owner", UUIDUtil.CODEC).orElse(null);
         pinned = tag.read("pinned", Identifier.CODEC).orElse(null);
         ticket = tag.read("works_ticket", UUIDUtil.CODEC).orElse(null);
@@ -299,6 +262,10 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         refund.clear();
         refund.putAll(tag.read("refund", ASPECTS_CODEC).orElse(Map.of()));
         refundOwner = tag.read("refund_owner", UUIDUtil.CODEC).orElse(null);
+        // A rite saved while it drained skulls, before recipes took Offering instead of experience, counts what it drained as Offering drunk
+        int legacyExperience = tag.getIntOr("experienceConsumed", 0);
+        if (legacyExperience > 0 && EssenceRegistry.OFFERING != null)
+            drunk.merge(EssenceRegistry.OFFERING, (int) OfferingHarvest.priceOf(legacyExperience), Integer::sum);
         clientDraught = tag.read("draught", ASPECTS_CODEC).orElse(Map.of());
         thirst = tag.read("thirst", EssenceRegistry.ASPECT_CODEC.listOf()).orElse(List.of());
         // Sent while it cools, so a client that comes upon the rift closing still sees it in its rite's hue
@@ -350,9 +317,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
             tag.putInt("consumingPillarIndex", consumingPillarIndex);
             tag.putLong("consumingPillarPos", consumingPillarPos.asLong());
             tag.store("cachedToConsumeStack", ItemStack.OPTIONAL_CODEC, cachedToConsume);
-            tag.putLong("consumingSkullPos", consumingSkullPos.asLong());
         }
-        tag.putInt("experienceConsumed", experienceConsumed);
         if (owner != null)
             tag.store("owner", UUIDUtil.CODEC, owner);
         if (pinned != null)
@@ -450,7 +415,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
      */
     private boolean canChoose()
     {
-        return !stack.isEmpty() && ticket == null && consumingPillarIndex == -1 && cachedToConsume.isEmpty() && experienceConsumed == 0
+        return !stack.isEmpty() && ticket == null && consumingPillarIndex == -1 && cachedToConsume.isEmpty()
                 && drunk.isEmpty() && (recipeState == null || recipeState.getIngredientsConsumed(ItemStack.class).isEmpty());
     }
 
@@ -588,7 +553,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
      */
     private void yieldToLaidRecipe()
     {
-        if (owner == null || pinned != null || getLevel().getGameTime() % IDLE_RETRY_TICKS != 0 || consumingPillarIndex != -1 || !cachedToConsume.isEmpty() || experienceConsumed > 0)
+        if (owner == null || pinned != null || getLevel().getGameTime() % IDLE_RETRY_TICKS != 0 || consumingPillarIndex != -1 || !cachedToConsume.isEmpty())
             return;
         if (recipeState == null || !recipeState.getIngredientsConsumed(ItemStack.class).isEmpty())
             return;
@@ -704,7 +669,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
 
         if (toConsume.isEmpty())
         {
-            if (!computeDrink() || !computeExperienceConsumption())
+            if (!computeDrink())
                 return;
 
             finishCrafting();
@@ -811,7 +776,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         {
             if (i > 0)
                 names.append(", ");
-            names.append(Component.translatable(aspects.get(i).translatableName()));
+            names.append(aspects.get(i).named());
         }
         return names;
     }
@@ -982,81 +947,6 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         return 0;
     }
 
-    /**
-     * Once every ingredient is eaten, the altar drains the nearby experience skulls one by one, least filled first.
-     *
-     * @return true once the recipe experience is fully drained
-     */
-    private boolean computeExperienceConsumption()
-    {
-        var remaining = currentRecipe.getExperience() - experienceConsumed;
-        if (remaining <= 0)
-            return true;
-
-        if (consumingSkullPos == BlockPos.ZERO)
-        {
-            var skull = findSkullToDrain();
-            noSkull = skull == null;
-            if (skull != null)
-            {
-                consumingSkullPos = skull.getBlockPos().immutable();
-                skullConsumeProgress = 0;
-                play(VoidHeartSounds.ALTAR_DRAW, varied());
-            }
-            return false;
-        }
-
-        if (!(level.getBlockEntity(consumingSkullPos) instanceof ExperienceSkullTile skull) || skull.getExperience() <= 0)
-        {
-            consumingSkullPos = BlockPos.ZERO;
-            skullConsumeProgress = 0;
-            return false;
-        }
-
-        if (skullConsumeProgress < EXPERIENCE_EATING_TIME)
-        {
-            skullConsumeProgress++;
-            return false;
-        }
-
-        var taken = Math.min(remaining, skull.getExperience());
-        skull.setExperience(skull.getExperience() - taken);
-        skull.setChanged();
-        experienceConsumed += taken;
-        play(VoidHeartSounds.ALTAR_DRAIN, varied());
-        play(VoidHeartSounds.ALTAR_DRAIN_SOUL, varied());
-
-        consumingSkullPos = BlockPos.ZERO;
-        skullConsumeProgress = 0;
-        setChanged();
-        return experienceConsumed >= currentRecipe.getExperience();
-    }
-
-    private ExperienceSkullTile findSkullToDrain()
-    {
-        ExperienceSkullTile leastFilled = null;
-        for (var pos : BlockPos.betweenClosed(getBlockPos().offset(-SKULL_SEARCH_RADIUS, -1, -SKULL_SEARCH_RADIUS), getBlockPos().offset(SKULL_SEARCH_RADIUS, 3, SKULL_SEARCH_RADIUS)))
-        {
-            if (level.getBlockEntity(pos) instanceof ExperienceSkullTile skull && skull.getExperience() > 0
-                    && (leastFilled == null || skull.getExperience() < leastFilled.getExperience()))
-                leastFilled = skull;
-        }
-        return leastFilled;
-    }
-
-    /**
-     * Experience drained for a craft that did not complete is given back as orbs.
-     */
-    private void refundExperience()
-    {
-        if (experienceConsumed > 0 && getLevel() instanceof ServerLevel serverLevel)
-            ExperienceOrb.award(serverLevel, Vec3.atCenterOf(getBlockPos().above()), experienceConsumed);
-
-        experienceConsumed = 0;
-        consumingSkullPos = BlockPos.ZERO;
-        skullConsumeProgress = 0;
-    }
-
     private void playParticleEffects()
     {
         if (!stack.isEmpty() && isCrafting)
@@ -1087,17 +977,6 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
                 }
             }
 
-            if (consumingSkullPos != BlockPos.ZERO && skullBezierFirstPoint != null)
-            {
-                for (int index = 0; index < 2; index++)
-                {
-                    getLevel().addParticle(new AltarExperienceParticleEffect(skullBezierFirstPoint, skullBezierSecondPoint),
-                            consumingSkullPos.getX() + 0.5,
-                            consumingSkullPos.getY() + 0.5,
-                            consumingSkullPos.getZ() + 0.5,
-                            rift.x(), rift.y(), rift.z());
-                }
-            }
         }
 
         if (coolProgress == 1)
@@ -1191,7 +1070,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
      */
     public enum Stall
     {
-        NONE, PILLARS, NO_RITE, RESEARCH, INGREDIENTS, ITEM, SKULL, ESSENCE
+        NONE, PILLARS, NO_RITE, RESEARCH, INGREDIENTS, ITEM, ESSENCE
     }
 
     /**
@@ -1209,9 +1088,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
             var next = getNextItemToEat();
             if (!next.isEmpty())
                 return consumingPillarIndex == -1 && cachedToConsume.isEmpty() ? Stall.ITEM : Stall.NONE;
-            if (drinking && !thirst.isEmpty())
-                return Stall.ESSENCE;
-            return !drinking && noSkull && experienceConsumed < currentRecipe.getExperience() ? Stall.SKULL : Stall.NONE;
+            return drinking && !thirst.isEmpty() ? Stall.ESSENCE : Stall.NONE;
         }
 
         if (resultLying)
@@ -1314,7 +1191,6 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         pillars.forEach(pillar -> pillar.addAltar(getBlockPos()));
 
         warmProgress = 0;
-        noSkull = false;
         resultLying = false;
     }
 
@@ -1344,7 +1220,6 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
     private void stopCrafting()
     {
         dropAteItems();
-        refundExperience();
         giveBackDrink();
         recipeState = null;
         recipeProgress = 0;
@@ -1381,9 +1256,6 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         drunk.clear();
         drinking = false;
         thirst = List.of();
-        experienceConsumed = 0;
-        consumingSkullPos = BlockPos.ZERO;
-        skullConsumeProgress = 0;
         isCrafting = false;
         resultLying = true;
         sync();
@@ -1477,19 +1349,14 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         return new Vector3f(consumingPillarPos.getX() + 0.5F, consumingPillarPos.getY() + 1 + 4 / 16F, consumingPillarPos.getZ() + 0.5F);
     }
 
-    private Vector3f skullStreamStart()
-    {
-        return new Vector3f(consumingSkullPos.getX() + 0.5F, consumingSkullPos.getY() + 0.5F, consumingSkullPos.getZ() + 0.5F);
-    }
-
     private long clientTime()
     {
         return getLevel() == null ? 0 : getLevel().getGameTime();
     }
 
-    private void endRibbons(boolean experience, long time)
+    private void endRibbons(long time)
     {
-        ribbons.replaceAll(ribbon -> ribbon.experience() == experience ? ribbon.ended(time) : ribbon);
+        ribbons.replaceAll(ribbon -> ribbon.ended(time));
     }
 
     private void computeBezier()
@@ -1497,13 +1364,6 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         var points = computeBezier(pillarStreamStart());
         bezierFirstPoint = points[0];
         bezierSecondPoint = points[1];
-    }
-
-    private void computeSkullBezier()
-    {
-        var points = computeBezier(skullStreamStart());
-        skullBezierFirstPoint = points[0];
-        skullBezierSecondPoint = points[1];
     }
 
     /**
@@ -1564,7 +1424,6 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
             stack = ItemStack.EMPTY;
         Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, getStack());
         dropAteItems();
-        refundExperience();
         giveBackDrink();
         refundToReserve();
         super.preRemoveSideEffects(pos, state);

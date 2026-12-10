@@ -24,7 +24,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.UUID;
 
 /**
- * Holds the essence element glyphs are paid in, one small tank for each of the four, filled by Ravenous Relays like any machine. Nothing is drawn back out.
+ * Holds the essence element glyphs are paid in, one small tank for each of the six, filled by Ravenous Relays like any machine. Nothing is drawn back out.
  * <p>
  * It also keeps the slate or staff laid on it, saved and synced so it is drawn above the table for anyone to see, and dropped only when the table breaks.
  * <p>
@@ -33,7 +33,7 @@ import java.util.UUID;
  */
 public class GravingTableTile extends TileBase implements IEssenceReceiver
 {
-    private static final int ASPECTS = 4;
+    private static final int ASPECTS = 6;
 
     private @Nullable UUID owner;
     /** Which way the slate's top edge points, away from whoever placed the table, so they read it upright. */
@@ -120,8 +120,7 @@ public class GravingTableTile extends TileBase implements IEssenceReceiver
     }
 
     /**
-     * The essence an element's charge is paid in, or null for Void and Offering, which are not essences. Hunger is charged with Suffering, the ley element it
-     * doubles.
+     * The essence an element's charge is paid in. Hunger is charged with Suffering, the ley element it doubles.
      */
     public static @Nullable EssenceType essenceOf(Glyph element)
     {
@@ -131,13 +130,28 @@ public class GravingTableTile extends TileBase implements IEssenceReceiver
             case STILLNESS -> EssenceRegistry.STILLNESS;
             case SUFFERING, HUNGER -> EssenceRegistry.SUFFERING;
             case CONTRAVOID -> EssenceRegistry.CONTRAVOID;
+            case VOID -> EssenceRegistry.VOID;
+            case OFFERING -> EssenceRegistry.OFFERING;
             default -> null;
+        };
+    }
+
+    /**
+     * Whether ley carries this element, so a face rune laid on it refills from the ley under it. Void and Offering never run in ley.
+     */
+    public static boolean drawsLey(Glyph element)
+    {
+        return switch (element)
+        {
+            case FIERY, STILLNESS, SUFFERING, HUNGER, CONTRAVOID -> true;
+            default -> false;
         };
     }
 
     private static boolean taken(EssenceType type)
     {
-        return type == EssenceRegistry.FIERY || type == EssenceRegistry.STILLNESS || type == EssenceRegistry.SUFFERING || type == EssenceRegistry.CONTRAVOID;
+        return type == EssenceRegistry.FIERY || type == EssenceRegistry.STILLNESS || type == EssenceRegistry.SUFFERING || type == EssenceRegistry.CONTRAVOID
+                || type == EssenceRegistry.VOID || type == EssenceRegistry.OFFERING;
     }
 
     @Override

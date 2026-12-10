@@ -159,7 +159,7 @@ public final class ForgeSlotHintRender
                 tracks.addAll(BeamResolver.resolve(new LevelBeamWorldView(level), forge.getBlockPos()).tracks());
         });
 
-        // A relay never takes a spot a collector or skull may want
+        // A relay never takes a spot a collector may want
         var pairTops = new HashSet<BlockPos>();
         tracks.forEach(track -> pairTops.addAll(track.pairTops()));
 

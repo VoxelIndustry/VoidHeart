@@ -29,6 +29,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.essence.EssenceReceivers;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
+import net.voxelindustry.voidheart.common.content.essence.OfferingHarvest;
 import net.voxelindustry.voidheart.common.content.essence.IEssenceReceiver;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
@@ -961,7 +962,7 @@ public final class FaceRunes
         int capacity = FacePower.capacity(runesOf(complex, element));
         if (power.spaceFor(element, capacity) <= 0)
             return false;
-        if (GravingTableTile.essenceOf(element) != null)
+        if (GravingTableTile.drawsLey(element))
         {
             float met = LeyPower.supply(level, place.block(), RuneBalance.FACE_LEY_NEED);
             return power.fill(element, Math.round(RuneBalance.FACE_LEY_CHARGE * met), capacity) > 0;
@@ -1008,7 +1009,7 @@ public final class FaceRunes
         return store != null && store.nonEmptyViews().iterator().hasNext();
     }
 
-    /** An Offering rune drinks the experience orbs that come to rest before it, whole or not at all. */
+    /** An Offering rune drinks the experience orbs that come to rest before it, whole or not at all, as a collector turns them into Offering. */
     private static boolean drinkOrbs(ServerLevel level, LaidComplex complex, LaidComplex.Node node, FacePower power, Place place)
     {
         if (node.rune().single(GlyphRole.ELEMENT).orElse(null) != Glyph.OFFERING)
@@ -1019,7 +1020,7 @@ public final class FaceRunes
         {
             // A merged orb stands for several of its value, all drunk with it
             long points = (long) orb.getValue() * ((ExperienceOrbAccessor) orb).voidheart$count();
-            int charge = (int) Math.min(Integer.MAX_VALUE, (long) Math.floor(points / RuneBalance.OFFERING_POINTS_PER_CHARGE));
+            int charge = (int) Math.min(Integer.MAX_VALUE, OfferingHarvest.essenceOf(points));
             if (orb.isRemoved() || charge > power.spaceFor(Glyph.OFFERING, capacity))
                 continue;
             power.fill(Glyph.OFFERING, charge, capacity);

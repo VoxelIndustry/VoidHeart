@@ -80,16 +80,19 @@ class AltarDraughtCoverageTest
     }
 
     @Test
-    void draughts_eachTakeOneAspect() throws IOException
+    void draughts_eachTakeOneLeyAspect_andOfferingWhereExperienceWas() throws IOException
     {
         var aspects = new HashSet<String>();
         for (var recipe : drinkingRecipes())
         {
             var drunk = read(ALTAR_RECIPES.resolve(recipe + ".json")).getAsJsonObject("aspects");
-            assertThat(drunk.size()).as(recipe).isEqualTo(1);
+            // Offering stands in for the experience the rites once drank from skulls, beside their one ley aspect
+            assertThat(drunk.keySet().stream().filter(aspect -> !aspect.equals("voidheart:offering")).count()).as(recipe).isLessThanOrEqualTo(1);
+            assertThat(drunk.size()).as(recipe).isPositive();
             drunk.entrySet().forEach(entry -> assertThat(entry.getValue().getAsInt()).as(recipe).isPositive());
             aspects.addAll(drunk.keySet());
         }
-        assertThat(aspects).containsExactlyInAnyOrder("voidheart:fiery", "voidheart:stillness", "voidheart:suffering", "voidheart:contravoid");
+        assertThat(aspects).containsExactlyInAnyOrder("voidheart:fiery", "voidheart:stillness", "voidheart:suffering", "voidheart:contravoid",
+                "voidheart:offering");
     }
 }

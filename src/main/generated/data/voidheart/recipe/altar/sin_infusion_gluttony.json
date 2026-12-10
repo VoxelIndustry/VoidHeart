@@ -1,9 +1,9 @@
 {
   "type": "voidheart:altar",
   "aspects": {
-    "voidheart:fiery": 2000
+    "voidheart:fiery": 2000,
+    "voidheart:offering": 3150
   },
-  "experience": 315,
   "inputs": {
     "minecraft:itemstack": [
       {

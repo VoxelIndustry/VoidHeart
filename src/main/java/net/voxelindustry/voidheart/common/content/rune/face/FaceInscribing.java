@@ -60,17 +60,17 @@ public final class FaceInscribing
     }
 
     /**
-     * What graving one face costs, all paid or none: ink, shards of each temper's habit, essence of each element, and experience levels. Profane glyphs are
+     * What graving one face costs, all paid or none: ink, shards of each temper's habit and essence of each element. Profane glyphs are
      * paid in the graver's own corruption, which can always be paid.
      */
-    record Price(int ink, Map<CrystalHabit, Integer> shards, Map<EssenceType, Integer> essences, int levels, int corruption)
+    record Price(int ink, Map<CrystalHabit, Integer> shards, Map<EssenceType, Integer> essences, int corruption)
     {
         static Price of(Rune rune)
         {
             return NOTHING.plus(rune).plusInk(RuneBalance.FACE_INK);
         }
 
-        static final Price NOTHING = new Price(0, Map.of(), Map.of(), 0, 0);
+        static final Price NOTHING = new Price(0, Map.of(), Map.of(), 0);
 
         /** This price and every glyph of the rune's. */
         Price plus(Rune rune)
@@ -79,7 +79,6 @@ public final class FaceInscribing
             var shards = new EnumMap<CrystalHabit, Integer>(CrystalHabit.class);
             shards.putAll(this.shards);
             var essences = new LinkedHashMap<>(this.essences);
-            int levels = this.levels;
             int corruption = this.corruption;
             for (var placement : rune.placements())
             {
@@ -89,17 +88,16 @@ public final class FaceInscribing
                 {
                     case INK -> ink += cost.amount();
                     case SHARD -> shards.merge(glyph.habit(), cost.amount(), Integer::sum);
-                    case EXPERIENCE -> levels += cost.amount();
                     case CORRUPTION -> corruption += cost.amount();
                     case ESSENCE -> essences.merge(GravingTableTile.essenceOf(glyph), cost.amount(), Integer::sum);
                 }
             }
-            return new Price(ink, shards, essences, levels, corruption);
+            return new Price(ink, shards, essences, corruption);
         }
 
         Price plusInk(int more)
         {
-            return new Price(ink + more, shards, essences, levels, corruption);
+            return new Price(ink + more, shards, essences, corruption);
         }
     }
 
@@ -178,8 +176,6 @@ public final class FaceInscribing
 
     static boolean affords(Player player, PocketHoard.@Nullable Hoard hoard, Price price)
     {
-        if (player.experienceLevel < price.levels())
-            return false;
         if (held(player, hoard, FaceInscribing::isInk) < price.ink())
             return false;
         for (var shard : price.shards().entrySet())
@@ -193,7 +189,6 @@ public final class FaceInscribing
 
     static void pay(ServerPlayer player, PocketHoard.@Nullable Hoard hoard, Price price)
     {
-        player.giveExperienceLevels(-price.levels());
         Corruption.raise(player, price.corruption());
         take(player, hoard, FaceInscribing::isInk, price.ink());
         for (var shard : price.shards().entrySet())

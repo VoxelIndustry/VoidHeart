@@ -19,7 +19,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.voxelindustry.voidheart.common.content.repair.ExperienceSkullTile;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.RuneAct;
@@ -30,7 +29,6 @@ import net.voxelindustry.voidheart.common.content.rune.RuneColour;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
 import net.voxelindustry.voidheart.common.content.rune.RuneEffects;
 import net.voxelindustry.voidheart.common.content.rune.RuneHolders;
-import net.voxelindustry.voidheart.common.content.rune.RunePayment;
 import net.voxelindustry.voidheart.common.content.rune.RuneWard;
 import net.voxelindustry.voidheart.common.content.rune.SlateSize;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
@@ -45,7 +43,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * The forms, elements and tempers past Fiery and Stillness as Touch and Bolt, cast from a Rune Staff by a survival player: a Beam burns every zombie on its
  * line and stops at a wall; a Chain leaps from zombie to zombie and leaves a cow be; a Burst pins its caster too unless Clear; a Ward lays embers and is
  * quenched by a Stillness Bolt; Suffering's Touch opens a wound, Contravoid's strips effects, Void's folds only where the void reaches, and Offering's mends
- * for the caster's experience. A Stillness Touch quenches a fire it meets, a Scoured rune cleanses rather than burns, and a Wrung bolt drinks back charge.
+ * from its staff's charge. A Stillness Touch quenches a fire it meets, a Scoured rune cleanses rather than burns, and a Wrung bolt drinks back charge.
  * Then a sword's Fiery Burst on Strike lights the foe beside the one struck. Last, a Fiery Gullet keeps what it drags in, against its own blow's knockback
  * and a creature already moving away.
  */
@@ -323,52 +321,28 @@ public class RuneFormsClientTest implements FabricClientGameTest
         return server.computeOnServer(minecraft -> minecraft.overworld().getEntitiesOfClass(AbstractArrow.class, player(minecraft).getBoundingBox().inflate(30)).size());
     }
 
-    // (g) Offering's Touch mends for the caster's experience, gives nothing from an empty one, and draws on a skull nearby first
+    // (g) Offering's Touch mends from the staff's Offering charge, as any element does, and gives nothing from a spent staff
 
     private static void offering(ClientGameTestContext context, TestServerContext server)
     {
         var rune = staffRune(OFFERING, TOUCH);
-        int price = RunePayment.experience(RuneBalance.castCost(rune));
+        int price = RuneBalance.castCost(rune);
         var hurt = zombie(server, 0.5, 3);
         server.runOnServer(minecraft -> living(minecraft, hurt).setHealth(100));
-        server.runOnServer(minecraft ->
-        {
-            var player = player(minecraft);
-            player.setExperienceLevels(0);
-            player.setExperiencePoints(0);
-            player.totalExperience = 0;
-        });
         giveStaff(server, rune);
+        server.runOnServer(minecraft -> RuneHolders.setCharge(player(minecraft).getMainHandItem(), OFFERING, 0));
         castAt(context, server, 0.5, Y + 1.2, 3);
-        expect(health(server, hurt) == 100, "With no experience to give, Offering's Touch should mend nothing, health " + health(server, hurt));
+        expect(health(server, hurt) == 100, "A spent Offering staff should mend nothing, health " + health(server, hurt));
 
-        server.runOnServer(minecraft -> player(minecraft).giveExperiencePoints(price + 10));
+        server.runOnServer(minecraft -> RuneHolders.setCharge(player(minecraft).getMainHandItem(), OFFERING, price + 10));
         castAt(context, server, 0.5, Y + 1.2, 3);
         expect(health(server, hurt) > 100, "Offering's Touch should mend the zombie, health " + health(server, hurt));
-        int left = server.computeOnServer(minecraft -> player(minecraft).totalExperience);
-        expect(left == 10, "Offering's Touch should take " + price + " experience, left " + left);
-
-        // An Experience Skull nearby gives first, and the caster keeps their own
-        server.runCommand("setblock -2 " + Y + " -1 voidheart:experience_skull");
-        context.waitTicks(2);
-        server.runOnServer(minecraft ->
-        {
-            if (minecraft.overworld().getBlockEntity(new BlockPos(-2, Y, -1)) instanceof ExperienceSkullTile skull)
-                skull.setExperience(price + 5);
-        });
-        server.runOnServer(minecraft -> living(minecraft, hurt).setHealth(100));
-        castAt(context, server, 0.5, Y + 1.2, 3);
-        expect(health(server, hurt) > 100, "Offering's Touch should mend from the skull, health " + health(server, hurt));
-        int kept = server.computeOnServer(minecraft -> player(minecraft).totalExperience);
-        expect(kept == 10, "With a skull nearby, Offering should leave the caster's experience whole, left " + kept);
-        int inSkull = server.computeOnServer(minecraft -> minecraft.overworld().getBlockEntity(new BlockPos(-2, Y, -1)) instanceof ExperienceSkullTile skull
-                ? skull.getExperience() : -1);
-        expect(inSkull == 5, "Offering should take " + price + " experience from the skull, left in it " + inSkull);
-        server.runCommand("setblock -2 " + Y + " -1 minecraft:air");
+        int left = server.computeOnServer(minecraft -> RuneHolders.charge(player(minecraft).getMainHandItem()));
+        expect(left == 10, "Offering's Touch should draw " + price + " charge, left " + left);
         reset(context, server);
     }
 
-    // (g2) An Offering Beam binds a tether to the ally it reaches, mending it pulse by pulse for the caster's experience, until a wall comes between
+    // (g2) An Offering Beam binds a tether to the ally it reaches, mending it pulse by pulse on what the cast paid, until a wall comes between
 
     private static void tether(ClientGameTestContext context, TestServerContext server)
     {
@@ -380,11 +354,6 @@ public class RuneFormsClientTest implements FabricClientGameTest
             pet.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
             pet.setHealth(10);
             pet.setPersistenceRequired();
-            var player = player(minecraft);
-            player.setExperienceLevels(0);
-            player.setExperiencePoints(0);
-            player.totalExperience = 0;
-            player.giveExperiencePoints(500);
             return pet.getUUID();
         });
         giveStaff(server, staffRune(OFFERING, BEAM));
@@ -394,9 +363,9 @@ public class RuneFormsClientTest implements FabricClientGameTest
         context.takeScreenshot("rune-forms-tether");
         float later = health(server, wolf);
         expect(later >= first + 2 * RuneBalance.TETHER_HEAL - 0.01F, "The tether should keep mending the wolf, " + first + " then " + later);
-        int paid = server.computeOnServer(minecraft -> 500 - player(minecraft).totalExperience);
-        expect(paid > RunePayment.experience(RuneBalance.castCost(staffRune(OFFERING, BEAM))),
-                "The tether should keep taking the caster's experience past the cast, took " + paid);
+        int paid = server.computeOnServer(minecraft -> RuneBalance.STAFF_CHARGE - RuneHolders.charge(player(minecraft).getMainHandItem()));
+        int castCost = RuneBalance.castCost(staffRune(OFFERING, BEAM));
+        expect(paid == castCost, "The tether's pulses should be paid by the cast alone, " + castCost + " charge, took " + paid);
 
         // A wall between them breaks it
         server.runCommand("fill -1 " + Y + " 2 1 " + (Y + 2) + " 2 stone");

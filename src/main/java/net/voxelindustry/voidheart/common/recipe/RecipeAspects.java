@@ -6,6 +6,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
+import net.voxelindustry.voidheart.common.content.essence.OfferingHarvest;
 
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -36,6 +37,21 @@ final class RecipeAspects
             }
         }
         return Map.copyOf(parsed);
+    }
+
+    /**
+     * A recipe written before Offering asked for experience points under "experience": each is asked again as Offering, at its price.
+     */
+    static Map<EssenceType, Integer> withLegacyExperience(Map<EssenceType, Integer> aspects, JsonObject json)
+    {
+        if (!json.has("experience"))
+            return aspects;
+        long offering = OfferingHarvest.priceOf(json.get("experience").getAsInt());
+        if (offering <= 0)
+            return aspects;
+        var merged = new LinkedHashMap<>(aspects);
+        merged.merge(EssenceRegistry.OFFERING, (int) Math.min(Integer.MAX_VALUE, offering), Integer::sum);
+        return Map.copyOf(merged);
     }
 
     static void toJson(JsonObject json, Map<EssenceType, Integer> aspects)

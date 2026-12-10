@@ -22,12 +22,7 @@ public class AltarRecipe extends RecipeBase
     @Getter
     private int time;
     /**
-     * Experience points drained from the nearby experience skulls once every ingredient is eaten, least filled first.
-     */
-    @Getter
-    private int experience;
-    /**
-     * Essence drunk through the relays reaching the altar once every ingredient is eaten, before any experience.
+     * Essence drunk through the relays reaching the altar once every ingredient is eaten. What recipes once drained from skulls as experience is Offering.
      */
     @Getter
     private Map<EssenceType, Integer> aspects = Map.of();
@@ -138,12 +133,6 @@ public class AltarRecipe extends RecipeBase
         return catalystChoices().stream().map(this::resultFor).toList();
     }
 
-    public AltarRecipe withExperience(int experience)
-    {
-        this.experience = experience;
-        return this;
-    }
-
     public AltarRecipe withAspects(Map<EssenceType, Integer> aspects)
     {
         this.aspects = Map.copyOf(aspects);
@@ -162,16 +151,13 @@ public class AltarRecipe extends RecipeBase
         super.fromJson(json);
 
         this.time = json.get("time").getAsInt();
-        this.experience = json.has("experience") ? json.get("experience").getAsInt() : 0;
-        this.aspects = RecipeAspects.fromJson(json, "altar");
+        this.aspects = RecipeAspects.withLegacyExperience(RecipeAspects.fromJson(json, "altar"), json);
     }
 
     @Override
     public void toJson(JsonObject json)
     {
         json.addProperty("time", time);
-        if (experience != 0)
-            json.addProperty("experience", experience);
         RecipeAspects.toJson(json, aspects);
 
         super.toJson(json);
@@ -183,7 +169,6 @@ public class AltarRecipe extends RecipeBase
         super.fromByteBuf(buffer);
 
         this.time = buffer.readInt();
-        this.experience = buffer.readInt();
         this.aspects = RecipeAspects.fromByteBuf(buffer);
     }
 
@@ -193,7 +178,6 @@ public class AltarRecipe extends RecipeBase
         super.toByteBuf(buffer);
 
         buffer.writeInt(time);
-        buffer.writeInt(experience);
         RecipeAspects.toByteBuf(buffer, aspects);
     }
 }

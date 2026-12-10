@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.content.secondheart.ventricle;
 
 import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -9,7 +10,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
-import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -17,7 +17,12 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.steamlayer.tile.TileBase;
-import net.voxelindustry.voidheart.common.content.repair.ExperienceSkullTile;
+import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.essence.EssenceType;
+import net.voxelindustry.voidheart.common.content.essence.IEssenceReceiver;
+import net.voxelindustry.voidheart.common.content.essence.RelayNetwork;
+import net.voxelindustry.voidheart.common.content.hoard.HoardReach;
+import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.VoidGrafts;
 import net.voxelindustry.voidheart.common.content.secondheart.SecondHeart;
@@ -32,17 +37,18 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 import static net.voxelindustry.voidheart.common.content.secondheart.ventricle.VentricleBalance.*;
 
 /**
- * The Twin Ventricle's heart cradle, which runs the rite of the second heart. It takes the offering from one celebrant, draws its experience from
- * skulls nearby, then kindles the basins and beats while the celebrant stands in it, calling waves through tears, until the heart stops on them.
+ * The Twin Ventricle's heart cradle, which runs the rite of the second heart. It takes the offering from one celebrant, drinks the Offering essence that
+ * relays and the collectors and stores that see it feed it, then kindles the basins and beats while the celebrant stands in it, calling waves through tears, until the heart stops on them.
  * <p>
  * Clients get the phase, the progress and whether it is moving on, to draw the chamber's pulses, and count on between syncs.
  */
-public class HeartCradleTile extends TileBase
+public class HeartCradleTile extends TileBase implements IEssenceReceiver
 {
     public static final Identifier RESEARCH = Identifier.fromNamespaceAndPath(MODID, "second_heart");
 
@@ -57,6 +63,10 @@ public class HeartCradleTile extends TileBase
     private int               missing = VentricleLayout.BLOCKS;
     private boolean           running;
     private boolean           checkRequested = true;
+    /** Offering drunk for an offering that was taken back or broken off, owed to the stores the cradle reaches until they have room for it. */
+    private int               refund;
+    /** Whose rite drank the refund, so it goes to their pocket reserve if the cradle is broken before the stores take it. */
+    private @Nullable UUID    refundOwner;
 
     public HeartCradleTile(BlockPos pos, BlockState state)
     {
@@ -117,7 +127,6 @@ public class HeartCradleTile extends TileBase
         running = false;
         switch (ceremony.phase())
         {
-            case OFFERING -> drawExperience(level);
             case KINDLING, BEATING -> runRite(level);
             default ->
             {
@@ -125,6 +134,9 @@ public class HeartCradleTile extends TileBase
         }
         if (running != wasRunning || running && level.getGameTime() % SYNC_INTERVAL == 0)
             sync();
+
+        if (refund > 0 && level.getGameTime() % CHECK_INTERVAL == 0)
+            returnRefund();
     }
 
     private void checkStructure(ServerLevel level)
@@ -146,28 +158,41 @@ public class HeartCradleTile extends TileBase
         checkRequested = true;
     }
 
-    private void drawExperience(ServerLevel level)
+    @Override
+    public int spaceFor(EssenceType type)
     {
-        if (!ceremony.itemsComplete())
-            return;
-        int wanted = Math.min(EXPERIENCE_PER_TICK, ceremony.experienceNeeded());
-        for (var pos : BlockPos.betweenClosed(worldPosition.offset(-SKULL_RADIUS, -1, -SKULL_RADIUS), worldPosition.offset(SKULL_RADIUS, 3, SKULL_RADIUS)))
-        {
-            if (wanted <= 0)
-                break;
-            if (!(level.getBlockEntity(pos) instanceof ExperienceSkullTile skull) || skull.getExperience() <= 0)
-                continue;
-            int taken = ceremony.takeExperience(Math.min(wanted, skull.getExperience()));
-            skull.setExperience(skull.getExperience() - taken);
-            skull.setChanged();
-            wanted -= taken;
-        }
+        if (type != EssenceRegistry.OFFERING || ceremony.phase() != Phase.OFFERING || !ceremony.itemsComplete())
+            return 0;
+        return Math.max(0, ceremony.offeringNeeded());
+    }
+
+    @Override
+    public int receive(EssenceType type, int amount)
+    {
+        if (spaceFor(type) <= 0)
+            return 0;
+        int taken = ceremony.takeOffering(amount);
+        if (taken <= 0)
+            return 0;
         setChanged();
         if (ceremony.phase() == Phase.KINDLING)
         {
             level.playSound(null, worldPosition, VoidHeartSounds.VENTRICLE_KINDLE, SoundSource.BLOCKS, 1.5F, 1);
             sync();
         }
+        return taken;
+    }
+
+    @Override
+    public int amountOf(EssenceType type)
+    {
+        return 0;
+    }
+
+    @Override
+    public int extract(EssenceType type, int amount)
+    {
+        return 0;
     }
 
     private void runRite(ServerLevel level)
@@ -277,18 +302,17 @@ public class HeartCradleTile extends TileBase
         return null;
     }
 
-    void withdraw(ServerPlayer player)
+    public void withdraw(ServerPlayer player)
     {
-        int drawn = ceremony.experience();
+        int drunk = ceremony.offeringDrunk();
         var back = ceremony.withdraw(player.getUUID());
         if (back.isEmpty())
         {
             tellStatus(player);
             return;
         }
-        // What was already drunk from the skulls comes back too, as it does when the cradle is broken
-        if (drawn > 0)
-            player.giveExperiencePoints(drawn);
+        // What Offering was already drunk goes back to the stores the cradle reaches, as it does when the cradle is broken
+        owe(drunk, player.getUUID());
         for (var entry : back.entrySet())
             for (var stack : stacksOf(entry.getKey(), entry.getValue()))
                 if (!player.getInventory().add(stack))
@@ -367,10 +391,61 @@ public class HeartCradleTile extends TileBase
                 for (var stack : stacksOf(ingredient, ceremony.offered(ingredient)))
                     Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack);
             legacyContraption = ItemStack.EMPTY;
-            if (ceremony.phase() == Phase.OFFERING && ceremony.experience() > 0 && level instanceof ServerLevel serverLevel)
-                ExperienceOrb.award(serverLevel, Vec3.atCenterOf(pos), ceremony.experience());
+            if (ceremony.phase() == Phase.OFFERING)
+                owe(ceremony.offeringDrunk(), ceremony.celebrant());
         }
+        refundToReserve();
         super.preRemoveSideEffects(pos, state);
+    }
+
+    /**
+     * Owes Offering a stopped offering drank back to the stores the cradle reaches. Another player's pending refund is settled to their reserve first, so
+     * each gets back what their own offering drank.
+     */
+    private void owe(int amount, @Nullable UUID owner)
+    {
+        if (amount <= 0)
+            return;
+        if (refund > 0 && refundOwner != null && !refundOwner.equals(owner))
+            refundToReserve();
+        refund += amount;
+        refundOwner = owner;
+        returnRefund();
+        setChanged();
+    }
+
+    /**
+     * Gives the refund back to the stores the cradle's relays reach or that see it, keeping what none of them can take for later.
+     */
+    private void returnRefund()
+    {
+        if (refund <= 0 || !(level instanceof ServerLevel))
+            return;
+        int left = refund;
+        for (var store : RelayNetwork.storesWithRoomOfReceiver(level, worldPosition, EssenceRegistry.OFFERING).values())
+        {
+            left -= store.receive(EssenceRegistry.OFFERING, Math.min(left, store.spaceFor(EssenceRegistry.OFFERING)));
+            if (left <= 0)
+                break;
+        }
+        left = Math.max(0, left);
+        if (left == refund)
+            return;
+        refund = left;
+        if (refund == 0)
+            refundOwner = null;
+        setChanged();
+    }
+
+    /**
+     * The cradle is going: what is still owed goes to the pocket reserve of whoever's offering drank it, all of it.
+     */
+    private void refundToReserve()
+    {
+        if (refund > 0 && refundOwner != null && level instanceof ServerLevel server && !HoardReach.forbidden(server))
+            PocketHoard.get(server.getServer()).of(refundOwner).restoreEssence(EssenceRegistry.OFFERING, refund);
+        refund = 0;
+        refundOwner = null;
     }
 
     //
@@ -408,6 +483,8 @@ public class HeartCradleTile extends TileBase
         if (ceremony.offered(Ingredient.DARK_AMALGAM) == 0)
             legacyContraption = ItemStack.EMPTY;
         complete = tag.getBooleanOr("complete", false);
+        refund = Math.max(0, tag.getIntOr("refund", 0));
+        refundOwner = tag.read("refund_owner", UUIDUtil.CODEC).orElse(null);
         missing = tag.getIntOr("missing", VentricleLayout.BLOCKS);
         running = tag.getBooleanOr("running", false);
         var axis = tag.getStringOr("axis", "x").equals("z") ? Direction.Axis.Z : Direction.Axis.X;
@@ -424,6 +501,10 @@ public class HeartCradleTile extends TileBase
         if (!legacyContraption.isEmpty())
             tag.store("contraption", ItemStack.CODEC, legacyContraption);
         tag.putBoolean("complete", complete);
+        if (refund > 0)
+            tag.putInt("refund", refund);
+        if (refundOwner != null)
+            tag.store("refund_owner", UUIDUtil.CODEC, refundOwner);
         tag.putInt("missing", missing);
         tag.putBoolean("running", running);
         tag.putString("axis", orientation.axis() == Direction.Axis.Z ? "z" : "x");

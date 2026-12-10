@@ -14,8 +14,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * What a laid complex runs on: who laid it and the charge it holds of each of its runes' elements. Offering's charge is experience it drank, counted in
- * the charge another element would draw. Never decays, and a rune that can't pay is dark and waits.
+ * What a laid complex runs on: who laid it and the charge it holds of each of its runes' elements. An Offering rune also drinks experience orbs as
+ * Offering. Never decays, and a rune that can't pay is dark and waits.
  */
 public final class FacePower
 {

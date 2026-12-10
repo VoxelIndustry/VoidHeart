@@ -6,7 +6,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 
 /**
- * Look of an experience orb on a particle: one of the smaller orbs of the vanilla orb sheet, shimmering green to yellow.
+ * Look of an experience orb on a particle: one of the smaller orbs of the vanilla orb sheet, which is grey so a tint gives its colour.
  */
 final class ExperienceOrbLook
 {
@@ -19,9 +19,12 @@ final class ExperienceOrbLook
     private final int   icon;
     private final float colorOffset;
 
-    ExperienceOrbLook(RandomSource random)
+    /**
+     * @param largest the largest orb of the sheet it may take, from 0 for the smallest
+     */
+    ExperienceOrbLook(RandomSource random, int largest)
     {
-        icon = random.nextInt(MAX_ICON + 1);
+        icon = random.nextInt(Math.min(largest, MAX_ICON) + 1);
         colorOffset = random.nextFloat() * Mth.TWO_PI;
     }
 
@@ -31,12 +34,14 @@ final class ExperienceOrbLook
     }
 
     /**
-     * Same shimmer as experience orbs.
+     * Shimmers between two colours at the pace of an experience orb's shimmer.
      */
-    void applyColor(SingleQuadParticle particle, int age)
+    void applyColor(SingleQuadParticle particle, int age, int dim, int bright)
     {
-        var phase = (age + colorOffset) / 2F;
-        particle.setColor((Mth.sin(phase) + 1) * 0.5F, 1F, (Mth.sin(phase + 4.1887903F) + 1) * 0.1F);
+        float shade = (Mth.sin((age + colorOffset) / 2F) + 1) * 0.5F;
+        particle.setColor(Mth.lerp(shade, (dim >> 16 & 0xFF) / 255F, (bright >> 16 & 0xFF) / 255F),
+                Mth.lerp(shade, (dim >> 8 & 0xFF) / 255F, (bright >> 8 & 0xFF) / 255F),
+                Mth.lerp(shade, (dim & 0xFF) / 255F, (bright & 0xFF) / 255F));
     }
 
     float u0(TextureAtlasSprite sprite)

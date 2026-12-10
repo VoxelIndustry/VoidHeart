@@ -90,7 +90,7 @@ public final class RavenousEngineJade
 
         private static Component aspectName(EngineFuel fuel)
         {
-            return Component.translatable(RavenousEngineTile.essenceOf(fuel).translatableName());
+            return RavenousEngineTile.essenceOf(fuel).named();
         }
 
         @Override

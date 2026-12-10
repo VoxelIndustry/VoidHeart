@@ -37,7 +37,7 @@ public class RavenousStorageItemBlock extends BlockItem implements GeoItem
         var storage = stack.get(VoidHeartDataComponents.ESSENCE_STORAGE);
         if (storage != null)
         {
-            tooltip.accept(Component.translatable(storage.type().translatableName()));
+            tooltip.accept(storage.type().named());
             tooltip.accept(Component.literal(storage.amount() + " / " + storage.maximumAmount()));
         }
         else

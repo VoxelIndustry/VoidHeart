@@ -146,7 +146,7 @@ public class AthanorProvider implements StreamServerDataProvider<BlockAccessor, 
                             return;
                         var type = EssenceRegistry.ESSENCE_REGISTRY.getValue(id);
                         int gathered = data.gathered().getOrDefault(id, 0);
-                        tooltip.add(Component.translatable(type.translatableName())
+                        tooltip.add(type.named()
                                 .append(": " + gathered + "/" + required)
                                 .withStyle(gathered >= required ? ChatFormatting.GREEN : ChatFormatting.YELLOW));
                     });
