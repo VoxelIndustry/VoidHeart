@@ -4,6 +4,7 @@ import net.minecraft.network.chat.Component;
 import net.voxelindustry.voidheart.common.content.armor.ArmorBalance;
 import net.voxelindustry.voidheart.common.content.armor.ArmorModule;
 import net.voxelindustry.voidheart.common.content.armor.VoidArmorContent;
+import net.voxelindustry.voidheart.common.content.essence.OfferingHarvest;
 import net.voxelindustry.voidheart.common.content.research.VoidGrafts;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexFiring;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexRules;
@@ -30,7 +31,7 @@ public final class RuneRei
     {
         var table = new ArrayList<Component>();
         table.add(line("rune.table_tanks", amount(RuneBalance.TABLE_TANK)));
-        table.add(line("rune.table_prices", RuneBalance.ELEMENT_ESSENCE, RuneBalance.ELEMENT_EXPERIENCE));
+        table.add(line("rune.table_prices", RuneBalance.ELEMENT_ESSENCE));
         for (var role : GlyphRole.values())
             table.add(weights(role));
         page(RuneContent.GRAVING_TABLE, "ley_glyphs", table.toArray(Component[]::new));
@@ -39,7 +40,6 @@ public final class RuneRei
                 line("rune.staff_charge", amount(RuneBalance.STAFF_CHARGE), RuneBalance.STAFF_CASTS),
                 line("rune.staff_cast", RuneBalance.CAST_BASE, RuneBalance.CAST_PER_WEIGHT, RuneBalance.CAST_WINDUP),
                 line("rune.staff_rest", RuneBalance.COOLDOWN_BASE, RuneBalance.COOLDOWN_PER_WEIGHT, number(RuneBalance.SEARING_REST)),
-                line("rune.offering", number(RuneBalance.OFFERING_POINTS_PER_CHARGE), RuneBalance.OFFERING_SKULL_RADIUS),
                 line("rune.fouled", RuneBalance.FOULED_CORRUPTION, RuneBalance.PROFANE_CORRUPTION, RuneBalance.PROFANE_LAYING));
 
         page(RuneContent.RUNE_PEDESTAL, "ley_glyphs",
@@ -52,7 +52,7 @@ public final class RuneRei
 
         page(RuneContent.GRAVING_INK, "ley_glyphs",
                 line("rune.face", RuneBalance.FACE_INK, RuneBalance.FACE_CHARGE, RuneBalance.FACE_START_CHARGE),
-                line("rune.face_refill", RuneBalance.FACE_LEY_CHARGE, RuneBalance.FACE_REFILL_TICKS, RuneBalance.FACE_VOID_POUR));
+                line("rune.face_refill", RuneBalance.FACE_LEY_CHARGE, RuneBalance.FACE_REFILL_TICKS, RuneBalance.FACE_VOID_POUR, OfferingHarvest.PER_POINT));
 
         page(VoidArmorContent.MODULES.get(ArmorModule.RUNE_MOUNT), "greater_glyphs",
                 line("rune.mount", ArmorBalance.RUNE_DRAIN_PER_CHARGE));
@@ -61,7 +61,6 @@ public final class RuneRei
                 line("rune.mark_room", MarkRules.room(VoidGrafts.VEIN), MarkRules.MOST),
                 line("rune.mark_hunger", number(MarkRules.EXHAUSTION_PER_CHARGE), RuneBalance.CAST_BASE, RuneBalance.CAST_PER_WEIGHT),
                 line("rune.mark_void", number(VoidGrafts.hungerFactor(VoidGrafts.VEIN, true)), number(VoidGrafts.hungerFactor(VoidGrafts.VEIN, false))),
-                line("rune.mark_offering", number(RuneBalance.OFFERING_POINTS_PER_CHARGE), RuneBalance.OFFERING_SKULL_RADIUS),
                 line("rune.mark_scour", MarkRules.SCOUR_SALT, number(MarkRules.SCOUR_BURN)));
 
         var sizes = new ArrayList<Component>();

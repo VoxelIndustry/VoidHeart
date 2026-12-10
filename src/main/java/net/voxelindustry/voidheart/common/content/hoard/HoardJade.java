@@ -5,6 +5,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.IServerDataProvider;
@@ -137,7 +138,7 @@ public final class HoardJade
             for (int index = 0; index < aspects.size(); index++)
             {
                 var entry = aspects.getCompoundOrEmpty(index);
-                tooltip.add(Component.translatable(entry.getStringOr("name", "")));
+                tooltip.add(EssenceType.named(entry.getStringOr("name", "")));
                 tooltip.append(Component.literal("  " + entry.getLongOr("amount", 0) + " / " + entry.getLongOr("capacity", 0)));
             }
             var free = data.getLongOr("free", 0);

@@ -17,12 +17,13 @@ import net.voxelindustry.voidheart.common.energy.VoidEnergy;
 
 /**
  * Holds a staff, weapon or armor piece floating over it and pours charge into its rune: essence of the rune's element from its tanks, which Ravenous Relays
- * fill like any machine, or void energy drawn from the network for a Void rune. Whether it poured last time is synced, so the script rising to the tool is
- * only drawn while it charges, and each pour is synced so the ring round the tool follows its charge.
+ * fill like any machine, Void and Offering included. A Void rune with no Void essence to pour drinks void energy from the network instead. Whether it poured
+ * last time is synced, so the script rising to the tool is only drawn while it charges, and each pour is synced so the ring round the tool follows its
+ * charge.
  */
 public class RunePedestalTile extends TileBase implements IEssenceReceiver
 {
-    private static final int ASPECTS = 4;
+    private static final int ASPECTS = 6;
 
     @Getter
     private ItemStack held = ItemStack.EMPTY;
@@ -129,7 +130,8 @@ public class RunePedestalTile extends TileBase implements IEssenceReceiver
                 if (poured > 0)
                     tanks.drain(essence, poured);
             }
-            else if (element == Glyph.VOID)
+            // A Void rune with no Void essence poured still drinks the void energy around it
+            if (poured == 0 && element == Glyph.VOID)
             {
                 poured = PedestalPour.fromVoid(charge, capacity, VoidEnergy.available(level, worldPosition));
                 if (poured > 0)

@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.content.repair;
 
+import net.voxelindustry.voidheart.common.content.essence.OfferingHarvest;
+
 /**
  * How much the mending altar restores, on the same terms as an anvil and the Mending enchantment.
  */
@@ -23,7 +25,16 @@ public final class MendingRepair
     }
 
     /**
-     * @return the experience drawn in one gulp: no more than the gulp, the skull holds, or the tool still needs
+     * @return the Offering that mends this much damage: the experience Mending would spend on it, at Offering's price
+     */
+    public static long offeringFor(int damage)
+    {
+        long points = (Math.max(0, damage) + DURABILITY_PER_EXPERIENCE - 1) / DURABILITY_PER_EXPERIENCE;
+        return points * OfferingHarvest.PRICE_PER_POINT;
+    }
+
+    /**
+     * @return the experience's worth spent in one gulp: no more than the gulp, what is held, or the tool still needs
      */
     public static int experienceToDrain(int damage, int available, int gulp)
     {

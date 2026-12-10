@@ -11,6 +11,7 @@ import com.geckolib.animatable.GeoBlockEntity;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -71,6 +72,12 @@ public class RavenousCollectorTile extends TileBase implements GeoBlockEntity
         if (world.isClientSide())
         {
             collector.tickHarvestStrands();
+            return;
+        }
+
+        if (collector.storage.type() == EssenceRegistry.OFFERING && world instanceof ServerLevel level)
+        {
+            OfferingHarvest.tick(level, collector);
             return;
         }
 

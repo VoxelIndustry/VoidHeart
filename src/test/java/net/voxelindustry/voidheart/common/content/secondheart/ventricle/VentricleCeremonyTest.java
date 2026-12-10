@@ -30,7 +30,7 @@ class VentricleCeremonyTest
         var ceremony = new VentricleCeremony();
         for (var ingredient : Ingredient.values())
             ceremony.offer(CELEBRANT, ingredient, 64);
-        ceremony.takeExperience(EXPERIENCE);
+        ceremony.takeOffering(RITE_OFFERING);
         return ceremony;
     }
 
@@ -54,16 +54,16 @@ class VentricleCeremonyTest
     }
 
     @Test
-    void takeExperience_onlyOnceEveryItemIsIn_thenKindles()
+    void takeOffering_onlyOnceEveryItemIsIn_thenKindles()
     {
         var ceremony = new VentricleCeremony();
         ceremony.offer(CELEBRANT, Ingredient.KERNACIAN_CORE, 1);
-        assertThat(ceremony.takeExperience(500)).isZero();
+        assertThat(ceremony.takeOffering(500)).isZero();
         for (var ingredient : Ingredient.values())
             ceremony.offer(CELEBRANT, ingredient, 64);
-        assertThat(ceremony.takeExperience(1000)).isEqualTo(1000);
+        assertThat(ceremony.takeOffering(1000)).isEqualTo(1000);
         assertThat(ceremony.phase()).isEqualTo(Phase.OFFERING);
-        assertThat(ceremony.takeExperience(1000)).isEqualTo(EXPERIENCE - 1000);
+        assertThat(ceremony.takeOffering(RITE_OFFERING)).isEqualTo(RITE_OFFERING - 1000);
         assertThat(ceremony.phase()).isEqualTo(Phase.KINDLING);
     }
 

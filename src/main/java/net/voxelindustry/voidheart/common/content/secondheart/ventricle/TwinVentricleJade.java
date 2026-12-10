@@ -135,7 +135,7 @@ public final class TwinVentricleJade
         private static Component aspect(String id)
         {
             var type = EssenceRegistry.ESSENCE_REGISTRY.getValue(Identifier.parse(id));
-            return type == null ? Component.literal(id) : Component.translatable(type.translatableName());
+            return type == null ? Component.literal(id) : type.named();
         }
 
         @Override

@@ -44,8 +44,6 @@ public class ShatterForgeProvider implements StreamServerDataProvider<BlockAcces
                     forge.getBeamComposition(),
                     new BeamComposition(crafting ? forge.getRequiredAspects() : Map.of(), 0),
                     error == null ? "" : error.name(),
-                    crafting ? forge.getRequiredExperience() : 0,
-                    forge.getAvailableExperience(),
                     forge.isOutputBlocking() ? STALL_OUTPUT : forge.hasNoRecipe() ? STALL_NO_RECIPE : STALL_NONE);
         }
         return null;
@@ -65,7 +63,7 @@ public class ShatterForgeProvider implements StreamServerDataProvider<BlockAcces
      * A negative progress means the forge is not crafting. The stall says why an idle forge doesn't start where no formation error does.
      */
     public record Data(ItemStack input, float progress, ItemStack output, BeamComposition beam, BeamComposition required, String error,
-                       int requiredExperience, int availableExperience, int stall)
+                       int stall)
     {
         public static final StreamCodec<RegistryFriendlyByteBuf, Data> STREAM_CODEC = StreamCodec.composite(
                 ItemStack.OPTIONAL_STREAM_CODEC, Data::input,
@@ -74,8 +72,6 @@ public class ShatterForgeProvider implements StreamServerDataProvider<BlockAcces
                 BeamComposition.STREAM_CODEC, Data::beam,
                 BeamComposition.STREAM_CODEC, Data::required,
                 ByteBufCodecs.STRING_UTF8, Data::error,
-                ByteBufCodecs.VAR_INT, Data::requiredExperience,
-                ByteBufCodecs.VAR_INT, Data::availableExperience,
                 ByteBufCodecs.VAR_INT, Data::stall,
                 Data::new);
 
@@ -128,7 +124,7 @@ public class ShatterForgeProvider implements StreamServerDataProvider<BlockAcces
         private static void appendBeam(ITooltip tooltip, BeamComposition beam)
         {
             beam.attuned().forEach((type, amount) ->
-                    tooltip.add(Component.translatable(type.translatableName()).append(": " + amount)));
+                    tooltip.add(type.named().append(": " + amount)));
 
             if (beam.unattuned() > 0)
                 tooltip.add(Component.translatable("voidheart.jade.beam.unattuned").append(": " + beam.unattuned()));
@@ -139,17 +135,13 @@ public class ShatterForgeProvider implements StreamServerDataProvider<BlockAcces
             data.required().attuned().forEach((type, required) ->
             {
                 var supplied = data.beam().amount(type);
-                tooltip.add(Component.translatable(type.translatableName())
+                tooltip.add(type.named()
                         .append(": " + supplied + "/" + required)
                         .withStyle(supplied >= required ? ChatFormatting.GREEN : ChatFormatting.RED));
             });
 
             if (data.beam().unattuned() > 0)
                 tooltip.add(Component.translatable("voidheart.jade.beam.unattuned").append(": " + data.beam().unattuned()));
-
-            if (data.requiredExperience() > 0)
-                tooltip.add(Component.translatable("voidheart.jade.shatter_forge.experience", data.availableExperience(), data.requiredExperience())
-                        .withStyle(data.availableExperience() >= data.requiredExperience() ? ChatFormatting.GREEN : ChatFormatting.RED));
         }
 
         @Override

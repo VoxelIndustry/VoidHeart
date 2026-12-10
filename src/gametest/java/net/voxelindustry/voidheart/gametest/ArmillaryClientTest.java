@@ -18,6 +18,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.essence.RavenousCollectorTile;
+import net.voxelindustry.voidheart.common.content.essence.VoidHarvest;
 import net.voxelindustry.voidheart.client.ArmillaryTremor;
 import net.voxelindustry.voidheart.client.screen.ArmillaryScreen;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryChart;
@@ -98,6 +101,7 @@ public class ArmillaryClientTest implements FabricClientGameTest
                 int target = checkChart(context, server);
                 checkDialWhenReached(context, server);
                 checkOpening(context, server);
+                checkVoidPoured(context, server);
                 checkDialDraining(context, server);
                 context.getInput().pressKey(InputConstants.KEY_F1);
                 screenshotRings(context, server, "armillary-portal");
@@ -798,6 +802,40 @@ public class ArmillaryClientTest implements FabricClientGameTest
         context.waitTicks(10);
         server.runCommand("gamemode creative @a");
         context.waitTicks(60);
+    }
+
+    /**
+     * A way held open pours Void into a collector attuned with voidstone beside the armillary, by the bubble's depth. The collector is taken away after.
+     */
+    private static void checkVoidPoured(ClientGameTestContext context, TestServerContext server)
+    {
+        var collectorPos = CORE.offset(4, 0, 0);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            level.setBlockAndUpdate(collectorPos, VoidHeartBlocks.RAVENOUS_COLLECTOR.defaultBlockState());
+            var player = player(minecraft);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(VoidHeartBlocks.VOIDSTONE));
+            useOn(player, collectorPos);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            expect(voidCollector(minecraft, collectorPos).storage().type() == EssenceRegistry.VOID, "voidstone did not attune the collector to Void");
+        });
+        waitFor(context, server, VoidHarvest.EMIT_TICKS * 3, "an armillary holding a way open poured no Void into the collector beside it",
+                minecraft -> voidCollector(minecraft, collectorPos).storage().amount() > 0);
+        server.runOnServer(minecraft ->
+        {
+            int held = voidCollector(minecraft, collectorPos).storage().amount();
+            int perPour = VoidHarvest.fromBubble(armillary(minecraft).getConnection().difficulty());
+            expect(held % perPour == 0, "the armillary poured " + held + " Void, not a multiple of its depth's pour of " + perPour);
+            minecraft.overworld().removeBlock(collectorPos, false);
+        });
+    }
+
+    private static RavenousCollectorTile voidCollector(MinecraftServer minecraft, BlockPos pos)
+    {
+        if (minecraft.overworld().getBlockEntity(pos) instanceof RavenousCollectorTile collector)
+            return collector;
+        throw new AssertionError("No collector at " + pos);
     }
 
     /**

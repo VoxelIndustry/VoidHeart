@@ -89,12 +89,4 @@ class RuneTemperingTest
         assertThat(RuneBalance.cooldown(searing)).isEqualTo(Math.round(base * RuneBalance.SEARING_REST));
         assertThat(RuneBalance.cooldown(plain)).isEqualTo(RuneBalance.COOLDOWN_BASE + RuneBalance.COOLDOWN_PER_WEIGHT * plain.weight());
     }
-
-    @Test
-    void anOfferingCostsExperienceForTheChargeOthersDraw()
-    {
-        assertThat(RunePayment.experience(0)).isZero();
-        assertThat(RunePayment.experience(25)).isEqualTo((int) Math.ceil(25 * RuneBalance.OFFERING_POINTS_PER_CHARGE));
-        assertThat(RunePayment.experience(25)).isPositive();
-    }
 }

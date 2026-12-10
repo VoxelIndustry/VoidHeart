@@ -127,18 +127,27 @@ class RuneForetellingTest
     }
 
     @Test
-    void anOfferingHeldIsPaidInExperience_andOneLaidInCharge()
+    void anOfferingIsPaidInCharge_heldOrLaid()
     {
         var staff = RunePacking.pack(List.of(OFFERING, TOUCH), RuneCarrier.STAFF, SlateSize.LESSER, SlateSize.SUPREME);
         var staffLines = RuneForetelling.lines(staff, RuneCarrier.STAFF, ItemStack.EMPTY, false, null, null);
         assertThat(staffLines).extracting(RuneForetellingTest::flatten)
-                .anyMatch(text -> text.contains("foretell.cost.offering.rests " + RunePayment.experience(RuneBalance.castCost(staff)) + " "))
-                .noneMatch(text -> text.contains("foretell.cost.staff"));
+                .anyMatch(text -> text.contains("foretell.cost.staff " + RuneBalance.castCost(staff) + " "))
+                .noneMatch(text -> text.contains("foretell.cost.offering"));
         var face = RunePacking.pack(List.of(OFFERING, TOUCH, TREAD), RuneCarrier.FACE, SlateSize.LESSER, RuneCarrier.FACE.largest());
         assertThat(RuneForetelling.lines(face, RuneCarrier.FACE, ItemStack.EMPTY, false, null, null)).extracting(RuneForetellingTest::flatten)
                 .anyMatch(text -> text.contains("foretell.cost.face")).noneMatch(text -> text.contains("foretell.cost.offering"));
         for (var line : staffLines)
             checkKeys(line, "an Offering staff");
+    }
+
+    @Test
+    void anOfferingBeamPaysForItsTetherWhenCast()
+    {
+        var offeringBeam = RunePacking.pack(List.of(OFFERING, BEAM), RuneCarrier.STAFF, SlateSize.LESSER, SlateSize.SUPREME);
+        var fieryBeam = RunePacking.pack(List.of(FIERY, BEAM), RuneCarrier.STAFF, SlateSize.LESSER, SlateSize.SUPREME);
+        assertThat(offeringBeam.weight()).isEqualTo(fieryBeam.weight());
+        assertThat(RuneBalance.castCost(offeringBeam)).isEqualTo(RuneBalance.castCost(fieryBeam) + RuneBalance.TETHER_COST);
     }
 
     @Test

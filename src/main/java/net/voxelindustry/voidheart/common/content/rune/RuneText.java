@@ -65,7 +65,6 @@ public final class RuneText
         Component price = switch (cost.payment())
         {
             case ESSENCE -> Component.translatable(MODID + ".rune.price.essence", name(glyph));
-            case EXPERIENCE -> Component.translatable(MODID + ".rune.price.experience");
             case INK -> Component.translatable(MODID + ".rune.price.ink");
             case SHARD -> Component.translatable(MODID + ".rune.price.shard", Component.translatable(glyph.habit().translationKey()));
             case CORRUPTION -> Component.translatable(MODID + ".rune.price.corruption");

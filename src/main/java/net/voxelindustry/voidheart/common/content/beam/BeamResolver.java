@@ -29,9 +29,8 @@ import java.util.Set;
  * starts from the sum of its input tracks).</li>
  * <li>A collector retunes the whole beam to its aspect: the emitter collector, or a collector centred on top of a
  * pair (f = 3i+3, r 0, y+3). The collector nearest the endpoint wins and owns the whole contribution.</li>
- * <li>A focus has inputs on its back, left and right faces; each input face may start a track.</li>
- * <li>An experience skull centred on top of a pair (f = 3i+3, r 0, y+3) is an experience source, it does not touch
- * the beam.</li>
+ * <li>A focus has inputs on its back, left and right faces; each input face may start a track. An input track with
+ * nothing at its end sources neither an item nor an essence and is left unused.</li>
  * <li>The forge needs its own monolith pair and exactly one track (front or back); exactly one item pillar in the
  * whole graph.</li>
  * </ul>
@@ -83,7 +82,6 @@ public final class BeamResolver
         private final Set<BlockPos> structure = new LinkedHashSet<>();
         private final List<BeamSegment> segments = new ArrayList<>();
         private final List<BlockPos> itemSources = new ArrayList<>();
-        private final List<BlockPos> experienceSources = new ArrayList<>();
         private final Set<BlockPos> visitedFoci = new HashSet<>();
         private final List<BeamTrack> tracks = new ArrayList<>();
         private int totalPairs = 0;
@@ -108,7 +106,7 @@ public final class BeamResolver
             if (!conduitFront && !conduitBack)
                 throw new FormationException(FormationError.NO_PILLAR_AT_END);
 
-            var track = resolveTrack(forgePos, conduitFront ? front : back);
+            var track = resolveTrack(forgePos, conduitFront ? front : back, false);
 
             if (itemSources.isEmpty())
                 throw new FormationException(FormationError.NO_PILLAR_AT_END);
@@ -121,7 +119,6 @@ public final class BeamResolver
                     Optional.of(itemSources.get(0)),
                     totalPairs,
                     List.copyOf(structure),
-                    List.copyOf(experienceSources),
                     Optional.empty(),
                     List.copyOf(tracks));
         }
@@ -158,7 +155,10 @@ public final class BeamResolver
             }
         }
 
-        private TrackResult resolveTrack(BlockPos origin, Direction d)
+        /**
+         * @param optional whether a track with no emitter at all is left unused, returning null, rather than failing
+         */
+        private TrackResult resolveTrack(BlockPos origin, Direction d, boolean optional)
         {
             var emitterF = -1;
             var emitterKind = BeamNodeKind.OTHER;
@@ -185,6 +185,8 @@ public final class BeamResolver
                 }
             }
 
+            if (emitterF < 0 && optional)
+                return null;
             if (emitterF < 0 || (emitterF - 1) % 3 != 0)
                 throw new FormationException(FormationError.NO_PILLAR_AT_END);
 
@@ -227,13 +229,6 @@ public final class BeamResolver
                     beam = focus.beam();
                     contributions = new HashMap<>(focus.contributions());
                 }
-            }
-
-            for (var i = 0; i < k; i++)
-            {
-                var skull = at(origin, d, 3 * i + 3, 0, 3);
-                if (is(skull, BeamNodeKind.EXPERIENCE_SKULL))
-                    experienceSources.add(skull);
             }
 
             for (var i = 0; i < k; i++)
@@ -292,7 +287,9 @@ public final class BeamResolver
                 if (!is(focusPos.below().relative(face), BeamNodeKind.CONDUIT))
                     continue;
 
-                var input = resolveTrack(focusPos, face);
+                var input = resolveTrack(focusPos, face, true);
+                if (input == null)
+                    continue;
                 beam = beam.plus(input.beam());
                 input.contributions().forEach((pos, amount) -> contributions.merge(pos, amount, Integer::sum));
             }

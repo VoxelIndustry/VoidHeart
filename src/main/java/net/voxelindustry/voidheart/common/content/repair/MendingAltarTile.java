@@ -4,6 +4,7 @@ import lombok.Getter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
@@ -14,11 +15,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.steamlayer.tile.TileBase;
-import net.voxelindustry.voidheart.common.content.altar.AltarExperienceParticleEffect;
 import net.voxelindustry.voidheart.common.content.altar.AltarItemParticleEffect;
 import net.voxelindustry.voidheart.common.content.altar.AltarStreams;
-import net.voxelindustry.voidheart.common.content.altar.VoidAltarTile;
+import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.essence.EssenceType;
+import net.voxelindustry.voidheart.common.content.essence.IEssenceReceiver;
+import net.voxelindustry.voidheart.common.content.essence.OfferingHarvest;
+import net.voxelindustry.voidheart.common.content.essence.RelayNetwork;
 import net.voxelindustry.voidheart.common.content.pillar.PillarLinkedTile;
 import net.voxelindustry.voidheart.common.content.pillar.VoidPillarTile;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
@@ -31,16 +36,18 @@ import java.util.List;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * Mends the damaged tool laid on it, first with repair materials eaten from the Void Pillars beside it, then with experience drawn from Experience
- * Skulls nearby. It keeps mending until the tool is whole or taken back.
+ * Mends the damaged tool laid on it, first with repair materials eaten from the Void Pillars beside it, then with Offering, which relays and the
+ * collectors and stores that see it feed it like any machine. It takes in only the Offering the tool still needs, and keeps mending until the tool is
+ * whole or taken back.
  */
-public class MendingAltarTile extends TileBase implements PillarLinkedTile
+public class MendingAltarTile extends TileBase implements PillarLinkedTile, IEssenceReceiver
 {
     public static final int ITEM_EATING_TIME     = 60;
-    public static final int EXPERIENCE_GULP_TIME = 10;
-    public static final int EXPERIENCE_GULP      = 20;
+    public static final int OFFERING_GULP_TIME = 10;
+    /** Experience points' worth of Offering spent on the tool each gulp, at {@link OfferingHarvest#PRICE_PER_POINT} each. */
+    public static final int OFFERING_GULP      = 20;
     /**
-     * How often an altar with nothing to mend from looks again for materials and skulls.
+     * How often an altar mending from Offering looks again for materials, which are cheaper.
      */
     public static final int SEARCH_INTERVAL = 20;
 
@@ -55,8 +62,20 @@ public class MendingAltarTile extends TileBase implements PillarLinkedTile
     private BlockPos  consumingPillarPos = BlockPos.ZERO;
     private ItemStack cachedToConsume    = ItemStack.EMPTY;
 
-    private BlockPos consumingSkullPos    = BlockPos.ZERO;
-    private int      skullConsumeProgress;
+    /** Offering fed to it and not yet spent on the tool. */
+    @Getter
+    private int offering;
+    private int gulpProgress;
+
+    // The stream of Offering spent: motes per tick, and where each starts, swings out and turns in, as a radius from the altar's centre and a height
+    // over its foot
+    private static final int    OFFERING_MOTES_PER_TICK = 1;
+    private static final double OFFERING_START_RADIUS   = 0.7;
+    private static final double OFFERING_START_HEIGHT   = 0.15;
+    private static final double OFFERING_SWING_RADIUS   = 1.0;
+    private static final double OFFERING_SWING_HEIGHT   = 0.6;
+    private static final double OFFERING_INNER_RADIUS   = 0.5;
+    private static final double OFFERING_INNER_HEIGHT   = 1.1;
 
     private final List<VoidPillarTile> pillars = new ArrayList<>(4);
 
@@ -65,7 +84,6 @@ public class MendingAltarTile extends TileBase implements PillarLinkedTile
     ////////////
 
     private Vector3f @Nullable [] itemStream;
-    private Vector3f @Nullable [] skullStream;
 
     public MendingAltarTile(BlockPos pos, BlockState state)
     {
@@ -103,10 +121,12 @@ public class MendingAltarTile extends TileBase implements PillarLinkedTile
 
         if (!altar.consumingPillarPos.equals(BlockPos.ZERO))
             altar.eatMaterial();
-        else if (!altar.consumingSkullPos.equals(BlockPos.ZERO))
-            altar.drinkExperience();
-        else if (world.getGameTime() % SEARCH_INTERVAL == 0)
-            altar.chooseSource();
+        else
+        {
+            altar.spendOffering();
+            if (world.getGameTime() % SEARCH_INTERVAL == 0)
+                altar.chooseSource();
+        }
     }
 
     public void setTool(Player player, ItemStack stack)
@@ -119,7 +139,7 @@ public class MendingAltarTile extends TileBase implements PillarLinkedTile
         if (!stack.isEmpty() && stack.isDamaged())
         {
             startRepairing();
-            if (!chooseSource())
+            if (!chooseSource() && !offeringReaches())
                 player.sendOverlayMessage(Component.translatable(MODID + ".mending_altar.no_source"));
         }
 
@@ -128,11 +148,11 @@ public class MendingAltarTile extends TileBase implements PillarLinkedTile
     }
 
     /**
-     * @return whether a repair material or some experience was found to mend from
+     * @return whether a repair material was found to mend from
      */
     private boolean chooseSource()
     {
-        var hadSource = !consumingPillarPos.equals(BlockPos.ZERO) || !consumingSkullPos.equals(BlockPos.ZERO);
+        var hadSource = !consumingPillarPos.equals(BlockPos.ZERO);
         resetConsumption();
 
         var pillar = findMaterialPillar();
@@ -140,14 +160,6 @@ public class MendingAltarTile extends TileBase implements PillarLinkedTile
         {
             consumingPillarPos = pillar.getBlockPos().immutable();
             cachedToConsume = pillar.getStack().copyWithCount(1);
-            sync();
-            return true;
-        }
-
-        var skull = findSkullToDrain();
-        if (skull != null)
-        {
-            consumingSkullPos = skull.getBlockPos().immutable();
             sync();
             return true;
         }
@@ -196,17 +208,15 @@ public class MendingAltarTile extends TileBase implements PillarLinkedTile
         sync();
     }
 
-    private void drinkExperience()
+    /**
+     * Spends the Offering fed to it on the tool, a gulp at a time.
+     */
+    private void spendOffering()
     {
-        if (!(getLevel().getBlockEntity(consumingSkullPos) instanceof ExperienceSkullTile skull) || skull.getExperience() <= 0)
-        {
-            chooseSource();
+        int points = offering / OfferingHarvest.PRICE_PER_POINT;
+        if (points <= 0 || ++gulpProgress < OFFERING_GULP_TIME)
             return;
-        }
-
-        if (++skullConsumeProgress < EXPERIENCE_GULP_TIME)
-            return;
-        skullConsumeProgress = 0;
+        gulpProgress = 0;
 
         // A repair material laid while drinking is cheaper, so it is eaten first
         if (findMaterialPillar() != null)
@@ -215,27 +225,57 @@ public class MendingAltarTile extends TileBase implements PillarLinkedTile
             return;
         }
 
-        var taken = MendingRepair.experienceToDrain(tool.getDamageValue(), skull.getExperience(), EXPERIENCE_GULP);
-        skull.setExperience(skull.getExperience() - taken);
-        skull.setChanged();
-        tool.setDamageValue(MendingRepair.damageAfterExperience(tool.getDamageValue(), taken));
+        var spent = MendingRepair.experienceToDrain(tool.getDamageValue(), points, OFFERING_GULP);
+        offering -= spent * OfferingHarvest.PRICE_PER_POINT;
+        tool.setDamageValue(MendingRepair.damageAfterExperience(tool.getDamageValue(), spent));
         getLevel().playSound(null, getBlockPos(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.3F, getLevel().getRandom().nextFloat() * 0.4F + 0.8F);
 
         setChanged();
         sync();
     }
 
-    private @Nullable ExperienceSkullTile findSkullToDrain()
+    /**
+     * @return whether a store or collector in its reach holds Offering, or it holds enough itself, so a tool laid with no material still mends
+     */
+    private boolean offeringReaches()
     {
-        var radius = VoidAltarTile.SKULL_SEARCH_RADIUS;
-        ExperienceSkullTile leastFilled = null;
-        for (var pos : BlockPos.betweenClosed(getBlockPos().offset(-radius, -1, -radius), getBlockPos().offset(radius, 3, radius)))
-        {
-            if (getLevel().getBlockEntity(pos) instanceof ExperienceSkullTile skull && skull.getExperience() > 0
-                    && (leastFilled == null || skull.getExperience() < leastFilled.getExperience()))
-                leastFilled = skull;
-        }
-        return leastFilled;
+        if (offering >= OfferingHarvest.PRICE_PER_POINT)
+            return true;
+        var aspect = EssenceRegistry.OFFERING;
+        return RelayNetwork.heldBy(RelayNetwork.suppliersOfReceiver(getLevel(), getBlockPos(), aspect).values(), aspect) > 0
+               || !RelayNetwork.collectorsOfReceiver(getLevel(), getBlockPos(), aspect).isEmpty();
+    }
+
+    @Override
+    public int spaceFor(EssenceType type)
+    {
+        // Materials are cheaper, so it drinks only while it has none to eat
+        if (type != EssenceRegistry.OFFERING || !repairing || tool.isEmpty() || !tool.isDamaged() || !consumingPillarPos.equals(BlockPos.ZERO))
+            return 0;
+        return (int) Math.max(0, Math.min(Integer.MAX_VALUE, MendingRepair.offeringFor(tool.getDamageValue())) - offering);
+    }
+
+    @Override
+    public int receive(EssenceType type, int amount)
+    {
+        int taken = Math.min(amount, spaceFor(type));
+        if (taken <= 0)
+            return 0;
+        offering += taken;
+        setChanged();
+        return taken;
+    }
+
+    @Override
+    public int amountOf(EssenceType type)
+    {
+        return 0;
+    }
+
+    @Override
+    public int extract(EssenceType type, int amount)
+    {
+        return 0;
     }
 
     private void searchPillars()
@@ -279,8 +319,7 @@ public class MendingAltarTile extends TileBase implements PillarLinkedTile
         consumeProgress = 0;
         consumingPillarPos = BlockPos.ZERO;
         cachedToConsume = ItemStack.EMPTY;
-        consumingSkullPos = BlockPos.ZERO;
-        skullConsumeProgress = 0;
+        gulpProgress = 0;
     }
 
     private void setLit(boolean lit)
@@ -313,7 +352,24 @@ public class MendingAltarTile extends TileBase implements PillarLinkedTile
     {
         pillars.forEach(pillar -> pillar.removeAltar(pos));
         Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, tool);
+        returnOffering();
         super.preRemoveSideEffects(pos, state);
+    }
+
+    /**
+     * The altar is going: the Offering fed to it and not yet spent goes back to the stores it reaches, as far as they have room.
+     */
+    private void returnOffering()
+    {
+        if (offering <= 0 || !(level instanceof ServerLevel))
+            return;
+        for (var store : RelayNetwork.storesWithRoomOfReceiver(level, worldPosition, EssenceRegistry.OFFERING).values())
+        {
+            offering -= store.receive(EssenceRegistry.OFFERING, Math.min(offering, store.spaceFor(EssenceRegistry.OFFERING)));
+            if (offering <= 0)
+                break;
+        }
+        offering = 0;
     }
 
     private void playParticleEffects()
@@ -329,13 +385,31 @@ public class MendingAltarTile extends TileBase implements PillarLinkedTile
                         consumingPillarPos.getX() + 0.5, consumingPillarPos.getY() + 1 + 4 / 16D, consumingPillarPos.getZ() + 0.5,
                         end.x(), end.y(), end.z());
         }
-        if (!consumingSkullPos.equals(BlockPos.ZERO) && skullStream != null)
+        else if (offering >= OfferingHarvest.PRICE_PER_POINT && !tool.isEmpty())
         {
-            for (int index = 0; index < 2; index++)
-                getLevel().addParticle(new AltarExperienceParticleEffect(skullStream[0], skullStream[1]),
-                        consumingSkullPos.getX() + 0.5, consumingSkullPos.getY() + 0.5, consumingSkullPos.getZ() + 0.5,
-                        end.x(), end.y(), end.z());
+            for (int index = 0; index < OFFERING_MOTES_PER_TICK; index++)
+                spawnOfferingMote(end);
         }
+    }
+
+    /**
+     * A mote of the Offering being spent curls up out of the altar into the tool: from low beside the altar, half around it, and in from above.
+     */
+    private void spawnOfferingMote(Vector3f end)
+    {
+        var random = getLevel().getRandom();
+        double angle = random.nextDouble() * Math.PI * 2;
+        double turn = (random.nextBoolean() ? 1 : -1) * Math.PI;
+        var center = Vec3.atCenterOf(getBlockPos());
+        var first = aroundAltar(center, angle + turn * 0.4, OFFERING_SWING_RADIUS, OFFERING_SWING_HEIGHT);
+        var second = aroundAltar(center, angle + turn * 0.8, OFFERING_INNER_RADIUS, OFFERING_INNER_HEIGHT);
+        var start = aroundAltar(center, angle, OFFERING_START_RADIUS, OFFERING_START_HEIGHT);
+        getLevel().addParticle(new OfferingStreamParticleEffect(first, second), start.x(), start.y(), start.z(), end.x(), end.y(), end.z());
+    }
+
+    private static Vector3f aroundAltar(Vec3 center, double angle, double radius, double height)
+    {
+        return new Vector3f((float) (center.x() + Math.cos(angle) * radius), (float) (center.y() - 0.5 + height), (float) (center.z() + Math.sin(angle) * radius));
     }
 
     @Override
@@ -346,22 +420,18 @@ public class MendingAltarTile extends TileBase implements PillarLinkedTile
         tool = tag.read("tool", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
         repairing = tag.getBooleanOr("repairing", false);
         consumeProgress = tag.getIntOr("consumeProgress", 0);
-        skullConsumeProgress = tag.getIntOr("skullConsumeProgress", 0);
+        offering = Math.max(0, tag.getIntOr("offering", 0));
+        gulpProgress = tag.getIntOr("gulpProgress", 0);
         cachedToConsume = tag.read("cachedToConsume", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
 
         var previousPillar = consumingPillarPos;
-        var previousSkull = consumingSkullPos;
         consumingPillarPos = BlockPos.of(tag.getLongOr("consumingPillarPos", BlockPos.ZERO.asLong()));
-        consumingSkullPos = BlockPos.of(tag.getLongOr("consumingSkullPos", BlockPos.ZERO.asLong()));
 
         if (isClient())
         {
             if (!consumingPillarPos.equals(previousPillar))
                 itemStream = consumingPillarPos.equals(BlockPos.ZERO) ? null : streamFrom(new Vector3f(consumingPillarPos.getX() + 0.5F,
                         consumingPillarPos.getY() + 1 + 4 / 16F, consumingPillarPos.getZ() + 0.5F));
-            if (!consumingSkullPos.equals(previousSkull))
-                skullStream = consumingSkullPos.equals(BlockPos.ZERO) ? null : streamFrom(new Vector3f(consumingSkullPos.getX() + 0.5F,
-                        consumingSkullPos.getY() + 0.5F, consumingSkullPos.getZ() + 0.5F));
         }
     }
 
@@ -378,9 +448,9 @@ public class MendingAltarTile extends TileBase implements PillarLinkedTile
         tag.store("tool", ItemStack.OPTIONAL_CODEC, tool);
         tag.putBoolean("repairing", repairing);
         tag.putInt("consumeProgress", consumeProgress);
-        tag.putInt("skullConsumeProgress", skullConsumeProgress);
+        tag.putInt("offering", offering);
+        tag.putInt("gulpProgress", gulpProgress);
         tag.store("cachedToConsume", ItemStack.OPTIONAL_CODEC, cachedToConsume);
         tag.putLong("consumingPillarPos", consumingPillarPos.asLong());
-        tag.putLong("consumingSkullPos", consumingSkullPos.asLong());
     }
 }

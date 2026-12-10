@@ -5,20 +5,25 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import org.joml.Vector3fc;
 
 /**
- * Experience orb drawn from an experience skull into a Void Altar.
+ * A mote of Offering a Mending Altar spends, curling up out of the altar into the tool on it, shimmering in Offering's gold.
  */
-public class AltarExperienceParticle extends AltarStreamParticle
+public class OfferingStreamParticle extends AltarStreamParticle
 {
+    private static final int DIM    = 0xC9A440;
+    private static final int BRIGHT = 0xFFF2B0;
+    // Only the small orbs of the sheet, so a stream of them reads as motes rather than coins
+    private static final int LARGEST_ORB = 3;
+
     private final ExperienceOrbLook look;
 
-    public AltarExperienceParticle(ClientLevel world, double x, double y, double z, double destinationX, double destinationY, double destinationZ,
-                                   Vector3fc firstPointBezier, Vector3fc secondPointBezier, TextureAtlasSprite sprite)
+    public OfferingStreamParticle(ClientLevel world, double x, double y, double z, double destinationX, double destinationY, double destinationZ,
+                                  Vector3fc firstPointBezier, Vector3fc secondPointBezier, TextureAtlasSprite sprite)
     {
         super(world, x, y, z, destinationX, destinationY, destinationZ, firstPointBezier, secondPointBezier, sprite);
 
-        look = new ExperienceOrbLook(random);
+        look = new ExperienceOrbLook(random, LARGEST_ORB);
         quadSize = look.quadSize();
-        look.applyColor(this, age);
+        look.applyColor(this, age, DIM, BRIGHT);
     }
 
     @Override
@@ -26,7 +31,7 @@ public class AltarExperienceParticle extends AltarStreamParticle
     {
         super.tick();
         if (isAlive())
-            look.applyColor(this, age);
+            look.applyColor(this, age, DIM, BRIGHT);
     }
 
     @Override

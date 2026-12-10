@@ -3,13 +3,10 @@ package net.voxelindustry.voidheart.client.scene;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.scene.Scene.Flow;
 import net.voxelindustry.voidheart.client.scene.Scene.Moment;
-import net.voxelindustry.voidheart.common.block.StateProperties;
 import net.voxelindustry.voidheart.common.content.secondheart.ventricle.TwinVentricleContent;
 import net.voxelindustry.voidheart.common.content.secondheart.ventricle.VentricleBalance;
 import net.voxelindustry.voidheart.common.content.secondheart.ventricle.VentricleLayout;
@@ -42,10 +39,11 @@ final class SecondHeartScenes
     static final BlockPos CONTRAVOID_RELAY = new BlockPos(-4, 1, 0);
     /** The pylons the rite draws through: no bundle passes its whole draw alone, so three large ones cover the cradle together. */
     static final List<BlockPos> PYLONS     = List.of(new BlockPos(-2, 0, 3), new BlockPos(2, 0, 3), new BlockPos(-2, 0, -3));
-    static final BlockPos SKULL            = new BlockPos(2, 0, -3);
+    static final BlockPos OFFERING_STORE   = new BlockPos(2, 0, -3);
 
-    // The red the game's strands give Suffering
+    // The red the game's strands give Suffering, and the gold they give Offering
     private static final int SUFFERING = 0xC0182F;
+    private static final int OFFERING  = 0xE8C46A;
 
     // Where the beat calls its tears, inside the ring the game opens them in
     private static final List<Vec3> TEARS = List.of(new Vec3(0.5, 1.6, -6.5), new Vec3(6.5, 1.6, 5.5), new Vec3(-5.5, 1.6, 6.5));
@@ -122,12 +120,10 @@ final class SecondHeartScenes
             scene.click(start + 14, top);
         }
 
-        scene.step("experience", 110, offer, above(SKULL, 0.5F));
-        // The skull's block hides its model and leaves it to its renderer, so the scene asks for the model itself
-        scene.place(10, SKULL, VoidHeartBlocks.EXPERIENCE_SKULL.defaultBlockState().setValue(StateProperties.MODEL, true)
-                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH));
-        scene.highlight(10, scene.next(), SKULL);
-        scene.particles(30, scene.at(100), SceneFx.crumbs(new ItemStack(Items.EXPERIENCE_BOTTLE), above(SKULL, 0.5F), top));
+        scene.step("experience", 110, offer, above(OFFERING_STORE, 0.5F));
+        scene.place(10, OFFERING_STORE, VoidHeartBlocks.RAVENOUS_STORAGE.defaultBlockState());
+        scene.highlight(10, scene.next(), OFFERING_STORE);
+        scene.link(30, scene.at(100), center(OFFERING_STORE), top, OFFERING, Flow.PULSE);
 
         scene.step("kindle", 140, whole, above(cradle, 1));
         // What runs from each basin up to the heart, as the strands do over a real chamber

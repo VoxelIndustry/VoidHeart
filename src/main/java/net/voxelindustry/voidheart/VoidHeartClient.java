@@ -143,8 +143,8 @@ import net.voxelindustry.voidheart.client.particle.VoidFireParticle;
 import net.voxelindustry.voidheart.client.particle.FuneraryFlameParticle;
 import net.voxelindustry.voidheart.client.render.mausoleum.FuneraryOrbRender;
 import net.voxelindustry.voidheart.client.render.mausoleum.SarcophagusRender;
-import net.voxelindustry.voidheart.client.particle.AltarExperienceParticle;
 import net.voxelindustry.voidheart.client.particle.AltarItemParticle;
+import net.voxelindustry.voidheart.client.particle.OfferingStreamParticle;
 import net.voxelindustry.voidheart.client.particle.AltarVoidFillingParticle;
 import net.voxelindustry.voidheart.client.particle.EyeBeamParticle;
 import net.voxelindustry.voidheart.client.model.ShoulderEyeModel;
@@ -154,7 +154,6 @@ import net.voxelindustry.voidheart.common.content.shouldereye.ShoulderEyeEntity;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.client.particle.GeometryParticle;
 import net.voxelindustry.voidheart.client.particle.PortalFrameParticle;
-import net.voxelindustry.voidheart.client.particle.ShatterForgeExperienceParticle;
 import net.voxelindustry.voidheart.client.particle.KnowledgeGlyphParticle;
 import net.voxelindustry.voidheart.client.particle.KnowledgeMoteParticle;
 import net.voxelindustry.voidheart.client.particle.ShatterForgeItemParticle;
@@ -586,10 +585,10 @@ public class VoidHeartClient implements ClientModInitializer
                         new AltarItemParticle(level, x, y, z, xAux, yAux, zAux, options.getStack(), options.getFirstPointBezier(), options.getSecondPointBezier()));
 
         particles.register(
-                ALTAR_EXPERIENCE_PARTICLE,
+                MENDING_OFFERING_PARTICLE,
                 spriteSet ->
                         (options, level, x, y, z, xAux, yAux, zAux, random) ->
-                                new AltarExperienceParticle(level, x, y, z, xAux, yAux, zAux, options.firstPointBezier(), options.secondPointBezier(), spriteSet.get(random)));
+                                new OfferingStreamParticle(level, x, y, z, xAux, yAux, zAux, options.firstPointBezier(), options.secondPointBezier(), spriteSet.get(random)));
 
         particles.register(
                 PORTAL_FRAME_PARTICLE,
@@ -688,11 +687,5 @@ public class VoidHeartClient implements ClientModInitializer
                 new ShroudMoteParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
         particles.register(VoidHeart.FUNERARY_FLAME_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new FuneraryFlameParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
-
-        particles.register(
-                SHATTER_FORGE_EXPERIENCE_PARTICLE,
-                spriteSet ->
-                        (options, level, x, y, z, xAux, yAux, zAux, random) ->
-                                new ShatterForgeExperienceParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
     }
 }

@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.client.screen;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -23,8 +24,10 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Function;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 import static net.voxelindustry.voidheart.client.screen.ResearchScreen.FRONTIER_COLOR;
@@ -33,12 +36,14 @@ import static net.voxelindustry.voidheart.client.screen.ResearchScreen.LACK_COLO
 import static net.voxelindustry.voidheart.client.screen.ResearchScreen.MUTED_COLOR;
 
 /**
- * The hoard over the player's inventory, cut in a slab of the knowledge repository's voidstone: each kind it holds as a plate in a torn hole, most held
- * first, searched by name, with how full it is under them and one whisper saying what a click does. A plate clicked gives a stack onto the cursor, or
- * into the inventory with shift held; whatever the cursor carries goes into the hoard when clicked over the hole.
+ * The hoard over the player's inventory, cut in a slab of the knowledge repository's voidstone: each kind it holds as a plate in a torn hole, sorted by
+ * count, name or mod with the plate beside the search, searched by name, with how full it is under them and one whisper saying what a click does. A
+ * plate clicked gives a stack onto the cursor, or into the inventory with shift held; whatever the cursor carries goes into the hoard when clicked over
+ * the hole. After each take or put the plates hold still for {@link HoardOrder#HOLD_TICKS}, so they don't slide out from under the cursor between
+ * clicks; once the hold runs out they are sorted again, wherever the cursor rests.
  * <p>
  * Per frame: one blit for the baked slab, 36 slot plates, up to 45 item plates with their counts, a gauge and a few lines of text. The slab is baked
- * once per resize, and the listing is sorted and filtered only when it or the search changes.
+ * once per resize, and the listing is sorted and filtered only when it, the search or the sort changes, or a hold runs out.
  */
 public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements HoveredItem
 {
@@ -71,6 +76,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
     private static final int OUTLINE_COLOR = 0xFF040208;
     private static final int GAUGE_BACK    = 0xFF08050C;
     private static final int SCROLL_COLOR  = 0xFF4A3860;
+    private static final int EMPTIED_VEIL  = 0xC00B0810;
 
     private static final Identifier PANEL       = Identifier.fromNamespaceAndPath(MODID, "dynamic/hoard_panel");
     private static final Identifier WORKS_PANEL = Identifier.fromNamespaceAndPath(MODID, "dynamic/works_panel");
@@ -98,10 +104,21 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
     /** Whether the left button went down on a graph, so moving it pans the graph. */
     private boolean panning;
 
+    private static final int SORT_W = 30;
+    /** The sort last chosen, kept for the next hoard opened this session. */
+    private static HoardOrder.Sort lastSort = HoardOrder.Sort.COUNT;
+
     private EditBox search;
+    private ResearchButton sortButton;
+    private HoardOrder.Sort sort = lastSort;
     private List<HoardPayloads.Entry> shown = List.of();
     private int shownListing = -1;
     private String shownSearch = "";
+    private HoardOrder.Sort shownSort = sort;
+    /** Ticks left before the plates, held still since the last take or put, are sorted again. */
+    private int holdTicks;
+    /** Whether a listing arrived while the plates were held, so they are out of order. */
+    private boolean heldStale;
     private int scroll;
     // The hoard's plate under the cursor in the last frame drawn, which is what the read key reads
     private ItemStack drawnHover = ItemStack.EMPTY;
@@ -137,12 +154,60 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         }
         // Returning from a page read over it, the screen is laid out again and keeps what was typed
         var typed = search == null ? "" : search.getValue();
-        search = new EditBox(font, leftPos + WELL_X + 2, topPos + SEARCH_Y + 2, WELL_W - 4, SEARCH_H - 2, Component.translatable(MODID + ".hoard.search"));
+        search = new EditBox(font, leftPos + WELL_X + 2, topPos + SEARCH_Y + 2, searchWidth() - 4, SEARCH_H - 2, Component.translatable(MODID + ".hoard.search"));
         search.setValue(typed);
         search.setBordered(false);
         search.setTextColor(KNOWN_COLOR);
         search.setHint(Component.translatable(MODID + ".hoard.search").withColor(MUTED_COLOR));
         addRenderableWidget(search);
+
+        sortButton = new ResearchButton(leftPos + WELL_X + WELL_W - SORT_W, topPos + SEARCH_Y, SORT_W, SEARCH_H, true, button -> cycleSort());
+        addRenderableWidget(sortButton);
+        updateSortButton();
+    }
+
+    private static int searchWidth()
+    {
+        return WELL_W - SORT_W - 2;
+    }
+
+    private void cycleSort()
+    {
+        sort = sort.next();
+        lastSort = sort;
+        updateSortButton();
+    }
+
+    private void updateSortButton()
+    {
+        var name = sort.name().toLowerCase(Locale.ROOT);
+        sortButton.setMessage(Component.translatable(MODID + ".hoard.sort." + name));
+        sortButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(MODID + ".hoard.sort." + name + ".tooltip")));
+    }
+
+    /**
+     * Holds the plates where they are for a while, as the player takes from or puts into the hoard.
+     */
+    private void hold()
+    {
+        holdTicks = HoardOrder.HOLD_TICKS;
+    }
+
+    @Override
+    protected void containerTick()
+    {
+        super.containerTick();
+        if (holdTicks > 0)
+            holdTicks--;
+    }
+
+    @Override
+    protected void slotClicked(@Nullable Slot slot, int slotId, int button, net.minecraft.world.inventory.ContainerInput input)
+    {
+        // Shift-clicking a stack of the inventory puts it into the hoard
+        if (input == net.minecraft.world.inventory.ContainerInput.QUICK_MOVE && slot != null && slot.hasItem())
+            hold();
+        super.slotClicked(slot, slotId, button, input);
     }
 
     @Override
@@ -427,25 +492,99 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
 
     // The listing
 
+    /**
+     * The plates in order. A new search or sort orders them at once, but a listing that arrives while they are held after a take or put keeps every plate
+     * in its place, a kind all taken as an empty plate, until the hold runs out.
+     */
     private List<HoardPayloads.Entry> shown()
     {
         var query = query();
-        if (menu.getListing() != shownListing || !query.equals(shownSearch))
+        boolean asked = !query.equals(shownSearch) || sort != shownSort;
+        boolean arrived = menu.getListing() != shownListing;
+        boolean released = heldStale && holdTicks <= 0;
+        if (!asked && !arrived && !released)
+            return shown;
+
+        // Each name is read once here, rather than on every comparison of the sort
+        var names = new HashMap<ItemVariant, String>();
+        var entries = new ArrayList<HoardPayloads.Entry>();
+        for (var entry : menu.getEntries())
         {
-            var entries = new ArrayList<HoardPayloads.Entry>();
-            for (var entry : menu.getEntries())
-            {
-                if (query.isEmpty() || entry.variant().toStack().getHoverName().getString().toLowerCase(Locale.ROOT).contains(query))
-                    entries.add(entry);
-            }
-            entries.sort(Comparator.comparingLong(HoardPayloads.Entry::count).reversed()
-                    .thenComparing(entry -> entry.variant().toStack().getHoverName().getString()));
-            shown = entries;
-            shownListing = menu.getListing();
-            shownSearch = query;
-            scroll = Math.clamp(scroll, 0, maxScroll());
+            var name = entry.variant().toStack().getHoverName().getString();
+            names.put(entry.variant(), name);
+            if (query.isEmpty() || name.toLowerCase(Locale.ROOT).contains(query))
+                entries.add(entry);
         }
+        var order = comparator(sort, entry -> names.computeIfAbsent(entry.variant(), variant -> variant.toStack().getHoverName().getString()));
+        if (!asked && holdTicks > 0)
+        {
+            shown = HoardOrder.held(shown, entries, HoardPayloads.Entry::variant, entry -> new HoardPayloads.Entry(entry.variant(), 0), order);
+            heldStale = true;
+        }
+        else
+        {
+            entries.sort(order);
+            shown = entries;
+            heldStale = false;
+        }
+        shownListing = menu.getListing();
+        shownSearch = query;
+        shownSort = sort;
+        scroll = Math.clamp(scroll, 0, maxScroll());
         return shown;
+    }
+
+    private static Comparator<HoardPayloads.Entry> comparator(HoardOrder.Sort sort, Function<HoardPayloads.Entry, String> nameOf)
+    {
+        var byCount = Comparator.comparingLong(HoardPayloads.Entry::count).reversed();
+        var byName = Comparator.comparing(nameOf, String.CASE_INSENSITIVE_ORDER);
+        return switch (sort)
+        {
+            case COUNT -> byCount.thenComparing(byName);
+            case NAME -> byName.thenComparing(byCount);
+            case MOD -> Comparator.<HoardPayloads.Entry, String>comparing(
+                    entry -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(entry.variant().getItem()).getNamespace())
+                    .thenComparing(byName).thenComparing(byCount);
+        };
+    }
+
+    /**
+     * Sets how the plates are sorted, for tests.
+     */
+    public void sortBy(HoardOrder.Sort sort)
+    {
+        this.sort = sort;
+        lastSort = sort;
+        updateSortButton();
+    }
+
+    /**
+     * @return the kinds shown on the plates, in order, for tests
+     */
+    public List<HoardPayloads.Entry> shownPlates()
+    {
+        return List.copyOf(shown());
+    }
+
+    public int[] sortCenter()
+    {
+        return new int[] { sortButton.getX() + sortButton.getWidth() / 2, sortButton.getY() + sortButton.getHeight() / 2 };
+    }
+
+    /**
+     * Holds the plates still until {@link #releaseHold()}, for tests, so the hold can't run out while a listing is on its way.
+     */
+    public void holdPlates()
+    {
+        holdTicks = Integer.MAX_VALUE;
+    }
+
+    /**
+     * Lets the hold after a take or put run out at once, for tests.
+     */
+    public void releaseHold()
+    {
+        holdTicks = 0;
     }
 
     private int maxScroll()
@@ -511,19 +650,24 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT && event.button() != InputConstants.MOUSE_BUTTON_RIGHT)
             return true;
 
+        // Plates hold still while the player works the hoard, so the next click lands on the same kind
         if (!menu.getCarried().isEmpty())
         {
             var entry = entryAt(event.x(), event.y());
-            if (entry != null && entry.variant().matches(menu.getCarried()) && event.button() == InputConstants.MOUSE_BUTTON_LEFT)
+            if (entry != null && entry.count() > 0 && entry.variant().matches(menu.getCarried()) && event.button() == InputConstants.MOUSE_BUTTON_LEFT)
                 ClientPlayNetworking.send(new HoardPayloads.Take(menu.containerId, entry.variant(), false));
             else
                 ClientPlayNetworking.send(new HoardPayloads.Put(menu.containerId));
+            hold();
             return true;
         }
 
         var entry = entryAt(event.x(), event.y());
-        if (entry != null)
+        if (entry != null && entry.count() > 0)
+        {
             ClientPlayNetworking.send(new HoardPayloads.Take(menu.containerId, entry.variant(), event.hasShiftDown()));
+            hold();
+        }
         return true;
     }
 
@@ -605,7 +749,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
             graphics.fill(x, y, x + CELL, y + CELL, SLOT_BACK);
             graphics.outline(x, y, CELL, CELL, CELL_LINE);
         }
-        ResearchScreen.tablet(graphics, new Bounds(leftPos + WELL_X, topPos + SEARCH_Y, WELL_W, SEARCH_H));
+        ResearchScreen.tablet(graphics, new Bounds(leftPos + WELL_X, topPos + SEARCH_Y, worksTab ? WELL_W : searchWidth(), SEARCH_H));
         if (amountBox != null && amountBox.visible)
             ResearchScreen.tablet(graphics, new Bounds(amountBox.getX() - 2, amountBox.getY() - 2, amountBox.getWidth() + 2, BUTTON_H));
     }
@@ -620,6 +764,9 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
     public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
     {
         updateWorksButtons();
+        // The works tab sorts nothing, so its search runs the whole width
+        sortButton.visible = !worksTab;
+        search.setWidth((worksTab ? WELL_W : searchWidth()) - 4);
         super.extractContents(graphics, mouseX, mouseY, partialTick);
         if (worksTab)
         {
@@ -665,7 +812,11 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
                 graphics.outline(x + 1, y + 1, CELL - 2, CELL - 2, entry == hovered ? CELL_HOVER : CELL_LINE);
                 var stack = entry.variant().toStack();
                 graphics.item(stack, x + 1, y + 1);
-                extractCount(graphics, font, countText(entry.count()), x + CELL - 1, y + CELL - 1);
+                // A kind all taken while the plates are held keeps its place as a dim plate until they are sorted again
+                if (entry.count() > 0)
+                    extractCount(graphics, font, countText(entry.count()), x + CELL - 1, y + CELL - 1);
+                else
+                    graphics.fill(x + 2, y + 2, x + CELL - 2, y + CELL - 2, EMPTIED_VEIL);
             }
 
         if (maxScroll() > 0)
@@ -724,7 +875,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         }
         else if (!menu.getCarried().isEmpty() && overWell(mouseX, mouseY))
             text = Component.translatable(MODID + ".hoard.whisper.put");
-        else if (entryAt(mouseX, mouseY) != null)
+        else if (entryAt(mouseX, mouseY) instanceof HoardPayloads.Entry entry && entry.count() > 0)
             text = Component.translatable(MODID + ".hoard.whisper.take");
         else if (menu.getEntries().isEmpty() && menu.getCapacity() == 0)
             text = Component.translatable(MODID + ".hoard.whisper.no_room");

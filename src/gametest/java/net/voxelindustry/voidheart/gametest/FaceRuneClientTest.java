@@ -57,7 +57,7 @@ import java.util.UUID;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
- * Runes graved on block faces, for a survival player: graving one by sneaking with its slate pays ink and experience and keeps the slate, while a player
+ * Runes graved on block faces, for a survival player: graving one by sneaking with its slate pays ink and essence and keeps the slate, while a player
  * short of ink or a Greater rune with no room is refused; then each trigger answering a zombie and never its owner (Tread on a floor, Approach and Signal
  * on walls, Harm when the zombie strikes the owner) and Gaze healing the owner who looks at an Offering. Each answer draws the rune's charge; a spent rune
  * goes dark and keeps still, a relay fills it again, and breaking its block, or its block vanishing, erases it. Runes naming a target act on the world when
@@ -239,7 +239,12 @@ public class FaceRuneClientTest implements FabricClientGameTest
             var player = player(minecraft);
             player.getInventory().setItem(0, slate(rune));
             player.getInventory().setSelectedSlot(0);
-            player.giveExperienceLevels(RuneBalance.ELEMENT_EXPERIENCE + 2);
+            // The Offering glyph is paid in its essence, from a storage carried
+            var stored = new EssenceStorage(EssenceRegistry.OFFERING, RavenousStorageTile.CAPACITY);
+            stored.fill(EssenceRegistry.OFFERING, RuneBalance.ELEMENT_ESSENCE + 50);
+            var storage = new ItemStack(VoidHeartBlocks.RAVENOUS_STORAGE);
+            storage.set(VoidHeartDataComponents.ESSENCE_STORAGE, stored);
+            player.getInventory().setItem(2, storage);
             player.setShiftKeyDown(true);
             useOn(player, block);
             expect(laid(minecraft).complexes().isEmpty(), "Graving before Graven Faces should be refused");
@@ -285,7 +290,8 @@ public class FaceRuneClientTest implements FabricClientGameTest
                 var face = graved.nodes().getFirst().faces().getFirst();
                 expect(face.block().equals(block) && face.facing() == Direction.UP, "It should lie on the face used, lies on " + face);
                 expect(player.getInventory().getItem(1).getCount() == 2, "Graving should take " + ink + " ink, left " + player.getInventory().getItem(1).getCount());
-                expect(player.experienceLevel == 2, "Graving an Offering should take its levels, left " + player.experienceLevel);
+                var left = player.getInventory().getItem(2).get(VoidHeartDataComponents.ESSENCE_STORAGE);
+                expect(left != null && left.amount() == 50, "Graving an Offering should take " + RuneBalance.ELEMENT_ESSENCE + " Offering, left " + left);
                 expect(player.getMainHandItem().is(RuneContent.slate(SlateSize.LESSER)), "The slate should stay in hand as a template");
                 expect(laid(minecraft).power(graved.id()).charge(Glyph.OFFERING) == RuneBalance.FACE_START_CHARGE,
                         "A graved rune should hold its first charge, holds " + laid(minecraft).power(graved.id()).charge(Glyph.OFFERING));

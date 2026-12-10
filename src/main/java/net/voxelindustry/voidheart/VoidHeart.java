@@ -81,8 +81,8 @@ import net.voxelindustry.voidheart.common.curse.VoidExposure;
 import net.voxelindustry.voidheart.common.command.VoidHeartCommands;
 import net.voxelindustry.voidheart.common.config.VoidHeartConfig;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryChunkHold;
-import net.voxelindustry.voidheart.common.content.altar.AltarExperienceParticleEffect;
 import net.voxelindustry.voidheart.common.content.altar.AltarItemParticleEffect;
+import net.voxelindustry.voidheart.common.content.repair.OfferingStreamParticleEffect;
 import net.voxelindustry.voidheart.common.content.altar.AltarVoidParticleEffect;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.oculus.OculusChunkPayloads;
@@ -148,14 +148,13 @@ public class VoidHeart implements ModInitializer
     public static ResourceKey<DimensionType> VOID_DIMENSION_KEY;
     public static ParticleType<AltarVoidParticleEffect> ALTAR_VOID_PARTICLE;
     public static ParticleType<AltarItemParticleEffect> ALTAR_ITEM_PARTICLE;
-    public static ParticleType<AltarExperienceParticleEffect> ALTAR_EXPERIENCE_PARTICLE;
+    public static ParticleType<OfferingStreamParticleEffect> MENDING_OFFERING_PARTICLE;
     public static ParticleType<PortalFrameParticleEffect> PORTAL_FRAME_PARTICLE;
     public static ParticleType<ShatterForgeRuneParticleEffect> SHATTER_FORGE_RUNE_PARTICLE;
     public static ParticleType<ShatterForgeItemParticleEffect> SHATTER_FORGE_ITEM_PARTICLE;
     public static SimpleParticleType EYE_BEAM_PARTICLE;
     public static SimpleParticleType KNOWLEDGE_MOTE_PARTICLE;
     public static SimpleParticleType KNOWLEDGE_GLYPH_PARTICLE;
-    public static SimpleParticleType SHATTER_FORGE_EXPERIENCE_PARTICLE;
     public static SimpleParticleType SMOKER_WISP_PARTICLE;
     public static SimpleParticleType SMOKER_PLUME_PARTICLE;
     public static SimpleParticleType SMOKER_CORE_PARTICLE;
@@ -435,7 +434,7 @@ public class VoidHeart implements ModInitializer
         Registry.register(BuiltInRegistries.PARTICLE_TYPE,
                 Identifier.fromNamespaceAndPath(MODID, "altar_item"), ALTAR_ITEM_PARTICLE = FabricParticleTypes.complex(true, AltarItemParticleEffect.CODEC, AltarItemParticleEffect.STREAM_CODEC));
         Registry.register(BuiltInRegistries.PARTICLE_TYPE,
-                Identifier.fromNamespaceAndPath(MODID, "altar_experience"), ALTAR_EXPERIENCE_PARTICLE = FabricParticleTypes.complex(true, AltarExperienceParticleEffect.CODEC, AltarExperienceParticleEffect.STREAM_CODEC));
+                Identifier.fromNamespaceAndPath(MODID, "mending_offering"), MENDING_OFFERING_PARTICLE = FabricParticleTypes.complex(true, OfferingStreamParticleEffect.CODEC, OfferingStreamParticleEffect.STREAM_CODEC));
         Registry.register(BuiltInRegistries.PARTICLE_TYPE,
                 Identifier.fromNamespaceAndPath(MODID, "portal_frame"), PORTAL_FRAME_PARTICLE = FabricParticleTypes.complex(true, PortalFrameParticleEffect.CODEC, PortalFrameParticleEffect.STREAM_CODEC));
         Registry.register(BuiltInRegistries.PARTICLE_TYPE,
@@ -448,8 +447,6 @@ public class VoidHeart implements ModInitializer
                 Identifier.fromNamespaceAndPath(MODID, "knowledge_mote"), KNOWLEDGE_MOTE_PARTICLE = FabricParticleTypes.simple(false));
         Registry.register(BuiltInRegistries.PARTICLE_TYPE,
                 Identifier.fromNamespaceAndPath(MODID, "knowledge_glyph"), KNOWLEDGE_GLYPH_PARTICLE = FabricParticleTypes.simple(false));
-        Registry.register(BuiltInRegistries.PARTICLE_TYPE,
-                Identifier.fromNamespaceAndPath(MODID, "shatter_forge_experience"), SHATTER_FORGE_EXPERIENCE_PARTICLE = FabricParticleTypes.simple(true));
         SMOKER_WISP_PARTICLE = registerSimpleParticle("smoker_wisp", true);
         SMOKER_PLUME_PARTICLE = registerSimpleParticle("smoker_plume", true);
         SMOKER_CORE_PARTICLE = registerSimpleParticle("smoker_core", true);
