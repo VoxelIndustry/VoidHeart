@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.content.works;
 
+import net.voxelindustry.voidheart.common.content.hoard.CovenantLook;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -33,6 +35,13 @@ public class OfficiantBlock extends Block implements EntityBlock
     public OfficiantBlock(Properties properties)
     {
         super(properties);
+        registerDefaultState(defaultBlockState().setValue(CovenantLook.COVENANT, false).setValue(CovenantLook.LIT, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
+    {
+        builder.add(CovenantLook.COVENANT, CovenantLook.LIT);
     }
 
     @Override

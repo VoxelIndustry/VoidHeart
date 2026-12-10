@@ -157,6 +157,7 @@ public final class ReserveVessels
                 LOADED.remove(vessel);
                 continue;
             }
+            CovenantLook.show(level, vessel.vesselPos(), vessel.widenedTo() != null, false);
             var target = targetOf(level, vessel.vesselPos(), vessel.widenedTo());
             if (vessel.isVessel())
             {

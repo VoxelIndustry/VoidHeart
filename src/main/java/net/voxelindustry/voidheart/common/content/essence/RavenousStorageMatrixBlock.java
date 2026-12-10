@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.essence;
 
+import net.voxelindustry.voidheart.common.content.hoard.CovenantLook;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -125,13 +126,14 @@ public class RavenousStorageMatrixBlock extends Block implements EntityBlock
         this.registerDefaultState(getStateDefinition().any()
                 .setValue(PART, RavenousStorageMatrixPart.BASE)
                 .setValue(FILL, 0)
+                .setValue(CovenantLook.COVENANT, false)
         );
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
     {
-        builder.add(PART, FILL);
+        builder.add(PART, FILL, CovenantLook.COVENANT);
     }
 
     /**

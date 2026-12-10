@@ -160,6 +160,7 @@ public class RavenousStorageMatrixTile extends TileBase implements IEssenceRecei
         if (!Objects.equals(next, widenedTo))
         {
             widenedTo = next;
+            net.voxelindustry.voidheart.common.content.hoard.CovenantLook.show(level, worldPosition, widenedTo != null, false);
             setChanged();
         }
     }

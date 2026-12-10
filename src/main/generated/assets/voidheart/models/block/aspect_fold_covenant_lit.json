@@ -1,0 +1,98 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#down"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#east"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#north"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#south"
+        },
+        "up": {
+          "cullface": "up",
+          "texture": "#up"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#west"
+        }
+      },
+      "from": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "to": [
+        16.0,
+        16.0,
+        16.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#glow_down"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#glow_east"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#glow_north"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#glow_south"
+        },
+        "up": {
+          "cullface": "up",
+          "texture": "#glow_up"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#glow_west"
+        }
+      },
+      "from": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "light_emission": 15,
+      "shade": false,
+      "to": [
+        16.0,
+        16.0,
+        16.0
+      ]
+    }
+  ],
+  "textures": {
+    "down": "voidheart:block/aspect_fold_covenant_lit",
+    "east": "voidheart:block/aspect_fold_covenant_lit",
+    "glow_down": "voidheart:block/aspect_fold_covenant_glow",
+    "glow_east": "voidheart:block/aspect_fold_covenant_glow",
+    "glow_north": "voidheart:block/aspect_fold_covenant_glow",
+    "glow_south": "voidheart:block/aspect_fold_covenant_glow",
+    "glow_up": "voidheart:block/aspect_fold_covenant_glow",
+    "glow_west": "voidheart:block/aspect_fold_covenant_glow",
+    "north": "voidheart:block/aspect_fold_covenant_lit",
+    "particle": "voidheart:block/aspect_fold_covenant_lit",
+    "south": "voidheart:block/aspect_fold_covenant_lit",
+    "up": "voidheart:block/aspect_fold_covenant_lit",
+    "west": "voidheart:block/aspect_fold_covenant_lit"
+  }
+}

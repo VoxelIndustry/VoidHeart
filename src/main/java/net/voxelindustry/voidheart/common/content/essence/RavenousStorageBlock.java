@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.essence;
 
+import net.voxelindustry.voidheart.common.content.hoard.CovenantLook;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -95,6 +96,7 @@ public class RavenousStorageBlock extends TwoHighBlock<RavenousStorageBlock.Rave
                 .setValue(BlockStateProperties.FACING, Direction.UP)
                 .setValue(PART, RavenousStoragePart.BASE)
                 .setValue(FILL, 0)
+                .setValue(CovenantLook.COVENANT, false)
         );
     }
 
@@ -108,7 +110,7 @@ public class RavenousStorageBlock extends TwoHighBlock<RavenousStorageBlock.Rave
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
     {
         super.createBlockStateDefinition(builder);
-        builder.add(BlockStateProperties.FACING, FILL);
+        builder.add(BlockStateProperties.FACING, FILL, CovenantLook.COVENANT);
     }
 
     @Override

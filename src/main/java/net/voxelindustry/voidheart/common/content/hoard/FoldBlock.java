@@ -1,5 +1,9 @@
 package net.voxelindustry.voidheart.common.content.hoard;
 
+import static net.minecraft.world.level.block.BaseEntityBlock.createTickerHelper;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -28,6 +32,13 @@ public class FoldBlock extends Block implements EntityBlock
     public FoldBlock(Properties properties)
     {
         super(properties);
+        registerDefaultState(defaultBlockState().setValue(CovenantLook.COVENANT, false).setValue(CovenantLook.LIT, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
+    {
+        builder.add(CovenantLook.COVENANT, CovenantLook.LIT);
     }
 
     /**
@@ -126,5 +137,12 @@ public class FoldBlock extends Block implements EntityBlock
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state)
     {
         return new FoldTile(pos, state);
+    }
+
+    @Nullable
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type)
+    {
+        return level.isClientSide() ? null : createTickerHelper(type, HoardContent.FOLD_TILE, FoldTile::tick);
     }
 }

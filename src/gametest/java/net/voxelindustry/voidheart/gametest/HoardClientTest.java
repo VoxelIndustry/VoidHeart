@@ -58,6 +58,7 @@ import net.voxelindustry.voidheart.common.content.hoard.HoardMenu;
 import net.voxelindustry.voidheart.common.content.hoard.HoardReach;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
+import net.voxelindustry.voidheart.common.content.hoard.CovenantLook;
 import net.voxelindustry.voidheart.common.content.works.WorksState;
 import net.voxelindustry.voidheart.common.content.hoard.ReserveVessels;
 import net.voxelindustry.voidheart.common.energy.creative.CreativeEnergyContent;
@@ -129,6 +130,7 @@ public class HoardClientTest implements FabricClientGameTest
             checkWidening(context, server);
             checkCovenantLog(context, server);
             checkCovenantVeiled(context, server);
+            checkCovenantLooks(context, server);
         }
 
         try (var world = save.open())
@@ -755,6 +757,66 @@ public class HoardClientTest implements FabricClientGameTest
     }
 
     private static final BlockPos WIDE_ASPECT_FOLD = FOLD.offset(6, 0, -4);
+
+    /**
+     * @return whether the block shows that look
+     */
+    private static boolean look(ServerLevel level, BlockPos pos, boolean covenant, boolean lit)
+    {
+        var state = level.getBlockState(pos);
+        return state.getValue(CovenantLook.COVENANT) == covenant && state.getValue(CovenantLook.LIT) == lit;
+    }
+
+    /** The corner of a wall of every look, away from the rest. */
+    private static final BlockPos LOOKS = new BlockPos(-12, FLAT_FEET, 22);
+
+    /**
+     * A wall of each hoard block in its four looks, kept unlit and lit then widened unlit and lit from west to east, the Officiant at the foot, then the
+     * Fold, Aspect Fold and Coffer, and a Ravenous Storage and Matrix without and with the sigil. Ticking is frozen so nothing changes the looks set,
+     * and it is seen by day and at night, when only the lit sigils glow.
+     */
+    private static void checkCovenantLooks(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("tick freeze");
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var rows = List.of(WorksContent.OFFICIANT, HoardContent.FOLD, HoardContent.ASPECT_FOLD, HoardContent.HOARD_COFFER);
+            for (int row = 0; row < rows.size(); row++)
+            {
+                for (int look = 0; look < 4; look++)
+                {
+                    var state = rows.get(row).defaultBlockState().setValue(CovenantLook.COVENANT, look >= 2).setValue(CovenantLook.LIT, look % 2 == 1);
+                    level.setBlock(LOOKS.offset(look, row, 0), state, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+                }
+            }
+            for (int widened = 0; widened < 2; widened++)
+            {
+                level.setBlock(LOOKS.offset(5 + widened, 0, 0), VoidHeartBlocks.RAVENOUS_STORAGE.defaultBlockState().setValue(CovenantLook.COVENANT, widened == 1),
+                        net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+                level.setBlock(LOOKS.offset(5 + widened, 2, 0), VoidHeartBlocks.RAVENOUS_STORAGE_MATRIX.defaultBlockState().setValue(CovenantLook.COVENANT, widened == 1),
+                        net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+            }
+        });
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        aimFrom(context, server, LOOKS.getX() + 3.5, FLAT_FEET, LOOKS.getZ() - 4.5, LOOKS.getX() + 3.5, FLAT_FEET + 2, LOOKS.getZ() + 0.5, 10);
+        context.takeScreenshot("hoard-covenant-looks-day");
+        server.runCommand("time set midnight");
+        context.waitTicks(10);
+        context.takeScreenshot("hoard-covenant-looks-night");
+        aimFrom(context, server, LOOKS.getX() + 1.5, FLAT_FEET + 5, LOOKS.getZ() - 2.5, LOOKS.getX() + 1.5, FLAT_FEET + 4, LOOKS.getZ() + 0.5, 10);
+        context.takeScreenshot("hoard-covenant-looks-tops-night");
+        server.runCommand("time set noon");
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        server.runOnServer(minecraft ->
+        {
+            for (int x = 0; x < 7; x++)
+                for (int y = 0; y < 4; y++)
+                    minecraft.overworld().removeBlock(LOOKS.offset(x, y, 0), false);
+        });
+        server.runCommand("tick unfreeze");
+        context.waitTicks(5);
+    }
     private static final BlockPos WIDE_OFFICIANT   = FOLD.offset(7, 0, -4);
     private static final int      WIDE_ESSENCE     = 1_000;
 
@@ -800,8 +862,10 @@ public class HoardClientTest implements FabricClientGameTest
             cofferTile.setBundle(largeMemoriam());
             var room = cofferTile.capacity();
             expect(own.capacity() == ownRoom + room, "a kept coffer gave the player's own hoard " + (own.capacity() - ownRoom) + " room, expected " + room);
+            expect(look(voidLevel, coffer, false, true), "a kept coffer adding room should show its lit teal glint: " + voidLevel.getBlockState(coffer));
             sneakClick(player, voidLevel, coffer);
             expect(cofferTile.getWidenedTo() != null, "sneak-clicking the player's coffer did not widen it");
+            expect(look(voidLevel, coffer, true, true), "a widened coffer adding room should show its lit sigil: " + voidLevel.getBlockState(coffer));
             expect(own.capacity() == ownRoom, "a widened coffer still gives the player's own hoard room");
             expect(covenant.capacity() == covenantRoom + room, "a widened coffer gave the covenant's hoard " + (covenant.capacity() - covenantRoom) + " room");
             sneakClick(player, voidLevel, coffer);
@@ -814,6 +878,7 @@ public class HoardClientTest implements FabricClientGameTest
             var fold = fold(level);
             sneakClick(player, level, FOLD);
             expect(fold.getWidenedTo() != null && fold.hoard() != null && fold.hoard().key().isCovenant(), "a widened Fold should open onto the covenant's hoard");
+            expect(level.getBlockState(FOLD).getValue(CovenantLook.COVENANT), "a widened Fold does not show the sigil");
             fold.setOwner(MATE);
             plainClick(player, level, FOLD);
             expect(player.containerMenu instanceof HoardMenu, "a mate's widened Fold should open for the player");
@@ -866,6 +931,7 @@ public class HoardClientTest implements FabricClientGameTest
             var aspectFold = (AspectFoldTile) level.getBlockEntity(WIDE_ASPECT_FOLD);
             aspectFold.setOwner(player.getUUID());
             sneakClick(player, level, WIDE_ASPECT_FOLD);
+            expect(level.getBlockState(WIDE_ASPECT_FOLD).getValue(CovenantLook.COVENANT), "a widened Aspect Fold does not show the sigil");
             expect(aspectFold.hoard() != null && aspectFold.hoard().key().equals(HoardKey.covenant(covenantId(minecraft))),
                     "a widened Aspect Fold should open onto the covenant's reserve");
             level.removeBlock(WIDE_ASPECT_FOLD, false);
@@ -874,6 +940,7 @@ public class HoardClientTest implements FabricClientGameTest
             officiant.setOwner(player.getUUID());
             sneakClick(player, level, WIDE_OFFICIANT);
             expect(covenantId(minecraft).equals(officiant.getWidenedTo()) && officiant.servesCovenant(), "sneak-clicking an Officiant did not widen it");
+            expect(look(level, WIDE_OFFICIANT, true, false), "a widened Officiant with no station should show its unlit sigil: " + level.getBlockState(WIDE_OFFICIANT));
             level.removeBlock(WIDE_OFFICIANT, false);
 
             // A storage, which pours into its pocket owner's reserve once a second

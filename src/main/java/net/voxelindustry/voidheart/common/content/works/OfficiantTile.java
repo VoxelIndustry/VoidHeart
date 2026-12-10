@@ -143,10 +143,15 @@ public class OfficiantTile extends TileBase
         super(WorksContent.OFFICIANT_TILE, pos, state);
     }
 
+    /** How often it looks again at whether it is connected. */
+    private static final int LOOK_PERIOD = 20;
+
     public static void tick(Level level, BlockPos pos, BlockState state, OfficiantTile officiant)
     {
         if (level instanceof ServerLevel serverLevel)
             officiant.gather(serverLevel);
+        if (level instanceof ServerLevel serverLevel && level.getGameTime() % LOOK_PERIOD == Math.floorMod(pos.asLong(), LOOK_PERIOD))
+            officiant.showLook(serverLevel);
         var period = officiant.isLaying() ? LAY_TICKS : TICK_PERIOD;
         if (level instanceof ServerLevel serverLevel && level.getGameTime() % period == Math.floorMod(pos.asLong(), period))
             officiant.serverTick(serverLevel);
@@ -248,6 +253,8 @@ public class OfficiantTile extends TileBase
         if (!outcome.changed())
             return;
         widenedTo = outcome.widenedTo();
+        if (level instanceof ServerLevel serverLevel)
+            showLook(serverLevel);
         setChanged();
         sync();
     }
@@ -333,6 +340,15 @@ public class OfficiantTile extends TileBase
     {
         var forge = Stations.forgeAbove(level, worldPosition);
         return forge == null ? List.of() : forge.runnableRecipes();
+    }
+
+    /**
+     * Shows whom it serves, lit while it has a station and nothing keeps it from working; widened, only while it still serves the covenant.
+     */
+    private void showLook(ServerLevel level)
+    {
+        var lit = owner != null && Stations.above(level, worldPosition) != null && blocker() == null && (widenedTo == null || servesCovenant());
+        net.voxelindustry.voidheart.common.content.hoard.CovenantLook.show(level, worldPosition, widenedTo != null, lit);
     }
 
     private void serverTick(ServerLevel level)

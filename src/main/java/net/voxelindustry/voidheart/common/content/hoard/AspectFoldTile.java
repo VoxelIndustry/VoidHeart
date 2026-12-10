@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.hoard;
 
+import net.minecraft.world.level.Level;
 import lombok.Getter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
@@ -65,8 +66,26 @@ public class AspectFoldTile extends TileBase implements IEssenceReceiver
         if (!outcome.changed())
             return;
         widenedTo = outcome.widenedTo();
+        showLook();
         setChanged();
         sync();
+    }
+
+    /** How often it looks again at whether its hoard can be reached. */
+    private static final int LOOK_PERIOD = 20;
+
+    public static void tick(Level level, BlockPos pos, BlockState state, AspectFoldTile fold)
+    {
+        if (level.getGameTime() % LOOK_PERIOD == Math.floorMod(pos.asLong(), LOOK_PERIOD))
+            fold.showLook();
+    }
+
+    /**
+     * Shows whom it serves, lit while its hoard can be reached: it opens onto one, and the field around it pays the way.
+     */
+    private void showLook()
+    {
+        CovenantLook.show(level, worldPosition, widenedTo != null, hoard() != null && energy() > 0);
     }
 
     /**

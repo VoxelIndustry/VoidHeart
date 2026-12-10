@@ -1,7 +1,16 @@
 {
   "variants": {
-    "": {
+    "covenant=false,lit=false": {
+      "model": "voidheart:block/hoard_coffer_dim"
+    },
+    "covenant=false,lit=true": {
       "model": "voidheart:block/hoard_coffer"
+    },
+    "covenant=true,lit=false": {
+      "model": "voidheart:block/hoard_coffer_covenant"
+    },
+    "covenant=true,lit=true": {
+      "model": "voidheart:block/hoard_coffer_covenant_lit"
     }
   }
 }

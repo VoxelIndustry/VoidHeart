@@ -59,6 +59,7 @@ public class HoardCofferTile extends TileBase
             if (!Objects.equals(coffer.registered, coffer.target().orElse(null)))
                 coffer.register();
             coffer.updateFill();
+            coffer.showLook();
         }
     }
 
@@ -134,8 +135,17 @@ public class HoardCofferTile extends TileBase
         widenedTo = outcome.widenedTo();
         register();
         updateFill();
+        showLook();
         setChanged();
         sync();
+    }
+
+    /**
+     * Shows whom it serves, lit while it adds room to a hoard.
+     */
+    private void showLook()
+    {
+        CovenantLook.show(level, worldPosition, widenedTo != null, registered != null && capacity() > 0);
     }
 
     public long capacity()
@@ -170,6 +180,7 @@ public class HoardCofferTile extends TileBase
         registered = now;
         if (registered != null)
             hoards.of(registered).setCoffer(worldPosition, capacity());
+        showLook();
         if (changed)
         {
             setChanged();

@@ -198,6 +198,7 @@ public class RavenousStorageTile extends TileBase implements IEssenceReceiver, R
         if (!Objects.equals(next, widenedTo))
         {
             widenedTo = next;
+            net.voxelindustry.voidheart.common.content.hoard.CovenantLook.show(level, worldPosition, widenedTo != null, false);
             setChanged();
         }
     }

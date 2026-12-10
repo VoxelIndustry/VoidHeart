@@ -1,5 +1,9 @@
 package net.voxelindustry.voidheart.common.content.hoard;
 
+import static net.minecraft.world.level.block.BaseEntityBlock.createTickerHelper;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -22,6 +26,13 @@ public class AspectFoldBlock extends Block implements EntityBlock
     public AspectFoldBlock(Properties properties)
     {
         super(properties);
+        registerDefaultState(defaultBlockState().setValue(CovenantLook.COVENANT, false).setValue(CovenantLook.LIT, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
+    {
+        builder.add(CovenantLook.COVENANT, CovenantLook.LIT);
     }
 
     /**
@@ -60,5 +71,12 @@ public class AspectFoldBlock extends Block implements EntityBlock
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state)
     {
         return new AspectFoldTile(pos, state);
+    }
+
+    @Nullable
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type)
+    {
+        return level.isClientSide() ? null : createTickerHelper(type, HoardContent.ASPECT_FOLD_TILE, AspectFoldTile::tick);
     }
 }
