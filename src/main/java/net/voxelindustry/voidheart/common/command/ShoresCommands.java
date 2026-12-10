@@ -26,6 +26,7 @@ import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimHalls;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimRunes;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimState;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Tallyman;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.Thurifer;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
 import net.voxelindustry.voidheart.common.world.shores.ShoresCitadel;
 import net.voxelindustry.voidheart.common.world.shores.ShoresLanding;
@@ -221,6 +222,7 @@ final class ShoresCommands
         node.then(literal("kindle").executes(context -> tendLamps(context, false)));
         node.then(literal("mark").executes(ShoresCommands::markHere));
         node.then(literal("fling").executes(ShoresCommands::flingHere));
+        node.then(literal("hymn").executes(ShoresCommands::hymnHere));
         for (var act : PilgrimAct.values())
             node.then(literal(act.name().toLowerCase(Locale.ROOT)).executes(context -> actOnPilgrim(context, act)));
         return node;
@@ -406,6 +408,28 @@ final class ShoresCommands
         }
         almoner.fling((ServerLevel) pilgrim.level(), player.getX(), player.getZ(), PilgrimRunes.step(almoner.broken()));
         context.getSource().sendSuccess(() -> Component.literal("The Almoner flings its coins round you"), true);
+        return 1;
+    }
+
+    /** Has the Thurifer sing a hymn now, at the step its pattern has grown to. */
+    private static int hymnHere(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var pilgrim = pilgrimHere(context);
+        if (pilgrim == null)
+            return 0;
+        if (!(pilgrim instanceof Thurifer thurifer))
+        {
+            context.getSource().sendFailure(Component.literal("Only the Thurifer sings"));
+            return 0;
+        }
+        if (!thurifer.isAwake())
+        {
+            context.getSource().sendFailure(Component.literal("The Thurifer sleeps: wake it first"));
+            return 0;
+        }
+        thurifer.startMove((byte) (Thurifer.HYMN + PilgrimRunes.step(thurifer.broken())), player);
+        context.getSource().sendSuccess(() -> Component.literal("The Thurifer sings"), true);
         return 1;
     }
 

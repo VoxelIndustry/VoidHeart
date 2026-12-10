@@ -11,6 +11,7 @@
 -- The Almoner's purse hangs from a gold cord, coins heaped in its mouth and a sigil stitched on its belly that glows green; its biting coin is a
 -- gold coin struck with a hood, hiding a red mouth ringed with teeth; its hall's drifts are heaps of the same coins.
 -- The Almoner's Purse, its relic, is a small purse of the same leather hung at the hip, its icon the purse hanging from its cord.
+-- The Thurifer's censer is tarnished gold on a chain, its lid pierced over glowing embers; its rings of false light are rays of pale gold over a band.
 -- The Lamplighter's lantern is a cage of verdigrised bronze round a pale green-white flame, on a sheet of its own, and its nave lamps the same bronze over a
 -- wick, their flames tongues of the same fire in four heights, the least guttering; the dark of its hall is a smoky near-black sheet that tiles.
 -- The Weeper's Veil, its relic, is the same lace worn over a player's face with a track of blood under each eye, its icon the veil hanging from its band,
@@ -1155,6 +1156,95 @@ local function purseIcon()
   seed = saved
   return img
 end
+-- The Thurifer's censer, on a sheet of its own the figure's censer part takes its faces from: a chain of tarnished gold links, a finial, a lid lit along
+-- its top row and pierced round its band with a row of holes, a bowl beaded round its middle over a darker foot; and for the glowing pass only the
+-- embers showing through the lid's holes, everything else clear. Its own seed
+local CENSER_BOXES = {
+  chain = { 0, 0, 1, 7, 1 }, finial = { 4, 0, 2, 1, 2 }, lidTop = { 0, 8, 4, 1, 4 }, lid = { 0, 16, 6, 2, 6 }, bowl = { 0, 26, 7, 3, 7 },
+  foot = { 28, 8, 4, 1, 4 }, embers = { 0, 40, 6, 2, 6 },
+}
+local CENSER_HOLE = "#140D06"
+local EMBER = { "#E8892E", "#FFC05A", "#FFE9A6" }
+local function censerMetal(face, x, y, w, h)
+  if face ~= "up" and face ~= "down" and h > 1 then
+    if y == 0 then return GOLD[5] end
+    if y == h - 1 then return GOLD[2] end
+  end
+  local r = rand()
+  if r < 0.2 then return GOLD[4] elseif r < 0.32 then return GOLD[2] end
+  return GOLD[3]
+end
+local function censerHole(face, x, y)
+  return face ~= "up" and face ~= "down" and y == 1 and x % 2 == 1
+end
+local function thuriferCenser()
+  local saved = seed
+  seed = 2140
+  local img = Image(64, 64, ColorMode.RGBA)
+  paintBox(img, CENSER_BOXES.chain, function(face, x, y) return (y % 2 == 0) and GOLD[4] or GOLD[2] end)
+  paintBox(img, CENSER_BOXES.finial, function(face) return face == "up" and GOLD[3] or GOLD[5] end)
+  paintBox(img, CENSER_BOXES.lidTop, censerMetal)
+  paintBox(img, CENSER_BOXES.lid, function(face, x, y, w, h)
+    if censerHole(face, x, y) then return CENSER_HOLE end
+    if face == "down" then return (x == 0 or y == 0 or x == w - 1 or y == h - 1) and GOLD[4] or GOLD[2] end
+    return censerMetal(face, x, y, w, h)
+  end)
+  paintBox(img, CENSER_BOXES.bowl, function(face, x, y, w, h)
+    if face == "down" then return (x == 0 or y == 0 or x == w - 1 or y == h - 1) and GOLD[4] or CENSER_HOLE end
+    if face ~= "up" and y == 1 then return (x % 2 == 0) and GOLD[6] or GOLD[2] end
+    return censerMetal(face, x, y, w, h)
+  end)
+  paintBox(img, CENSER_BOXES.foot, function(face, x, y, w, h)
+    return (rand() < 0.3) and GOLD[1] or GOLD[2]
+  end)
+  -- The embers: only where the lid is pierced, the rest clear
+  paintBox(img, CENSER_BOXES.embers, function(face, x, y)
+    if censerHole(face, x, y) then return EMBER[randInt(1, 3)] end
+    return nil
+  end)
+  seed = saved
+  return img
+end
+-- A ring of the Thurifer's false light, a sheet its renderer wraps round the ring: in its top twelve rows rays of pale gold rising from a bright foot to
+-- their own heights, each fading in a few flat steps; in its bottom four the band it lays on the floor, brightest down its middle. Light and alpha both
+-- carry it, as the light is added over a tint of the same sheet. Its own seed
+local RAY = { "#C99A3E", "#F6D88A", "#FFF6DA" }
+local function hymnRing()
+  local saved = seed
+  seed = 2150
+  local img = Image(32, 16, ColorMode.RGBA)
+  local function put(x, y, color, alpha)
+    img:drawPixel(x, y, hex(color, alpha))
+  end
+  -- A low glow along the foot of the wall, thinning upward
+  for x = 0, 31 do
+    put(x, 11, RAY[3], 230)
+    put(x, 10, RAY[2], 140)
+    put(x, 9, RAY[2], 70)
+  end
+  -- Thin straight rays rising from it, a few pixels apart, in a few flat steps of alpha
+  local x = randInt(0, 2)
+  while x < 32 do
+    local height = randInt(4, 8)
+    if rand() < 0.3 then height = randInt(9, 12) end
+    for up = 0, height - 1 do
+      local y = 11 - up
+      local through = up / height
+      if through < 0.4 then put(x, y, RAY[3], 235)
+      elseif through < 0.75 then put(x, y, RAY[3], 160)
+      else put(x, y, RAY[2], 95) end
+    end
+    x = x + randInt(3, 5)
+  end
+  for x = 0, 31 do
+    put(x, 12, RAY[2], 110)
+    put(x, 13, RAY[3], (rand() < 0.2) and 200 or 240)
+    put(x, 14, RAY[3], (rand() < 0.2) and 200 or 240)
+    put(x, 15, RAY[2], 110)
+  end
+  seed = saved
+  return img
+end
 local veil = bloodVeil()
 if blocks then
   veil:saveAs(blocks .. "/blood_veil.png")
@@ -1179,6 +1269,8 @@ if entity then
   ledgerWorn():saveAs(entity .. "/tallymans_ledger.png")
   almonerPurse():saveAs(entity .. "/almoner_purse.png")
   purseWorn():saveAs(entity .. "/almoners_purse.png")
+  thuriferCenser():saveAs(entity .. "/thurifer_censer.png")
+  hymnRing():saveAs(entity .. "/hymn_ring.png")
   bitingCoin():saveAs(entity .. "/biting_coin.png")
 end
 if items then

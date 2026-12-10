@@ -27,7 +27,7 @@ public final class ShoresBiomeSource extends BiomeSource implements BiomeResolve
 {
     public static final MapCodec<ShoresBiomeSource> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                     RegistryOps.retrieveElement(key(ShoresPilgrim.ALMONER)),
-                    RegistryOps.retrieveElement(key(ShoresPilgrim.CANTOR)),
+                    RegistryOps.retrieveElement(key(ShoresPilgrim.THURIFER)),
                     RegistryOps.retrieveElement(key(ShoresPilgrim.FERRYMAN)),
                     RegistryOps.retrieveElement(key(ShoresPilgrim.TALLYMAN)),
                     RegistryOps.retrieveElement(key(ShoresPilgrim.WEEPER)),
@@ -42,7 +42,7 @@ public final class ShoresBiomeSource extends BiomeSource implements BiomeResolve
     private final Map<ShoresPilgrim, Holder<Biome>> byPilgrim = new EnumMap<>(ShoresPilgrim.class);
 
     private ShoresBiomeSource(Holder<Biome> almoner,
-                              Holder<Biome> cantor,
+                              Holder<Biome> thurifer,
                               Holder<Biome> ferryman,
                               Holder<Biome> tallyman,
                               Holder<Biome> weeper,
@@ -51,7 +51,7 @@ public final class ShoresBiomeSource extends BiomeSource implements BiomeResolve
                               Holder<Biome> sealed)
     {
         byPilgrim.put(ShoresPilgrim.ALMONER, almoner);
-        byPilgrim.put(ShoresPilgrim.CANTOR, cantor);
+        byPilgrim.put(ShoresPilgrim.THURIFER, thurifer);
         byPilgrim.put(ShoresPilgrim.FERRYMAN, ferryman);
         byPilgrim.put(ShoresPilgrim.TALLYMAN, tallyman);
         byPilgrim.put(ShoresPilgrim.WEEPER, weeper);

@@ -158,6 +158,14 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
      */
     protected abstract boolean tickMove(ServerLevel level, byte move, int ticks, @Nullable LivingEntity target);
 
+    /** Starts a move on a target now, whatever it was at, as a review command does. */
+    public void startMove(byte move, LivingEntity target)
+    {
+        moveTicks = 0;
+        entityData.set(DATA_MOVE, move);
+        entityData.set(DATA_AIM, target.getId());
+    }
+
     /** Puts away whatever its moves left in its hall, as the fight lays itself out again or it falls. */
     protected void clearMoves(ServerLevel level)
     {

@@ -8488,6 +8488,28 @@
       }
     ]
   },
+  "entity.thurifer.hymn": {
+    "subtitle": "subtitles.voidheart.entity.thurifer.hymn",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.chime",
+        "type": "event",
+        "pitch": 1.0,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.hymn_ring.burn": {
+    "subtitle": "subtitles.voidheart.entity.hymn_ring.burn",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.burn",
+        "type": "event",
+        "pitch": 1.3,
+        "volume": 1.0
+      }
+    ]
+  },
   "entity.almoner.drift": {
     "subtitle": "subtitles.voidheart.entity.almoner.drift",
     "sounds": [

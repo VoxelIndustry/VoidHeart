@@ -72,6 +72,8 @@ public final class ShoresMobRenderers
         EntityRenderers.register(VoidHeartEntities.TALLYMAN, PilgrimRender::new);
         EntityRenderers.register(VoidHeartEntities.TALLY_MARK, TallyMarkRender::new);
         EntityRenderers.register(VoidHeartEntities.ALMONER, PilgrimRender::new);
+        EntityRenderers.register(VoidHeartEntities.THURIFER, PilgrimRender::new);
+        EntityRenderers.register(VoidHeartEntities.HYMN_RING, HymnRingRender::new);
         EntityRenderers.register(VoidHeartEntities.BITING_COIN, BitingCoinRender::new);
         EntityRenderers.register(VoidHeartEntities.PURSE_COIN, BitingCoinRender::new);
     }

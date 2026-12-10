@@ -65,6 +65,7 @@ public final class PilgrimHalls
             case LAMPLIGHTER -> VoidHeartEntities.LAMPLIGHTER;
             case TALLYMAN -> VoidHeartEntities.TALLYMAN;
             case ALMONER -> VoidHeartEntities.ALMONER;
+            case THURIFER -> VoidHeartEntities.THURIFER;
             default -> null;
         };
     }

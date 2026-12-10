@@ -101,7 +101,7 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
     private static final float OAR_HANDLE   = 14;
     private static final float BLADE_LENGTH = 14;
     private static final float BLADE_WIDTH  = 7;
-    /** How the lantern, ledger or purse hanging from the fist sways, in radians and radians a tick. */
+    /** How the lantern, ledger, purse or censer hanging from the fist sways, in radians and radians a tick. */
     private static final float LANTERN_SWAY      = 0.07F;
     private static final float LANTERN_SWAY_RATE = 0.06F;
 
@@ -156,6 +156,8 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
     private final ModelPart   ledgerMarks;
     private final ModelPart   purse;
     private final ModelPart   purseMarks;
+    private final ModelPart   censer;
+    private final ModelPart   censerEmbers;
     private final ModelPart   veil;
     private final ModelPart   runes;
     private final ModelPart[] runeParts = new ModelPart[RUNES];
@@ -185,6 +187,8 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         ledgerMarks = ledger.getChild("marks");
         purse = root.getChild("purse");
         purseMarks = purse.getChild("marks");
+        censer = root.getChild("censer");
+        censerEmbers = censer.getChild("embers");
         veil = cowl.getChild("veil");
         runes = root.getChild("runes");
         for (int i = 0; i < RUNES; i++)
@@ -372,6 +376,20 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
                 PartPose.offset(BATON_X, GRIP_Y + GRIP_BANDS * GRIP_BAND, BATON_Z));
         purse.addOrReplaceChild("marks", CubeListBuilder.create().texOffs(0, 40).addBox(-2.5F, 4, -3.55F, 5, 5, 0, ModelBoxes.FRONT), PartPose.ZERO);
 
+        // The censer, hanging on its chain from the fist: a finial over its lid, the lid pierced round its band, a bowl under it on a foot, and round the
+        // lid's band the embers showing through its piercings, only ever drawn glowing in a pass of their own; all from a texture of its own. The chain,
+        // finial, the lid's top and the bowl are sunk a hair so none of their faces lies on another's
+        var censer = root.addOrReplaceChild("censer",
+                CubeListBuilder.create()
+                        .texOffs(0, 0).addBox(-0.5F, -2, -0.5F, 1, 7, 1, ModelBoxes.SUNK)
+                        .texOffs(4, 0).addBox(-1, 5, -1, 2, 1, 2, ModelBoxes.SUNK)
+                        .texOffs(0, 8).addBox(-2, 6, -2, 4, 1, 4, ModelBoxes.SUNK)
+                        .texOffs(0, 16).addBox(-3, 7, -3, 6, 2, 6)
+                        .texOffs(0, 26).addBox(-3.5F, 9, -3.5F, 7, 3, 7, ModelBoxes.SUNK)
+                        .texOffs(28, 8).addBox(-2, 12, -2, 4, 1, 4),
+                PartPose.offset(BATON_X, GRIP_Y + GRIP_BANDS * GRIP_BAND, BATON_Z));
+        censer.addOrReplaceChild("embers", CubeListBuilder.create().texOffs(0, 40).addBox(-3, 7, -3, 6, 2, 6, ModelBoxes.PROUD), PartPose.ZERO);
+
         var runes = root.addOrReplaceChild("runes", CubeListBuilder.create(), PartPose.offset(0, RUNE_Y, RUNE_Z));
         for (int i = 0; i < RUNES; i++)
         {
@@ -416,6 +434,14 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         purseMarks.visible = pass == Pass.EMBLEM_LIGHT;
         if (purse.visible)
             sway(purse, pose);
+        censer.visible = pose.emblem == Emblem.CENSER && (pass == Pass.EMBLEM || pass == Pass.EMBLEM_LIGHT);
+        censer.skipDraw = pass == Pass.EMBLEM_LIGHT;
+        censerEmbers.visible = pass == Pass.EMBLEM_LIGHT;
+        if (censer.visible)
+        {
+            sway(censer, pose);
+            censer.xRot -= pose.swing;
+        }
 
         head.yRot = pose.headYaw;
         head.xRot = pose.headPitch;
@@ -443,7 +469,7 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
 
         poseLeft(pose);
         boolean grips = pose.leader || pose.emblem == Emblem.OAR || pose.emblem == Emblem.LANTERN || pose.emblem == Emblem.LEDGER
-                        || pose.emblem == Emblem.PURSE;
+                        || pose.emblem == Emblem.PURSE || pose.emblem == Emblem.CENSER;
         rightFist.visible = grips;
         if (grips)
             poseGrip();
@@ -668,14 +694,17 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
     public enum Pass
     {
         BODY, RUNE, HOOD, BATON, EMBLEM,
-        /** What glows of the emblem, only ever drawn glowing: the flame in the Lamplighter's lantern, the tallies on the Tallyman's ledger, the sigil on the Almoner's purse. */
+        /**
+         * What glows of the emblem, only ever drawn glowing: the flame in the Lamplighter's lantern, the tallies on the Tallyman's ledger, the sigil on the
+         * Almoner's purse, the embers in the Thurifer's censer.
+         */
         EMBLEM_LIGHT
     }
 
     /** What a figure carries of its own, drawn in the {@link Pass#EMBLEM} pass from its own texture. */
     public enum Emblem
     {
-        NONE, VEIL, OAR, LANTERN, LEDGER, PURSE
+        NONE, VEIL, OAR, LANTERN, LEDGER, PURSE, CENSER
     }
 
     /**
@@ -704,6 +733,8 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         /** Where its oar's blade heads, a bearing from straight ahead toward its right, and how far it leans from straight up, both in radians. */
         public float oarBearing = Mth.HALF_PI;
         public float oarLean;
+        /** How far its censer is swung forward on its chain, in radians. */
+        public float swing;
     }
 
     public record State(Pose pose, Pass pass)

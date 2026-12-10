@@ -329,6 +329,8 @@ public final class VoidHeartSounds
     public static final SoundEvent BITING_COIN_LAND      = register("entity.biting_coin.land");
     public static final SoundEvent BITING_COIN_OPEN      = register("entity.biting_coin.open");
     public static final SoundEvent BITING_COIN_SNAP      = register("entity.biting_coin.snap");
+    public static final SoundEvent THURIFER_HYMN         = register("entity.thurifer.hymn");
+    public static final SoundEvent HYMN_RING_BURN        = register("entity.hymn_ring.burn");
     public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");
     public static final SoundEvent SALT_PITS_MOOD        = register("ambient.salt_pits.mood");
     public static final SoundEvent SALT_PITS_ADDITIONS   = register("ambient.salt_pits.additions");

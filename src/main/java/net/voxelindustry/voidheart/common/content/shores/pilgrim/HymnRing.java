@@ -1,0 +1,183 @@
+package net.voxelindustry.voidheart.common.content.shores.pilgrim;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
+import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
+import org.jspecify.annotations.Nullable;
+
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * A ring of false light the Thurifer's hymn sends out: it stands where it rose, on its hall's floor, and runs out along the floor at
+ * {@link ThuriferPattern#SPEED}, over whatever stands on the floor, until it has crossed the whole hall. It burns each player it passes once, unless their
+ * feet are clear of the floor under them as it does. It is clipped to its hall, which it keeps for the client, is never saved and nothing strikes it.
+ */
+public class HymnRing extends Entity
+{
+    private static final EntityDataAccessor<BlockPos> DATA_LOW  = SynchedEntityData.defineId(HymnRing.class, EntityDataSerializers.BLOCK_POS);
+    private static final EntityDataAccessor<BlockPos> DATA_HIGH = SynchedEntityData.defineId(HymnRing.class, EntityDataSerializers.BLOCK_POS);
+
+    /** How far down under a place the floor is looked for. */
+    public static final int  FLOOR_DEPTH = 4;
+    private static final int SPARKS      = 6;
+
+    private @Nullable Thurifer keeper;
+    private final Set<UUID>    burned = new HashSet<>();
+
+    public HymnRing(EntityType<? extends HymnRing> type, Level level)
+    {
+        super(type, level);
+        noPhysics = true;
+        setNoGravity(true);
+    }
+
+    /** Sends a ring out from a place on its hall's floor. */
+    public static HymnRing send(ServerLevel level, Thurifer keeper, Vec3 from, BlockPos low, BlockPos high)
+    {
+        var ring = new HymnRing(VoidHeartEntities.HYMN_RING, level);
+        ring.keeper = keeper;
+        ring.setPos(from);
+        ring.entityData.set(DATA_LOW, low);
+        ring.entityData.set(DATA_HIGH, high);
+        level.addFreshEntity(ring);
+        return ring;
+    }
+
+    /** Its hall's open inside, corner to corner, both inclusive. */
+    public BlockPos low()
+    {
+        return entityData.get(DATA_LOW);
+    }
+
+    public BlockPos high()
+    {
+        return entityData.get(DATA_HIGH);
+    }
+
+    /** How far it has run out, with the part of the next tick passed. */
+    public double radius(float partialTicks)
+    {
+        return ThuriferPattern.radius(tickCount + partialTicks);
+    }
+
+    /** How far it runs before it has crossed its whole hall: to the hall's farthest corner from where it rose. */
+    public double reach()
+    {
+        var low = low();
+        var high = high();
+        double dx = Math.max(Math.abs(getX() - low.getX()), Math.abs(high.getX() + 1 - getX()));
+        double dz = Math.max(Math.abs(getZ() - low.getZ()), Math.abs(high.getZ() + 1 - getZ()));
+        return Math.sqrt(dx * dx + dz * dz) + ThuriferPattern.BAND;
+    }
+
+    /** The top of the floor under a place, looked for from a height down, or NaN if there is none near. */
+    public static double floorTop(BlockGetter level, double x, double y, double z)
+    {
+        var cursor = BlockPos.containing(x, y - 1.0E-3, z).mutable();
+        for (int down = 0; down <= FLOOR_DEPTH; down++, cursor.move(Direction.DOWN))
+        {
+            var shape = level.getBlockState(cursor).getCollisionShape(level, cursor);
+            if (!shape.isEmpty())
+                return cursor.getY() + shape.max(Direction.Axis.Y);
+        }
+        return Double.NaN;
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder)
+    {
+        builder.define(DATA_LOW, BlockPos.ZERO);
+        builder.define(DATA_HIGH, BlockPos.ZERO);
+    }
+
+    @Override
+    public void tick()
+    {
+        super.tick();
+        if (!(level() instanceof ServerLevel level))
+            return;
+        if (keeper == null || !keeper.isAlive() || !keeper.isAwake() || ThuriferPattern.radius(tickCount - 1) > reach())
+        {
+            discard();
+            return;
+        }
+        var low = low();
+        var high = high();
+        for (var player : level.players())
+        {
+            if (!player.isAlive() || player.isSpectator() || player.isCreative() || burned.contains(player.getUUID()))
+                continue;
+            if (player.getX() < low.getX() || player.getX() > high.getX() + 1 || player.getZ() < low.getZ() || player.getZ() > high.getZ() + 1
+                || player.getY() < low.getY() - 1 || player.getY() > high.getY())
+                continue;
+            if (!ThuriferPattern.sweeps(tickCount, Math.hypot(player.getX() - getX(), player.getZ() - getZ())))
+                continue;
+            double top = floorTop(level, player.getX(), player.getY(), player.getZ());
+            if (!Double.isNaN(top) && ThuriferPattern.clears(player.getY() - top))
+                continue;
+            burn(level, player);
+        }
+    }
+
+    private void burn(ServerLevel level, Player player)
+    {
+        burned.add(player.getUUID());
+        DamageSource source = keeper != null ? level.damageSources().mobAttack(keeper) : level.damageSources().magic();
+        player.hurtServer(level, source, ThuriferPattern.DAMAGE);
+        level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 0.3, player.getZ(), SPARKS, 0.25, 0.15, 0.25, 0.04);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), VoidHeartSounds.HYMN_RING_BURN, SoundSource.HOSTILE, 1, 0.9F + random.nextFloat() * 0.2F);
+    }
+
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance)
+    {
+        double seen = reach() + 64;
+        return distance < seen * seen;
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount)
+    {
+        return false;
+    }
+
+    @Override
+    public boolean isPickable()
+    {
+        return false;
+    }
+
+    @Override
+    public boolean shouldBeSaved()
+    {
+        return false;
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput input)
+    {
+    }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput output)
+    {
+    }
+}

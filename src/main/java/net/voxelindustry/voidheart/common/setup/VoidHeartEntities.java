@@ -180,6 +180,8 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.Tallyman> TALLYMAN;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.TallyMark> TALLY_MARK;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.Almoner> ALMONER;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.Thurifer> THURIFER;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.HymnRing> HYMN_RING;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.BitingCoin> BITING_COIN;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.PurseCoin>  PURSE_COIN;
 
@@ -397,6 +399,20 @@ public class VoidHeartEntities
                 .fireImmune()
                 .clientTrackingRange(12));
         FabricDefaultAttributeRegistry.register(ALMONER, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes());
+        THURIFER = register("thurifer", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.pilgrim.Thurifer::new,
+                        MobCategory.MONSTER)
+                .sized(1.2F, 3.5F)
+                .eyeHeight(3.0F)
+                .fireImmune()
+                .clientTrackingRange(12));
+        FabricDefaultAttributeRegistry.register(THURIFER, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes());
+        HYMN_RING = register("hymn_ring", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.pilgrim.HymnRing>of(
+                        net.voxelindustry.voidheart.common.content.shores.pilgrim.HymnRing::new, MobCategory.MISC)
+                .sized(0.5F, 0.5F)
+                .clientTrackingRange(12)
+                .updateInterval(20)
+                .noSave()
+                .noSummon());
         BITING_COIN = register("biting_coin", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.pilgrim.BitingCoin>of(
                         net.voxelindustry.voidheart.common.content.shores.pilgrim.BitingCoin::new, MobCategory.MISC)
                 .sized(0.75F, 0.15F)
