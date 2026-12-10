@@ -8,6 +8,8 @@
 -- The Tallyman's ledger hangs shut on a chain, near-black leather boards over bone page edges, a count cut in its front board that glows green.
 -- Its mark is a count of glowing green strokes, the near-white line struck across it, and the long stroke that falls when it runs out.
 -- The Tallyman's Ledger, its relic, is a small book of the same leather slung at the small of the back, its icon the ledger hanging from its chain.
+-- The Almoner's purse hangs from a gold cord, coins heaped in its mouth and a sigil stitched on its belly that glows green; its biting coin is a
+-- gold coin struck with a hood, hiding a red mouth ringed with teeth.
 -- The Lamplighter's lantern is a cage of verdigrised bronze round a pale green-white flame, on a sheet of its own, and its nave lamps the same bronze over a
 -- wick, their flames tongues of the same fire in four heights, the least guttering; the dark of its hall is a smoky near-black sheet that tiles.
 -- The Weeper's Veil, its relic, is the same lace worn over a player's face with a track of blood under each eye, its icon the veil hanging from its band,
@@ -845,6 +847,182 @@ local function ledgerIcon()
   seed = saved
   return img
 end
+-- The Almoner's purse, on a sheet of its own the figure's purse part takes its faces from: a cord of tarnished gold thread, a frill of dark leather over
+-- the neck its gold drawstring gathers, gold coins showing in its mouth, a belly lit along its top row and dark along its bottom one with gold stitches
+-- down its corners, and on its front a sigil stitched dark, a coin's ring round a dot, which the glowing plate over it lights green. Its own seed
+local GOLD = { "#3E2C0E", "#5E4516", "#86651F", "#AE872E", "#D4AC45", "#F0D06E", "#FBE9A6" }
+local PURSE_LEATHER = { "#24120F", "#341A14", "#46241B", "#5A3024" }
+local PURSE_BOXES = {
+  cord = { 0, 0, 1, 3, 1 }, frill = { 8, 0, 4, 1, 4 }, neck = { 24, 0, 3, 1, 3 }, upper = { 0, 8, 5, 1, 5 }, belly = { 0, 16, 7, 5, 7 },
+  bottom = { 32, 8, 5, 1, 5 },
+}
+-- The sigil on the belly's front, five by five: a coin's ring and the dot at its heart
+local PURSE_SIGIL = { ".###.", "#...#", "#.#.#", "#...#", ".###." }
+local function sigilAt(x, y)
+  local row = PURSE_SIGIL[y + 1]
+  return row ~= nil and x >= 0 and x < 5 and row:sub(x + 1, x + 1) == "#"
+end
+local function almonerPurse()
+  local saved = seed
+  seed = 2090
+  local img = Image(128, 128, ColorMode.RGB)
+  local function leather(face, x, y, w, h)
+    if face ~= "up" and face ~= "down" then
+      if y == 0 and h > 1 then return PURSE_LEATHER[4] end
+      if y == h - 1 and h > 1 then return PURSE_LEATHER[1] end
+    end
+    local r = rand()
+    if r < 0.2 then return PURSE_LEATHER[3] elseif r < 0.32 then return PURSE_LEATHER[1] end
+    return PURSE_LEATHER[2]
+  end
+  paintBox(img, PURSE_BOXES.cord, function(face, x, y)
+    return (y % 2 == 0) and GOLD[4] or GOLD[2]
+  end)
+  -- The frill: ruffled leather round, and coins heaped in its mouth on top
+  paintBox(img, PURSE_BOXES.frill, function(face, x, y, w, h)
+    if face == "down" then
+      if x == 0 or y == 0 or x == w - 1 or y == h - 1 then return (rand() < 0.5) and GOLD[4] or PURSE_LEATHER[1] end
+      return GOLD[randInt(5, 7)]
+    end
+    if face == "up" then return PURSE_LEATHER[2] end
+    return (x % 2 == 0) and PURSE_LEATHER[4] or PURSE_LEATHER[2]
+  end)
+  -- The drawstring wound round the neck
+  paintBox(img, PURSE_BOXES.neck, function(face, x, y)
+    return (x % 2 == 0) and GOLD[5] or GOLD[3]
+  end)
+  paintBox(img, PURSE_BOXES.upper, leather)
+  paintBox(img, PURSE_BOXES.bottom, function(face, x, y, w, h)
+    local r = rand()
+    return r < 0.25 and PURSE_LEATHER[2] or PURSE_LEATHER[1]
+  end)
+  -- The belly: stitches of gold thread down its corners, and the sigil stitched dark into its front
+  paintBox(img, PURSE_BOXES.belly, function(face, x, y, w, h)
+    if face == "north" and x >= 1 and x <= 5 and sigilAt(x - 1, y) then return TALLY_CUT end
+    if face ~= "up" and face ~= "down" and (x == 0 or x == w - 1) and y % 2 == 1 then return GOLD[3] end
+    return leather(face, x, y, w, h)
+  end)
+  -- The glowing plate over the sigil: only its stitches, brightest at the dot
+  for y = 0, 4 do
+    for x = 0, 4 do
+      if sigilAt(x, y) then
+        local heart = x == 2 and y == 2
+        local lit = y == 0 or x == 0
+        img:drawPixel(x, 40 + y, hex(heart and TALLY_GLOW[3] or lit and TALLY_GLOW[2] or TALLY_GLOW[1], 255))
+      end
+    end
+  end
+  seed = saved
+  return img
+end
+
+-- The Almoner's biting coin, a sheet its faces, milled edge and glint take from, twelve pixels across as its renderer lays them: its gold face struck
+-- with a pilgrim's hood inside a raised rim; the roof and floor of the mouth it hides, red, ringed with teeth and the floor's tongue paler; its back
+-- beaded round a dot; a strip of milled edge; and a white star of a glint for the glowing pass. Its round is worked out as the renderer works it out.
+-- Its own seed
+local FLESH = { "#1C060A", "#34100F", "#511A1C", "#702629", "#93393A" }
+local TEETH = { "#7E7663", "#B7AE95", "#DCD4BC", "#F2ECD8" }
+local COIN = 12
+local function coinRound(i, j)
+  if i < 0 or j < 0 or i >= COIN or j >= COIN then return false end
+  local x, z = i + 0.5 - COIN / 2, j + 0.5 - COIN / 2
+  return x * x + z * z <= (COIN / 2) * (COIN / 2)
+end
+local function coinRim(i, j)
+  return coinRound(i, j) and not (coinRound(i - 1, j) and coinRound(i + 1, j) and coinRound(i, j - 1) and coinRound(i, j + 1))
+end
+-- The hood struck on its face: an arch rising to a point, its opening dark
+local HOOD = {
+  "............",
+  "............",
+  ".....##.....",
+  "....#oo#....",
+  "....#oo#....",
+  "...#oooo#...",
+  "...#oooo#...",
+  "...#oooo#...",
+  "...######...",
+  "............",
+  "............",
+  "............",
+}
+local function bitingCoin()
+  local saved = seed
+  seed = 2100
+  local img = Image(64, 32, ColorMode.RGB)
+  local function each(u, paint)
+    for j = 0, COIN - 1 do
+      for i = 0, COIN - 1 do
+        if coinRound(i, j) then img:drawPixel(u + i, j, hex(paint(i, j))) end
+      end
+    end
+  end
+  -- The face: a raised rim lit toward the top left, a field speckled, the hood struck in it lit on its upper left edges and shadowed on its lower right
+  each(0, function(i, j)
+    if coinRim(i, j) then return (i + j < COIN - 1) and GOLD[5] or GOLD[3] end
+    local mark = HOOD[j + 1]:sub(i + 1, i + 1)
+    if mark == "#" then return (i < COIN / 2 and j < 8) and GOLD[6] or GOLD[2] end
+    if mark == "o" then return (rand() < 0.3) and GOLD[1] or GOLD[2] end
+    local r = rand()
+    return r < 0.22 and GOLD[5] or r < 0.36 and GOLD[3] or GOLD[4]
+  end)
+  -- The mouth's roof and floor: teeth round the rim, every other one and a long fang at each quarter; the roof ridged, the floor a tongue
+  -- The fangs, a pixel in from the rim at the middle of each side
+  local fangs = { ["1,5"] = true, ["10,6"] = true, ["6,1"] = true, ["5,10"] = true }
+  local function tooth(i, j)
+    if coinRim(i, j) then return (i + j) % 2 == 0 end
+    return fangs[i .. "," .. j] == true
+  end
+  local function teeth(i, j)
+    if tooth(i, j) then
+      local edge = coinRim(i, j)
+      return edge and TEETH[3 + ((i * 7 + j) % 2)] or TEETH[2]
+    end
+    if coinRim(i, j) then return FLESH[1] end
+    return nil
+  end
+  each(16, function(i, j)
+    local t = teeth(i, j)
+    if t then return t end
+    local x, z = i + 0.5 - COIN / 2, j + 0.5 - COIN / 2
+    local d = math.sqrt(x * x + z * z)
+    if d < 1.6 then return FLESH[1] end
+    if j % 2 == 0 then return FLESH[4] end
+    return (rand() < 0.3) and FLESH[2] or FLESH[3]
+  end)
+  each(32, function(i, j)
+    local t = teeth(i, j)
+    if t then return t end
+    local x, z = i + 0.5 - COIN / 2, j + 0.5 - COIN / 2
+    -- The tongue, a long oval down the middle with a groove along it
+    if (x * x) / 6 + (z * z) / 14 <= 1 then
+      if math.abs(x) < 0.6 then return FLESH[3] end
+      return (rand() < 0.25) and FLESH[4] or FLESH[5]
+    end
+    return (rand() < 0.3) and FLESH[1] or FLESH[2]
+  end)
+  -- The back: a ring of beads inside the rim round a dot
+  each(48, function(i, j)
+    if coinRim(i, j) then return (i + j < COIN - 1) and GOLD[5] or GOLD[3] end
+    local x, z = i + 0.5 - COIN / 2, j + 0.5 - COIN / 2
+    local d = math.sqrt(x * x + z * z)
+    if d > 3.6 and d < 4.6 then return ((i + j) % 2 == 0) and GOLD[6] or GOLD[3] end
+    if d < 1 then return GOLD[6] end
+    local r = rand()
+    return r < 0.22 and GOLD[5] or r < 0.36 and GOLD[3] or GOLD[4]
+  end)
+  -- The milled edge
+  local rim = { GOLD[4], GOLD[5], GOLD[4], GOLD[4] }
+  for k = 0, 3 do img:drawPixel(k, 16, hex(rim[k + 1])) end
+  -- The glint: a white heart, arms of pale gold fading out
+  local glint = {
+    { 2, 2, "#FFFFFF", 255 }, { 2, 1, "#FFF6D2", 255 }, { 2, 3, "#FFF6D2", 255 }, { 1, 2, "#FFF6D2", 255 }, { 3, 2, "#FFF6D2", 255 },
+    { 2, 0, "#F5D67A", 170 }, { 2, 4, "#F5D67A", 170 }, { 0, 2, "#F5D67A", 170 }, { 4, 2, "#F5D67A", 170 },
+  }
+  for _, p in ipairs(glint) do img:drawPixel(8 + p[1], 16 + p[2], hex(p[3], p[4])) end
+  seed = saved
+  return img
+end
 local veil = bloodVeil()
 if blocks then
   veil:saveAs(blocks .. "/blood_veil.png")
@@ -865,6 +1043,8 @@ if entity then
   ledger():saveAs(entity .. "/tallyman_ledger.png")
   tallyMark():saveAs(entity .. "/tally_mark.png")
   ledgerWorn():saveAs(entity .. "/tallymans_ledger.png")
+  almonerPurse():saveAs(entity .. "/almoner_purse.png")
+  bitingCoin():saveAs(entity .. "/biting_coin.png")
 end
 if items then
   icon():saveAs(items .. "/weepers_veil.png")

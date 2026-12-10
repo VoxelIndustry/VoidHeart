@@ -179,6 +179,8 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.DarkHand> DARK_HAND;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.Tallyman> TALLYMAN;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.TallyMark> TALLY_MARK;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.Almoner> ALMONER;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.BitingCoin> BITING_COIN;
 
     public static void registerEntities()
     {
@@ -385,6 +387,20 @@ public class VoidHeartEntities
                 .sized(0.5F, 0.5F)
                 .clientTrackingRange(8)
                 .updateInterval(1)
+                .noSave()
+                .noSummon());
+        ALMONER = register("almoner", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.pilgrim.Almoner::new,
+                        MobCategory.MONSTER)
+                .sized(1.2F, 3.5F)
+                .eyeHeight(3.0F)
+                .fireImmune()
+                .clientTrackingRange(12));
+        FabricDefaultAttributeRegistry.register(ALMONER, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes());
+        BITING_COIN = register("biting_coin", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.pilgrim.BitingCoin>of(
+                        net.voxelindustry.voidheart.common.content.shores.pilgrim.BitingCoin::new, MobCategory.MISC)
+                .sized(0.75F, 0.15F)
+                .clientTrackingRange(8)
+                .updateInterval(20)
                 .noSave()
                 .noSummon());
         FERRYMAN_CURRENT = register("ferryman_current", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymanCurrent>of(

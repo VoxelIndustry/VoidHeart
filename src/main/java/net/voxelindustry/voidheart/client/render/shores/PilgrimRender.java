@@ -31,7 +31,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * A pilgrim: the hooded figure of the coast's pale halls at the height of a tall door, its eleven runes in two staggered columns down its chest and robe,
  * each breaking dark in turn, the dark under its hood lit while it acts and its left hand raised at whom it acts on. Its emblem is drawn in a pass of its
  * own: the Weeper's veil over its hood, the Ferryman's oar in its right hand, swung through its sweep by {@link FerrymanPattern#oarAt}, and the
- * Lamplighter's lantern hanging from its right hand, its flame glowing in a pass of its own.
+ * Lamplighter's lantern hanging from its right hand, its flame glowing in a pass of its own, the Tallyman's ledger and the Almoner's purse hanging the same,
+ * a mark on each glowing as its hood does.
  * Dying, it comes apart through the figure's mask.
  */
 public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
@@ -43,6 +44,7 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
     private static final Identifier OAR     = Identifier.fromNamespaceAndPath(MODID, "textures/entity/shores/pilgrim/ferryman_oar.png");
     private static final Identifier LANTERN = Identifier.fromNamespaceAndPath(MODID, "textures/entity/shores/pilgrim/lamplighter_lantern.png");
     private static final Identifier LEDGER  = Identifier.fromNamespaceAndPath(MODID, "textures/entity/shores/pilgrim/tallyman_ledger.png");
+    private static final Identifier PURSE   = Identifier.fromNamespaceAndPath(MODID, "textures/entity/shores/pilgrim/almoner_purse.png");
 
     private static final RenderType BODY_TYPE      = RenderTypes.entityCutoutDissolve(TEXTURE, MASK);
     private static final RenderType GLOW_TYPE      = RenderTypes.eyes(GLOW);
@@ -57,6 +59,9 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
     /** The ledger is solid like the oar; the tallies on its cover are only ever drawn glowing. */
     private static final RenderType LEDGER_TYPE        = RenderTypes.entityCutoutDissolve(LEDGER, MASK);
     private static final RenderType LEDGER_LIGHT_TYPE  = RenderTypes.eyes(LEDGER);
+    /** The purse is solid like the oar; the sigil stitched on it is only ever drawn glowing. */
+    private static final RenderType PURSE_TYPE         = RenderTypes.entityCutoutDissolve(PURSE, MASK);
+    private static final RenderType PURSE_LIGHT_TYPE   = RenderTypes.eyes(PURSE);
 
     /** How much taller than the figure's own size it stands: 3.5 blocks from hem to the point of its hood. */
     public static final float SCALE       = 1.26F;
@@ -101,7 +106,7 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
 
     // The lantern's flame: steady and a little dim at rest, flaring while it acts, always flickering
     private static final float LANTERN_REST         = 0.65F;
-    /** How much brighter the ledger's tallies glow than the hood, so they read at rest. */
+    /** How much brighter the ledger's tallies and the purse's sigil glow than the hood, so they read at rest. */
     private static final float LEDGER_GLOW          = 1.6F;
     private static final float LANTERN_FLICKER      = 0.18F;
     private static final float LANTERN_FLICKER_FAST = 1.13F;
@@ -188,6 +193,7 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
             case FERRYMAN -> VigilFigureModel.Emblem.OAR;
             case LAMPLIGHTER -> VigilFigureModel.Emblem.LANTERN;
             case TALLYMAN -> VigilFigureModel.Emblem.LEDGER;
+            case ALMONER -> VigilFigureModel.Emblem.PURSE;
             default -> VigilFigureModel.Emblem.NONE;
         };
 
@@ -271,6 +277,7 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
                 case OAR -> OAR_TYPE;
                 case LANTERN -> LANTERN_TYPE;
                 case LEDGER -> LEDGER_TYPE;
+                case PURSE -> PURSE_TYPE;
                 default -> VEIL_TYPE;
             };
             collector.submitModel(model, state.emblemState, poseStack, type, state.lightCoords, overlay, ARGB.white(alive), null, 0);
@@ -285,10 +292,10 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
             glowing.submitModel(model, state.emblemLightState, poseStack, LANTERN_LIGHT_TYPE, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
                     ARGB.white(light), null, 0);
         }
-        // The ledger's tallies glow as the hood does: faint awake, full while it acts
-        if (pose.emblem == VigilFigureModel.Emblem.LEDGER && state.hood > 0 && alive > 0)
-            glowing.submitModel(model, state.emblemLightState, poseStack, LEDGER_LIGHT_TYPE, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
-                    ARGB.white(Math.min(1, state.hood * LEDGER_GLOW) * alive), null, 0);
+        // The ledger's tallies and the purse's sigil glow as the hood does: faint awake, full while it acts
+        if ((pose.emblem == VigilFigureModel.Emblem.LEDGER || pose.emblem == VigilFigureModel.Emblem.PURSE) && state.hood > 0 && alive > 0)
+            glowing.submitModel(model, state.emblemLightState, poseStack, pose.emblem == VigilFigureModel.Emblem.PURSE ? PURSE_LIGHT_TYPE : LEDGER_LIGHT_TYPE,
+                    LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ARGB.white(Math.min(1, state.hood * LEDGER_GLOW) * alive), null, 0);
         if (state.hood > 0 && alive > 0)
         {
             float flicker = Mth.sin(time * HOOD_FLICKER_FAST + pose.phase) * Mth.sin(time * HOOD_FLICKER_SLOW);

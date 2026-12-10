@@ -324,6 +324,10 @@ public final class VoidHeartSounds
     public static final SoundEvent TALLY_FALL            = register("entity.tally_mark.fall");
     public static final SoundEvent TALLY_SLAM            = register("entity.tally_mark.slam");
     public static final SoundEvent TALLYMANS_LEDGER_AGAIN = register("item.tallymans_ledger.again");
+    public static final SoundEvent ALMONER_FLING         = register("entity.almoner.fling");
+    public static final SoundEvent BITING_COIN_LAND      = register("entity.biting_coin.land");
+    public static final SoundEvent BITING_COIN_OPEN      = register("entity.biting_coin.open");
+    public static final SoundEvent BITING_COIN_SNAP      = register("entity.biting_coin.snap");
     public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");
     public static final SoundEvent SALT_PITS_MOOD        = register("ambient.salt_pits.mood");
     public static final SoundEvent SALT_PITS_ADDITIONS   = register("ambient.salt_pits.additions");

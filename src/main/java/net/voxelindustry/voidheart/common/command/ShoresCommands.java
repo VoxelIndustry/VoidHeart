@@ -18,6 +18,7 @@ import net.voxelindustry.voidheart.common.content.shores.ShoresClocks;
 import net.voxelindustry.voidheart.common.content.shores.ThroneWatch;
 import net.voxelindustry.voidheart.common.content.shores.army.MusterMending;
 import net.voxelindustry.voidheart.common.content.shores.army.MusterWaves;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.Almoner;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Ferryman;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Lamplighter;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim;
@@ -219,6 +220,7 @@ final class ShoresCommands
         node.then(literal("snuff").executes(context -> tendLamps(context, true)));
         node.then(literal("kindle").executes(context -> tendLamps(context, false)));
         node.then(literal("mark").executes(ShoresCommands::markHere));
+        node.then(literal("fling").executes(ShoresCommands::flingHere));
         for (var act : PilgrimAct.values())
             node.then(literal(act.name().toLowerCase(Locale.ROOT)).executes(context -> actOnPilgrim(context, act)));
         return node;
@@ -377,6 +379,28 @@ final class ShoresCommands
         }
         tallyman.mark((ServerLevel) pilgrim.level(), player);
         context.getSource().sendSuccess(() -> Component.literal("The Tallyman marks you"), true);
+        return 1;
+    }
+
+    /** Has the Almoner fling a handful of coins round the player. */
+    private static int flingHere(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var pilgrim = pilgrimHere(context);
+        if (pilgrim == null)
+            return 0;
+        if (!(pilgrim instanceof Almoner almoner))
+        {
+            context.getSource().sendFailure(Component.literal("Only the Almoner flings coins"));
+            return 0;
+        }
+        if (!almoner.isAwake())
+        {
+            context.getSource().sendFailure(Component.literal("The Almoner sleeps: wake it first"));
+            return 0;
+        }
+        almoner.fling((ServerLevel) pilgrim.level(), player.getX(), player.getZ(), PilgrimRunes.step(almoner.broken()));
+        context.getSource().sendSuccess(() -> Component.literal("The Almoner flings its coins round you"), true);
         return 1;
     }
 

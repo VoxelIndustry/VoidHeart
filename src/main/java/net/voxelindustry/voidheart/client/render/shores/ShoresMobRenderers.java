@@ -68,5 +68,7 @@ public final class ShoresMobRenderers
         EntityRenderers.register(VoidHeartEntities.DARK_HAND, DarkHandRender::new);
         EntityRenderers.register(VoidHeartEntities.TALLYMAN, PilgrimRender::new);
         EntityRenderers.register(VoidHeartEntities.TALLY_MARK, TallyMarkRender::new);
+        EntityRenderers.register(VoidHeartEntities.ALMONER, PilgrimRender::new);
+        EntityRenderers.register(VoidHeartEntities.BITING_COIN, BitingCoinRender::new);
     }
 }

@@ -8476,5 +8476,49 @@
         "volume": 1.0
       }
     ]
+  },
+  "entity.almoner.fling": {
+    "subtitle": "subtitles.voidheart.entity.almoner.fling",
+    "sounds": [
+      {
+        "name": "minecraft:item.armor.equip_gold",
+        "type": "event",
+        "pitch": 1.3,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.biting_coin.land": {
+    "subtitle": "subtitles.voidheart.entity.biting_coin.land",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.hit",
+        "type": "event",
+        "pitch": 1.8,
+        "volume": 0.7
+      }
+    ]
+  },
+  "entity.biting_coin.open": {
+    "subtitle": "subtitles.voidheart.entity.biting_coin.open",
+    "sounds": [
+      {
+        "name": "minecraft:block.copper_trapdoor.open",
+        "type": "event",
+        "pitch": 1.6,
+        "volume": 0.5
+      }
+    ]
+  },
+  "entity.biting_coin.snap": {
+    "subtitle": "subtitles.voidheart.entity.biting_coin.snap",
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker_fangs.attack",
+        "type": "event",
+        "pitch": 1.3,
+        "volume": 1.0
+      }
+    ]
   }
 }
