@@ -107,6 +107,9 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
     private static final int SORT_W = 30;
     /** The sort last chosen, kept for the next hoard opened this session. */
     private static HoardOrder.Sort lastSort = HoardOrder.Sort.COUNT;
+    /** The searches last typed in a hoard and in a Reckoning, kept for the next one opened this session. */
+    private static String lastHoardSearch = "";
+    private static String lastWorksSearch = "";
 
     private EditBox search;
     private ResearchButton sortButton;
@@ -152,10 +155,17 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
             bakePanel(SIDE_PANEL, WorksView.SIDE_SLAB_W, PANEL_H, WorksView.SIDE_PAD, WorksView.REGION_Y, WorksView.SIDE_W + 4, WorksView.REGION_H);
             addWorksButtons();
         }
-        // Returning from a page read over it, the screen is laid out again and keeps what was typed
-        var typed = search == null ? "" : search.getValue();
+        // Returning from a page read over it, the screen is laid out again and keeps what was typed; opened anew, it takes up the last search
+        var typed = search != null ? search.getValue() : menu.isWorks() ? lastWorksSearch : lastHoardSearch;
         search = new EditBox(font, leftPos + WELL_X + 2, topPos + SEARCH_Y + 2, searchWidth() - 4, SEARCH_H - 2, Component.translatable(MODID + ".hoard.search"));
         search.setValue(typed);
+        search.setResponder(text ->
+        {
+            if (menu.isWorks())
+                lastWorksSearch = text;
+            else
+                lastHoardSearch = text;
+        });
         search.setBordered(false);
         search.setTextColor(KNOWN_COLOR);
         search.setHint(Component.translatable(MODID + ".hoard.search").withColor(MUTED_COLOR));
@@ -564,6 +574,19 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
     public List<HoardPayloads.Entry> shownPlates()
     {
         return List.copyOf(shown());
+    }
+
+    public int[] searchCenter()
+    {
+        return new int[] { search.getX() + search.getWidth() / 2, search.getY() + search.getHeight() / 2 };
+    }
+
+    /**
+     * @return what the search holds, for tests
+     */
+    public String searchText()
+    {
+        return search.getValue();
     }
 
     public int[] sortCenter()

@@ -464,6 +464,39 @@ public class HoardClientTest implements FabricClientGameTest
         });
         context.runOnClient(minecraft -> minecraft.player.closeContainer());
         context.waitTicks(3);
+        checkSearchRemembered(context, server);
+    }
+
+    /**
+     * What was typed in the search is still there when the hoard is closed and opened again, and still filters its plates.
+     */
+    private static void checkSearchRemembered(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft -> HoardMenu.open(player(minecraft), player(minecraft).getUUID(), FOLD));
+        context.waitFor(minecraft -> minecraft.gui.screen() instanceof HoardScreen, 40);
+        context.waitTicks(5);
+        click(context, context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).searchCenter()));
+        context.getInput().typeChars("diam");
+        context.waitTicks(2);
+        context.runOnClient(minecraft -> minecraft.player.closeContainer());
+        context.waitTicks(3);
+
+        server.runOnServer(minecraft -> HoardMenu.open(player(minecraft), player(minecraft).getUUID(), FOLD));
+        context.waitFor(minecraft -> minecraft.gui.screen() instanceof HoardScreen, 40);
+        context.waitTicks(5);
+        var typed = context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).searchText());
+        expect(typed.equals("diam"), "reopened, the hoard's search holds '" + typed + "', expected 'diam'");
+        var names = context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).shownPlates().stream()
+                .map(entry -> entry.variant().toStack().getHoverName().getString()).toList());
+        expect(names.equals(java.util.List.of("Diamond")), "reopened with its search, the hoard shows " + names);
+
+        // Cleared, so later checks see every plate
+        click(context, context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).searchCenter()));
+        for (int i = 0; i < 4; i++)
+            context.getInput().pressKey(InputConstants.KEY_BACKSPACE);
+        context.waitTicks(2);
+        context.runOnClient(minecraft -> minecraft.player.closeContainer());
+        context.waitTicks(3);
     }
 
     /**
