@@ -11,6 +11,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
+import net.voxelindustry.voidheart.common.content.shores.army.Taken;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.BitingCoin;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymanCurrent;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymanPattern;
@@ -245,10 +246,14 @@ public class ShoresPrecentorClientTest implements FabricClientGameTest
             ended(context, server, hall, belowX, belowZ);
             context.runOnClient(minecraft -> minecraft.options.fov().set(DEFAULT_FOV));
 
-            // Grown to its last step, it cues two at once of its own, of two pilgrims
+            // Grown to its last step, it cues two at once of its own, of two pilgrims; the player only watches, unharmed and with its risen muster sunk
+            // again, since their death would empty the hall and lay the fight out
+            server.runCommand("effect give @a minecraft:resistance 1000 4 true");
             server.runCommand("execute as @a at @a run voidheart shores pilgrim rune " + PilgrimRunes.STEP_EVERY * PrecentorPattern.MIXED_FROM);
             waitFor(context, server, MOVE_WAIT_TICKS * 2, "Grown, it should cue two echoes at once", minecraft ->
             {
+                VoidShores.level(minecraft).getEntitiesOfClass(Taken.class, box(hall), taken -> taken.entityTags().contains(Pilgrim.RISEN_TAG))
+                        .forEach(Taken::discard);
                 holdAt(minecraft, naveX, hall[1] + ALOFT, naveZ, atThrone);
                 own[0] = precentor(minecraft, hall).move();
                 return own[0] != Pilgrim.RESTING && precentor(minecraft, hall).moveAge() < Pilgrim.TELEGRAPH;

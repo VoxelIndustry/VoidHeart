@@ -10,6 +10,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
+import net.voxelindustry.voidheart.common.content.shores.army.Taken;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Almoner;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.AlmonerPattern;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.BitingCoin;
@@ -200,11 +201,15 @@ public class ShoresAlmonerClientTest implements FabricClientGameTest
                                                                         + player(minecraft).getHealth());
                 });
 
+                // From here the player only watches, unharmed: if the Almoner's own handfuls or its risen muster killed them, the hall would empty and the
+                // fight lay itself out, its drifts gone
+                server.runCommand("effect give @a minecraft:resistance 1000 4 true");
+
                 // Its runes breaking, drifts of gold heap over its floor, seen from the nave looking up it
                 server.runCommand("execute as @a at @a run voidheart shores pilgrim rune " + PilgrimRunes.STEP_EVERY);
                 waitFor(context, server, DRIFT_WAIT, "Drifts of gold should heap over the hall's floor", minecraft ->
                 {
-                    holdOn(minecraft, clear[0].x, clear[0].z, upNave);
+                    holdOn(minecraft, hall, clear[0].x, clear[0].z, upNave);
                     var almoner = almoner(minecraft, hall);
                     return almoner != null && !almoner.driftsSpreading() && drifts(minecraft, citadel, hall) > 0;
                 });
@@ -217,7 +222,7 @@ public class ShoresAlmonerClientTest implements FabricClientGameTest
                 BlockPos wade = server.computeOnServer(minecraft -> driftNear(minecraft, citadel, hall, naveX, naveZ));
                 expect(wade != null, "Some drift should lie on the hall's floor");
                 double wadeX = wade.getX() + 0.5, wadeZ = wade.getZ() + 0.5;
-                server.runOnServer(minecraft -> holdOn(minecraft, wadeX, wadeZ, atThrone));
+                server.runOnServer(minecraft -> holdOn(minecraft, hall, wadeX, wadeZ, atThrone));
                 context.waitTicks(2);
                 server.runCommand("execute as @a at @a run voidheart shores pilgrim fling");
                 server.runOnServer(minecraft -> expect(coins(minecraft, hall).size() > AlmonerPattern.coins(0),
@@ -227,7 +232,7 @@ public class ShoresAlmonerClientTest implements FabricClientGameTest
                 BitingCoin[] sunk = new BitingCoin[1];
                 waitFor(context, server, AlmonerPattern.flight(AlmonerPattern.coins(1)) + SETTLE_TICKS, "The coin under the player should land", minecraft ->
                 {
-                    holdOn(minecraft, wadeX, wadeZ, null);
+                    holdOn(minecraft, hall, wadeX, wadeZ, null);
                     sunk[0] = nearest(coins(minecraft, hall), new Vec3(wadeX, 0, wadeZ));
                     return sunk[0].lying();
                 });
@@ -235,13 +240,13 @@ public class ShoresAlmonerClientTest implements FabricClientGameTest
                 int sinks = server.computeOnServer(minecraft -> AlmonerPattern.snapsAt(sunk[0].flight()));
                 waitFor(context, server, sinks, "The sunk coin should open", minecraft ->
                 {
-                    holdOn(minecraft, wadeX, wadeZ, null);
+                    holdOn(minecraft, hall, wadeX, wadeZ, null);
                     return sunk[0].tickCount >= sinks - AlmonerPattern.OPENS / 3;
                 });
                 context.takeScreenshot("shores-almoner-drift-opening");
                 waitFor(context, server, AlmonerPattern.OPENS + SETTLE_TICKS, "The sunk coin should snap shut on the player", minecraft ->
                 {
-                    holdOn(minecraft, wadeX, wadeZ, null);
+                    holdOn(minecraft, hall, wadeX, wadeZ, null);
                     return sunk[0].bit();
                 });
                 server.runCommand("effect give @a minecraft:instant_health 1 4 true");
@@ -250,7 +255,7 @@ public class ShoresAlmonerClientTest implements FabricClientGameTest
                 server.runCommand("execute as @a at @a run voidheart shores pilgrim rune " + (PilgrimRunes.RUNES - 1));
                 waitFor(context, server, DRIFT_WAIT, "The drifts should spread further", minecraft ->
                 {
-                    holdOn(minecraft, clear[0].x, clear[0].z, upNave);
+                    holdOn(minecraft, hall, clear[0].x, clear[0].z, upNave);
                     var almoner = almoner(minecraft, hall);
                     return almoner != null && !almoner.driftsSpreading() && drifts(minecraft, citadel, hall) > risen;
                 });
@@ -300,10 +305,14 @@ public class ShoresAlmonerClientTest implements FabricClientGameTest
             player.lookAt(EntityAnchorArgument.Anchor.EYES, lookAt);
     }
 
-    /** Keeps the player standing at a place on the hall's floor, on whatever drift lies there, looking at a point, or as they look. */
-    private static void holdOn(MinecraftServer minecraft, double x, double z, @Nullable Vec3 lookAt)
+    /**
+     * Keeps the player standing at a place on the hall's floor, on whatever drift lies there, looking at a point, or as they look, the muster risen at its
+     * runes sunk again before its blows can knock them off a coin.
+     */
+    private static void holdOn(MinecraftServer minecraft, int[] hall, double x, double z, @Nullable Vec3 lookAt)
     {
         var level = VoidShores.level(minecraft);
+        level.getEntitiesOfClass(Taken.class, box(hall), taken -> taken.entityTags().contains(Pilgrim.RISEN_TAG)).forEach(Taken::discard);
         var cell = BlockPos.containing(x, player(minecraft).getY(), z);
         var floor = level.getBlockState(cell);
         int over = floor.is(ShoresContent.COIN_DRIFT) ? CoinDriftBlock.height(floor.getValue(CoinDriftBlock.DEPTH)) : 0;
