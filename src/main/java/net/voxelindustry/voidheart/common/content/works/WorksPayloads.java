@@ -100,14 +100,14 @@ public final class WorksPayloads
     }
 
     /**
-     * @param covenant whether the works shown were the covenant's, so an order meant for one queue never lands in the other
+     * @param covenant the covenant whose works were shown, empty for the viewer's own, so an order meant for one queue never lands in another
      */
-    public record Begin(int containerId, boolean covenant, ItemVariant item, long count) implements CustomPacketPayload
+    public record Begin(int containerId, java.util.Optional<java.util.UUID> covenant, ItemVariant item, long count) implements CustomPacketPayload
     {
         public static final Type<Begin> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "works_begin"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Begin> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Begin::containerId,
-                ByteBufCodecs.BOOL, Begin::covenant,
+                ByteBufCodecs.optional(net.minecraft.core.UUIDUtil.STREAM_CODEC), Begin::covenant,
                 ItemVariant.PACKET_CODEC, Begin::item,
                 ByteBufCodecs.VAR_LONG, Begin::count,
                 Begin::new);
@@ -120,14 +120,14 @@ public final class WorksPayloads
     }
 
     /**
-     * @param covenant whether the works shown were the covenant's, since each queue numbers its jobs on its own
+     * @param covenant the covenant whose works were shown, empty for the viewer's own, since each queue numbers its jobs on its own
      */
-    public record Cancel(int containerId, boolean covenant, int job) implements CustomPacketPayload
+    public record Cancel(int containerId, java.util.Optional<java.util.UUID> covenant, int job) implements CustomPacketPayload
     {
         public static final Type<Cancel> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "works_cancel"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Cancel> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Cancel::containerId,
-                ByteBufCodecs.BOOL, Cancel::covenant,
+                ByteBufCodecs.optional(net.minecraft.core.UUIDUtil.STREAM_CODEC), Cancel::covenant,
                 ByteBufCodecs.VAR_INT, Cancel::job,
                 Cancel::new);
 
@@ -188,12 +188,12 @@ public final class WorksPayloads
     /**
      * @param level how many to keep in the hoard, 0 to stop keeping it
      */
-    public record Keep(int containerId, boolean covenant, ItemVariant item, long level) implements CustomPacketPayload
+    public record Keep(int containerId, java.util.Optional<java.util.UUID> covenant, ItemVariant item, long level) implements CustomPacketPayload
     {
         public static final Type<Keep> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "works_keep"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Keep> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Keep::containerId,
-                ByteBufCodecs.BOOL, Keep::covenant,
+                ByteBufCodecs.optional(net.minecraft.core.UUIDUtil.STREAM_CODEC), Keep::covenant,
                 ItemVariant.PACKET_CODEC, Keep::item,
                 ByteBufCodecs.VAR_LONG, Keep::level,
                 Keep::new);
@@ -341,16 +341,16 @@ public final class WorksPayloads
      *
      * @param available whether the viewer is in a covenant of two or more, so has covenant's works to turn to
      * @param locked    whether they may not turn to them, not being let draw on the covenant's hoard
-     * @param covenant  whether it shows the covenant's works rather than the viewer's own
+     * @param shown     the covenant whose works it shows, empty when it shows the viewer's own
      */
-    public record Scope(int containerId, boolean available, boolean locked, boolean covenant) implements CustomPacketPayload
+    public record Scope(int containerId, boolean available, boolean locked, java.util.Optional<java.util.UUID> shown) implements CustomPacketPayload
     {
         public static final Type<Scope> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "works_scope"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Scope> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Scope::containerId,
                 ByteBufCodecs.BOOL, Scope::available,
                 ByteBufCodecs.BOOL, Scope::locked,
-                ByteBufCodecs.BOOL, Scope::covenant,
+                ByteBufCodecs.optional(net.minecraft.core.UUIDUtil.STREAM_CODEC), Scope::shown,
                 Scope::new);
 
         @Override
