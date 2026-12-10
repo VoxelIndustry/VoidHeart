@@ -2,14 +2,15 @@
 -- and harvested parts it takes, and the sigil of their research constellation.
 --
 --   entity/abomination/flesh.png, earth.png, metal.png   128x128 sheets of even materials, one per region of AbominationBodyPlan.Region:
---       HIDE (0,0,128,64), LIMB (0,64,64,32), TRIM (64,64,64,32), TOOTH (0,96,4,3), CLAW (8,96,8,4); everything else stays clear.
+--       HIDE (0,0,128,64), LIMB (0,64,64,32), TRIM (64,64,64,32), TOOTH (0,96,4,3), CLAW (8,96,8,4), SAC (32,96,48,32); everything
+--       else stays clear.
 --       Boxes of any size sample HIDE, LIMB and TRIM anywhere, so each region is one material tiling on its own period, lit per feature
 --       (a sinew, a pebble, a plate's edge) rather than per face. TOOTH and CLAW are painted face by face from their 1x2x1 and 1x1x3 unwraps.
 --   block/amalgamation_organ_front.png, _side.png, _top.png   the defiled organ's console: dark wood, muted bronze, a little creeping flesh
 --   block/organ_pipe.png, organ_pipe_mouth.png, organ_pipe_end.png   one 4px pipe per 4 columns (u = 0, 4, 8, 12), tiling top to bottom
 --   block/organ_font.png, organ_font_inner.png   the font's carved voidstone basin with its bronze rim, and its stained bowl
 --   item/small_flesh_frame.png, small_earth_frame.png, small_metal_frame.png, listless_lead_nugget.png, hollow_femur.png,
---        severed_chela.png, ghoul_jaw.png
+--        severed_chela.png, ghoul_jaw.png, alms_sac.png, clutching_hand.png
 --   gui/research.png   only the 9x9 sigil at (60,132); every other pixel is copied as it was
 --
 -- Run from the repository root:
@@ -678,10 +679,83 @@ local function metalSheet(img)
   end
 end
 
+-- SAC (32,96,48,32): what a pouch is slung in, one even material sampled by boxes of any size like HIDE
+local function sacRegion(img, name)
+  local s = surface(48, 32)
+  local P = rng(401)
+  if name == "flesh" then
+    -- A taut, pale sac: stretched membrane faintly streaked along its length, dark veins branching over it, a wet glint here and there
+    ground(s, 5.2, 1.0, 402, 16, 0.3)
+    for y = 0, 31 do
+      for x = 0, 47 do
+        if hash(x, 0, 403) < 0.18 and hash(x, y, 404) < 0.6 then s.add(x, y, -1) end
+      end
+    end
+    for _ = 1, 7 do
+      local vein = wander(s, P, P.next() * 48, P.next() * 32, math.pi / 2 + (P.next() - 0.5) * 1.2, P.int(10, 18), 0.5)
+      for _, q in ipairs(vein) do s.paint(q.x, q.y, mix(FLESH[3], BRUISE[2], 0.5)) end
+      if P.next() < 0.7 then
+        local q = vein[P.int(2, #vein)]
+        local twig = wander(s, P, q.x, q.y, P.next() * math.pi * 2, P.int(3, 6), 0.6)
+        for _, r in ipairs(twig) do s.paint(r.x, r.y, FLESH[6]) end
+      end
+    end
+    for _ = 1, 10 do s.put(P.int(0, 47), P.int(0, 31), 9) end
+    s.blit(img, 32, 96, TUMOUR)
+  elseif name == "earth" then
+    -- A fired clay pot: coils laid one on another, each lit along its top and shadowed under, smoothed by fingers and chipped here and there
+    local POT = ramp("#24100C", "#341810", "#442015", "#54291A", "#643220", "#743C26", "#84472D", "#945235", "#A4603E")
+    ground(s, 5, 0.9, 412, 16, 0.3)
+    for x = 0, 47 do
+      -- Each coil swells and sags a little along its length, as hands laid it
+      local wob = math.floor(fbm(x, 0, 48, 32, 415, 12) * 1.6 + 0.5)
+      for y = 0, 31 do
+        local row = (y + wob) % 4
+        if row == 0 then s.add(x, y, 2) elseif row == 1 then s.add(x, y, 1) elseif row == 3 then s.add(x, y, -2) end
+        -- Soot from the firing, dithered over the clay in clouds
+        local soot = fbm(x, y, 48, 32, 416, 16)
+        if soot > 0.35 and bayer(x, y) < (soot - 0.35) * 3 then s.add(x, y, -2) end
+      end
+    end
+    for _ = 1, 9 do
+      local x, y = P.int(0, 47), P.int(0, 7) * 4 + 1
+      s.put(x, y, 1)
+      s.put(x + 1, y, 2)
+      s.put(x, y + 1, 2)
+    end
+    s.blit(img, 32, 96, POT)
+  else
+    -- A lead canister: smooth plate between riveted bands, a seam down it lit along one edge
+    ground(s, 6, 0.8, 422, 16, 0.15)
+    for x = 0, 47 do
+      for _, band in ipairs({ 2, 17 }) do
+        s.put(x, band, 8)
+        s.put(x, band + 1, 6)
+        s.put(x, band + 2, 4)
+        s.add(x, band - 1, -1)
+      end
+    end
+    for _, band in ipairs({ 2, 17 }) do
+      for x = 2, 47, 6 do
+        local rx = x + ((band == 17) and 3 or 0)
+        s.put(rx, band + 1, 11)
+        s.put(rx + 1, band + 1, 9)
+        s.put(rx, band + 2, 5)
+      end
+    end
+    for y = 0, 31 do
+      s.put(29, y, 3)
+      s.add(30, y, 2)
+    end
+    s.blit(img, 32, 96, LEAD)
+  end
+end
+
 for name, paint in pairs({ flesh = fleshSheet, earth = earthSheet, metal = metalSheet }) do
   local img = Image(128, 128, ColorMode.RGB)
   img:clear(CLEAR)
   paint(img)
+  sacRegion(img, name)
   save(img, "entity/abomination/" .. name .. ".png")
 end
 
@@ -1233,6 +1307,53 @@ do
     img:drawPixel(8, 4, hex("#796099"))
   end)
   save(img, "item/severed_chela.png")
+end
+
+-- Alms sac: a pale, taut sac of flesh bulging below, gathered at its neck by a dark sinew cord, veins over it
+do
+  local SAC = ramp("#4A2029", "#7A3E46", "#A86A72", "#C88A90", "#E2B4B4")
+  local CORD = ramp("#1A0E0C", "#2A1812", "#3C241A", "#523424", "#684430")
+  local img = sdfItem({
+    { sd = function(x, y) return sdCircle(x, y, 8.0, 10.4, 4.6) end, mat = "sac" },
+    { sd = function(x, y) return sdCircle(x, y, 6.4, 8.6, 3.2) end, mat = "sac" },
+    { sd = function(x, y) return sdCapsule(x, y, 8.0, 6.0, 8.2, 4.4, 1.3, 1.0) end, mat = "cord" },
+    { sd = function(x, y) return sdCircle(x, y, 7.4, 3.2, 1.3) end, mat = "sac" },
+    { sd = function(x, y) return sdCircle(x, y, 9.4, 3.0, 1.1) end, mat = "sac" },
+  }, { sac = SAC, cord = CORD }, hex("#1E0C10"), hex("#100608"), function(img)
+    -- Veins over the bulge
+    for _, p in ipairs({ { 6, 9 }, { 7, 10 }, { 7, 11 }, { 8, 12 }, { 10, 9 }, { 10, 10 }, { 11, 11 } }) do
+      img:drawPixel(p[1], p[2], hex("#6B3038"))
+    end
+    -- The cord's knot and a loose end
+    img:drawPixel(9, 5, hex("#523424"))
+    img:drawPixel(10, 6, hex("#3C241A"))
+    img:drawPixel(5, 8, hex("#F0D0CC"))
+  end)
+  save(img, "item/alms_sac.png")
+end
+
+-- Clutching hand: an ashen, long-fingered hand cut at the wrist, its three jointed fingers curled to grasp, dark nails at their tips
+do
+  local SKIN = ramp("#2E2830", "#463E4A", "#5E5464", "#7A6E80", "#988CA0")
+  local CUT = ramp("#3E1C24", "#5E2A33", "#7A3E46", "#A86A72", "#C88A90")
+  local NAIL = ramp("#0E0A0C", "#1A1316", "#2A2024", "#3C3036", "#4E4048")
+  local shapes = {
+    { sd = function(x, y) return sdCircle(x, y, 7.2, 9.0, 2.9) end, mat = "skin" },
+    { sd = function(x, y) return sdCapsule(x, y, 4.6, 11.8, 6.4, 10.2, 1.9, 1.6) end, mat = "skin" },
+    { sd = function(x, y) return sdCircle(x, y, 3.4, 13.0, 1.6) end, mat = "cut" },
+    { sd = function(x, y) return sdCapsule(x, y, 4.8, 8.6, 3.6, 5.6, 0.85, 0.7) end, mat = "skin" },
+  }
+  for _, f in ipairs({ { 7.6, 6.6, 8.4, 3.2, 10.6, 2.6 }, { 9.4, 7.6, 11.4, 4.6, 13.2, 5.0 }, { 9.8, 9.6, 12.6, 8.4, 13.6, 10.2 } }) do
+    shapes[#shapes + 1] = { sd = function(x, y) return sdCapsule(x, y, f[1], f[2], f[3], f[4], 0.9, 0.75) end, mat = "skin" }
+    shapes[#shapes + 1] = { sd = function(x, y) return sdCapsule(x, y, f[3], f[4], f[5], f[6], 0.75, 0.4) end, mat = "skin" }
+    shapes[#shapes + 1] = { sd = function(x, y) return sdCircle(x, y, f[5], f[6], 0.6) end, mat = "nail" }
+  end
+  local img = sdfItem(shapes, { skin = SKIN, cut = CUT, nail = NAIL }, hex("#120E14"), hex("#08060A"), function(img)
+    -- Knuckles catching the light
+    img:drawPixel(8, 4, hex("#A89CB0"))
+    img:drawPixel(11, 5, hex("#A89CB0"))
+  end)
+  save(img, "item/clutching_hand.png")
 end
 
 -- Ghoul jaw: a grey-green lower jaw seen from the side, its pointed teeth yellowed along the top, the ramus rising behind them

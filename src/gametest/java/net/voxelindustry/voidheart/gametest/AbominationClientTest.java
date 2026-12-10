@@ -388,7 +388,7 @@ public class AbominationClientTest implements FabricClientGameTest
         context.takeScreenshot("abomination-chime-below");
 
         // A monster standing outside the ring is left alone
-        server.runOnServer(minecraft -> calm(spawn(minecraft, EntityTypes.HUSK, -7.5 + AbominationBalance.GUARD_RING + 6, FLAT_FEET, 6.5)));
+        server.runOnServer(minecraft -> calm(spawn(minecraft, EntityTypes.HUSK, -7.5 + AbominationBalance.RING + 6, FLAT_FEET, 6.5)));
         context.waitTicks(40);
         server.runOnServer(minecraft ->
         {

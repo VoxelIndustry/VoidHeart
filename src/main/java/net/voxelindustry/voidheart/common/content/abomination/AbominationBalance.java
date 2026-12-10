@@ -196,9 +196,9 @@ public final class AbominationBalance
 
     /** How far from where it is let out a guardian finds its chime. */
     public static final double CHIME_REACH          = 16;
-    /** How far around its chime a guardian fights, and how far a Vigilant one does. */
-    public static final double GUARD_RING           = 10;
-    public static final double VIGIL_GUARD_RING     = 14;
+    /** How far around its chime a guardian fights or a labourer works, and how far a Vigilant one does. */
+    public static final double RING                 = 10;
+    public static final double VIGIL_RING           = 14;
     /** How far past its ring it chases before turning back. */
     public static final double GUARD_LEASH_MARGIN   = 4;
     /** A guardian keeps within this of its chime while nothing comes, and strolls about it now and then. */
@@ -206,6 +206,42 @@ public final class AbominationBalance
     public static final double GUARD_STROLL         = 3;
     /** How recently someone must have struck a guardian's ally for it to answer them, in ticks. */
     public static final int    GUARD_MEMORY         = 100;
+
+    // Labourers -------------------------------------------------------------------------------------------------------
+
+    /** Stacks a labourer carries in its pouch by size; without one it carries a single stack. */
+    public static int pouchSlots(FrameSize size)
+    {
+        return switch (size)
+        {
+            case SMALL -> 9;
+            case MEDIUM -> 18;
+            case LARGE -> 27;
+        };
+    }
+
+    public static final int    BARE_SLOTS           = 1;
+    /** How near a labourer must stand to a block or its depot to work it. */
+    public static final double WORK_REACH           = 2.2;
+    /** Ticks a labourer spends on one crop, and on each log of a tree before it falls. */
+    public static final int    REAP_TICKS           = 12;
+    public static final int    CHOP_TICKS_BASE      = 30;
+    public static final int    CHOP_TICKS_PER_LOG   = 4;
+    /** Ticks between a labourer's looks over its ring for work. */
+    public static final int    SURVEY_INTERVAL      = 40;
+    /** Ticks a labourer tries to reach a job before giving it up, and how long it leaves that place alone after. */
+    public static final int    JOB_PATIENCE         = 300;
+    public static final int    SHUN_TICKS           = 1200;
+    /** How far below and above its chime's foot a labourer looks for crops and trees. */
+    public static final int    WORK_BELOW           = 3;
+    public static final int    WORK_ABOVE           = 4;
+    /** A tree is felled whole only while it stands within these bounds of its stump and has enough leaves grown on it, so a built frame of logs is left. */
+    public static final int    TREE_MAX_LOGS        = 256;
+    public static final int    TREE_MAX_HEIGHT      = 32;
+    public static final int    TREE_MAX_SPREAD      = 8;
+    public static final int    TREE_MIN_LEAVES      = 4;
+    /** A furnace is topped up once its input or fuel falls under this share of a stack, and emptied once its output reaches it. */
+    public static final double TOP_UP_SHARE         = 0.5;
 
     private AbominationBalance()
     {

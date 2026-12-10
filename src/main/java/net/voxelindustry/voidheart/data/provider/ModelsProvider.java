@@ -543,6 +543,8 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(AbominationContent.HOLLOW_FEMUR, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.SEVERED_CHELA, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.GHOUL_JAW, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.ALMS_SAC, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.CLUTCHING_HAND, ModelTemplates.FLAT_ITEM);
         AbominationContent.FRAMES.values().forEach(forms -> forms.values().forEach(frame -> generator.generateFlatItem(frame, ModelTemplates.FLAT_ITEM)));
         generator.generateFlatItem(VoidHeartItems.TAINTED_BREAKTHROUGH, ModelTemplates.FLAT_ITEM);
         VoidHeartItems.SPAWN_EGGS.forEach(egg -> generator.generateFlatItem(egg, ModelTemplates.FLAT_ITEM));

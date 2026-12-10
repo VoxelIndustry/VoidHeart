@@ -12,9 +12,10 @@ import static net.voxelindustry.voidheart.common.content.abomination.Abomination
  * @param killMend      share of its most health mended for each kill
  * @param biteMend      share of the harm its blows do that it mends
  * @param chaseRange    how far from its maker it chases a foe
+ * @param carrySlots    stacks a labourer carries on each trip
  */
 public record AbominationStats(double health, double damage, double speed, double armor, double scale, double followRange, double regen, double fireTaken,
-                               double magicTaken, double physicalTaken, double killMend, double biteMend, double chaseRange)
+                               double magicTaken, double physicalTaken, double killMend, double biteMend, double chaseRange, int carrySlots)
 {
     public static AbominationStats of(AbominationDesign design)
     {
@@ -89,8 +90,9 @@ public record AbominationStats(double health, double damage, double speed, doubl
         if (design.has(OrganStop.VIGIL))
             followRange = VIGIL_FOLLOW_RANGE;
 
+        int carrySlots = design.has(AbominationPart.POUCH) ? AbominationBalance.pouchSlots(size) : AbominationBalance.BARE_SLOTS;
         return new AbominationStats(health, damage, speed, armor, scale, followRange, regen, fireTaken, magicTaken, physicalTaken, killMend, biteMend,
-                chaseRange);
+                chaseRange, carrySlots);
     }
 
     /**

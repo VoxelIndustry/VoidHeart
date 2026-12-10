@@ -142,4 +142,20 @@ class AbominationStatsTest
         assertThat(flesh.regenPerSecond(FrameForm.FLESH, true)).isEqualTo(flesh.regenPerSecond(FrameForm.FLESH, false))
                 .isCloseTo(flesh.regen() * flesh.health(), within(1e-9));
     }
+
+    @Test
+    void of_givenPouch_thenCarriesMoreTheLargerItsFrame()
+    {
+        var bare = stats(FrameSize.SMALL, FrameForm.FLESH, BloodTier.MAKER, List.of(), Set.of());
+        var small = stats(FrameSize.SMALL, FrameForm.FLESH, BloodTier.MAKER, List.of(AbominationPart.POUCH), Set.of());
+        var medium = stats(FrameSize.MEDIUM, FrameForm.FLESH, BloodTier.QUICKENED, List.of(AbominationPart.POUCH), Set.of());
+        var large = stats(FrameSize.LARGE, FrameForm.FLESH, BloodTier.ICHOR, List.of(AbominationPart.POUCH), Set.of());
+        var largeBare = stats(FrameSize.LARGE, FrameForm.FLESH, BloodTier.ICHOR, List.of(AbominationPart.ARMS), Set.of());
+
+        assertThat(bare.carrySlots()).isEqualTo(1);
+        assertThat(largeBare.carrySlots()).isEqualTo(1);
+        assertThat(small.carrySlots()).isGreaterThan(bare.carrySlots());
+        assertThat(medium.carrySlots()).isGreaterThan(small.carrySlots());
+        assertThat(large.carrySlots()).isGreaterThan(medium.carrySlots());
+    }
 }

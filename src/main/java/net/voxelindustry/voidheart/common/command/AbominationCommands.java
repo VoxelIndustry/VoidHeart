@@ -134,7 +134,7 @@ public final class AbominationCommands
         else
         {
             level.addFreshEntity(body);
-            body.settleGuard(level);
+            body.settle(level);
         }
         roster.keep(player.getUUID(), size, body.getUUID());
         context.getSource().sendSuccess(() -> Component.literal("Formed a " + size.getSerializedName() + " " + form.getSerializedName() + " creature, seed "

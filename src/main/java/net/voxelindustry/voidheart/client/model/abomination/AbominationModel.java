@@ -17,7 +17,8 @@ import java.util.List;
 
 /**
  * A creature's body, built from the plan its design and seed lay out rather than from a fixed layer, so every making stands differently. Legs swing in
- * the stride their phase gives them, the head follows the gaze, the jaw opens on a bite and the tail sways link after link.
+ * the stride their phase gives them, the head follows the gaze, the jaw opens on a bite and the tail sways link after link. Arms reach out on a swing, as
+ * a labourer works, and sway a little at rest.
  */
 public class AbominationModel extends EntityModel<AbominationRenderState>
 {
@@ -25,6 +26,9 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
     private static final float LEG_SWING  = 1.3F;
     private static final float JAW_OPEN   = 0.9F;
     private static final float TAIL_SWAY  = 0.18F;
+    private static final float ARM_REACH  = 0.9F;
+    private static final float ARM_OPEN   = 0.8F;
+    private static final float ARM_SWAY   = 0.06F;
 
     private record Posed(ModelPart part, AbominationBodyPlan.Bone bone)
     {
@@ -34,6 +38,8 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
     private final List<Posed> tails = new ArrayList<>();
     private final List<Posed> heads = new ArrayList<>();
     private final List<Posed> jaws  = new ArrayList<>();
+    private final List<Posed> arms  = new ArrayList<>();
+    private final List<Posed> forearms = new ArrayList<>();
 
     private AbominationModel(ModelPart root, AbominationBodyPlan.Plan plan)
     {
@@ -51,6 +57,8 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
                 case TAIL -> tails.add(posed);
                 case HEAD -> heads.add(posed);
                 case JAW -> jaws.add(posed);
+                case ARM -> arms.add(posed);
+                case FOREARM -> forearms.add(posed);
                 default ->
                 {
                 }
@@ -89,7 +97,7 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
         float speed = Math.min(1, state.walkAnimationSpeed);
 
         for (var leg : legs)
-            leg.part().xRot = leg.bone().pitch() + Mth.cos(walk * STRIDE + leg.bone().phase() * Mth.PI) * LEG_SWING * speed;
+            leg.part().xRot = leg.bone().pitch() + Mth.cos(walk * STRIDE + leg.bone().phase()) * LEG_SWING * speed;
 
         for (var head : heads)
         {
@@ -101,6 +109,12 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
         float chew = 0.04F + 0.04F * Mth.sin(state.ageInTicks * 0.15F);
         for (var jaw : jaws)
             jaw.part().xRot = jaw.bone().pitch() + chew + bite * JAW_OPEN;
+
+        // Both arms reach forward together on a swing, the forearms opening out of their fold
+        for (var arm : arms)
+            arm.part().xRot = arm.bone().pitch() - bite * ARM_REACH + Mth.sin(state.ageInTicks * 0.1F + arm.bone().side()) * ARM_SWAY;
+        for (var forearm : forearms)
+            forearm.part().xRot = forearm.bone().pitch() + bite * ARM_OPEN;
 
         for (var tail : tails)
             tail.part().yRot = Mth.sin(state.ageInTicks * 0.12F - tail.bone().phase() * 0.9F) * TAIL_SWAY * (1 + tail.bone().phase() * 0.3F)

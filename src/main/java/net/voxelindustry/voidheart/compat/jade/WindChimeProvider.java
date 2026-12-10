@@ -17,7 +17,7 @@ import snownee.jade.api.StreamServerDataProvider;
 import snownee.jade.api.config.IPluginConfig;
 
 /**
- * Shows how many guardians keep to a wind chime, and whether they are fighting.
+ * Shows how many guardians and labourers keep to a wind chime, and whether its guardians are fighting.
  */
 public class WindChimeProvider implements StreamServerDataProvider<BlockAccessor, WindChimeProvider.Data>
 {
@@ -38,9 +38,10 @@ public class WindChimeProvider implements StreamServerDataProvider<BlockAccessor
         if (!(accessor.getBlockEntity() instanceof WindChimeTile chime))
             return null;
         var pos = chime.getBlockPos();
-        int guardians = accessor.getLevel().getEntitiesOfClass(Abomination.class, new AABB(pos).inflate(SEARCH),
-                body -> body.isAlive() && body.isGuardian() && pos.equals(body.chime())).size();
-        return new Data(guardians, chime.isAlarmed());
+        var kept = accessor.getLevel().getEntitiesOfClass(Abomination.class, new AABB(pos).inflate(SEARCH),
+                body -> body.isAlive() && body.keepsHome() && pos.equals(body.chime()));
+        int guardians = (int) kept.stream().filter(Abomination::isGuardian).count();
+        return new Data(guardians, kept.size() - guardians, chime.isAlarmed());
     }
 
     @Override
@@ -49,10 +50,11 @@ public class WindChimeProvider implements StreamServerDataProvider<BlockAccessor
         return Data.STREAM_CODEC;
     }
 
-    public record Data(int guardians, boolean alarmed)
+    public record Data(int guardians, int labourers, boolean alarmed)
     {
         public static final StreamCodec<RegistryFriendlyByteBuf, Data> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Data::guardians,
+                ByteBufCodecs.VAR_INT, Data::labourers,
                 ByteBufCodecs.BOOL, Data::alarmed,
                 Data::new);
     }
@@ -71,10 +73,12 @@ public class WindChimeProvider implements StreamServerDataProvider<BlockAccessor
         {
             provider.decodeFromData(accessor).ifPresent(data ->
             {
-                if (data.guardians() == 0)
+                if (data.guardians() == 0 && data.labourers() == 0)
                     tooltip.add(Component.translatable("voidheart.jade.chime.none").withStyle(ChatFormatting.GRAY));
-                else
+                if (data.guardians() > 0)
                     tooltip.add(Component.translatable("voidheart.jade.chime.guardians", data.guardians()).withStyle(ChatFormatting.GRAY));
+                if (data.labourers() > 0)
+                    tooltip.add(Component.translatable("voidheart.jade.chime.labourers", data.labourers()).withStyle(ChatFormatting.GRAY));
                 if (data.alarmed())
                     tooltip.add(Component.translatable("voidheart.jade.chime.alarmed").withStyle(ChatFormatting.GOLD));
             });

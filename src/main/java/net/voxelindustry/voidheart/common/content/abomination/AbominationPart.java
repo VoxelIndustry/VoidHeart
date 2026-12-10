@@ -15,7 +15,11 @@ public enum AbominationPart implements StringRepresentable
     /** Hooked claws on the forelegs: harder blows. */
     CLAWS(PartFamily.WEAPONS, 1),
     /** A wide toothed jaw: a bite that hits harder, and mends a Flesh body by what it tears. */
-    MAW(PartFamily.WEAPONS, 2);
+    MAW(PartFamily.WEAPONS, 2),
+    /** Sacs slung along its flanks: a labourer carries more on each trip. */
+    POUCH(PartFamily.CARRIAGE, 1),
+    /** A pair of jointed arms under its chest: a labourer reaps, fells and tends furnaces. */
+    ARMS(PartFamily.CARRIAGE, 1);
 
     public static final Codec<AbominationPart> CODEC = StringRepresentable.fromEnum(AbominationPart::values);
 

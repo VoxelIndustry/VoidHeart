@@ -317,7 +317,7 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
                 else
                 {
                     level.addFreshEntity(body);
-                    body.settleGuard(level);
+                    body.settle(level);
                 }
                 AbominationRoster.get(level.getServer()).keep(maker, making.size(), body.getUUID());
             }

@@ -6,7 +6,8 @@ package net.voxelindustry.voidheart.common.content.abomination;
 public enum PartFamily
 {
     LIMBS("sinew_and_joint"),
-    WEAPONS("tooth_and_talon");
+    WEAPONS("tooth_and_talon"),
+    CARRIAGE("burden_and_hand");
 
     private final String research;
 

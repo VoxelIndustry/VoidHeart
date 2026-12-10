@@ -11,7 +11,8 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Lays out a body from its design: a torso on legs, a head, perhaps a tail, the parts snapped onto it, and lumps, stones or plates by its form. The seed
+ * Lays out a body from its design: a torso on legs, a head, perhaps a tail, the parts snapped onto it (sacs slung on the flanks, jointed arms folded
+ * under the chest), and lumps, stones or plates by its form. The seed
  * stretches and squeezes each piece within its size's bounds, so that no two bodies look alike, and the same design always looks the same. Pure, in model
  * pixels with y down and the feet at {@link #GROUND}, the head toward -z.
  * <p>
@@ -32,7 +33,9 @@ public final class AbominationBodyPlan
         LIMB(0, 64, 64, 32),
         TRIM(64, 64, 64, 32),
         TOOTH(0, 96, 4, 3),
-        CLAW(8, 96, 8, 4);
+        CLAW(8, 96, 8, 4),
+        // Clear of the claws' unwrap, which runs past its region for the longer claws
+        SAC(32, 96, 48, 32);
 
         public final int u, v, width, height;
 
@@ -54,7 +57,12 @@ public final class AbominationBodyPlan
         TAIL,
         TRIM,
         TOOTH,
-        CLAW
+        CLAW,
+        SAC,
+        /** An upper arm, hung from the chest. */
+        ARM,
+        /** A forearm and its fingers, hung from the upper arm. */
+        FOREARM
     }
 
     /** One box, in its bone's frame. */
@@ -77,7 +85,7 @@ public final class AbominationBodyPlan
      *
      * @param parent the bone it hangs from, or null for the body's root
      * @param phase  for a leg, where in the stride it moves; for a tail, its link from the root
-     * @param side   for a leg, -1 on the left and 1 on the right
+     * @param side   for a leg or arm, -1 on the left and 1 on the right
      */
     public record Bone(String name, @Nullable String parent, Role role, float pivotX, float pivotY, float pivotZ, float pitch, List<Cube> cubes, float phase,
                        int side)
@@ -130,6 +138,10 @@ public final class AbominationBodyPlan
 
         legs(design, frame, bones, length, width, height, legLength, legThick);
         head(design, frame, random, bones, length, width, height);
+        if (design.has(AbominationPart.POUCH))
+            sacs(random, bones, length, width, height);
+        if (design.has(AbominationPart.ARMS))
+            arms(frame, random, bones, length, width, height, legLength, legThick);
         tail(random, bones, length, width, height);
         trims(design.form(), random, bones, length, width, height);
         return new Plan(List.copyOf(bones));
@@ -212,6 +224,66 @@ public final class AbominationBodyPlan
             cubes.add(new Cube(Region.TOOTH, x, -2 * tooth + 0.5F, -jawDepth + 0.5F, tooth, 2 * tooth, tooth));
         }
         bones.add(new Bone("jaw", "head", Role.JAW, 0, headHeight / 2 - 0.5F, 1, 0, cubes, 0, 0));
+    }
+
+    /**
+     * A sac slung on each flank like a saddlebag, a pixel sunk into it, behind the middle and within the torso's height so it never meets a leg's root.
+     * Set off from the half-pixel grid by fifths, so none of its faces lies in the torso's, a leg's or a trim's plane.
+     */
+    private static void sacs(Random random, List<Bone> bones, float length, float width, float height)
+    {
+        float out = Math.max(3, Math.round(width * vary(random, 0.35F, 0.45F)));
+        float tall = Math.max(2, Math.min(height - 1, Math.round(height * vary(random, 0.55F, 0.7F))));
+        float along = Math.max(2, Math.round(length * vary(random, 0.3F, 0.4F)));
+        float top = -height / 2 + (height - tall) / 2 + 0.3F;
+        float back = Math.min(length / 2 - 1.2F, length * 0.1F + along / 2) + 0.35F;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            float inner = width / 2 - 1.2F;
+            float x = side < 0 ? -inner - out : inner;
+            bones.add(new Bone(side < 0 ? "sac_left" : "sac_right", "torso", Role.SAC, 0, 0, 0, 0, List.of(new Cube(Region.SAC, x, top, back - along, out,
+                    tall, along)), 0, side));
+        }
+    }
+
+    /**
+     * A pair of jointed arms folded under the chest, between the forelegs: an upper arm reaching down and forward, a thinner forearm bent further forward,
+     * and fingers a pixel thick from its end, the middle one longest. Its root sinks a pixel into the torso, and thicknesses and offsets keep every face out
+     * of the torso's, the legs' and the head's planes.
+     */
+    private static void arms(Frame frame, Random random, List<Bone> bones, float length, float width, float height, float legLength, float legThick)
+    {
+        float thick = Math.max(1.5F, legThick - 0.5F);
+        float foreThick = thick - 0.4F;
+        float upper = Math.max(3, Math.round(legLength * vary(random, 0.75F, 0.9F)));
+        float fore = Math.max(3, Math.round(legLength * vary(random, 0.65F, 0.8F)));
+        float finger = Math.min(3, frame.claw());
+        int fingers = foreThick >= 2.5F ? 3 : 2;
+        float x = Math.min(width / 2 - thick / 2 - 0.7F, thick / 2 + 0.35F + width * 0.1F);
+        float z = -length / 2 + thick / 2 + 0.85F;
+        // Reaching down and forward, the forearm bent further forward so the hands show past the chin
+        float pitch = (float) Math.toRadians(vary(random, -50, -38));
+        float bend = (float) Math.toRadians(vary(random, -40, -25));
+        for (int side = -1; side <= 1; side += 2)
+        {
+            var name = side < 0 ? "left" : "right";
+            bones.add(new Bone("arm_" + name, "torso", Role.ARM, side * x, height / 2 - 1, z, pitch, List.of(new Cube(Region.LIMB, -thick / 2, -0.5F,
+                    -thick / 2, thick, upper + 0.5F, thick)), 0, side));
+
+            var cubes = new ArrayList<Cube>();
+            cubes.add(new Cube(Region.LIMB, -foreThick / 2, -0.6F, -foreThick / 2, foreThick, fore + 0.6F, foreThick));
+            // Fingers fan out past a thin forearm, a little apart so no two share a flank
+            float span = Math.max(foreThick + 0.6F, fingers * 1.1F);
+            for (int i = 0; i < fingers; i++)
+            {
+                float spread = fingers == 1 ? 0 : (float) i / (fingers - 1);
+                float fx = -span / 2 + spread * (span - 1);
+                boolean middle = fingers == 3 && i == 1 || fingers == 2 && i == 0;
+                float reach = middle ? finger : Math.max(1.5F, finger - 0.75F);
+                cubes.add(new Cube(Region.CLAW, fx, fore - 0.85F - i * 0.13F, -0.57F + i * 0.17F, 1, reach + 0.85F, 1));
+            }
+            bones.add(new Bone("forearm_" + name, "arm_" + name, Role.FOREARM, 0, upper, 0, bend, List.copyOf(cubes), 0, side));
+        }
     }
 
     private static void tail(Random random, List<Bone> bones, float length, float width, float height)

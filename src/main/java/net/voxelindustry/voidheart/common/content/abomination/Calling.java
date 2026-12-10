@@ -15,7 +15,7 @@ public enum Calling implements StringRepresentable
     /** Keeps to a chime and fights what comes near it. */
     GUARDIAN(true),
     /** Keeps to a chime and works around it. */
-    LABOURER(false),
+    LABOURER(true),
     /** Carries riders. */
     MOUNT(false);
 
@@ -28,7 +28,7 @@ public enum Calling implements StringRepresentable
         this.built = built;
     }
 
-    /** Whether the organ offers it yet. Companions and guardians are made so far; labourers and mounts come with their work. */
+    /** Whether the organ offers it yet. Companions, guardians and labourers are made so far; mounts come with their work. */
     public boolean built()
     {
         return built;

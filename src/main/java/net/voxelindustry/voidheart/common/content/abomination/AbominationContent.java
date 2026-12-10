@@ -54,6 +54,8 @@ public final class AbominationContent
     public static Item HOLLOW_FEMUR;
     public static Item SEVERED_CHELA;
     public static Item GHOUL_JAW;
+    public static Item ALMS_SAC;
+    public static Item CLUTCHING_HAND;
     public static GlassJarItem GLASS_JAR;
 
     /** The frames registered so far, by size then form; Medium and Large come with the organ's later ranks. */
@@ -106,6 +108,8 @@ public final class AbominationContent
         HOLLOW_FEMUR = VoidHeartItems.registerItem("hollow_femur", properties -> new ReagentItem(properties, AbominationPart.LEGS));
         SEVERED_CHELA = VoidHeartItems.registerItem("severed_chela", properties -> new ReagentItem(properties, AbominationPart.CLAWS));
         GHOUL_JAW = VoidHeartItems.registerItem("ghoul_jaw", properties -> new ReagentItem(properties, AbominationPart.MAW));
+        ALMS_SAC = VoidHeartItems.registerItem("alms_sac", properties -> new ReagentItem(properties, AbominationPart.POUCH));
+        CLUTCHING_HAND = VoidHeartItems.registerItem("clutching_hand", properties -> new ReagentItem(properties, AbominationPart.ARMS));
         GLASS_JAR = VoidHeartItems.registerItem("glass_jar", GlassJarItem::new);
         for (var form : FrameForm.values())
             frame(FrameSize.SMALL, form);

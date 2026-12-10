@@ -16,7 +16,8 @@ import java.util.EnumSet;
 
 /**
  * What a companion does for its maker: keep near them, and turn on whoever hurts them or whatever they strike. What a guardian does for its chime: keep
- * near it, and turn on monsters that come into its ring and on whoever strikes it, its maker, a mate or their creatures there.
+ * near it, and turn on monsters that come into its ring and on whoever strikes it, its maker, a mate or their creatures there. What a labourer does: work
+ * its chime's ring, and keep near the chime when there is nothing to do.
  */
 final class AbominationGoals
 {
@@ -107,7 +108,7 @@ final class AbominationGoals
         public boolean canUse()
         {
             var owner = body.getOwner();
-            if (owner == null || body.isStaying() || body.isGuardian())
+            if (owner == null || body.isStaying() || body.keepsHome())
                 return false;
             var source = owner.getLastDamageSource(100);
             if (source == null || source.is(DamageTypeTags.NO_WOLF_RETALIATION))
@@ -146,7 +147,7 @@ final class AbominationGoals
         public boolean canUse()
         {
             var owner = body.getOwner();
-            if (owner == null || body.isStaying() || body.isGuardian())
+            if (owner == null || body.isStaying() || body.keepsHome())
                 return false;
             struck = owner.getLastHurtMob();
             return struck != null && owner.getLastHurtMobTimestamp() != timestamp && canAttack(struck, TargetingConditions.DEFAULT)
@@ -161,6 +162,51 @@ final class AbominationGoals
             if (owner != null)
                 timestamp = owner.getLastHurtMobTimestamp();
             super.start();
+        }
+    }
+
+    /** Works its chime's ring while there is work, choosing each chore as the last one ends. */
+    static final class Labour extends Goal
+    {
+        private final Abomination body;
+
+        Labour(Abomination body)
+        {
+            this.body = body;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse()
+        {
+            return body.isLabourer() && body.getTarget() == null && !body.isPassenger() && body.chime() != null
+                   && body.level() instanceof ServerLevel level && body.labour().choose(level);
+        }
+
+        @Override
+        public boolean canContinueToUse()
+        {
+            return body.isLabourer() && body.getTarget() == null && body.chime() != null && body.labour().working();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick()
+        {
+            return true;
+        }
+
+        @Override
+        public void tick()
+        {
+            if (body.level() instanceof ServerLevel level)
+                body.labour().tick(level);
+        }
+
+        @Override
+        public void stop()
+        {
+            if (body.level() instanceof ServerLevel level)
+                body.labour().stop(level);
         }
     }
 
@@ -180,7 +226,7 @@ final class AbominationGoals
         @Override
         public boolean canUse()
         {
-            if (!body.isGuardian() || body.getTarget() != null || body.isPassenger())
+            if (!body.keepsHome() || body.getTarget() != null || body.isPassenger())
                 return false;
             var home = body.home();
             if (home == null)
@@ -236,7 +282,7 @@ final class AbominationGoals
             var home = body.home();
             if (home == null)
                 return false;
-            double ring = body.guardRing();
+            double ring = body.ring();
             var makerId = body.makerId();
             found = null;
             double best = Double.MAX_VALUE;

@@ -180,7 +180,7 @@ public class GlassJarItem extends Item
             return Release.BLOCKED;
         if (kept.isEmpty())
             roster.keep(jarred.maker(), size, body.getUUID());
-        body.settleGuard(level);
+        body.settle(level);
         level.playSound(null, where.x, where.y, where.z, SoundEvents.BOTTLE_EMPTY, SoundSource.PLAYERS, 1, 0.6F);
         level.playSound(null, where.x, where.y, where.z, SoundEvents.SLIME_SQUISH, SoundSource.NEUTRAL, 0.8F, 0.6F);
         return Release.OUT;

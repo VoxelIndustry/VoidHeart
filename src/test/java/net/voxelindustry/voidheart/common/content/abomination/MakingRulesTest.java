@@ -87,7 +87,7 @@ class MakingRulesTest
     @Test
     void check_givenCallingNotBuiltYet_thenRefusesIt()
     {
-        var design = design(FrameSize.SMALL, BloodTier.MAKER, List.of(), Set.of(), Calling.LABOURER);
+        var design = design(FrameSize.SMALL, BloodTier.MAKER, List.of(), Set.of(), Calling.MOUNT);
 
         assertThat(MakingRules.check(design, 1, ALL_KNOWN, false)).containsExactly(CALLING_NOT_OFFERED);
     }
@@ -103,11 +103,13 @@ class MakingRulesTest
     @Test
     void check_givenMorePartsThanSlots_thenRefusesTooManyParts()
     {
-        // Only three parts exist so far, so a Small frame's three slots are never overfilled; the rule stands for the parts to come
-        for (var size : FrameSize.values())
-            assertThat(size.slots()).isGreaterThanOrEqualTo(AbominationPart.values().length);
-        var design = design(FrameSize.SMALL, BloodTier.ICHOR, List.of(AbominationPart.values()), Set.of(), Calling.COMPANION);
-        assertThat(MakingRules.check(design, 1, ALL_KNOWN, false)).doesNotContain(TOO_MANY_PARTS);
+        var four = List.of(AbominationPart.LEGS, AbominationPart.CLAWS, AbominationPart.POUCH, AbominationPart.ARMS);
+        var three = four.subList(0, FrameSize.SMALL.slots());
+
+        assertThat(MakingRules.check(design(FrameSize.SMALL, BloodTier.ICHOR, four, Set.of(), Calling.LABOURER), 1, ALL_KNOWN, false))
+                .contains(TOO_MANY_PARTS);
+        assertThat(MakingRules.check(design(FrameSize.SMALL, BloodTier.ICHOR, three, Set.of(), Calling.LABOURER), 1, ALL_KNOWN, false))
+                .doesNotContain(TOO_MANY_PARTS);
     }
 
     @Test

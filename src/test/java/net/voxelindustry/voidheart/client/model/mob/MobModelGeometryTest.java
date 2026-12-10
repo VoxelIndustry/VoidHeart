@@ -127,10 +127,12 @@ class MobModelGeometryTest
     {
         var kits = new ArrayList<Model>();
         var partSets = List.of(List.<AbominationPart>of(), List.of(AbominationPart.LEGS), List.of(AbominationPart.CLAWS, AbominationPart.MAW),
-                List.of(AbominationPart.LEGS, AbominationPart.CLAWS, AbominationPart.MAW));
+                List.of(AbominationPart.LEGS, AbominationPart.CLAWS, AbominationPart.MAW), List.of(AbominationPart.POUCH),
+                List.of(AbominationPart.ARMS), List.of(AbominationPart.POUCH, AbominationPart.ARMS, AbominationPart.MAW),
+                List.of(AbominationPart.LEGS, AbominationPart.CLAWS, AbominationPart.POUCH, AbominationPart.ARMS));
         for (var size : FrameSize.values())
             for (var form : FrameForm.values())
-                for (int seed = 0; seed < 12; seed++)
+                for (int seed = 0; seed < 24; seed++)
                 {
                     var design = new AbominationDesign(size, form, BloodTier.MAKER, partSets.get(seed % partSets.size()), Set.of(), Calling.COMPANION,
                             seed * 7919L + size.ordinal() * 31 + form.ordinal());
