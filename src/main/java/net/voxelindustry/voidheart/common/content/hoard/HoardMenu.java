@@ -101,9 +101,9 @@ public class HoardMenu extends AbstractContainerMenu
     /** Whether the viewer may not turn to the covenant's works, not being let draw on its hoard. */
     @Getter
     private boolean worksScopeLocked;
-    /** Whether the works shown are the covenant's rather than the viewer's own. */
+    /** The covenant whose works are shown, empty when they are the viewer's own. */
     @Getter
-    private boolean worksForCovenant;
+    private java.util.Optional<UUID> worksCovenant = java.util.Optional.empty();
 
     // Client only, the covenant's log
     /** Whether the viewer has a covenant's log to read here. */
@@ -293,14 +293,22 @@ public class HoardMenu extends AbstractContainerMenu
         this.roster = List.copyOf(roster.stations());
     }
 
+    /**
+     * @return whether the works shown are the covenant's rather than the viewer's own
+     */
+    public boolean isWorksForCovenant()
+    {
+        return worksCovenant.isPresent();
+    }
+
     public void receive(WorksPayloads.Scope scope)
     {
         // A plan drawn for the other works no longer stands
-        if (scope.covenant() != worksForCovenant)
+        if (!scope.shown().equals(worksCovenant))
             plan = null;
         worksScopeAvailable = scope.available();
         worksScopeLocked = scope.locked();
-        worksForCovenant = scope.covenant();
+        worksCovenant = scope.shown();
     }
 
     public void receive(WorksPayloads.Jobs jobs)

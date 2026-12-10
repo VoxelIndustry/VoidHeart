@@ -71,6 +71,15 @@ public final class WorksSession
         return HoardKey.personal(owner);
     }
 
+    /**
+     * @return the covenant whose works it shows, empty when it shows the owner's own
+     */
+    private java.util.Optional<UUID> shown()
+    {
+        var scope = scope();
+        return scope.isCovenant() ? java.util.Optional.of(scope.id()) : java.util.Optional.empty();
+    }
+
     private PocketHoard.Hoard hoard()
     {
         return PocketHoard.get(player.level().getServer()).of(scope());
@@ -88,7 +97,7 @@ public final class WorksSession
             return;
 
         // Turned to other works, everything is sent again for them
-        var scope = new WorksPayloads.Scope(containerId, covenant().isPresent(), !mayDraw(), scope().isCovenant());
+        var scope = new WorksPayloads.Scope(containerId, covenant().isPresent(), !mayDraw(), shown());
         if (!scope.equals(sentScope))
         {
             first = true;
@@ -227,17 +236,17 @@ public final class WorksSession
 
     /**
      * @return whether the works the viewer saw when they acted are still those it shows: their scope may have turned since, as when the covenant's owner
-     * stopped letting them draw, and an action meant for one queue must not land in the other
+     * stopped letting them draw or they were moved to another covenant, and an action meant for one queue must not land in another
      */
-    private boolean shows(boolean covenant)
+    private boolean shows(java.util.Optional<UUID> covenant)
     {
-        if (scope().isCovenant() == covenant)
+        if (shown().equals(covenant))
             return true;
         broadcast(true);
         return false;
     }
 
-    void begin(boolean covenant, ItemVariant item, long count)
+    void begin(java.util.Optional<UUID> covenant, ItemVariant item, long count)
     {
         if (!shows(covenant))
             return;
@@ -245,7 +254,7 @@ public final class WorksSession
         broadcast(true);
     }
 
-    void cancel(boolean covenant, int job)
+    void cancel(java.util.Optional<UUID> covenant, int job)
     {
         if (!shows(covenant))
             return;
@@ -265,7 +274,7 @@ public final class WorksSession
         broadcast(true);
     }
 
-    void keep(boolean covenant, ItemVariant item, long level)
+    void keep(java.util.Optional<UUID> covenant, ItemVariant item, long level)
     {
         if (!shows(covenant))
             return;
