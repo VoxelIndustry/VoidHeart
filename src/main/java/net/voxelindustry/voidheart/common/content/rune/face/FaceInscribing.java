@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -244,7 +245,7 @@ public final class FaceInscribing
             }
     }
 
-    /** Essence held by Ravenous Storages carried one to a stack, which keep it on the item. */
+    /** Essence held by Ravenous Storages carried, which keep it on the item. Storages holding the same stack together, each with its own. */
     private static long carriedEssence(Player player, EssenceType essence)
     {
         long found = 0;
@@ -252,13 +253,16 @@ public final class FaceInscribing
         for (int i = 0; i < inventory.getContainerSize(); i++)
         {
             var stack = inventory.getItem(i);
-            var storage = stack.getCount() == 1 ? stack.get(VoidHeartDataComponents.ESSENCE_STORAGE) : null;
+            var storage = stack.get(VoidHeartDataComponents.ESSENCE_STORAGE);
             if (storage != null && storage.type() == essence)
-                found += storage.amount();
+                found += (long) storage.amount() * stack.getCount();
         }
         return found;
     }
 
+    /**
+     * Drains carried storages one at a time: one drawn from a stack is split off it and put back apart, since it no longer holds what the rest do.
+     */
     private static int drainCarried(Player player, EssenceType essence, int amount)
     {
         int drained = 0;
@@ -266,12 +270,19 @@ public final class FaceInscribing
         for (int i = 0; i < inventory.getContainerSize() && drained < amount; i++)
         {
             var stack = inventory.getItem(i);
-            var storage = stack.getCount() == 1 ? stack.get(VoidHeartDataComponents.ESSENCE_STORAGE) : null;
+            var storage = stack.get(VoidHeartDataComponents.ESSENCE_STORAGE);
             if (storage == null || storage.type() != essence || storage.amount() <= 0)
                 continue;
-            var copy = storage.copy();
-            drained += copy.drain(essence, amount - drained);
-            stack.set(VoidHeartDataComponents.ESSENCE_STORAGE, copy);
+            while (drained < amount && !stack.isEmpty())
+            {
+                var one = stack.getCount() == 1 ? stack : stack.split(1);
+                var copy = storage.copy();
+                drained += copy.drain(essence, amount - drained);
+                one.set(VoidHeartDataComponents.ESSENCE_STORAGE, copy);
+                if (one == stack)
+                    break;
+                inventory.placeItemBackInInventory(one, Prediction.SERVER_ONLY);
+            }
         }
         return drained;
     }

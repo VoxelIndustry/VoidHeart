@@ -1,5 +1,9 @@
 package net.voxelindustry.voidheart.gametest;
 
+import net.voxelindustry.voidheart.common.content.essence.EssenceStorage;
+import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import io.netty.buffer.Unpooled;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -89,6 +93,7 @@ public class HoardClientTest implements FabricClientGameTest
                     .createPocket(minecraft.getLevel(VoidHeart.VOID_WORLD_KEY), player(minecraft).getUUID()));
 
             checkCofferRoom(server);
+            checkFilledStorageTaken(server);
             checkHoppersThroughFold(context, server);
             checkUnpoweredFoldRefuses(context, server);
             checkFoldsShareOnlyTheirField(context, server);
@@ -149,6 +154,32 @@ public class HoardClientTest implements FabricClientGameTest
         server.runCommand("gamemode creative @a");
         server.runCommand("execute in minecraft:overworld run tp @a " + (FOLD.getX() + 0.5) + " " + FLAT_FEET + " " + (FOLD.getZ() - 2.5));
         context.waitTicks(20);
+    }
+
+    /**
+     * A filled storage keeps its essence as a component, and the client names the kind it takes from what the server sent it: that kind, back
+     * through the network, must still be the hoard's own.
+     */
+    private static void checkFilledStorageTaken(TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var hoard = hoard(minecraft);
+            var share = new EssenceStorage(EssenceRegistry.STILLNESS, 512_000);
+            share.fill(EssenceRegistry.STILLNESS, 512_000);
+            var stack = new ItemStack(VoidHeartBlocks.GREAT_RAVENOUS_STORAGE);
+            stack.set(VoidHeartDataComponents.ESSENCE_STORAGE, share);
+            var variant = ItemVariant.of(stack);
+            expect(hoard.insert(variant, 1) == 1, "the hoard refused a filled storage");
+
+            var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), minecraft.registryAccess());
+            ItemVariant.PACKET_CODEC.encode(buffer, variant);
+            var sentBack = ItemVariant.PACKET_CODEC.decode(buffer);
+            var taken = hoard.extract(sentBack, 1);
+            if (taken == 0)
+                hoard.extract(variant, 1);
+            expect(taken == 1, "a filled storage could not be taken back out of the hoard by the kind the client names");
+        });
     }
 
     private static BlockPos pocketCoffer(MinecraftServer minecraft)
@@ -379,12 +410,17 @@ public class HoardClientTest implements FabricClientGameTest
             var bound = new java.util.ArrayList<Boolean>();
             for (var door : doors)
             {
+                // A plain click, not sneaking, through the door's own use first, as a player's would
+                player.setShiftKeyDown(false);
                 player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartItems.VOID_KEY));
-                player.getMainHandItem().getItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(door), Direction.NORTH, door, false)));
+                player.gameMode.useItemOn(player, player.level(), player.getMainHandItem(), InteractionHand.MAIN_HAND,
+                        new BlockHitResult(Vec3.atCenterOf(door), Direction.NORTH, door, false));
                 bound.add(player.getMainHandItem().has(VoidHeartDataComponents.DOOR_LINK));
             }
             expect(!bound.get(0), "a blank Void Key bound to a door of someone else's pocket");
-            expect(bound.get(1), "a blank Void Key should bind to a door of the player's own pocket");
+            expect(bound.get(1), "a blank Void Key should bind to a door of the player's own pocket on a plain click");
+            expect(!minecraft.getLevel(VoidHeart.VOID_WORLD_KEY).getBlockState(doors.get(1)).getValue(DoorBlock.OPEN),
+                    "the key's click opened the door instead of binding to it");
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
             for (var door : doors)

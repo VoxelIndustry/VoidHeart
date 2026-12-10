@@ -460,7 +460,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
             error = FormationError.TOO_FEW_MONOLITH;
         else if (!resolution.result().satisfies(currentRecipe.getAspects()))
             error = FormationError.MISSING_ASPECTS;
-        else if (!hasEnoughEssence(currentRecipe, resolution.collectorContributions()))
+        else if (!essencePaid() && !hasEnoughEssence(currentRecipe, resolution.collectorContributions()))
             error = FormationError.NOT_ENOUGH_ESSENCE;
 
         updateBeamState(segmentsFor(currentRecipe, resolution.segments()), resolution.result(), error);
@@ -470,7 +470,8 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         connectedMonolithCount = resolution.totalPairs();
         collectLitBlocks(resolution.structureBlocks());
         updateDrainingCollectors(currentRecipe, resolution.collectorContributions());
-        requestCollectorFeeds(currentRecipe, resolution.collectorContributions());
+        if (!essencePaid())
+            requestCollectorFeeds(currentRecipe, resolution.collectorContributions());
         for (var pos : connectedBlocks)
         {
             var state = level.getBlockState(pos);
@@ -530,15 +531,21 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     }
 
     /**
-     * Collectors holding less than their drain show their relays feeding them from storages while the craft goes on.
+     * Every collector the craft draws on is fed while it goes on: one short of its drain shows its relays feeding it from storages, and none is
+     * taken by its relays as a source, which would carry its essence off to storages and other machines and leave the forge short.
      */
     private void requestCollectorFeeds(ShatterForgeRecipe recipe, Map<BlockPos, Integer> contributions)
     {
         for (var drain : computeDrains(recipe, contributions))
-        {
-            if (drain.collector().storage().amount() < drain.amount())
-                drain.collector().requestFeed(level.getGameTime() + 40);
-        }
+            drain.collector().requestFeed(level.getGameTime() + 40);
+    }
+
+    /**
+     * The essence is paid when the item shatters, so a craft whose item is gone can't fail for want of essence.
+     */
+    private boolean essencePaid()
+    {
+        return recipeState != null && !recipeState.getIngredientConsumed(ItemStack.class, 0).isEmpty();
     }
 
     private List<CollectorDrain> computeDrains(ShatterForgeRecipe recipe, Map<BlockPos, Integer> contributions)
@@ -1041,6 +1048,18 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
                     forge.sync();
                     return;
                 }
+                // The essence is paid as the item shatters, so a shortfall fails the craft while the item is still on its pillar
+                var shatterResolution = BeamResolver.resolve(world, pos);
+                forge.markSourcePillar(shatterResolution);
+                if (shatterResolution.error().isPresent() || !forge.hasEnoughEssence(forge.currentRecipe, shatterResolution.collectorContributions()))
+                {
+                    var error = shatterResolution.error().orElse(FormationError.NOT_ENOUGH_ESSENCE);
+                    forge.updateBeamState(List.of(), BeamComposition.EMPTY, error);
+                    forge.failCrafting();
+                    forge.sync();
+                    return;
+                }
+                forge.drainEssence(forge.currentRecipe, shatterResolution.collectorContributions());
                 forge.recipeState.consumeSlotless(ItemStack.class, forge.pillar.getStack());
                 forge.pillar.setStack(ItemStack.EMPTY);
                 forge.play(VoidHeartSounds.FORGE_SHATTER, 1);
@@ -1057,16 +1076,12 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
 
                 var completionResolution = BeamResolver.resolve(world, pos);
                 forge.markSourcePillar(completionResolution);
-                var enoughEssence = forge.hasEnoughEssence(forge.currentRecipe, completionResolution.collectorContributions());
-                if (completionResolution.error().isPresent() || !enoughEssence)
+                if (completionResolution.error().isPresent())
                 {
-                    var error = completionResolution.error().orElse(FormationError.NOT_ENOUGH_ESSENCE);
-                    forge.updateBeamState(List.of(), BeamComposition.EMPTY, error);
+                    forge.updateBeamState(List.of(), BeamComposition.EMPTY, completionResolution.error().get());
                     forge.failCrafting();
                     return;
                 }
-
-                forge.drainEssence(forge.currentRecipe, completionResolution.collectorContributions());
 
                 forge.stack = output.copy();
 

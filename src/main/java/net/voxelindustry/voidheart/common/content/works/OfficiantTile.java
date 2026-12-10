@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.content.works;
 
+import net.voxelindustry.voidheart.common.content.essence.RavenousStorageMatrixBlock;
+import net.voxelindustry.voidheart.common.content.essence.GreatRavenousStorageBlock;
 import lombok.Getter;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.core.BlockPos;
@@ -392,7 +394,7 @@ public class OfficiantTile extends TileBase
             if (placed >= WorksBalance.REBUILD_PER_PASS || charge < WorksBalance.ITEM_COST)
                 break;
             var state = cell.state();
-            if (!state.canSurvive(level, cell.pos()))
+            if (!state.canSurvive(level, cell.pos()) || !hasRoomFor(level, cell.pos(), state))
                 continue;
             int items = BuildProjectorTile.itemsFor(state);
             var item = ItemVariant.of(state.getBlock().asItem());
@@ -403,6 +405,7 @@ public class OfficiantTile extends TileBase
                 continue;
             if (items > 0)
                 hoard.extract(item, items);
+            settle(level, cell.pos(), state, item);
             charge -= WorksBalance.ITEM_COST;
             var sound = state.getSoundType();
             level.playSound(null, cell.pos(), sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1) / 2, sound.getPitch() * 0.8F);
@@ -412,6 +415,31 @@ public class OfficiantTile extends TileBase
         }
         if (placed > 0)
             setChanged();
+    }
+
+    /**
+     * A storage matrix's core stands only with its six columns' spots free, as when a player places it.
+     */
+    private static boolean hasRoomFor(ServerLevel level, BlockPos pos, BlockState state)
+    {
+        if (!(state.getBlock() instanceof RavenousStorageMatrixBlock))
+            return true;
+        for (var face : RavenousStorageMatrixBlock.FACES)
+        {
+            var beside = pos.relative(face);
+            if (level.isOutsideBuildHeight(beside) || !level.getBlockState(beside).canBeReplaced())
+                return false;
+        }
+        return true;
+    }
+
+    /**
+     * What a player's placing would do beside setting the block: a matrix's core raises its columns, and a great storage's block joins its cube.
+     */
+    private static void settle(ServerLevel level, BlockPos pos, BlockState state, ItemVariant item)
+    {
+        if (state.getBlock() instanceof RavenousStorageMatrixBlock || state.getBlock() instanceof GreatRavenousStorageBlock)
+            state.getBlock().setPlacedBy(level, pos, state, null, item.toStack());
     }
 
     /**

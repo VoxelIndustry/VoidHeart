@@ -6,6 +6,7 @@ import net.voxelindustry.voidheart.common.advancement.MilestoneTrigger;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.voxelindustry.voidheart.common.content.door.VoidKeyItem;
 import net.voxelindustry.voidheart.common.content.flask.PlacedFlasksBlock;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
@@ -266,6 +267,7 @@ public class VoidHeart implements ModInitializer
         CoalescenceContent.register();
         SkinOfTheVoid.register();
         UseBlockCallback.EVENT.register(PlacedFlasksBlock::place);
+        UseBlockCallback.EVENT.register(VoidKeyItem::useBeforeDoor);
 
         VoidHeartRecipes.registerRecipes();
         VoidHeartWorld.registerGeneration();
