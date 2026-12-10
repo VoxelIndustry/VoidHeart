@@ -16,6 +16,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.works.ItemKnowing;
 import net.voxelindustry.voidheart.common.content.works.WorksPayloads;
 import net.voxelindustry.voidheart.common.content.works.WorksSession;
 import org.jetbrains.annotations.Nullable;
@@ -318,7 +319,7 @@ public class HoardMenu extends AbstractContainerMenu
             return;
 
         sentVersion = hoard.version();
-        var all = hoard.view().entrySet().stream().map(entry -> new HoardPayloads.Entry(entry.getKey(), entry.getValue())).toList();
+        var all = listing(serverPlayer, hoard);
         var pages = Math.max(1, (all.size() + HoardPayloads.PAGE_SIZE - 1) / HoardPayloads.PAGE_SIZE);
         for (int page = 0; page < pages; page++)
         {
@@ -326,6 +327,27 @@ public class HoardMenu extends AbstractContainerMenu
             var entries = all.subList(from, Math.min(all.size(), from + HoardPayloads.PAGE_SIZE));
             ServerPlayNetworking.send(serverPlayer, new HoardPayloads.Page(containerId, page, pages, hoard.total(), hoard.capacity(), List.copyOf(entries)));
         }
+    }
+
+    /**
+     * @return what the hoard holds as the viewer may see it. In a covenant's hoard, every kind no recipe they researched makes is gathered into one
+     * blank entry counting them all, so the server never names it to them.
+     */
+    private static List<HoardPayloads.Entry> listing(ServerPlayer viewer, PocketHoard.Hoard hoard)
+    {
+        var entries = new ArrayList<HoardPayloads.Entry>();
+        long veiled = 0;
+        var server = viewer.level().getServer();
+        for (var entry : hoard.view().entrySet())
+        {
+            if (hoard.key().isCovenant() && !ItemKnowing.knows(server, viewer.getUUID(), entry.getKey().getItem()))
+                veiled += entry.getValue();
+            else
+                entries.add(new HoardPayloads.Entry(entry.getKey(), entry.getValue()));
+        }
+        if (veiled > 0)
+            entries.add(new HoardPayloads.Entry(ItemVariant.blank(), veiled));
+        return entries;
     }
 
     /**
@@ -349,7 +371,7 @@ public class HoardMenu extends AbstractContainerMenu
     void take(ItemVariant variant, boolean toInventory)
     {
         var hoard = hoard();
-        if (hoard == null || variant.isBlank())
+        if (hoard == null || variant.isBlank() || !knows(hoard, variant))
             return;
 
         var carried = getCarried();
@@ -374,6 +396,14 @@ public class HoardMenu extends AbstractContainerMenu
         else
             carried.grow(taken);
         log(HoardLedger.Kind.TOOK, variant, taken);
+    }
+
+    /**
+     * @return whether the player may see this kind in the hoard: always in their own, and in a covenant's only once a recipe they researched makes it
+     */
+    private boolean knows(PocketHoard.Hoard hoard, ItemVariant variant)
+    {
+        return !hoard.key().isCovenant() || !(player instanceof ServerPlayer serverPlayer) || ItemKnowing.knows(serverPlayer.level().getServer(), player.getUUID(), variant.getItem());
     }
 
     /** Counts what the player moved in the ledger, when the hoard is a covenant's. */

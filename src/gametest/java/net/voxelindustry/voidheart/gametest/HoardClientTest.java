@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.gametest;
 
+import net.voxelindustry.voidheart.common.content.hoard.HoardPayloads;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.server.level.ServerPlayer;
 import net.voxelindustry.voidheart.common.content.essence.EssenceStorage;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
@@ -124,6 +126,7 @@ public class HoardClientTest implements FabricClientGameTest
             ownDiamonds = checkCovenantHoardApart(server);
             checkWidening(context, server);
             checkCovenantLog(context, server);
+            checkCovenantVeiled(context, server);
         }
 
         try (var world = save.open())
@@ -893,6 +896,42 @@ public class HoardClientTest implements FabricClientGameTest
         {
             var events = ((HoardScreen) minecraft.gui.screen()).getMenu().getLogEvents();
             return !events.isEmpty() && events.getFirst().lines().stream().anyMatch(line -> line.kind() == HoardLedger.Kind.TOOK && line.count() == 7);
+        });
+        context.runOnClient(minecraft -> minecraft.player.closeContainer());
+        context.waitTicks(3);
+    }
+
+    /** Void Pearls the player never researched, laid in the covenant's hoard. */
+    private static final int VEILED_PEARLS = 3;
+
+    /**
+     * In the covenant's hoard, what no recipe the player researched makes is gathered into one blank plate that never names it, and a take asked
+     * for it by name is refused.
+     */
+    private static void checkCovenantVeiled(ClientGameTestContext context, TestServerContext server)
+    {
+        var pearl = ItemVariant.of(VoidHeartItems.VOID_PEARL);
+        server.runOnServer(minecraft ->
+        {
+            covenantHoard(minecraft).insert(pearl, VEILED_PEARLS);
+            HoardMenu.open(player(minecraft), HoardKey.covenant(covenantId(minecraft)), FOLD);
+        });
+        waitForClient(context, 40, "the covenant's hoard showed no veiled plate", minecraft -> minecraft.gui.screen() instanceof HoardScreen screen
+                && screen.getMenu().getEntries().stream().anyMatch(entry -> entry.variant().isBlank() && entry.count() >= VEILED_PEARLS));
+        expectClient(context, "the covenant's hoard named the Void Pearl the player never researched",
+                minecraft -> ((HoardScreen) minecraft.gui.screen()).getMenu().getEntries().stream().noneMatch(entry -> entry.variant().equals(pearl)));
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        context.takeScreenshot("hoard-covenant-veiled");
+        context.getInput().pressKey(InputConstants.KEY_F1);
+
+        // A take asked by name, as a client that guessed it would, is refused
+        context.runOnClient(minecraft -> ClientPlayNetworking.send(new HoardPayloads.Take(minecraft.player.containerMenu.containerId, pearl, true)));
+        context.waitTicks(5);
+        server.runOnServer(minecraft ->
+        {
+            expect(covenantHoard(minecraft).count(pearl) == VEILED_PEARLS, "a take by name drew a Void Pearl the player never researched");
+            expect(player(minecraft).getInventory().countItem(VoidHeartItems.VOID_PEARL) == 0, "the player was handed a Void Pearl they never researched");
+            covenantHoard(minecraft).extract(pearl, VEILED_PEARLS);
         });
         context.runOnClient(minecraft -> minecraft.player.closeContainer());
         context.waitTicks(3);

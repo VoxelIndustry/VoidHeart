@@ -274,21 +274,26 @@ final class HoardLogView
             graphics.setTooltipForNextFrame(font, tooltip, mouseX, mouseY);
     }
 
+    /**
+     * A plate of something the reader has yet to learn: blacked out, its frame barely there, vapour rising off it.
+     */
+    static void extractVeiled(GuiGraphicsExtractor graphics, int x, int y, boolean hovered, long gameTime)
+    {
+        graphics.fill(x + 1, y + 1, x + PLATE - 1, y + PLATE - 1, VEILED_BACK);
+        graphics.outline(x + 1, y + 1, PLATE - 2, PLATE - 2, hovered ? PLATE_HOVER : VEILED_LINE);
+        for (int wisp = 0; wisp < VAPOUR_WISPS; wisp++)
+        {
+            int phase = (int) ((gameTime + wisp * 11L + x * 7L) % VAPOUR_TICKS);
+            int wispX = x + 4 + (wisp * 5 + (phase / 6) % 2) % (PLATE - 8);
+            int wispY = y + PLATE - 3 - phase * (PLATE - 6) / VAPOUR_TICKS;
+            graphics.fill(wispX, wispY, wispX + 1, wispY + 2, VAPOUR_COLOR);
+        }
+    }
+
     private static void extractPlate(GuiGraphicsExtractor graphics, Font font, HoardLogPayloads.Line line, int x, int y, boolean hovered, long gameTime)
     {
         if (line.veiled())
-        {
-            // Blacked out, its frame barely there, vapour rising off it
-            graphics.fill(x + 1, y + 1, x + PLATE - 1, y + PLATE - 1, VEILED_BACK);
-            graphics.outline(x + 1, y + 1, PLATE - 2, PLATE - 2, hovered ? PLATE_HOVER : VEILED_LINE);
-            for (int wisp = 0; wisp < VAPOUR_WISPS; wisp++)
-            {
-                int phase = (int) ((gameTime + wisp * 11L + x * 7L) % VAPOUR_TICKS);
-                int wispX = x + 4 + (wisp * 5 + (phase / 6) % 2) % (PLATE - 8);
-                int wispY = y + PLATE - 3 - phase * (PLATE - 6) / VAPOUR_TICKS;
-                graphics.fill(wispX, wispY, wispX + 1, wispY + 2, VAPOUR_COLOR);
-            }
-        }
+            extractVeiled(graphics, x, y, hovered, gameTime);
         else
         {
             graphics.fill(x + 1, y + 1, x + PLATE - 1, y + PLATE - 1, PLATE_BACK);

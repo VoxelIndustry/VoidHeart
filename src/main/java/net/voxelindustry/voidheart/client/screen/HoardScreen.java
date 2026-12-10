@@ -634,7 +634,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         for (var entry : menu.getEntries())
         {
             var stack = entry.variant().toStack();
-            var name = stack.getHoverName().getString();
+            var name = nameOf(entry.variant());
             names.put(entry.variant(), name);
             int match = HoardOrder.match(query, name, () -> tooltips.computeIfAbsent(entry.variant(), variant -> tooltipText(minecraft, stack)));
             if (match == HoardOrder.NO_MATCH)
@@ -644,7 +644,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
             entries.add(entry);
         }
         var order = Comparator.<HoardPayloads.Entry, Boolean>comparing(entry -> byTooltip.contains(entry.variant()))
-                .thenComparing(comparator(sort, entry -> names.computeIfAbsent(entry.variant(), variant -> variant.toStack().getHoverName().getString())));
+                .thenComparing(comparator(sort, entry -> names.computeIfAbsent(entry.variant(), HoardScreen::nameOf)));
         if (!asked && holdTicks > 0)
         {
             shown = HoardOrder.held(shown, entries, HoardPayloads.Entry::variant, entry -> new HoardPayloads.Entry(entry.variant(), 0), order);
@@ -661,6 +661,14 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         shownSort = sort;
         scroll = Math.clamp(scroll, 0, maxScroll());
         return shown;
+    }
+
+    /**
+     * @return a kind's name, or for the plate gathering what the viewer has yet to learn, what that plate says
+     */
+    private static String nameOf(ItemVariant variant)
+    {
+        return variant.isBlank() ? Component.translatable(MODID + ".hoard.veiled").getString() : variant.toStack().getHoverName().getString();
     }
 
     private Bounds searchBounds()
@@ -688,7 +696,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         if (worksTab)
             menu.getMakeable().forEach(item -> names.add(item.toStack().getHoverName().getString()));
         else
-            menu.getEntries().stream().sorted(Comparator.comparingLong(HoardPayloads.Entry::count).reversed())
+            menu.getEntries().stream().filter(entry -> !entry.variant().isBlank()).sorted(Comparator.comparingLong(HoardPayloads.Entry::count).reversed())
                     .forEach(entry -> names.add(entry.variant().toStack().getHoverName().getString()));
         hint = SearchHint.complete(typed, names);
         return hint;
@@ -869,7 +877,8 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         }
 
         var entry = entryAt(event.x(), event.y());
-        if (entry != null && entry.count() > 0)
+        // What the viewer has yet to learn is shown but never handed over, as taking it would name it
+        if (entry != null && entry.count() > 0 && !entry.variant().isBlank())
         {
             ClientPlayNetworking.send(new HoardPayloads.Take(menu.containerId, entry.variant(), event.hasShiftDown()));
             hold();
@@ -1047,7 +1056,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
     {
         var entries = shown();
         var hovered = entryAt(mouseX, mouseY);
-        drawnHover = hovered == null ? ItemStack.EMPTY : hovered.variant().toStack();
+        drawnHover = hovered == null || hovered.variant().isBlank() ? ItemStack.EMPTY : hovered.variant().toStack();
         for (int row = 0; row < ROWS; row++)
             for (int column = 0; column < COLUMNS; column++)
             {
@@ -1057,6 +1066,12 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
                 if (index >= entries.size())
                     continue;
                 var entry = entries.get(index);
+                if (entry.variant().isBlank())
+                {
+                    HoardLogView.extractVeiled(graphics, x, y, entry == hovered, minecraft.level == null ? 0 : minecraft.level.getGameTime());
+                    extractCount(graphics, font, countText(entry.count()), x + CELL - 1, y + CELL - 1);
+                    continue;
+                }
                 graphics.fill(x + 1, y + 1, x + CELL - 1, y + CELL - 1, CELL_BACK);
                 graphics.outline(x + 1, y + 1, CELL - 2, CELL - 2, entry == hovered ? CELL_HOVER : CELL_LINE);
                 var stack = entry.variant().toStack();
@@ -1077,7 +1092,12 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         }
 
         if (hovered != null && menu.getCarried().isEmpty())
-            graphics.setTooltipForNextFrame(font, hovered.variant().toStack(), mouseX, mouseY);
+        {
+            if (hovered.variant().isBlank())
+                graphics.setTooltipForNextFrame(font, Component.translatable(MODID + ".hoard.veiled"), mouseX, mouseY);
+            else
+                graphics.setTooltipForNextFrame(font, hovered.variant().toStack(), mouseX, mouseY);
+        }
     }
 
     /**
@@ -1124,7 +1144,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         }
         else if (!menu.getCarried().isEmpty() && overWell(mouseX, mouseY))
             text = Component.translatable(MODID + ".hoard.whisper.put");
-        else if (entryAt(mouseX, mouseY) instanceof HoardPayloads.Entry entry && entry.count() > 0)
+        else if (entryAt(mouseX, mouseY) instanceof HoardPayloads.Entry entry && entry.count() > 0 && !entry.variant().isBlank())
             text = Component.translatable(MODID + ".hoard.whisper.take");
         else if (menu.getEntries().isEmpty() && menu.getCapacity() == 0)
             text = Component.translatable(MODID + ".hoard.whisper.no_room");
