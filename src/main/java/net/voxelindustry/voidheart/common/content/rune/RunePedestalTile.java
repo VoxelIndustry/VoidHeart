@@ -18,7 +18,7 @@ import net.voxelindustry.voidheart.common.energy.VoidEnergy;
 /**
  * Holds a staff, weapon or armor piece floating over it and pours charge into its rune: essence of the rune's element from its tanks, which Ravenous Relays
  * fill like any machine, or void energy drawn from the network for a Void rune. Whether it poured last time is synced, so the script rising to the tool is
- * only drawn while it charges.
+ * only drawn while it charges, and each pour is synced so the ring round the tool follows its charge.
  */
 public class RunePedestalTile extends TileBase implements IEssenceReceiver
 {
@@ -29,6 +29,9 @@ public class RunePedestalTile extends TileBase implements IEssenceReceiver
     private MultiEssenceStorage tanks = new MultiEssenceStorage(RuneBalance.PEDESTAL_TANK, ASPECTS);
     @Getter
     private boolean pouring;
+    /** On the client, the charge ring's fill eased toward the held tool's charge, now and a tick ago, so each pour sweeps instead of jumping. */
+    private float fill;
+    private float lastFill;
 
     public RunePedestalTile(BlockPos pos, BlockState state)
     {
@@ -70,6 +73,13 @@ public class RunePedestalTile extends TileBase implements IEssenceReceiver
      */
     public static void clientTick(Level level, BlockPos pos, BlockState state, RunePedestalTile pedestal)
     {
+        // With no runed tool held the ring starts over, so the next tool laid sweeps up from empty rather than from the last one's charge
+        float target = fillOf(pedestal.held);
+        if (target < 0)
+            pedestal.fill = 0;
+        pedestal.lastFill = pedestal.fill;
+        pedestal.fill += (Math.max(0, target) - pedestal.fill) * FILL_EASE;
+
         var random = level.getRandom();
         if (!pedestal.pouring || random.nextInt(GLYPH_EVERY) != 0)
             return;
@@ -82,6 +92,26 @@ public class RunePedestalTile extends TileBase implements IEssenceReceiver
                         RuneGlyphParticleOptions.FACING_CAMERA),
                 pos.getX() + 0.5 + (random.nextDouble() - 0.5) * 2 * spread, pos.getY() + 0.6 + rise * (RunePedestalBlock.FLOAT_HEIGHT - 0.6),
                 pos.getZ() + 0.5 + (random.nextDouble() - 0.5) * 2 * spread, 0, 0, 0);
+    }
+
+    /** How much of the way the ring's fill closes on the charge each tick. */
+    private static final float FILL_EASE = 0.2F;
+
+    /**
+     * How full the tool's rune is, from 0 to 1, or -1 when it carries no rune to charge.
+     */
+    public static float fillOf(ItemStack stack)
+    {
+        int capacity = RuneHolders.capacity(stack);
+        if (capacity <= 0 || RuneHolders.element(stack) == null)
+            return -1;
+        return Math.clamp(RuneHolders.charge(stack) / (float) capacity, 0F, 1F);
+    }
+
+    /** The ring's fill between two client ticks. */
+    public float fill(float partialTicks)
+    {
+        return lastFill + (fill - lastFill) * partialTicks;
     }
 
     private void pour(ServerLevel level)
@@ -115,7 +145,8 @@ public class RunePedestalTile extends TileBase implements IEssenceReceiver
                 setChanged();
             }
         }
-        if (pouring != poured > 0)
+        // Each pour is synced, so the ring on the client follows the charge
+        if (poured > 0 || pouring)
         {
             pouring = poured > 0;
             sync();

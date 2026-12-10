@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -11,8 +12,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.essence.RavenousRelayTile;
 import net.voxelindustry.voidheart.common.content.essence.RavenousStorageTile;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
+import net.voxelindustry.voidheart.common.content.rune.GravingTableTile;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.Rune.Placement;
 import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
@@ -66,6 +69,7 @@ public class RunePedestalClientTest implements FabricClientGameTest
 
                 essencePour(context, server);
                 voidPour(context, server);
+                relayThreads(context, server);
                 staffOnStorage(context, server);
             }
             finally
@@ -113,7 +117,12 @@ public class RunePedestalClientTest implements FabricClientGameTest
         waitForClient(context, 20, "The client should learn the pedestal pours",
                 minecraft -> minecraft.level.getBlockEntity(PEDESTAL) instanceof RunePedestalTile tile && tile.isPouring() && !tile.getHeld().isEmpty());
 
-        // Close by, the sword floating and the script climbing to it
+        // Each pour reaches the client, so the ring round the cap follows the charge
+        int synced = server.computeOnServer(minecraft -> heldCharge(minecraft, PEDESTAL));
+        waitForClient(context, RuneBalance.PEDESTAL_POUR_TICKS * 3, "The client should see the sword's charge grow past " + synced,
+                minecraft -> minecraft.level.getBlockEntity(PEDESTAL) instanceof RunePedestalTile tile && RuneHolders.charge(tile.getHeld()) > synced);
+
+        // Close by, the sword floating, the script climbing to it and the ring filling round the cap
         aimFrom(context, server, PEDESTAL.getX() + 0.5, Y, PEDESTAL.getZ() - 1.3, PEDESTAL.getX() + 0.5, Y + 0.75, PEDESTAL.getZ() + 0.5, 4);
         for (int shot = 0; shot < 3; shot++)
         {
@@ -165,7 +174,53 @@ public class RunePedestalClientTest implements FabricClientGameTest
                 minecraft -> heldCharge(minecraft, VOIDED) >= 2 * RuneBalance.PEDESTAL_POUR);
         aimFrom(context, server, VOIDED.getX() + 0.5, Y, VOIDED.getZ() - 1.3, VOIDED.getX() + 0.5, Y + 0.75, VOIDED.getZ() + 0.5, 4);
         context.takeScreenshot("rune-pedestal-void");
+        // From above, the ring round the cap reads as a dial
+        aimFrom(context, server, VOIDED.getX() + 0.5, Y + 0.6, VOIDED.getZ() - 1.0, VOIDED.getX() + 0.5, Y + 0.6, VOIDED.getZ() + 0.5, 4);
+        context.takeScreenshot("rune-pedestal-ring");
         server.runOnServer(minecraft -> pedestal(minecraft, VOIDED).take());
+    }
+
+    private static final BlockPos FED_PEDESTAL = new BlockPos(-8, Y, -10);
+    private static final BlockPos FED_TABLE    = new BlockPos(-8, Y, -14);
+
+    /**
+     * A relay feeding a pedestal holding a tool, or a Graving Table with a sword on it, splits its beam into threads sinking into the item.
+     */
+    private static void relayThreads(ClientGameTestContext context, TestServerContext server)
+    {
+        var rune = GearRuneClientTest.rune(RuneCarrier.WEAPON, Glyph.FIERY, Glyph.TOUCH, Glyph.STRIKE);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            level.setBlockAndUpdate(FED_PEDESTAL, RuneContent.RUNE_PEDESTAL.defaultBlockState());
+            pedestal(minecraft, FED_PEDESTAL).hold(charged(new ItemStack(Items.IRON_SWORD), rune, 0));
+            essenceForAltar(level, FED_PEDESTAL, EssenceRegistry.FIERY);
+            level.setBlockAndUpdate(FED_TABLE, RuneContent.GRAVING_TABLE.defaultBlockState());
+            ((GravingTableTile) level.getBlockEntity(FED_TABLE)).work().setItem(0, charged(new ItemStack(Items.IRON_SWORD), rune, 0));
+            essenceForAltar(level, FED_TABLE, EssenceRegistry.FIERY);
+        });
+        // Relays look for what to link every two seconds, then the client grows the strand out
+        waitForClient(context, 200, "A relay's strand should reach the pedestal on the client", minecraft -> strandReaches(minecraft, FED_PEDESTAL));
+        aimFrom(context, server, FED_PEDESTAL.getX() - 2.5, Y + 0.5, FED_PEDESTAL.getZ() + 2.5, FED_PEDESTAL.getX() - 1.5, Y + 0.8, FED_PEDESTAL.getZ() + 0.5, 4);
+        context.takeScreenshot("rune-pedestal-relay-threads");
+        waitForClient(context, 200, "A relay's strand should reach the Graving Table on the client", minecraft -> strandReaches(minecraft, FED_TABLE));
+        aimFrom(context, server, FED_TABLE.getX() - 2.5, Y + 0.5, FED_TABLE.getZ() + 2.5, FED_TABLE.getX() - 1.5, Y + 0.8, FED_TABLE.getZ() + 0.5, 4);
+        context.takeScreenshot("graving-table-relay-threads");
+    }
+
+    /**
+     * Whether one of the two relays the scene stands, five blocks west of the pedestal and of the table, has grown a strand all the way to the target.
+     */
+    private static boolean strandReaches(Minecraft minecraft, BlockPos target)
+    {
+        for (var relay : List.of(FED_PEDESTAL.offset(-5, 0, 0), FED_TABLE.offset(-5, 0, 0)))
+            if (minecraft.level.getBlockEntity(relay) instanceof RavenousRelayTile tile)
+            {
+                var link = tile.getOutgoingStrands(1).get(target);
+                if (link != null && link.growth() >= 1)
+                    return true;
+            }
+        return false;
     }
 
     private static void staffOnStorage(ClientGameTestContext context, TestServerContext server)

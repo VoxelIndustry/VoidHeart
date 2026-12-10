@@ -62,8 +62,6 @@ import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.voxelindustry.voidheart.client.particle.RuneGlyphParticle;
 import net.voxelindustry.voidheart.common.content.rune.Litanies;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
-import net.voxelindustry.voidheart.common.content.rune.RunePedestalBlock;
-import net.voxelindustry.voidheart.common.content.rune.RunePedestalTile;
 import net.voxelindustry.voidheart.client.screen.VoidArmorScreen;
 import net.voxelindustry.voidheart.client.screen.HoardScreen;
 import net.voxelindustry.voidheart.common.content.hoard.HoardContent;
@@ -164,6 +162,7 @@ import net.voxelindustry.voidheart.client.particle.ShatterForgeRuneParticle;
 import net.voxelindustry.voidheart.client.render.ExperienceSkullRender;
 import net.voxelindustry.voidheart.client.render.EyeBottleRender;
 import net.voxelindustry.voidheart.client.render.FloatingItemRender;
+import net.voxelindustry.voidheart.client.render.RunePedestalRender;
 import net.voxelindustry.voidheart.client.render.AnchorGlintRender;
 import net.voxelindustry.voidheart.client.render.RiftGlintRender;
 import net.voxelindustry.voidheart.common.content.armillary.RiftGlints;
@@ -239,8 +238,7 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(VoidHeartTiles.VOID_PILLAR, ctx -> new FloatingItemRender<VoidPillarTile>(ctx, VoidPillarTile::getStack,
                 pillar -> pillar.isForgeSource() ? 1.2 : 1.1));
         BlockEntityRenderers.register(VoidHeartTiles.BLESSED_CRADLE, ctx -> new FloatingItemRender<BlessedCradleTile>(ctx, BlessedCradleTile::getContents, 0.85));
-        BlockEntityRenderers.register(RuneContent.RUNE_PEDESTAL_TILE,
-                ctx -> new FloatingItemRender<RunePedestalTile>(ctx, RunePedestalTile::getHeld, RunePedestalBlock.FLOAT_HEIGHT));
+        BlockEntityRenderers.register(RuneContent.RUNE_PEDESTAL_TILE, RunePedestalRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.SHROUD_ALTAR, ShroudAltarRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.recollection.RecollectionContent.BUILD_PROJECTOR_TILE, BuildProjectorRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.FUNERARY_ORB, FuneraryOrbRender::new);
