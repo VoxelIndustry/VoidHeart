@@ -525,6 +525,9 @@ final class WorksView
             var lines = tooltip(node, shown);
             if (waitsOnStation(node, shown))
                 lines.add(unservedLine(StationKind.values()[node.station()]));
+            var awaits = shown == null ? awaits() : null;
+            if (awaits != null && node.item().equals(chosen))
+                lines.add(ResearchScreen.warned(awaits));
             var choice = shown == null ? choiceOf(node) : null;
             if (choice != null)
             {
@@ -605,7 +608,8 @@ final class WorksView
     List<ItemRowsTooltip.Row> lackingRows()
     {
         var graph = shownGraph();
-        if (graph == null || shownJob() != null)
+        // An item awaiting something is not itself what is missing
+        if (graph == null || shownJob() != null || awaits() != null)
             return List.of();
         return graph.nodes().stream().filter(node -> node.lacking() > 0)
                 .map(node -> new ItemRowsTooltip.Row(node.item().toStack(), node.lacking(), LACK_COLOR)).toList();
@@ -793,6 +797,9 @@ final class WorksView
         var graph = shownGraph();
         if (graph != null)
         {
+            var awaits = awaits();
+            if (awaits != null)
+                return ResearchScreen.warned(awaits);
             var unserved = unserved(graph, null);
             if (!unserved.isEmpty())
                 return unservedLine(unserved.getFirst());
@@ -981,9 +988,42 @@ final class WorksView
         return chosen != null && plan != null && plan.item().equals(chosen) && plan.count() == amount;
     }
 
+    /**
+     * @return what the hoard must hold before the item chosen can be made at all, or null
+     */
+    @Nullable Component awaits()
+    {
+        var plan = menu.getPlan();
+        return chosen != null && plan != null && plan.item().equals(chosen) ? plan.awaits().orElse(null) : null;
+    }
+
+    /** The item chosen whose plan awaited something, watched until it is left or listed no more. */
+    private @Nullable ItemVariant awaitedItem;
+    private int                   awaitedTicks;
+
+    /**
+     * A plan awaiting something locks Begin, so it is asked for again while it waits. Once what awaited is listed no more, such as a mark whose slate
+     * was hoarded and now has a rune of its own, it is left for the list.
+     */
+    void followAwaited()
+    {
+        if (awaits() != null)
+            awaitedItem = chosen;
+        if (chosen == null || !chosen.equals(awaitedItem))
+            return;
+        if (!menu.getMakeable().contains(chosen))
+        {
+            awaitedItem = null;
+            chosen = null;
+            menu.clearPlan();
+        }
+        else if (awaits() != null && ++awaitedTicks % 20 == 0)
+            ask();
+    }
+
     void begin()
     {
-        if (!planCurrent())
+        if (!planCurrent() || awaits() != null)
             return;
         ClientPlayNetworking.send(new WorksPayloads.Begin(menu.containerId, chosen, amount));
         chosen = null;
@@ -992,7 +1032,7 @@ final class WorksView
 
     void keep()
     {
-        if (!planCurrent())
+        if (!planCurrent() || awaits() != null && !isKept())
             return;
         var kept = menu.getKeeps().stream().anyMatch(keep -> keep.item().equals(chosen) && keep.level() == amount);
         ClientPlayNetworking.send(new WorksPayloads.Keep(menu.containerId, chosen, kept ? 0 : amount));

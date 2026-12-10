@@ -749,8 +749,10 @@ public class GravingMenu extends AbstractContainerMenu
             return nodeRefusal();
         var holder = workStack();
         var carrier = RuneHolders.carrierOf(holder);
-        if (carrier == null || RuneHolders.rune(holder) != null || !(getCarried().getItem() instanceof RuneSlateItem slate))
+        if (carrier == null || !(getCarried().getItem() instanceof RuneSlateItem slate))
             return "nothing";
+        if (RuneHolders.rune(holder) != null)
+            return "held";
         if (!slate.size().fitsWithin(carrier.largest()))
             return "slate_size";
         if (rememberedBy(carrier) && data.get(ARMS) == 0)

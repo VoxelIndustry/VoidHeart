@@ -210,6 +210,8 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
     protected void containerTick()
     {
         super.containerTick();
+        if (works != null)
+            works.followAwaited();
         if (holdTicks > 0)
             holdTicks--;
     }
@@ -364,8 +366,11 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         keepButton.setMessage(Component.translatable(MODID + ".works.button." + (works.isKept() ? "kept" : "keep")));
         // Begin turns rose when the plan lacks something: the order still waits for it, but not silently. Neither it nor Keep acts while the
         // amount is blank or the plan for it is still on its way
-        beginButton.warning = works.beginWarns();
-        beginButton.active = keepButton.active = !amountBox.getValue().isEmpty() && works.planCurrent();
+        // An item awaiting something can't be queued to wait for it, so neither is offered
+        boolean awaiting = works.awaits() != null;
+        beginButton.warning = !awaiting && works.beginWarns();
+        beginButton.active = !awaiting && !amountBox.getValue().isEmpty() && works.planCurrent();
+        keepButton.active = !amountBox.getValue().isEmpty() && works.planCurrent() && (!awaiting || works.isKept());
         beginButton.setMessage(Component.translatable(MODID + ".works.button." + (beginButton.warning ? "queue_anyway" : "begin")));
         if (!amountBox.isFocused() && !amountBox.getValue().equals(String.valueOf(works.amount)))
             amountBox.setValue(String.valueOf(works.amount));
