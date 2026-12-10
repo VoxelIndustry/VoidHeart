@@ -50,9 +50,19 @@ public final class BreachRibs
             if (Math.abs(dx) > SEARCH || Math.abs(dz) > SEARCH || dy < -2 || dy > SEARCH + 4)
                 continue;
             int grown = Math.min(InvasionBalance.RIBS, breach.ribs() + 1);
+            // A block two ribs share goes to the one still standing, so a blow on it isn't spent on a fallen rib
+            int fallen = -1;
             for (int rib = 0; rib < grown; rib++)
-                if (BreachShapes.inRib(breach, rib, dx, dy, dz))
+            {
+                if (!BreachShapes.inRib(breach, rib, dx, dy, dz))
+                    continue;
+                if (!breach.siege().isBroken(rib))
                     return new Hit(breach, rib);
+                if (fallen < 0)
+                    fallen = rib;
+            }
+            if (fallen >= 0)
+                return new Hit(breach, fallen);
         }
         return null;
     }
@@ -156,6 +166,9 @@ public final class BreachRibs
             var state = level.getBlockState(at);
             if (!state.is(InvasionContent.RIB_BONE) && !state.is(InvasionContent.RIB_SINEW))
                 continue;
+            // Neighbouring ribs can cross near their tips: a block another standing rib holds stays with it
+            if (heldByOther(breach, rib, block))
+                continue;
             level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             if (state.is(InvasionContent.RIB_BONE) && random.nextFloat() < InvasionBalance.RIB_BONE_DROP)
                 Block.popResource(level, at, new ItemStack(Items.BONE));
@@ -167,5 +180,15 @@ public final class BreachRibs
         level.playSound(null, core, SoundEvents.WARDEN_DEATH, SoundSource.HOSTILE, 2F, 0.6F);
         if (BreachClosing.allDown(breach.ribs(), siege.brokenMask()))
             BreachWarnings.tellNear(level, core, BreachWarnings.BARED_KEY);
+    }
+
+    private static boolean heldByOther(Breach breach, int fallen, RibPlan.Block block)
+    {
+        for (int other = 0; other < breach.ribs(); other++)
+        {
+            if (other != fallen && !breach.siege().isBroken(other) && BreachShapes.inRib(breach, other, block.dx(), block.dy(), block.dz()))
+                return true;
+        }
+        return false;
     }
 }
