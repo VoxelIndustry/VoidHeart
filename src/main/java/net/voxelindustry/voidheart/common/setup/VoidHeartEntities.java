@@ -175,6 +175,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperSweep> WEEPER_SWEEP;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.Ferryman> FERRYMAN;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymanCurrent> FERRYMAN_CURRENT;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.Lamplighter> LAMPLIGHTER;
 
     public static void registerEntities()
     {
@@ -354,6 +355,13 @@ public class VoidHeartEntities
                 .clientTrackingRange(12));
         FabricDefaultAttributeRegistry.register(FERRYMAN, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes());
         // Never moves once sent: its lane is synced in its data
+        LAMPLIGHTER = register("lamplighter", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.pilgrim.Lamplighter::new,
+                        MobCategory.MONSTER)
+                .sized(1.2F, 3.5F)
+                .eyeHeight(3.0F)
+                .fireImmune()
+                .clientTrackingRange(12));
+        FabricDefaultAttributeRegistry.register(LAMPLIGHTER, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes());
         FERRYMAN_CURRENT = register("ferryman_current", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymanCurrent>of(
                         net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymanCurrent::new, MobCategory.MISC)
                 .sized(0.5F, 0.5F)

@@ -82,6 +82,15 @@ public final class ShoresCitadel implements ShoresStructure
      * a stair along each end.
      */
     static final int[][] SLABS = { { -9, -7, 29, 31 }, { 7, 9, 29, 31 }, { -9, -7, 45, 47 }, { 7, 9, 45, 47 }, { -9, -7, 62, 64 }, { 7, 9, 62, 64 } };
+    /**
+     * The Lamplighter's lamps, only in its hall: each the u and v of its stand and the height the stand rises from, one on each raised slab's middle, a
+     * pair against the side walls between the slabs' last rows and a pair flanking the dais's stairs. All stand clear of the way's lanes up the nave and
+     * of every line its keeper drifts along between its stations, so the middle of the nave is left dark between them.
+     */
+    public static final int[][] LAMPS = { { -8, 30, 1 }, { 8, 30, 1 }, { -8, 46, 1 }, { 8, 46, 1 }, { -8, 63, 1 }, { 8, 63, 1 }, { -10, 54, 0 }, { 10, 54, 0 },
+            { -9, 70, 0 }, { 9, 70, 0 } };
+    /** How many blocks of ashlar a lamp stands on. */
+    public static final int LAMP_STAND = 2;
 
     private static final long WAY_SALT = 0x3A7_5E1L;
 
@@ -220,6 +229,23 @@ public final class ShoresCitadel implements ShoresStructure
         for (int[] slab : SLABS)
             slabs.add(new int[] { axis + slab[0], -(forecourt + slab[3]), axis + slab[1], -(forecourt + slab[2]) });
         return slabs;
+    }
+
+    /** Whether its hall is the Lamplighter's, lit by lamps on stands. */
+    public boolean lamplit()
+    {
+        return plan.pilgrim(dominion) == ShoresPilgrim.LAMPLIGHTER;
+    }
+
+    /** The Lamplighter's lamps in world coordinates x, y, z, each the lamp itself on top of its stand; none in any other hall. */
+    public List<int[]> lamps()
+    {
+        var lamps = new ArrayList<int[]>();
+        if (!lamplit())
+            return lamps;
+        for (int[] lamp : LAMPS)
+            lamps.add(new int[] { axis + lamp[0], level + lamp[2] + LAMP_STAND, -(forecourt + lamp[1]) });
+        return lamps;
     }
 
     /** The throne hall's open floor in world coordinates x and z, each a block of air over the floor: not the dais, its stairs, the pilasters or the slabs. */
@@ -636,6 +662,16 @@ public final class ShoresCitadel implements ShoresStructure
             box(slab[0], slab[1], slab[2], slab[3], 0, 0, FLAGSTONE);
             box(slab[0], slab[1], slab[2] - 1, slab[2] - 1, 0, 0, STAIR);
             box(slab[0], slab[1], slab[3] + 1, slab[3] + 1, 0, 0, STAIR_SOUTH);
+        }
+
+        // The Lamplighter's lamps, each on a short stand of ashlar
+        if (lamplit())
+        {
+            for (int[] lamp : LAMPS)
+            {
+                box(lamp[0], lamp[0], lamp[1], lamp[1], lamp[2], lamp[2] + LAMP_STAND - 1, ASHLAR);
+                box(lamp[0], lamp[0], lamp[1], lamp[1], lamp[2] + LAMP_STAND, lamp[2] + LAMP_STAND, LAMP);
+            }
         }
 
         // The dais, climbed by three stairs, and the throne on it

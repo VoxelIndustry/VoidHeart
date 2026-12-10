@@ -227,6 +227,9 @@ class ShoresCitadelTest
                         for (int z = slab[1]; z <= slab[3]; z++)
                         {
                             assertThat(citadel.at(x, floor, z, 0)).as(where).isEqualTo(ShoresBuild.FLAGSTONE);
+                            // The Lamplighter's lamps stand on its slabs' middles, the rest of each top left to walk round them
+                            if (lampOver(citadel, x, z))
+                                continue;
                             for (int y = floor + 1; y <= floor + HEADROOM; y++)
                                 assertThat(citadel.at(x, y, z, 0)).as(where + " room over its top").isEqualTo(ShoresBuild.AIR);
                         }
@@ -250,6 +253,80 @@ class ShoresCitadelTest
                     assertThat(citadel.inHall(cell[0] + 0.5, floor, cell[1] + 0.5)).isTrue();
                 }
             }
+        }
+    }
+
+    private static boolean lampOver(ShoresCitadel citadel, int x, int z)
+    {
+        for (int[] lamp : citadel.lamps())
+            if (lamp[0] == x && lamp[2] == z)
+                return true;
+        return false;
+    }
+
+    /**
+     * Only the Lamplighter's hall has lamps, each on a stand of ashlar on a slab's middle or the open floor, every lamp a block out of the way of its
+     * stations, the slabs' stairs and the dais's, and the floor round each stand open enough to kindle it from.
+     */
+    @Test
+    void theLamplightersLampsStandOnSlabsAndTheOpenFloor()
+    {
+        for (long seed : SEEDS)
+        {
+            var plan = ShoresPlan.of(seed);
+            int lamplit = 0;
+            for (int dominion = 0; dominion < VoidShores.DOMINIONS; dominion++)
+            {
+                var citadel = plan.citadel(dominion);
+                if (!citadel.lamplit())
+                {
+                    assertThat(citadel.lamps()).isEmpty();
+                    continue;
+                }
+                lamplit++;
+                int floor = citadel.level();
+                var lamps = citadel.lamps();
+                assertThat(lamps).hasSize(ShoresCitadel.LAMPS.length);
+                for (int[] lamp : lamps)
+                {
+                    String where = "seed " + seed + " lamp at " + lamp[0] + " " + lamp[2];
+                    assertThat(citadel.inHall(lamp[0] + 0.5, lamp[1], lamp[2] + 0.5)).as(where + " in the hall").isTrue();
+                    assertThat(citadel.at(lamp[0], lamp[1], lamp[2], 0)).as(where).isEqualTo(ShoresBuild.LAMP);
+                    for (int y = lamp[1] - ShoresCitadel.LAMP_STAND; y < lamp[1]; y++)
+                        assertThat(citadel.at(lamp[0], y, lamp[2], 0)).as(where + " stand").isEqualTo(ShoresBuild.ASHLAR);
+                    int foot = lamp[1] - ShoresCitadel.LAMP_STAND;
+                    boolean onSlab = foot == floor + 1;
+                    assertThat(onSlab || foot == floor).as(where + " on a slab or the floor").isTrue();
+                    if (onSlab)
+                        assertThat(citadel.at(lamp[0], foot - 1, lamp[2], 0)).as(where + " stands on its slab").isEqualTo(ShoresBuild.FLAGSTONE);
+                    else
+                        assertThat(citadel.at(lamp[0], foot - 1, lamp[2], 0).solid()).as(where + " stands on the floor").isTrue();
+                    for (var station : citadel.stations())
+                        assertThat(Math.hypot(station[0] - lamp[0] - 0.5, station[2] - lamp[2] - 0.5)).as(where + " clear of a station").isGreaterThan(2);
+                    // Some block beside its stand is clear to stand on and kindle it from
+                    int open = 0;
+                    for (int[] side : new int[][] { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } })
+                    {
+                        var beside = citadel.at(lamp[0] + side[0], foot, lamp[2] + side[1], 0);
+                        assertThat(beside).as(where + " beside its stand").isNotIn(ShoresBuild.STAIR, ShoresBuild.STAIR_SOUTH);
+                        if (beside == ShoresBuild.AIR && citadel.at(lamp[0] + side[0], foot + 1, lamp[2] + side[1], 0) == ShoresBuild.AIR)
+                            open++;
+                    }
+                    assertThat(open).as(where + " open sides").isGreaterThanOrEqualTo(2);
+                    // Its keeper drifts straight from station to station, and never into a lamp's stand on the way
+                    var stations = citadel.stations();
+                    for (var from : stations)
+                        for (var to : stations)
+                            for (double t = 0; t <= 1; t += 0.02)
+                            {
+                                double x = from[0] + (to[0] - from[0]) * t, z = from[2] + (to[2] - from[2]) * t;
+                                boolean clearX = x + PILGRIM_HALF <= lamp[0] || x - PILGRIM_HALF >= lamp[0] + 1;
+                                boolean clearZ = z + PILGRIM_HALF <= lamp[2] || z - PILGRIM_HALF >= lamp[2] + 1;
+                                assertThat(clearX || clearZ).as(where + " clear of the drift at %.1f %.1f", x, z).isTrue();
+                            }
+                }
+            }
+            assertThat(lamplit).as("seed %d holds one Lamplighter", seed).isEqualTo(1);
         }
     }
 

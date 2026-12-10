@@ -30,7 +30,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 /**
  * A pilgrim: the hooded figure of the coast's pale halls at the height of a tall door, its eleven runes in two staggered columns down its chest and robe,
  * each breaking dark in turn, the dark under its hood lit while it acts and its left hand raised at whom it acts on. Its emblem is drawn in a pass of its
- * own: the Weeper's veil over its hood, the Ferryman's oar in its right hand, swung through its sweep by {@link FerrymanPattern#oarAt}.
+ * own: the Weeper's veil over its hood, the Ferryman's oar in its right hand, swung through its sweep by {@link FerrymanPattern#oarAt}, and the
+ * Lamplighter's lantern hanging from its right hand, its flame glowing in a pass of its own.
  * Dying, it comes apart through the figure's mask.
  */
 public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
@@ -40,6 +41,7 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
     private static final Identifier MASK    = Identifier.fromNamespaceAndPath(MODID, "textures/entity/curse_vigil_mask.png");
     private static final Identifier VEIL    = Identifier.fromNamespaceAndPath(MODID, "textures/entity/shores/pilgrim/weeper_veil.png");
     private static final Identifier OAR     = Identifier.fromNamespaceAndPath(MODID, "textures/entity/shores/pilgrim/ferryman_oar.png");
+    private static final Identifier LANTERN = Identifier.fromNamespaceAndPath(MODID, "textures/entity/shores/pilgrim/lamplighter_lantern.png");
 
     private static final RenderType BODY_TYPE      = RenderTypes.entityCutoutDissolve(TEXTURE, MASK);
     private static final RenderType GLOW_TYPE      = RenderTypes.eyes(GLOW);
@@ -48,6 +50,9 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
     private static final RenderType VEIL_TYPE      = RenderTypes.entityTranslucent(VEIL);
     /** The oar is solid and comes apart with the figure. */
     private static final RenderType OAR_TYPE       = RenderTypes.entityCutoutDissolve(OAR, MASK);
+    /** The lantern's cage is solid like the oar; its flame is only ever drawn glowing. */
+    private static final RenderType LANTERN_TYPE       = RenderTypes.entityCutoutDissolve(LANTERN, MASK);
+    private static final RenderType LANTERN_LIGHT_TYPE = RenderTypes.eyes(LANTERN);
 
     /** How much taller than the figure's own size it stands: 3.5 blocks from hem to the point of its hood. */
     public static final float SCALE       = 1.26F;
@@ -90,6 +95,12 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
     private static final float HOOD_FLICKER_FAST = 0.83F;
     private static final float HOOD_FLICKER_SLOW = 0.29F;
 
+    // The lantern's flame: steady and a little dim at rest, flaring while it acts, always flickering
+    private static final float LANTERN_REST         = 0.65F;
+    private static final float LANTERN_FLICKER      = 0.18F;
+    private static final float LANTERN_FLICKER_FAST = 1.13F;
+    private static final float LANTERN_FLICKER_SLOW = 0.37F;
+
     // The raised hand: up over a few ticks, held until its move takes effect, then lowered
     private static final float RAISE_TICKS = 10;
     private static final float LOWER_TICKS = 10;
@@ -106,9 +117,11 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
         final VigilFigureModel.State[] runeStates = new VigilFigureModel.State[PilgrimRunes.RUNES];
         final VigilFigureModel.State hoodState  = new VigilFigureModel.State(pose, VigilFigureModel.Pass.HOOD);
         final VigilFigureModel.State emblemState = new VigilFigureModel.State(pose, VigilFigureModel.Pass.EMBLEM);
+        final VigilFigureModel.State lanternState = new VigilFigureModel.State(pose, VigilFigureModel.Pass.LANTERN_LIGHT);
         final float[] oar = new float[2];
         float   yaw;
         float   hood;
+        float   lantern;
         float   dissolve;
         boolean hurt;
         /** For each break in turn, how long ago it broke, or -1 for a rune still whole. */
@@ -167,6 +180,7 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
         {
             case WEEPER -> VigilFigureModel.Emblem.VEIL;
             case FERRYMAN -> VigilFigureModel.Emblem.OAR;
+            case LAMPLIGHTER -> VigilFigureModel.Emblem.LANTERN;
             default -> VigilFigureModel.Emblem.NONE;
         };
 
@@ -206,6 +220,7 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
             acting = smooth(age / RAISE_TICKS) * (1 - smooth((age - Pilgrim.TELEGRAPH) / LOWER_TICKS));
         pose.raise = move != Pilgrim.RESTING && pilgrim.pointsWhile(move) ? acting : 0;
         state.hood = pilgrim.isAwake() ? HOOD_AWAKE + (1 - HOOD_AWAKE) * acting : 0;
+        state.lantern = LANTERN_REST + (1 - LANTERN_REST) * acting;
         if (pose.emblem == VigilFigureModel.Emblem.OAR)
         {
             if (move == Ferryman.SWEEP)
@@ -243,11 +258,25 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
 
         collector.submitModel(model, state.bodyState, poseStack, BODY_TYPE, state.lightCoords, overlay, ARGB.white(alive), null, 0);
         if (pose.emblem != VigilFigureModel.Emblem.NONE && alive > 0)
-            collector.submitModel(model, state.emblemState, poseStack, pose.emblem == VigilFigureModel.Emblem.OAR ? OAR_TYPE : VEIL_TYPE, state.lightCoords,
-                    overlay, ARGB.white(alive), null, 0);
+        {
+            var type = switch (pose.emblem)
+            {
+                case OAR -> OAR_TYPE;
+                case LANTERN -> LANTERN_TYPE;
+                default -> VEIL_TYPE;
+            };
+            collector.submitModel(model, state.emblemState, poseStack, type, state.lightCoords, overlay, ARGB.white(alive), null, 0);
+        }
 
         var glowing = collector.order(1);
         submitRunes(state, glowing, collector, poseStack, alive);
+        if (pose.emblem == VigilFigureModel.Emblem.LANTERN && alive > 0)
+        {
+            float flicker = Mth.sin(time * LANTERN_FLICKER_FAST + pose.phase) * Mth.sin(time * LANTERN_FLICKER_SLOW + 1);
+            float light = Mth.clamp(state.lantern * (1 - LANTERN_FLICKER / 2 + flicker * LANTERN_FLICKER), 0, 1) * alive;
+            glowing.submitModel(model, state.lanternState, poseStack, LANTERN_LIGHT_TYPE, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                    ARGB.white(light), null, 0);
+        }
         if (state.hood > 0 && alive > 0)
         {
             float flicker = Mth.sin(time * HOOD_FLICKER_FAST + pose.phase) * Mth.sin(time * HOOD_FLICKER_SLOW);

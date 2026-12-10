@@ -12,6 +12,7 @@ import net.voxelindustry.voidheart.client.render.shores.ShoresMobRenderers;
 import net.voxelindustry.voidheart.client.render.shores.ShoresSkyRender;
 import net.voxelindustry.voidheart.client.render.shores.ThroneSightRender;
 import net.voxelindustry.voidheart.client.render.shores.HallTideRender;
+import net.voxelindustry.voidheart.client.render.shores.LampDarkRender;
 import net.voxelindustry.voidheart.client.render.shores.TideRender;
 import net.voxelindustry.voidheart.common.content.shores.ShoresClocks;
 import net.voxelindustry.voidheart.common.content.shores.ShoresTideEffects;
@@ -63,6 +64,7 @@ public final class ShoresClient
         ClientTickEvents.END_CLIENT_TICK.register(ShoresClient::tick);
         TideRender.register();
         HallTideRender.register();
+        LampDarkRender.register();
         WeepingWeather.register();
         ThroneSightRender.register();
         ShoresSkyRender.register();

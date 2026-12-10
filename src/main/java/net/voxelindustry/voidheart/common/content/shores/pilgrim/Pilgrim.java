@@ -65,6 +65,8 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
     private static final EntityDataAccessor<Byte>    DATA_MOVE   = SynchedEntityData.defineId(Pilgrim.class, EntityDataSerializers.BYTE);
     /** Whom its raised hand points at, an entity id, or -1. */
     private static final EntityDataAccessor<Integer> DATA_AIM    = SynchedEntityData.defineId(Pilgrim.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<BlockPos> DATA_HALL_LOW  = SynchedEntityData.defineId(Pilgrim.class, EntityDataSerializers.BLOCK_POS);
+    private static final EntityDataAccessor<BlockPos> DATA_HALL_HIGH = SynchedEntityData.defineId(Pilgrim.class, EntityDataSerializers.BLOCK_POS);
 
     private static final int BROKE_LONG_AGO = 100000;
 
@@ -175,6 +177,8 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
         builder.define(DATA_BROKEN, 0);
         builder.define(DATA_MOVE, RESTING);
         builder.define(DATA_AIM, -1);
+        builder.define(DATA_HALL_LOW, BlockPos.ZERO);
+        builder.define(DATA_HALL_HIGH, BlockPos.ZERO);
     }
 
     @Override
@@ -226,6 +230,23 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
     {
         int id = entityData.get(DATA_AIM);
         return id < 0 ? null : level().getEntity(id);
+    }
+
+    /** Whether the client knows its hall yet. */
+    public boolean hallKnown()
+    {
+        return !entityData.get(DATA_HALL_HIGH).equals(BlockPos.ZERO);
+    }
+
+    /** Its hall's open inside's corner low in x, y and z, y its floor's top; and {@link #hallHigh} its far corner, both inclusive, synced for the client. */
+    public BlockPos hallLow()
+    {
+        return entityData.get(DATA_HALL_LOW);
+    }
+
+    public BlockPos hallHigh()
+    {
+        return entityData.get(DATA_HALL_HIGH);
     }
 
     /** How long it has been at its move, counted on each side from when the move changed. */
@@ -317,6 +338,9 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
             return;
         var stations = citadel.stations();
         long now = level.getGameTime();
+        int[] hall = citadel.hall();
+        entityData.set(DATA_HALL_LOW, new BlockPos(hall[0], hall[1], hall[2]));
+        entityData.set(DATA_HALL_HIGH, new BlockPos(hall[3], hall[4], hall[5]));
         if (!isAwake())
         {
             station = 0;

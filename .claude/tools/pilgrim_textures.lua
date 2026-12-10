@@ -5,6 +5,8 @@
 -- with two tracks of blood running down from where the eyes would be. The stain spreads in six frames, ragged and wet at its rim, at a pixel a sixteenth
 -- of a block across its three blocks. The slug is a column of beads falling behind one large drop.
 -- The Ferryman's oar is driftwood with a blade stained in the tide's starry dark, on a sheet of its own.
+-- The Lamplighter's lantern is a cage of verdigrised bronze round a pale green-white flame, on a sheet of its own, and its nave lamps the same bronze over a
+-- wick, their flames tongues of the same fire in four heights, the least guttering; the dark of its hall is a smoky near-black sheet that tiles.
 -- The Weeper's Veil, its relic, is the same lace worn over a player's face with a track of blood under each eye, its icon the veil hanging from its band,
 -- and the relic slot's icon a pilgrim's hood in the faint white of the other slots' icons.
 -- Params: blocks=<dir> (textures/block/shores), entity=<dir> (textures/entity/shores/pilgrim), items=<dir> (textures/item),
@@ -311,6 +313,192 @@ local function oar()
   return img
 end
 
+-- The Lamplighter's lantern, on a sheet of its own the figure's lantern part takes its faces from: a cage of verdigrised bronze, its bail, cap, roof, four
+-- posts and base each lit along their top row and dark along their bottom one, green patina gathered low, and the flame between them pale green-white at
+-- its heart, greener and thinner toward its tip, for the glowing pass alone. Its own seed
+local BRONZE = { "#2A2620", "#3C352A", "#4F4636", "#6E6148" }
+local PATINA = { "#2F4F45", "#3F6B5C", "#5A8C78" }
+local FLAME = { "#F2FFE8", "#D8F0C4", "#A8D8A0", "#6FB089", "#3F7E6A" }
+local LANTERN_BOXES = {
+  bail = { 0, 0, 1, 4, 1 }, cap = { 8, 0, 3, 1, 3 }, roof = { 0, 8, 6, 1, 6 },
+  post = { 24, 0, 1, 6, 1 }, base = { 0, 16, 6, 1, 6 }, flame = { 32, 0, 2, 4, 2 },
+}
+-- One cage face's pixel: a shade of bronze, lit on the top row and dark on the bottom, with patina now and then and more of it low down
+local function cageShade(face, x, y, w, h)
+  local r = rand()
+  if face ~= "up" and face ~= "down" then
+    if y == 0 and h > 1 then return BRONZE[4] end
+    if y == h - 1 and h > 1 then return BRONZE[1] end
+    if r < 0.08 + 0.25 * (y / math.max(1, h - 1)) then return PATINA[randInt(1, 3)] end
+  elseif face == "down" then
+    if r < 0.3 then return PATINA[randInt(1, 2)] end
+    return BRONZE[2]
+  end
+  if r < 0.2 then return BRONZE[2] elseif r < 0.4 then return BRONZE[4] end
+  return BRONZE[3]
+end
+local function lantern()
+  local saved = seed
+  seed = 2030
+  local img = Image(128, 128, ColorMode.RGB)
+  local function box(b, paint)
+    local u, v, w, h, d = b[1], b[2], b[3], b[4], b[5]
+    local faces = {
+      { "down", u + d, v, w, d }, { "up", u + d + w, v, w, d },
+      { "west", u, v + d, d, h }, { "north", u + d, v + d, w, h }, { "east", u + d + w, v + d, d, h }, { "south", u + d + w + d, v + d, w, h },
+    }
+    for _, face in ipairs(faces) do
+      for y = 0, face[5] - 1 do
+        for x = 0, face[4] - 1 do
+          local color, alpha = paint(face[1], x, y, face[4], face[5])
+          if color then img:drawPixel(face[2] + x, face[3] + y, hex(color, alpha)) end
+        end
+      end
+    end
+  end
+  for _, name in ipairs({ "bail", "cap", "roof", "post", "base" }) do box(LANTERN_BOXES[name], cageShade) end
+  -- The flame: its sides white-green low, thinning to green at the tip; its ends the heart's colour. Alpha in a few flat steps, for the glowing pass
+  box(LANTERN_BOXES.flame, function(face, x, y, w, h)
+    if face == "up" then return FLAME[3], 170 end
+    if face == "down" then return FLAME[2], 255 end
+    if y == 0 then return FLAME[4], 120 end
+    if y == 1 then return FLAME[3], 200 end
+    if y == h - 1 then return FLAME[2], 230 end
+    return FLAME[1], 255
+  end)
+  seed = saved
+  return img
+end
+
+-- The nave lamps' cage, a block of verdigrised bronze each box of the lamp takes the part under it from: courses of bronze shades with patina running down
+-- in streaks from where rain would sit. Its own seed
+local function naveLampFrame()
+  local saved = seed
+  seed = 2031
+  local img = Image(16, 16, ColorMode.RGB)
+  local streak = {}
+  for x = 0, 15 do streak[x] = rand() < 0.3 and randInt(4, 15) or -1 end
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local color
+      if streak[x] >= y then color = PATINA[randInt(1, 3)]
+      else
+        local r = rand()
+        if r < 0.2 then color = BRONZE[2] elseif r < 0.35 then color = BRONZE[4] elseif r < 0.4 then color = BRONZE[1] else color = BRONZE[3] end
+      end
+      img:drawPixel(x, y, hex(color))
+    end
+  end
+  seed = saved
+  return img
+end
+
+-- The wick, charred dark with a spark of ember at its tip
+local function naveLampWick()
+  local img = Image(16, 16, ColorMode.RGB)
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local color = (x + y) % 3 == 0 and "#2A2420" or "#1A1614"
+      if y < 4 and (x + y) % 2 == 0 then color = "#6A4A2A" end
+      img:drawPixel(x, y, hex(color))
+    end
+  end
+  return img
+end
+
+-- A nave lamp's flame at one of its flames, in frames a block tall stacked down the sheet: a tongue of pale green-white standing on the bottom rows
+-- between columns 4 and 11, as tall as that flame stands, swaying a column side to side and its tip flickering a row up and down. Every pixel fully
+-- clear or fully opaque, so the lamp stays cutout. Guttering, it is small and sunk to its green-blue base
+local LAMP_FRAMES = 4
+-- How wide the flame is at each height up it, as a share of its widest: narrow on the wick, widest a quarter up, coming to a point at the tip
+local function flameProfile(up)
+  if up < 0.25 then return 0.55 + up / 0.25 * 0.45 end
+  return math.max(0, (1 - up) / 0.75) ^ 0.7
+end
+local function naveLampFlame(height, guttering)
+  local saved = seed
+  seed = 2032 + height
+  local img = Image(16, 16 * LAMP_FRAMES, ColorMode.RGB)
+  local sway = { 0, 1, 0, -1 }
+  local tall = { 0, -1, 0, 0 }
+  local widest = guttering and 1.2 or 2.1
+  for f = 0, LAMP_FRAMES - 1 do
+    local h = height + tall[f + 1]
+    for y = 16 - h, 15 do
+      -- How far up the flame this row is, 0 at its base and 1 just over its tip
+      local up = (15 - y) / h
+      local half = widest * flameProfile(up)
+      local middle = 7.5 + sway[f + 1] * up
+      for x = 4, 11 do
+        local off = math.abs(x - middle)
+        if off <= half + 0.01 then
+          local color
+          if guttering then color = up < 0.5 and FLAME[5] or FLAME[4]
+          elseif up < 0.15 then color = FLAME[5]
+          elseif off > half - 1 or up > 0.7 then color = FLAME[3]
+          elseif off <= half * 0.5 and up < 0.55 then color = FLAME[1]
+          else color = FLAME[2] end
+          img:drawPixel(x, f * 16 + y, hex(color))
+        end
+      end
+    end
+  end
+  seed = saved
+  return img
+end
+
+-- The dark the Lamplighter's hall falls into beyond its lamps' light, a sheet laid over its floor: smoky near-black with a violet cast, wisps a shade
+-- lighter, its alpha thinning a little where the wisps are so the floor shows faintly through. Value noise on a grid that wraps, two octaves, so it tiles
+-- without seams. Its own seed
+local DARK = { 5, 4, 9 }
+local WISP = { 17, 15, 26 }
+local function dark()
+  local saved = seed
+  seed = 2040
+  local size = 64
+  local img = Image(size, size, ColorMode.RGB)
+  local function grid(cells)
+    local g = {}
+    for i = 0, cells * cells - 1 do g[i] = rand() end
+    return function(x, y)
+      local step = size / cells
+      local gx, gy = x / step, y / step
+      local x0, y0 = math.floor(gx), math.floor(gy)
+      local fx, fy = gx - x0, gy - y0
+      fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+      local function at(cx, cy) return g[(cy % cells) * cells + (cx % cells)] end
+      local top = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * fx
+      local bottom = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * fx
+      return top + (bottom - top) * fy
+    end
+  end
+  -- Octaves fine enough that no one wisp stands out as the sheet repeats every few blocks; the steps cut at shares of the sheet, not values, so
+  -- the wisps cover the same share whatever the seed
+  local middle, fine = grid(8), grid(16)
+  local values, sorted = {}, {}
+  for y = 0, size - 1 do
+    for x = 0, size - 1 do
+      local n = middle(x, y) * 0.6 + fine(x, y) * 0.4
+      values[y * size + x] = n
+      sorted[#sorted + 1] = n
+    end
+  end
+  table.sort(sorted)
+  local function share(p) return sorted[math.floor(#sorted * p)] end
+  local faint, mid, bright = share(0.66), share(0.82), share(0.93)
+  for y = 0, size - 1 do
+    for x = 0, size - 1 do
+      local n = values[y * size + x]
+      local w = n > bright and 1 or n > mid and 0.6 or n > faint and 0.3 or 0
+      local alpha = w == 1 and 215 or w >= 0.6 and 228 or 240
+      img:drawPixel(x, y, pc.rgba(math.floor(DARK[1] + (WISP[1] - DARK[1]) * w), math.floor(DARK[2] + (WISP[2] - DARK[2]) * w),
+        math.floor(DARK[3] + (WISP[3] - DARK[3]) * w), alpha))
+    end
+  end
+  seed = saved
+  return img
+end
+
 -- The relic slot's empty icon: a pilgrim's hood, its opening a little brighter, in the faint white of the other slots' icons
 local function slotIcon()
   local img = Image(16, 16, ColorMode.RGB)
@@ -380,13 +568,21 @@ local function oarIcon()
 end
 
 local veil = bloodVeil()
-if blocks then veil:saveAs(blocks .. "/blood_veil.png") end
+if blocks then
+  veil:saveAs(blocks .. "/blood_veil.png")
+  naveLampFrame():saveAs(blocks .. "/nave_lamp_frame.png")
+  naveLampWick():saveAs(blocks .. "/nave_lamp_wick.png")
+  local heights = { 3, 6, 7, 8 }
+  for flame = 1, 4 do naveLampFlame(heights[flame], flame == 1):saveAs(blocks .. "/nave_lamp_flame_" .. flame .. ".png") end
+end
 if entity then
   lace():saveAs(entity .. "/weeper_veil.png")
   stain():saveAs(entity .. "/weeper_tear.png")
   slug():saveAs(entity .. "/weeper_tear_fall.png")
   worn():saveAs(entity .. "/weepers_veil_worn.png")
   oar():saveAs(entity .. "/ferryman_oar.png")
+  lantern():saveAs(entity .. "/lamplighter_lantern.png")
+  dark():saveAs(entity .. "/lamplighter_dark.png")
 end
 if items then
   icon():saveAs(items .. "/weepers_veil.png")

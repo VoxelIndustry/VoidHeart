@@ -8337,5 +8337,45 @@
         "volume": 1.0
       }
     ]
+  },
+  "entity.lamplighter.gutter": {
+    "subtitle": "subtitles.voidheart.entity.lamplighter.gutter",
+    "sounds": [
+      {
+        "name": "minecraft:fire/fire",
+        "pitch": 0.6,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.lamplighter.snuff": {
+    "subtitle": "subtitles.voidheart.entity.lamplighter.snuff",
+    "sounds": [
+      {
+        "name": "minecraft:block/candle/extinguish1",
+        "pitch": 0.5,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:block/candle/extinguish2",
+        "pitch": 0.5,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:random/fizz",
+        "pitch": 0.6,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.lamplighter.kindle": {
+    "subtitle": "subtitles.voidheart.entity.lamplighter.kindle",
+    "sounds": [
+      {
+        "name": "minecraft:fire/ignite",
+        "pitch": 0.8,
+        "volume": 1.0
+      }
+    ]
   }
 }

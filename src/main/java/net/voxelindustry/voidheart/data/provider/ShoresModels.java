@@ -63,6 +63,104 @@ final class ShoresModels
         bloodPool(generator);
         kilnCrucible(generator);
         bloodVeil(generator);
+        naveLamp(generator);
+    }
+
+    /** How tall a nave lamp's flame stands at each flame, in pixels, guttering to full; out, only its wick shows. */
+    private static final int[] FLAME_HEIGHTS = { 0, 3, 6, 7, 8 };
+
+    /**
+     * A nave lamp: a cage of verdigrised bronze, a plate under four posts and a cap with a roof and finial, and inside it a wick and the flame its state
+     * says, two crossed planes of {@code .claude/tools/shores_lamps.lua}'s flicker lit whatever the light round them. Out, only the wick shows.
+     */
+    private static void naveLamp(BlockModelGenerators generator)
+    {
+        var block = ShoresContent.NAVE_LAMP;
+        var dispatch = PropertyDispatch.initial(net.voxelindustry.voidheart.common.content.shores.pilgrim.NaveLampBlock.FLAME);
+        Identifier full = null;
+        for (int flame = 0; flame < FLAME_HEIGHTS.length; flame++)
+        {
+            var model = ModelLocationUtils.getModelLocation(block, "_" + flame);
+            int lit = flame;
+            generator.modelOutput.accept(model, () -> lampModel(lit));
+            dispatch.select(flame, BlockModelGenerators.plainVariant(model));
+            full = model;
+        }
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(dispatch));
+        generator.registerSimpleItemModel(block, full);
+    }
+
+    private static JsonObject lampModel(int flame)
+    {
+        var textures = new JsonObject();
+        textures.addProperty("particle", MODID + ":block/shores/nave_lamp_frame");
+        textures.addProperty("frame", MODID + ":block/shores/nave_lamp_frame");
+        textures.addProperty("wick", MODID + ":block/shores/nave_lamp_wick");
+        if (flame > 0)
+            textures.addProperty("flame", MODID + ":block/shores/nave_lamp_flame_" + flame);
+
+        var elements = new JsonArray();
+        elements.add(lampBox(decimals(3, 0, 3), decimals(13, 1, 13), "#frame"));
+        for (int[] corner : new int[][] { { 3, 3 }, { 12, 3 }, { 3, 12 }, { 12, 12 } })
+            elements.add(lampBox(decimals(corner[0], 1, corner[1]), decimals(corner[0] + 1, 10, corner[1] + 1), "#frame"));
+        elements.add(lampBox(decimals(2.5, 10, 2.5), decimals(13.5, 11.5, 13.5), "#frame"));
+        elements.add(lampBox(decimals(4.5, 11.5, 4.5), decimals(11.5, 13, 11.5), "#frame"));
+        elements.add(lampBox(decimals(7, 13, 7), decimals(9, 15, 9), "#frame"));
+        elements.add(lampBox(decimals(7.5, 1, 7.5), decimals(8.5, 2, 8.5), "#wick"));
+        if (flame > 0)
+        {
+            int height = FLAME_HEIGHTS[flame];
+            elements.add(flamePlane(true, height));
+            elements.add(flamePlane(false, height));
+        }
+        var model = new JsonObject();
+        model.addProperty("parent", "minecraft:block/block");
+        model.addProperty("ambientocclusion", false);
+        model.add("textures", textures);
+        model.add("elements", elements);
+        return model;
+    }
+
+    /** A box of the lamp, every face of one texture laid by where the face lies in the block. */
+    private static JsonObject lampBox(JsonArray from, JsonArray to, String texture)
+    {
+        var faces = new JsonObject();
+        for (var face : Direction.values())
+        {
+            var json = new JsonObject();
+            json.addProperty("texture", texture);
+            faces.add(face.getSerializedName(), json);
+        }
+        var element = new JsonObject();
+        element.add("from", from);
+        element.add("to", to);
+        element.add("faces", faces);
+        return element;
+    }
+
+    /** One of the flame's two crossed planes, turned an eighth about the block's middle, its bottom rows of the flame's texture standing on the wick. */
+    private static JsonObject flamePlane(boolean alongZ, int height)
+    {
+        var element = new JsonObject();
+        element.add("from", alongZ ? decimals(8, 1.5, 4) : decimals(4, 1.5, 8));
+        element.add("to", alongZ ? decimals(8, 1.5 + height, 12) : decimals(12, 1.5 + height, 8));
+        element.addProperty("shade", false);
+        element.addProperty("light_emission", RUNE_EMISSION);
+        var rotation = new JsonObject();
+        rotation.add("origin", vector(8, 8, 8));
+        rotation.addProperty("axis", "y");
+        rotation.addProperty("angle", alongZ ? 45 : -45);
+        element.add("rotation", rotation);
+        var faces = new JsonObject();
+        for (var face : alongZ ? new Direction[] { Direction.EAST, Direction.WEST } : new Direction[] { Direction.NORTH, Direction.SOUTH })
+        {
+            var json = new JsonObject();
+            json.addProperty("texture", "#flame");
+            json.add("uv", vector(4, 16 - height, 12, 16));
+            faces.add(face.getSerializedName(), json);
+        }
+        element.add("faces", faces);
+        return element;
     }
 
     /** A pilgrim's blood veil: a sheet of falling black blood a pixel thick across the way in, both its faces flowing. */

@@ -62,8 +62,6 @@ public class Ferryman extends Pilgrim
     private static final int    FOAM        = 0xD4D8F4;
     private static final int    DARK        = 0x0B0A14;
 
-    private static final EntityDataAccessor<BlockPos> DATA_HALL_LOW  = SynchedEntityData.defineId(Ferryman.class, EntityDataSerializers.BLOCK_POS);
-    private static final EntityDataAccessor<BlockPos> DATA_HALL_HIGH = SynchedEntityData.defineId(Ferryman.class, EntityDataSerializers.BLOCK_POS);
     private static final EntityDataAccessor<Long>     DATA_TIDE_FROM = SynchedEntityData.defineId(Ferryman.class, EntityDataSerializers.LONG);
 
     /** Tagged on Backwashes risen out of its hall's tide, so a laid out fight sinks them. */
@@ -94,8 +92,6 @@ public class Ferryman extends Pilgrim
     protected void defineSynchedData(SynchedEntityData.Builder builder)
     {
         super.defineSynchedData(builder);
-        builder.define(DATA_HALL_LOW, BlockPos.ZERO);
-        builder.define(DATA_HALL_HIGH, BlockPos.ZERO);
         builder.define(DATA_TIDE_FROM, -1L);
     }
 
@@ -254,23 +250,6 @@ public class Ferryman extends Pilgrim
         return FerrymanTide.level(tideAge(), broken());
     }
 
-    /** Whether the client knows its hall yet. */
-    public boolean hallKnown()
-    {
-        return !entityData.get(DATA_HALL_HIGH).equals(BlockPos.ZERO);
-    }
-
-    /** Its hall's open inside's corner low in x, y and z, y its floor's top; and {@link #hallHigh} its far corner, both inclusive. */
-    public BlockPos hallLow()
-    {
-        return entityData.get(DATA_HALL_LOW);
-    }
-
-    public BlockPos hallHigh()
-    {
-        return entityData.get(DATA_HALL_HIGH);
-    }
-
     /** Whether someone standing at a place stands in its hall's tide: over its floor, under its surface, where it has come in so far. */
     public boolean inTide(double x, double y, double z)
     {
@@ -323,15 +302,13 @@ public class Ferryman extends Pilgrim
     @Override
     protected void tickFight(ServerLevel level, ShoresCitadel citadel)
     {
-        int[] hall = citadel.hall();
-        entityData.set(DATA_HALL_LOW, new BlockPos(hall[0], hall[1], hall[2]));
-        entityData.set(DATA_HALL_HIGH, new BlockPos(hall[3], hall[4], hall[5]));
         long age = tideAge();
         if (age < 0)
             return;
         int broken = broken();
         tideBroken = broken;
         long now = level.getGameTime();
+        int[] hall = citadel.hall();
         if (FerrymanTide.rising(age, broken) && !FerrymanTide.rising(age - 1, broken))
             level.playSound(null, (hall[0] + hall[3] + 1) / 2.0, hall[1] + 1, (hall[2] + hall[5] + 1) / 2.0, VoidHeartSounds.FERRYMAN_FLOOD,
                     SoundSource.HOSTILE, 4, 0.8F);

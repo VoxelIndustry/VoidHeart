@@ -101,6 +101,9 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
     private static final float OAR_HANDLE   = 14;
     private static final float BLADE_LENGTH = 14;
     private static final float BLADE_WIDTH  = 7;
+    /** How the lantern hanging from the fist sways, in radians and radians a tick. */
+    private static final float LANTERN_SWAY      = 0.07F;
+    private static final float LANTERN_SWAY_RATE = 0.06F;
 
     private static final float COWL_TILT        = 0.14F;
     // The lower edge of the fold under the chin, from the neck
@@ -147,6 +150,8 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
     private final ModelPart   hoodHalo;
     private final ModelPart   baton;
     private final ModelPart   oar;
+    private final ModelPart   lantern;
+    private final ModelPart   lanternFlame;
     private final ModelPart   veil;
     private final ModelPart   runes;
     private final ModelPart[] runeParts = new ModelPart[RUNES];
@@ -170,6 +175,8 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         hoodHalo = cowl.getChild("hood_halo");
         baton = root.getChild("baton");
         oar = root.getChild("oar");
+        lantern = root.getChild("lantern");
+        lanternFlame = lantern.getChild("flame");
         veil = cowl.getChild("veil");
         runes = root.getChild("runes");
         for (int i = 0; i < RUNES; i++)
@@ -316,6 +323,21 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
                         .texOffs(24, 32).addBox(-0.5F, OAR_REACH - 1, -3, 1, 1, 6, ModelBoxes.SUNK),
                 PartPose.offset(BATON_X, GRIP_Y + GRIP_BANDS * GRIP_BAND / 2, BATON_Z));
 
+        // The lantern, hanging by its bail from the fist: a cap and roof over four posts, a base under them and the flame between, which is only ever drawn
+        // glowing in a pass of its own; all from a texture of its own. The posts are sunk a hair so none of their faces lies on the roof's or the base's
+        var lantern = root.addOrReplaceChild("lantern",
+                CubeListBuilder.create()
+                        .texOffs(0, 0).addBox(-0.5F, -2, -0.5F, 1, 4, 1)
+                        .texOffs(8, 0).addBox(-1.5F, 2, -1.5F, 3, 1, 3, ModelBoxes.SUNK)
+                        .texOffs(0, 8).addBox(-3, 3, -3, 6, 1, 6)
+                        .texOffs(24, 0).addBox(-3, 4, -3, 1, 6, 1, ModelBoxes.SUNK)
+                        .texOffs(24, 0).addBox(2, 4, -3, 1, 6, 1, ModelBoxes.SUNK)
+                        .texOffs(24, 0).addBox(-3, 4, 2, 1, 6, 1, ModelBoxes.SUNK)
+                        .texOffs(24, 0).addBox(2, 4, 2, 1, 6, 1, ModelBoxes.SUNK)
+                        .texOffs(0, 16).addBox(-3, 10, -3, 6, 1, 6),
+                PartPose.offset(BATON_X, GRIP_Y + GRIP_BANDS * GRIP_BAND, BATON_Z));
+        lantern.addOrReplaceChild("flame", CubeListBuilder.create().texOffs(32, 0).addBox(-1, 5.5F, -1, 2, 4, 2), PartPose.ZERO);
+
         var runes = root.addOrReplaceChild("runes", CubeListBuilder.create(), PartPose.offset(0, RUNE_Y, RUNE_Z));
         for (int i = 0; i < RUNES; i++)
         {
@@ -345,6 +367,14 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         oar.visible = pass == Pass.EMBLEM && pose.emblem == Emblem.OAR;
         if (oar.visible)
             poseOar(pose);
+        lantern.visible = pose.emblem == Emblem.LANTERN && (pass == Pass.EMBLEM || pass == Pass.LANTERN_LIGHT);
+        lantern.skipDraw = pass == Pass.LANTERN_LIGHT;
+        lanternFlame.visible = pass == Pass.LANTERN_LIGHT;
+        if (lantern.visible)
+        {
+            lantern.zRot = Mth.sin(pose.time * LANTERN_SWAY_RATE + pose.phase) * LANTERN_SWAY;
+            lantern.xRot = Mth.cos(pose.time * LANTERN_SWAY_RATE * 0.8F + pose.phase) * LANTERN_SWAY * 0.7F;
+        }
 
         head.yRot = pose.headYaw;
         head.xRot = pose.headPitch;
@@ -371,7 +401,7 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         }
 
         poseLeft(pose);
-        boolean grips = pose.leader || pose.emblem == Emblem.OAR;
+        boolean grips = pose.leader || pose.emblem == Emblem.OAR || pose.emblem == Emblem.LANTERN;
         rightFist.visible = grips;
         if (grips)
             poseGrip();
@@ -588,13 +618,15 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
      */
     public enum Pass
     {
-        BODY, RUNE, HOOD, BATON, EMBLEM
+        BODY, RUNE, HOOD, BATON, EMBLEM,
+        /** The flame in the Lamplighter's lantern, only ever drawn glowing. */
+        LANTERN_LIGHT
     }
 
     /** What a figure carries of its own, drawn in the {@link Pass#EMBLEM} pass from its own texture. */
     public enum Emblem
     {
-        NONE, VEIL, OAR
+        NONE, VEIL, OAR, LANTERN
     }
 
     /**

@@ -312,6 +312,9 @@ public final class VoidHeartSounds
     public static final SoundEvent FERRYMAN_CALL         = register("entity.ferryman.call");
     public static final SoundEvent FERRYMAN_CURRENT      = register("entity.ferryman.current");
     public static final SoundEvent FERRYMAN_FLOOD        = register("entity.ferryman.flood");
+    public static final SoundEvent LAMPLIGHTER_GUTTER    = register("entity.lamplighter.gutter");
+    public static final SoundEvent LAMPLIGHTER_SNUFF     = register("entity.lamplighter.snuff");
+    public static final SoundEvent LAMPLIGHTER_KINDLE    = register("entity.lamplighter.kindle");
     public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");
     public static final SoundEvent SALT_PITS_MOOD        = register("ambient.salt_pits.mood");
     public static final SoundEvent SALT_PITS_ADDITIONS   = register("ambient.salt_pits.additions");

@@ -19,6 +19,7 @@ import net.voxelindustry.voidheart.common.content.shores.ThroneWatch;
 import net.voxelindustry.voidheart.common.content.shores.army.MusterMending;
 import net.voxelindustry.voidheart.common.content.shores.army.MusterWaves;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Ferryman;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.Lamplighter;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimHalls;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimRunes;
@@ -214,6 +215,8 @@ final class ShoresCommands
         for (var phase : ShoresTide.Phase.values())
             flood.then(literal(phase.name().toLowerCase(Locale.ROOT)).executes(context -> floodHall(context, phase)));
         node.then(flood);
+        node.then(literal("snuff").executes(context -> tendLamps(context, true)));
+        node.then(literal("kindle").executes(context -> tendLamps(context, false)));
         for (var act : PilgrimAct.values())
             node.then(literal(act.name().toLowerCase(Locale.ROOT)).executes(context -> actOnPilgrim(context, act)));
         return node;
@@ -329,6 +332,27 @@ final class ShoresCommands
             return 0;
         }
         context.getSource().sendSuccess(() -> Component.literal("The Ferryman's hall's tide turns " + phase.name().toLowerCase(Locale.ROOT)), true);
+        return 1;
+    }
+
+    /** Snuffs the Lamplighter's lit lamp nearest the player, or kindles all its lamps again. */
+    private static int tendLamps(CommandContext<CommandSourceStack> context, boolean snuff) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var pilgrim = pilgrimHere(context);
+        if (pilgrim == null)
+            return 0;
+        if (!(pilgrim instanceof Lamplighter lamplighter))
+        {
+            context.getSource().sendFailure(Component.literal("Only the Lamplighter's hall has lamps"));
+            return 0;
+        }
+        var level = (ServerLevel) pilgrim.level();
+        if (snuff)
+            lamplighter.snuffNear(level, player.getX(), player.getZ());
+        else
+            lamplighter.kindleAll(level);
+        context.getSource().sendSuccess(() -> Component.literal(snuff ? "The nearest lamp is snuffed" : "Every lamp burns again"), true);
         return 1;
     }
 

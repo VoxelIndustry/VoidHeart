@@ -43,6 +43,9 @@ public final class ShoresContent
     // What stands on each muster kiln's hearth, where captives are made Taken
     public static Block KILN_CRUCIBLE;
 
+    // The Lamplighter's lamps in its hall, snuffed and kindled in its fight
+    public static Block NAVE_LAMP;
+
     /** The light a rune panel's lit lines give the hall around them. */
     public static final int RUNE_LIGHT = 7;
     /** How much a pool of black blood slows whoever wades through it, a little less than soul sand. */
@@ -126,6 +129,21 @@ public final class ShoresContent
                         .lightLevel(state -> net.voxelindustry.voidheart.common.content.shores.army.KilnCrucibleBlock.LIGHT)
                         .noOcclusion()
                         .noLootTable()
+                        .pushReaction(PushReaction.IMMOVEABLE), true);
+        registerLamps();
+    }
+
+    private static void registerLamps()
+    {
+        NAVE_LAMP = VoidHeartBlocks.registerBlock("nave_lamp", net.voxelindustry.voidheart.common.content.shores.pilgrim.NaveLampBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.COLOR_GREEN)
+                        .sound(SoundType.LANTERN)
+                        .strength(-1, 3600000)
+                        .lightLevel(net.voxelindustry.voidheart.common.content.shores.pilgrim.NaveLampBlock::light)
+                        .noOcclusion()
+                        .noLootTable()
+                        .isValidSpawn((state, level, pos, type) -> false)
                         .pushReaction(PushReaction.IMMOVEABLE), true);
     }
 
