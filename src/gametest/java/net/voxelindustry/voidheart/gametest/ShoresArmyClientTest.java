@@ -107,6 +107,14 @@ public class ShoresArmyClientTest implements FabricClientGameTest
                 checked++;
                 continue;
             }
+            if (post.kind() == ShoresArmy.Kind.ENGINE)
+            {
+                var engines = level.getEntities(VoidHeartEntities.WRECK_ENGINE, new AABB(new BlockPos(post.x(), post.y(), post.z())).inflate(AT_POST),
+                        engine -> engine.isAlive());
+                expect(!engines.isEmpty(), "A Wreck-engine should stand at its post " + post);
+                checked++;
+                continue;
+            }
             if (post.kind() == ShoresArmy.Kind.STANDARD)
             {
                 // A standard bearer, its banner in hand

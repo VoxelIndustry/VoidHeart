@@ -9,7 +9,7 @@ import net.voxelindustry.voidheart.common.content.shores.army.Taken;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 
 /**
- * Stands a chunk's share of its muster's army at its posts, Taken, standard bearers, novices and heralds, and its captives in its pens, once, as the chunk first generates ({@link ShoresArmy}).
+ * Stands a chunk's share of its muster's army at its posts, Taken, standard bearers, novices, Wreck-engines and heralds, and its captives in its pens, once, as the chunk first generates ({@link ShoresArmy}).
  */
 public final class ShoresArmySpawner
 {
@@ -33,6 +33,7 @@ public final class ShoresArmySpawner
                 case WALL -> VoidHeartEntities.HERALD.create(region.getLevel(), EntitySpawnReason.STRUCTURE);
                 case STANDARD -> VoidHeartEntities.STANDARD.create(region.getLevel(), EntitySpawnReason.STRUCTURE);
                 case NOVICE -> VoidHeartEntities.NOVICE.create(region.getLevel(), EntitySpawnReason.STRUCTURE);
+                case ENGINE -> VoidHeartEntities.WRECK_ENGINE.create(region.getLevel(), EntitySpawnReason.STRUCTURE);
                 case BARRACK, YARD -> VoidHeartEntities.TAKEN.create(region.getLevel(), EntitySpawnReason.STRUCTURE);
             };
             if (mob == null)

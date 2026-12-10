@@ -13,6 +13,7 @@ class ShoresArmyTest
 {
     private static final long[] SEEDS    = { 1, 42, 1234567, -987654321L };
     private static final int    HEADROOM = 3;
+    private static final int    ENGINE_HEADROOM = 4;
 
     @Test
     void theSealedDominionHasNoArmy()
@@ -108,6 +109,40 @@ class ShoresArmyTest
                 assertThat(-novice.z()).isEqualTo(rear - ShoresArmy.NOVICE_BEHIND);
                 assertThat(novice.y()).isEqualTo(company.getFirst().y());
                 assertThat(Math.abs(novice.x() - muster.axis())).isEqualTo(ShoresArmy.COMPANY_U);
+            }
+        });
+    }
+
+    @Test
+    void twoWreckEnginesGuardTheYardWithRoomForTheirBulk()
+    {
+        forEachArmy((seed, plan, dominion, army) ->
+        {
+            var muster = plan.muster(dominion);
+            var yard = muster.terraces().getLast();
+            var engines = army.posts().stream().filter(post -> post.kind() == ShoresArmy.Kind.ENGINE).toList();
+            assertThat(engines).hasSize(2);
+            assertThat(engines.stream().mapToInt(post -> Integer.signum(post.x() - muster.axis())).sum()).isZero();
+            var world = new World(plan, dominion);
+            var others = army.posts().stream().filter(post -> post.kind() != ShoresArmy.Kind.ENGINE).toList();
+            for (var engine : engines)
+            {
+                assertThat(engine.y()).isEqualTo(yard.level());
+                assertThat(engine.yaw()).isEqualTo(ShoresArmy.FACING_SEAWARD);
+                // Its bulk, a block either side and four high, stands on the yard's floor with nothing in the way, clear of the road and its fellows
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    for (int dz = -1; dz <= 1; dz++)
+                    {
+                        int x = engine.x() + dx, inland = -engine.z() + dz;
+                        assertThat(world.solid(x, engine.y() - 1, inland)).as("floor under %s at %d %d, seed %d", engine, dx, dz, seed).isTrue();
+                        for (int up = 0; up < ENGINE_HEADROOM; up++)
+                            assertThat(world.solid(x, engine.y() + up, inland)).as("room %d over %s at %d %d, seed %d", up, engine, dx, dz, seed).isFalse();
+                    }
+                }
+                assertThat(Math.abs(engine.x() - muster.axis()) - 1).isGreaterThan(ShoresMuster.KERB);
+                for (var other : others)
+                    assertThat(Math.max(Math.abs(other.x() - engine.x()), Math.abs(other.z() - engine.z()))).as("%s by %s", other, engine).isGreaterThan(2);
             }
         });
     }

@@ -8,6 +8,7 @@ import net.voxelindustry.voidheart.client.model.mob.NoviceModel;
 import net.voxelindustry.voidheart.client.model.mob.RuneBannerModel;
 import net.voxelindustry.voidheart.client.model.mob.StandardModel;
 import net.voxelindustry.voidheart.client.model.mob.TakenModel;
+import net.voxelindustry.voidheart.client.model.mob.WreckEngineModel;
 import net.voxelindustry.voidheart.common.content.shores.army.TakenOrigin;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 
@@ -34,5 +35,8 @@ public final class ShoresMobRenderers
         ModelLayerRegistry.registerModelLayer(NoviceModel.LAYER, NoviceModel::createLayer);
         EntityRenderers.register(VoidHeartEntities.NOVICE, NoviceRender::new);
         EntityRenderers.register(VoidHeartEntities.NOVICE_RUNE, NoviceRuneRender::new);
+        ModelLayerRegistry.registerModelLayer(WreckEngineModel.LAYER, WreckEngineModel::createLayer);
+        EntityRenderers.register(VoidHeartEntities.WRECK_ENGINE, WreckEngineRender::new);
+        EntityRenderers.register(VoidHeartEntities.WRECK_DEBRIS, WreckDebrisRender::new);
     }
 }

@@ -10,8 +10,7 @@ import java.util.SplittableRandom;
 /**
  * Where a muster stands its army when the camp generates: Taken before some of every barrack's niches, facing across the hall, two companies drawn up in
  * ranks on the drill yard either side of the road, facing the way to the citadel, each with a standard bearer before its front rank and a novice behind
- * its rear one, and heralds on
- * the seaward wall watching the strand; and the captives its kilns make them of, one to three in each pen. Each is
+ * its rear one, a Wreck-engine either side of the road at the yard's seaward edge, and heralds on the seaward wall watching the strand; and the captives its kilns make them of, one to three in each pen. Each is
  * drawn an origin by weight. They are placed once and never come back, so a camp fought through stays thinned; the kilns' waves are what replaces them, and
  * each Taken a wave brings is a captive gone from the pens. Pure, so it can be tested without a world.
  */
@@ -29,6 +28,9 @@ public final class ShoresArmy
     static final int STANDARD_BEFORE = 2;
     /** How far behind its company's rear rank a novice stands. */
     static final int NOVICE_BEHIND = 3;
+    /** How far off the road's kerb a Wreck-engine stands, and how far in from the drill yard's seaward edge. */
+    static final int ENGINE_OFF_KERB = 5;
+    static final int ENGINE_IN       = 6;
 
     /** Facing north, inland, toward the way and the citadel; vanilla's yaw 180 looks toward -z. */
     public static final float FACING_INLAND  = 180;
@@ -53,6 +55,8 @@ public final class ShoresArmy
         STANDARD,
         /** A novice behind a company's rear rank, mending it. */
         NOVICE,
+        /** A Wreck-engine at the drill yard's seaward edge, beside the road, facing down it. */
+        ENGINE,
         /** A herald on the seaward wall, watching the strand. */
         WALL
     }
@@ -110,6 +114,9 @@ public final class ShoresArmy
             int rear = front - (COMPANY_RANKS - 1) * RANK_SPACING;
             posts.add(post(random, muster.axis() + sign * COMPANY_U, yard.level(), -(rear - NOVICE_BEHIND), FACING_INLAND, Kind.NOVICE));
         }
+        for (int sign = -1; sign <= 1; sign += 2)
+            posts.add(post(random, muster.axis() + sign * (ShoresMuster.KERB + ENGINE_OFF_KERB), yard.level(), -(yard.south() + ENGINE_IN), FACING_SEAWARD,
+                    Kind.ENGINE));
 
         // The heralds stand on the wall's inner row, behind its merlons, looking out to sea
         int walk = ShoresMuster.CAMP_START + ShoresMuster.WALL - 1;

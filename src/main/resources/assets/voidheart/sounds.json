@@ -4906,6 +4906,99 @@
       }
     ]
   },
+  "entity.wreck_engine.ambient": {
+    "subtitle": "subtitles.voidheart.entity.wreck_engine.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.ambient",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.5
+      }
+    ]
+  },
+  "entity.wreck_engine.hurt": {
+    "subtitle": "subtitles.voidheart.entity.wreck_engine.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.hurt",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.wreck_engine.death": {
+    "subtitle": "subtitles.voidheart.entity.wreck_engine.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.death",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.wreck_engine.step": {
+    "subtitle": "subtitles.voidheart.entity.wreck_engine.step",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.step",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.8
+      }
+    ]
+  },
+  "entity.wreck_engine.heave": {
+    "subtitle": "subtitles.voidheart.entity.wreck_engine.heave",
+    "sounds": [
+      {
+        "name": "minecraft:block.piston.extend",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.wreck_engine.slam": {
+    "subtitle": "subtitles.voidheart.entity.wreck_engine.slam",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.attack_impact",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.wreck_engine.hurl": {
+    "subtitle": "subtitles.voidheart.entity.wreck_engine.hurl",
+    "sounds": [
+      {
+        "name": "minecraft:entity.witch.throw",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.wreck_engine.rune": {
+    "subtitle": "subtitles.voidheart.entity.wreck_engine.rune",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.hit",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.wreck_debris.burst": {
+    "subtitle": "subtitles.voidheart.entity.wreck_debris.burst",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.explode",
+        "type": "event",
+        "pitch": 1.4,
+        "volume": 0.4
+      }
+    ]
+  },
   "block.void_altar.ignite": {
     "subtitle": "subtitles.voidheart.block.void_altar.ignite",
     "sounds": [

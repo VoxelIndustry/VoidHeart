@@ -165,6 +165,8 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.RuneBanner> RUNE_BANNER;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.Novice> NOVICE;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.NoviceRune> NOVICE_RUNE;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.WreckEngine> WRECK_ENGINE;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.WreckDebris> WRECK_DEBRIS;
 
     public static void registerEntities()
     {
@@ -296,6 +298,19 @@ public class VoidHeartEntities
                 .clientTrackingRange(8)
                 .updateInterval(20)
                 .fireImmune()
+                .noSave()
+                .noSummon()
+                .noLootTable());
+        WRECK_ENGINE = register("wreck_engine", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.army.WreckEngine::new, MobCategory.MONSTER)
+                .sized(2.4F, 2.9F)
+                .eyeHeight(2.3F)
+                .clientTrackingRange(12));
+        FabricDefaultAttributeRegistry.register(WRECK_ENGINE, net.voxelindustry.voidheart.common.content.shores.army.WreckEngine.createAttributes());
+        WRECK_DEBRIS = register("wreck_debris", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.army.WreckDebris>of(
+                        net.voxelindustry.voidheart.common.content.shores.army.WreckDebris::new, MobCategory.MISC)
+                .sized(0.9F, 0.9F)
+                .clientTrackingRange(10)
+                .updateInterval(2)
                 .noSave()
                 .noSummon()
                 .noLootTable());

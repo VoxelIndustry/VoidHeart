@@ -279,6 +279,12 @@ public final class VoidHeartSounds
     public static final SoundEvent NOVICE_MEND           = register("entity.novice.mend");
     public static final SoundEvent NOVICE_RUNE           = register("entity.novice.rune");
     public static final SoundEvent NOVICE_RUNE_ERUPT     = register("entity.novice.rune_erupt");
+    public static final MobSounds  WRECK_ENGINE          = mob("wreck_engine");
+    public static final SoundEvent WRECK_ENGINE_HEAVE    = register("entity.wreck_engine.heave");
+    public static final SoundEvent WRECK_ENGINE_SLAM     = register("entity.wreck_engine.slam");
+    public static final SoundEvent WRECK_ENGINE_HURL     = register("entity.wreck_engine.hurl");
+    public static final SoundEvent WRECK_ENGINE_RUNE     = register("entity.wreck_engine.rune");
+    public static final SoundEvent WRECK_DEBRIS_BURST    = register("entity.wreck_debris.burst");
     public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");
     public static final SoundEvent SALT_PITS_MOOD        = register("ambient.salt_pits.mood");
     public static final SoundEvent SALT_PITS_ADDITIONS   = register("ambient.salt_pits.additions");

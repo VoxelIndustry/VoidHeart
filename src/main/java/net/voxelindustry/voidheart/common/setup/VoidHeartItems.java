@@ -282,6 +282,7 @@ public class VoidHeartItems
         registerSpawnEgg("herald", VoidHeartEntities.HERALD);
         registerSpawnEgg("standard", VoidHeartEntities.STANDARD);
         registerSpawnEgg("novice", VoidHeartEntities.NOVICE);
+        registerSpawnEgg("wreck_engine", VoidHeartEntities.WRECK_ENGINE);
     }
 
     private static void registerSpawnEgg(String mob, EntityType<?> type)
