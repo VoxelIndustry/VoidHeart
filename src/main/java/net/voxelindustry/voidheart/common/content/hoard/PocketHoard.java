@@ -336,6 +336,14 @@ public class PocketHoard extends SavedData
         }
 
         /**
+         * @return the room the coffer at a position adds, 0 if it adds none
+         */
+        public long cofferAt(BlockPos pos)
+        {
+            return coffers.getOrDefault(pos, 0L);
+        }
+
+        /**
          * @param capacity what the coffer adds, or 0 to forget it
          */
         public void setCoffer(BlockPos pos, long capacity)

@@ -109,7 +109,6 @@ public class OfficiantTile extends TileBase
     /** When it last looked for what to order, which it does only now and then since planning walks the owner's whole catalogue. */
     private long orderedAt = Long.MIN_VALUE / 2;
 
-    /** An order an Officiant under a projector placed for a block the hoard lacked. */
     /** What the craft it lays out took from the hoard other than the one it crafts into, and goes back there should the craft never run. */
     private record Borrowed(ItemVariant item, long count)
     {
@@ -119,6 +118,7 @@ public class OfficiantTile extends TileBase
         ).apply(instance, Borrowed::new));
     }
 
+    /** An order an Officiant under a projector placed for a block the hoard lacked. */
     private record RebuildOrder(ItemVariant item, int job)
     {
         static final com.mojang.serialization.Codec<RebuildOrder> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(instance -> instance.group(
@@ -417,7 +417,11 @@ public class OfficiantTile extends TileBase
             if (!outcome.failed() && !outcome.items().isEmpty())
                 fold(level, station.resultFold(), outcome.items().getFirst(), OfficiantFolds.TAKE);
             if (outcome.failed())
+            {
                 WorksState.get(server).edit(servingKey()).giveBack(claim);
+                // The craft never ran, so what it borrowed goes back to the hoard it came from
+                giveBackBorrowed(level);
+            }
             else
             {
                 WorksState.get(server).edit(servingKey()).finish(claim);
@@ -894,6 +898,8 @@ public class OfficiantTile extends TileBase
                 Stations.unlaid(layingAt, step, laying).forEach(stack -> held.add(stack.copy()));
                 if (claim != null)
                     WorksState.get(serverLevel.getServer()).edit(servingKey()).giveBack(claim);
+                if (hoard != null)
+                    giveBackBorrowed(serverLevel);
                 release();
                 finishLaying();
             }

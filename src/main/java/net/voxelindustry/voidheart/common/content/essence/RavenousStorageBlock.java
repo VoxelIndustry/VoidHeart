@@ -121,9 +121,6 @@ public class RavenousStorageBlock extends TwoHighBlock<RavenousStorageBlock.Rave
             tile.restoreStorage(storage);
     }
 
-    /**
-     * Keeps the stored essence on the dropped item, an empty storage drops a plain item so it stacks.
-     */
     /** Sneaking widens it to its pocket owner's covenant, or keeps it for them again. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit)
@@ -135,6 +132,9 @@ public class RavenousStorageBlock extends TwoHighBlock<RavenousStorageBlock.Rave
         return InteractionResult.SUCCESS;
     }
 
+    /**
+     * Keeps the stored essence on the dropped item, an empty storage drops a plain item so it stacks.
+     */
     @Override
     protected List<ItemStack> lowerDrops(BlockState state, LootParams.Builder builder)
     {

@@ -53,10 +53,13 @@ public class HoardCofferTile extends TileBase
 
     public static void tick(Level level, BlockPos pos, BlockState state, HoardCofferTile coffer)
     {
-        if (level instanceof ServerLevel && level.getGameTime() % FILL_SYNC_PERIOD == 0)
+        if (level instanceof ServerLevel serverLevel && level.getGameTime() % FILL_SYNC_PERIOD == 0)
         {
-            // Its placer may have left the covenant it was widened to
-            if (!Objects.equals(coffer.registered, coffer.target().orElse(null)))
+            // Its placer may have left the covenant it was widened to, or left and joined it again while the coffer stood unloaded, its room
+            // having been taken out of the covenant's hoard meanwhile
+            var target = coffer.target().orElse(null);
+            if (!Objects.equals(coffer.registered, target)
+                    || target != null && PocketHoard.get(serverLevel.getServer()).of(target).cofferAt(pos) != coffer.capacity())
                 coffer.register();
             coffer.updateFill();
             coffer.showLook();

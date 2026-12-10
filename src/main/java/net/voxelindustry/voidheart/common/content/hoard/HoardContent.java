@@ -93,9 +93,6 @@ public final class HoardContent
         Covenants.onParting(HoardPartings::parted);
     }
 
-    /**
-     * Adds /voidheart hoard, on the caller's own pocket: list, fill an item, capacity, clear, and the essence reserve.
-     */
     private static final SimpleCommandExceptionType NO_COVENANT = new SimpleCommandExceptionType(Component.literal("You are in no covenant"));
 
     /** Finds the hoard a review command works on. */
@@ -112,6 +109,10 @@ public final class HoardContent
         int run(CommandContext<CommandSourceStack> context, PocketHoard.Hoard hoard) throws CommandSyntaxException;
     }
 
+    /**
+     * Adds /voidheart hoard, on the caller's own pocket: list, fill an item, capacity, clear, and the essence reserve; and /voidheart hoard covenant,
+     * the same on their covenant's hoard, with its log.
+     */
     public static void registerCommands(LiteralArgumentBuilder<CommandSourceStack> builder, CommandBuildContext registries)
     {
         builder.then(hoardCommands(literal("hoard"), registries, HoardContent::callerHoard)
