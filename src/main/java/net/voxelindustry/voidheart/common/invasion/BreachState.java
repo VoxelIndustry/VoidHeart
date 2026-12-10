@@ -26,7 +26,9 @@ public class BreachState extends SavedData
     public static final Codec<BreachState> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Breach.CODEC.listOf().fieldOf("breaches").forGetter(BreachState::list),
             Codec.BOOL.optionalFieldOf("breaking", true).forGetter(BreachState::breaking),
-            Breach.CODEC.listOf().optionalFieldOf("remains", List.of()).forGetter(BreachState::remainsList)
+            Breach.CODEC.listOf().optionalFieldOf("remains", List.of()).forGetter(BreachState::remainsList),
+            BreachScar.CODEC.listOf().optionalFieldOf("scars", List.of()).forGetter(BreachState::scarList),
+            BreachWithering.CODEC.listOf().optionalFieldOf("withering", List.of()).forGetter(BreachState::witheringList)
     ).apply(instance, BreachState::new));
 
     public static final SavedDataType<BreachState> TYPE = new SavedDataType<>(
@@ -38,16 +40,80 @@ public class BreachState extends SavedData
     private final Long2ObjectLinkedOpenHashMap<Breach> byNode   = new Long2ObjectLinkedOpenHashMap<>();
     private final Long2ObjectLinkedOpenHashMap<Breach> remains  = new Long2ObjectLinkedOpenHashMap<>();
     private       boolean                            breaking = true;
+    private final Long2ObjectLinkedOpenHashMap<BreachScar> scars = new Long2ObjectLinkedOpenHashMap<>();
+    private final List<BreachWithering>                withering = new ArrayList<>();
 
     public BreachState()
     {
     }
 
-    private BreachState(List<Breach> breaches, boolean breaking, List<Breach> remains)
+    private BreachState(List<Breach> breaches, boolean breaking, List<Breach> remains, List<BreachScar> scars, List<BreachWithering> withering)
     {
         breaches.forEach(breach -> byNode.put(breach.node(), breach));
         this.breaking = breaking;
         remains.forEach(breach -> this.remains.put(breach.node(), breach));
+        scars.forEach(scar -> this.scars.put(scar.node(), scar));
+        this.withering.addAll(withering);
+    }
+
+    /**
+     * What a closed breach left on its node, or null if none was ever closed there.
+     */
+    public @Nullable BreachScar scar(long node)
+    {
+        return scars.get(node);
+    }
+
+    public Collection<BreachScar> scars()
+    {
+        return Collections.unmodifiableCollection(scars.values());
+    }
+
+    void scar(BreachScar scar)
+    {
+        scars.put(scar.node(), scar);
+        setDirty();
+    }
+
+    /**
+     * Drops a node's scar, for review.
+     */
+    public boolean heal(long node)
+    {
+        boolean healed = scars.remove(node) != null;
+        if (healed)
+            setDirty();
+        return healed;
+    }
+
+    /**
+     * Flesh dying back where a breach was closed or round its nexuses.
+     */
+    public List<BreachWithering> withering()
+    {
+        return Collections.unmodifiableList(withering);
+    }
+
+    void wither(BreachWithering dying)
+    {
+        withering.add(dying);
+        setDirty();
+    }
+
+    /**
+     * Withers each a few columns further, dropping those done.
+     */
+    void tickWithering(ServerLevel level, int columns)
+    {
+        if (withering.isEmpty())
+            return;
+        boolean moved = false;
+        var held = InvasionPurge.held(level);
+        for (var dying : withering)
+            moved |= dying.tick(level, columns, held);
+        moved |= withering.removeIf(BreachWithering::isDone);
+        if (moved)
+            setDirty();
     }
 
     /**
@@ -154,5 +220,15 @@ public class BreachState extends SavedData
     private List<Breach> remainsList()
     {
         return new ArrayList<>(remains.values());
+    }
+
+    private List<BreachScar> scarList()
+    {
+        return new ArrayList<>(scars.values());
+    }
+
+    private List<BreachWithering> witheringList()
+    {
+        return new ArrayList<>(withering);
     }
 }

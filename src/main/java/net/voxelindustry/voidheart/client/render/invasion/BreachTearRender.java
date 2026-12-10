@@ -17,6 +17,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.invasion.Breach;
+import net.voxelindustry.voidheart.common.invasion.BreachClosing;
 import net.voxelindustry.voidheart.common.invasion.BreachCoreTile;
 import net.voxelindustry.voidheart.common.invasion.BreachGrowth;
 import net.voxelindustry.voidheart.common.invasion.InvasionBalance;
@@ -88,6 +89,10 @@ public class BreachTearRender implements BlockEntityRenderer<BreachCoreTile, Bre
         state.seed = Breach.seedOf(tile.node());
 
         long now = tile.getLevel() == null ? 0 : tile.getLevel().getGameTime();
+        // Narrowing as the suture is paid, then drawing shut
+        float closing = tile.closingSince() < 0 ? 0 : Mth.clamp((now - tile.closingSince() + partialTicks) / InvasionBalance.SUTURE_CLOSE_TICKS, 0, 1);
+        state.width = Math.max(0.05F, state.width * BreachClosing.narrowing(tile.sutured(), closing));
+        state.height = Math.max(0.05F, state.height * (1 - closing * closing));
         state.open = tile.openedAt() == Long.MIN_VALUE ? 1 : Mth.clamp((now - tile.openedAt() + partialTicks) / OPEN_TICKS, 0.05F, 1);
         state.open = state.open * state.open * (3 - 2 * state.open);
         float sinceFed = now - tile.lastFed() + partialTicks;

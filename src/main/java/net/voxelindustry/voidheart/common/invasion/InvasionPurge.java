@@ -94,7 +94,7 @@ public final class InvasionPurge
             int x = (int) next[0], z = (int) next[1];
             if (within(others, x, z, 0))
                 continue;
-            int changed = column(level, x, z);
+            int changed = column(level, x, z, false);
             blocks += changed;
             if (changed == 0)
                 continue;
@@ -127,19 +127,32 @@ public final class InvasionPurge
      */
     private static List<double[]> others(ServerLevel level, long node)
     {
-        List<double[]> others = new ArrayList<>();
-        for (var breach : BreachState.get(level).all())
-            others.add(new double[] { breach.x() + 0.5, breach.z() + 0.5, BreachGrowth.reach(breach.ribs()) });
-        for (var breach : BreachState.get(level).remains())
-            if (breach.node() != node)
-                others.add(new double[] { breach.x() + 0.5, breach.z() + 0.5, BreachGrowth.reach(breach.ribs()) });
-        for (var infestation : InfestationState.get(level).all())
-            if (infestation.node() != node)
-                others.add(new double[] { infestation.nexus().getX() + 0.5, infestation.nexus().getZ() + 0.5, InvasionBalance.NEXUS_RADIUS });
-        return others;
+        return held(level, other -> other != node);
     }
 
-    private static boolean within(List<double[]> areas, int x, int z, int past)
+    /**
+     * The land every standing invasion holds, which a closed breach's flesh dying back leaves to them.
+     */
+    static List<double[]> held(ServerLevel level)
+    {
+        return held(level, other -> true);
+    }
+
+    private static List<double[]> held(ServerLevel level, java.util.function.LongPredicate counts)
+    {
+        List<double[]> held = new ArrayList<>();
+        for (var breach : BreachState.get(level).all())
+            held.add(new double[] { breach.x() + 0.5, breach.z() + 0.5, BreachGrowth.reach(breach.ribs()) });
+        for (var breach : BreachState.get(level).remains())
+            if (counts.test(breach.node()))
+                held.add(new double[] { breach.x() + 0.5, breach.z() + 0.5, BreachGrowth.reach(breach.ribs()) });
+        for (var infestation : InfestationState.get(level).all())
+            if (counts.test(infestation.node()))
+                held.add(new double[] { infestation.nexus().getX() + 0.5, infestation.nexus().getZ() + 0.5, InvasionBalance.NEXUS_RADIUS });
+        return held;
+    }
+
+    static boolean within(List<double[]> areas, int x, int z, int past)
     {
         for (var area : areas)
         {
@@ -151,9 +164,10 @@ public final class InvasionPurge
     }
 
     /**
-     * Clears one column from its top down: flesh in the ground to grass where it lies open and dirt under, everything else of the invasion to air.
+     * Clears one column from its top down: flesh in the ground to grass where it lies open, or coarse dirt where it died back and leaves the land barren,
+     * and dirt under; everything else of the invasion to air.
      */
-    private static int column(ServerLevel level, int x, int z)
+    static int column(ServerLevel level, int x, int z, boolean barren)
     {
         level.getChunk(x >> 4, z >> 4);
         int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
@@ -177,12 +191,13 @@ public final class InvasionPurge
             BlockState with;
             if (y <= land && ground(state))
             {
-                with = covered ? Blocks.DIRT.defaultBlockState() : Blocks.GRASS_BLOCK.defaultBlockState();
+                with = covered ? Blocks.DIRT.defaultBlockState() : barren ? Blocks.COARSE_DIRT.defaultBlockState() : Blocks.GRASS_BLOCK.defaultBlockState();
                 covered = true;
             }
             else
                 with = Blocks.AIR.defaultBlockState();
-            level.setBlock(pos, with, Block.UPDATE_CLIENTS);
+            // Bile is cleared telling its neighbours, so what flowed from it drains rather than standing stale
+            level.setBlock(pos, with, state.is(InvasionContent.BREACH_ACID) ? Block.UPDATE_ALL : Block.UPDATE_CLIENTS);
             changed++;
         }
         return changed;
