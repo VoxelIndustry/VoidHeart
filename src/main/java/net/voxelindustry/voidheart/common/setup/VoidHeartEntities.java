@@ -167,6 +167,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.NoviceRune> NOVICE_RUNE;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.WreckEngine> WRECK_ENGINE;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.WreckDebris> WRECK_DEBRIS;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.natives.Gleaner> GLEANER;
 
     public static void registerEntities()
     {
@@ -306,6 +307,11 @@ public class VoidHeartEntities
                 .eyeHeight(2.3F)
                 .clientTrackingRange(12));
         FabricDefaultAttributeRegistry.register(WRECK_ENGINE, net.voxelindustry.voidheart.common.content.shores.army.WreckEngine.createAttributes());
+        GLEANER = register("gleaner", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.natives.Gleaner::new, MobCategory.MONSTER)
+                .sized(0.7F, 1.5F)
+                .eyeHeight(1.15F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(GLEANER, net.voxelindustry.voidheart.common.content.shores.natives.Gleaner.createAttributes());
         WRECK_DEBRIS = register("wreck_debris", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.army.WreckDebris>of(
                         net.voxelindustry.voidheart.common.content.shores.army.WreckDebris::new, MobCategory.MISC)
                 .sized(0.9F, 0.9F)

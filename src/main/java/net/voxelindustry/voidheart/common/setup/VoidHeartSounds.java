@@ -285,6 +285,9 @@ public final class VoidHeartSounds
     public static final SoundEvent WRECK_ENGINE_HURL     = register("entity.wreck_engine.hurl");
     public static final SoundEvent WRECK_ENGINE_RUNE     = register("entity.wreck_engine.rune");
     public static final SoundEvent WRECK_DEBRIS_BURST    = register("entity.wreck_debris.burst");
+    public static final MobSounds  GLEANER               = mob("gleaner");
+    public static final SoundEvent GLEANER_SNATCH        = register("entity.gleaner.snatch");
+    public static final SoundEvent GLEANER_RUMMAGE       = register("entity.gleaner.rummage");
     public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");
     public static final SoundEvent SALT_PITS_MOOD        = register("ambient.salt_pits.mood");
     public static final SoundEvent SALT_PITS_ADDITIONS   = register("ambient.salt_pits.additions");

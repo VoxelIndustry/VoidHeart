@@ -38,6 +38,7 @@ public final class ShoresPlan
     private final ShoresMuster[] musters = new ShoresMuster[DOMINIONS];
     private final ShoresWrecks[] wrecks = new ShoresWrecks[DOMINIONS];
     private final ShoresArmy[] armies = new ShoresArmy[DOMINIONS];
+    private final ShoresNatives[] natives = new ShoresNatives[DOMINIONS];
     @SuppressWarnings("unchecked")
     private final List<ShoresStructure>[] structures = new List[DOMINIONS];
 
@@ -201,6 +202,26 @@ public final class ShoresPlan
             }
         }
         return army;
+    }
+
+    /** Where the natives of a dominion's strand stand at generation, worked out on first use. */
+    public ShoresNatives natives(int dominion)
+    {
+        var laid = natives[dominion];
+        if (laid == null)
+        {
+            wrecks(dominion);
+            synchronized (natives)
+            {
+                laid = natives[dominion];
+                if (laid == null)
+                {
+                    laid = new ShoresNatives(this, dominion);
+                    natives[dominion] = laid;
+                }
+            }
+        }
+        return laid;
     }
 
     /**

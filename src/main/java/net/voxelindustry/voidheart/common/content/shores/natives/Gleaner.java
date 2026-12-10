@@ -1,0 +1,407 @@
+package net.voxelindustry.voidheart.common.content.shores.natives;
+
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Container;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.util.LandRandomPos;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.mob.VoidMonster;
+import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
+import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
+import net.voxelindustry.voidheart.common.world.shores.VoidShores;
+import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+
+/**
+ * A native of the coast that picks over the wrecks: stooped under a bundle of salvage, wrapped in sailcloth and net, a pale mask for a face, long arms ending
+ * in hooks. It keeps to its wreck, wandering its ring and stopping to rummage, and leaves everyone be until someone opens a chest or the like near it
+ * ({@link #alarm}), or strikes one of its kind. Then it and every Gleaner near hook at them, and each hook may snatch a stack from their pack, after which it
+ * scuttles back to its wreck a while before coming on again. It gives back all it took when it dies.
+ */
+public class Gleaner extends VoidMonster
+{
+    private static final EntityDataAccessor<Boolean> DATA_RUMMAGING = SynchedEntityData.defineId(Gleaner.class, EntityDataSerializers.BOOLEAN);
+
+    private static final int    EXPERIENCE = 10;
+    private static final double HEALTH     = 40;
+    private static final double DAMAGE     = 8;
+    private static final double SPEED      = 0.3;
+    private static final double ARMOR      = 4;
+
+    /** How near a looted container, or a struck Gleaner, every Gleaner turns on whoever did it. */
+    public static final double ALARM_REACH = 16;
+    /** How far from where it was placed it wanders. */
+    private static final int    KEEP       = 8;
+    /** The share of its hooks that snatch a stack, how many it carries at most, and how long it scuttles home after one. */
+    public static final float   SNATCH_CHANCE = 0.5F;
+    public static final int     HOLD_MOST     = 3;
+    public static final int     FLEE_TICKS    = 8 * 20;
+    private static final double FLEE_SPEED    = 1.3;
+    private static final double CHASE_SPEED   = 1.2;
+    /** How long it hunts someone it can't see before it gives up on them. */
+    private static final int    CALM_AFTER    = 30 * 20;
+    /** How long it rummages, and the chance a tick it starts to when idle. */
+    private static final int    RUMMAGE_TICKS = 60;
+    private static final float  RUMMAGE_CHANCE = 1 / 200F;
+
+    private @Nullable BlockPos home;
+    private final List<ItemStack> held = new ArrayList<>();
+    private long fleeUntil;
+    private int  unseen;
+
+    public Gleaner(EntityType<? extends Gleaner> type, Level level)
+    {
+        super(type, level);
+        xpReward = EXPERIENCE;
+    }
+
+    public static AttributeSupplier.Builder createAttributes()
+    {
+        return attributes(HEALTH, DAMAGE, SPEED).add(Attributes.ARMOR, ARMOR);
+    }
+
+    /** Every Gleaner near a place turns on someone who looted there. */
+    public static void alarm(ServerLevel level, Player looter, Vec3 at)
+    {
+        if (looter.isCreative() || looter.isSpectator())
+            return;
+        for (var gleaner : level.getEntitiesOfClass(Gleaner.class, new AABB(at, at).inflate(ALARM_REACH), Gleaner::isAlive))
+            gleaner.turnOn(looter);
+    }
+
+    /** Opening anything that holds things in the Shores wakes the Gleaners near it. */
+    public static void register()
+    {
+        UseBlockCallback.EVENT.register((player, level, hand, hit) ->
+        {
+            if (level instanceof ServerLevel server && server.dimension() == VoidShores.WORLD_KEY && server.getBlockEntity(hit.getBlockPos()) instanceof Container)
+                alarm(server, player, Vec3.atCenterOf(hit.getBlockPos()));
+            return InteractionResult.PASS;
+        });
+    }
+
+    public void setHome(BlockPos home)
+    {
+        this.home = home;
+    }
+
+    public @Nullable BlockPos home()
+    {
+        return home;
+    }
+
+    public boolean isRummaging()
+    {
+        return entityData.get(DATA_RUMMAGING);
+    }
+
+    /** What it has snatched and carries. */
+    public List<ItemStack> held()
+    {
+        return List.copyOf(held);
+    }
+
+    private void turnOn(Player player)
+    {
+        setTarget(player);
+        unseen = 0;
+        entityData.set(DATA_RUMMAGING, false);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder)
+    {
+        super.defineSynchedData(builder);
+        builder.define(DATA_RUMMAGING, false);
+    }
+
+    @Override
+    protected void registerGoals()
+    {
+        addIdleGoals(7);
+        goalSelector.addGoal(1, new FleeHomeGoal());
+        goalSelector.addGoal(2, new MeleeAttackGoal(this, CHASE_SPEED, false));
+        goalSelector.addGoal(3, new GoHomeGoal());
+        goalSelector.addGoal(4, new RummageGoal());
+        goalSelector.addGoal(5, new WanderGoal());
+    }
+
+    @Override
+    protected void customServerAiStep(ServerLevel level)
+    {
+        super.customServerAiStep(level);
+        var target = getTarget();
+        if (target == null)
+            return;
+        unseen = hasLineOfSight(target) ? 0 : unseen + 1;
+        if (!target.isAlive() || unseen > CALM_AFTER || target instanceof Player player && (player.isCreative() || player.isSpectator()))
+            setTarget(null);
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage)
+    {
+        boolean hurt = super.hurtServer(level, source, damage);
+        if (hurt && source.getEntity() instanceof Player player)
+            alarm(level, player, position());
+        return hurt;
+    }
+
+    @Override
+    public boolean doHurtTarget(ServerLevel level, Entity target)
+    {
+        boolean hit = super.doHurtTarget(level, target);
+        if (hit && target instanceof Player player && held.size() < HOLD_MOST && random.nextFloat() < SNATCH_CHANCE)
+            snatch(level, player);
+        return hit;
+    }
+
+    /** Takes one stack from a player's pack, never what they hold, wear or keep on their hotbar, and makes for its wreck with it. */
+    private void snatch(ServerLevel level, Player player)
+    {
+        var inventory = player.getInventory();
+        var slots = new ArrayList<Integer>();
+        for (int slot = Inventory.getSelectionSize(); slot < Inventory.INVENTORY_SIZE; slot++)
+        {
+            if (!inventory.getItem(slot).isEmpty())
+                slots.add(slot);
+        }
+        if (slots.isEmpty())
+            return;
+        int slot = slots.get(random.nextInt(slots.size()));
+        var stack = inventory.removeItemNoUpdate(slot);
+        held.add(stack);
+        player.containerMenu.broadcastChanges();
+        level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, stack.getItem()), player.getX(), player.getY() + 1, player.getZ(), 10, 0.25, 0.3, 0.25,
+                0.08);
+        level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.GLEANER_SNATCH, SoundSource.HOSTILE, 1, 1);
+        fleeUntil = level.getGameTime() + FLEE_TICKS;
+    }
+
+    @Override
+    protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean killedByPlayer)
+    {
+        super.dropCustomDeathLoot(level, source, killedByPlayer);
+        for (var stack : held)
+            spawnAtLocation(level, stack);
+        held.clear();
+    }
+
+    @Override
+    protected MobSounds sounds()
+    {
+        return VoidHeartSounds.GLEANER;
+    }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput output)
+    {
+        super.addAdditionalSaveData(output);
+        if (home != null)
+            output.store("home", BlockPos.CODEC, home);
+        if (!held.isEmpty())
+            output.store("held", ItemStack.OPTIONAL_CODEC.listOf(), List.copyOf(held));
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput input)
+    {
+        super.readAdditionalSaveData(input);
+        home = input.read("home", BlockPos.CODEC).orElse(null);
+        held.clear();
+        input.read("held", ItemStack.OPTIONAL_CODEC.listOf()).ifPresent(stacks -> stacks.stream().filter(stack -> !stack.isEmpty()).forEach(held::add));
+    }
+
+    private boolean farFromHome(double distance)
+    {
+        return home != null && home.distToCenterSqr(position()) > distance * distance;
+    }
+
+    /** Back to its wreck with what it snatched, for a while. */
+    private final class FleeHomeGoal extends Goal
+    {
+        private int repath;
+
+        FleeHomeGoal()
+        {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse()
+        {
+            return level().getGameTime() < fleeUntil && home != null;
+        }
+
+        @Override
+        public void start()
+        {
+            repath = 0;
+        }
+
+        @Override
+        public void tick()
+        {
+            if (--repath > 0)
+                return;
+            repath = 20;
+            var to = home;
+            var target = getTarget();
+            // Already home with them on its heels, it runs on round the wreck away from them
+            if (!farFromHome(3) && target != null)
+            {
+                var away = LandRandomPos.getPosAway(Gleaner.this, KEEP, 4, target.position());
+                if (away != null)
+                {
+                    getNavigation().moveTo(away.x, away.y, away.z, FLEE_SPEED);
+                    return;
+                }
+            }
+            getNavigation().moveTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, FLEE_SPEED);
+        }
+
+        @Override
+        public void stop()
+        {
+            getNavigation().stop();
+        }
+    }
+
+    /** Back to its wreck once it has nobody to fight. */
+    private final class GoHomeGoal extends Goal
+    {
+        GoHomeGoal()
+        {
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse()
+        {
+            return getTarget() == null && farFromHome(KEEP + 2);
+        }
+
+        @Override
+        public boolean canContinueToUse()
+        {
+            return getTarget() == null && farFromHome(2) && !getNavigation().isDone();
+        }
+
+        @Override
+        public void start()
+        {
+            getNavigation().moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 1);
+        }
+    }
+
+    /** About its wreck, never far. */
+    private final class WanderGoal extends Goal
+    {
+        WanderGoal()
+        {
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse()
+        {
+            if (getTarget() != null || isRummaging() || random.nextInt(100) != 0)
+                return false;
+            var to = home == null ? LandRandomPos.getPos(Gleaner.this, KEEP, 3) : LandRandomPos.getPosTowards(Gleaner.this, KEEP, 3, Vec3.atBottomCenterOf(home));
+            if (to == null || home != null && home.distToCenterSqr(to) > KEEP * KEEP)
+                return false;
+            getNavigation().moveTo(to.x, to.y, to.z, 0.8);
+            return true;
+        }
+
+        @Override
+        public boolean canContinueToUse()
+        {
+            return getTarget() == null && !getNavigation().isDone();
+        }
+    }
+
+    /** Crouched over the ground, picking through it. */
+    private final class RummageGoal extends Goal
+    {
+        private int left;
+
+        RummageGoal()
+        {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse()
+        {
+            return getTarget() == null && onGround() && random.nextFloat() < RUMMAGE_CHANCE;
+        }
+
+        @Override
+        public boolean canContinueToUse()
+        {
+            return getTarget() == null && left > 0;
+        }
+
+        @Override
+        public void start()
+        {
+            left = RUMMAGE_TICKS;
+            getNavigation().stop();
+            entityData.set(DATA_RUMMAGING, true);
+            level().playSound(null, getX(), getY(), getZ(), VoidHeartSounds.GLEANER_RUMMAGE, SoundSource.HOSTILE, 0.6F, 1);
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick()
+        {
+            return true;
+        }
+
+        @Override
+        public void tick()
+        {
+            left--;
+            var ahead = position().add(Vec3.directionFromRotation(0, yBodyRot).scale(0.6));
+            getLookControl().setLookAt(ahead.x, getY(), ahead.z);
+            if (left % 8 == 0 && level() instanceof ServerLevel level)
+            {
+                var ground = level.getBlockState(BlockPos.containing(ahead.x, getY() - 0.5, ahead.z));
+                if (!ground.isAir())
+                    level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground), ahead.x, getY() + 0.1, ahead.z, 4, 0.15, 0.05, 0.15, 0.05);
+            }
+        }
+
+        @Override
+        public void stop()
+        {
+            entityData.set(DATA_RUMMAGING, false);
+        }
+    }
+}

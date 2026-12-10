@@ -236,6 +236,7 @@
       "net.voxelindustry.voidheart.gametest.ShoresStandardClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresNoviceClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresWreckEngineClientTest",
+      "net.voxelindustry.voidheart.gametest.ShoresGleanerClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresTideClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresWeepingClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresWreckClientTest",

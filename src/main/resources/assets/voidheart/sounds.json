@@ -4999,6 +4999,68 @@
       }
     ]
   },
+  "entity.gleaner.ambient": {
+    "subtitle": "subtitles.voidheart.entity.gleaner.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.fox.sniff",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.7
+      }
+    ]
+  },
+  "entity.gleaner.hurt": {
+    "subtitle": "subtitles.voidheart.entity.gleaner.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.fox.hurt",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.gleaner.death": {
+    "subtitle": "subtitles.voidheart.entity.gleaner.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.fox.death",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.gleaner.step": {
+    "subtitle": "subtitles.voidheart.entity.gleaner.step",
+    "sounds": [
+      {
+        "name": "minecraft:block.gravel.step",
+        "type": "event",
+        "pitch": 1.2,
+        "volume": 0.3
+      }
+    ]
+  },
+  "entity.gleaner.snatch": {
+    "subtitle": "subtitles.voidheart.entity.gleaner.snatch",
+    "sounds": [
+      {
+        "name": "minecraft:entity.fox.bite",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.gleaner.rummage": {
+    "subtitle": "subtitles.voidheart.entity.gleaner.rummage",
+    "sounds": [
+      {
+        "name": "minecraft:block.gravel.hit",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
   "block.void_altar.ignite": {
     "subtitle": "subtitles.voidheart.block.void_altar.ignite",
     "sounds": [

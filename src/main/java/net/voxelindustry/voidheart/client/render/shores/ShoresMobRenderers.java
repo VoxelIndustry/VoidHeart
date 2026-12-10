@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.client.render.shores;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.voxelindustry.voidheart.client.model.mob.CaptiveModel;
+import net.voxelindustry.voidheart.client.model.mob.GleanerModel;
 import net.voxelindustry.voidheart.client.model.mob.HeraldModel;
 import net.voxelindustry.voidheart.client.model.mob.NoviceModel;
 import net.voxelindustry.voidheart.client.model.mob.RuneBannerModel;
@@ -38,5 +39,7 @@ public final class ShoresMobRenderers
         ModelLayerRegistry.registerModelLayer(WreckEngineModel.LAYER, WreckEngineModel::createLayer);
         EntityRenderers.register(VoidHeartEntities.WRECK_ENGINE, WreckEngineRender::new);
         EntityRenderers.register(VoidHeartEntities.WRECK_DEBRIS, WreckDebrisRender::new);
+        ModelLayerRegistry.registerModelLayer(GleanerModel.LAYER, GleanerModel::createLayer);
+        EntityRenderers.register(VoidHeartEntities.GLEANER, GleanerRender::new);
     }
 }
