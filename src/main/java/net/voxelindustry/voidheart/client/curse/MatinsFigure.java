@@ -125,8 +125,11 @@ public final class MatinsFigure
         float bestCost = Float.MAX_VALUE;
         for (float tilt = standTilt; tilt <= LEAN_TILT_MAX; tilt++)
         {
-            for (float glide = GLIDE; glide >= GLIDE_BACK; glide -= GLIDE_STEP)
+            // Counted in whole steps, so the last one is GLIDE_BACK exactly
+            int glideSteps = Math.round((GLIDE - GLIDE_BACK) / GLIDE_STEP);
+            for (int step = 0; step <= glideSteps; step++)
             {
+                float glide = GLIDE - step * GLIDE_STEP;
                 var body = new Pose(tilt, 0, glide, 0);
                 var head = new Pose(tilt, facing(body, eyesForward, eyesUp), glide, 0).head();
                 // Never past the sleeper's eyes, nor down into the bed
@@ -151,6 +154,16 @@ public final class MatinsFigure
     public static Pose pose(float ceiling, float eyesForward, float eyesUp, float lean)
     {
         return plan(ceiling, eyesForward, eyesUp).pose(lean);
+    }
+
+    /**
+     * Whether it can stand under this ceiling at all, bent as far as it goes, with its shoulders and the top of its head beneath it.
+     */
+    public static boolean fits(float ceiling)
+    {
+        float tilt = standTilt(ceiling);
+        var standing = new Pose(tilt, standHead(tilt, ceiling), 0, 0);
+        return standing.shoulderY() <= ceiling && standing.neck()[1] <= ceiling && standing.headTop() <= ceiling - CEILING_CLEAR;
     }
 
     /**

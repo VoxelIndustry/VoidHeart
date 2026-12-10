@@ -63,6 +63,17 @@ class KnellLayoutTest
     }
 
     @Test
+    void stopsUnderALintelWithoutAPrintInTheAir()
+    {
+        // A block at head height across z = 8, open at the feet beneath it
+        var lintel = new HashSet<Long>();
+        for (int x = -20; x <= 20; x++)
+            lintel.add(key(x, FLOOR + 1, 8));
+        var trail = KnellLayout.towardWall(new Flat(lintel), 0.5, 0.5, FLOOR, 0, 30, true, 1);
+        assertThat(trail).isNotEmpty().allMatch(print -> !print.onWall() && print.z() < 8);
+    }
+
+    @Test
     void stopsAtACliffWithoutAPrintOnAnything()
     {
         var trail = KnellLayout.walk(new Holed(Set.of(), 4, 10), 0.5, 0.5, FLOOR, 0, 20, true, 1);

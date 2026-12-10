@@ -70,6 +70,11 @@ public class RequiemClientTest implements FabricClientGameTest
         context.takeScreenshot("requiem-03-blow-unseen");
 
         waitAge(context, RequiemCurse.REFILL_AT + 8);
+        // Read together, so the curse can't move on between them
+        float[] refill = context.computeOnClient(minecraft -> new float[] { curse(minecraft).age(), minecraft.player.getHealth(),
+                CurseHooks.shownHealth(minecraft.player.getHealth()) });
+        float expected = Math.min(refill[1], refill[0] - RequiemCurse.REFILL_AT);
+        expect(refill[2] == expected, "Expected the bar refilling to " + expected + " at age " + refill[0] + ", it shows " + refill[2]);
         context.takeScreenshot("requiem-04-refilling");
         context.waitFor(minecraft -> curse(minecraft) == null, CurseTimings.REQUIEM_TICKS);
         float after = context.computeOnClient(minecraft -> minecraft.player.getHealth());

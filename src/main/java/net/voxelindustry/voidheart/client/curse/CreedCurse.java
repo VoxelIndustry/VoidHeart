@@ -48,10 +48,14 @@ public final class CreedCurse extends ClientCurse
     public static final int    GIVE_IN_TICKS = 40;
     public static final float  AJAR          = 28;
     public static final double LATCH         = 3;
+    /** How far above or below the doorway's middle the player's eyes may be and still count as coming to it. */
+    public static final double LATCH_HEIGHT  = 1.5;
     public static final int    RESIST_TICKS  = 100;
 
     private static final int    CREAK_EVERY      = 160;
     private static final float  PULL_DEGREES     = 1;
+    // Past this, the player has left the doorway behind and it lets go of their view
+    private static final double PULL_RANGE       = CreedSite.FARTHEST + 2;
     // Near enough to the door that the pull rests
     private static final double PULLED           = Math.toRadians(3);
     private static final double GAZE             = Math.toRadians(10);
@@ -144,7 +148,7 @@ public final class CreedCurse extends ClientCurse
         }
         if (givenInAt >= 0)
         {
-            if (horizontal(player.getEyePosition(), doorway) <= LATCH)
+            if (reach(player.getEyePosition(), doorway) <= LATCH)
             {
                 latchedAt = age;
                 play(minecraft, doorSet(door, true), CREAK_VOLUME, LATCH_PITCH, doorway);
@@ -156,14 +160,14 @@ public final class CreedCurse extends ClientCurse
             play(minecraft, doorSet(door, false), CREAK_VOLUME, CREAK_PITCH, doorway);
         // With a screen open the mouse can't turn back against the pull, nor is the player looking anywhere
         boolean free = minecraft.gui.screen() == null;
-        if (age >= CREAK_AT && free)
+        if (age >= CREAK_AT && free && reach(player.getEyePosition(), doorway) <= PULL_RANGE)
             pull(player, doorway);
 
         gazeTicks = free && off(player, doorway) < GAZE && inSight(player, level, doorway) ? gazeTicks + 1 : 0;
         if (gazeTicks >= GIVE_IN_TICKS)
         {
             givenInAt = age;
-            startDistance = Math.max(horizontal(player.getEyePosition(), doorway), LATCH + 1);
+            startDistance = Math.max(reach(player.getEyePosition(), doorway), LATCH + 1);
             play(minecraft, doorSet(door, false), CREAK_VOLUME, 0.8F, doorway);
             return;
         }
@@ -209,9 +213,12 @@ public final class CreedCurse extends ClientCurse
         return hit.getType() == HitResult.Type.MISS;
     }
 
-    private static double horizontal(Vec3 from, Vec3 to)
+    /**
+     * How far the eyes are from coming to the doorway: across the floor, plus however far they are above or below its height.
+     */
+    private static double reach(Vec3 eye, Vec3 doorway)
     {
-        return Math.hypot(to.x - from.x, to.z - from.z);
+        return Math.hypot(doorway.x - eye.x, doorway.z - eye.z) + Math.max(0, Math.abs(doorway.y - eye.y) - LATCH_HEIGHT);
     }
 
     private void play(Minecraft minecraft, SoundEvent sound, float volume, float pitch, Vec3 at)
@@ -275,7 +282,7 @@ public final class CreedCurse extends ClientCurse
             return 0;
         float open = Mth.clamp((time - givenInAt) / SWING_OPEN_TICKS, 0, 1);
         open = open * open * (3 - 2 * open);
-        double closing = Mth.clamp((horizontal(eye, doorway()) - LATCH) / (startDistance - LATCH), 0, 1);
+        double closing = Mth.clamp((reach(eye, doorway()) - LATCH) / (startDistance - LATCH), 0, 1);
         return (float) (AJAR * open * closing);
     }
 

@@ -61,6 +61,8 @@ public final class MatinsCurse extends ClientCurse
     private static final int   LEAST_LIGHT  = 5;
     private static final float CEILING_OPEN = 4;
     // Standing on the foot of the bed, over its mattress
+    // How far the camera lifts a sleeper's view over their eyes
+    private static final double SLEEPER_VIEW_LIFT = 0.15;
     private static final float ON_BED       = 0.5625F;
 
     private static final float LEG_X      = 0.11F;
@@ -168,8 +170,15 @@ public final class MatinsCurse extends ClientCurse
         facingX = bed.getStepX();
         facingZ = bed.getStepZ();
         ceiling = ceilingOver(level, feet);
+        // Too low a room for it even bent double: the night passes as any other
+        if (!MatinsFigure.fits(ceiling))
+        {
+            settle();
+            return;
+        }
 
-        eyes = minecraft.gameRenderer.mainCamera().position();
+        // Where the sleeper's own eyes see from, as the camera sets them in first person, whatever view the player has
+        eyes = player.getEyePosition(1).add(0, SLEEPER_VIEW_LIFT, 0);
         float eyesForward = (float) ((eyes.x - feet.x) * facingX + (eyes.z - feet.z) * facingZ);
         plan = MatinsFigure.plan(ceiling, eyesForward, (float) (eyes.y - feet.y));
         baseYaw = player.getYRot();
