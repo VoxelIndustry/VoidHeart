@@ -53,8 +53,7 @@ public class LevitationBeltItem extends Item implements TrinketCallback
     public void forEachTrinketModifier(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity, Identifier slotIdentifier,
                                        BiConsumer<Holder<Attribute>, AttributeModifier> consumer)
     {
-        // The jump is lifted by LevitationBelts.jumpBonus instead, which can tell the wearer's own jumps from auto-jump's
-        consumer.accept(Attributes.MOVEMENT_SPEED, new AttributeModifier(slotIdentifier.withSuffix("/speed"), SPEED_BONUS, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        // The jump is lifted by LevitationBelts.jumpBonus and the stride by LevitationBelts.stride instead, which go to sleep under a Void Armor frame
         consumer.accept(Attributes.SAFE_FALL_DISTANCE,
                 new AttributeModifier(slotIdentifier.withSuffix("/safe_fall"), SAFE_FALL_BONUS, AttributeModifier.Operation.ADD_VALUE));
         consumer.accept(Attributes.FALL_DAMAGE_MULTIPLIER,
