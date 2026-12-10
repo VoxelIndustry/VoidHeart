@@ -263,6 +263,16 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
         return moveAge;
     }
 
+    /** A place before it and to its right, up from its feet, in blocks, as its right hand holds what it carries. */
+    public Vec3 inRightHand(double ahead, double right, double up)
+    {
+        float radians = getYRot() * Mth.DEG_TO_RAD;
+        double aheadX = -Mth.sin(radians), aheadZ = Mth.cos(radians);
+        // Its right, a quarter turn from ahead
+        double rightX = -aheadZ, rightZ = aheadX;
+        return new Vec3(getX() + aheadX * ahead + rightX * right, getY() + up, getZ() + aheadZ * ahead + rightZ * right);
+    }
+
     protected @Nullable ShoresCitadel citadel()
     {
         if (dominion < 0 || !(level() instanceof ServerLevel level))

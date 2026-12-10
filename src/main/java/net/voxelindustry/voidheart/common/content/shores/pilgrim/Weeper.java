@@ -83,35 +83,45 @@ public class Weeper extends Pilgrim
     @Override
     protected boolean tickMove(ServerLevel level, byte move, int ticks, @Nullable LivingEntity target)
     {
+        int step = PilgrimRunes.step(broken());
         if (move == WEEP)
-        {
-            if (ticks == TELEGRAPH)
-                weep(level, target);
-            return ticks >= TELEGRAPH + AFTER;
-        }
-        int veils = veils();
+            return weepTick(this, level, ticks, target, step);
+        return sweepTick(this, level, ticks, sweepFromZ, sweepSouth, step);
+    }
+
+    /** Works a weep a tick for a pilgrim, its tears marked as its telegraph ends; whether it is done. */
+    static boolean weepTick(Pilgrim pilgrim, ServerLevel level, int ticks, @Nullable LivingEntity target, int step)
+    {
+        if (ticks == TELEGRAPH)
+            weep(pilgrim, level, target, step);
+        return ticks >= TELEGRAPH + AFTER;
+    }
+
+    /** Works a sweep a tick for a pilgrim, from where it hung down its hall toward one end, its veils falling in turn; whether it is done. */
+    static boolean sweepTick(Pilgrim pilgrim, ServerLevel level, int ticks, double fromZ, boolean south, int step)
+    {
+        int veils = veils(step);
         if (ticks == TELEGRAPH || veils > 1 && ticks == TELEGRAPH + SECOND_AFTER)
-            veil(level);
+            veil(pilgrim, level, fromZ, south, step);
         return ticks >= TELEGRAPH + (veils - 1) * SECOND_AFTER + AFTER;
     }
 
     /** How many veils follow one another down its hall in a sweep, as its pattern grows. */
-    private int veils()
+    private static int veils(int step)
     {
-        return PilgrimRunes.step(broken()) >= 2 ? 2 : 1;
+        return step >= 2 ? 2 : 1;
     }
 
-    /** Sweeps a veil of blood down its hall, with two wide gaps at first, then two narrow ones, then one. */
-    private void veil(ServerLevel level)
+    /** Sweeps a veil of blood down a pilgrim's hall, with two wide gaps at first, then two narrow ones, then one. */
+    private static void veil(Pilgrim pilgrim, ServerLevel level, double fromZ, boolean south, int step)
     {
-        var citadel = citadel();
+        var citadel = pilgrim.citadel();
         if (citadel == null)
             return;
-        int step = PilgrimRunes.step(broken());
         int[] hall = citadel.hall();
-        int gaps = WeeperPattern.gaps(new java.util.Random(random.nextLong()), hall[3] - hall[0] + 1, step >= 2 ? 1 : 2, step == 0 ? 3 : 2);
-        WeeperSweep.sweep(level, this, citadel, sweepFromZ, sweepSouth, gaps);
-        level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.WEEPER_SWEEP, SoundSource.HOSTILE, 3, 0.8F);
+        int gaps = WeeperPattern.gaps(new java.util.Random(pilgrim.getRandom().nextLong()), hall[3] - hall[0] + 1, step >= 2 ? 1 : 2, step == 0 ? 3 : 2);
+        WeeperSweep.sweep(level, pilgrim, citadel, fromZ, south, gaps);
+        level.playSound(null, pilgrim.getX(), pilgrim.getY(), pilgrim.getZ(), VoidHeartSounds.WEEPER_SWEEP, SoundSource.HOSTILE, 3, 0.8F);
     }
 
     @Override
@@ -158,23 +168,24 @@ public class Weeper extends Pilgrim
         return floodOrder;
     }
 
-    /** Marks a place under whoever it fights and others round them and the rest in its hall, where its tears will fall. */
-    private void weep(ServerLevel level, @Nullable LivingEntity target)
+    /** Marks a place under whoever a pilgrim fights and others round them and the rest in its hall, where its tears will fall. */
+    private static void weep(Pilgrim pilgrim, ServerLevel level, @Nullable LivingEntity target, int step)
     {
-        var citadel = citadel();
+        var citadel = pilgrim.citadel();
         if (citadel == null)
             return;
-        var fighters = fightersIn(level, citadel, false);
+        var fighters = pilgrim.fightersIn(level, citadel, false);
         if (target == null && fighters.isEmpty())
             return;
-        int count = TEARS + TEARS_PER_STEP * PilgrimRunes.step(broken());
+        var random = pilgrim.getRandom();
+        int count = TEARS + TEARS_PER_STEP * step;
         int laid = 0;
         if (target != null)
         {
-            var under = floorUnder(level, citadel, target.getX(), target.getZ());
+            var under = pilgrim.floorUnder(level, citadel, target.getX(), target.getZ());
             if (under != null)
             {
-                WeeperTear.mark(level, this, under);
+                WeeperTear.mark(level, pilgrim, under);
                 laid++;
             }
         }
@@ -185,13 +196,22 @@ public class Weeper extends Pilgrim
                 break;
             double angle = random.nextDouble() * Math.PI * 2;
             double reach = 1.5 + random.nextDouble() * (SPREAD - 1.5);
-            var spot = floorUnder(level, citadel, near.getX() + Math.cos(angle) * reach, near.getZ() + Math.sin(angle) * reach);
+            var spot = pilgrim.floorUnder(level, citadel, near.getX() + Math.cos(angle) * reach, near.getZ() + Math.sin(angle) * reach);
             if (spot == null || !level.getEntitiesOfClass(WeeperTear.class, new AABB(spot).inflate(WeeperTear.RADIUS)).isEmpty())
                 continue;
-            WeeperTear.mark(level, this, spot);
+            WeeperTear.mark(level, pilgrim, spot);
             laid++;
         }
-        level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.WEEPER_WEEP, SoundSource.HOSTILE, 3, 1);
+        level.playSound(null, pilgrim.getX(), pilgrim.getY(), pilgrim.getZ(), VoidHeartSounds.WEEPER_WEEP, SoundSource.HOSTILE, 3, 1);
+    }
+
+    /** Puts away the tears and veils a pilgrim left in its hall. */
+    static void clearTears(ServerLevel level, ShoresCitadel citadel)
+    {
+        int[] hall = citadel.hall();
+        var box = new AABB(hall[0], hall[1] - 1, hall[2], hall[3] + 1, hall[4] + 1, hall[5] + 1);
+        level.getEntitiesOfClass(WeeperTear.class, box).forEach(WeeperTear::discard);
+        level.getEntitiesOfClass(WeeperSweep.class, box.inflate(1)).forEach(WeeperSweep::discard);
     }
 
     @Override
@@ -200,10 +220,7 @@ public class Weeper extends Pilgrim
         var citadel = citadel();
         if (citadel == null)
             return;
-        int[] hall = citadel.hall();
-        var box = new AABB(hall[0], hall[1] - 1, hall[2], hall[3] + 1, hall[4] + 1, hall[5] + 1);
-        level.getEntitiesOfClass(WeeperTear.class, box).forEach(WeeperTear::discard);
-        level.getEntitiesOfClass(WeeperSweep.class, box.inflate(1)).forEach(WeeperSweep::discard);
+        clearTears(level, citadel);
         floodLaid = 0;
         floodTarget = 0;
         lastMove = SWEEP;

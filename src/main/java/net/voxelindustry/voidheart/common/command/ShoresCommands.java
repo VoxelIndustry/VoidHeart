@@ -25,6 +25,8 @@ import net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimHalls;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimRunes;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimState;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.Precentor;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.PrecentorPattern;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Tallyman;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Thurifer;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
@@ -224,6 +226,16 @@ final class ShoresCommands
         node.then(literal("mark").executes(ShoresCommands::markHere));
         node.then(literal("fling").executes(ShoresCommands::flingHere));
         node.then(literal("hymn").executes(ShoresCommands::hymnHere));
+        var echo = literal("echo");
+        for (var first : PrecentorPattern.Echo.values())
+        {
+            var one = literal(first.name().toLowerCase(Locale.ROOT)).executes(context -> echoHere(context, first, null));
+            for (var second : PrecentorPattern.Echo.values())
+                if (second != first)
+                    one.then(literal(second.name().toLowerCase(Locale.ROOT)).executes(context -> echoHere(context, first, second)));
+            echo.then(one);
+        }
+        node.then(echo);
         node.then(literal("seen").executes(context -> sightings(context, true)));
         node.then(literal("unseen").executes(context -> sightings(context, false)));
         for (var act : PilgrimAct.values())
@@ -446,6 +458,30 @@ final class ShoresCommands
         }
         thurifer.startMove((byte) (Thurifer.HYMN + PilgrimRunes.step(thurifer.broken())), player);
         context.getSource().sendSuccess(() -> Component.literal("The Thurifer sings"), true);
+        return 1;
+    }
+
+    /** Has the Precentor cue one of the others' moves now, or two at once, on the player. */
+    private static int echoHere(CommandContext<CommandSourceStack> context, PrecentorPattern.Echo first, PrecentorPattern.@Nullable Echo second)
+            throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var pilgrim = pilgrimHere(context);
+        if (pilgrim == null)
+            return 0;
+        if (!(pilgrim instanceof Precentor precentor))
+        {
+            context.getSource().sendFailure(Component.literal("Only the Precentor echoes the others"));
+            return 0;
+        }
+        if (!precentor.isAwake())
+        {
+            context.getSource().sendFailure(Component.literal("The Precentor sleeps: wake it first"));
+            return 0;
+        }
+        precentor.echo(first, second, player);
+        context.getSource().sendSuccess(() -> Component.literal("The Precentor cues " + first.name().toLowerCase(Locale.ROOT)
+                + (second == null ? "" : " and " + second.name().toLowerCase(Locale.ROOT))), true);
         return 1;
     }
 

@@ -39,7 +39,7 @@ public class HymnRing extends Entity
     public static final int  FLOOR_DEPTH = 4;
     private static final int SPARKS      = 6;
 
-    private @Nullable Thurifer keeper;
+    private @Nullable Pilgrim keeper;
     private final Set<UUID>    burned = new HashSet<>();
 
     public HymnRing(EntityType<? extends HymnRing> type, Level level)
@@ -50,7 +50,7 @@ public class HymnRing extends Entity
     }
 
     /** Sends a ring out from a place on its hall's floor. */
-    public static HymnRing send(ServerLevel level, Thurifer keeper, Vec3 from, BlockPos low, BlockPos high)
+    public static HymnRing send(ServerLevel level, Pilgrim keeper, Vec3 from, BlockPos low, BlockPos high)
     {
         var ring = new HymnRing(VoidHeartEntities.HYMN_RING, level);
         ring.keeper = keeper;

@@ -84,27 +84,39 @@ public class Almoner extends Pilgrim
     @Override
     protected boolean tickMove(ServerLevel level, byte move, int ticks, @Nullable LivingEntity target)
     {
-        if (ticks == TELEGRAPH && target != null && target.isAlive())
-            fling(level, target.getX(), target.getZ(), PilgrimRunes.step(broken()));
-        return ticks >= TELEGRAPH + AFTER;
+        return flingTick(this, level, ticks, target, PilgrimRunes.step(broken()), coins);
     }
 
     /** Flings a handful of coins over its hall's floor round a place, the first onto it. */
     public void fling(ServerLevel level, double x, double z, int step)
     {
-        var citadel = citadel();
+        fling(this, level, x, z, step, purse(), coins);
+    }
+
+    /** Works a fling a tick for a pilgrim, its coins flung from its hand as its telegraph ends; whether it is done. */
+    static boolean flingTick(Pilgrim pilgrim, ServerLevel level, int ticks, @Nullable LivingEntity target, int step, List<BitingCoin> into)
+    {
+        if (ticks == TELEGRAPH && target != null && target.isAlive())
+            fling(pilgrim, level, target.getX(), target.getZ(), step, purse(pilgrim), into);
+        return ticks >= TELEGRAPH + AFTER;
+    }
+
+    /** Flings a handful of a pilgrim's coins from a place over its hall's floor round another, the first onto it, keeping them in a list. */
+    static void fling(Pilgrim pilgrim, ServerLevel level, double x, double z, int step, Vec3 purse, List<BitingCoin> into)
+    {
+        var citadel = pilgrim.citadel();
         if (citadel == null)
             return;
-        var purse = purse();
+        var random = pilgrim.getRandom();
         int order = 0;
         for (double[] offset : AlmonerPattern.scatter(random.nextLong(), step))
         {
-            var floor = floorUnder(level, citadel, x + offset[0], z + offset[1]);
+            var floor = pilgrim.floorUnder(level, citadel, x + offset[0], z + offset[1]);
             if (floor == null)
                 continue;
             var lands = new Vec3(x + offset[0], floor.getY() + lift(level, floor), z + offset[1]);
             boolean hidden = level.getBlockState(floor).is(ShoresContent.COIN_DRIFT);
-            coins.add(BitingCoin.fling(level, this, lands, purse, AlmonerPattern.flight(order++), hidden));
+            into.add(BitingCoin.fling(level, pilgrim, lands, purse, AlmonerPattern.flight(order++), hidden));
         }
         if (order > 0)
             level.playSound(null, purse.x, purse.y, purse.z, VoidHeartSounds.ALMONER_FLING, SoundSource.HOSTILE, 1.5F, 0.9F + random.nextFloat() * 0.2F);
@@ -120,12 +132,13 @@ public class Almoner extends Pilgrim
     /** Where its purse hangs from its right hand. */
     public Vec3 purse()
     {
-        float radians = getYRot() * Mth.DEG_TO_RAD;
-        double aheadX = -Mth.sin(radians), aheadZ = Mth.cos(radians);
-        // Its right, a quarter turn from ahead
-        double rightX = -aheadZ, rightZ = aheadX;
-        return new Vec3(getX() + aheadX * AlmonerPattern.PURSE_AHEAD + rightX * AlmonerPattern.PURSE_RIGHT, getY() + AlmonerPattern.PURSE_UP,
-                getZ() + aheadZ * AlmonerPattern.PURSE_AHEAD + rightZ * AlmonerPattern.PURSE_RIGHT);
+        return purse(this);
+    }
+
+    /** Where a pilgrim's purse hangs from its right hand. */
+    static Vec3 purse(Pilgrim pilgrim)
+    {
+        return pilgrim.inRightHand(AlmonerPattern.PURSE_AHEAD, AlmonerPattern.PURSE_RIGHT, AlmonerPattern.PURSE_UP);
     }
 
     private long driftSeed(ServerLevel level)

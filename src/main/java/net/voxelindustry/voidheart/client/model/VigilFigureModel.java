@@ -413,7 +413,8 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         head.visible = pass == Pass.BODY || pass == Pass.HOOD || pass == Pass.EMBLEM && pose.emblem == Emblem.VEIL;
         hoodCore.visible = pass == Pass.HOOD;
         hoodHalo.visible = pass == Pass.HOOD;
-        baton.visible = pose.leader && (pass == Pass.BODY || pass == Pass.BATON);
+        baton.visible = pose.leader && !pose.batonAway && (pass == Pass.BODY || pass == Pass.BATON);
+        baton.y -= pose.batonLift;
         runes.visible = pass == Pass.RUNE;
         veil.visible = pass == Pass.EMBLEM && pose.emblem == Emblem.VEIL;
         oar.visible = pass == Pass.EMBLEM && pose.emblem == Emblem.OAR;
@@ -472,7 +473,7 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
                         || pose.emblem == Emblem.PURSE || pose.emblem == Emblem.CENSER;
         rightFist.visible = grips;
         if (grips)
-            poseGrip();
+            poseGrip(pose.batonLift);
         else
             poseRest(rightArm, pose);
     }
@@ -611,7 +612,8 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         arm.finger.visible = true;
     }
 
-    private void poseGrip()
+    /** The right arm held out, its fist lifted that far, in model units, as the leader lifts its baton to strike it down. */
+    private void poseGrip(float lift)
     {
         float x = -SHOULDER_X;
         float y = SHOULDER_Y;
@@ -623,7 +625,8 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         y += upper.y * UPPER_LENGTH;
         z += upper.z * UPPER_LENGTH;
 
-        fore.set(GRIP_FORE_X, GRIP_FORE_Y, GRIP_FORE_Z).normalize();
+        fore.set(GRIP_FORE_X, GRIP_FORE_Y - lift / FORE_LENGTH, GRIP_FORE_Z).normalize();
+        rightFist.y -= lift;
         place(rightArm.fore, x, y, z, fore);
         placeDrapes(rightArm, x, y, z, 0, 1);
 
@@ -735,6 +738,9 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         public float oarLean;
         /** How far its censer is swung forward on its chain, in radians. */
         public float swing;
+        /** How far the leader lifts its baton and the fist holding it, in model units, and whether it has put its baton away for something else. */
+        public float batonLift;
+        public boolean batonAway;
     }
 
     public record State(Pose pose, Pass pass)

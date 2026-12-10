@@ -2,14 +2,12 @@ package net.voxelindustry.voidheart.common.content.shores.pilgrim;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -31,9 +29,7 @@ import net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim;
 import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -57,10 +53,6 @@ public class Ferryman extends Pilgrim
     private static final int   AFTER      = 12;
     /** With its pattern grown, a second current runs this far round from the first, in radians, when nobody else is there to send it at. */
     private static final double SECOND_AWAY = 0.7;
-    /** Surf thrown off the blade along its arc, each tick of a swing. */
-    private static final int    SPRAY       = 10;
-    private static final int    FOAM        = 0xD4D8F4;
-    private static final int    DARK        = 0x0B0A14;
 
     private static final EntityDataAccessor<Long>     DATA_TIDE_FROM = SynchedEntityData.defineId(Ferryman.class, EntityDataSerializers.LONG);
 
@@ -78,8 +70,7 @@ public class Ferryman extends Pilgrim
 
     private final Map<UUID, Long> lastBackwash = new HashMap<>();
     private byte              lastMove = CURRENT;
-    private final Set<UUID>   struck = new HashSet<>();
-    private int               lastSwing = -1;
+    private final OarSweep    sweep = new OarSweep();
     /** How many runes had broken when its tide's clock last started, which sets the round that clock runs. */
     private int               tideBroken;
 
@@ -116,7 +107,7 @@ public class Ferryman extends Pilgrim
     /** How many swings a sweep of its oar has with its pattern grown so far: a second, back the other way, from its third step. */
     public static int swings(int broken)
     {
-        return PilgrimRunes.step(broken) >= 2 ? 2 : 1;
+        return swingsAt(PilgrimRunes.step(broken));
     }
 
     @Override
@@ -127,8 +118,7 @@ public class Ferryman extends Pilgrim
         // Its oar only reaches so far, so it draws the far off in first
         if (lastMove == SWEEP && distanceTo(target) > FerrymanPattern.REACH + 4)
             lastMove = CURRENT;
-        struck.clear();
-        lastSwing = -1;
+        sweep.reset();
         return lastMove;
     }
 
@@ -136,103 +126,54 @@ public class Ferryman extends Pilgrim
     protected boolean tickMove(ServerLevel level, byte move, int ticks, @Nullable LivingEntity target)
     {
         if (move == CURRENT)
-        {
-            if (ticks == 1)
-                currents(level, target);
-            return ticks >= TELEGRAPH + AFTER;
-        }
-        int swings = swings(broken());
-        if (ticks == TELEGRAPH)
-            level.playSound(null, getX(), getY() + 2, getZ(), VoidHeartSounds.FERRYMAN_SWEEP, SoundSource.HOSTILE, 3, 0.8F);
-        float bearing = FerrymanPattern.swingBearing(ticks, swings);
-        if (!Float.isNaN(bearing))
-        {
-            int swing = FerrymanPattern.swingAt(ticks, swings);
-            if (swing != lastSwing)
-            {
-                // Each swing strikes afresh, and a second sounds as it starts
-                struck.clear();
-                if (lastSwing >= 0)
-                    level.playSound(null, getX(), getY() + 2, getZ(), VoidHeartSounds.FERRYMAN_SWEEP, SoundSource.HOSTILE, 3, 0.9F);
-                lastSwing = swing;
-            }
-            float before = FerrymanPattern.swingBearing(Math.max(ticks - 1, TELEGRAPH), swings);
-            if (Float.isNaN(before) || FerrymanPattern.swingAt(ticks - 1, swings) != swing)
-                before = bearing;
-            strike(level, before, bearing);
-            spray(level, bearing);
-        }
-        return ticks >= FerrymanPattern.sweepTicks(swings);
+            return currentTick(this, level, ticks, target, PilgrimRunes.step(broken()));
+        return sweep.tick(this, level, ticks, swings(broken()));
     }
 
-    /** Players its blade passed this tick, between two bearings, within its reach and under its sweep, each once a swing. */
-    private void strike(ServerLevel level, float from, float to)
+    /** How many swings a sweep of the oar has at a step of a pattern. */
+    public static int swingsAt(int step)
     {
-        double reach = FerrymanPattern.REACH;
-        double below = getY() - FerrymanPattern.SWEEP_BELOW, above = getY() + FerrymanPattern.SWEEP_ABOVE;
-        var source = level.damageSources().mobAttack(this);
-        for (Player player : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(reach + 1, 3, reach + 1)))
-        {
-            if (player.isSpectator() || player.isCreative() || !player.isAlive() || struck.contains(player.getUUID()))
-                continue;
-            double dx = player.getX() - getX();
-            double dz = player.getZ() - getZ();
-            if (dx * dx + dz * dz > reach * reach || player.getY() > above || player.getY() + player.getBbHeight() < below)
-                continue;
-            if (!FerrymanPattern.between(FerrymanPattern.bearing(dx, dz, getYRot()), from, to))
-                continue;
-            struck.add(player.getUUID());
-            player.hurtServer(level, source, OAR_DAMAGE);
-            var away = new Vec3(dx, 0, dz).normalize();
-            player.push(new Vec3(away.x * THROW, THROW_UP, away.z * THROW));
-            player.syncVelocity = true;
-        }
+        return step >= 2 ? 2 : 1;
     }
 
-    /** Surf off the blade where it passes, pale foam and the dark it was dipped in. */
-    private void spray(ServerLevel level, float bearing)
+    /** Works a call of the current a tick for a pilgrim, its current sent at once; whether it is done. */
+    static boolean currentTick(Pilgrim pilgrim, ServerLevel level, int ticks, @Nullable LivingEntity target, int step)
     {
-        double reach = FerrymanPattern.REACH;
-        double radians = getYRot() * Mth.DEG_TO_RAD;
-        // Ahead and to the right of where it faces, as the bearing has them
-        double aheadX = -Math.sin(radians), aheadZ = Math.cos(radians);
-        double rightX = -Math.cos(radians), rightZ = -Math.sin(radians);
-        double dirX = aheadX * Math.cos(bearing) + rightX * Math.sin(bearing);
-        double dirZ = aheadZ * Math.cos(bearing) + rightZ * Math.sin(bearing);
-        double y = getY() - FerrymanPattern.SWEEP_BELOW / 2;
-        var foam = new DustParticleOptions(FOAM, 1.4F);
-        var dark = new DustParticleOptions(DARK, 1.6F);
-        for (int i = 0; i < SPRAY; i++)
-        {
-            double along = reach * (0.45 + 0.55 * random.nextDouble());
-            level.sendParticles(i % 3 == 0 ? dark : foam, getX() + dirX * along, y + random.nextDouble() * 0.8, getZ() + dirZ * along, 1,
-                    0.15, 0.15, 0.15, 0.05);
-        }
+        if (ticks == 1)
+            currents(pilgrim, level, target, step);
+        return ticks >= TELEGRAPH + AFTER;
     }
 
-    /** Sends its current down its hall at whoever it fights, and with its pattern grown a second at another of them or beside the first. */
-    private void currents(ServerLevel level, @Nullable LivingEntity target)
+    /** Sends a pilgrim's current down its hall at whoever it fights, and with its pattern grown a second at another of them or beside the first. */
+    private static void currents(Pilgrim pilgrim, ServerLevel level, @Nullable LivingEntity target, int step)
     {
-        var citadel = citadel();
+        var citadel = pilgrim.citadel();
         if (citadel == null || target == null)
             return;
-        int step = PilgrimRunes.step(broken());
-        double first = Math.atan2(target.getZ() - getZ(), target.getX() - getX());
-        FerrymanCurrent.run(level, this, citadel, first, step);
+        double first = Math.atan2(target.getZ() - pilgrim.getZ(), target.getX() - pilgrim.getX());
+        FerrymanCurrent.run(level, pilgrim, citadel, first, step);
         if (step >= 2)
         {
-            double second = first + (random.nextBoolean() ? SECOND_AWAY : -SECOND_AWAY);
-            for (var other : fightersIn(level, citadel, false))
+            double second = first + (pilgrim.getRandom().nextBoolean() ? SECOND_AWAY : -SECOND_AWAY);
+            for (var other : pilgrim.fightersIn(level, citadel, false))
             {
                 if (other != target)
                 {
-                    second = Math.atan2(other.getZ() - getZ(), other.getX() - getX());
+                    second = Math.atan2(other.getZ() - pilgrim.getZ(), other.getX() - pilgrim.getX());
                     break;
                 }
             }
-            FerrymanCurrent.run(level, this, citadel, second, step);
+            FerrymanCurrent.run(level, pilgrim, citadel, second, step);
         }
-        level.playSound(null, getX(), getY() + 2, getZ(), VoidHeartSounds.FERRYMAN_CALL, SoundSource.HOSTILE, 3, 0.8F);
+        level.playSound(null, pilgrim.getX(), pilgrim.getY() + 2, pilgrim.getZ(), VoidHeartSounds.FERRYMAN_CALL, SoundSource.HOSTILE, 3, 0.8F);
+    }
+
+    /** Puts away the currents a pilgrim left in its hall. */
+    static void clearCurrents(ServerLevel level, ShoresCitadel citadel)
+    {
+        int[] hall = citadel.hall();
+        level.getEntitiesOfClass(FerrymanCurrent.class, new AABB(hall[0], hall[1] - 1, hall[2], hall[3] + 1, hall[4] + 1, hall[5] + 1))
+                .forEach(FerrymanCurrent::discard);
     }
 
     /** How far into its hall's tide's clock it is, on either side, or -1 if its tide doesn't run. */
@@ -411,10 +352,9 @@ public class Ferryman extends Pilgrim
             return;
         int[] hall = citadel.hall();
         var box = new AABB(hall[0], hall[1] - 1, hall[2], hall[3] + 1, hall[4] + 1, hall[5] + 1);
-        level.getEntitiesOfClass(FerrymanCurrent.class, box).forEach(FerrymanCurrent::discard);
+        clearCurrents(level, citadel);
         level.getEntitiesOfClass(Backwash.class, box, backwash -> backwash.entityTags().contains(HALL_BACKWASH)).forEach(Backwash::discard);
         lastMove = CURRENT;
-        struck.clear();
-        lastSwing = -1;
+        sweep.reset();
     }
 }

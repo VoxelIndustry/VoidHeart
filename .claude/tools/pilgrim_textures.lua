@@ -1343,6 +1343,29 @@ local function censerIcon()
   seed = saved
   return img
 end
+-- The Precentor's echo of another pilgrim's gift: the same sheet, each texel of it laid on four flat steps of pale green by how light it is against the
+-- rest of the gift, its clear texels kept clear, so a dark gift still reads pale over the dark figure. No randomness, so it leaves the others' textures be
+local ECHO = { hex("#6FC79E"), hex("#96DDB8"), hex("#BDEFD3"), hex("#E4FFF0") }
+local function echoOf(src)
+  local out = Image(src.width, src.height, ColorMode.RGB)
+  local low, high = 1, 0
+  local function light(v) return (0.3 * pc.rgbaR(v) + 0.59 * pc.rgbaG(v) + 0.11 * pc.rgbaB(v)) / 255 end
+  for px in src:pixels() do
+    if pc.rgbaA(px()) > 0 then
+      low = math.min(low, light(px()))
+      high = math.max(high, light(px()))
+    end
+  end
+  for px in src:pixels() do
+    local v = px()
+    if pc.rgbaA(v) > 0 then
+      local into = high > low and (light(v) - low) / (high - low) or 0.5
+      local c = ECHO[math.min(4, 1 + math.floor(into * 4))]
+      out:drawPixel(px.x, px.y, pc.rgba(pc.rgbaR(c), pc.rgbaG(c), pc.rgbaB(c), pc.rgbaA(v)))
+    end
+  end
+  return out
+end
 local veil = bloodVeil()
 if blocks then
   veil:saveAs(blocks .. "/blood_veil.png")
@@ -1354,25 +1377,33 @@ if blocks then
   for flame = 1, 4 do naveLampFlame(heights[flame], flame == 1):saveAs(blocks .. "/nave_lamp_flame_" .. flame .. ".png") end
 end
 if entity then
-  lace():saveAs(entity .. "/weeper_veil.png")
+  local laced = lace()
+  laced:saveAs(entity .. "/weeper_veil.png")
   stain():saveAs(entity .. "/weeper_tear.png")
   slug():saveAs(entity .. "/weeper_tear_fall.png")
   worn():saveAs(entity .. "/weepers_veil_worn.png")
-  oar():saveAs(entity .. "/ferryman_oar.png")
+  local oared = oar()
+  oared:saveAs(entity .. "/ferryman_oar.png")
   lantern():saveAs(entity .. "/lamplighter_lantern.png")
   dark():saveAs(entity .. "/lamplighter_dark.png")
   snuffer():saveAs(entity .. "/lamplighters_snuffer.png")
   ledger():saveAs(entity .. "/tallyman_ledger.png")
   tallyMark():saveAs(entity .. "/tally_mark.png")
   ledgerWorn():saveAs(entity .. "/tallymans_ledger.png")
-  almonerPurse():saveAs(entity .. "/almoner_purse.png")
+  local pursed = almonerPurse()
+  pursed:saveAs(entity .. "/almoner_purse.png")
   purseWorn():saveAs(entity .. "/almoners_purse.png")
-  thuriferCenser():saveAs(entity .. "/thurifer_censer.png")
+  local censed = thuriferCenser()
+  censed:saveAs(entity .. "/thurifer_censer.png")
   hymnRing():saveAs(entity .. "/hymn_ring.png")
   incensePuff():saveAs(entity .. "/incense_puff.png")
   censerWorn(false):saveAs(entity .. "/thurifers_censer.png")
   censerWorn(true):saveAs(entity .. "/thurifers_censer_glow.png")
   bitingCoin():saveAs(entity .. "/biting_coin.png")
+  echoOf(laced):saveAs(entity .. "/precentor_echo_veil.png")
+  echoOf(oared):saveAs(entity .. "/precentor_echo_oar.png")
+  echoOf(pursed):saveAs(entity .. "/precentor_echo_purse.png")
+  echoOf(censed):saveAs(entity .. "/precentor_echo_censer.png")
 end
 if items then
   icon():saveAs(items .. "/weepers_veil.png")

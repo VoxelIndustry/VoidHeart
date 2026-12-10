@@ -82,25 +82,37 @@ public class Thurifer extends Pilgrim
         int step = hymnStep(move);
         if (step < 0)
             return true;
+        return hymnTick(this, level, ticks, step, rings);
+    }
+
+    /** Works a hymn a tick for a pilgrim, its rings sent in turn once its telegraph ends and kept in a list; whether it is done. */
+    static boolean hymnTick(Pilgrim pilgrim, ServerLevel level, int ticks, int step, List<HymnRing> into)
+    {
         int since = ticks - TELEGRAPH;
         for (int ring = 0; ring < ThuriferPattern.rings(step); ring++)
             if (since == ThuriferPattern.sends(step, ring))
-                sing(level, ring);
+                sing(pilgrim, level, ring, into);
         return since >= ThuriferPattern.last(step) + ThuriferPattern.AFTER;
     }
 
     /** Sends a ring of its hymn out from under it, with that ring's note. */
     public void sing(ServerLevel level, int ring)
     {
-        if (!hallKnown())
+        sing(this, level, ring, rings);
+    }
+
+    /** Sends a ring of a pilgrim's hymn out from under it, with that ring's note, keeping it in a list. */
+    static void sing(Pilgrim pilgrim, ServerLevel level, int ring, List<HymnRing> into)
+    {
+        if (!pilgrim.hallKnown())
             return;
-        var low = hallLow();
-        var high = hallHigh();
-        double top = HymnRing.floorTop(level, getX(), getY() + 0.5, getZ());
-        var from = new Vec3(getX(), Double.isNaN(top) ? low.getY() : top, getZ());
-        rings.add(HymnRing.send(level, this, from, low, high));
-        level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.THURIFER_HYMN, SoundSource.HOSTILE, 3, TUNE[ring % TUNE.length]);
-        var censer = censer();
+        var low = pilgrim.hallLow();
+        var high = pilgrim.hallHigh();
+        double top = HymnRing.floorTop(level, pilgrim.getX(), pilgrim.getY() + 0.5, pilgrim.getZ());
+        var from = new Vec3(pilgrim.getX(), Double.isNaN(top) ? low.getY() : top, pilgrim.getZ());
+        into.add(HymnRing.send(level, pilgrim, from, low, high));
+        level.playSound(null, pilgrim.getX(), pilgrim.getY(), pilgrim.getZ(), VoidHeartSounds.THURIFER_HYMN, SoundSource.HOSTILE, 3, TUNE[ring % TUNE.length]);
+        var censer = censer(pilgrim);
         level.sendParticles(ParticleTypes.WHITE_SMOKE, censer.x, censer.y, censer.z, 6, 0.15, 0.1, 0.15, 0.02);
     }
 
@@ -121,12 +133,13 @@ public class Thurifer extends Pilgrim
     /** Where its censer hangs from its right hand. */
     public Vec3 censer()
     {
-        float radians = getYRot() * Mth.DEG_TO_RAD;
-        double aheadX = -Mth.sin(radians), aheadZ = Mth.cos(radians);
-        // Its right, a quarter turn from ahead
-        double rightX = -aheadZ, rightZ = aheadX;
-        return new Vec3(getX() + aheadX * CENSER_AHEAD + rightX * CENSER_RIGHT, getY() + CENSER_UP,
-                getZ() + aheadZ * CENSER_AHEAD + rightZ * CENSER_RIGHT);
+        return censer(this);
+    }
+
+    /** Where a pilgrim's censer hangs from its right hand. */
+    static Vec3 censer(Pilgrim pilgrim)
+    {
+        return pilgrim.inRightHand(CENSER_AHEAD, CENSER_RIGHT, CENSER_UP);
     }
 
     /** As the fight lays itself out or it falls, its rings are gone. */

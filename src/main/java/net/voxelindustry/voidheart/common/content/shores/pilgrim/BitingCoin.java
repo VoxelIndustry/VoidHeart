@@ -55,7 +55,7 @@ public class BitingCoin extends Entity
     /** How far off it is still drawn, in blocks, though it is small. */
     private static final double SEEN   = 64;
 
-    private @Nullable Almoner keeper;
+    private @Nullable Pilgrim keeper;
 
     public BitingCoin(EntityType<? extends BitingCoin> type, Level level)
     {
@@ -65,7 +65,7 @@ public class BitingCoin extends Entity
     }
 
     /** Flings a coin from the purse at a place to land on, flying so many ticks, to lie hidden there if it lands in a drift. */
-    public static BitingCoin fling(ServerLevel level, Almoner keeper, Vec3 lands, Vec3 purse, int flight, boolean hidden)
+    public static BitingCoin fling(ServerLevel level, Pilgrim keeper, Vec3 lands, Vec3 purse, int flight, boolean hidden)
     {
         var coin = new BitingCoin(VoidHeartEntities.BITING_COIN, level);
         coin.keeper = keeper;

@@ -8521,6 +8521,17 @@
       }
     ]
   },
+  "entity.precentor.cue": {
+    "subtitle": "subtitles.voidheart.entity.precentor.cue",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.basedrum",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 1.0
+      }
+    ]
+  },
   "entity.hymn_ring.burn": {
     "subtitle": "subtitles.voidheart.entity.hymn_ring.burn",
     "sounds": [

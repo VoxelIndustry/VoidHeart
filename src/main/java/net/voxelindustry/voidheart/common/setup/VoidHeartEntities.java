@@ -181,6 +181,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.TallyMark> TALLY_MARK;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.Almoner> ALMONER;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.Thurifer> THURIFER;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.Precentor> PRECENTOR;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.HymnRing> HYMN_RING;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.CenserRing> CENSER_RING;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.BitingCoin> BITING_COIN;
@@ -407,6 +408,13 @@ public class VoidHeartEntities
                 .fireImmune()
                 .clientTrackingRange(12));
         FabricDefaultAttributeRegistry.register(THURIFER, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes());
+        PRECENTOR = register("precentor", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.pilgrim.Precentor::new,
+                        MobCategory.MONSTER)
+                .sized(1.2F, 3.5F)
+                .eyeHeight(3.0F)
+                .fireImmune()
+                .clientTrackingRange(12));
+        FabricDefaultAttributeRegistry.register(PRECENTOR, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes());
         HYMN_RING = register("hymn_ring", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.pilgrim.HymnRing>of(
                         net.voxelindustry.voidheart.common.content.shores.pilgrim.HymnRing::new, MobCategory.MISC)
                 .sized(0.5F, 0.5F)
