@@ -39,6 +39,7 @@ public final class ShoresEnvironment
         net.voxelindustry.voidheart.common.content.shores.natives.BackwashSurf.register();
         ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimHalls::tickServer);
         net.voxelindustry.voidheart.common.content.shores.pilgrim.WeepersVeil.register();
+        net.voxelindustry.voidheart.common.content.shores.pilgrim.LamplightersSnuffer.register();
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(server -> net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimHalls.reset());
         WEEPING_SPLASH = Registry.register(BuiltInRegistries.PARTICLE_TYPE, Identifier.fromNamespaceAndPath(MODID, "weeping_splash"), FabricParticleTypes.simple(false));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ShoresClocks.sendTo(handler.getPlayer()));

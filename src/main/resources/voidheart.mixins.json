@@ -52,6 +52,7 @@
     "MixinPlayerLevitationBelt",
     "MixinEntityOarTide",
     "MixinLivingEntityOarStride",
+    "MixinLivingEntitySnufferShade",
     "MixinPlayerBloodWading",
     "MixinPlayerShieldingApparatus",
     "ExperienceOrbAccessor",

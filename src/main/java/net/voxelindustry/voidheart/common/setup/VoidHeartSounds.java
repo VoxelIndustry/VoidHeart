@@ -317,6 +317,7 @@ public final class VoidHeartSounds
     public static final SoundEvent LAMPLIGHTER_KINDLE    = register("entity.lamplighter.kindle");
     public static final SoundEvent DARK_HAND_RISE        = register("entity.dark_hand.rise");
     public static final SoundEvent DARK_HAND_GRASP       = register("entity.dark_hand.grasp");
+    public static final SoundEvent LAMPLIGHTERS_SNUFFER_SHADE = register("item.lamplighters_snuffer.shade");
     public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");
     public static final SoundEvent SALT_PITS_MOOD        = register("ambient.salt_pits.mood");
     public static final SoundEvent SALT_PITS_ADDITIONS   = register("ambient.salt_pits.additions");

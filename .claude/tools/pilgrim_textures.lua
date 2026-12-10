@@ -567,6 +567,95 @@ local function oarIcon()
   return img
 end
 
+-- The Lamplighter's Snuffer as worn, on a sheet of its own its model's boxes take their faces from: a long rod of the lantern's bronze blackened by smoke,
+-- a knob at its grip, and at its end a small bell, cap, body and rim, patina gathered on it and its mouth sooty round a last green ember. Its own seed
+local SOOT = { "#0B0A0C", "#141216", "#1C1A1E" }
+local SNUFFER_BOXES = {
+  rod = { 0, 0, 1, 11, 1 }, knob = { 4, 0, 2, 2, 2 }, cap = { 12, 0, 2, 1, 2 }, bell = { 0, 16, 3, 2, 3 }, rim = { 12, 16, 4, 1, 4 },
+}
+local function paintBox(img, b, paint)
+  local u, v, w, h, d = b[1], b[2], b[3], b[4], b[5]
+  local faces = {
+    { "down", u + d, v, w, d }, { "up", u + d + w, v, w, d },
+    { "west", u, v + d, d, h }, { "north", u + d, v + d, w, h }, { "east", u + d + w, v + d, d, h }, { "south", u + d + w + d, v + d, w, h },
+  }
+  for _, face in ipairs(faces) do
+    for y = 0, face[5] - 1 do
+      for x = 0, face[4] - 1 do
+        local color = paint(face[1], x, y, face[4], face[5])
+        if color then img:drawPixel(face[2] + x, face[3] + y, hex(color)) end
+      end
+    end
+  end
+end
+local function snuffer()
+  local saved = seed
+  seed = 2050
+  local img = Image(32, 32, ColorMode.RGB)
+  -- The rod: blackened bronze, a shade lighter now and then where the smoke wore off, its ends dark
+  paintBox(img, SNUFFER_BOXES.rod, function(face, x, y, w, h)
+    if face == "up" or face == "down" then return BRONZE[1] end
+    local r = rand()
+    if r < 0.18 then return BRONZE[2] elseif r < 0.3 then return SOOT[3] end
+    return BRONZE[1]
+  end)
+  paintBox(img, SNUFFER_BOXES.knob, cageShade)
+  paintBox(img, SNUFFER_BOXES.cap, cageShade)
+  paintBox(img, SNUFFER_BOXES.bell, cageShade)
+  -- The rim: bronze round the mouth, soot inside it and an ember at its heart, on both ends since the body hides the one toward the cap
+  paintBox(img, SNUFFER_BOXES.rim, function(face, x, y, w, h)
+    if face == "up" or face == "down" then
+      if x == 0 or y == 0 or x == w - 1 or y == h - 1 then return BRONZE[randInt(2, 3)] end
+      if x == 1 and y == 2 then return FLAME[5] end
+      return SOOT[randInt(1, 2)]
+    end
+    return rand() < 0.3 and PATINA[randInt(1, 2)] or BRONZE[3]
+  end)
+  seed = saved
+  return img
+end
+
+-- The Snuffer's icon: the rod corner to corner from its knob at the bottom left, a hook at its tip and the bell hanging from it, lit on its left, its rim
+-- darker and patina low on it. Brighter than the worn rod, so it reads on a slot
+local SHINE = "#8C7D5E"
+local SNUFFER_ICON = {
+  "................",
+  "................",
+  "................",
+  "..........HHh...",
+  ".........R...h..",
+  "........Rr..Bb..",
+  ".......Rr..BBbd.",
+  "......Rr...Bpbd.",
+  ".....Rr...BbbppD",
+  "....Rr..........",
+  "...Rr...........",
+  "..Rr............",
+  ".KK.............",
+  "Kkk.............",
+  "kk..............",
+  "................",
+}
+local function snufferIcon()
+  local saved = seed
+  seed = 2051
+  local img = Image(16, 16, ColorMode.RGB)
+  local colors = {
+    K = SHINE, k = BRONZE[3], H = BRONZE[4], h = BRONZE[3], B = SHINE, b = BRONZE[4], d = BRONZE[3], D = BRONZE[2], p = PATINA[3],
+  }
+  for y = 1, 16 do
+    for x = 1, 16 do
+      local c = SNUFFER_ICON[y]:sub(x, x)
+      local color = colors[c]
+      if c == "R" then color = rand() < 0.3 and BRONZE[4] or BRONZE[3] end
+      if c == "r" then color = rand() < 0.3 and BRONZE[1] or BRONZE[2] end
+      if color then img:drawPixel(x - 1, y - 1, hex(color)) end
+    end
+  end
+  seed = saved
+  return img
+end
+
 local veil = bloodVeil()
 if blocks then
   veil:saveAs(blocks .. "/blood_veil.png")
@@ -583,10 +672,12 @@ if entity then
   oar():saveAs(entity .. "/ferryman_oar.png")
   lantern():saveAs(entity .. "/lamplighter_lantern.png")
   dark():saveAs(entity .. "/lamplighter_dark.png")
+  snuffer():saveAs(entity .. "/lamplighters_snuffer.png")
 end
 if items then
   icon():saveAs(items .. "/weepers_veil.png")
   oarIcon():saveAs(items .. "/ferrymans_oar.png")
+  snufferIcon():saveAs(items .. "/lamplighters_snuffer.png")
 end
 if slots then slotIcon():saveAs(slots .. "/relic.png") end
 if sample then

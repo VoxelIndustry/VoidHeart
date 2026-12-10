@@ -8399,5 +8399,16 @@
         "volume": 0.9
       }
     ]
+  },
+  "item.lamplighters_snuffer.shade": {
+    "subtitle": "subtitles.voidheart.item.lamplighters_snuffer.shade",
+    "sounds": [
+      {
+        "name": "minecraft:block.candle.extinguish",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.8
+      }
+    ]
   }
 }

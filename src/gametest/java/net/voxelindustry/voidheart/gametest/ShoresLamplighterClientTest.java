@@ -18,6 +18,7 @@ import net.voxelindustry.voidheart.common.content.shores.pilgrim.NaveLampBlock;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimRunes;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimState;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.shores.ShoresCitadel;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
@@ -242,6 +243,9 @@ public class ShoresLamplighterClientTest implements FabricClientGameTest
                             .is(ShoresContent.BLOOD_VEIL))
                     && lamps.stream().allMatch(each -> flame(minecraft, each) == LamplighterPattern.FULL));
             server.runOnServer(minecraft -> expect(!PilgrimState.get(minecraft).stands(dominion), "The Lamplighter's fall should be kept"));
+            waitFor(context, server, SETTLE_TICKS * 3, "The player who fought the Lamplighter should be given its snuffer once", minecraft ->
+                    player(minecraft).getInventory().contains(stack -> stack.is(VoidHeartItems.LAMPLIGHTERS_SNUFFER))
+                    && PilgrimState.get(minecraft).owed(player(minecraft).getUUID()) == 0);
             server.runCommand("execute as @a at @a run voidheart shores pilgrim reset");
             waitFor(context, server, RAISE_WAIT_TICKS, "The Lamplighter should re-form before its throne", minecraft ->
             {
