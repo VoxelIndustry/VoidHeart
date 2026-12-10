@@ -17,5 +17,8 @@
   ],
   "recipes": [
     "voidheart:altar/azurium_spike"
+  ],
+  "pages": [
+    "voidheart:rib_bone"
   ]
 }

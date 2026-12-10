@@ -32,7 +32,8 @@ public final class Breach
             Codec.INT.optionalFieldOf("front", 0).forGetter(Breach::front),
             Tentacle.CODEC.listOf().optionalFieldOf("tentacles", List.of()).forGetter(Breach::tentacles),
             Regrow.CODEC.listOf().optionalFieldOf("regrow", List.of()).forGetter(Breach::regrowList),
-            Codec.LONG.optionalFieldOf("instance", ANY_BREAK).forGetter(Breach::instance)
+            Codec.LONG.optionalFieldOf("instance", ANY_BREAK).forGetter(Breach::instance),
+            BreachSiege.CODEC.optionalFieldOf("siege").forGetter(breach -> java.util.Optional.of(breach.siege))
     ).apply(instance, Breach::new));
 
     /**
@@ -58,9 +59,10 @@ public final class Breach
     private int    front;
     private final List<Tentacle> tentacles = new ArrayList<>();
     private final Int2LongOpenHashMap regrowAt = new Int2LongOpenHashMap();
+    private final BreachSiege siege;
 
     private Breach(long node, int x, int y, int z, long brokeAt, double mass, int ribs, int ribBlocks, int front, List<Tentacle> tentacles,
-            List<Regrow> regrow, long instance)
+            List<Regrow> regrow, long instance, java.util.Optional<BreachSiege> siege)
     {
         this.node = node;
         this.x = x;
@@ -79,11 +81,37 @@ public final class Breach
             if (tentacle.rib() >= 0 && tentacle.rib() < this.ribs && tentacle(tentacle.rib()) == null)
                 this.tentacles.add(tentacle);
         regrow.forEach(wait -> regrowAt.put(wait.pool(), wait.at()));
+        this.siege = siege.orElseGet(BreachSiege::new);
     }
 
     public static Breach broken(long node, int x, int z, long now, long instance)
     {
-        return new Breach(node, x, UNFORMED, z, now, 0, 0, 0, 0, List.of(), List.of(), instance == ANY_BREAK ? instance + 1 : instance);
+        return new Breach(node, x, UNFORMED, z, now, 0, 0, 0, 0, List.of(), List.of(), instance == ANY_BREAK ? instance + 1 : instance,
+                java.util.Optional.empty());
+    }
+
+    /**
+     * What players have done toward closing it.
+     */
+    public BreachSiege siege()
+    {
+        return siege;
+    }
+
+    /**
+     * Ribs grown and not broken.
+     */
+    public int ribsUnbroken()
+    {
+        return ribs - BreachClosing.broken(ribs, siege.brokenMask());
+    }
+
+    /**
+     * Contravoid it takes to suture.
+     */
+    public int sutureCost()
+    {
+        return BreachClosing.sutureCost(ribs);
     }
 
     public long node()
@@ -282,8 +310,9 @@ public final class Breach
      */
     public float ribsStanding(int blocksInRisingRib)
     {
+        int standing = ribsUnbroken();
         if (ribs >= InvasionBalance.RIBS || blocksInRisingRib <= 0)
-            return ribs;
-        return ribs + Math.min(1, ribBlocks / (float) blocksInRisingRib);
+            return standing;
+        return standing + Math.min(1, ribBlocks / (float) blocksInRisingRib);
     }
 }

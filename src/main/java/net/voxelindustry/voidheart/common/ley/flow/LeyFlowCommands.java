@@ -114,8 +114,10 @@ public final class LeyFlowCommands
         boolean awakened = LatticeLeyFlow.isAwakened(level, nodeId);
         float taint = Ley.taint(level, nodeId);
         double nodeFlow = LatticeLeyFlow.nodeFlow(level, nodeId);
-        source.sendSuccess(() -> Component.literal(String.format("Node %d: power %.2f × tide %.2f (moon phase %d) × awakened %.1f × taint %.2f = %.2f ley",
-                nodeId, node.power(), LeyFlowMath.tide(phase), phase, awakened ? LeyFlowBalance.AWAKENED : 1D, LeyFlowMath.taintFactor(taint), nodeFlow)), false);
+        double scar = net.voxelindustry.voidheart.common.invasion.Breaches.isScarred(level, nodeId)
+                ? net.voxelindustry.voidheart.common.invasion.InvasionBalance.SCAR_FLOW : 1;
+        source.sendSuccess(() -> Component.literal(String.format("Node %d: power %.2f × tide %.2f (moon phase %d) × awakened %.1f × taint %.2f × scar %.2f = %.2f ley",
+                nodeId, node.power(), LeyFlowMath.tide(phase), phase, awakened ? LeyFlowBalance.AWAKENED : 1D, LeyFlowMath.taintFactor(taint), scar, nodeFlow)), false);
         source.sendSuccess(() -> Component.literal(String.format("Claimed on the node %.2f, %d downstream lines",
                 LatticeLeyFlow.claimedOnNode(level, nodeId), topology.get().downstreamLines(nodeId))), false);
 

@@ -189,6 +189,31 @@ public final class InvasionBalance
     public static final int    SWARM_HOVER_HEIGHT   = 3;
     public static final int    SWARM_LOOK_DOWN      = 32;
 
+    // Closing: a rib takes this much harm from blows before it breaks, and the bone it was drops a bone a block by this chance. A breach left alone this
+    // long since a rib last broke, a blow last landed or Contravoid last came in mends its ribs' harm and starts regrowing the broken ones
+    public static final float  RIB_HEALTH          = 120;
+    public static final float  RIB_BONE_DROP       = 0.15F;
+    public static final int    RIB_REGROW_TICKS    = 60 * 20;
+    // A blow wakes the breach round it: its gorgers this far off turn on the striker, its cocoons this far off hear the blow, and its pus clusters
+    // this near the blow swell a stage by this chance
+    public static final int    BLOW_GORGER_RANGE   = 48;
+    public static final int    BLOW_COCOON_RANGE   = 24;
+    public static final int    BLOW_PUSTULE_RANGE  = 6;
+    public static final float  BLOW_PUSTULE_SWELL  = 0.35F;
+    // Contravoid to suture the tear, by the ribs it grew, at least one rib's worth; and how long it draws shut once paid with every rib down
+    public static final int    SUTURE_PER_RIB      = 2000;
+    public static final int    SUTURE_CLOSE_TICKS  = 60;
+    // Once sutured, the flesh dies back from the core outward this many columns a tick, this far past the breach's reach or a nexus's radius
+    public static final int    WITHER_COLUMNS_PER_TICK = 2;
+    public static final int    WITHER_MARGIN       = 8;
+    // How far its tentacles dig their pools, past which nothing of a breach with ribs is found
+    public static final int    POOL_REACH          = Math.round(TENTACLE_FROM) + TENTACLE_REACH + DIG_DISTANCE;
+    // A closed node's scar: its taint never heals under the floor, it keeps this share of its flow, and broken again it starts with this share of the
+    // last breach's mass and grows one rib fewer than it did, never fewer than one
+    public static final float  SCAR_TAINT_FLOOR    = 40;
+    public static final double SCAR_FLOW           = 0.75;
+    public static final double REBREAK_MASS_SHARE  = 0.5;
+
     private InvasionBalance()
     {
     }

@@ -7,6 +7,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.voxelindustry.voidheart.common.content.salt.SaltWard;
+import net.voxelindustry.voidheart.common.invasion.BreachClosing;
+import net.voxelindustry.voidheart.common.invasion.Breaches;
 import net.voxelindustry.voidheart.common.ley.TaintStage;
 import net.voxelindustry.voidheart.common.ley.flow.LatticeLeyFlow;
 import net.voxelindustry.voidheart.common.ley.flow.LeyFlowBalance;
@@ -14,7 +16,7 @@ import net.voxelindustry.voidheart.common.ley.flow.LeyTopology;
 
 /**
  * Taint over time: gains from conversion and from anything calling {@code Ley.addTaint}, the share passed downstream,
- * slowing by salt, and healing that never stops. Runs once per {@link LeyFlowBalance#WINDOW_TICKS} on the overworld.
+ * slowing by salt, and healing that never stops, though a node scarred by a closed breach heals no lower than its scar. Runs once per {@link LeyFlowBalance#WINDOW_TICKS} on the overworld.
  */
 public final class LeyTaint
 {
@@ -55,8 +57,13 @@ public final class LeyTaint
     {
         if (!(amount > 0))
         {
+            // Healing stops at a scar's floor
             if (amount < 0)
-                LeyTaintState.get(level).add(nodeId, amount);
+            {
+                var state = LeyTaintState.get(level);
+                float before = state.taint(nodeId);
+                state.set(nodeId, BreachClosing.healed(before, before + amount, Breaches.isScarred(level, nodeId)));
+            }
             return;
         }
 
@@ -134,7 +141,10 @@ public final class LeyTaint
         var nodes = new LongOpenHashSet(state.tainted());
         nodes.addAll(gains.keySet());
         for (long node : nodes)
-            state.set(node, LeyTaintMath.step(state.taint(node), gains.get(node), WINDOW_MINUTES));
+        {
+            float before = state.taint(node);
+            state.set(node, BreachClosing.healed(before, LeyTaintMath.step(before, gains.get(node), WINDOW_MINUTES), Breaches.isScarred(level, node)));
+        }
 
         CONVERTED.clear();
         WEIGHTED.clear();
