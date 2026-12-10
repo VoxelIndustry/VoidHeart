@@ -68,6 +68,8 @@ public final class ShoresCitadel implements ShoresStructure
     /** How high the dais stands over the hall's floor. */
     public static final int DAIS_RISE = 3;
     public static final int THRONE_V = 78;
+    /** How many blocks in from its hall's north end the throne's station stands, so a client that knows only the hall's corners finds it. */
+    public static final int THRONE_IN = HALL_V1 - 2 - (THRONE_V - 3);
     static final int SPIRE_V0      = 86, SPIRE_V1 = 96, SPIRE_HALF = 6, SPIRE_TOP = 62;
     /** How far under the spire's cap throne sight looks out from. */
     static final int EYE_UNDER_TOP = 4;

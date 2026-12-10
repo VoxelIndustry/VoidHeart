@@ -2,18 +2,21 @@ package net.voxelindustry.voidheart.gametest;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.render.shores.IncenseRender;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.HymnRing;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimRunes;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimState;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Thurifer;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.ThuriferIncense;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.ThuriferPattern;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
@@ -23,6 +26,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
@@ -49,6 +53,9 @@ public class ShoresThuriferClientTest implements FabricClientGameTest
     private static final float  HURT      = 2;
     /** How high over the floor the player is held to pass over the rings. */
     private static final double ALOFT     = 1.0;
+    /** Long enough for its incense to gather as it wakes and thin away as it falls. */
+    private static final int    GATHER_TICKS = 80;
+    private static final int    THIN_TICKS   = 50;
     /** Long enough for it to rest, sing a whole hymn and its rings to cross the nave to the player. */
     private static final int    HYMN_WAIT = Pilgrim.TELEGRAPH + ThuriferPattern.last(PilgrimRunes.STEPS - 1) + 200;
 
@@ -101,8 +108,13 @@ public class ShoresThuriferClientTest implements FabricClientGameTest
                     citadel.wayIn().stream().allMatch(cell -> VoidShores.level(minecraft).getBlockState(new BlockPos(cell[0], cell[1], cell[2]))
                             .is(ShoresContent.BLOOD_VEIL)));
 
-            // Down the nave, seen from behind the player, it sings and its rings run out along the floor
+            // Its incense gathers round the throne as it wakes, the nave left clear; held over the floor, the player sees it gather
             context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+            hold(context, server, GATHER_TICKS, minecraft -> holdAt(minecraft, naveX, hall[1] + ALOFT, naveZ, atThrone));
+            context.takeScreenshot("shores-thurifer-incense");
+            expect(thickness(context) == 0, "The nave should be clear of incense as the Thurifer wakes");
+
+            // Down the nave, seen from behind the player, it sings and its rings run out along the floor
             float[] health = new float[1];
             server.runOnServer(minecraft -> health[0] = player(minecraft).getHealth());
             waitFor(context, server, MOVE_WAIT_TICKS, "The Thurifer should send its rings out", minecraft ->
@@ -137,39 +149,58 @@ public class ShoresThuriferClientTest implements FabricClientGameTest
                     aloft(minecraft, hall, naveX, naveZ, atThrone, lowest, coming, passed) && passed.size() >= 2);
             expect(lowest[0] >= health[0], "No ring should burn a player held over the floor, from " + health[0] + " to " + lowest[0]);
 
-            // Its pattern grown, its hymn sends a ring more; seen from below the dais, its censer swings
-            server.runCommand("execute as @a at @a run voidheart shores pilgrim rune " + PilgrimRunes.STEP_EVERY);
-            Set<Integer> before = new HashSet<>(), sent = new HashSet<>();
+            // Seen from below the dais, its censer swings as it sings
             double belowX = throne[0] + 3.5, belowZ = throne[2] + 10.5;
+            Set<Integer> before = new HashSet<>(), sent = new HashSet<>();
             context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            server.runOnServer(minecraft ->
-            {
-                var thurifer = thurifer(minecraft, hall);
-                holdAt(minecraft, belowX, hall[1] + ALOFT, belowZ, thurifer.position().add(0, 2, 0));
-                rings(minecraft, hall).forEach(ring -> before.add(ring.getId()));
-                thurifer.startMove((byte) (Thurifer.HYMN + 1), player(minecraft));
-            });
-            waitFor(context, server, Pilgrim.TELEGRAPH + ThuriferPattern.beat(1) + SETTLE_TICKS, "The grown hymn should begin", minecraft ->
+            hymn(server, hall, 0, belowX, belowZ, before);
+            waitFor(context, server, Pilgrim.TELEGRAPH + ThuriferPattern.beat(0) + SETTLE_TICKS, "The hymn should begin", minecraft ->
             {
                 holdAt(minecraft, belowX, hall[1] + ALOFT, belowZ, thurifer(minecraft, hall).position().add(0, 2, 0));
-                return sent(minecraft, hall, before, sent) >= ThuriferPattern.beat(1) / 2;
+                return sent(minecraft, hall, before, sent) >= ThuriferPattern.beat(0) / 2;
             });
             context.takeScreenshot("shores-thurifer-swing");
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
-            waitFor(context, server, ThuriferPattern.last(1) + SETTLE_TICKS, "The grown hymn should send all its rings", minecraft ->
+            waitFor(context, server, ThuriferPattern.last(0) + ThuriferPattern.AFTER + SETTLE_TICKS, "The hymn should end", minecraft ->
             {
-                holdAt(minecraft, naveX, hall[1] + ALOFT, naveZ, atThrone);
+                holdAt(minecraft, belowX, hall[1] + ALOFT, belowZ, null);
+                return thurifer(minecraft, hall).move() != Thurifer.HYMN;
+            });
+
+            // Its pattern grown, its hymn sends a ring more, seen from back down the nave as its incense rolls on toward the player
+            server.runCommand("execute as @a at @a run voidheart shores pilgrim rune " + PilgrimRunes.STEP_EVERY);
+            double backZ = naveZ + NAVE_BACK;
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+            before.clear();
+            sent.clear();
+            hymn(server, hall, 1, naveX, backZ, before);
+            waitFor(context, server, Pilgrim.TELEGRAPH + ThuriferPattern.last(1) + SETTLE_TICKS, "The grown hymn should send all its rings", minecraft ->
+            {
+                holdAt(minecraft, naveX, hall[1] + ALOFT, backZ, atThrone);
                 sent(minecraft, hall, before, sent);
                 return sent.size() >= ThuriferPattern.rings(1);
             });
             context.takeScreenshot("shores-thurifer-grown");
             waitFor(context, server, ThuriferPattern.AFTER + SETTLE_TICKS, "The grown hymn should end", minecraft ->
             {
-                holdAt(minecraft, naveX, hall[1] + ALOFT, naveZ, atThrone);
+                holdAt(minecraft, naveX, hall[1] + ALOFT, backZ, atThrone);
                 sent(minecraft, hall, before, sent);
                 return thurifer(minecraft, hall).move() != Thurifer.HYMN + 1;
             });
             expect(sent.size() == ThuriferPattern.rings(1), "A grown hymn should send " + ThuriferPattern.rings(1) + " rings, not " + sent.size());
+
+            // Rolled on, the incense closes round the player down the nave, and they see only a few blocks
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+            hold(context, server, rollTicks(0, PilgrimRunes.STEP_EVERY), minecraft -> holdAt(minecraft, naveX, hall[1] + ALOFT, naveZ, atThrone));
+            context.takeScreenshot("shores-thurifer-incense-inside");
+            expect(thickness(context) >= 0.5F, "Down the nave, the player should stand in the incense at the fifth rune");
+
+            // At the last rune the incense fills the hall but for the floor by the way in
+            int last = PilgrimRunes.RUNES - 1;
+            server.runCommand("execute as @a at @a run voidheart shores pilgrim rune " + last);
+            double doorZ = hall[5] - 3.5;
+            hold(context, server, rollTicks(PilgrimRunes.STEP_EVERY, last), minecraft -> holdAt(minecraft, naveX, hall[1] + ALOFT, doorZ, atThrone));
+            context.takeScreenshot("shores-thurifer-incense-last");
+            expect(thickness(context) == 0, "The floor by the way in should stay clear of the incense at the last rune");
 
             // Slain, it falls: the veil lifts, its rings are gone and its fall is kept, and reset it re-forms
             server.runCommand("effect clear @a minecraft:invisibility");
@@ -188,6 +219,8 @@ public class ShoresThuriferClientTest implements FabricClientGameTest
                        && rings(minecraft, hall).isEmpty();
             });
             server.runOnServer(minecraft -> expect(!PilgrimState.get(minecraft).stands(dominion), "The Thurifer's fall should be kept"));
+            hold(context, server, THIN_TICKS, minecraft -> holdAt(minecraft, naveX, hall[1] + ALOFT, naveZ, atThrone));
+            expect(thickness(context) == 0, "The incense should thin away once the Thurifer falls");
             server.runCommand("execute as @a at @a run voidheart shores pilgrim reset");
             waitFor(context, server, RAISE_WAIT_TICKS, "The Thurifer should re-form before its throne", minecraft ->
             {
@@ -235,6 +268,41 @@ public class ShoresThuriferClientTest implements FabricClientGameTest
                 oldest = Math.max(oldest, ring.tickCount);
             }
         return oldest;
+    }
+
+    /** Sets the Thurifer singing a hymn of a step of its pattern at once, the player held over the floor, noting the rings already out. */
+    private static void hymn(TestServerContext server, int[] hall, int step, double x, double z, Set<Integer> before)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var thurifer = thurifer(minecraft, hall);
+            holdAt(minecraft, x, hall[1] + ALOFT, z, thurifer.position().add(0, 2, 0));
+            rings(minecraft, hall).forEach(ring -> before.add(ring.getId()));
+            thurifer.startMove((byte) (Thurifer.HYMN + step), player(minecraft));
+        });
+    }
+
+    /** Holds the player a number of ticks. */
+    private static void hold(ClientGameTestContext context, TestServerContext server, int ticks, Consumer<MinecraftServer> holding)
+    {
+        int[] held = new int[1];
+        waitFor(context, server, ticks + SETTLE_TICKS, "The player should be held", minecraft ->
+        {
+            holding.accept(minecraft);
+            return ++held[0] >= ticks;
+        });
+    }
+
+    /** How long the incense takes to roll on from one count of runes broken to another, and settle. */
+    private static int rollTicks(int from, int to)
+    {
+        return (int) Math.ceil((ThuriferIncense.reach(to) - ThuriferIncense.reach(from)) / IncenseRender.ROLLS) + SETTLE_TICKS;
+    }
+
+    /** How deep in the Thurifer's incense the player's eye stands, as their client draws it. */
+    private static float thickness(ClientGameTestContext context)
+    {
+        return context.computeOnClient(minecraft -> IncenseRender.thickness(minecraft.level, minecraft.player.getEyePosition()));
     }
 
     /** Keeps the player at a place, looking at a point, or as they look. */

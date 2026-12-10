@@ -1245,6 +1245,37 @@ local function hymnRing()
   seed = saved
   return img
 end
+-- Puffs of the Thurifer's incense, four in a sheet, each a lumpy bank of a few overlapping rounds, lighter on top, in flat steps of alpha
+local SMOKE = { "#A8A49C", "#CDCAC2", "#EAE7E0" }
+local function incensePuff()
+  local saved = seed
+  seed = 2160
+  local img = Image(64, 64, ColorMode.RGBA)
+  for puff = 0, 3 do
+    local ox, oy = (puff % 2) * 32, (puff // 2) * 32
+    local rounds = {}
+    for round = 1, randInt(3, 5) do
+      rounds[round] = { x = randInt(9, 22), y = randInt(11, 21), r = randInt(6, 9) }
+    end
+    for y = 0, 31 do
+      for x = 0, 31 do
+        local deepest = 0
+        for _, round in ipairs(rounds) do
+          local d = math.sqrt((x + 0.5 - round.x) ^ 2 + (y + 0.5 - round.y) ^ 2)
+          deepest = math.max(deepest, 1 - d / round.r)
+        end
+        if deepest > 0 then
+          local alpha = deepest > 0.55 and 120 or deepest > 0.25 and 80 or 40
+          local shade = y < 13 and 3 or y < 21 and 2 or 1
+          if rand() < 0.2 then shade = math.max(1, math.min(3, shade + (rand() < 0.5 and 1 or -1))) end
+          img:drawPixel(ox + x, oy + y, hex(SMOKE[shade], alpha))
+        end
+      end
+    end
+  end
+  seed = saved
+  return img
+end
 local veil = bloodVeil()
 if blocks then
   veil:saveAs(blocks .. "/blood_veil.png")
@@ -1271,6 +1302,7 @@ if entity then
   purseWorn():saveAs(entity .. "/almoners_purse.png")
   thuriferCenser():saveAs(entity .. "/thurifer_censer.png")
   hymnRing():saveAs(entity .. "/hymn_ring.png")
+  incensePuff():saveAs(entity .. "/incense_puff.png")
   bitingCoin():saveAs(entity .. "/biting_coin.png")
 end
 if items then
