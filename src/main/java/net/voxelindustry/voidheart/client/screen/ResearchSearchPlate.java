@@ -61,6 +61,7 @@ final class ResearchSearchPlate
     private List<ResearchSearch.Hit> hits = List.of();
     private int                      chosen;
     private int                      centre;
+    private String                   hint = "";
 
     /**
      * @param index builds what may be found, from what the screen shows now; it is built again after {@link #forget()}
@@ -118,6 +119,11 @@ final class ResearchSearchPlate
         field.setFocused(false);
     }
 
+    String hint()
+    {
+        return hint;
+    }
+
     List<ResearchSearch.Hit> hits()
     {
         return hits;
@@ -150,6 +156,21 @@ final class ResearchSearchPlate
             search = index.get();
         hits = search.search(field.getValue(), LIMIT);
         chosen = 0;
+        // What is found best is suggested first, then any name at all
+        var names = new java.util.ArrayList<String>();
+        hits.forEach(hit -> names.add(hit.entry().name()));
+        names.addAll(search.entryNames());
+        hint = SearchHint.complete(field.getValue(), names);
+    }
+
+    /** Takes the suggestion shown, if any. */
+    private boolean acceptHint()
+    {
+        if (hint.isEmpty() || !SearchHint.shown(field))
+            return false;
+        field.setValue(field.getValue() + hint);
+        field.moveCursorToEnd(false);
+        return true;
     }
 
     /**
@@ -166,6 +187,7 @@ final class ResearchSearchPlate
                 else
                     field.setValue("");
             }
+            case InputConstants.KEY_TAB -> acceptHint();
             case InputConstants.KEY_UP -> chosen = hits.isEmpty() ? 0 : Math.floorMod(chosen - 1, hits.size());
             case InputConstants.KEY_DOWN -> chosen = hits.isEmpty() ? 0 : Math.floorMod(chosen + 1, hits.size());
             case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER ->
@@ -196,6 +218,13 @@ final class ResearchSearchPlate
         }
         if (plate().contains(mouseX, mouseY))
         {
+            // A right press clears what was typed
+            if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT)
+            {
+                field.setValue("");
+                focus();
+                return true;
+            }
             focus();
             // Within the text, the press places the caret too
             field.mouseClicked(event, doubleClick);
@@ -235,6 +264,8 @@ final class ResearchSearchPlate
     /** The results, drawn over everything else on the screen as a tooltip is. */
     void extractResults(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
     {
+        if (field.visible)
+            SearchHint.extract(graphics, font, field, hint);
         if (!resultsShown())
             return;
         var results = results();

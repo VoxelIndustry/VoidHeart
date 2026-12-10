@@ -84,6 +84,12 @@ public final class ResearchSearch
         bodies = this.entries.stream().map(entry -> fold(entry.body())).toList();
     }
 
+    /** Every name that may be found, as written. */
+    public List<String> entryNames()
+    {
+        return entries.stream().map(Entry::name).toList();
+    }
+
     public int size()
     {
         return entries.size();

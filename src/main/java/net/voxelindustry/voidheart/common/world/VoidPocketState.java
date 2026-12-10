@@ -142,6 +142,8 @@ public class VoidPocketState extends SavedData
         heartData.heartRise(blueprint.variant().profile().heartRise());
         heartData.variant(blueprint.variant());
         PocketBuilder.build(voidWorld, pos, blueprint);
+        // A pocket made for a player already online is held from now, not only from their next login
+        net.voxelindustry.voidheart.common.world.pocket.PocketChunkHold.hold(voidWorld.getServer(), player);
     }
 
     public static void placeHeart(ServerLevel voidWorld, BlockPos pos, UUID owner)

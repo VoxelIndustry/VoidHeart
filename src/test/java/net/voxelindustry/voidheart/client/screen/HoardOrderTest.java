@@ -52,4 +52,13 @@ class HoardOrderTest
         assertThat(HoardOrder.Sort.COUNT.next()).isEqualTo(HoardOrder.Sort.NAME);
         assertThat(HoardOrder.Sort.MOD.next()).isEqualTo(HoardOrder.Sort.COUNT);
     }
+
+    @Test
+    void aSearchFindsANameBeforeATooltipAndReadsNoTooltipItNeedsNot()
+    {
+        assertThat(HoardOrder.match("arm", "Armor Stand", () -> { throw new AssertionError("read"); })).isEqualTo(HoardOrder.NAME_MATCH);
+        assertThat(HoardOrder.match("", "Dirt", () -> { throw new AssertionError("read"); })).isEqualTo(HoardOrder.NAME_MATCH);
+        assertThat(HoardOrder.match("arm", "Avenging Reach I", () -> "Eat it to grow a first void Arm")).isEqualTo(HoardOrder.TOOLTIP_MATCH);
+        assertThat(HoardOrder.match("arm", "Dirt", () -> "")).isEqualTo(HoardOrder.NO_MATCH);
+    }
 }

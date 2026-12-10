@@ -54,14 +54,14 @@ public final class MarionetteBalance
 
     public static final double DANCER_HEALTH = 20;
     public static final double DANCER_DAMAGE = 5;
-    public static final double DANCER_SPEED = 0.32;
-    public static final int DANCER_SWING_MIN = 14;
+    public static final double DANCER_SPEED = 0.27;
+    public static final int DANCER_SWING_MIN = 20;
     public static final int DANCER_SWING_SPREAD = 14;
     /** The sideways push of each wide swing on its strings. */
-    public static final double DANCER_SWING_PUSH = 0.45;
+    public static final double DANCER_SWING_PUSH = 0.32;
     public static final double PIROUETTE_RANGE = 3.2;
     public static final int PIROUETTE_TICKS = 14;
-    public static final int PIROUETTE_COOLDOWN = 40;
+    public static final int PIROUETTE_COOLDOWN = 50;
     public static final double PIROUETTE_SPEED = 0.42;
     /** How far past its prey a pirouette carries it. */
     public static final double PIROUETTE_OVERSHOOT = 1.5;

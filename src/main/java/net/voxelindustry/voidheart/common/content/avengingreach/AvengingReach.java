@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.content.avengingreach;
 
 import com.mojang.serialization.Codec;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -17,9 +18,12 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.config.VoidHeartConfig;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -39,7 +43,8 @@ public final class AvengingReach
 
     public static final AttachmentType<Integer> ARMS = AttachmentRegistry.create(
             Identifier.fromNamespaceAndPath(MODID, "avenging_reach"),
-            builder -> builder.persistent(Codec.intRange(0, ReachArms.MAX_ARMS)).copyOnDeath());
+            // Its bearer's client reads it to tell which grafts are already taken
+            builder -> builder.persistent(Codec.intRange(0, ReachArms.MAX_ARMS)).copyOnDeath().syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.targetOnly()));
 
     private record Strike(UUID owner, UUID target, long impactAt)
     {
@@ -60,6 +65,12 @@ public final class AvengingReach
     public static int armsOf(Player player)
     {
         return player.getAttachedOrElse(ARMS, 0);
+    }
+
+    /** Whether this stack is a graft whose arm the player has grown already, so eating it would be refused. */
+    public static boolean bears(@Nullable Player player, ItemStack stack)
+    {
+        return player != null && stack.getItem() instanceof AvengingReachItem graft && armsOf(player) >= graft.number();
     }
 
     public static void setArms(Player player, int arms)

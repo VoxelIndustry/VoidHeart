@@ -180,9 +180,9 @@ public abstract class Marionette extends VoidMonster
         if (cutter instanceof Player player && !player.isCreative() && !player.isSpectator())
             setTarget(player);
         // An elite's strings are as much its health as its body is: the ward turns blows aside from them, and each takes a blow to fray before one cuts it
-        if (EliteMobs.wardTurnsAside(this))
-            return;
         var line = stringLine(index);
+        if (EliteMobs.wardTurnsAside(this, line.bottom().lerp(line.top(), 0.3), cutter == null ? null : cutter instanceof LivingEntity swinger ? swinger.getEyePosition() : cutter.position()))
+            return;
         if (EliteMobs.isElite(this) && (frayed & 1 << index) == 0)
         {
             frayed |= 1 << index;
