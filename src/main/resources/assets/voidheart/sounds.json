@@ -8244,6 +8244,23 @@
       }
     ]
   },
+  "item.weepers_veil.spill": {
+    "subtitle": "subtitles.voidheart.item.weepers_veil.spill",
+    "sounds": [
+      {
+        "name": "minecraft:block.honey_block.slide",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:entity.slime.squish_small",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.6
+      }
+    ]
+  },
   "entity.weeper.tear": {
     "subtitle": "subtitles.voidheart.entity.weeper.tear",
     "sounds": [

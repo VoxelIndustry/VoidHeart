@@ -305,6 +305,7 @@ public final class VoidHeartSounds
     public static final SoundEvent BLOOD_VEIL_LIFT       = register("block.blood_veil.lift");
     public static final SoundEvent WEEPER_WEEP           = register("entity.weeper.weep");
     public static final SoundEvent WEEPER_TEAR           = register("entity.weeper.tear");
+    public static final SoundEvent WEEPERS_VEIL_SPILL    = register("item.weepers_veil.spill");
     public static final SoundEvent WEEPER_SWEEP          = register("entity.weeper.sweep");
     public static final SoundEvent WEEPER_FLOOD          = register("entity.weeper.flood");
     public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");

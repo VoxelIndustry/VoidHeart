@@ -68,7 +68,11 @@ public final class PilgrimHalls
     /** The relic a pilgrim leaves each of those who saw it fall, or empty for one that has none yet. */
     public static ItemStack relic(ShoresPilgrim kind)
     {
-        return ItemStack.EMPTY;
+        return switch (kind)
+        {
+            case WEEPER -> new ItemStack(net.voxelindustry.voidheart.common.setup.VoidHeartItems.WEEPERS_VEIL);
+            default -> ItemStack.EMPTY;
+        };
     }
 
     public static void tickServer(MinecraftServer server)

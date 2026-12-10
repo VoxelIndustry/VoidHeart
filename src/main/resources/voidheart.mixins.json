@@ -50,6 +50,7 @@
     "MixinLivingEntityWallPassage",
     "MixinPlayerGrafts",
     "MixinPlayerLevitationBelt",
+    "MixinPlayerBloodWading",
     "MixinPlayerShieldingApparatus",
     "ExperienceOrbAccessor",
     "MixinPlayerVoidArmor",

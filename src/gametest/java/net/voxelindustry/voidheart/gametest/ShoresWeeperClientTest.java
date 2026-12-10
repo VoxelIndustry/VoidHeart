@@ -16,6 +16,7 @@ import net.voxelindustry.voidheart.common.content.shores.pilgrim.Weeper;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperPattern;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperSweep;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperTear;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.shores.ShoresCitadel;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
@@ -30,7 +31,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * The Weeper on real blocks: it hangs dormant before its throne until a player strikes it, then the blood veil falls course by course over its hall's way
  * in, it weeps onto the floor round the player and the tear slows them, it sweeps a veil of blood down the hall that slows a player outside its gaps, its
  * third rune breaking raises Taken out of the blood and floods a third of its floor, its ninth the whole of it, and slain it comes apart, lifting the veil,
- * sinking the risen, putting out its throne's sight and re-forming when reset. Takes pictures of it dormant, the veil, a tear, the sweep coming, its
+ * sinking the risen, putting out its throne's sight, giving the player its veil and re-forming when reset. Takes pictures of it dormant, the veil, a tear, the sweep coming, its
  * broken runes with the risen, the flooded hall and its fall.
  */
 public class ShoresWeeperClientTest implements FabricClientGameTest
@@ -41,7 +42,11 @@ public class ShoresWeeperClientTest implements FabricClientGameTest
     private static final int VEIL_WAIT_TICKS     = 200;
     private static final int TEAR_WAIT_TICKS     = 400;
     private static final int RISE_WAIT_TICKS     = 200;
-    private static final int DRIFT_WAIT_TICKS    = 900;
+    /**
+     * A broken rune may send it back to the throne, where it rests 20 seconds before drifting on, and the far end of the nave is a long
+     * drift away, so this allows both.
+     */
+    private static final int DRIFT_WAIT_TICKS    = 1800;
     private static final int SWEEP_WAIT_TICKS    = 900;
     private static final int FLOOD_WAIT_TICKS    = 400;
     /** How near the coming veil is to the player when its picture is taken. */
@@ -198,6 +203,9 @@ public class ShoresWeeperClientTest implements FabricClientGameTest
                     && citadel.wayIn().stream().noneMatch(cell -> VoidShores.level(minecraft).getBlockState(new BlockPos(cell[0], cell[1], cell[2]))
                             .is(ShoresContent.BLOOD_VEIL)));
             server.runOnServer(minecraft -> expect(!PilgrimState.get(minecraft).stands(dominion), "The Weeper's fall should be kept"));
+            waitFor(context, server, SETTLE_TICKS * 3, "The player who fought the Weeper should be given its veil once", minecraft ->
+                    player(minecraft).getInventory().contains(stack -> stack.is(VoidHeartItems.WEEPERS_VEIL))
+                    && PilgrimState.get(minecraft).owed(player(minecraft).getUUID()) == 0);
             waitForClient(context, SETTLE_TICKS * 5, "The client should learn the Weeper's throne no longer watches",
                     minecraft -> !ShoresClient.times().stands(dominion));
 

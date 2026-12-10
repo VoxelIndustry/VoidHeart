@@ -178,7 +178,9 @@ final class ShoresModels
     private static void bloodPool(BlockModelGenerators generator)
     {
         var block = ShoresContent.BLACK_BLOOD_POOL;
-        var dispatch = PropertyDispatch.initial(BlackBloodPoolBlock.NORTH, BlackBloodPoolBlock.EAST, BlackBloodPoolBlock.SOUTH, BlackBloodPoolBlock.WEST);
+        // Spilled blood looks as any other
+        var dispatch = PropertyDispatch.initial(BlackBloodPoolBlock.NORTH, BlackBloodPoolBlock.EAST, BlackBloodPoolBlock.SOUTH, BlackBloodPoolBlock.WEST,
+                BlackBloodPoolBlock.SPILLED);
         for (int mask = 0; mask < 16; mask++)
         {
             var variants = new ArrayList<Weighted<Variant>>();
@@ -189,7 +191,9 @@ final class ShoresModels
                 generator.modelOutput.accept(model, () -> poolModel(texture));
                 variants.add(new Weighted<>(new Variant(model), POOL_WEIGHTS[index]));
             }
-            dispatch.select((mask & 1) != 0, (mask & 2) != 0, (mask & 4) != 0, (mask & 8) != 0, new MultiVariant(WeightedList.of(variants)));
+            var multi = new MultiVariant(WeightedList.of(variants));
+            dispatch.select((mask & 1) != 0, (mask & 2) != 0, (mask & 4) != 0, (mask & 8) != 0, false, multi);
+            dispatch.select((mask & 1) != 0, (mask & 2) != 0, (mask & 4) != 0, (mask & 8) != 0, true, multi);
         }
         generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(dispatch));
         generator.registerSimpleItemModel(block, generator.createFlatItemModel(block.asItem(), texture("black_blood_pool_0_0")));

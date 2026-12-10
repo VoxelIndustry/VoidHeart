@@ -5,6 +5,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -19,12 +22,16 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimHalls;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.WeepersVeil;
 import org.jspecify.annotations.Nullable;
 
 /**
  * A pool of black blood the Weeping leaves on open ground. It is a film over the block under it, slowing whoever wades through, and joined to the pools
  * beside it so a blob of them reads as one puddle. It keeps checking the sky over it and dries away a while after the rain stops, unless a pilgrim's fight
  * holds it in its throne hall.
+ * <p>
+ * Blood the Weeper's Veil spills is {@link #SPILLED}: it dries within seconds wherever it lies, withers and weakens the foes standing in it and lets
+ * players through unslowed, see {@link WeepersVeil}.
  */
 public class BlackBloodPoolBlock extends Block
 {
@@ -32,25 +39,31 @@ public class BlackBloodPoolBlock extends Block
     public static final BooleanProperty EAST  = PipeBlock.EAST;
     public static final BooleanProperty SOUTH = PipeBlock.SOUTH;
     public static final BooleanProperty WEST  = PipeBlock.WEST;
+    public static final BooleanProperty SPILLED = BooleanProperty.create("spilled");
 
     /** How long a pool waits between looks at the sky, give or take {@link #CHECK_SPREAD}. */
     public static final int   CHECK        = 100;
     public static final int   CHECK_SPREAD = 100;
     /** The chance a pool dries at each look once the rain has stopped, so a puddle shrinks over a minute or two rather than all at once. */
     public static final float DRY_CHANCE   = 0.35F;
+    /** Spilled blood looks as often and dries more readily, rain or none, so a spill is gone in about ten seconds. */
+    public static final int   SPILL_CHECK        = 60;
+    public static final int   SPILL_CHECK_SPREAD = 60;
+    public static final float SPILL_DRY_CHANCE   = 0.5F;
 
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 1, 16);
 
     public BlackBloodPoolBlock(Properties properties)
     {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(NORTH, false).setValue(EAST, false).setValue(SOUTH, false).setValue(WEST, false));
+        registerDefaultState(stateDefinition.any().setValue(NORTH, false).setValue(EAST, false).setValue(SOUTH, false).setValue(WEST, false)
+                .setValue(SPILLED, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
     {
-        builder.add(NORTH, EAST, SOUTH, WEST);
+        builder.add(NORTH, EAST, SOUTH, WEST, SPILLED);
     }
 
     /** The pool as it would lie at a place, joined to the pools beside it, or null where it can't lie. */
@@ -62,6 +75,13 @@ public class BlackBloodPoolBlock extends Block
         for (var side : Direction.Plane.HORIZONTAL)
             state = state.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(side), level.getBlockState(pos.relative(side)).is(this));
         return state;
+    }
+
+    /** {@link #placed}, as blood the Weeper's Veil spilled. */
+    public @Nullable BlockState spilled(LevelReader level, BlockPos pos)
+    {
+        var state = placed(level, pos);
+        return state == null ? null : state.setValue(SPILLED, true);
     }
 
     @Override
@@ -99,15 +119,29 @@ public class BlackBloodPoolBlock extends Block
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston)
     {
         if (!oldState.is(this))
-            level.scheduleTick(pos, this, CHECK + level.getRandom().nextInt(CHECK_SPREAD));
+            level.scheduleTick(pos, this, nextCheck(state, level.getRandom()));
+    }
+
+    private static int nextCheck(BlockState state, RandomSource random)
+    {
+        return state.getValue(SPILLED) ? SPILL_CHECK + random.nextInt(SPILL_CHECK_SPREAD) : CHECK + random.nextInt(CHECK_SPREAD);
     }
 
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random)
     {
-        if (ShoresWeepingEffects.weepingAt(level, pos.getX()) <= 0 && !PilgrimHalls.holdsBlood(level, pos) && random.nextFloat() < DRY_CHANCE)
+        boolean dries = state.getValue(SPILLED) ? random.nextFloat() < SPILL_DRY_CHANCE
+                : ShoresWeepingEffects.weepingAt(level, pos.getX()) <= 0 && !PilgrimHalls.holdsBlood(level, pos) && random.nextFloat() < DRY_CHANCE;
+        if (dries)
             level.removeBlock(pos, false);
         else
-            level.scheduleTick(pos, this, CHECK + random.nextInt(CHECK_SPREAD));
+            level.scheduleTick(pos, this, nextCheck(state, random));
+    }
+
+    @Override
+    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier, boolean isPrecise)
+    {
+        if (state.getValue(SPILLED) && !level.isClientSide() && WeepersVeil.foe(entity))
+            WeepersVeil.sicken((LivingEntity) entity);
     }
 }

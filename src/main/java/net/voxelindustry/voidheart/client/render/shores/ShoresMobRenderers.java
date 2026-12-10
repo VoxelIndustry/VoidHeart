@@ -24,6 +24,9 @@ public final class ShoresMobRenderers
 
     public static void register()
     {
+        ModelLayerRegistry.registerModelLayer(WeepersVeilWornRender.LAYER, WeepersVeilWornRender::createLayer);
+        eu.pb4.trinkets.api.client.TrinketRendererRegistry.registerRenderer(net.voxelindustry.voidheart.common.setup.VoidHeartItems.WEEPERS_VEIL,
+                WeepersVeilWornRender::new);
         for (var weapon : TakenOrigin.Weapon.values())
             ModelLayerRegistry.registerModelLayer(TakenModel.LAYERS[weapon.ordinal()], () -> TakenModel.createLayer(weapon));
         EntityRenderers.register(VoidHeartEntities.TAKEN, TakenRender::new);

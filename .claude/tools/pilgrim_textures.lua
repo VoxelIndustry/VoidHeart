@@ -4,9 +4,14 @@
 -- whole loop closes in eight frames. The lace is a lattice of black thread over clear holes, a solid band at the brow embroidered in red, its hem ragged,
 -- with two tracks of blood running down from where the eyes would be. The stain spreads in six frames, ragged and wet at its rim, at a pixel a sixteenth
 -- of a block across its three blocks. The slug is a column of beads falling behind one large drop.
--- Params: blocks=<dir> (textures/block/shores), entity=<dir> (textures/entity/shores/pilgrim), optional sample=<png> (a 10x10 wall of veil, frame 0)
+-- The Weeper's Veil, its relic, is the same lace worn over a player's face with a track of blood under each eye, its icon the veil hanging from its band,
+-- and the face slot's icon its outline in the faint white of the other slots' icons.
+-- Params: blocks=<dir> (textures/block/shores), entity=<dir> (textures/entity/shores/pilgrim), items=<dir> (textures/item),
+-- slots=<dir> (textures/gui/sprites/container/slots), optional sample=<png> (a 10x10 wall of veil, frame 0)
 local blocks = app.params["blocks"]
 local entity = app.params["entity"]
+local items = app.params["items"]
+local slots = app.params["slots"]
 local sample = app.params["sample"]
 local pc = app.pixelColor
 
@@ -167,13 +172,94 @@ local function slug()
   return img
 end
 
+-- The relic worn over a player's face: nine wide and ten long from the brow, in the top corner of its own small sheet, the box's one face taking it from
+-- there. A track of blood runs from under each of the wearer's eyes, which lie at its fifth row and second and sixth columns
+local WORN_W, WORN_H = 9, 10
+local function worn()
+  local img = Image(16, 16, ColorMode.RGB)
+  local hem = {}
+  for x = 0, WORN_W - 1 do hem[x] = randInt(WORN_H - 2, WORN_H - 1) end
+  for y = 0, WORN_H - 1 do
+    for x = 0, WORN_W - 1 do
+      local color
+      if y < 2 then
+        color = (y == 1 and x % 2 == 1) and hex(MENISCUS) or hex(THREAD[y == 0 and 3 or 2])
+      elseif y <= hem[x] then
+        local a, b = (x + y) % 3, (x - y) % 3
+        if a == 0 or b == 0 then color = hex(THREAD[(a == 0 and b == 0) and 3 or randInt(1, 2)]) end
+      end
+      if color then img:drawPixel(x, y, color) end
+    end
+  end
+  for _, eye in ipairs({ 2, 6 }) do
+    for y = 5, hem[eye] do img:drawPixel(eye, y, hex(RED)) end
+    if hem[eye] + 1 <= WORN_H - 1 then img:drawPixel(eye, hem[eye] + 1, hex(MENISCUS)) end
+  end
+  return img
+end
+
+-- The relic's icon: the veil hanging from its band, widening a little to a ragged hem, its thread a shade lighter than worn so it reads in a slot
+local ICON_THREAD = { "#1A1420", "#251D2C", "#33293B" }
+local ICON_RED = "#5E1C25"
+local function icon()
+  local img = Image(16, 16, ColorMode.RGB)
+  local hem = {}
+  for x = 0, 15 do hem[x] = randInt(12, 14) end
+  for y = 2, 14 do
+    local widen = y < 4 and 0 or math.min(2, (y - 4) // 3)
+    for x = 4 - widen, 11 + widen do
+      local color
+      if y == 2 then
+        color = hex(ICON_THREAD[3])
+      elseif y == 3 then
+        color = x % 2 == 0 and hex(ICON_RED) or hex(ICON_THREAD[2])
+      elseif y <= hem[x] then
+        local edge = x == 4 - widen or x == 11 + widen or y == hem[x]
+        local a, b = (x + y) % 4, (x - y) % 4
+        if edge or a == 0 or b == 0 then color = hex(ICON_THREAD[edge and 1 or ((a == 0 and b == 0) and 3 or 2)]) end
+      end
+      if color then img:drawPixel(x, y, color) end
+    end
+  end
+  for _, eye in ipairs({ 6, 9 }) do
+    for y = 6, hem[eye] do img:drawPixel(eye, y, hex(ICON_RED)) end
+    img:drawPixel(eye, hem[eye] + 1, hex(MENISCUS))
+  end
+  return img
+end
+
+-- The face slot's empty icon: the veil's outline, its band a little brighter, in the faint white of the other slots' icons
+local function slotIcon()
+  local img = Image(16, 16, ColorMode.RGB)
+  local line, accent = pc.rgba(255, 255, 255, 90), pc.rgba(255, 255, 255, 110)
+  for x = 5, 10 do img:drawPixel(x, 2, line) end
+  img:drawPixel(4, 3, line)
+  img:drawPixel(11, 3, line)
+  for y = 4, 11 do
+    img:drawPixel(3, y, line)
+    img:drawPixel(12, y, line)
+  end
+  for x = 4, 11 do img:drawPixel(x, 4, accent) end
+  for x = 3, 12 do img:drawPixel(x, (x % 2 == 1) and 12 or 13, line) end
+  -- The lace's diagonal net inside, so it reads as a veil and not as a face
+  for y = 6, 11 do
+    for x = 5, 10 do
+      if (x + y) % 4 == 0 or (x - y) % 4 == 0 then img:drawPixel(x, y, line) end
+    end
+  end
+  return img
+end
+
 local veil = bloodVeil()
 if blocks then veil:saveAs(blocks .. "/blood_veil.png") end
 if entity then
   lace():saveAs(entity .. "/weeper_veil.png")
   stain():saveAs(entity .. "/weeper_tear.png")
   slug():saveAs(entity .. "/weeper_tear_fall.png")
+  worn():saveAs(entity .. "/weepers_veil_worn.png")
 end
+if items then icon():saveAs(items .. "/weepers_veil.png") end
+if slots then slotIcon():saveAs(slots .. "/face.png") end
 if sample then
   local out = Image(160, 160, ColorMode.RGB)
   for by = 0, 9 do
