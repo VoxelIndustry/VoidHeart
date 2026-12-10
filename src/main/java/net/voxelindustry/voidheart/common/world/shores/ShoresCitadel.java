@@ -77,6 +77,11 @@ public final class ShoresCitadel implements ShoresStructure
     static final int    STATION_AISLE = 46;
     /** How far over the floor its hem hangs. */
     static final double STATION_HOVER = 1;
+    /**
+     * Raised slabs standing a block out of the nave clear of its stations, which stay dry when the floor floods: each the u0, u1, v0, v1 of its top, climbed by
+     * a stair along each end.
+     */
+    static final int[][] SLABS = { { -9, -7, 29, 31 }, { 7, 9, 29, 31 }, { -9, -7, 45, 47 }, { 7, 9, 45, 47 }, { -9, -7, 62, 64 }, { 7, 9, 62, 64 } };
 
     private static final long WAY_SALT = 0x3A7_5E1L;
 
@@ -206,6 +211,26 @@ public final class ShoresCitadel implements ShoresStructure
     private double[] station(int u, int v, int floor)
     {
         return new double[] { axis + u + 0.5, level + floor + STATION_HOVER, -(forecourt + v) + 0.5 };
+    }
+
+    /** The raised slabs' tops in world coordinates x0, z0, x1, z1 inclusive, a block over the hall's floor. */
+    public List<int[]> slabs()
+    {
+        var slabs = new ArrayList<int[]>();
+        for (int[] slab : SLABS)
+            slabs.add(new int[] { axis + slab[0], -(forecourt + slab[3]), axis + slab[1], -(forecourt + slab[2]) });
+        return slabs;
+    }
+
+    /** The throne hall's open floor in world coordinates x and z, each a block of air over the floor: not the dais, its stairs, the pilasters or the slabs. */
+    public List<int[]> hallFloor()
+    {
+        var cells = new ArrayList<int[]>();
+        for (int v = HALL_V0 + 2; v <= HALL_V1 - 2; v++)
+            for (int u = -HALL_INNER; u <= HALL_INNER; u++)
+                if (citadelAt(u, v, 0) == AIR && citadelAt(u, v, -1).solid())
+                    cells.add(new int[] { axis + u, -(forecourt + v) });
+        return cells;
     }
 
     /** The blocks of the hall's way in, in world coordinates x, y, z: the passage through its south wall at its inner face, which a veil closes. */
@@ -604,6 +629,14 @@ public final class ShoresCitadel implements ShoresStructure
             for (int u = -PAVED_HALF; u <= PAVED_HALF; u++)
                 if (h < GATE_SPRING + PAVED_HALF - Math.abs(u))
                     box(u, u, GATEHOUSE_V0, HALL_V0 + 1, h, h, AIR);
+
+        // Raised slabs in the nave, a stair up at each end
+        for (int[] slab : SLABS)
+        {
+            box(slab[0], slab[1], slab[2], slab[3], 0, 0, FLAGSTONE);
+            box(slab[0], slab[1], slab[2] - 1, slab[2] - 1, 0, 0, STAIR);
+            box(slab[0], slab[1], slab[3] + 1, slab[3] + 1, 0, 0, STAIR_SOUTH);
+        }
 
         // The dais, climbed by three stairs, and the throne on it
         box(-DAIS_HALF, DAIS_HALF, DAIS_V0, DAIS_V1, 0, DAIS_RISE - 2, ASHLAR);

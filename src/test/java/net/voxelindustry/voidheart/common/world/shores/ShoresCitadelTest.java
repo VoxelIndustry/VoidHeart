@@ -207,6 +207,52 @@ class ShoresCitadelTest
         }
     }
 
+    /** Each slab stands a block out of the floor, climbed from the floor by one stair at each end, with room over its stairs and top. */
+    @Test
+    void theHallsSlabsAreClimbedByAStairAtEachEnd()
+    {
+        for (long seed : SEEDS)
+        {
+            var plan = ShoresPlan.of(seed);
+            for (int dominion = 0; dominion < VoidShores.DOMINIONS; dominion++)
+            {
+                var citadel = plan.citadel(dominion);
+                int floor = citadel.level();
+                assertThat(citadel.slabs()).hasSizeGreaterThan(3);
+                for (int[] slab : citadel.slabs())
+                {
+                    String where = "seed " + seed + " dominion " + dominion + " slab at " + slab[0] + " " + slab[1];
+                    for (int x = slab[0]; x <= slab[2]; x++)
+                    {
+                        for (int z = slab[1]; z <= slab[3]; z++)
+                        {
+                            assertThat(citadel.at(x, floor, z, 0)).as(where).isEqualTo(ShoresBuild.FLAGSTONE);
+                            for (int y = floor + 1; y <= floor + HEADROOM; y++)
+                                assertThat(citadel.at(x, y, z, 0)).as(where + " room over its top").isEqualTo(ShoresBuild.AIR);
+                        }
+                        // Climbing north onto it from its south end, south onto it from its north end, each stair from the open floor
+                        assertThat(citadel.at(x, floor, slab[3] + 1, 0)).as(where + " south stair").isEqualTo(ShoresBuild.STAIR);
+                        assertThat(citadel.at(x, floor, slab[1] - 1, 0)).as(where + " north stair").isEqualTo(ShoresBuild.STAIR_SOUTH);
+                        for (int z : new int[] { slab[3] + 1, slab[1] - 1 })
+                            for (int y = floor + 1; y <= floor + HEADROOM; y++)
+                                assertThat(citadel.at(x, y, z, 0)).as(where + " room over its stair").isEqualTo(ShoresBuild.AIR);
+                        for (int z : new int[] { slab[3] + 2, slab[1] - 2 })
+                        {
+                            assertThat(citadel.at(x, floor, z, 0)).as(where + " open floor before its stair").isEqualTo(ShoresBuild.AIR);
+                            assertThat(citadel.at(x, floor - 1, z, 0).solid()).as(where + " floor before its stair").isTrue();
+                        }
+                    }
+                }
+                // The open floor leaves the slabs and the dais out
+                for (int[] cell : citadel.hallFloor())
+                {
+                    assertThat(citadel.at(cell[0], floor, cell[1], 0)).isEqualTo(ShoresBuild.AIR);
+                    assertThat(citadel.inHall(cell[0] + 0.5, floor, cell[1] + 0.5)).isTrue();
+                }
+            }
+        }
+    }
+
     @Test
     void theWayInsVeilClosesThePassageWhole()
     {

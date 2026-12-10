@@ -172,6 +172,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.natives.Wreckbound> WRECKBOUND;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.Weeper> WEEPER;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperTear> WEEPER_TEAR;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperSweep> WEEPER_SWEEP;
 
     public static void registerEntities()
     {
@@ -339,6 +340,11 @@ public class VoidHeartEntities
                 .sized(0.5F, 0.1F)
                 .clientTrackingRange(8)
                 .updateInterval(20));
+        WEEPER_SWEEP = register("weeper_sweep", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperSweep>of(
+                        net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperSweep::new, MobCategory.MISC)
+                .sized(0.5F, 0.5F)
+                .clientTrackingRange(12)
+                .updateInterval(2));
         WRECK_DEBRIS = register("wreck_debris", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.army.WreckDebris>of(
                         net.voxelindustry.voidheart.common.content.shores.army.WreckDebris::new, MobCategory.MISC)
                 .sized(0.9F, 0.9F)

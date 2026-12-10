@@ -8216,6 +8216,34 @@
       }
     ]
   },
+  "entity.weeper.sweep": {
+    "subtitle": "subtitles.voidheart.entity.weeper.sweep",
+    "sounds": [
+      {
+        "name": "minecraft:weather.rain",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:block.honey_block.slide",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.weeper.flood": {
+    "subtitle": "subtitles.voidheart.entity.weeper.flood",
+    "sounds": [
+      {
+        "name": "minecraft:block.bubble_column.upwards_ambient",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.0
+      }
+    ]
+  },
   "entity.weeper.tear": {
     "subtitle": "subtitles.voidheart.entity.weeper.tear",
     "sounds": [

@@ -13,7 +13,10 @@ import net.voxelindustry.voidheart.common.content.shores.army.Taken;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimState;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Weeper;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperPattern;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperSweep;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperTear;
+import net.voxelindustry.voidheart.common.world.shores.ShoresCitadel;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
@@ -25,9 +28,10 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
  * The Weeper on real blocks: it hangs dormant before its throne until a player strikes it, then the blood veil falls course by course over its hall's way
- * in, it weeps onto the floor round the player and the tear slows them, its third rune breaking raises Taken out of the blood, and slain it comes apart,
- * lifting the veil, sinking the risen, putting out its throne's sight and re-forming when reset. Takes pictures of it dormant, the veil, a tear, its broken
- * runes with the risen and its fall.
+ * in, it weeps onto the floor round the player and the tear slows them, it sweeps a veil of blood down the hall that slows a player outside its gaps, its
+ * third rune breaking raises Taken out of the blood and floods a third of its floor, its ninth the whole of it, and slain it comes apart, lifting the veil,
+ * sinking the risen, putting out its throne's sight and re-forming when reset. Takes pictures of it dormant, the veil, a tear, the sweep coming, its
+ * broken runes with the risen, the flooded hall and its fall.
  */
 public class ShoresWeeperClientTest implements FabricClientGameTest
 {
@@ -38,6 +42,12 @@ public class ShoresWeeperClientTest implements FabricClientGameTest
     private static final int TEAR_WAIT_TICKS     = 400;
     private static final int RISE_WAIT_TICKS     = 200;
     private static final int DRIFT_WAIT_TICKS    = 900;
+    private static final int SWEEP_WAIT_TICKS    = 900;
+    private static final int FLOOD_WAIT_TICKS    = 400;
+    /** How near the coming veil is to the player when its picture is taken. */
+    private static final double SWEEP_SEEN       = 7;
+    /** How high over the hall's floor the flooded picture is taken, to look down on the blood. */
+    private static final int FLOOD_EYE           = 4;
     /** Long enough for it to turn round to face the player. */
     private static final int TURN_TICKS          = 40;
     private static final int FALL_WAIT_TICKS     = Pilgrim.DEATH_TICKS + 100;
@@ -114,6 +124,30 @@ public class ShoresWeeperClientTest implements FabricClientGameTest
                     minecraft -> player(minecraft).hasEffect(MobEffects.SLOWNESS));
             context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
 
+            // It sweeps a veil of blood down its hall toward the player, who is struck outside its gaps
+            server.runCommand(in + aimedPose(px, hall[1], pz, px, hall[1] + 3, throne[2]));
+            server.runCommand("effect clear @a minecraft:slowness");
+            waitFor(context, server, SWEEP_WAIT_TICKS, "The Weeper should sweep a veil of blood down its hall", minecraft -> sweep(minecraft, hall) != null);
+            server.runOnServer(minecraft ->
+            {
+                // Out of its gaps, so it strikes
+                var sweep = sweep(minecraft, hall);
+                var player = player(minecraft);
+                for (int aside : new int[] { 4, -4, 5, -5, 6, -6 })
+                    if (sweep.openAt(player.getX()) && !sweep.openAt(player.getX() + aside))
+                        player.teleportTo(player.getX() + aside, player.getY(), player.getZ());
+                expect(!sweep.openAt(player.getX()), "The player should stand outside the veil's gaps");
+                expect(sweep.direction() > 0, "The veil should come down the hall toward the player");
+            });
+            waitFor(context, server, SWEEP_WAIT_TICKS, "The veil should come within sight of the player", minecraft ->
+            {
+                var sweep = sweep(minecraft, hall);
+                return sweep == null || player(minecraft).getZ() - sweep.getZ() < SWEEP_SEEN;
+            });
+            context.takeScreenshot("shores-weeper-sweep");
+            waitFor(context, server, SWEEP_WAIT_TICKS, "The veil passing over the player should slow them",
+                    minecraft -> player(minecraft).hasEffect(MobEffects.SLOWNESS));
+
             // Its runes break dark, and at the third its muster rises out of the blood
             server.runCommand("execute as @a at @a run voidheart shores pilgrim rune " + BROKEN);
             waitFor(context, server, RISE_WAIT_TICKS, "The Weeper's runes should break", minecraft -> weeper(minecraft, hall).broken() == BROKEN);
@@ -135,6 +169,20 @@ public class ShoresWeeperClientTest implements FabricClientGameTest
             server.runCommand(in + aimedPose(at[0], hall[1], at[2] + RUNES_BACK, at[0], at[1] + 2.2, at[2]));
             context.waitTicks(TURN_TICKS);
             context.takeScreenshot("shores-weeper-runes");
+            server.runOnServer(minecraft -> expect(pooled(minecraft, citadel) >= citadel.hallFloor().size() * WeeperPattern.floodShare(BROKEN) * 0.9,
+                    "A third of the hall's floor should be flooded at its third rune, not " + pooled(minecraft, citadel)));
+
+            // At its ninth the whole open floor is blood, the slabs and dais dry
+            server.runCommand("execute as @a at @a run voidheart shores pilgrim rune " + WeeperPattern.FULL_AT);
+            waitFor(context, server, FLOOD_WAIT_TICKS, () -> "The Weeper's hall should flood whole at its ninth rune", minecraft ->
+                    pooled(minecraft, citadel) == citadel.hallFloor().size());
+            // Framed between sweeps, so no veil hangs between the camera and the floor
+            waitFor(context, server, SWEEP_WAIT_TICKS, () -> "The Weeper's sweep should pass before the flooded hall is framed", minecraft ->
+                    sweep(minecraft, hall) == null);
+            var slab = citadel.slabs().getFirst();
+            server.runCommand(in + aimedPose(slab[0] + 1.5, hall[1] + FLOOD_EYE, slab[1] + 1.5, citadel.axis() + 0.5, hall[1], slab[1] - 12));
+            context.waitTicks(SETTLE_TICKS);
+            context.takeScreenshot("shores-weeper-flood");
 
             // Slain, it comes apart: the veil lifts, the risen sink and its throne's sight goes out
             server.runOnServer(minecraft ->
@@ -177,6 +225,22 @@ public class ShoresWeeperClientTest implements FabricClientGameTest
     {
         return VoidShores.level(minecraft).getEntitiesOfClass(Taken.class, box(hall),
                 taken -> taken.isAlive() && !taken.isSinking() && taken.entityTags().contains(Pilgrim.RISEN_TAG)).size();
+    }
+
+    /** The veil of blood sweeping down its hall, if one is. */
+    private static @Nullable WeeperSweep sweep(MinecraftServer minecraft, int[] hall)
+    {
+        var found = VoidShores.level(minecraft).getEntitiesOfClass(WeeperSweep.class, box(hall).inflate(1));
+        return found.isEmpty() ? null : found.getFirst();
+    }
+
+    /** How much of its hall's open floor lies under blood. */
+    private static int pooled(MinecraftServer minecraft, ShoresCitadel citadel)
+    {
+        var level = VoidShores.level(minecraft);
+        int floor = citadel.hall()[1];
+        return (int) citadel.hallFloor().stream().filter(cell -> level.getBlockState(new BlockPos(cell[0], floor, cell[1])).is(ShoresContent.BLACK_BLOOD_POOL))
+                .count();
     }
 
     private static AABB box(int[] hall)

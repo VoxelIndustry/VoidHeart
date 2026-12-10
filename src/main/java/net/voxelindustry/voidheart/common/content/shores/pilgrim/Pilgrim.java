@@ -338,6 +338,7 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
         int broken = PilgrimRunes.broken(getHealth(), getMaxHealth());
         if (broken > broken() && broken < PilgrimRunes.RUNES)
             runesBreak(level, citadel, broken(), broken);
+        tickFight(level, citadel);
 
         var target = getTarget();
         if (now % 10 == 0 || target == null || !target.isAlive() || !citadel.inHall(target.getX(), target.getY(), target.getZ()))
@@ -485,6 +486,17 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
         for (int wave = PilgrimRunes.wavesBetween(from, to); wave > 0; wave--)
             raiseMuster(level, citadel);
         driftOn(citadel.stations(), level.getGameTime());
+        runesBroken(level, citadel, to);
+    }
+
+    /** What its kind does each tick of a fight beside its moves. */
+    protected void tickFight(ServerLevel level, ShoresCitadel citadel)
+    {
+    }
+
+    /** What its kind does once its runes have broken down to so many. */
+    protected void runesBroken(ServerLevel level, ShoresCitadel citadel, int broken)
+    {
     }
 
     /** Its muster stands up out of the blood pooled in its hall, as many as its kilns and pens allow. */

@@ -1,29 +1,53 @@
 package net.voxelindustry.voidheart.common.content.shores.pilgrim;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.voxelindustry.voidheart.common.content.shores.BlackBloodPoolBlock;
+import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
+import net.voxelindustry.voidheart.common.world.shores.ShoresCitadel;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
+
 /**
- * The Weeper, whose gift was black blood. It weeps onto places it marks round whoever it fights, where the blood falls and pools.
+ * The Weeper, whose gift was black blood. It weeps onto places it marks round whoever it fights, where the blood falls and pools, and sweeps veils of
+ * blood down its hall with a gap or two to pass through. Each rune it loses floods more of its hall's floor, from the walls in, until only the dais and the
+ * raised slabs are dry.
  */
 public class Weeper extends Pilgrim
 {
-    public static final byte WEEP = 1;
+    public static final byte WEEP  = 1;
+    public static final byte SWEEP = 2;
 
     /** How many places it weeps onto, and how many more for each step its pattern has grown. */
     public static final int    TEARS          = 3;
     public static final int    TEARS_PER_STEP = 2;
     /** How far from whoever it fights the other places fall, at most. */
     public static final double  SPREAD        = 4.5;
-    /** How long its hand stays raised once the tears are marked. */
+    /** How long its hand stays raised once the tears are marked or the veil falls. */
     private static final int    AFTER         = 12;
+    /** How likely it turns to its other move rather than repeating the last. */
+    private static final float  SWITCH        = 0.7F;
+    /** With its pattern grown fully, a second veil follows the first this long after. */
+    public static final int     SECOND_AFTER  = 40;
+    /** How many cells of its floor the flood reaches a tick as it creeps to where its runes say. */
+    private static final int    FLOOD_PER_TICK = 24;
+    private static final int    FLOOD_SOUND_EVERY = 30;
+
+    private byte        lastMove = SWEEP;
+    private double      sweepFromZ;
+    private boolean     sweepSouth;
+    private @Nullable List<int[]> floodOrder;
+    private int         floodLaid;
+    private int         floodTarget;
 
     public Weeper(EntityType<? extends Weeper> type, Level level)
     {
@@ -45,15 +69,90 @@ public class Weeper extends Pilgrim
     @Override
     protected byte chooseMove(ServerLevel level, int step, LivingEntity target)
     {
-        return WEEP;
+        byte other = lastMove == WEEP ? SWEEP : WEEP;
+        lastMove = random.nextFloat() < SWITCH ? other : lastMove;
+        if (lastMove == SWEEP)
+        {
+            // From where it hangs, down the hall toward whoever it fights
+            sweepFromZ = getZ();
+            sweepSouth = target.getZ() >= getZ();
+        }
+        return lastMove;
     }
 
     @Override
     protected boolean tickMove(ServerLevel level, byte move, int ticks, @Nullable LivingEntity target)
     {
-        if (ticks == TELEGRAPH)
-            weep(level, target);
-        return ticks >= TELEGRAPH + AFTER;
+        if (move == WEEP)
+        {
+            if (ticks == TELEGRAPH)
+                weep(level, target);
+            return ticks >= TELEGRAPH + AFTER;
+        }
+        int veils = veils();
+        if (ticks == TELEGRAPH || veils > 1 && ticks == TELEGRAPH + SECOND_AFTER)
+            veil(level);
+        return ticks >= TELEGRAPH + (veils - 1) * SECOND_AFTER + AFTER;
+    }
+
+    /** How many veils follow one another down its hall in a sweep, as its pattern grows. */
+    private int veils()
+    {
+        return PilgrimRunes.step(broken()) >= 2 ? 2 : 1;
+    }
+
+    /** Sweeps a veil of blood down its hall, with two wide gaps at first, then two narrow ones, then one. */
+    private void veil(ServerLevel level)
+    {
+        var citadel = citadel();
+        if (citadel == null)
+            return;
+        int step = PilgrimRunes.step(broken());
+        int[] hall = citadel.hall();
+        int gaps = WeeperPattern.gaps(new java.util.Random(random.nextLong()), hall[3] - hall[0] + 1, step >= 2 ? 1 : 2, step == 0 ? 3 : 2);
+        WeeperSweep.sweep(level, this, citadel, sweepFromZ, sweepSouth, gaps);
+        level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.WEEPER_SWEEP, SoundSource.HOSTILE, 3, 0.8F);
+    }
+
+    @Override
+    protected void runesBroken(ServerLevel level, ShoresCitadel citadel, int broken)
+    {
+        floodTarget = WeeperPattern.flooded(floodOrder(level, citadel).size(), broken);
+        level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.WEEPER_FLOOD, SoundSource.HOSTILE, 3, 1);
+    }
+
+    /** The flood creeps on over the floor to where its broken runes say, a few cells a tick. */
+    @Override
+    protected void tickFight(ServerLevel level, ShoresCitadel citadel)
+    {
+        if (floodLaid >= floodTarget)
+            return;
+        var order = floodOrder(level, citadel);
+        var pool = (BlackBloodPoolBlock) ShoresContent.BLACK_BLOOD_POOL;
+        int floor = citadel.hall()[1];
+        var cursor = new BlockPos.MutableBlockPos();
+        for (int laid = 0; laid < FLOOD_PER_TICK && floodLaid < Math.min(floodTarget, order.size()); laid++)
+        {
+            int[] cell = order.get(floodLaid++);
+            cursor.set(cell[0], floor, cell[1]);
+            if (!level.getBlockState(cursor).canBeReplaced() || level.getBlockState(cursor).is(ShoresContent.BLACK_BLOOD_POOL))
+                continue;
+            var state = pool.placed(level, cursor);
+            if (state != null)
+                level.setBlock(cursor, state, BlackBloodPoolBlock.UPDATE_ALL);
+        }
+        if (level.getGameTime() % FLOOD_SOUND_EVERY == 0)
+        {
+            int[] cell = order.get(Math.max(0, floodLaid - 1));
+            level.playSound(null, cell[0] + 0.5, floor, cell[1] + 0.5, VoidHeartSounds.WEEPER_FLOOD, SoundSource.HOSTILE, 2, 0.9F + random.nextFloat() * 0.2F);
+        }
+    }
+
+    private List<int[]> floodOrder(ServerLevel level, ShoresCitadel citadel)
+    {
+        if (floodOrder == null)
+            floodOrder = WeeperPattern.floodOrder(citadel.hallFloor(), citadel.axis(), level.getSeed() ^ dominion() * 0x5DEECE66DL);
+        return floodOrder;
     }
 
     /** Marks a place under whoever it fights and others round them and the rest in its hall, where its tears will fall. */
@@ -89,7 +188,7 @@ public class Weeper extends Pilgrim
             WeeperTear.mark(level, this, spot);
             laid++;
         }
-        level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.WEEPER_WEEP, net.minecraft.sounds.SoundSource.HOSTILE, 3, 1);
+        level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.WEEPER_WEEP, SoundSource.HOSTILE, 3, 1);
     }
 
     @Override
@@ -101,5 +200,9 @@ public class Weeper extends Pilgrim
         int[] hall = citadel.hall();
         var box = new AABB(hall[0], hall[1] - 1, hall[2], hall[3] + 1, hall[4] + 1, hall[5] + 1);
         level.getEntitiesOfClass(WeeperTear.class, box).forEach(WeeperTear::discard);
+        level.getEntitiesOfClass(WeeperSweep.class, box.inflate(1)).forEach(WeeperSweep::discard);
+        floodLaid = 0;
+        floodTarget = 0;
+        lastMove = SWEEP;
     }
 }
