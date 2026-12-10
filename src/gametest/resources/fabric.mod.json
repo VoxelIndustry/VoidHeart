@@ -246,6 +246,7 @@
       "net.voxelindustry.voidheart.gametest.ShoresLamplighterClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresSnufferClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresTallymanClientTest",
+      "net.voxelindustry.voidheart.gametest.ShoresLedgerClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresTideClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresWeepingClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresWreckClientTest",

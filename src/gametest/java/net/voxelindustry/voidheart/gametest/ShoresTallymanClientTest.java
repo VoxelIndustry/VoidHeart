@@ -16,6 +16,7 @@ import net.voxelindustry.voidheart.common.content.shores.pilgrim.TallyMark;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.TallyStoneBlock;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Tallyman;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.TallymanPattern;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.shores.ShoresCitadel;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
@@ -32,8 +33,9 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * The Tallyman on real blocks: it hangs dormant before its throne, its ledger hanging from its right hand, every tally stone of its nave lit; struck it
  * wakes, raises its left hand and marks the player with a count of five strokes over their head, which runs down; stood at a lit stone, the player strikes
  * the count off and the stone goes dark; marked and standing still, the count runs out and its stroke comes down on them; marked and stepping away in its
- * beat, it misses them; a rune breaking marks them; and slain it falls, its marks gone and its stones lit again, and re-forms when reset. Takes pictures of
- * it dormant, the count over the player's head, the count on the HUD, a count being struck off and the stone gone dark, the stroke raised and come down.
+ * beat, it misses them; a rune breaking marks them; and slain it falls, its marks gone, its stones lit again and its ledger given, and re-forms when
+ * reset. Takes pictures of it dormant, the count over the player's head, the count on the HUD, a count being struck off and the stone gone dark, the
+ * stroke raised and come down.
  */
 public class ShoresTallymanClientTest implements FabricClientGameTest
 {
@@ -228,6 +230,9 @@ public class ShoresTallymanClientTest implements FabricClientGameTest
                     && marks(minecraft, hall).isEmpty()
                     && stones.stream().allMatch(each -> lit(minecraft, each)));
             server.runOnServer(minecraft -> expect(!PilgrimState.get(minecraft).stands(dominion), "The Tallyman's fall should be kept"));
+            waitFor(context, server, SETTLE_TICKS * 3, "The player who fought the Tallyman should be given its ledger once", minecraft ->
+                    player(minecraft).getInventory().contains(stack -> stack.is(VoidHeartItems.TALLYMANS_LEDGER))
+                    && PilgrimState.get(minecraft).owed(player(minecraft).getUUID()) == 0);
             server.runCommand("execute as @a at @a run voidheart shores pilgrim reset");
             waitFor(context, server, RAISE_WAIT_TICKS, "The Tallyman should re-form before its throne", minecraft ->
             {

@@ -7,6 +7,7 @@
 -- The Ferryman's oar is driftwood with a blade stained in the tide's starry dark, on a sheet of its own.
 -- The Tallyman's ledger hangs shut on a chain, near-black leather boards over bone page edges, a count cut in its front board that glows green.
 -- Its mark is a count of glowing green strokes, the near-white line struck across it, and the long stroke that falls when it runs out.
+-- The Tallyman's Ledger, its relic, is a small book of the same leather slung at the small of the back, its icon the ledger hanging from its chain.
 -- The Lamplighter's lantern is a cage of verdigrised bronze round a pale green-white flame, on a sheet of its own, and its nave lamps the same bronze over a
 -- wick, their flames tongues of the same fire in four heights, the least guttering; the dark of its hall is a smoky near-black sheet that tiles.
 -- The Weeper's Veil, its relic, is the same lace worn over a player's face with a track of blood under each eye, its icon the veil hanging from its band,
@@ -774,6 +775,76 @@ local function tallyMark()
   seed = saved
   return img
 end
+-- The Tallyman's Ledger as carried, on a sheet of its own: a small book five wide, six tall and two deep slung at the small of the back from a short chain,
+-- its outer board cut with three strokes and the green one across them, its spine banded in bronze, its top, bottom and fore-edge in lines of bone
+local LEDGER_WORN_BOXES = { chain = { 0, 0, 1, 2, 1 }, book = { 0, 4, 5, 6, 2 } }
+local function ledgerWorn()
+  local saved = seed
+  seed = 2080
+  local img = Image(32, 32, ColorMode.RGB)
+  local function leather(x, y, w, h)
+    if (x == 0 or x == w - 1) and (y == 0 or y == h - 1) then return BRONZE[3] end
+    if y == 0 then return LEATHER[4] end
+    if y == h - 1 then return LEATHER[1] end
+    local r = rand()
+    if r < 0.2 then return LEATHER[3] elseif r < 0.32 then return LEATHER[1] end
+    return LEATHER[2]
+  end
+  paintBox(img, LEDGER_WORN_BOXES.chain, function(face, x, y) return (y % 2 == 0) and IRON[3] or IRON[1] end)
+  paintBox(img, LEDGER_WORN_BOXES.book, function(face, x, y, w, h)
+    if face == "up" or face == "down" then
+      if x == 0 or x == w - 1 then return LEATHER[2] end
+      return (x % 2 == 0) and PAGE[3] or PAGE[2]
+    end
+    if face == "east" then return (y % 2 == 0) and PAGE[3] or PAGE[2] end
+    if face == "west" then return (y == 1 or y == h - 2) and BRONZE[3] or leather(x, y, w, h) end
+    if face == "south" then
+      local stroke = (x == 1 or x == 2 or x == 3) and y >= 1 and y <= 4
+      local slash = y == 4 - x + 1 and x >= 1 and x <= 3
+      if slash then return TALLY_GLOW[stroke and 3 or 2] end
+      if stroke and x ~= 2 then return TALLY_CUT end
+    end
+    return leather(x, y, w, h)
+  end)
+  seed = saved
+  return img
+end
+-- Its icon: the ledger shut, hanging from a loop of chain, its board lit along its top and left, the count cut in it glowing, bone pages down its fore-edge.
+-- Lighter than the worn one, so it reads on a slot
+local ICON_LEATHER = { "#2A1F21", "#382A2B", "#4A3839", "#5E4A49" }
+local function ledgerIcon()
+  local saved = seed
+  seed = 2081
+  local img = Image(16, 16, ColorMode.RGB)
+  for _, link in ipairs({ { 6, 1, 2 }, { 7, 1, 3 }, { 5, 2, 2 }, { 8, 2, 3 }, { 6, 3, 3 }, { 7, 3, 2 }, { 7, 4, 3 } }) do
+    img:drawPixel(link[1], link[2], hex(IRON[link[3]]))
+  end
+  for y = 5, 14 do
+    for x = 3, 11 do
+      local color
+      if (x == 3 or x == 11) and (y == 5 or y == 14) then color = SHINE
+      elseif y == 5 then color = ICON_LEATHER[4]
+      elseif y == 14 or x == 11 then color = ICON_LEATHER[1]
+      elseif x == 3 then color = ICON_LEATHER[3]
+      else
+        local r = rand()
+        color = r < 0.2 and ICON_LEATHER[3] or r < 0.3 and ICON_LEATHER[1] or ICON_LEATHER[2]
+      end
+      img:drawPixel(x, y, hex(color))
+    end
+    if y >= 6 then img:drawPixel(12, y, hex((y % 2 == 0) and PAGE[4] or PAGE[2])) end
+  end
+  local strokes = { [5] = true, [7] = true, [9] = true }
+  for x = 5, 9, 2 do
+    for y = 7, 12 do img:drawPixel(x, y, hex(TALLY_GLOW[y == 7 and 3 or 2])) end
+  end
+  for step = 0, 6 do
+    local x, y = 4 + step, 12 - math.floor(step * 4 / 6 + 0.5)
+    img:drawPixel(x, y, hex(strokes[x] and TALLY_GLOW[3] or TALLY_GLOW[2]))
+  end
+  seed = saved
+  return img
+end
 local veil = bloodVeil()
 if blocks then
   veil:saveAs(blocks .. "/blood_veil.png")
@@ -793,11 +864,13 @@ if entity then
   snuffer():saveAs(entity .. "/lamplighters_snuffer.png")
   ledger():saveAs(entity .. "/tallyman_ledger.png")
   tallyMark():saveAs(entity .. "/tally_mark.png")
+  ledgerWorn():saveAs(entity .. "/tallymans_ledger.png")
 end
 if items then
   icon():saveAs(items .. "/weepers_veil.png")
   oarIcon():saveAs(items .. "/ferrymans_oar.png")
   snufferIcon():saveAs(items .. "/lamplighters_snuffer.png")
+  ledgerIcon():saveAs(items .. "/tallymans_ledger.png")
 end
 if slots then slotIcon():saveAs(slots .. "/relic.png") end
 if sample then

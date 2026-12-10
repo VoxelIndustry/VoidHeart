@@ -8465,5 +8465,16 @@
         "volume": 1.0
       }
     ]
+  },
+  "item.tallymans_ledger.again": {
+    "subtitle": "subtitles.voidheart.item.tallymans_ledger.again",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.crit",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 1.0
+      }
+    ]
   }
 }

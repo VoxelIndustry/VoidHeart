@@ -26,6 +26,9 @@ import org.jspecify.annotations.Nullable;
  * off at a lit tally stone ({@link Tallyman}), it is gone; run out, it becomes the blow, the stroke across the count, raised over where they stood for a
  * beat and then brought down on whoever is still there. It follows its player as it counts and is still once it falls. It is never saved and nothing can
  * strike it.
+ * <p>
+ * The Tallyman's Ledger keeps its count of its carrier's blows the same way ({@link TallymansLedger}): over the foe they strike, a stroke a blow, the line
+ * drawn across at the fifth before it strikes again.
  */
 public class TallyMark extends Entity
 {
@@ -33,6 +36,7 @@ public class TallyMark extends Entity
     private static final EntityDataAccessor<Integer> DATA_STROKES  = SynchedEntityData.defineId(TallyMark.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_STRIKING = SynchedEntityData.defineId(TallyMark.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_FALLING  = SynchedEntityData.defineId(TallyMark.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_LEDGER   = SynchedEntityData.defineId(TallyMark.class, EntityDataSerializers.BOOLEAN);
 
     /** Green motes along the way from a struck-off count to the stone that took it, and dust thrown up where the blow lands. */
     private static final int    GLINT      = 0x9CF6B5;
@@ -41,6 +45,12 @@ public class TallyMark extends Entity
     private static final double HEAD_ABOVE = 0.7;
 
     private @Nullable Tallyman keeper;
+    /** For a ledger's count, whose it is, when their last counted blow landed, and when and how hard its fifth strikes again. */
+    private @Nullable Player   carrier;
+    private long               lastBlow;
+    private long               closedAt;
+    private long               againAt;
+    private float              againDamage;
     private int                strokeIn;
     private int                blowAge;
     /** On the client, the tick it was first seen falling, or -1. */
@@ -68,6 +78,20 @@ public class TallyMark extends Entity
         return mark;
     }
 
+    /** A ledger's count of a carrier's blows on a foe, its first stroke laid. */
+    public static TallyMark ledger(ServerLevel level, Player carrier, Entity foe)
+    {
+        var mark = new TallyMark(VoidHeartEntities.TALLY_MARK, level);
+        mark.carrier = carrier;
+        mark.lastBlow = level.getGameTime();
+        mark.entityData.set(DATA_LEDGER, true);
+        mark.entityData.set(DATA_TARGET, foe.getId());
+        mark.entityData.set(DATA_STROKES, 1);
+        mark.setPos(foe.getX(), foe.getY(), foe.getZ());
+        level.addFreshEntity(mark);
+        return mark;
+    }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder)
     {
@@ -75,6 +99,46 @@ public class TallyMark extends Entity
         builder.define(DATA_STROKES, TallymanPattern.STROKES);
         builder.define(DATA_STRIKING, 0);
         builder.define(DATA_FALLING, false);
+        builder.define(DATA_LEDGER, false);
+    }
+
+    /** Whether it is a ledger's count of its carrier's blows rather than the Tallyman's mark. */
+    public boolean isLedger()
+    {
+        return entityData.get(DATA_LEDGER);
+    }
+
+    /** A ledger's count: whether it is a carrier's count of a foe. */
+    public boolean counts(Player carrier, Entity foe)
+    {
+        return isLedger() && !isRemoved() && this.carrier == carrier && entityData.get(DATA_TARGET) == foe.getId();
+    }
+
+    /** A ledger's count: when its last blow landed, and whether it closed on its fifth. */
+    public long lastBlow()
+    {
+        return lastBlow;
+    }
+
+    public boolean closed()
+    {
+        return closedAt != 0;
+    }
+
+    /** A ledger's count: another blow lands, to this count. */
+    public void counted(int strokes, long now)
+    {
+        entityData.set(DATA_STROKES, strokes);
+        lastBlow = now;
+    }
+
+    /** A ledger's count closes on its fifth blow: the line drawn across it, it strikes again a moment later as hard. */
+    public void close(long now, float damage)
+    {
+        closedAt = now;
+        againAt = now + LedgerCount.AGAIN_AFTER;
+        againDamage = damage;
+        entityData.set(DATA_STRIKING, TallymanPattern.STRIKE_TICKS);
     }
 
     /** Whom it marks, while it counts. */
@@ -134,6 +198,11 @@ public class TallyMark extends Entity
             seenStrokes = strokes();
             return;
         }
+        if (isLedger())
+        {
+            tickLedger(level);
+            return;
+        }
         if (keeper == null || !keeper.isAlive() || !keeper.isAwake())
         {
             discard();
@@ -163,6 +232,26 @@ public class TallyMark extends Entity
             level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.TALLY_STROKE, SoundSource.HOSTILE, 1, 1.4F - strokes * 0.08F);
         else
             fall(level);
+    }
+
+    /** A ledger's count rides its foe until it lapses, or its fifth strikes again and it stays a moment closed. */
+    private void tickLedger(ServerLevel level)
+    {
+        var foe = target();
+        if (carrier == null || carrier.isRemoved() || !(foe instanceof net.minecraft.world.entity.LivingEntity living) || !living.isAlive())
+        {
+            discard();
+            return;
+        }
+        setPos(foe.getX(), foe.getY(), foe.getZ());
+        long now = level.getGameTime();
+        if (againAt != 0 && now >= againAt)
+        {
+            againAt = 0;
+            TallymansLedger.strikeAgain(level, carrier, living, againDamage);
+        }
+        if (closed() ? now - closedAt >= LedgerCount.AGAIN_AFTER + LedgerCount.CLOSES : now - lastBlow > LedgerCount.LAPSE)
+            discard();
     }
 
     /** Its count ran out: it stops where its player stood, raised over the place for a beat. */
