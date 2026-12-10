@@ -71,19 +71,11 @@ public final class ShoresWeepingEffects
         return level.dimension() == VoidShores.WORLD_KEY ? weeping(x) : 0;
     }
 
-    /** Whether nothing stands over a point but the sky, which the Shores have no light of, so it is read from the topmost block of the column. */
-    public static boolean outdoors(Level level, double x, double y, double z)
-    {
-        int blockX = Mth.floor(x);
-        int blockZ = Mth.floor(z);
-        return level.isLoaded(BlockPos.containing(x, y, z)) && Mth.floor(y) >= level.getHeight(Heightmap.Types.WORLD_SURFACE, blockX, blockZ);
-    }
-
     /** Whether the Weeping keeps a player from healing naturally: on the Shores, under its open sky, while it falls there. */
     public static boolean withholdsHealing(ServerPlayer player)
     {
         return player.level().dimension() == VoidShores.WORLD_KEY && weeping(player.getBlockX()) > 0
-               && outdoors(player.level(), player.getX(), player.getEyeY(), player.getZ());
+               && VoidShores.outdoors(player.level(), player.getX(), player.getEyeY(), player.getZ());
     }
 
     /** Lays one pool at the top of a column and around it, on that same level only, where the rain falls and the ground takes it. */

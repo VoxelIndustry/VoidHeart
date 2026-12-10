@@ -174,4 +174,25 @@ class ShoresCitadelTest
         }
         return 0;
     }
+
+    @Test
+    void throneSightLooksOutFromTheSpiresFaceOverTheHall()
+    {
+        for (long seed : SEEDS)
+        {
+            var plan = ShoresPlan.of(seed);
+            for (int dominion = 0; dominion < VoidShores.DOMINIONS; dominion++)
+            {
+                var citadel = plan.citadel(dominion);
+                var eye = citadel.eye();
+                assertThat(citadel.at(eye[0], eye[1], eye[2], 0)).as("seed %d dominion %d eye", seed, dominion).isIn(ShoresBuild.AIR, ShoresBuild.EMPTY);
+                assertThat(citadel.at(eye[0], eye[1], eye[2] - 1, 0)).as("seed %d dominion %d spire behind the eye", seed, dominion)
+                        .isEqualTo(ShoresBuild.ASHLAR);
+                // Nothing of the citadel stands seaward of it at its height, so the light goes out clear
+                for (int z = eye[2] + 1; z <= -citadel.forecourt(); z++)
+                    assertThat(citadel.at(eye[0], eye[1], z, 0)).as("seed %d dominion %d clear at %d", seed, dominion, z)
+                            .isIn(ShoresBuild.AIR, ShoresBuild.EMPTY);
+            }
+        }
+    }
 }

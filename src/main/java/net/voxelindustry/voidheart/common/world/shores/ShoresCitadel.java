@@ -67,6 +67,8 @@ public final class ShoresCitadel implements ShoresStructure
     static final int DAIS_V0       = 73, DAIS_V1 = 82, DAIS_HALF = 8, DAIS_STAIR_HALF = 6, DAIS_RISE = 3;
     public static final int THRONE_V = 78;
     static final int SPIRE_V0      = 86, SPIRE_V1 = 96, SPIRE_HALF = 6, SPIRE_TOP = 62;
+    /** How far under the spire's cap throne sight looks out from. */
+    static final int EYE_UNDER_TOP = 4;
 
     private static final long WAY_SALT = 0x3A7_5E1L;
 
@@ -147,6 +149,13 @@ public final class ShoresCitadel implements ShoresStructure
     public List<Integer> gates()
     {
         return Collections.unmodifiableList(gates);
+    }
+
+    /** Where throne sight looks out from, in world coordinates x, y, z: the block just seaward of the spire's face, a little under its cap. */
+    public int[] eye()
+    {
+        int lift = grand ? GRAND_LIFT : 0;
+        return new int[] { axis, level + SPIRE_TOP + 2 * lift - EYE_UNDER_TOP, -(forecourt + SPIRE_V0) + 1 };
     }
 
     /** Where a player stands before the throne, in world coordinates: x, feet y, z. */

@@ -12,6 +12,7 @@ import net.voxelindustry.voidheart.common.content.carving.CarvingKind;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeState;
 import net.voxelindustry.voidheart.common.content.shores.ShoresClocks;
+import net.voxelindustry.voidheart.common.content.shores.ThroneWatch;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
 import net.voxelindustry.voidheart.common.world.shores.ShoresCitadel;
 import net.voxelindustry.voidheart.common.world.shores.ShoresLanding;
@@ -20,6 +21,7 @@ import net.voxelindustry.voidheart.common.world.shores.ShoresTerrain;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTide;
 import net.voxelindustry.voidheart.common.world.shores.ShoresWeeping;
 import net.voxelindustry.voidheart.common.world.shores.ShoresWreck;
+import net.voxelindustry.voidheart.common.world.shores.ThroneSight;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 
 import java.util.Comparator;
@@ -61,6 +63,9 @@ final class ShoresCommands
                 .then(place("throne", Place.THRONE))
                 .then(wreck())
                 .then(tide())
+                .then(literal("sight").executes(context -> sight(context, -1))
+                        .then(argument("percent", IntegerArgumentType.integer(0, 300))
+                                .executes(context -> sight(context, IntegerArgumentType.getInteger(context, "percent")))))
                 .then(literal("weep").executes(context -> weep(context, true, -1))
                         .then(argument("dominion", IntegerArgumentType.integer(0, VoidShores.DOMINIONS - 1))
                                 .executes(context -> weep(context, true, IntegerArgumentType.getInteger(context, "dominion"))))
@@ -172,6 +177,43 @@ final class ShoresCommands
         int called = dominion;
         context.getSource().sendSuccess(() -> Component.literal((start ? "The Weeping falls over dominion " : "The Weeping stops over dominion ") + called),
                 true);
+        return 1;
+    }
+
+    /**
+     * Tells where the player's dominion's throne sight stands, or sets it a share of the way through a sweep from the west now; past 100 it is dark
+     * between sweeps.
+     */
+    private static int sight(CommandContext<CommandSourceStack> context, int percent) throws CommandSyntaxException
+    {
+        var server = context.getSource().getServer();
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(server);
+        if (level == null || player.level().dimension() != VoidShores.WORLD_KEY)
+        {
+            context.getSource().sendFailure(Component.literal("Not on the Shores"));
+            return 0;
+        }
+        int dominion = ShoresTerrain.dominionNear(player.getBlockX());
+        var clocks = ShoresClocks.get(server);
+        long now = level.getGameTime();
+        if (clocks.times(server).eye(dominion) == null || !ThroneWatch.stands(dominion))
+        {
+            context.getSource().sendFailure(Component.literal("Dominion " + dominion + " keeps no watch"));
+            return 0;
+        }
+        if (percent >= 0)
+        {
+            clocks.setSight(server, dominion, ThroneSight.startingAt(now, percent / 100.0));
+            ThroneWatch.reset();
+        }
+        var times = clocks.times(server);
+        double at = times.sight(dominion, now);
+        double progress = ThroneSight.progress(at);
+        String state = times.sightHalted(dominion, now) ? "halted"
+                : progress < 0 ? "dark between sweeps"
+                : Math.round(progress * 100) + "% through a sweep " + (ThroneSight.eastward(at) ? "eastward" : "westward");
+        context.getSource().sendSuccess(() -> Component.literal("Dominion " + dominion + "'s throne sight is " + state), true);
         return 1;
     }
 

@@ -8,6 +8,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
 import org.jspecify.annotations.Nullable;
@@ -41,6 +42,13 @@ public final class VoidShores
     public static @Nullable ServerLevel level(MinecraftServer server)
     {
         return server.getLevel(WORLD_KEY);
+    }
+
+    /** Whether nothing stands over a point but the sky, which the Shores have no light of, so it is read from the topmost block of the column. */
+    public static boolean outdoors(Level level, double x, double y, double z)
+    {
+        return level.isLoaded(BlockPos.containing(x, y, z))
+               && Math.floor(y) >= level.getHeight(Heightmap.Types.WORLD_SURFACE, (int) Math.floor(x), (int) Math.floor(z));
     }
 
     /** The westmost block of a dominion. The coast is centred on 0. */

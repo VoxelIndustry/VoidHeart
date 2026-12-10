@@ -228,6 +228,7 @@
       "net.voxelindustry.voidheart.gametest.ShoresCoastClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresMosaicClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresMusterClientTest",
+      "net.voxelindustry.voidheart.gametest.ShoresSightClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresTideClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresWeepingClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresWreckClientTest",

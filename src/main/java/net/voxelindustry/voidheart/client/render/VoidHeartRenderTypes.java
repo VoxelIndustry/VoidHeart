@@ -109,6 +109,24 @@ public class VoidHeartRenderTypes
             RenderSetup.builder(FOG_PIERCING_GLOW_PIPELINE).setOitPipelines(OIT_FOG_PIERCING_GLOW).createRenderSetup());
 
     /**
+     * {@link #FOG_PIERCING_GLOW} that the render distance's fog doesn't end, thinned only by a place's own fog and that slowly: a light seen from far
+     * past the land that is drawn, as the Shores' thrones' sight is from the strand. The far plane, four times the render distance, still ends it.
+     */
+    private static final Identifier THRONE_LIGHT_SHADER = Identifier.fromNamespaceAndPath(MODID, "core/throne_light");
+    private static final RenderPipeline THRONE_LIGHT_PIPELINE = RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/throne_light"))
+            .withFragmentShader(THRONE_LIGHT_SHADER)
+            .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+            .withCull(false)
+            .build();
+    private static final OitPipelineSet OIT_THRONE_LIGHT = OitPipelineSet.builder(MODID + "_throne_light",
+            RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET).withFragmentShader(THRONE_LIGHT_SHADER).withCull(false).withShaderDefine("OIT_ADDITIVE")).build();
+
+    public static final RenderType THRONE_LIGHT = RenderType.create(MODID + "_throne_light",
+            RenderSetup.builder(THRONE_LIGHT_PIPELINE).setOitPipelines(OIT_THRONE_LIGHT).createRenderSetup());
+
+    /**
      * Particles added to what is behind them instead of laid over it, so a cloud of them glows brighter where it is thick, as burning gas does,
      * and needs no sorting. They test depth without writing it.
      */

@@ -80,4 +80,33 @@ class ThroneSightTest
         }
         return -1;
     }
+
+    @Test
+    void haltingHoldsTheLightStillThenCarriesTheSamePassOn()
+    {
+        long time = 5000;
+        long offset = ThroneSight.startingAt(time, 0.4);
+        assertThat(ThroneSight.progress(ThroneSight.at(time, offset, Long.MIN_VALUE))).isCloseTo(0.4, org.assertj.core.data.Offset.offset(1e-9));
+        assertThat(ThroneSight.eastward(ThroneSight.at(time, offset, Long.MIN_VALUE))).isTrue();
+
+        // Halted now: still for HALT ticks, then on from where it stood
+        long held = (long) ThroneSight.at(time, offset, Long.MIN_VALUE);
+        long halted = offset - ThroneSight.HALT;
+        double bearing = ThroneSight.bearing(held);
+        for (int tick = 0; tick < ThroneSight.HALT; tick++)
+            assertThat(ThroneSight.bearing(ThroneSight.at(time + tick, halted, held))).isEqualTo(bearing);
+        assertThat(ThroneSight.at(time + ThroneSight.HALT, halted, held)).isEqualTo(held);
+        assertThat(ThroneSight.at(time + ThroneSight.HALT + 1, halted, held)).isEqualTo(held + 1);
+        assertThat(ThroneSight.pass(ThroneSight.at(time + ThroneSight.HALT + 1, halted, held))).isEqualTo(ThroneSight.pass(held));
+    }
+
+    @Test
+    void neighbouringLightsNeverSweepInStep()
+    {
+        for (int dominion = 0; dominion + 1 < VoidShores.DOMINIONS; dominion++)
+        {
+            long apart = Math.floorMod(ThroneSight.stagger(dominion + 1) - ThroneSight.stagger(dominion), (long) ThroneSight.PERIOD);
+            assertThat(Math.min(apart, ThroneSight.PERIOD - apart)).as("dominions %d and %d", dominion, dominion + 1).isGreaterThanOrEqualTo(ThroneSight.SWEEP / 4);
+        }
+    }
 }

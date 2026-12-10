@@ -4,6 +4,9 @@ package net.voxelindustry.voidheart.common.world.shores;
  * Throne sight, the light that sweeps a dominion from its citadel while its pilgrim stands. Every {@link #PERIOD} the light crosses the dominion seaward of
  * the citadel from one side to the other, west to east and back again on the next pass, then lies dark till the next. A player out under the sky in its
  * path is seen, less of them while sneaking, and anyone in the air is seen whether it passes or not. Pure: what the light catches, not what sets it off.
+ * <p>
+ * The light runs on the sight's own time: the game time shifted by an offset, and held still where it last halted on someone until the game time
+ * catches up ({@link #at}). Halting moves the offset back by {@link #HALT}, so the pass carries on from where it stood.
  */
 public final class ThroneSight
 {
@@ -22,14 +25,48 @@ public final class ThroneSight
     /** How high over the ground under them someone must be to count as in the air, more than a jump or a step down. */
     public static final int AIR_HEIGHT = 4;
 
+    /** How long the light halts on whoever it catches. */
+    public static final int HALT = 20;
+    /** How far apart in its double period each dominion's light starts, by the golden share, so no two sweep side by side in step. */
+    private static final double STAGGER = 2 * PERIOD * 0.618034;
+
     private ThroneSight()
     {
+    }
+
+    /** The sight's own time: the game time shifted by the offset, held at {@code held} until it passes it. */
+    public static double at(double time, long offset, long held)
+    {
+        return Math.max(time + offset, held);
+    }
+
+    /** Which pass the light is on, or last made, at a sight time. */
+    public static long pass(double at)
+    {
+        return (long) Math.floor(at / PERIOD);
+    }
+
+    /** The offset a dominion's light starts on, spread so neighbours' lights neither sweep together nor all turn the same way. */
+    public static long stagger(int dominion)
+    {
+        return Math.floorMod(Math.round(dominion * STAGGER), 2L * PERIOD);
+    }
+
+    /** The offset that sets a pass running {@code share} of the way through at a game time, west to east. */
+    public static long startingAt(long time, double share)
+    {
+        return Math.floorMod(-time, 2L * PERIOD) + Math.round(share * SWEEP);
     }
 
     /** How far into its pass the light is, 0 to 1, or a negative value while it lies dark. */
     public static double progress(double time, long offset)
     {
-        double at = time + offset;
+        return progress(time + offset);
+    }
+
+    /** {@link #progress(double, long)} at a sight time. */
+    public static double progress(double at)
+    {
         double inPeriod = at - Math.floor(at / PERIOD) * PERIOD;
         return inPeriod < SWEEP ? inPeriod / SWEEP : -1;
     }
@@ -37,7 +74,12 @@ public final class ThroneSight
     /** Whether this pass runs west to east, alternating each period. */
     public static boolean eastward(double time, long offset)
     {
-        return Math.floorMod((long) Math.floor((time + offset) / PERIOD), 2L) == 0;
+        return eastward(time + offset);
+    }
+
+    public static boolean eastward(double at)
+    {
+        return Math.floorMod(pass(at), 2L) == 0;
     }
 
     /**
@@ -45,12 +87,18 @@ public final class ThroneSight
      */
     public static double bearing(double time, long offset)
     {
-        double progress = progress(time, offset);
+        return bearing(time + offset);
+    }
+
+    /** {@link #bearing(double, long)} at a sight time. */
+    public static double bearing(double at)
+    {
+        double progress = progress(at);
         if (progress < 0)
             return Double.NaN;
         double eased = progress * progress * (3 - 2 * progress);
         double swing = -LIMIT + 2 * LIMIT * eased;
-        return eastward(time, offset) ? swing : -swing;
+        return eastward(at) ? swing : -swing;
     }
 
     /** The bearing of a place from the eye, as {@link #bearing} measures it. */
@@ -64,13 +112,19 @@ public final class ThroneSight
      */
     public static boolean catches(double time, long offset, double eyeX, double eyeZ, double x, double z, boolean openSky, boolean sneaking)
     {
+        return catches(time + offset, eyeX, eyeZ, x, z, openSky, sneaking);
+    }
+
+    /** {@link #catches(double, long, double, double, double, double, boolean, boolean)} at a sight time. */
+    public static boolean catches(double at, double eyeX, double eyeZ, double x, double z, boolean openSky, boolean sneaking)
+    {
         if (!openSky)
             return false;
         double dx = x - eyeX;
         double dz = z - eyeZ;
         if (dz <= 0 || dx * dx + dz * dz > RANGE * RANGE)
             return false;
-        double bearing = bearing(time, offset);
+        double bearing = bearing(at);
         if (Double.isNaN(bearing))
             return false;
         double half = sneaking ? HALF_WIDTH * SNEAK_SHARE : HALF_WIDTH;

@@ -27,6 +27,8 @@ public final class ShoresEnvironment
         ShoresClocks.register();
         ServerTickEvents.END_SERVER_TICK.register(ShoresTideEffects::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(ShoresWeepingEffects::tickServer);
+        ThroneWatch.register();
+        ServerTickEvents.END_SERVER_TICK.register(ThroneWatch::tickServer);
         WEEPING_SPLASH = Registry.register(BuiltInRegistries.PARTICLE_TYPE, Identifier.fromNamespaceAndPath(MODID, "weeping_splash"), FabricParticleTypes.simple(false));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ShoresClocks.sendTo(handler.getPlayer()));
     }
