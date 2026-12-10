@@ -93,6 +93,11 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
     @Override
     public Identifier getTextureLocation(AbominationRenderState state)
     {
-        return TEXTURES.get(state.design == null ? FrameForm.FLESH : state.design.form());
+        return texture(state.design == null ? FrameForm.FLESH : state.design.form());
+    }
+
+    public static Identifier texture(FrameForm form)
+    {
+        return TEXTURES.get(form);
     }
 }

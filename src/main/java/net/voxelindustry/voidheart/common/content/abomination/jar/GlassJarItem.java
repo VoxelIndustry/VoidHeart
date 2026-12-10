@@ -1,0 +1,223 @@
+package net.voxelindustry.voidheart.common.content.abomination.jar;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.Prediction;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.abomination.Abomination;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
+import net.voxelindustry.voidheart.common.content.covenant.Allies;
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import com.mojang.logging.LogUtils;
+
+import java.util.Locale;
+import java.util.function.Consumer;
+
+/**
+ * A glass jar to carry a creature in. Laid in the organ's jar slot, the making fills it; emptied on a block, it lets its creature out and stays in the hand,
+ * and held to a creature it takes it back in. Only its maker and their covenant's mates may do either. A filled jar holds one, never burns and never
+ * despawns; broken anyway, its creature dies with it.
+ */
+public class GlassJarItem extends Item
+{
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    public GlassJarItem(Properties properties)
+    {
+        super(properties.stacksTo(16).fireResistant());
+    }
+
+    public static @Nullable JarredAbomination jarred(ItemStack stack)
+    {
+        return stack.get(VoidHeartDataComponents.JARRED);
+    }
+
+    /** A jar holding this creature, as it stands; the creature itself is left in the world. */
+    public static ItemStack holding(Abomination body)
+    {
+        var stack = new ItemStack(AbominationContent.GLASS_JAR);
+        try (var reporter = new ProblemReporter.ScopedCollector(body.problemPath(), LOGGER))
+        {
+            var output = TagValueOutput.createWithContext(reporter, body.registryAccess());
+            body.saveWithoutId(output);
+            var makerId = body.makerId();
+            stack.set(VoidHeartDataComponents.JARRED, new JarredAbomination(body.design(), makerId == null ? body.getUUID() : makerId, body.getUUID(),
+                    CustomData.of(output.buildResult())));
+        }
+        stack.set(DataComponents.MAX_STACK_SIZE, 1);
+        return stack;
+    }
+
+    // Taking a creature in -------------------------------------------------------------------------------------------
+
+    @Override
+    public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand)
+    {
+        if (jarred(stack) != null || !(target instanceof Abomination body) || !body.isAlive())
+            return InteractionResult.PASS;
+        var makerId = body.makerId();
+        if (makerId == null || !Allies.allied(player, makerId))
+        {
+            if (!player.level().isClientSide())
+                player.sendOverlayMessage(Component.translatable("voidheart.jar.not_yours"));
+            return InteractionResult.FAIL;
+        }
+        if (player.level() instanceof ServerLevel level)
+        {
+            var filled = holding(body);
+            body.enterJar();
+            level.playSound(null, body.blockPosition(), SoundEvents.BOTTLE_FILL, SoundSource.PLAYERS, 1, 0.6F);
+            level.playSound(null, body.blockPosition(), SoundEvents.SLIME_SQUISH_SMALL, SoundSource.NEUTRAL, 0.8F, 0.7F);
+            // Filled in place: the caller empties the hand when the stack it passed runs out, so a lone jar must not be swapped for another stack.
+            // A creative player's stack is a copy, so the filled jar goes to their inventory and the empty one stays.
+            if (stack.getCount() == 1 && !player.hasInfiniteMaterials())
+                stack.applyComponents(filled.getComponentsPatch());
+            else
+            {
+                if (!player.hasInfiniteMaterials())
+                    stack.shrink(1);
+                player.getInventory().placeItemBackInInventory(filled, Prediction.SERVER_ONLY);
+            }
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    // Letting it out -------------------------------------------------------------------------------------------------
+
+    @Override
+    public InteractionResult useOn(UseOnContext context)
+    {
+        var stack = context.getItemInHand();
+        var jarred = jarred(stack);
+        var player = context.getPlayer();
+        if (jarred == null)
+            return InteractionResult.PASS;
+        if (player != null && !Allies.allied(player, jarred.maker()))
+        {
+            if (!context.getLevel().isClientSide())
+                player.sendOverlayMessage(Component.translatable("voidheart.jar.not_yours"));
+            return InteractionResult.FAIL;
+        }
+        if (!(context.getLevel() instanceof ServerLevel level))
+            return InteractionResult.SUCCESS;
+
+        var at = context.getClickedPos().relative(context.getClickedFace());
+        var where = Vec3.atBottomCenterOf(at);
+        var result = release(level, jarred, where, player == null ? 0 : player.getYRot() + 180);
+        if (result == Release.BLOCKED)
+            return InteractionResult.FAIL;
+        if (player != null)
+        {
+            if (result == Release.WITHERED)
+                player.sendOverlayMessage(Component.translatable("voidheart.jar.withered"));
+            stack.shrink(1);
+            var empty = new ItemStack(AbominationContent.GLASS_JAR);
+            if (stack.isEmpty())
+                player.setItemInHand(context.getHand(), empty);
+            else
+                player.getInventory().placeItemBackInInventory(empty, Prediction.SERVER_ONLY);
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    public enum Release
+    {
+        /** It came out. */
+        OUT,
+        /** It had no place left: its maker made another of its size while it waited. The jar empties of dust. */
+        WITHERED,
+        /** It couldn't come out here, or is already out; the jar stays full. */
+        BLOCKED
+    }
+
+    /** Lets the creature out at this spot, keeping its maker's place for it. */
+    public static Release release(ServerLevel level, JarredAbomination jarred, Vec3 where, float yaw)
+    {
+        var roster = AbominationRoster.get(level.getServer());
+        var size = jarred.design().size();
+        var kept = roster.keptBy(jarred.maker(), size);
+        if (kept.isPresent() && !kept.get().equals(jarred.body()))
+        {
+            level.playSound(null, where.x, where.y, where.z, SoundEvents.SAND_BREAK, SoundSource.PLAYERS, 0.8F, 0.6F);
+            return Release.WITHERED;
+        }
+        if (level.getEntity(jarred.body()) != null)
+            return Release.BLOCKED;
+
+        var loaded = EntityType.loadEntityRecursive(Abomination.typeOf(size), jarred.saved().copyTag(), level, EntitySpawnReason.BUCKET, entity ->
+        {
+            entity.snapTo(where.x, where.y, where.z, yaw, 0);
+            return entity;
+        });
+        if (!(loaded instanceof Abomination body))
+            return Release.BLOCKED;
+        body.setDeltaMovement(Vec3.ZERO);
+        body.setTarget(null);
+        body.unsettle();
+        if (!level.addFreshEntity(body))
+            return Release.BLOCKED;
+        if (kept.isEmpty())
+            roster.keep(jarred.maker(), size, body.getUUID());
+        body.settleGuard(level);
+        level.playSound(null, where.x, where.y, where.z, SoundEvents.BOTTLE_EMPTY, SoundSource.PLAYERS, 1, 0.6F);
+        level.playSound(null, where.x, where.y, where.z, SoundEvents.SLIME_SQUISH, SoundSource.NEUTRAL, 0.8F, 0.6F);
+        return Release.OUT;
+    }
+
+    // A jar broken -------------------------------------------------------------------------------------------------------
+
+    /** Burnt it can't be, but struck or blown apart as an item, its creature dies with it. */
+    @Override
+    public void onDestroyed(ItemEntity entity)
+    {
+        if (entity.level() instanceof ServerLevel level)
+            LostJars.lose(level, entity.getItem());
+    }
+
+    // Naming -------------------------------------------------------------------------------------------------------------
+
+    @Override
+    public Component getName(ItemStack stack)
+    {
+        var jarred = jarred(stack);
+        if (jarred == null)
+            return super.getName(stack);
+        return Component.translatable("item.voidheart.glass_jar.filled", Component.translatable(Abomination.typeOf(jarred.design().size()).getDescriptionId()));
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag)
+    {
+        var jarred = jarred(stack);
+        if (jarred == null)
+            return;
+        var design = jarred.design();
+        tooltip.accept(Component.translatable("voidheart.jar.body",
+                Component.translatable("voidheart.abomination.form." + design.form().getSerializedName()),
+                Component.translatable("voidheart.abomination.calling." + design.calling().getSerializedName())).withStyle(ChatFormatting.GRAY));
+        for (var part : design.parts())
+            tooltip.accept(Component.translatable("voidheart.abomination.part." + part.name().toLowerCase(Locale.ROOT)).withStyle(ChatFormatting.DARK_GRAY));
+    }
+}

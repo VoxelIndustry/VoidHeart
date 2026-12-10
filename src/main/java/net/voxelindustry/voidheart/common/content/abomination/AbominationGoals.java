@@ -1,16 +1,22 @@
 package net.voxelindustry.voidheart.common.content.abomination;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.target.TargetGoal;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
+import net.minecraft.world.entity.ai.util.DefaultRandomPos;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.phys.AABB;
+import net.voxelindustry.voidheart.common.content.rune.RuneAllies;
 
 import java.util.EnumSet;
 
 /**
- * What a companion does for its maker: keep near them, and turn on whoever hurts them or whatever they strike.
+ * What a companion does for its maker: keep near them, and turn on whoever hurts them or whatever they strike. What a guardian does for its chime: keep
+ * near it, and turn on monsters that come into its ring and on whoever strikes it, its maker, a mate or their creatures there.
  */
 final class AbominationGoals
 {
@@ -101,7 +107,7 @@ final class AbominationGoals
         public boolean canUse()
         {
             var owner = body.getOwner();
-            if (owner == null || body.isStaying())
+            if (owner == null || body.isStaying() || body.isGuardian())
                 return false;
             var source = owner.getLastDamageSource(100);
             if (source == null || source.is(DamageTypeTags.NO_WOLF_RETALIATION))
@@ -140,7 +146,7 @@ final class AbominationGoals
         public boolean canUse()
         {
             var owner = body.getOwner();
-            if (owner == null || body.isStaying())
+            if (owner == null || body.isStaying() || body.isGuardian())
                 return false;
             struck = owner.getLastHurtMob();
             return struck != null && owner.getLastHurtMobTimestamp() != timestamp && canAttack(struck, TargetingConditions.DEFAULT)
@@ -155,6 +161,121 @@ final class AbominationGoals
             if (owner != null)
                 timestamp = owner.getLastHurtMobTimestamp();
             super.start();
+        }
+    }
+
+    /** Walks back under its chime when it has strayed, and strolls about it now and then while nothing comes. */
+    static final class KeepToChime extends Goal
+    {
+        private static final int STROLL_CHANCE = 160;
+
+        private final Abomination body;
+
+        KeepToChime(Abomination body)
+        {
+            this.body = body;
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse()
+        {
+            if (!body.isGuardian() || body.getTarget() != null || body.isPassenger())
+                return false;
+            var home = body.home();
+            if (home == null)
+                return false;
+            if (body.position().distanceToSqr(home) > sq(AbominationBalance.GUARD_HOME))
+                return walkTo(home.x, home.y, home.z);
+            if (body.getRandom().nextInt(reducedTickDelay(STROLL_CHANCE)) != 0)
+                return false;
+            var spot = DefaultRandomPos.getPosTowards(body, (int) AbominationBalance.GUARD_STROLL, 2, home, Math.PI);
+            return spot != null && spot.distanceToSqr(home) <= sq(AbominationBalance.GUARD_HOME) && walkTo(spot.x, spot.y, spot.z);
+        }
+
+        private boolean walkTo(double x, double y, double z)
+        {
+            return body.getNavigation().moveTo(x, y, z, 0.9);
+        }
+
+        @Override
+        public boolean canContinueToUse()
+        {
+            return body.getTarget() == null && !body.getNavigation().isDone();
+        }
+
+        @Override
+        public void stop()
+        {
+            body.getNavigation().stop();
+        }
+    }
+
+    /** Turns on the nearest monster in its ring that it can see, or anyone there who struck its maker, a mate or one of their creatures. */
+    static final class GuardRing extends TargetGoal
+    {
+        private static final int SEARCH_INTERVAL = 10;
+
+        private final Abomination  body;
+        private       LivingEntity found;
+
+        GuardRing(Abomination body)
+        {
+            super(body, false);
+            this.body = body;
+            setFlags(EnumSet.of(Flag.TARGET));
+        }
+
+        @Override
+        public boolean canUse()
+        {
+            if (!body.isGuardian() || body.getTarget() != null || body.getRandom().nextInt(reducedTickDelay(SEARCH_INTERVAL)) != 0)
+                return false;
+            if (!(body.level() instanceof ServerLevel level))
+                return false;
+            var home = body.home();
+            if (home == null)
+                return false;
+            double ring = body.guardRing();
+            var makerId = body.makerId();
+            found = null;
+            double best = Double.MAX_VALUE;
+            for (var candidate : level.getEntitiesOfClass(LivingEntity.class, new AABB(home, home).inflate(ring, ring / 2, ring)))
+            {
+                if (!candidate.isAlive() || candidate.position().distanceToSqr(home) > ring * ring || !body.wantsToAttack(candidate))
+                    continue;
+                boolean monster = candidate instanceof Enemy && body.getSensing().hasLineOfSight(candidate);
+                boolean struckAlly = makerId != null && struckAlly(level, candidate, makerId);
+                if (!monster && !struckAlly || !canAttack(candidate, TargetingConditions.DEFAULT))
+                    continue;
+                double distance = body.distanceToSqr(candidate);
+                if (distance < best)
+                {
+                    best = distance;
+                    found = candidate;
+                }
+            }
+            return found != null;
+        }
+
+        private static boolean struckAlly(ServerLevel level, LivingEntity candidate, java.util.UUID makerId)
+        {
+            var struck = candidate.getLastHurtMob();
+            return struck != null && candidate.tickCount - candidate.getLastHurtMobTimestamp() <= AbominationBalance.GUARD_MEMORY
+                   && RuneAllies.allied(level, makerId, struck);
+        }
+
+        @Override
+        public void start()
+        {
+            mob.setTarget(found);
+            super.start();
+        }
+
+        @Override
+        protected double getFollowDistance()
+        {
+            return body.guardLeash();
         }
     }
 

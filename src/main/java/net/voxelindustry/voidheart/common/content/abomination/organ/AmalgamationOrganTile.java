@@ -40,6 +40,7 @@ import net.voxelindustry.voidheart.common.content.abomination.FrameItem;
 import net.voxelindustry.voidheart.common.content.abomination.MakingRules;
 import net.voxelindustry.voidheart.common.content.abomination.OrganStop;
 import net.voxelindustry.voidheart.common.content.abomination.ReagentItem;
+import net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.essence.IEssenceReceiver;
@@ -57,8 +58,9 @@ import java.util.UUID;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * An Amalgamation Organ's console: a frame and the reagents for its parts lie in it, and its stops and seed are set from its screen. Played, it draws its
- * maker's blood into the font and the frame's essence from relays, bar by bar, and once the hymn closes what it made rises from the font.
+ * An Amalgamation Organ's console: a frame, the reagents for its parts and an empty glass jar lie in it, and its calling, stops and seed are set from its
+ * screen. Played, it draws its maker's blood into the font and the frame's essence from relays, bar by bar, and once the hymn closes what it made fills
+ * the jar.
  * <p>
  * The hymn only plays on while its maker stands at the font with blood to spare and the essence keeps pace. Short of either it holds its note, and held
  * {@link AbominationBalance#HOLD_TICKS} it spoils: the blood and essence are lost, the frame and reagents stay.
@@ -70,7 +72,8 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     public static final int FRAME    = 0;
     public static final int REAGENT  = 1;
     public static final int REAGENTS = 7;
-    public static final int SLOTS    = REAGENT + REAGENTS;
+    public static final int JAR      = REAGENT + REAGENTS;
+    public static final int SLOTS    = JAR + 1;
 
     public static final int DATA_RANKS           = 0;
     public static final int DATA_TICK            = 1;
@@ -87,16 +90,19 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     /** 0 while idle, 1 while the hymn plays on, 2 while it holds its note. */
     public static final int DATA_STATE           = 11;
     public static final int DATA_HELD            = 12;
-    public static final int DATA_COUNT           = 13;
+    public static final int DATA_CALLING         = 13;
+    public static final int DATA_COUNT           = 14;
 
     public static final int REFUSE_NO_FRAME       = 1 << 8;
     public static final int REFUSE_NO_FONT        = 1 << 9;
     public static final int REFUSE_STRAY_REAGENT  = 1 << 10;
     public static final int REFUSE_NOT_RESEARCHED = 1 << 11;
     public static final int REFUSE_PLAYING        = 1 << 12;
+    public static final int REFUSE_NO_JAR         = 1 << 13;
 
     public static final int BUTTON_STOP   = 0;
     public static final int BUTTON_RECAST = 10;
+    public static final int BUTTON_CALLING = 20;
     public static final int BUTTON_PLAY   = 30;
 
     /** Seeds are kept to 30 bits, so they cross to the screen in two halves of a menu's short data. */
@@ -109,8 +115,9 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     private final NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
 
     // Set from the screen
-    private final Set<OrganStop> stops = EnumSet.noneOf(OrganStop.class);
+    private final Set<OrganStop> stops   = EnumSet.noneOf(OrganStop.class);
     private       int            seed;
+    private       Calling        calling = Calling.COMPANION;
 
     // The making under way, if any
     private @Nullable UUID               maker;
@@ -148,6 +155,7 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
                 case DATA_STOPS -> stopBits();
                 case DATA_STATE -> isPlaying() ? (holding ? 2 : 1) : 0;
                 case DATA_HELD -> held;
+                case DATA_CALLING -> calling.ordinal();
                 default -> 0;
             };
         }
@@ -289,7 +297,7 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
             var eye = new ItemEntity(level, rise.x, rise.y, rise.z, new ItemStack(VoidHeartItems.SHOULDER_EYE));
             eye.setDeltaMovement(0, 0.15, 0);
             level.addFreshEntity(eye);
-            for (int slot = REAGENT; slot < SLOTS; slot++)
+            for (int slot = REAGENT; slot < JAR; slot++)
                 if (!items.get(slot).isEmpty())
                     items.get(slot).shrink(1);
             if (player != null)
@@ -303,11 +311,18 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
                 body.snapTo(rise.x, rise.y, rise.z, facing().toYRot(), 0);
                 body.form(making, player);
                 body.setPersistenceRequired();
-                level.addFreshEntity(body);
+                // It takes shape in the jar laid for it; only played to its close by an operator with no jar laid does it rise from the font
+                if (isEmptyJar(items.get(JAR)))
+                    items.set(JAR, GlassJarItem.holding(body));
+                else
+                {
+                    level.addFreshEntity(body);
+                    body.settleGuard(level);
+                }
                 AbominationRoster.get(level.getServer()).keep(maker, making.size(), body.getUUID());
             }
             items.get(FRAME).shrink(1);
-            for (int slot = REAGENT; slot < SLOTS; slot++)
+            for (int slot = REAGENT; slot < JAR; slot++)
                 if (!items.get(slot).isEmpty())
                     items.get(slot).shrink(1);
             if (player != null)
@@ -361,9 +376,29 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
         }
         else if (button == BUTTON_RECAST)
             seed = newSeed(level);
+        else if (button == BUTTON_CALLING)
+            calling = nextCalling(calling);
         else if (button == BUTTON_PLAY)
             start(player);
         setChanged();
+    }
+
+    /** The next calling the organ offers after this one, round again to the first. */
+    public static Calling nextCalling(Calling calling)
+    {
+        var callings = Calling.values();
+        for (int step = 1; step <= callings.length; step++)
+        {
+            var next = callings[(calling.ordinal() + step) % callings.length];
+            if (next.built())
+                return next;
+        }
+        return Calling.COMPANION;
+    }
+
+    public static boolean isEmptyJar(ItemStack stack)
+    {
+        return stack.is(AbominationContent.GLASS_JAR) && GlassJarItem.jarred(stack) == null;
     }
 
     private static int newSeed(Level level)
@@ -385,7 +420,7 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
         if (!items.get(FRAME).isEmpty())
             return false;
         var laid = new ArrayList<ItemStack>();
-        for (int slot = REAGENT; slot < SLOTS; slot++)
+        for (int slot = REAGENT; slot < JAR; slot++)
             if (!items.get(slot).isEmpty())
                 laid.add(items.get(slot));
         return laid.size() == 3
@@ -400,7 +435,7 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
         if (!(items.get(FRAME).getItem() instanceof FrameItem frame))
             return null;
         var parts = new ArrayList<AbominationPart>();
-        for (int slot = REAGENT; slot < SLOTS; slot++)
+        for (int slot = REAGENT; slot < JAR; slot++)
         {
             var stack = items.get(slot);
             if (stack.isEmpty())
@@ -409,7 +444,7 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
                 return null;
             parts.add(reagent.part());
         }
-        return new AbominationDesign(frame.size(), frame.form(), BloodTier.MAKER, parts, stops, Calling.COMPANION, seed);
+        return new AbominationDesign(frame.size(), frame.form(), BloodTier.MAKER, parts, stops, calling, seed);
     }
 
     /** Why this player can't play what is laid, as {@link #DATA_REFUSALS} bits, none when they can. */
@@ -429,6 +464,8 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
         var design = laidDesign();
         if (design == null)
             return bits | REFUSE_STRAY_REAGENT;
+        if (!isEmptyJar(items.get(JAR)))
+            bits |= REFUSE_NO_JAR;
 
         var known = EnumSet.noneOf(AbominationPart.class);
         for (var part : AbominationPart.values())
@@ -578,6 +615,8 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     {
         if (isPlaying())
             return false;
+        if (slot == JAR)
+            return isEmptyJar(stack);
         return slot == FRAME ? stack.getItem() instanceof FrameItem : true;
     }
 
@@ -636,6 +675,7 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
             if ((bits & 1 << stop.ordinal()) != 0)
                 stops.add(stop);
         seed = tag.getIntOr("seed", 0) & (1 << 2 * SEED_BITS) - 1;
+        calling = tag.read("calling", Calling.CODEC).filter(Calling::built).orElse(Calling.COMPANION);
 
         maker = tag.read("maker", UUIDUtil.CODEC).orElse(null);
         making = tag.read("making", AbominationDesign.CODEC).orElse(null);
@@ -665,6 +705,7 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
         ContainerHelper.saveAllItems(tag, items);
         tag.putInt("stops", stopBits());
         tag.putInt("seed", seed);
+        tag.store("calling", Calling.CODEC, calling);
         if (maker != null)
         {
             tag.store("maker", UUIDUtil.CODEC, maker);

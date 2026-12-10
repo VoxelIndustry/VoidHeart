@@ -13,7 +13,7 @@ public enum Calling implements StringRepresentable
     /** Follows its maker and fights beside them. */
     COMPANION(true),
     /** Keeps to a chime and fights what comes near it. */
-    GUARDIAN(false),
+    GUARDIAN(true),
     /** Keeps to a chime and works around it. */
     LABOURER(false),
     /** Carries riders. */
@@ -28,7 +28,7 @@ public enum Calling implements StringRepresentable
         this.built = built;
     }
 
-    /** Whether the organ offers it yet. Only companions are made so far; the other callings come with their chime and their work. */
+    /** Whether the organ offers it yet. Companions and guardians are made so far; labourers and mounts come with their work. */
     public boolean built()
     {
         return built;

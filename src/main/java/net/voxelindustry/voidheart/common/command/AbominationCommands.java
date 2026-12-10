@@ -82,7 +82,10 @@ public final class AbominationCommands
         }
     }
 
-    /** Forms a creature for the caller, its parts and stops written joined by '+', such as {@code legs+maw}. */
+    /**
+     * Forms a creature for the caller, its parts and stops written joined by '+', such as {@code legs+maw}. A calling's name among the stops gives it that
+     * calling, and {@code jar} hands it over in a glass jar instead of setting it down.
+     */
     private static int spawn(CommandContext<CommandSourceStack> context, String parts, String stops) throws CommandSyntaxException
     {
         var player = context.getSource().getPlayerOrException();
@@ -93,12 +96,22 @@ public final class AbominationCommands
             if (!name.isBlank() && !name.equals("none"))
                 partList.add(parse(AbominationPart.class, name));
         var stopSet = EnumSet.noneOf(OrganStop.class);
+        var calling = Calling.COMPANION;
+        boolean jar = false;
         for (var name : stops.split("\\+"))
-            if (!name.isBlank() && !name.equals("none"))
+        {
+            if (name.isBlank() || name.equals("none"))
+                continue;
+            if (name.equals("jar"))
+                jar = true;
+            else if (Arrays.stream(Calling.values()).anyMatch(value -> value.getSerializedName().equals(name)))
+                calling = parse(Calling.class, name);
+            else
                 stopSet.add(parse(OrganStop.class, name));
+        }
 
         var level = context.getSource().getLevel();
-        var design = new AbominationDesign(size, form, BloodTier.MAKER, partList, stopSet, Calling.COMPANION, level.getRandom().nextInt(1 << 30));
+        var design = new AbominationDesign(size, form, BloodTier.MAKER, partList, stopSet, calling, level.getRandom().nextInt(1 << 30));
         var body = Abomination.typeOf(size).create(level, EntitySpawnReason.COMMAND);
         if (body == null)
             return 0;
@@ -113,7 +126,16 @@ public final class AbominationCommands
             if (previous != null)
                 previous.discard();
         });
-        level.addFreshEntity(body);
+        if (jar)
+        {
+            var filled = net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem.holding(body);
+            player.getInventory().placeItemBackInInventory(filled, net.minecraft.util.Prediction.SERVER_ONLY);
+        }
+        else
+        {
+            level.addFreshEntity(body);
+            body.settleGuard(level);
+        }
         roster.keep(player.getUUID(), size, body.getUUID());
         context.getSource().sendSuccess(() -> Component.literal("Formed a " + size.getSerializedName() + " " + form.getSerializedName() + " creature, seed "
                 + design.seed()), false);

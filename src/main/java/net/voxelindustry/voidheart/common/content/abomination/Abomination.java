@@ -34,6 +34,9 @@ import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeTile;
+import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimes;
 import net.voxelindustry.voidheart.common.content.mob.MalignantBoulder;
 import net.voxelindustry.voidheart.common.content.rune.RuneAllies;
 import org.jspecify.annotations.Nullable;
@@ -43,8 +46,9 @@ import java.util.UUID;
 
 /**
  * A body made at the Amalgamation Organ. Its design, fixed at the making, sets its numbers, its form's strengths and weaknesses and its look; its seed varies
- * its proportions. A companion follows its maker, fights their foes and never a mate or a mate's creature; its maker can tell it to stay or follow. It dies
- * for good, freeing its maker's place for a body of its size and leaving part of its frame.
+ * its proportions. A companion follows its maker, fights their foes and never a mate or a mate's creature; its maker can tell it to stay or follow. A
+ * guardian keeps to the wind chime nearest where it was let out, and fights what comes into the ring around it. It dies for good, freeing its maker's
+ * place for a body of its size and leaving part of its frame; put in a jar it keeps its place.
  */
 public class Abomination extends PathfinderMob implements OwnableEntity
 {
@@ -52,13 +56,21 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     private static final EntityDataAccessor<Long>    DATA_SEED    = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Boolean> DATA_STAYING = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.BOOLEAN);
 
-    private static final int REGEN_INTERVAL = 20;
+    private static final int REGEN_INTERVAL       = 20;
+    private static final int CHIME_CHECK_INTERVAL = 40;
+    private static final int ALARM_INTERVAL       = 20;
 
     private AbominationDesign                     design;
     private AbominationStats                      stats;
     private @Nullable EntityReference<LivingEntity> maker;
     /** Fractions of health owed by regeneration, paid out a whole half heart at a time. */
     private double                                mending;
+    /** Put in a jar rather than killed, so it keeps its maker's place. */
+    private boolean                               jarred;
+    /** A guardian's chime, by the position of its lower half. */
+    private @Nullable BlockPos                    chime;
+    /** Where a guardian with no chime holds its ground. */
+    private @Nullable BlockPos                    post;
 
     public Abomination(EntityType<? extends Abomination> type, Level level)
     {
@@ -215,7 +227,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     boolean shouldFollowMaker()
     {
         var owner = getOwner();
-        return owner != null && !isStaying() && !isPassenger() && !owner.isSpectator() && owner.level() == level();
+        return owner != null && !isGuardian() && !isStaying() && !isPassenger() && !owner.isSpectator() && owner.level() == level();
     }
 
     /** Draws it to its maker's side when it has fallen too far behind, as a tamed animal is. */
@@ -245,6 +257,80 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         return level().noCollision(this, getBoundingBox().move(pos.subtract(blockPosition())));
     }
 
+    // Guarding --------------------------------------------------------------------------------------------------------
+
+    public boolean isGuardian()
+    {
+        return design.calling() == Calling.GUARDIAN;
+    }
+
+    public @Nullable BlockPos chime()
+    {
+        return chime;
+    }
+
+    /** Where a guardian keeps: under its chime's ring, or at its post. */
+    public @Nullable Vec3 home()
+    {
+        if (chime != null && WindChimes.at(level(), chime) instanceof WindChimeTile tile)
+        {
+            var ring = tile.ringCenter();
+            return new Vec3(ring.x, chime.getY(), ring.z);
+        }
+        if (chime != null)
+            return Vec3.atBottomCenterOf(chime);
+        return post == null ? null : Vec3.atBottomCenterOf(post);
+    }
+
+    /** How far around its home a guardian fights. */
+    public double guardRing()
+    {
+        return design.has(OrganStop.VIGIL) ? AbominationBalance.VIGIL_GUARD_RING : AbominationBalance.GUARD_RING;
+    }
+
+    /** How far from its home a guardian chases before giving up. */
+    public double guardLeash()
+    {
+        return Math.max(stats.chaseRange(), guardRing() + AbominationBalance.GUARD_LEASH_MARGIN);
+    }
+
+    /** Takes the chime nearest it as its own, or holds its ground where it stands when none is in reach. */
+    public void settleGuard(ServerLevel level)
+    {
+        if (!isGuardian())
+            return;
+        var found = WindChimes.nearest(level, position(), AbominationBalance.CHIME_REACH);
+        if (found != null)
+        {
+            chime = found.getBlockPos();
+            post = null;
+            found.linked();
+        }
+        else
+        {
+            chime = null;
+            post = blockPosition();
+        }
+    }
+
+    /** Forgets its chime and post, before it is let out somewhere else. */
+    public void unsettle()
+    {
+        chime = null;
+        post = null;
+    }
+
+    // Jars ------------------------------------------------------------------------------------------------------------
+
+    /** Leaves the world for a jar, keeping its maker's place. */
+    public void enterJar()
+    {
+        jarred = true;
+        setTarget(null);
+        navigation.stop();
+        discard();
+    }
+
     // Goals -----------------------------------------------------------------------------------------------------------
 
     @Override
@@ -253,9 +339,11 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2, true));
         goalSelector.addGoal(4, new AbominationGoals.FollowMaker(this));
+        goalSelector.addGoal(4, new AbominationGoals.KeepToChime(this));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
 
+        targetSelector.addGoal(1, new AbominationGoals.GuardRing(this));
         targetSelector.addGoal(1, new AbominationGoals.DefendMaker(this));
         targetSelector.addGoal(2, new AbominationGoals.AssistMaker(this));
         targetSelector.addGoal(3, new HurtByTargetGoal(this).setAlertOthers());
@@ -273,13 +361,48 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     protected void customServerAiStep(ServerLevel level)
     {
         super.customServerAiStep(level);
-        // It strays no farther from its maker than its chase allows
-        var owner = getOwner();
         var target = getTarget();
-        if (owner != null && target != null && target.distanceTo(owner) > stats.chaseRange())
-            setTarget(null);
+        if (isGuardian())
+            guard(level, target);
+        else
+        {
+            // It strays no farther from its maker than its chase allows
+            var owner = getOwner();
+            if (owner != null && target != null && target.distanceTo(owner) > stats.chaseRange())
+                setTarget(null);
+        }
         if (tickCount % REGEN_INTERVAL == 0)
             regenerate();
+    }
+
+    private void guard(ServerLevel level, @Nullable LivingEntity target)
+    {
+        if (tickCount % CHIME_CHECK_INTERVAL == 0)
+        {
+            if (chime != null && WindChimes.gone(level, chime))
+                chime = null;
+            if (chime == null)
+            {
+                var found = WindChimes.nearest(level, position(), AbominationBalance.CHIME_REACH);
+                if (found != null)
+                {
+                    chime = found.getBlockPos();
+                    post = null;
+                    found.linked();
+                }
+                else if (post == null)
+                    post = blockPosition();
+            }
+        }
+        var home = home();
+        if (target != null && home != null && target.position().distanceTo(home) > guardLeash())
+        {
+            setTarget(null);
+            target = null;
+        }
+        // Its chime turns fast and rings out while it fights
+        if (target != null && chime != null && tickCount % ALARM_INTERVAL == 0 && WindChimes.at(level, chime) instanceof WindChimeTile tile)
+            tile.alarm();
     }
 
     private void regenerate()
@@ -359,6 +482,14 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             }
             return InteractionResult.SUCCESS;
         }
+        if (stack.isEmpty() && player.isSecondaryUseActive() && isGuardian())
+        {
+            if (!level().isClientSide())
+                player.sendOverlayMessage(chime != null
+                        ? net.minecraft.network.chat.Component.translatable("voidheart.abomination.guards_chime", chime.getX(), chime.getY(), chime.getZ())
+                        : net.minecraft.network.chat.Component.translatable("voidheart.abomination.guards_post"));
+            return InteractionResult.SUCCESS;
+        }
         if (stack.isEmpty() && player.isSecondaryUseActive())
         {
             if (!level().isClientSide())
@@ -392,8 +523,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     @Override
     public void remove(RemovalReason reason)
     {
-        // Killed or discarded for good frees its maker's place; unloaded or carried elsewhere does not
-        if (reason.shouldDestroy() && level() instanceof ServerLevel level && maker != null)
+        // Killed or discarded for good frees its maker's place; unloaded, carried elsewhere or put in a jar does not
+        if (reason.shouldDestroy() && !jarred && level() instanceof ServerLevel level && maker != null)
             AbominationRoster.get(level.getServer()).release(maker.getUUID(), design.size(), getUUID());
         super.remove(reason);
     }
@@ -448,6 +579,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         output.store("Design", AbominationDesign.CODEC, design);
         EntityReference.store(maker, output, "Maker");
         output.putBoolean("Staying", isStaying());
+        output.storeNullable("Chime", BlockPos.CODEC, chime);
+        output.storeNullable("Post", BlockPos.CODEC, post);
     }
 
     @Override
@@ -457,5 +590,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         input.read("Design", AbominationDesign.CODEC).ifPresent(this::setDesign);
         maker = EntityReference.read(input, "Maker");
         entityData.set(DATA_STAYING, input.getBooleanOr("Staying", false));
+        chime = input.read("Chime", BlockPos.CODEC).orElse(null);
+        post = input.read("Post", BlockPos.CODEC).orElse(null);
     }
 }

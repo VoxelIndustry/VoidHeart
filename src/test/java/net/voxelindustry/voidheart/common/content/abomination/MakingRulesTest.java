@@ -87,7 +87,7 @@ class MakingRulesTest
     @Test
     void check_givenCallingNotBuiltYet_thenRefusesIt()
     {
-        var design = design(FrameSize.SMALL, BloodTier.MAKER, List.of(), Set.of(), Calling.GUARDIAN);
+        var design = design(FrameSize.SMALL, BloodTier.MAKER, List.of(), Set.of(), Calling.LABOURER);
 
         assertThat(MakingRules.check(design, 1, ALL_KNOWN, false)).containsExactly(CALLING_NOT_OFFERED);
     }

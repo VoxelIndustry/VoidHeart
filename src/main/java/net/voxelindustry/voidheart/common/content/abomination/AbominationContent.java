@@ -18,6 +18,10 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
+import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeBlock;
+import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeTile;
+import net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem;
+import net.voxelindustry.voidheart.common.content.abomination.jar.LostJars;
 import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganBlock;
 import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganMenu;
 import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganTile;
@@ -33,21 +37,24 @@ import java.util.Map;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * The Abominations' organ, frames, reagents and creatures, registered once at startup.
+ * The Abominations' organ, frames, reagents, jars, wind chimes and creatures, registered once at startup.
  */
 public final class AbominationContent
 {
     public static Block AMALGAMATION_ORGAN;
     public static Block ORGAN_PIPE;
     public static Block ORGAN_FONT;
+    public static Block WIND_CHIME;
 
     public static BlockEntityType<AmalgamationOrganTile>                 AMALGAMATION_ORGAN_TILE;
     public static ExtendedMenuType<AmalgamationOrganMenu, BlockPos>      AMALGAMATION_ORGAN_MENU;
+    public static BlockEntityType<WindChimeTile>                         WIND_CHIME_TILE;
 
     public static Item LISTLESS_LEAD_NUGGET;
     public static Item HOLLOW_FEMUR;
     public static Item SEVERED_CHELA;
     public static Item GHOUL_JAW;
+    public static GlassJarItem GLASS_JAR;
 
     /** The frames registered so far, by size then form; Medium and Large come with the organ's later ranks. */
     public static final Map<FrameSize, Map<FrameForm, FrameItem>> FRAMES = new EnumMap<>(FrameSize.class);
@@ -82,6 +89,14 @@ public final class AbominationContent
                 .sound(SoundType.STONE)
                 .noOcclusion(), true);
 
+        WIND_CHIME = VoidHeartBlocks.registerBlock("wind_chime", WindChimeBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_BROWN)
+                .strength(1.5F, 3F)
+                .sound(SoundType.WOOD)
+                .noOcclusion()
+                .ignitedByLava(), true);
+
+        VoidHeartTiles.registerTile(WIND_CHIME_TILE = FabricBlockEntityTypeBuilder.create(WindChimeTile::new, WIND_CHIME).build(), "wind_chime");
         VoidHeartTiles.registerTile(AMALGAMATION_ORGAN_TILE = FabricBlockEntityTypeBuilder.create(AmalgamationOrganTile::new, AMALGAMATION_ORGAN).build(),
                 "amalgamation_organ");
         AMALGAMATION_ORGAN_MENU = Registry.register(BuiltInRegistries.MENU, Identifier.fromNamespaceAndPath(MODID, "amalgamation_organ"),
@@ -91,6 +106,7 @@ public final class AbominationContent
         HOLLOW_FEMUR = VoidHeartItems.registerItem("hollow_femur", properties -> new ReagentItem(properties, AbominationPart.LEGS));
         SEVERED_CHELA = VoidHeartItems.registerItem("severed_chela", properties -> new ReagentItem(properties, AbominationPart.CLAWS));
         GHOUL_JAW = VoidHeartItems.registerItem("ghoul_jaw", properties -> new ReagentItem(properties, AbominationPart.MAW));
+        GLASS_JAR = VoidHeartItems.registerItem("glass_jar", GlassJarItem::new);
         for (var form : FrameForm.values())
             frame(FrameSize.SMALL, form);
 
@@ -98,6 +114,7 @@ public final class AbominationContent
         MEDIUM_ABOMINATION = entity("medium_abomination", 1.1F, 1.1F);
         LARGE_ABOMINATION = entity("large_abomination", 1.7F, 1.6F);
 
+        LostJars.register();
         Registry.register(BuiltInRegistries.LOOT_CONDITION_TYPE, Identifier.fromNamespaceAndPath(MODID, "knows_research"), KnowsResearchCondition.MAP_CODEC);
     }
 

@@ -192,6 +192,21 @@ public final class AbominationBalance
     public static final double FOLLOW_STOP          = 2.5;
     public static final double TELEPORT_DISTANCE    = 20;
 
+    // Guardians -------------------------------------------------------------------------------------------------------
+
+    /** How far from where it is let out a guardian finds its chime. */
+    public static final double CHIME_REACH          = 16;
+    /** How far around its chime a guardian fights, and how far a Vigilant one does. */
+    public static final double GUARD_RING           = 10;
+    public static final double VIGIL_GUARD_RING     = 14;
+    /** How far past its ring it chases before turning back. */
+    public static final double GUARD_LEASH_MARGIN   = 4;
+    /** A guardian keeps within this of its chime while nothing comes, and strolls about it now and then. */
+    public static final double GUARD_HOME           = 4;
+    public static final double GUARD_STROLL         = 3;
+    /** How recently someone must have struck a guardian's ally for it to answer them, in ticks. */
+    public static final int    GUARD_MEMORY         = 100;
+
     private AbominationBalance()
     {
     }

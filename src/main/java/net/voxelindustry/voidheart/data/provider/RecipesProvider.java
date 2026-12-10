@@ -18,6 +18,7 @@ import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
@@ -1006,6 +1007,21 @@ public class RecipesProvider extends FabricRecipeProvider
                     .pattern("V V").pattern("VVV").pattern(" V ")
                     .define('V', VoidHeartBlocks.VOIDSTONE_POLISHED)
                     .unlockedBy(getHasName(VoidHeartBlocks.VOIDSTONE_POLISHED), has(VoidHeartBlocks.VOIDSTONE_POLISHED))
+                    .save(output);
+
+            // A jar to carry a creature in, corked with wood; a chime of a dark wood post, a copper crook and tubes of Listless Lead
+            shaped(RecipeCategory.MISC, AbominationContent.GLASS_JAR)
+                    .pattern(" P ").pattern("G G").pattern("GGG")
+                    .define('P', ItemTags.PLANKS)
+                    .define('G', Items.GLASS)
+                    .unlockedBy(getHasName(Items.GLASS), has(Items.GLASS))
+                    .save(output);
+            shaped(RecipeCategory.MISC, AbominationContent.WIND_CHIME)
+                    .pattern("CCN").pattern("L N").pattern("L  ")
+                    .define('C', Items.COPPER_INGOT)
+                    .define('N', AbominationContent.LISTLESS_LEAD_NUGGET)
+                    .define('L', Items.STRIPPED_DARK_OAK_LOG)
+                    .unlockedBy(getHasName(AbominationContent.LISTLESS_LEAD_NUGGET), has(AbominationContent.LISTLESS_LEAD_NUGGET))
                     .save(output);
 
             var nugget = AbominationContent.LISTLESS_LEAD_NUGGET;

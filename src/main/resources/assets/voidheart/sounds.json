@@ -6193,5 +6193,28 @@
         "volume": 0.15
       }
     ]
+  },
+  "block.wind_chime.tube": {
+    "subtitle": "subtitles.voidheart.block.wind_chime.tube",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.chime",
+        "type": "event",
+        "weight": 3
+      },
+      {
+        "name": "minecraft:block.note_block.bell",
+        "type": "event",
+        "volume": 0.8
+      }
+    ]
+  },
+  "block.wind_chime.toll": {
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.bell",
+        "type": "event"
+      }
+    ]
   }
 }

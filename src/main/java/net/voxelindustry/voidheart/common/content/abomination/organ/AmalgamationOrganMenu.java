@@ -21,6 +21,7 @@ import net.voxelindustry.voidheart.common.content.abomination.FrameItem;
 import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
 import net.voxelindustry.voidheart.common.content.abomination.OrganStop;
 import net.voxelindustry.voidheart.common.content.abomination.ReagentItem;
+import net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -29,7 +30,7 @@ import java.util.EnumSet;
 import static net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganTile.*;
 
 /**
- * The organ's frame and reagent slots beside the player's inventory, with its stops, seed and the making under way. Each viewer is told what keeps them
+ * The organ's frame, reagent and jar slots beside the player's inventory, with its calling, stops, seed and the making under way. Each viewer is told what keeps them
  * from playing it, as research and the creatures they keep differ between players.
  */
 public class AmalgamationOrganMenu extends AbstractContainerMenu
@@ -40,6 +41,8 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
     public static final int REAGENT_Y   = 54;
     /** Reagent slots per row: four, then three under them. */
     public static final int REAGENT_ROW = 4;
+    public static final int JAR_X       = 100;
+    public static final int JAR_Y       = 76;
     public static final int INVENTORY_X = 36;
     public static final int INVENTORY_Y = 150;
     public static final int HOTBAR_GAP  = 4;
@@ -124,6 +127,27 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
             });
         }
 
+        addSlot(new Slot(organ, JAR, JAR_X, JAR_Y)
+        {
+            @Override
+            public boolean mayPlace(ItemStack stack)
+            {
+                return !playing() && AmalgamationOrganTile.isEmptyJar(stack);
+            }
+
+            @Override
+            public boolean mayPickup(Player player)
+            {
+                return !playing();
+            }
+
+            @Override
+            public int getMaxStackSize()
+            {
+                return 1;
+            }
+        });
+
         for (int row = 0; row < 3; row++)
             for (int column = 0; column < 9; column++)
                 addSlot(new Slot(inventory, column + row * 9 + 9, INVENTORY_X + column * SLOT, INVENTORY_Y + row * SLOT));
@@ -195,6 +219,17 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
         return data.get(DATA_SEED_LOW) & 0x7FFF | (long) (data.get(DATA_SEED_HIGH) & 0x7FFF) << 15;
     }
 
+    public Calling calling()
+    {
+        var callings = Calling.values();
+        return callings[Math.clamp(data.get(DATA_CALLING), 0, callings.length - 1)];
+    }
+
+    public ItemStack jar()
+    {
+        return organ.getItem(JAR);
+    }
+
     public boolean hasStop(OrganStop stop)
     {
         return (data.get(DATA_STOPS) & 1 << stop.ordinal()) != 0;
@@ -206,7 +241,7 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
         if (!(organ.getItem(FRAME).getItem() instanceof FrameItem frame))
             return null;
         var parts = new ArrayList<AbominationPart>();
-        for (int slot = REAGENT; slot < SLOTS; slot++)
+        for (int slot = REAGENT; slot < JAR; slot++)
         {
             var stack = organ.getItem(slot);
             if (stack.isEmpty())
@@ -219,7 +254,7 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
         for (var stop : OrganStop.values())
             if (hasStop(stop))
                 stops.add(stop);
-        return new AbominationDesign(frame.size(), frame.form(), BloodTier.MAKER, parts, stops, Calling.COMPANION, seed());
+        return new AbominationDesign(frame.size(), frame.form(), BloodTier.MAKER, parts, stops, calling(), seed());
     }
 
     public ItemStack frame()
@@ -246,6 +281,11 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
         if (index < SLOTS)
         {
             if (!moveItemStackTo(stack, SLOTS, SLOTS + PLAYER_SLOTS, true))
+                return ItemStack.EMPTY;
+        }
+        else if (AmalgamationOrganTile.isEmptyJar(stack))
+        {
+            if (!moveItemStackTo(stack, JAR, JAR + 1, false))
                 return ItemStack.EMPTY;
         }
         else if (stack.getItem() instanceof FrameItem)

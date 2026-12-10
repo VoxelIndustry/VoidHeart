@@ -67,6 +67,8 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     private static final int PLAY_H    = 16;
     private static final int RECAST_W  = 34;
     private static final int RECAST_H  = 12;
+    private static final int CALLING_W = 58;
+    private static final int CALLING_H = 12;
     private static final int WHISPER_Y = 139;
 
     private static final int SLOT_BACK     = 0xF40B0810;
@@ -84,6 +86,7 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     private final List<ResearchButton> stopButtons = new ArrayList<>();
     private ResearchButton play;
     private ResearchButton recast;
+    private ResearchButton calling;
 
     private @Nullable Abomination preview;
     private int                   previewDesign = -1;
@@ -115,6 +118,8 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         recast = addRenderableWidget(new ResearchButton(leftPos + SIGHT_X + SIGHT_W - RECAST_W - 4, topPos + SIGHT_Y + SIGHT_H - RECAST_H - 4, RECAST_W,
                 RECAST_H, true, pressed -> press(AmalgamationOrganTile.BUTTON_RECAST)));
         recast.setMessage(Component.translatable(MODID + ".organ.recast"));
+        calling = addRenderableWidget(new ResearchButton(leftPos + SIGHT_X + 4, topPos + SIGHT_Y + 4, CALLING_W, CALLING_H, true,
+                pressed -> press(AmalgamationOrganTile.BUTTON_CALLING)));
     }
 
     private void press(int id)
@@ -146,6 +151,9 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         play.active = idle && menu.refusals() == 0;
         recast.active = idle;
         recast.visible = menu.laidDesign() != null;
+        calling.active = idle;
+        calling.visible = menu.laidDesign() != null;
+        calling.setMessage(Component.translatable(MODID + ".abomination.calling." + menu.calling().getSerializedName()));
     }
 
     // The slab, baked once: voidstone with a lip, a torn mouth for the slots and a second hole to see the making in
@@ -193,7 +201,7 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
             int x = leftPos + slot.x - 1;
             int y = topPos + slot.y - 1;
             graphics.fill(x, y, x + 18, y + 18, SLOT_BACK);
-            graphics.outline(x, y, 18, 18, slot.index == AmalgamationOrganTile.FRAME ? RULE_COLOR : CELL_LINE);
+            graphics.outline(x, y, 18, 18, slot.index == AmalgamationOrganTile.FRAME || slot.index == AmalgamationOrganTile.JAR ? RULE_COLOR : CELL_LINE);
         }
 
         int x0 = leftPos + BARS_X0;
@@ -271,6 +279,8 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         if (!menu.frame().isEmpty() || menu.slots.get(AmalgamationOrganTile.FRAME).isActive())
             graphics.text(font, Component.translatable(MODID + ".organ.frame"), AmalgamationOrganMenu.FRAME_X + 22, AmalgamationOrganMenu.FRAME_Y + 5,
                     MUTED_COLOR, false);
+        var jar = Component.translatable(MODID + ".organ.jar");
+        graphics.text(font, jar, AmalgamationOrganMenu.JAR_X - 4 - font.width(jar), AmalgamationOrganMenu.JAR_Y + 5, MUTED_COLOR, false);
     }
 
     @Override
@@ -288,6 +298,9 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
             graphics.setTooltipForNextFrame(font, Component.translatable(MODID + ".organ.blood", menu.draughts(), draughtsNeeded()), mouseX, mouseY);
         else if (overBar(mouseX, mouseY, ESSENCE_Y, 2))
             graphics.setTooltipForNextFrame(font, Component.translatable(MODID + ".organ.essence", menu.essence(), menu.essenceNeeded()), mouseX, mouseY);
+        else if (calling.visible && calling.isHovered())
+            graphics.setTooltipForNextFrame(font, Component.translatable(MODID + ".abomination.calling." + menu.calling().getSerializedName() + ".desc"),
+                    mouseX, mouseY);
         else
             for (int index = 0; index < stopButtons.size(); index++)
                 if (stopButtons.get(index).isHovered())
@@ -322,7 +335,7 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
             }
             return;
         }
-        if (lessonLaid() && menu.slots.stream().anyMatch(slot -> slot.index > 0 && slot.index < AmalgamationOrganTile.SLOTS && slot.hasItem()))
+        if (lessonLaid() && menu.slots.stream().anyMatch(slot -> slot.index > 0 && slot.index < AmalgamationOrganTile.JAR && slot.hasItem()))
         {
             var pose = graphics.pose();
             pose.pushMatrix();
@@ -387,6 +400,8 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
             return "no_frame";
         if ((refusals & AmalgamationOrganTile.REFUSE_STRAY_REAGENT) != 0)
             return "stray_reagent";
+        if ((refusals & AmalgamationOrganTile.REFUSE_NO_JAR) != 0)
+            return "no_jar";
         for (var refusal : MakingRules.Refusal.values())
             if ((refusals & 1 << refusal.ordinal()) != 0)
                 return refusal.name().toLowerCase(java.util.Locale.ROOT);

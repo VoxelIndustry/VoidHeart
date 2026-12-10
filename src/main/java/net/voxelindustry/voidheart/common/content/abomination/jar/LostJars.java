@@ -1,0 +1,54 @@
+package net.voxelindustry.voidheart.common.content.abomination.jar;
+
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
+
+/**
+ * Filled jars dropped in the world: they never despawn, and one lost for good, killed or fallen out of the world, takes its creature with it and frees its
+ * maker's place. Fire can't reach them, and a struck one is caught by {@link GlassJarItem#onDestroyed}.
+ */
+public final class LostJars
+{
+    /** How far under the world's floor an item falls before it is thrown away. */
+    private static final int BELOW_WORLD = 64;
+
+    private LostJars()
+    {
+    }
+
+    public static void register()
+    {
+        ServerEntityEvents.ENTITY_LOAD.register((entity, level) ->
+        {
+            if (entity instanceof ItemEntity item && GlassJarItem.jarred(item.getItem()) != null)
+                item.setUnlimitedLifetime();
+        });
+        ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) ->
+        {
+            if (entity instanceof ItemEntity item && GlassJarItem.jarred(item.getItem()) != null && lostForGood(item, level))
+                lose(level, item.getItem());
+        });
+    }
+
+    /** Picked up, its stack empties or the entity is discarded where it lies; killed or fallen out of the world, it is gone. */
+    private static boolean lostForGood(ItemEntity item, ServerLevel level)
+    {
+        var reason = item.getRemovalReason();
+        if (reason == Entity.RemovalReason.KILLED)
+            return true;
+        return reason == Entity.RemovalReason.DISCARDED && item.getY() < level.getMinY() - BELOW_WORLD;
+    }
+
+    /** The jar's creature dies with it: its maker's place frees, if it still held it. */
+    public static void lose(ServerLevel level, ItemStack stack)
+    {
+        var jarred = GlassJarItem.jarred(stack);
+        if (jarred == null)
+            return;
+        AbominationRoster.get(level.getServer()).release(jarred.maker(), jarred.design().size(), jarred.body());
+    }
+}

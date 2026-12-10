@@ -55,6 +55,8 @@ public final class VoidHeartSounds
     public static final SoundEvent WISP_WINDUP      = register("entity.maleficent_wisp.windup");
     public static final SoundEvent WISP_CHARGE      = register("entity.maleficent_wisp.charge");
     public static final SoundEvent SARCOPHAGUS_CRACK = register("block.sarcophagus.crack");
+    public static final SoundEvent WIND_CHIME_TUBE  = register("block.wind_chime.tube");
+    public static final SoundEvent WIND_CHIME_TOLL  = register("block.wind_chime.toll");
     public static final MobSounds KERNACIAN_DRAGOON = mob("kernacian_dragoon");
     public static final MobSounds TREANT            = mob("treant");
     public static final MobSounds WRAITH_SCARAB     = mob("wraith_scarab");

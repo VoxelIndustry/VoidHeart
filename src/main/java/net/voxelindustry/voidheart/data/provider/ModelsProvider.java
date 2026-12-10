@@ -11,6 +11,7 @@ import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ModelTemplate;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.renderer.block.dispatch.Variant;
 import net.minecraft.client.data.models.model.TextureMapping;
@@ -23,7 +24,9 @@ import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.client.data.models.model.TexturedModel;
 import net.minecraft.client.renderer.item.properties.select.ComponentContents;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
+import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeBlock;
 import net.voxelindustry.voidheart.common.content.abomination.organ.OrganPipeBlock;
+import net.voxelindustry.voidheart.client.render.abomination.JarredAbominationItemRender;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalDatagen;
 import net.voxelindustry.voidheart.common.content.daedalus.DaedalusStrongboxBlock;
 import net.voxelindustry.voidheart.common.content.rime.FrozenEffigyBlock;
@@ -239,6 +242,22 @@ public class ModelsProvider extends FabricModelProvider
 
         generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(AbominationContent.ORGAN_FONT,
                 plainVariant(ModelLocationUtils.getModelLocation(AbominationContent.ORGAN_FONT))));
+
+        // The wind chime's post and crook are hand-written, its ring and tubes drawn by its renderer; its item is a flat picture of the whole
+        var chime = AbominationContent.WIND_CHIME;
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(chime)
+                .with(PropertyDispatch.initial(WindChimeBlock.HALF)
+                        .select(DoubleBlockHalf.LOWER, plainVariant(ModelLocationUtils.getModelLocation(chime, "_lower")))
+                        .select(DoubleBlockHalf.UPPER, plainVariant(ModelLocationUtils.getModelLocation(chime, "_upper"))))
+                .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+        generator.registerSimpleFlatItemModel(chime.asItem());
+
+        // A filled jar shows its creature inside the glass
+        var jar = itemModel("glass_jar");
+        generator.itemModelOutput.accept(AbominationContent.GLASS_JAR, ItemModelUtils.conditional(
+                ItemModelUtils.hasComponent(VoidHeartDataComponents.JARRED),
+                ItemModelUtils.composite(ItemModelUtils.specialModel(jar, new JarredAbominationItemRender.Unbaked()), ItemModelUtils.plainModel(jar)),
+                ItemModelUtils.plainModel(jar)));
     }
 
     private void registerAthanor()

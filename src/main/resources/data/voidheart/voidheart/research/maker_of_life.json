@@ -18,7 +18,9 @@
     "voidheart:organ_font",
     "voidheart:small_flesh_frame",
     "voidheart:small_earth_frame",
-    "voidheart:small_metal_frame"
+    "voidheart:small_metal_frame",
+    "voidheart:glass_jar",
+    "voidheart:wind_chime"
   ],
   "recipes": [
     "voidheart:amalgamation_organ",
@@ -26,7 +28,9 @@
     "voidheart:organ_font",
     "voidheart:altar/small_flesh_frame",
     "voidheart:altar/small_earth_frame",
-    "voidheart:altar/small_metal_frame"
+    "voidheart:altar/small_metal_frame",
+    "voidheart:glass_jar",
+    "voidheart:wind_chime"
   ],
   "pages": [
     "voidheart:listless_lead_nugget"

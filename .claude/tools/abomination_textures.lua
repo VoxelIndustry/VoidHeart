@@ -1297,3 +1297,178 @@ do
   end
   save(img, "gui/research.png")
 end
+
+---------------------------------------------------------------------------------------------------------------------------------------
+-- Wind chime and glass jar
+---------------------------------------------------------------------------------------------------------------------------------------
+
+-- Post: dark wood with its grain running up the post, a knot or two, darker toward its foot
+do
+  local img = block()
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local w = 5 + grain(x, y, 501)
+      if y >= 14 then w = w - 1 end
+      px(img, x, y, WOOD, w)
+    end
+  end
+  for _, k in ipairs({ { 7, 5 }, { 12, 11 }, { 2, 9 } }) do
+    px(img, k[1], k[2], WOOD, 2)
+    px(img, k[1] + 1, k[2], WOOD, 3)
+    px(img, k[1], k[2] - 1, WOOD, 7)
+  end
+  save(img, "block/wind_chime_post.png")
+end
+
+-- Crook: hammered bronze, kept dark and muted, a glint here and there and a little patina in the hollows
+do
+  local img = block()
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local n = vnoise(x, y, 4, 4, 16, 16, 511)
+      local b = 3
+      if n > 0.66 then b = 4 elseif n < 0.3 then b = 2 end
+      if (x + y) % 2 == 0 and hash(x, y, 512) < 0.1 then b = b + 1 end
+      px(img, x, y, BRONZE, b)
+      if hash(x, y, 513) < 0.05 then px(img, x, y, PATINA, 1) end
+      if hash(x, y, 514) < 0.025 then px(img, x, y, BRONZE, 6) end
+    end
+  end
+  save(img, "block/wind_chime_crook.png")
+end
+
+-- Ring and tubes, a 32x32 sheet laid out as WindChimeModel's boxes unwrap: tin-lead as the organ's pipes, each 2px tube face turned
+-- by its shading (lit left, falling to shadow right), a bright line down the front, a dark rim at the foot; the ring and its cross
+-- a duller tin, the chain and cords nearly black, the clapper a bronze disc
+local function boxUV(img, u, v, w, h, d, paint)
+  -- Minecraft's unwrap: top and bottom over the four sides
+  local faces = {
+    { "top", u + d, v, w, d }, { "bottom", u + d + w, v, w, d },
+    { "west", u, v + d, d, h }, { "north", u + d, v + d, w, h }, { "east", u + d + w, v + d, d, h }, { "south", u + d + w + d, v + d, w, h },
+  }
+  for _, f in ipairs(faces) do
+    for y = 0, math.ceil(f[5]) - 1 do
+      for x = 0, math.ceil(f[4]) - 1 do
+        paint(img, f[2] + x, f[3] + y, f[1], x, y, math.ceil(f[4]), math.ceil(f[5]))
+      end
+    end
+  end
+end
+
+do
+  local img = Image(32, 32, ColorMode.RGB)
+  img:clear(CLEAR)
+  local function tinBar(i, x, y, face, fx, fy, fw, fh)
+    local t = 5
+    if face == "top" then t = 7 elseif face == "bottom" then t = 3 elseif fy == 0 then t = 6 elseif fy == fh - 1 then t = 4 end
+    if hash(x, y, 521) < 0.1 then t = t - 1 end
+    px(i, x, y, TIN, t)
+  end
+  boxUV(img, 0, 4, 8, 1, 1, tinBar)
+  boxUV(img, 0, 6, 8, 1, 1, tinBar)
+  boxUV(img, 0, 8, 1, 1, 6, tinBar)
+  boxUV(img, 14, 8, 1, 1, 6, tinBar)
+  boxUV(img, 0, 15, 6, 1, 1, tinBar)
+  boxUV(img, 14, 15, 1, 1, 8, tinBar)
+
+  local function dark(i, x, y, face, fx, fy)
+    px(i, x, y, TIN, (face == "top" or fx == 0) and 3 or 2)
+  end
+  boxUV(img, 0, 0, 1, 2, 1, dark)
+  boxUV(img, 28, 0, 1, 6, 1, dark)
+
+  -- Tubes: one region shared by all five, the longest twelve pixels
+  boxUV(img, 0, 18, 2, 12, 2, function(i, x, y, face, fx, fy, fw, fh)
+    local t
+    if face == "top" then
+      t = fx == 0 and fy == 0 and 9 or 7
+    elseif face == "bottom" then
+      i:drawPixel(x, y, hex("#0B0C10"))
+      return
+    else
+      local lit = { west = { 7, 6 }, north = { 9, 8 }, east = { 6, 5 }, south = { 6, 5 } }
+      t = lit[face][fx + 1]
+      if face == "north" and fx == 0 and vnoise(0, fy, 1, 4, 1, 16, 522) < 0.25 then t = t - 1 end
+      if fy >= fh - 1 then t = t - 2 end
+      if fx == 1 and hash(x, y, 523) < 0.08 then t = t - 1 end
+    end
+    px(i, x, y, TIN, t)
+  end)
+
+  boxUV(img, 8, 24, 3, 1, 3, function(i, x, y, face, fx, fy)
+    local b = face == "top" and 6 or (face == "bottom" and 3 or 4)
+    if hash(x, y, 524) < 0.15 then b = b + 1 end
+    px(i, x, y, BRONZE, b)
+  end)
+  save(img, "entity/wind_chime.png")
+end
+
+-- Jar glass: pale and mostly clear, a bright streak down one side, its edges and foot thicker; the cork beside it
+do
+  local GLASS = hex("#C8DCDE")
+  local function glass(a, lift)
+    lift = lift or 0
+    return pc.rgba(math.min(255, pc.rgbaR(GLASS) + lift), math.min(255, pc.rgbaG(GLASS) + lift), math.min(255, pc.rgbaB(GLASS) + lift), a)
+  end
+  local img = block()
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local a = 46
+      if x == 3 or x == 12 then a = 110 end
+      if y == 15 then a = 140 elseif y == 14 then a = 90 end
+      if y <= 4 then a = 90 end
+      local c = glass(a)
+      if x == 5 and y >= 6 and y <= 13 then c = glass(170, 30) end
+      if x == 6 and y >= 7 and y <= 11 then c = glass(100, 20) end
+      if x == 10 and y >= 9 and y <= 12 then c = glass(80, 10) end
+      img:drawPixel(x, y, c)
+    end
+  end
+  save(img, "item/glass_jar.png")
+
+  local CORK = ramp("#3A2614", "#4E341C", "#644426", "#7A5530", "#8E673C", "#A27A4C")
+  local cork = block()
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local c = 4
+      local n = hash(x, y, 531)
+      if n < 0.18 then c = 2 elseif n < 0.3 then c = 3 elseif n > 0.88 then c = 5 end
+      if hash(x, y, 532) < 0.05 then c = 1 end
+      px(cork, x, y, CORK, c)
+    end
+  end
+  save(cork, "item/glass_jar_cork.png")
+end
+
+-- Chime item: the post standing at the right, its crook reaching left, the ring hung under the hook and five tubes of uneven length
+do
+  local img = item()
+  local solid = {}
+  local function put(x, y, r, i)
+    px(img, x, y, r, i)
+    solid[y * 16 + x] = true
+  end
+  for y = 2, 14 do
+    put(11, y, WOOD, 7 + grain(11, y, 541) // 2)
+    put(12, y, WOOD, 4 + grain(12, y, 541) // 2)
+  end
+  put(10, 14, WOOD, 6)
+  put(13, 14, WOOD, 3)
+  for x = 10, 13 do put(x, 15, WOOD, 3) end
+  for x = 4, 12 do
+    put(x, 1, BRONZE, 5)
+    put(x, 2, BRONZE, x == 12 and 3 or 2)
+  end
+  put(4, 3, BRONZE, 4)
+  for x = 0, 8 do put(x, 4, TIN, x == 4 and 4 or 6) end
+  -- Tubes on short cords, every other pixel, of uneven length, lit down their left; the clapper's cord among them
+  local tubes = { { 0, 13 }, { 2, 10 }, { 6, 12 }, { 8, 9 } }
+  for _, t in ipairs(tubes) do
+    put(t[1], 5, STAIN, 1)
+    for y = 6, t[2] do put(t[1], y, TIN, y == 6 and 10 or (y == t[2] and 4 or 8)) end
+  end
+  for y = 5, 9 do put(4, y, STAIN, 2) end
+  put(4, 10, BRONZE, 5)
+  outline(img, function(x, y) return x >= 0 and x < 16 and y >= 0 and y < 16 and solid[y * 16 + x] end, hex("#0E0A0C"), hex("#060406"))
+  save(img, "item/wind_chime.png")
+end
