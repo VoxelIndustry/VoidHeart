@@ -14,8 +14,30 @@
     "minecraft:gameplay/can_start_raid": false,
     "minecraft:gameplay/respawn_anchor_works": false,
     "minecraft:visual/fog_color": "#2a1730",
-    "minecraft:visual/sky_color": "#381b37",
-    "minecraft:visual/ambient_light_color": "#4a4842"
+    "minecraft:visual/sky_color": "#2a1429",
+    "minecraft:visual/ambient_light_color": "#4a4842",
+    "minecraft:visual/sun_angle": 84.0,
+    "minecraft:visual/moon_angle": 264.0,
+    "minecraft:visual/star_angle": -24.0,
+    "minecraft:visual/star_brightness": 0.16,
+    "minecraft:visual/sunrise_sunset_color": "#7A9A5A4C",
+    "minecraft:audio/ambient_sounds": {
+      "loop": "voidheart:ambient.shores.wind",
+      "additions": [
+        {
+          "sound": "voidheart:ambient.shores.gust",
+          "tick_chance": 0.006
+        },
+        {
+          "sound": "voidheart:ambient.shores.bells",
+          "tick_chance": 0.0016
+        },
+        {
+          "sound": "voidheart:ambient.shores.drums",
+          "tick_chance": 0.0024
+        }
+      ]
+    }
   },
   "coordinate_scale": 1.0,
   "has_ceiling": false,
@@ -28,5 +50,5 @@
   "min_y": 0,
   "monster_spawn_block_light_limit": 0,
   "monster_spawn_light_level": 7,
-  "skybox": "none"
+  "skybox": "overworld"
 }

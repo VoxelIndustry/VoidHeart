@@ -400,6 +400,11 @@ public final class VoidHeartSounds
     // The Shores' tide of nothing: the swell heard before it rises, and its surf breaking along its front
     public static final SoundEvent SHORES_SWELL          = register("ambient.shores.swell");
     public static final SoundEvent SHORES_SURF           = register("ambient.shores.surf");
+    // The Shores' air: wind always, gusts, and the musters' far bells and drums now and then
+    public static final SoundEvent SHORES_WIND           = register("ambient.shores.wind");
+    public static final SoundEvent SHORES_GUST           = register("ambient.shores.gust");
+    public static final SoundEvent SHORES_BELLS          = register("ambient.shores.bells");
+    public static final SoundEvent SHORES_DRUMS          = register("ambient.shores.drums");
 
     private VoidHeartSounds()
     {

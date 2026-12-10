@@ -68,6 +68,7 @@
     "client.MixinAtmosphericFogClarity",
     "client.MixinGuiGraphicsAppetiteSparks",
     "client.MixinClientLevelWeeping",
+    "client.MixinSkyRendererShores",
     "client.MixinWeatherEffectRendererWeeping",
     "client.MixinGuiReadingParent",
     "client.MixinHumanoidCarried",
