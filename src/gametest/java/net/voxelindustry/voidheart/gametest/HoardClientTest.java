@@ -488,7 +488,7 @@ public class HoardClientTest implements FabricClientGameTest
         expect(typed.equals("diam"), "reopened, the hoard's search holds '" + typed + "', expected 'diam'");
         var names = context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).shownPlates().stream()
                 .map(entry -> entry.variant().toStack().getHoverName().getString()).toList());
-        expect(names.equals(java.util.List.of("Diamond")), "reopened with its search, the hoard shows " + names);
+        expect(names.equals(List.of("Diamond")), "reopened with its search, the hoard shows " + names);
 
         // Cleared, so later checks see every plate
         click(context, context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).searchCenter()));

@@ -38,12 +38,14 @@ public class HoardCofferBlock extends Block implements EntityBlock
         if (!(level.getBlockEntity(pos) instanceof HoardCofferTile coffer))
             return InteractionResult.PASS;
         // A bundle the coffer won't take is held back rather than placed against it, as a rubrum bundle from before memoriam would be
-        InteractionResult refused = HoardCofferTile.kindOf(stack) != null ? InteractionResult.CONSUME : InteractionResult.PASS;
+        boolean bundle = HoardCofferTile.kindOf(stack) != null;
+        InteractionResult refused = bundle ? InteractionResult.CONSUME : InteractionResult.PASS;
         if (!coffer.getBundle().isEmpty())
             return refused;
         if (!HoardCofferTile.fits(stack))
         {
-            if (!level.isClientSide())
+            // Only another bundle is told off, so a block placed against the coffer goes in quietly
+            if (bundle && !level.isClientSide())
                 player.sendOverlayMessage(Component.translatable(MODID + ".hoard_coffer.memoriam_only"));
             return refused;
         }
