@@ -1,0 +1,153 @@
+package net.voxelindustry.voidheart.common.world.shores;
+
+import net.voxelindustry.voidheart.common.content.shores.army.TakenOrigin;
+import org.junit.jupiter.api.Test;
+
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class ShoresArmyTest
+{
+    private static final long[] SEEDS    = { 1, 42, 1234567, -987654321L };
+    private static final int    HEADROOM = 3;
+
+    @Test
+    void theSealedDominionHasNoArmy()
+    {
+        for (long seed : SEEDS)
+            assertThat(ShoresPlan.of(seed).army(ShoresLanding.SEALED)).isNull();
+    }
+
+    @Test
+    void everyPostStandsOnTheCampsFloorWithRoomOverIt()
+    {
+        forEachArmy((seed, plan, dominion, army) ->
+        {
+            var world = new World(plan, dominion);
+            for (var post : army.posts())
+            {
+                int inland = -post.z();
+                assertThat(world.solid(post.x(), post.y() - 1, inland)).as("floor under %s, seed %d", post, seed).isTrue();
+                for (int up = 0; up < HEADROOM; up++)
+                    assertThat(world.solid(post.x(), post.y() + up, inland)).as("room %d over %s, seed %d", up, post, seed).isFalse();
+            }
+        });
+    }
+
+    @Test
+    void noTwoStandOnOneSpotAndAllStandInTheCamp()
+    {
+        forEachArmy((seed, plan, dominion, army) ->
+        {
+            var muster = plan.muster(dominion);
+            var spots = new HashSet<Long>();
+            for (var post : army.posts())
+            {
+                assertThat(spots.add(((long) post.x() << 32) ^ (post.z() & 0xFFFF_FFFFL))).as("%s, seed %d", post, seed).isTrue();
+                int inland = -post.z();
+                assertThat(inland).isBetween(ShoresMuster.CAMP_START, ShoresMuster.CAMP_END - 1);
+                assertThat(Math.abs(post.x() - muster.axis())).isLessThanOrEqualTo(ShoresMuster.CAMP_HALF);
+                // Off the road, which the waves march down
+                assertThat(Math.abs(post.x() - muster.axis())).isGreaterThan(ShoresMuster.KERB);
+            }
+        });
+    }
+
+    @Test
+    void eachCampHoldsBothCompaniesAndManyInItsBarracks()
+    {
+        forEachArmy((seed, plan, dominion, army) ->
+        {
+            long yard = army.posts().stream().filter(post -> post.kind() == ShoresArmy.Kind.YARD).count();
+            long barracks = army.posts().stream().filter(post -> post.kind() == ShoresArmy.Kind.BARRACK).count();
+            assertThat(yard).isEqualTo(2L * ShoresArmy.COMPANY_FILES * ShoresArmy.COMPANY_RANKS);
+            assertThat(barracks).as("seed %d dominion %d", seed, dominion).isBetween(12L, 120L);
+        });
+    }
+
+    @Test
+    void theArmyIsDrawnFromManyWorlds()
+    {
+        var seen = EnumSet.noneOf(TakenOrigin.class);
+        forEachArmy((seed, plan, dominion, army) -> army.posts().forEach(post -> seen.add(post.origin())));
+        assertThat(seen).containsAll(List.of(TakenOrigin.values()));
+    }
+
+    @Test
+    void theSameSeedStandsTheSameArmy()
+    {
+        var first = ShoresPlan.of(SEEDS[1]).army(2).posts();
+        var again = new ShoresArmy(ShoresPlan.of(SEEDS[1]), ShoresPlan.of(SEEDS[1]).muster(2)).posts();
+        assertThat(again).isEqualTo(first);
+    }
+
+    @Test
+    void originsAreDrawnByWeight()
+    {
+        int overworld = 0;
+        int daedalus = 0;
+        int samples = 10_000;
+        for (int sample = 0; sample < samples; sample++)
+        {
+            var origin = TakenOrigin.draw((sample + 0.5) / samples);
+            if (origin == TakenOrigin.OVERWORLD)
+                overworld++;
+            else if (origin == TakenOrigin.DAEDALUS)
+                daedalus++;
+        }
+        assertThat(overworld / (double) samples).isBetween(0.28, 0.3);
+        assertThat(daedalus / (double) samples).isBetween(0.16, 0.17);
+        assertThat(TakenOrigin.draw(0)).isEqualTo(TakenOrigin.OVERWORLD);
+        assertThat(TakenOrigin.draw(1)).isEqualTo(TakenOrigin.MONASTERY);
+    }
+
+    private interface ArmyCheck
+    {
+        void check(long seed, ShoresPlan plan, int dominion, ShoresArmy army);
+    }
+
+    private static void forEachArmy(ArmyCheck check)
+    {
+        for (long seed : SEEDS)
+        {
+            var plan = ShoresPlan.of(seed);
+            for (int dominion = 0; dominion < ShoresPlan.DOMINIONS; dominion++)
+            {
+                var army = plan.army(dominion);
+                if (army != null)
+                    check.check(seed, plan, dominion, army);
+            }
+        }
+    }
+
+    /** The blocks of one dominion as the generator writes them, solid or not, with what the pilgrims built over its graded land. */
+    private static final class World
+    {
+        private final ShoresPlan             plan;
+        private final List<ShoresStructure> structures;
+
+        World(ShoresPlan plan, int dominion)
+        {
+            this.plan = plan;
+            this.structures = plan.structures(dominion);
+        }
+
+        boolean solid(int x, int y, int inland)
+        {
+            int land = ShoresTerrain.top(plan, x, -inland);
+            for (var structure : structures)
+            {
+                var span = structure.builtSpan(x, -inland);
+                if (span == null || y < span[0] || y > span[1])
+                    continue;
+                var build = structure.at(x, y, -inland, land);
+                if (build != ShoresBuild.EMPTY)
+                    return build.solid();
+            }
+            return y <= ShoresTerrain.surface(plan, x, -inland);
+        }
+    }
+}

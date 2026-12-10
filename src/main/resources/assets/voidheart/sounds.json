@@ -4598,6 +4598,47 @@
       }
     ]
   },
+  "entity.taken.ambient": {
+    "subtitle": "subtitles.voidheart.entity.taken.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie_villager.ambient",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 0.8
+      }
+    ]
+  },
+  "entity.taken.hurt": {
+    "subtitle": "subtitles.voidheart.entity.taken.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.pillager.hurt",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.taken.death": {
+    "subtitle": "subtitles.voidheart.entity.taken.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie_villager.death",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.taken.step": {
+    "subtitle": "subtitles.voidheart.entity.taken.step",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton.step",
+        "type": "event",
+        "pitch": 0.75
+      }
+    ]
+  },
   "block.void_altar.ignite": {
     "subtitle": "subtitles.voidheart.block.void_altar.ignite",
     "sounds": [

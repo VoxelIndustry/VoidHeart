@@ -66,6 +66,13 @@ public final class ShoresChunkGenerator extends EmptyChunkGenerator
         return CompletableFuture.completedFuture(chunk);
     }
 
+    /** The musters' armies stand at their posts as their chunks first generate. */
+    @Override
+    public void spawnOriginalMobs(WorldGenRegion region)
+    {
+        ShoresArmySpawner.spawn(region);
+    }
+
     @Override
     public int getBaseHeight(int x, int z, Heightmap.Types heightmap, LevelHeightAccessor world, RandomState noiseConfig)
     {

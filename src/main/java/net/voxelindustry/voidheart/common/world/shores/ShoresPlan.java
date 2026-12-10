@@ -37,6 +37,7 @@ public final class ShoresPlan
     private final ShoresCitadel[] citadels = new ShoresCitadel[DOMINIONS];
     private final ShoresMuster[] musters = new ShoresMuster[DOMINIONS];
     private final ShoresWrecks[] wrecks = new ShoresWrecks[DOMINIONS];
+    private final ShoresArmy[] armies = new ShoresArmy[DOMINIONS];
     @SuppressWarnings("unchecked")
     private final List<ShoresStructure>[] structures = new List[DOMINIONS];
 
@@ -178,6 +179,28 @@ public final class ShoresPlan
             }
         }
         return laid;
+    }
+
+    /** Where a dominion's muster stands its army at generation, worked out on first use, or null for the sealed dominion, which has none. */
+    public ShoresArmy army(int dominion)
+    {
+        var muster = muster(dominion);
+        if (muster == null)
+            return null;
+        var army = armies[dominion];
+        if (army == null)
+        {
+            synchronized (armies)
+            {
+                army = armies[dominion];
+                if (army == null)
+                {
+                    army = new ShoresArmy(this, muster);
+                    armies[dominion] = army;
+                }
+            }
+        }
+        return army;
     }
 
     /**

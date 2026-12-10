@@ -39,6 +39,7 @@ final class ShoresCommands
 {
     /** North, inland, up the way. */
     private static final float FACING_INLAND = 180;
+    private static final float FACING_SEAWARD = 0;
     private static final float FACING_EAST   = -90;
     private static final float FACING_WEST   = 90;
     /** How long a Weeping called by review falls. */
@@ -58,6 +59,7 @@ final class ShoresCommands
                 .then(literal("where").executes(ShoresCommands::where))
                 .then(place("muster", Place.MUSTER))
                 .then(place("kiln", Place.KILN))
+                .then(place("army", Place.ARMY))
                 .then(place("way", Place.WAY))
                 .then(place("citadel", Place.CITADEL))
                 .then(place("throne", Place.THRONE))
@@ -80,10 +82,14 @@ final class ShoresCommands
     }
 
     /** Where in a dominion's muster, processional way and citadel a review command stands the player, facing inland or a kiln. */
+    /** How far seaward of the drill yard's north end the army command stands the player, between the companies and the way's gate. */
+    private static final int ARMY_BEFORE = 6;
+
     private enum Place
     {
         MUSTER,
         KILN,
+        ARMY,
         WAY,
         CITADEL,
         THRONE
@@ -319,7 +325,7 @@ final class ShoresCommands
         var plan = ShoresPlan.of(level.getSeed());
         var citadel = plan.citadel(dominion);
         var muster = plan.muster(dominion);
-        if (muster == null && (place == Place.MUSTER || place == Place.KILN))
+        if (muster == null && (place == Place.MUSTER || place == Place.KILN || place == Place.ARMY))
         {
             context.getSource().sendFailure(Component.literal("Dominion " + dominion + " has no muster"));
             return 0;
@@ -328,11 +334,13 @@ final class ShoresCommands
         {
             case MUSTER -> muster.beforeGate();
             case KILN -> muster.beforeKiln(0);
+            // On the drill yard's road north of the companies, facing their ranks
+            case ARMY -> new int[] { muster.axis(), muster.terraces().getLast().level(), -(muster.terraces().getLast().north() - ARMY_BEFORE) };
             case WAY -> new int[] { citadel.axis(), citadel.floorAt(ShoresCitadel.WAY_START), -ShoresCitadel.WAY_START + 2 };
             case CITADEL -> new int[] { citadel.axis(), citadel.level(), -(citadel.forecourt() + 2) };
             case THRONE -> citadel.beforeThrone();
         };
-        float yaw = place == Place.KILN ? (at[3] > 0 ? FACING_EAST : FACING_WEST) : FACING_INLAND;
+        float yaw = place == Place.KILN ? (at[3] > 0 ? FACING_EAST : FACING_WEST) : place == Place.ARMY ? FACING_SEAWARD : FACING_INLAND;
         TeleportUtil.teleport(player, level, new Vec3(at[0] + 0.5, at[1], at[2] + 0.5), yaw, 0);
         ShoresConnections.forget(player);
         return 1;
