@@ -5,7 +5,7 @@
 -- with two tracks of blood running down from where the eyes would be. The stain spreads in six frames, ragged and wet at its rim, at a pixel a sixteenth
 -- of a block across its three blocks. The slug is a column of beads falling behind one large drop.
 -- The Weeper's Veil, its relic, is the same lace worn over a player's face with a track of blood under each eye, its icon the veil hanging from its band,
--- and the face slot's icon its outline in the faint white of the other slots' icons.
+-- and the relic slot's icon a pilgrim's hood in the faint white of the other slots' icons.
 -- Params: blocks=<dir> (textures/block/shores), entity=<dir> (textures/entity/shores/pilgrim), items=<dir> (textures/item),
 -- slots=<dir> (textures/gui/sprites/container/slots), optional sample=<png> (a 10x10 wall of veil, frame 0)
 local blocks = app.params["blocks"]
@@ -228,24 +228,26 @@ local function icon()
   return img
 end
 
--- The face slot's empty icon: the veil's outline, its band a little brighter, in the faint white of the other slots' icons
+-- The relic slot's empty icon: a pilgrim's hood, its opening a little brighter, in the faint white of the other slots' icons
 local function slotIcon()
   local img = Image(16, 16, ColorMode.RGB)
   local line, accent = pc.rgba(255, 255, 255, 90), pc.rgba(255, 255, 255, 110)
-  for x = 5, 10 do img:drawPixel(x, 2, line) end
-  img:drawPixel(4, 3, line)
-  img:drawPixel(11, 3, line)
-  for y = 4, 11 do
+  local sides = { [1] = { 7, 8 }, [2] = { 6, 9 }, [3] = { 5, 10 }, [4] = { 4, 11 }, [5] = { 4, 11 } }
+  for y, xs in pairs(sides) do
+    for _, x in ipairs(xs) do img:drawPixel(x, y, line) end
+  end
+  for y = 6, 13 do
     img:drawPixel(3, y, line)
     img:drawPixel(12, y, line)
   end
-  for x = 4, 11 do img:drawPixel(x, 4, accent) end
-  for x = 3, 12 do img:drawPixel(x, (x % 2 == 1) and 12 or 13, line) end
-  -- The lace's diagonal net inside, so it reads as a veil and not as a face
-  for y = 6, 11 do
-    for x = 5, 10 do
-      if (x + y) % 4 == 0 or (x - y) % 4 == 0 then img:drawPixel(x, y, line) end
-    end
+  for x = 3, 12 do img:drawPixel(x, (x % 2 == 1) and 13 or 14, line) end
+  for x = 6, 9 do
+    img:drawPixel(x, 6, accent)
+    img:drawPixel(x, 12, accent)
+  end
+  for y = 7, 11 do
+    img:drawPixel(5, y, accent)
+    img:drawPixel(10, y, accent)
   end
   return img
 end
@@ -259,7 +261,7 @@ if entity then
   worn():saveAs(entity .. "/weepers_veil_worn.png")
 end
 if items then icon():saveAs(items .. "/weepers_veil.png") end
-if slots then slotIcon():saveAs(slots .. "/face.png") end
+if slots then slotIcon():saveAs(slots .. "/relic.png") end
 if sample then
   local out = Image(160, 160, ColorMode.RGB)
   for by = 0, 9 do

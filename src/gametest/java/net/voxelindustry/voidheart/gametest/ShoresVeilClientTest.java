@@ -16,6 +16,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.voxelindustry.voidheart.common.content.shores.BlackBloodPoolBlock;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimRelics;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.WeepersVeil;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 
@@ -24,7 +25,7 @@ import java.lang.reflect.Method;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
- * The Weeper's Veil on real blocks, in the overworld: worn in the face slot it shows over the face, bare and under a helmet; a husk's blows spill black
+ * The Weeper's Veil on real blocks, in the overworld: carried in the relic slot it shows over the face, bare and under a helmet; a husk's blows spill black
  * blood round its wearer and under the husk, which the blood withers and weakens and slows; its wearer wades through that blood and through a pool of the
  * Weeping unslowed, on the server and on their own client, while a player without the veil is slowed by the Weeping's pool but not by spilled blood; and
  * the spill dries within seconds. Takes pictures of the veil worn bare and helmed, and of the spilled blood round the wearer and the husk.
@@ -64,9 +65,9 @@ public class ShoresVeilClientTest implements FabricClientGameTest
             server.runOnServer(minecraft ->
             {
                 var player = player(minecraft);
-                expect(TrinketsApi.getAttachment(player).getInventory(WeepersVeil.SLOT).getOrCreateSlotAccess(0).set(new ItemStack(VoidHeartItems.WEEPERS_VEIL)),
-                        "The veil should go on in the face slot");
-                expect(WeepersVeil.wearing(player), "The veil should be worn once in the face slot");
+                expect(TrinketsApi.getAttachment(player).getInventory(PilgrimRelics.SLOT).getOrCreateSlotAccess(0).set(new ItemStack(VoidHeartItems.WEEPERS_VEIL)),
+                        "The veil should go in the relic slot");
+                expect(WeepersVeil.wearing(player), "The veil should be worn once in the relic slot");
             });
             context.runOnClient(minecraft ->
             {
@@ -94,13 +95,13 @@ public class ShoresVeilClientTest implements FabricClientGameTest
             server.runOnServer(minecraft ->
             {
                 var player = player(minecraft);
-                TrinketsApi.getAttachment(player).getInventory(WeepersVeil.SLOT).getOrCreateSlotAccess(0).set(ItemStack.EMPTY);
+                TrinketsApi.getAttachment(player).getInventory(PilgrimRelics.SLOT).getOrCreateSlotAccess(0).set(ItemStack.EMPTY);
                 expect(speedFactor(player) == ShoresContent.BLACK_BLOOD_SLOWING, "A Weeping pool should slow a player without the veil, not "
                         + speedFactor(player));
                 lay(minecraft, feet, true);
                 expect(speedFactor(player) == 1, "Spilled blood should let any player through unslowed, not " + speedFactor(player));
                 minecraft.overworld().removeBlock(feet, false);
-                expect(TrinketsApi.getAttachment(player).getInventory(WeepersVeil.SLOT).getOrCreateSlotAccess(0).set(new ItemStack(VoidHeartItems.WEEPERS_VEIL)),
+                expect(TrinketsApi.getAttachment(player).getInventory(PilgrimRelics.SLOT).getOrCreateSlotAccess(0).set(new ItemStack(VoidHeartItems.WEEPERS_VEIL)),
                         "The veil should go back on");
             });
 

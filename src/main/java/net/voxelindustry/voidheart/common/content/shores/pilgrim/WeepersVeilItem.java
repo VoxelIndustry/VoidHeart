@@ -14,7 +14,7 @@ import java.util.function.Consumer;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
-/** The Weeper's relic, worn over the face in its own slot. What it does is {@link WeepersVeil}'s. */
+/** The Weeper's relic, carried in the relic slot and worn over the face. What it does is {@link WeepersVeil}'s. */
 public class WeepersVeilItem extends Item implements TrinketCallback
 {
     public WeepersVeilItem(Properties properties)

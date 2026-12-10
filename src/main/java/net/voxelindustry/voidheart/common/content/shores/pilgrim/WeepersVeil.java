@@ -1,6 +1,5 @@
 package net.voxelindustry.voidheart.common.content.shores.pilgrim;
 
-import eu.pb4.trinkets.api.TrinketsApi;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -32,14 +31,12 @@ import java.util.Random;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * The Weeper's Veil, worn in the face slot: a blow from any creature spills its wearer's black blood round them ({@link VeilSpill}), as pools that slow
+ * The Weeper's Veil, carried in the relic slot ({@link PilgrimRelics}) and worn over the face: a blow from any creature spills its wearer's black blood round them ({@link VeilSpill}), as pools that slow
  * whatever wades through them and wither and weaken the foes among them, and dry within seconds. Its wearer wades through every black blood pool freely,
  * the Weeping's and the pilgrims' too, and draws no corruption from them. Players wade through spilled blood freely too, so it never hinders a covenant.
  */
 public final class WeepersVeil
 {
-    public static final String SLOT = "head/face";
-
     /** Ticks after a spill before the next blow spills again, so a flurry of small blows doesn't flood the floor. */
     public static final int REST      = 10;
     /** How long a foe in spilled blood stays withered and weakened, and how low that may run before standing there renews it. */
@@ -61,8 +58,7 @@ public final class WeepersVeil
 
     public static boolean wearing(Player player)
     {
-        var attachment = TrinketsApi.getAttachment(player);
-        return attachment != null && attachment.isEquipped(stack -> stack.is(VoidHeartItems.WEEPERS_VEIL), true);
+        return PilgrimRelics.carries(player, VoidHeartItems.WEEPERS_VEIL);
     }
 
     /** Whether a player wades through a block unslowed: any black blood for the veil's wearer, the blood it spilled for everyone. */

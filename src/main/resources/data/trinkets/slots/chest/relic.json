@@ -1,5 +1,5 @@
 {
-  "icon": "voidheart:container/slots/face",
+  "icon": "voidheart:container/slots/relic",
   "order": -255,
   "validator_predicates": ["trinkets:default"]
 }
