@@ -33,6 +33,7 @@ import org.slf4j.Logger;
 import com.mojang.logging.LogUtils;
 
 import java.util.Locale;
+import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
@@ -125,7 +126,7 @@ public class GlassJarItem extends Item
 
         var at = context.getClickedPos().relative(context.getClickedFace());
         var where = Vec3.atBottomCenterOf(at);
-        var result = release(level, jarred, where, player == null ? 0 : player.getYRot() + 180);
+        var result = release(level, jarred, where, player == null ? 0 : player.getYRot() + 180, player == null ? null : player.getUUID());
         if (result == Release.BLOCKED)
             return InteractionResult.FAIL;
         if (player != null)
@@ -155,6 +156,14 @@ public class GlassJarItem extends Item
     /** Lets the creature out at this spot, keeping its maker's place for it. */
     public static Release release(ServerLevel level, JarredAbomination jarred, Vec3 where, float yaw)
     {
+        return release(level, jarred, where, yaw, null);
+    }
+
+    /**
+     * Lets the creature out at this spot, keeping its maker's place for it. Let out by a mate, a follower is lent to them until it is jarred again.
+     */
+    public static Release release(ServerLevel level, JarredAbomination jarred, Vec3 where, float yaw, @Nullable UUID releaser)
+    {
         var roster = AbominationRoster.get(level.getServer());
         var size = jarred.design().size();
         var kept = roster.keptBy(jarred.maker(), size);
@@ -176,6 +185,7 @@ public class GlassJarItem extends Item
         body.setDeltaMovement(Vec3.ZERO);
         body.setTarget(null);
         body.unsettle();
+        body.lendTo(releaser);
         if (!level.addFreshEntity(body))
             return Release.BLOCKED;
         if (kept.isEmpty())

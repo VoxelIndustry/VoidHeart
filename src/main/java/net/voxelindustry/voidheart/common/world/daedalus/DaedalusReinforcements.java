@@ -10,6 +10,7 @@ import net.minecraft.world.entity.Mob;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonParty;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonReinforcements;
 import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeonState.Pending;
+import net.voxelindustry.voidheart.common.world.dungeon.WaveShare;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -65,6 +66,40 @@ public final class DaedalusReinforcements
         state.addPending(pos, pending);
         state.updateParty(pos, planned, party -> party.arrive(player).reinforced(wave.size()));
         return wave.size();
+    }
+
+    /**
+     * A creature a player made has come into a district: the first time, into one not yet cleared, it brings its share of a wave, a Legionary pair
+     * whole or not at all.
+     *
+     * @param share the part of a wave it brings, from 0 to 1
+     * @return how many mobs it brought
+     */
+    public static int creatureArrives(MinecraftServer server, UUID creature, double share, DistrictPos pos)
+    {
+        var level = VoidDaedalus.level(server);
+        var state = state(server);
+        var plan = DistrictPlans.get(level.getSeed(), pos).mobs();
+        int planned = plan.mobCount();
+
+        var before = state.updateParty(pos, planned, party -> party);
+        if (before.creatures().contains(creature))
+            return 0;
+        if (!before.bringsShare(creature))
+        {
+            state.updateParty(pos, planned, party -> party.creatureArrives(creature));
+            return 0;
+        }
+
+        var wave = plan.reinforcements(before.waves());
+        var groups = wave.stream().map(DaedalusMobPlan.Placement::group).toList();
+        var picked = WaveShare.pick(groups, share, creature.getLeastSignificantBits() ^ before.waves());
+        var pending = new ArrayList<Pending>();
+        for (int index : picked)
+            pending.add(new Pending(before.waves(), index));
+        state.addPending(pos, pending);
+        state.updateParty(pos, planned, party -> party.creatureArrives(creature).reinforced(picked.size()));
+        return picked.size();
     }
 
     /**
@@ -222,9 +257,19 @@ public final class DaedalusReinforcements
      */
     static DistrictPos districtOf(ServerPlayer player)
     {
-        if (player.isSpectator() || player.getBlockY() < 0 || !DistrictPos.isInsideDistrict(player.getBlockX(), player.getBlockZ()))
+        if (player.isSpectator())
             return null;
-        return DistrictPos.at(player.getBlockX(), player.getBlockZ());
+        return districtAt(player.getBlockX(), player.getBlockY(), player.getBlockZ());
+    }
+
+    /**
+     * The district a block stands in, or null on a bridge, over a chasm or down in the Underway.
+     */
+    public static DistrictPos districtAt(int x, int y, int z)
+    {
+        if (y < 0 || !DistrictPos.isInsideDistrict(x, z))
+            return null;
+        return DistrictPos.at(x, z);
     }
 
     public static void clear()

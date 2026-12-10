@@ -269,6 +269,28 @@ public final class AbominationBalance
     /** A furnace is topped up once its input or fuel falls under this share of a stack, and emptied once its output reaches it. */
     public static final double TOP_UP_SHARE         = 0.5;
 
+    // Expeditions ------------------------------------------------------------------------------------------------------
+
+    /** The part of a wave a creature brings the first time it enters a dungeon or district not yet cleared. */
+    public static double waveShare(FrameSize size)
+    {
+        return switch (size)
+        {
+            case SMALL -> 0.25;
+            case MEDIUM -> 0.5;
+            case LARGE -> 1.0;
+        };
+    }
+
+    /** Ticks between a creature's looks at where it stands, for waves and loans. */
+    public static final int    PLACE_INTERVAL       = 20;
+    /** A follower within this of where its player stood before a portal or a long jump is carried along. */
+    public static final double CARRY_REACH          = 24;
+    /** A move longer than this in one tick counts as a jump its followers are carried over. */
+    public static final double JUMP_DISTANCE        = 16;
+    /** Ticks a Metal creature is held after an arc or a ring of current strikes it. */
+    public static final int    STUN_TICKS           = 40;
+
     private AbominationBalance()
     {
     }

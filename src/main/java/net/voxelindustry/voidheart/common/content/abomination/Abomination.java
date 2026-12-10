@@ -1,10 +1,13 @@
 package net.voxelindustry.voidheart.common.content.abomination;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
@@ -47,8 +50,15 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeTile;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimes;
 import net.voxelindustry.voidheart.common.content.abomination.labour.LabourBrain;
+import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.mob.MalignantBoulder;
 import net.voxelindustry.voidheart.common.content.rune.RuneAllies;
+import net.voxelindustry.voidheart.common.world.daedalus.DaedalusReinforcements;
+import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
+import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
+import net.voxelindustry.voidheart.common.world.dungeon.DungeonAddress;
+import net.voxelindustry.voidheart.common.world.dungeon.DungeonReinforcements;
+import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -70,6 +80,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     private static final EntityDataAccessor<Integer> DATA_DESIGN  = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long>    DATA_SEED    = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Boolean> DATA_STAYING = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_STUNNED = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.BOOLEAN);
 
     private static final int REGEN_INTERVAL       = 20;
     private static final int CHIME_CHECK_INTERVAL = 40;
@@ -94,6 +105,11 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     /** On the client, how far its wings are spread, now and on the last tick. */
     private float                                 wingSpread;
     private float                                 wingSpreadO;
+    /** The mate who let it out of its jar, whom it follows and defends in its maker's stead until it is jarred again. */
+    private @Nullable UUID                        borrower;
+    /** The dungeon or district it last stood in, so it looks for a wave to bring only on coming into a new one. Not saved. */
+    private @Nullable Object                      lastPlace;
+    private int                                   stunTicks;
 
     public Abomination(EntityType<? extends Abomination> type, Level level)
     {
@@ -197,6 +213,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         builder.define(DATA_DESIGN, 0);
         builder.define(DATA_SEED, 0L);
         builder.define(DATA_STAYING, false);
+        builder.define(DATA_STUNNED, false);
     }
 
     @Override
@@ -221,6 +238,31 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     public @Nullable UUID makerId()
     {
         return maker == null ? null : maker.getUUID();
+    }
+
+    public @Nullable UUID borrowerId()
+    {
+        return borrower;
+    }
+
+    /** Lent to the mate who let it out, or kept by its maker when they did. A guardian or labourer keeps to its home and is lent to no one. */
+    public void lendTo(@Nullable UUID player)
+    {
+        borrower = player == null || player.equals(makerId()) || keepsHome() ? null : player;
+    }
+
+    /** Whether this player may tell it to stay or follow: its maker, or the mate it is lent to. */
+    public boolean answersTo(Player player)
+    {
+        return player.getUUID().equals(makerId()) || player.getUUID().equals(borrower);
+    }
+
+    /** Whom it follows and defends: the mate it is lent to, or else its maker, while they are in the game. */
+    public @Nullable LivingEntity followed()
+    {
+        if (borrower == null)
+            return getOwner();
+        return level() instanceof ServerLevel level ? level.getServer().getPlayerList().getPlayer(borrower) : null;
     }
 
     public boolean isStaying()
@@ -257,14 +299,24 @@ public class Abomination extends PathfinderMob implements OwnableEntity
 
     boolean shouldFollowMaker()
     {
-        var owner = getOwner();
+        var owner = followed();
         return owner != null && !keepsHome() && !isStaying() && !isPassenger() && !isVehicle() && !owner.isSpectator() && owner.level() == level();
     }
 
     /** Draws it to its maker's side when it has fallen too far behind, as a tamed animal is. */
     void teleportToMaker(LivingEntity owner)
     {
-        var target = owner.blockPosition();
+        var spot = spotBeside(owner.blockPosition());
+        if (spot != null)
+        {
+            snapTo(spot.x, spot.y, spot.z, getYRot(), getXRot());
+            navigation.stop();
+        }
+    }
+
+    /** A free spot a few blocks from this one where it could stand, or null when none was found. */
+    public @Nullable Vec3 spotBeside(BlockPos target)
+    {
         for (int attempt = 0; attempt < 10; attempt++)
         {
             int dx = random.nextIntBetweenInclusive(-3, 3);
@@ -273,12 +325,9 @@ public class Abomination extends PathfinderMob implements OwnableEntity
                 continue;
             var pos = target.offset(dx, random.nextIntBetweenInclusive(-1, 1), dz);
             if (canTeleportTo(pos))
-            {
-                snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, getYRot(), getXRot());
-                navigation.stop();
-                return;
-            }
+                return Vec3.atBottomCenterOf(pos);
         }
+        return null;
     }
 
     private boolean canTeleportTo(BlockPos pos)
@@ -374,6 +423,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     public void enterJar()
     {
         jarred = true;
+        borrower = null;
         setTarget(null);
         if (level() instanceof ServerLevel level)
             labour.stop(level);
@@ -425,12 +475,76 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         else
         {
             // It strays no farther from its maker than its chase allows
-            var owner = getOwner();
+            var owner = followed();
             if (owner != null && target != null && target.distanceTo(owner) > stats.chaseRange())
                 setTarget(null);
         }
         if (tickCount % REGEN_INTERVAL == 0)
             regenerate();
+        if (tickCount % AbominationBalance.PLACE_INTERVAL == 0)
+        {
+            endBrokenLoan(level);
+            lookAtPlace(level);
+        }
+    }
+
+    /** A loan ends once its maker and the mate are no longer of one covenant: it goes back to its maker. */
+    private void endBrokenLoan(ServerLevel level)
+    {
+        var makerId = makerId();
+        if (borrower == null || makerId == null || Covenants.allied(level.getServer(), makerId, borrower))
+            return;
+        borrower = null;
+        if (getOwner() instanceof ServerPlayer owner && !keepsHome() && !isStaying())
+            AbominationTravel.bring(this, owner);
+    }
+
+    /** Coming into a dungeon or district for the first time brings its share of a wave there. */
+    private void lookAtPlace(ServerLevel level)
+    {
+        Object place = null;
+        if (level.dimension() == VoidDungeons.WORLD_KEY)
+            place = DungeonAddress.at(getBlockX(), getBlockZ());
+        else if (level.dimension() == VoidDaedalus.WORLD_KEY)
+            place = DaedalusReinforcements.districtAt(getBlockX(), getBlockY(), getBlockZ());
+        if (place == null || place.equals(lastPlace))
+        {
+            lastPlace = place;
+            return;
+        }
+        lastPlace = place;
+        double share = AbominationBalance.waveShare(design.size());
+        if (place instanceof DungeonAddress address)
+            DungeonReinforcements.creatureArrives(level.getServer(), getUUID(), share, address);
+        else if (place instanceof DistrictPos district)
+            DaedalusReinforcements.creatureArrives(level.getServer(), getUUID(), share, district);
+    }
+
+    // Stun ------------------------------------------------------------------------------------------------------------
+
+    /** Whether lightning goes to ground through it: a Metal body draws an arc or a ring of current to itself alone. */
+    public static boolean isLightningRod(Entity entity)
+    {
+        return entity instanceof Abomination body && body.isAlive() && body.design.form() == FrameForm.METAL;
+    }
+
+    /** Holds it where it stands for this long, or longer if it already was: a Metal body struck by an arc or a ring of current. */
+    public void stun(int ticks)
+    {
+        stunTicks = Math.max(stunTicks, ticks);
+        entityData.set(DATA_STUNNED, true);
+        navigation.stop();
+    }
+
+    public boolean isStunned()
+    {
+        return entityData.get(DATA_STUNNED);
+    }
+
+    @Override
+    protected boolean isImmobile()
+    {
+        return super.isImmobile() || isStunned();
     }
 
     private void guard(ServerLevel level, @Nullable LivingEntity target)
@@ -559,7 +673,12 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     @Override
     public void tick()
     {
+        if (!level().isClientSide() && stunTicks > 0 && --stunTicks == 0)
+            entityData.set(DATA_STUNNED, false);
         super.tick();
+        if (level().isClientSide() && isStunned() && random.nextInt(2) == 0)
+            level().addParticle(ParticleTypes.ELECTRIC_SPARK, getRandomX(0.7), getY() + random.nextDouble() * getBbHeight(), getRandomZ(0.7),
+                    (random.nextDouble() - 0.5) * 0.2, random.nextDouble() * 0.15, (random.nextDouble() - 0.5) * 0.2);
         climbing = design.has(AbominationPart.HOOKED_LEGS) && horizontalCollision;
         if (level().isClientSide())
         {
@@ -668,6 +787,9 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     @Override
     protected Vec3 getRiddenInput(Player controller, Vec3 selfInput)
     {
+        // Stunned, it carries its rider nowhere
+        if (isStunned())
+            return Vec3.ZERO;
         if (flying() || isInWater() && design.has(AbominationPart.FINS))
         {
             // Where the rider looks, as a happy ghast or a nautilus goes; jump rises
@@ -698,7 +820,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         setRot(controller.getYRot(), controller.getXRot() * 0.5F);
         yRotO = yBodyRot = yHeadRot = getYRot();
         // On the ground a rider's jump makes it leap
-        if (isLocalInstanceAuthoritative() && controller.isJumping() && onGround() && !flying() && !isInWater())
+        if (isLocalInstanceAuthoritative() && controller.isJumping() && onGround() && !flying() && !isInWater() && !isStunned())
         {
             var motion = getDeltaMovement();
             setDeltaMovement(motion.x, AbominationBalance.MOUNT_JUMP, motion.z);
@@ -768,7 +890,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             }
             return InteractionResult.SUCCESS;
         }
-        if (!player.getUUID().equals(makerId()))
+        if (!answersTo(player))
             return super.mobInteract(player, hand);
 
         if (design.form() == FrameForm.METAL && stack.is(AbominationContent.LISTLESS_LEAD_NUGGET) && getHealth() < getMaxHealth())
@@ -886,6 +1008,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         output.putBoolean("Staying", isStaying());
         output.storeNullable("Chime", BlockPos.CODEC, chime);
         output.storeNullable("Post", BlockPos.CODEC, post);
+        output.storeNullable("Borrower", UUIDUtil.CODEC, borrower);
         labour.save(output);
     }
 
@@ -898,6 +1021,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         entityData.set(DATA_STAYING, input.getBooleanOr("Staying", false));
         chime = input.read("Chime", BlockPos.CODEC).orElse(null);
         post = input.read("Post", BlockPos.CODEC).orElse(null);
+        borrower = input.read("Borrower", UUIDUtil.CODEC).orElse(null);
         labour.read(input);
     }
 }

@@ -45,7 +45,7 @@ final class AbominationGoals
         {
             if (!body.shouldFollowMaker() || body.getTarget() != null)
                 return false;
-            var owner = body.getOwner();
+            var owner = body.followed();
             if (owner == null || body.distanceToSqr(owner) < sq(AbominationBalance.FOLLOW_START))
                 return false;
             maker = owner;
@@ -109,7 +109,7 @@ final class AbominationGoals
         public boolean canUse()
         {
             // A mount defends whoever rides it rather than its maker
-            var owner = body.isMount() ? body.getControllingPassenger() : body.getOwner();
+            var owner = body.isMount() ? body.getControllingPassenger() : body.followed();
             if (owner == null || body.isStaying() || body.keepsHome())
                 return false;
             var source = owner.getLastDamageSource(100);
@@ -124,7 +124,7 @@ final class AbominationGoals
         public void start()
         {
             mob.setTarget(attacker);
-            var owner = body.isMount() ? body.getControllingPassenger() : body.getOwner();
+            var owner = body.isMount() ? body.getControllingPassenger() : body.followed();
             if (owner != null)
                 timestamp = owner.getLastHurtByMobTimestamp();
             super.start();
@@ -148,7 +148,7 @@ final class AbominationGoals
         @Override
         public boolean canUse()
         {
-            var owner = body.getOwner();
+            var owner = body.followed();
             // A mount fights only what strikes it or its rider
             if (owner == null || body.isStaying() || body.keepsHome() || body.isMount())
                 return false;
@@ -161,7 +161,7 @@ final class AbominationGoals
         public void start()
         {
             mob.setTarget(struck);
-            var owner = body.getOwner();
+            var owner = body.followed();
             if (owner != null)
                 timestamp = owner.getLastHurtMobTimestamp();
             super.start();

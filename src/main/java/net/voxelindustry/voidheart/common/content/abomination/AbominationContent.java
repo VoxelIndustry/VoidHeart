@@ -168,6 +168,7 @@ public final class AbominationContent
 
         LostJars.register();
         BloodClots.register();
+        AbominationTravel.register();
         Registry.register(BuiltInRegistries.LOOT_CONDITION_TYPE, Identifier.fromNamespaceAndPath(MODID, "knows_research"), KnowsResearchCondition.MAP_CODEC);
     }
 
