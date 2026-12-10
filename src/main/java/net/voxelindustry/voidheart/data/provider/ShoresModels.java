@@ -64,6 +64,47 @@ final class ShoresModels
         kilnCrucible(generator);
         bloodVeil(generator);
         naveLamp(generator);
+        tallyStone(generator);
+    }
+
+    /**
+     * A tally stone: the hall's pale stone cut with tally marks on every side and dressed on its ends, its marks lit in full whatever the light round them
+     * while it is lit, and only cut while it is dark.
+     */
+    private static void tallyStone(BlockModelGenerators generator)
+    {
+        var block = ShoresContent.TALLY_STONE;
+        var dispatch = PropertyDispatch.initial(net.voxelindustry.voidheart.common.content.shores.pilgrim.TallyStoneBlock.LIT);
+        Identifier lit = null;
+        for (boolean on : new boolean[] { false, true })
+        {
+            var model = ModelLocationUtils.getModelLocation(block, on ? "_lit" : "_dark");
+            generator.modelOutput.accept(model, () -> tallyModel(on));
+            dispatch.select(on, BlockModelGenerators.plainVariant(model));
+            if (on)
+                lit = model;
+        }
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(dispatch));
+        generator.registerSimpleItemModel(block, lit);
+    }
+
+    private static JsonObject tallyModel(boolean lit)
+    {
+        var textures = new JsonObject();
+        textures.addProperty("particle", MODID + ":block/shores/tally_stone");
+        textures.addProperty("face", MODID + ":block/shores/tally_stone");
+        textures.addProperty("end", MODID + ":block/shores/pale_ashlar_c0_0");
+        textures.addProperty("glow", MODID + ":block/shores/tally_stone_glow");
+
+        var elements = new JsonArray();
+        elements.add(cube(false));
+        if (lit)
+            elements.add(cube(true));
+        var model = new JsonObject();
+        model.addProperty("parent", "minecraft:block/block");
+        model.add("textures", textures);
+        model.add("elements", elements);
+        return model;
     }
 
     /** How tall a nave lamp's flame stands at each flame, in pixels, guttering to full; out, only its wick shows. */

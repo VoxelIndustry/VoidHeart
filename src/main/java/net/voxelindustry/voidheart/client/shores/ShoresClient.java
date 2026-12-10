@@ -69,6 +69,7 @@ public final class ShoresClient
         ThroneSightRender.register();
         ShoresSkyRender.register();
         ShoresMobRenderers.register();
+        TallyHud.register();
     }
 
     public static ShoresClocks.Times times()

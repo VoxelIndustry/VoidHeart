@@ -91,6 +91,14 @@ public final class ShoresCitadel implements ShoresStructure
             { -9, 70, 0 }, { 9, 70, 0 } };
     /** How many blocks of ashlar a lamp stands on. */
     public static final int LAMP_STAND = 2;
+    /**
+     * The Tallyman's tally stones, only in its hall, laid as the lamps are: one on each raised slab's middle and a pair flanking the dais's stairs, so no
+     * place on its floor lies far from one.
+     */
+    public static final int[][] TALLIES = { { -8, 30, 1 }, { 8, 30, 1 }, { -8, 46, 1 }, { 8, 46, 1 }, { -8, 63, 1 }, { 8, 63, 1 }, { -9, 70, 0 },
+            { 9, 70, 0 } };
+    /** How many blocks of ashlar a tally stone stands on. */
+    public static final int TALLY_STAND = 1;
 
     private static final long WAY_SALT = 0x3A7_5E1L;
 
@@ -235,6 +243,23 @@ public final class ShoresCitadel implements ShoresStructure
     public boolean lamplit()
     {
         return plan.pilgrim(dominion) == ShoresPilgrim.LAMPLIGHTER;
+    }
+
+    /** Whether its hall is the Tallyman's, with tally stones on stands. */
+    public boolean tallied()
+    {
+        return plan.pilgrim(dominion) == ShoresPilgrim.TALLYMAN;
+    }
+
+    /** The Tallyman's tally stones in world coordinates x, y, z, each the stone itself on top of its stand; none in any other hall. */
+    public List<int[]> tallies()
+    {
+        var tallies = new ArrayList<int[]>();
+        if (!tallied())
+            return tallies;
+        for (int[] tally : TALLIES)
+            tallies.add(new int[] { axis + tally[0], level + tally[2] + TALLY_STAND, -(forecourt + tally[1]) });
+        return tallies;
     }
 
     /** The Lamplighter's lamps in world coordinates x, y, z, each the lamp itself on top of its stand; none in any other hall. */
@@ -671,6 +696,16 @@ public final class ShoresCitadel implements ShoresStructure
             {
                 box(lamp[0], lamp[0], lamp[1], lamp[1], lamp[2], lamp[2] + LAMP_STAND - 1, ASHLAR);
                 box(lamp[0], lamp[0], lamp[1], lamp[1], lamp[2] + LAMP_STAND, lamp[2] + LAMP_STAND, LAMP);
+            }
+        }
+
+        // The Tallyman's tally stones, each on a block of ashlar
+        if (tallied())
+        {
+            for (int[] tally : TALLIES)
+            {
+                box(tally[0], tally[0], tally[1], tally[1], tally[2], tally[2] + TALLY_STAND - 1, ASHLAR);
+                box(tally[0], tally[0], tally[1], tally[1], tally[2] + TALLY_STAND, tally[2] + TALLY_STAND, TALLY);
             }
         }
 

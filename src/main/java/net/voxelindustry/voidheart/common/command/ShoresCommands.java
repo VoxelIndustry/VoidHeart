@@ -24,6 +24,7 @@ import net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimHalls;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimRunes;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimState;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.Tallyman;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
 import net.voxelindustry.voidheart.common.world.shores.ShoresCitadel;
 import net.voxelindustry.voidheart.common.world.shores.ShoresLanding;
@@ -217,6 +218,7 @@ final class ShoresCommands
         node.then(flood);
         node.then(literal("snuff").executes(context -> tendLamps(context, true)));
         node.then(literal("kindle").executes(context -> tendLamps(context, false)));
+        node.then(literal("mark").executes(ShoresCommands::markHere));
         for (var act : PilgrimAct.values())
             node.then(literal(act.name().toLowerCase(Locale.ROOT)).executes(context -> actOnPilgrim(context, act)));
         return node;
@@ -353,6 +355,28 @@ final class ShoresCommands
         else
             lamplighter.kindleAll(level);
         context.getSource().sendSuccess(() -> Component.literal(snuff ? "The nearest lamp is snuffed" : "Every lamp burns again"), true);
+        return 1;
+    }
+
+    /** Has the Tallyman mark the player, or run their count on. */
+    private static int markHere(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var pilgrim = pilgrimHere(context);
+        if (pilgrim == null)
+            return 0;
+        if (!(pilgrim instanceof Tallyman tallyman))
+        {
+            context.getSource().sendFailure(Component.literal("Only the Tallyman marks"));
+            return 0;
+        }
+        if (!tallyman.isAwake())
+        {
+            context.getSource().sendFailure(Component.literal("The Tallyman sleeps: wake it first"));
+            return 0;
+        }
+        tallyman.mark((ServerLevel) pilgrim.level(), player);
+        context.getSource().sendSuccess(() -> Component.literal("The Tallyman marks you"), true);
         return 1;
     }
 

@@ -63,6 +63,7 @@ public final class PilgrimHalls
             case WEEPER -> VoidHeartEntities.WEEPER;
             case FERRYMAN -> VoidHeartEntities.FERRYMAN;
             case LAMPLIGHTER -> VoidHeartEntities.LAMPLIGHTER;
+            case TALLYMAN -> VoidHeartEntities.TALLYMAN;
             default -> null;
         };
     }

@@ -318,6 +318,11 @@ public final class VoidHeartSounds
     public static final SoundEvent DARK_HAND_RISE        = register("entity.dark_hand.rise");
     public static final SoundEvent DARK_HAND_GRASP       = register("entity.dark_hand.grasp");
     public static final SoundEvent LAMPLIGHTERS_SNUFFER_SHADE = register("item.lamplighters_snuffer.shade");
+    public static final SoundEvent TALLYMAN_MARK         = register("entity.tallyman.mark");
+    public static final SoundEvent TALLY_STROKE          = register("entity.tally_mark.stroke");
+    public static final SoundEvent TALLY_STRUCK          = register("entity.tally_mark.struck");
+    public static final SoundEvent TALLY_FALL            = register("entity.tally_mark.fall");
+    public static final SoundEvent TALLY_SLAM            = register("entity.tally_mark.slam");
     public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");
     public static final SoundEvent SALT_PITS_MOOD        = register("ambient.salt_pits.mood");
     public static final SoundEvent SALT_PITS_ADDITIONS   = register("ambient.salt_pits.additions");

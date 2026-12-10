@@ -45,6 +45,7 @@ public final class ShoresContent
 
     // The Lamplighter's lamps in its hall, snuffed and kindled in its fight
     public static Block NAVE_LAMP;
+    public static Block TALLY_STONE;
 
     /** The light a rune panel's lit lines give the hall around them. */
     public static final int RUNE_LIGHT = 7;
@@ -142,6 +143,16 @@ public final class ShoresContent
                         .strength(-1, 3600000)
                         .lightLevel(net.voxelindustry.voidheart.common.content.shores.pilgrim.NaveLampBlock::light)
                         .noOcclusion()
+                        .noLootTable()
+                        .isValidSpawn((state, level, pos, type) -> false)
+                        .pushReaction(PushReaction.IMMOVEABLE), true);
+        TALLY_STONE = VoidHeartBlocks.registerBlock("tally_stone", net.voxelindustry.voidheart.common.content.shores.pilgrim.TallyStoneBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.QUARTZ)
+                        .instrument(NoteBlockInstrument.BASEDRUM)
+                        .sound(SoundType.STONE)
+                        .strength(-1, 3600000)
+                        .lightLevel(net.voxelindustry.voidheart.common.content.shores.pilgrim.TallyStoneBlock::light)
                         .noLootTable()
                         .isValidSpawn((state, level, pos, type) -> false)
                         .pushReaction(PushReaction.IMMOVEABLE), true);

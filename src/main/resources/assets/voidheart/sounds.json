@@ -8410,5 +8410,60 @@
         "volume": 0.8
       }
     ]
+  },
+  "entity.tallyman.mark": {
+    "subtitle": "subtitles.voidheart.entity.tallyman.mark",
+    "sounds": [
+      {
+        "name": "minecraft:entity.villager.work_cartographer",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.tally_mark.stroke": {
+    "subtitle": "subtitles.voidheart.entity.tally_mark.stroke",
+    "sounds": [
+      {
+        "name": "minecraft:ui.cartography_table.take_result",
+        "type": "event",
+        "pitch": 1.5,
+        "volume": 0.7
+      }
+    ]
+  },
+  "entity.tally_mark.struck": {
+    "subtitle": "subtitles.voidheart.entity.tally_mark.struck",
+    "sounds": [
+      {
+        "name": "minecraft:block.grindstone.use",
+        "type": "event",
+        "pitch": 1.4,
+        "volume": 0.8
+      }
+    ]
+  },
+  "entity.tally_mark.fall": {
+    "subtitle": "subtitles.voidheart.entity.tally_mark.fall",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.return",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.tally_mark.slam": {
+    "subtitle": "subtitles.voidheart.entity.tally_mark.slam",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.attack_impact",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 1.0
+      }
+    ]
   }
 }

@@ -5,6 +5,8 @@
 -- with two tracks of blood running down from where the eyes would be. The stain spreads in six frames, ragged and wet at its rim, at a pixel a sixteenth
 -- of a block across its three blocks. The slug is a column of beads falling behind one large drop.
 -- The Ferryman's oar is driftwood with a blade stained in the tide's starry dark, on a sheet of its own.
+-- The Tallyman's ledger hangs shut on a chain, near-black leather boards over bone page edges, a count cut in its front board that glows green.
+-- Its mark is a count of glowing green strokes, the near-white line struck across it, and the long stroke that falls when it runs out.
 -- The Lamplighter's lantern is a cage of verdigrised bronze round a pale green-white flame, on a sheet of its own, and its nave lamps the same bronze over a
 -- wick, their flames tongues of the same fire in four heights, the least guttering; the dark of its hall is a smoky near-black sheet that tiles.
 -- The Weeper's Veil, its relic, is the same lace worn over a player's face with a track of blood under each eye, its icon the veil hanging from its band,
@@ -615,6 +617,73 @@ local function snuffer()
   return img
 end
 
+-- The Tallyman's ledger, on a sheet of its own the figure's ledger part takes its faces from: a chain of dark iron, boards of near-black leather lit along
+-- their top row and dark along their bottom one with bronze at their corners, the pages' edges in lines of bone, and on the front board a count of four
+-- strokes and the one across them, cut dark, which the glowing plate over it lights green. Its own seed
+local LEATHER = { "#161011", "#1F1719", "#2A1F21", "#382A2B" }
+local PAGE = { "#8E8774", "#A8A08C", "#BDB6A2", "#CFC8B4" }
+local TALLY_CUT = "#0B0809"
+local TALLY_GLOW = { "#5FD889", "#9CF6B5", "#D6FFE2" }
+local LEDGER_BOXES = {
+  chain = { 0, 0, 1, 5, 1 }, back = { 0, 8, 8, 11, 1 }, pages = { 20, 8, 7, 10, 2 }, front = { 0, 24, 8, 11, 1 }, spine = { 40, 8, 1, 11, 4 },
+}
+-- The count on the front board, in its face's pixels from its top left: four strokes and the slash across them, eight wide and eight tall from its
+-- second row, where the glowing plate lies
+local function ledgerTally()
+  local marks = {}
+  for _, x in ipairs({ 1, 3, 5, 7 }) do
+    for y = 1, 6 do marks[y * 8 + x] = true end
+  end
+  for step = 0, 7 do marks[(6 - math.floor(step * 5 / 7 + 0.5)) * 8 + step] = true end
+  return marks
+end
+local function ledger()
+  local saved = seed
+  seed = 2060
+  local img = Image(128, 128, ColorMode.RGB)
+  local function leather(face, x, y, w, h)
+    if (x == 0 or x == w - 1) and (y == 0 or y == h - 1) and w > 2 and h > 2 then return BRONZE[3] end
+    if face ~= "up" and face ~= "down" then
+      if y == 0 then return LEATHER[4] end
+      if y == h - 1 then return LEATHER[1] end
+    end
+    local r = rand()
+    if r < 0.2 then return LEATHER[3] elseif r < 0.32 then return LEATHER[1] end
+    return LEATHER[2]
+  end
+  paintBox(img, LEDGER_BOXES.chain, function(face, x, y)
+    return (y % 2 == 0) and IRON[3] or IRON[1]
+  end)
+  paintBox(img, LEDGER_BOXES.back, leather)
+  paintBox(img, LEDGER_BOXES.spine, leather)
+  -- The pages' edges: a line of bone for each few leaves, lighter toward the top
+  paintBox(img, LEDGER_BOXES.pages, function(face, x, y, w, h)
+    if face == "up" or face == "down" then return (x % 2 == 0) and PAGE[3] or PAGE[2] end
+    local shade = (y % 2 == 0) and 3 or 2
+    if rand() < 0.15 then shade = shade + (rand() < 0.5 and -1 or 1) end
+    return PAGE[math.max(1, math.min(#PAGE, shade))]
+  end)
+  -- The front board, its count cut dark into its face
+  local tally = ledgerTally()
+  paintBox(img, LEDGER_BOXES.front, function(face, x, y, w, h)
+    if face == "north" and y >= 1 and y <= 8 and tally[(y - 1) * 8 + x] then return TALLY_CUT end
+    return leather(face, x, y, w, h)
+  end)
+  -- The glowing plate over the count: only the cut pixels, brightest where the slash crosses a stroke
+  local u, v = 0, 40
+  for y = 0, 7 do
+    for x = 0, 7 do
+      if tally[y * 8 + x] then
+        local crossing = tally[(y - 1) * 8 + x] and tally[(y + 1) * 8 + x] and (tally[y * 8 + x - 1] or tally[y * 8 + x + 1])
+        local stroke = tally[(y - 1) * 8 + x] or tally[(y + 1) * 8 + x]
+        img:drawPixel(u + x, v + y, hex(crossing and TALLY_GLOW[3] or stroke and TALLY_GLOW[2] or TALLY_GLOW[1], 255))
+      end
+    end
+  end
+  seed = saved
+  return img
+end
+
 -- The Snuffer's icon: the rod corner to corner from its knob at the bottom left, a hook at its tip and the bell hanging from it, lit on its left, its rim
 -- darker and patina low on it. Brighter than the worn rod, so it reads on a slot
 local SHINE = "#8C7D5E"
@@ -656,6 +725,55 @@ local function snufferIcon()
   return img
 end
 
+-- The Tallyman's mark, on a sheet of its own: a stroke of the count three pixels wide and ten tall, lit along its left edge and shaded along its right;
+-- the line a player strikes across their count at a stone, two pixels thick and nearly white; and the stroke that falls when a count runs out, eight wide
+-- and forty-eight tall on its face, four on its sides, with chisel-cut shading down its length and its ends a shade darker. Its own seed
+local TALLY_STRIKE = { "#F2FFF6", "#BDF7CF" }
+local function tallyMark()
+  local saved = seed
+  seed = 2070
+  local img = Image(64, 64, ColorMode.RGB)
+  local function glow(i) return hex(TALLY_GLOW[i], 255) end
+  local function speckled(i)
+    local r = rand()
+    if r < 0.2 and i > 1 then return glow(i - 1) end
+    if r > 0.85 and i < 3 then return glow(i + 1) end
+    return glow(i)
+  end
+  -- A count's stroke at (0, 0)
+  for y = 0, 9 do
+    local ends = y == 0 or y == 9
+    img:drawPixel(0, y, ends and glow(2) or speckled(3))
+    img:drawPixel(1, y, ends and glow(2) or speckled(2))
+    img:drawPixel(2, y, glow(1))
+  end
+  -- The struck line at (8, 0), rising from its bottom left to its top right
+  for x = 0, 23 do
+    local y = 12 - math.floor(x * 12 / 23 + 0.5)
+    img:drawPixel(8 + x, y, hex(TALLY_STRIKE[1], 255))
+    img:drawPixel(8 + x, y + 1, hex(TALLY_STRIKE[2], 255))
+  end
+  -- The falling stroke's face at (32, 0)
+  local shades = { 1, 2, 3, 3, 3, 3, 2, 1 }
+  for y = 0, 47 do
+    local ends = y < 2 or y > 45
+    for x = 0, 7 do
+      local shade = shades[x + 1]
+      if ends then shade = math.max(1, shade - 1) end
+      img:drawPixel(32 + x, y, (x >= 2 and x <= 5 and not ends) and speckled(shade) or glow(shade))
+    end
+  end
+  -- Its sides at (40, 0), and its ends at (44, 0)
+  for y = 0, 47 do
+    local ends = y < 2 or y > 45
+    for x = 0, 3 do img:drawPixel(40 + x, y, glow((x == 0 or x == 3 or ends) and 1 or 2)) end
+  end
+  for y = 0, 3 do
+    for x = 0, 7 do img:drawPixel(44 + x, y, glow((x == 0 or x == 7 or y == 0 or y == 3) and 1 or 2)) end
+  end
+  seed = saved
+  return img
+end
 local veil = bloodVeil()
 if blocks then
   veil:saveAs(blocks .. "/blood_veil.png")
@@ -673,6 +791,8 @@ if entity then
   lantern():saveAs(entity .. "/lamplighter_lantern.png")
   dark():saveAs(entity .. "/lamplighter_dark.png")
   snuffer():saveAs(entity .. "/lamplighters_snuffer.png")
+  ledger():saveAs(entity .. "/tallyman_ledger.png")
+  tallyMark():saveAs(entity .. "/tally_mark.png")
 end
 if items then
   icon():saveAs(items .. "/weepers_veil.png")

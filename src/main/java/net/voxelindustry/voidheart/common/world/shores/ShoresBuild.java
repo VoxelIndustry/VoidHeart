@@ -29,7 +29,9 @@ public enum ShoresBuild
     /** A block of a wreck, which the wreck itself says the block of. */
     WRECK,
     /** One of the Lamplighter's lamps, lit, on the stand its hall raises for it. */
-    LAMP;
+    LAMP,
+    /** One of the Tallyman's tally stones, lit, on the stand its hall raises for it. */
+    TALLY;
 
     private static final ShoresBuild[] VALUES = values();
 

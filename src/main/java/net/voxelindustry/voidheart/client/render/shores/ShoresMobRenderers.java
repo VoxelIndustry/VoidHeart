@@ -63,5 +63,7 @@ public final class ShoresMobRenderers
         EntityRenderers.register(VoidHeartEntities.FERRYMAN_CURRENT, FerrymanCurrentRender::new);
         EntityRenderers.register(VoidHeartEntities.LAMPLIGHTER, PilgrimRender::new);
         EntityRenderers.register(VoidHeartEntities.DARK_HAND, DarkHandRender::new);
+        EntityRenderers.register(VoidHeartEntities.TALLYMAN, PilgrimRender::new);
+        EntityRenderers.register(VoidHeartEntities.TALLY_MARK, TallyMarkRender::new);
     }
 }

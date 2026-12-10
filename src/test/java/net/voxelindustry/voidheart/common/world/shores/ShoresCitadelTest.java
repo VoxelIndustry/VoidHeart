@@ -2,6 +2,8 @@ package net.voxelindustry.voidheart.common.world.shores;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ShoresCitadelTest
@@ -258,9 +260,10 @@ class ShoresCitadelTest
 
     private static boolean lampOver(ShoresCitadel citadel, int x, int z)
     {
-        for (int[] lamp : citadel.lamps())
-            if (lamp[0] == x && lamp[2] == z)
-                return true;
+        for (var props : List.of(citadel.lamps(), citadel.tallies()))
+            for (int[] prop : props)
+                if (prop[0] == x && prop[2] == z)
+                    return true;
         return false;
     }
 
@@ -271,62 +274,97 @@ class ShoresCitadelTest
     @Test
     void theLamplightersLampsStandOnSlabsAndTheOpenFloor()
     {
+        standOnSlabsAndTheOpenFloor("lamp", ShoresCitadel::lamplit, ShoresCitadel::lamps, ShoresCitadel.LAMPS.length, ShoresCitadel.LAMP_STAND, ShoresBuild.LAMP);
+    }
+
+    /** Only the Tallyman's hall has tally stones, laid as the lamps are, and no place on its open floor lies too far from one to reach it in a count. */
+    @Test
+    void theTallymansStonesStandOnSlabsAndTheOpenFloorNearEverywhere()
+    {
+        standOnSlabsAndTheOpenFloor("tally stone", ShoresCitadel::tallied, ShoresCitadel::tallies, ShoresCitadel.TALLIES.length, ShoresCitadel.TALLY_STAND,
+                ShoresBuild.TALLY);
         for (long seed : SEEDS)
         {
             var plan = ShoresPlan.of(seed);
-            int lamplit = 0;
             for (int dominion = 0; dominion < VoidShores.DOMINIONS; dominion++)
             {
                 var citadel = plan.citadel(dominion);
-                if (!citadel.lamplit())
+                if (!citadel.tallied())
+                    continue;
+                var stones = citadel.tallies();
+                for (int[] cell : citadel.hallFloor())
                 {
-                    assertThat(citadel.lamps()).isEmpty();
+                    double nearest = Double.POSITIVE_INFINITY;
+                    for (int[] stone : stones)
+                        nearest = Math.min(nearest, Math.hypot(cell[0] - stone[0], cell[1] - stone[2]));
+                    assertThat(nearest).as("seed %d floor at %d %d from its nearest stone", seed, cell[0], cell[1]).isLessThanOrEqualTo(TALLY_FARTHEST);
+                }
+            }
+        }
+    }
+
+    /** How far from a tally stone any open floor cell of the Tallyman's hall may lie, as its count is timed for (TallymanPatternTest). */
+    private static final double TALLY_FARTHEST = 16;
+
+    private static void standOnSlabsAndTheOpenFloor(String name, java.util.function.Predicate<ShoresCitadel> has,
+                                                    java.util.function.Function<ShoresCitadel, List<int[]>> props, int count, int stand, ShoresBuild build)
+    {
+        for (long seed : SEEDS)
+        {
+            var plan = ShoresPlan.of(seed);
+            int holding = 0;
+            for (int dominion = 0; dominion < VoidShores.DOMINIONS; dominion++)
+            {
+                var citadel = plan.citadel(dominion);
+                if (!has.test(citadel))
+                {
+                    assertThat(props.apply(citadel)).isEmpty();
                     continue;
                 }
-                lamplit++;
+                holding++;
                 int floor = citadel.level();
-                var lamps = citadel.lamps();
-                assertThat(lamps).hasSize(ShoresCitadel.LAMPS.length);
-                for (int[] lamp : lamps)
+                var all = props.apply(citadel);
+                assertThat(all).hasSize(count);
+                for (int[] prop : all)
                 {
-                    String where = "seed " + seed + " lamp at " + lamp[0] + " " + lamp[2];
-                    assertThat(citadel.inHall(lamp[0] + 0.5, lamp[1], lamp[2] + 0.5)).as(where + " in the hall").isTrue();
-                    assertThat(citadel.at(lamp[0], lamp[1], lamp[2], 0)).as(where).isEqualTo(ShoresBuild.LAMP);
-                    for (int y = lamp[1] - ShoresCitadel.LAMP_STAND; y < lamp[1]; y++)
-                        assertThat(citadel.at(lamp[0], y, lamp[2], 0)).as(where + " stand").isEqualTo(ShoresBuild.ASHLAR);
-                    int foot = lamp[1] - ShoresCitadel.LAMP_STAND;
+                    String where = "seed " + seed + " " + name + " at " + prop[0] + " " + prop[2];
+                    assertThat(citadel.inHall(prop[0] + 0.5, prop[1], prop[2] + 0.5)).as(where + " in the hall").isTrue();
+                    assertThat(citadel.at(prop[0], prop[1], prop[2], 0)).as(where).isEqualTo(build);
+                    for (int y = prop[1] - stand; y < prop[1]; y++)
+                        assertThat(citadel.at(prop[0], y, prop[2], 0)).as(where + " stand").isEqualTo(ShoresBuild.ASHLAR);
+                    int foot = prop[1] - stand;
                     boolean onSlab = foot == floor + 1;
                     assertThat(onSlab || foot == floor).as(where + " on a slab or the floor").isTrue();
                     if (onSlab)
-                        assertThat(citadel.at(lamp[0], foot - 1, lamp[2], 0)).as(where + " stands on its slab").isEqualTo(ShoresBuild.FLAGSTONE);
+                        assertThat(citadel.at(prop[0], foot - 1, prop[2], 0)).as(where + " stands on its slab").isEqualTo(ShoresBuild.FLAGSTONE);
                     else
-                        assertThat(citadel.at(lamp[0], foot - 1, lamp[2], 0).solid()).as(where + " stands on the floor").isTrue();
+                        assertThat(citadel.at(prop[0], foot - 1, prop[2], 0).solid()).as(where + " stands on the floor").isTrue();
                     for (var station : citadel.stations())
-                        assertThat(Math.hypot(station[0] - lamp[0] - 0.5, station[2] - lamp[2] - 0.5)).as(where + " clear of a station").isGreaterThan(2);
-                    // Some block beside its stand is clear to stand on and kindle it from
+                        assertThat(Math.hypot(station[0] - prop[0] - 0.5, station[2] - prop[2] - 0.5)).as(where + " clear of a station").isGreaterThan(2);
+                    // Some block beside its stand is clear to stand on and work it from
                     int open = 0;
                     for (int[] side : new int[][] { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } })
                     {
-                        var beside = citadel.at(lamp[0] + side[0], foot, lamp[2] + side[1], 0);
+                        var beside = citadel.at(prop[0] + side[0], foot, prop[2] + side[1], 0);
                         assertThat(beside).as(where + " beside its stand").isNotIn(ShoresBuild.STAIR, ShoresBuild.STAIR_SOUTH);
-                        if (beside == ShoresBuild.AIR && citadel.at(lamp[0] + side[0], foot + 1, lamp[2] + side[1], 0) == ShoresBuild.AIR)
+                        if (beside == ShoresBuild.AIR && citadel.at(prop[0] + side[0], foot + 1, prop[2] + side[1], 0) == ShoresBuild.AIR)
                             open++;
                     }
                     assertThat(open).as(where + " open sides").isGreaterThanOrEqualTo(2);
-                    // Its keeper drifts straight from station to station, and never into a lamp's stand on the way
+                    // Its keeper drifts straight from station to station, and never into a stand on the way
                     var stations = citadel.stations();
                     for (var from : stations)
                         for (var to : stations)
                             for (double t = 0; t <= 1; t += 0.02)
                             {
                                 double x = from[0] + (to[0] - from[0]) * t, z = from[2] + (to[2] - from[2]) * t;
-                                boolean clearX = x + PILGRIM_HALF <= lamp[0] || x - PILGRIM_HALF >= lamp[0] + 1;
-                                boolean clearZ = z + PILGRIM_HALF <= lamp[2] || z - PILGRIM_HALF >= lamp[2] + 1;
+                                boolean clearX = x + PILGRIM_HALF <= prop[0] || x - PILGRIM_HALF >= prop[0] + 1;
+                                boolean clearZ = z + PILGRIM_HALF <= prop[2] || z - PILGRIM_HALF >= prop[2] + 1;
                                 assertThat(clearX || clearZ).as(where + " clear of the drift at %.1f %.1f", x, z).isTrue();
                             }
                 }
             }
-            assertThat(lamplit).as("seed %d holds one Lamplighter", seed).isEqualTo(1);
+            assertThat(holding).as("seed %d holds one hall with %ss", seed, name).isEqualTo(1);
         }
     }
 

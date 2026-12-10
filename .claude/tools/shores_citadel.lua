@@ -1,5 +1,6 @@
 -- Draws the pilgrims' pale stone: bone-white ashlar of tall narrow stones laid in running bond, each block row a half stone over from the one under it
--- (the "course" blockstate, from y), ashlar black blood has run down, the rune-cut panels whose incised lines glow green, flagstones and lancet niches.
+-- (the "course" blockstate, from y), ashlar black blood has run down, the rune-cut panels whose incised lines glow green, the Tallyman's tally stones cut
+-- and lit the same way, flagstones and lancet niches.
 -- Each has weighted variants; the weights are the same ones ShoresModels gives the blockstates, so the sample shows what the game will.
 -- Params: out=<dir> (a textures/block folder), optional sample=<png> for a 10x10 wall and floor sample
 local out = app.params["out"]
@@ -198,6 +199,49 @@ local function rune(variant)
   return face, glow
 end
 
+-- A tally stone: a dressed face cut with tallies, two counts of four strokes and the one across them, cut and lit
+-- as the runes are, the glow overlay lighting the cut pixels and nothing else
+local function tallyLines()
+  local lines = {}
+  local seen = {}
+  local function mark(x, y)
+    if not seen[y * 16 + x] then
+      seen[y * 16 + x] = true
+      lines[#lines + 1] = { x = x, y = y }
+    end
+  end
+  local function count(x0, y0)
+    for stroke = 0, 3 do
+      for y = y0, y0 + 5 do mark(x0 + stroke * 3, y) end
+    end
+    for step = 0, 11 do mark(x0 - 1 + step, y0 + 6 - math.floor(step * 7 / 11 + 0.5)) end
+  end
+  count(2, 1)
+  count(3, 9)
+  return lines
+end
+
+local function tally()
+  reseed(800)
+  local face = newImage()
+  dressed(face, BASE + 0.6, 0.03)
+  local glow = Image(16, 16, ColorMode.RGB)
+  glow:clear(CLEAR)
+  local lines = tallyLines()
+  local cut = {}
+  for _, p in ipairs(lines) do cut[p.y * 16 + p.x] = true end
+  for _, p in ipairs(lines) do
+    put(face, p.x, p.y, CUT[1])
+    if not cut[(p.y + 1) * 16 + p.x] and p.y < 15 then put(face, p.x, p.y + 1, PALE[8]) end
+    local neighbours = 0
+    for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+      if cut[(p.y + d[2]) * 16 + p.x + d[1]] then neighbours = neighbours + 1 end
+    end
+    glow:drawPixel(p.x, p.y, neighbours >= 3 and GLOW[3] or neighbours == 2 and GLOW[2] or GLOW[1])
+  end
+  return face, glow
+end
+
 -- Flagstones: a block-wide flag, or split in two or four, its joints faint and every flag its own shade
 local function flagstone(variant)
   reseed(900 + variant * 3)
@@ -276,6 +320,11 @@ for variant = 0, 3 do
   runes[variant] = face
   save(face, "shores/pale_rune_" .. variant)
   save(glow, "shores/pale_rune_glow_" .. variant)
+end
+do
+  local face, glow = tally()
+  save(face, "shores/tally_stone")
+  save(glow, "shores/tally_stone_glow")
 end
 local flags = {}
 for variant = 0, #FLAG_WEIGHTS - 1 do

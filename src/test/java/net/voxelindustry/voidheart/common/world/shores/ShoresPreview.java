@@ -243,6 +243,7 @@ class ShoresPreview
             case KILN -> 0x5FD889;
             case WRECK -> 0x8E78B0;
             case LAMP -> 0xE8F2C8;
+            case TALLY -> 0x9CF6B5;
             case EMPTY, AIR -> VOID;
         };
     }

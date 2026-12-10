@@ -168,6 +168,7 @@ final class ShoresChunkWriter
             case NICHE_ARCH -> niche.defaultBlockState().setValue(PaleNicheBlock.PART, PaleNicheBlock.Part.ARCH);
             case KILN -> ShoresContent.KILN_CRUCIBLE.defaultBlockState();
             case LAMP -> ShoresContent.NAVE_LAMP.defaultBlockState();
+            case TALLY -> ShoresContent.TALLY_STONE.defaultBlockState();
         };
     }
 }
