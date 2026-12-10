@@ -26,6 +26,15 @@
       "chars": [
         "\ue10a"
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "voidheart:font/essences.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\ue10b\ue10c\ue10d\ue10e\ue10f\ue110"
+      ]
     }
   ]
 }

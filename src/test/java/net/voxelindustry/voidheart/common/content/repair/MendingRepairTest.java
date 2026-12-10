@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.repair;
 
+import net.voxelindustry.voidheart.common.content.essence.OfferingHarvest;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -49,5 +50,14 @@ class MendingRepairTest
     {
         assertThat(MendingRepair.damageAfterExperience(100, 20)).isEqualTo(60);
         assertThat(MendingRepair.damageAfterExperience(5, 3)).isZero();
+    }
+
+    @Test
+    void offeringFor_asksEachPointMendingWouldSpend_atOfferingsPrice()
+    {
+        // Five points of damage need three points of experience, at twice what a point gives as Offering
+        assertThat(MendingRepair.offeringFor(5)).isEqualTo(3L * OfferingHarvest.PRICE_PER_POINT);
+        assertThat(OfferingHarvest.PRICE_PER_POINT).isEqualTo(2 * OfferingHarvest.PER_POINT);
+        assertThat(MendingRepair.offeringFor(0)).isZero();
     }
 }

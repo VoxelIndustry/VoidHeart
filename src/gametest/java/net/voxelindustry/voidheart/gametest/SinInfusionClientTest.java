@@ -33,7 +33,7 @@ import net.voxelindustry.voidheart.common.content.works.WorksContent;
 import net.voxelindustry.voidheart.common.content.apparatus.ApparatusComponent;
 import net.voxelindustry.voidheart.common.content.apparatus.ApparatusGrid;
 import net.voxelindustry.voidheart.common.content.pillar.VoidPillarTile;
-import net.voxelindustry.voidheart.common.content.repair.ExperienceSkullTile;
+import net.voxelindustry.voidheart.common.content.essence.RavenousStorageTile;
 import net.voxelindustry.voidheart.common.content.sin.Sin;
 import net.voxelindustry.voidheart.common.content.sin.SinBalance;
 import net.voxelindustry.voidheart.common.content.sin.SinCombat;
@@ -67,7 +67,8 @@ public class SinInfusionClientTest implements FabricClientGameTest
 {
     private static final int      X      = 60;
     private static final BlockPos ALTAR  = new BlockPos(X, FLAT_FEET, 0);
-    private static final BlockPos SKULL  = ALTAR.offset(2, 0, 2);
+    // The third of the stores essenceForAltar lays west of the altar, the one holding Offering
+    private static final BlockPos OFFERING_STORE = ALTAR.offset(-7, 0, 2);
     private static final List<BlockPos> PILLARS = List.of(
             new BlockPos(-1, 0, 3), new BlockPos(1, 0, 3), new BlockPos(1, 0, -3), new BlockPos(-1, 0, -3),
             new BlockPos(3, 0, -1), new BlockPos(3, 0, 1), new BlockPos(-3, 0, -1), new BlockPos(-3, 0, 1));
@@ -147,10 +148,8 @@ public class SinInfusionClientTest implements FabricClientGameTest
             level.setBlockAndUpdate(ALTAR, VoidHeartBlocks.VOID_ALTAR.defaultBlockState());
             for (var offset : PILLARS)
                 level.setBlockAndUpdate(ALTAR.offset(offset), VoidHeartBlocks.VOID_PILLAR.defaultBlockState());
-            level.setBlockAndUpdate(SKULL, VoidHeartBlocks.EXPERIENCE_SKULL.defaultBlockState());
-            ((ExperienceSkullTile) level.getBlockEntity(SKULL)).setExperience(1000);
-            // Infusions drink Fiery, cleansing and raising an apparatus Stillness
-            essenceForAltar(level, ALTAR, EssenceRegistry.FIERY, EssenceRegistry.STILLNESS);
+            // Infusions drink Fiery and Offering, cleansing and raising an apparatus Stillness
+            essenceForAltar(level, ALTAR, EssenceRegistry.FIERY, EssenceRegistry.STILLNESS, EssenceRegistry.OFFERING);
         });
     }
 
@@ -162,6 +161,13 @@ public class SinInfusionClientTest implements FabricClientGameTest
             var pillar = (VoidPillarTile) level.getBlockEntity(ALTAR.offset(PILLARS.get(index)));
             pillar.setStack(index < items.length ? new ItemStack(items[index]) : ItemStack.EMPTY);
         }
+    }
+
+    private static RavenousStorageTile offeringStore(MinecraftServer minecraft)
+    {
+        if (minecraft.overworld().getBlockEntity(OFFERING_STORE) instanceof RavenousStorageTile store)
+            return store;
+        throw new AssertionError("No Offering store at " + OFFERING_STORE);
     }
 
     private static VoidAltarTile altar(MinecraftServer minecraft)
@@ -216,8 +222,9 @@ public class SinInfusionClientTest implements FabricClientGameTest
             expect(sharpness(minecraft, sword) == 3, "Expected the sword to keep Sharpness III");
             expect("Old Friend".equals(sword.getHoverName().getString()), "Expected the sword to keep its name, got " + sword.getHoverName().getString());
             expect(pillarsEmpty(minecraft), "Expected the ingots and flask eaten");
-            var skull = (ExperienceSkullTile) minecraft.overworld().getBlockEntity(SKULL);
-            expect(skull.getExperience() == 1000 - 315, "Expected 315 experience drawn from the skull, it holds " + skull.getExperience());
+            var offering = offeringStore(minecraft).storage();
+            expect(offering.type() == EssenceRegistry.OFFERING && offering.amount() == RavenousStorageTile.CAPACITY - 3_150,
+                    "Expected 3150 Offering drunk from the store, it holds " + offering.amount() + " " + offering.type().identifier());
         });
         context.waitTicks(70);
         context.takeScreenshot("sin-altar-infused");
@@ -321,7 +328,7 @@ public class SinInfusionClientTest implements FabricClientGameTest
         {
             expect(pillarsEmpty(minecraft), "Expected the lead ingots and flask eaten");
             altar(minecraft).setStack(player(minecraft), ItemStack.EMPTY);
-            ((ExperienceSkullTile) minecraft.overworld().getBlockEntity(SKULL)).setExperience(1000);
+            offeringStore(minecraft).receive(EssenceRegistry.OFFERING, RavenousStorageTile.CAPACITY);
         });
         context.waitTicks(70);
     }

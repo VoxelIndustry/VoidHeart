@@ -17,9 +17,13 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.voxelindustry.voidheart.common.content.altar.VoidAltarTile;
 import net.voxelindustry.voidheart.common.content.pillar.VoidPillarTile;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.world.daedalus.DaedalusGarrisons;
+import net.voxelindustry.voidheart.common.world.daedalus.DaedalusBulkheads;
 import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusBridges;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusCanvas;
+import net.voxelindustry.voidheart.common.world.daedalus.DaedalusHorns;
+import net.voxelindustry.voidheart.common.world.daedalus.DaedalusIntakes;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusMaterial;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusMob;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusMobSpots;
@@ -207,7 +211,29 @@ public class DaedalusClientTest implements FabricClientGameTest
                     canvas.reset(minX, minZ);
                     DistrictPlans.paint(level.getSeed(), canvas);
                     var palette = DistrictPos.isInsideDistrict(minX, minZ) ? DaedalusPalette.of(DaedalusTheme.at(DistrictPos.at(minX, minZ))) : DaedalusPalette.chasm();
-                    compare(level, chunk, canvas, palette, minX, minZ, nests(level.getSeed(), canvas, minX, minZ), rails);
+                    var lintels = new java.util.HashSet<BlockPos>();
+                    var plates = new java.util.HashSet<BlockPos>();
+                    bulkheads(level.getSeed(), canvas, minX, minZ, lintels, plates);
+                    var intakes = new java.util.HashSet<BlockPos>();
+                    var horns = new java.util.HashSet<BlockPos>();
+                    var collars = new java.util.HashSet<BlockPos>();
+                    var stacks = new java.util.HashMap<BlockPos, net.minecraft.world.level.block.Block>();
+                    var swept = new java.util.HashSet<BlockPos>();
+                    if (DistrictPos.isInsideDistrict(minX, minZ))
+                    {
+                        var plan = DistrictPlans.get(level.getSeed(), DistrictPos.at(minX, minZ));
+                        for (var intake : DaedalusIntakes.inChunk(plan.intakes(), minX, minZ))
+                            intakes.add(new BlockPos(intake.x(), intake.y(), intake.z()));
+                        for (var horn : DaedalusHorns.inChunk(plan.horns(), minX, minZ))
+                            horns.add(new BlockPos(horn.x(), horn.y(), horn.z()));
+                        for (var pair : net.voxelindustry.voidheart.common.world.daedalus.DaedalusArcs.inChunk(plan.arcs(), minX, minZ))
+                            pair.forEachCollar((x, y, z, lead) -> collars.add(new BlockPos(x, y, z)));
+                        for (var bay : net.voxelindustry.voidheart.common.world.daedalus.DaedalusStacks.inChunk(plan.stacks(), minX, minZ))
+                            stacks(bay, stacks);
+                        for (var flight : net.voxelindustry.voidheart.common.world.daedalus.DaedalusFlights.inChunk(plan.flights(), minX, minZ))
+                            flight(level, flight, stacks, swept);
+                    }
+                    compare(level, chunk, canvas, palette, minX, minZ, nests(level.getSeed(), canvas, minX, minZ), lintels, plates, intakes, horns, collars, stacks, swept, rails);
                 }
             }
         }
@@ -236,11 +262,88 @@ public class DaedalusClientTest implements FabricClientGameTest
     }
 
     /**
+     * A bulkhead's lintels take the place of the blocks over its doorway, and its plate may hang under them when the chunk has ticked, found as the
+     * chunk writer finds them.
+     */
+    private static void bulkheads(long seed, DaedalusCanvas canvas, int minX, int minZ, java.util.Set<BlockPos> lintels, java.util.Set<BlockPos> plates)
+    {
+        if (!DistrictPos.isInsideDistrict(minX, minZ))
+            return;
+        var plan = DistrictPlans.get(seed, DistrictPos.at(minX, minZ));
+        var bulkheads = plan.bulkheads();
+        for (var bulkhead : bulkheads.all())
+        {
+            bulkheads.forEachColumn(bulkhead, (x, z, floorY, middle) ->
+            {
+                if (x < minX || x >= minX + 16 || z < minZ || z >= minZ + 16)
+                    return;
+                int rows = DaedalusBulkheads.openRows(canvas, x, floorY, z);
+                if (rows <= 0)
+                    return;
+                lintels.add(new BlockPos(x, floorY + rows + 1, z));
+                for (int row = 1; row <= rows; row++)
+                    plates.add(new BlockPos(x, floorY + row, z));
+            });
+        }
+    }
+
+    /** The rails under a bay and its carriages' ends as generated, by where they lie. */
+    private static void stacks(net.voxelindustry.voidheart.common.world.daedalus.DaedalusStacks.Bay bay, java.util.Map<BlockPos, net.minecraft.world.level.block.Block> parts)
+    {
+        for (int along = 0; along < bay.length(); along++)
+        {
+            for (int across = 0; across < bay.width(); across++)
+            {
+                if (bay.isRail(along))
+                    parts.put(new BlockPos(bay.worldX(across, along), bay.y() - 1, bay.worldZ(across, along)), VoidHeartBlocks.STACK_RAIL);
+                if ((along == 0 || along == bay.length() - 1) && bay.carriageAt(across, bay.aisle()) >= 0)
+                {
+                    for (int up = 0; up < net.voxelindustry.voidheart.common.world.daedalus.DaedalusStacks.HEIGHT - 1; up++)
+                        parts.put(new BlockPos(bay.worldX(across, along), bay.y() + up, bay.worldZ(across, along)), VoidHeartBlocks.STACK_END);
+                }
+            }
+        }
+    }
+
+    /**
+     * A swinging flight's turntable takes the place of its column's top, and a flight that has swung since it was written lies on its other way, so
+     * neither way's blocks nor the rail gaps at their ends are the plan's any more.
+     */
+    private static void flight(ServerLevel level, net.voxelindustry.voidheart.common.world.daedalus.DaedalusFlights.Flight flight, java.util.Map<BlockPos, net.minecraft.world.level.block.Block> parts,
+                               java.util.Set<BlockPos> swept)
+    {
+        for (int dz = 0; dz < 2; dz++)
+        {
+            for (int dx = 0; dx < 2; dx++)
+                parts.put(new BlockPos(flight.leadX() + dx, flight.turntableY(), flight.leadZ() + dz), VoidHeartBlocks.FLIGHT_TURNTABLE);
+        }
+        var tile = VoidDaedalus.flightTile(level, flight);
+        if (tile == null || tile.swings() == 0 && tile.way() == flight.initial())
+            return;
+        for (int way : new int[] { flight.first(), flight.second() })
+        {
+            for (int along = -1; along <= flight.size(); along++)
+            {
+                for (int across = 0; across < net.voxelindustry.voidheart.common.world.daedalus.DaedalusFlights.WIDTH; across++)
+                {
+                    for (int y = flight.floorY(); y <= flight.highY() + 1; y++)
+                    {
+                        if (!flight.isPivot(flight.x(way, along, across), y, flight.z(way, along, across)))
+                            swept.add(new BlockPos(flight.x(way, along, across), y, flight.z(way, along, across)));
+                    }
+                }
+            }
+        }
+    }
+
+    /**
      * Rails are joined to their neighbours as they are written, so they must already be what a block update would reshape them into, as if broken and placed again.
      *
      * @param rails counts of the rails checked, of those standing as posts and of those on a chunk's edge
      */
-    private static void compare(ServerLevel level, net.minecraft.world.level.chunk.ChunkAccess chunk, DaedalusCanvas canvas, DaedalusPalette palette, int minX, int minZ, java.util.Set<BlockPos> nests, int[] rails)
+    private static void compare(ServerLevel level, net.minecraft.world.level.chunk.ChunkAccess chunk, DaedalusCanvas canvas, DaedalusPalette palette, int minX, int minZ, java.util.Set<BlockPos> nests,
+                                java.util.Set<BlockPos> lintels, java.util.Set<BlockPos> plates, java.util.Set<BlockPos> intakes, java.util.Set<BlockPos> horns, java.util.Set<BlockPos> collars,
+                                java.util.Map<BlockPos, net.minecraft.world.level.block.Block> stacks, java.util.Set<BlockPos> swept, int[] rails)
     {
         var at = new BlockPos.MutableBlockPos();
         for (int y = 0; y < DistrictPos.HEIGHT; y++)
@@ -252,6 +355,8 @@ public class DaedalusClientTest implements FabricClientGameTest
                     boolean underHatch = y == 0 && canvas.get(x, 1, z) == DaedalusMaterial.HATCH;
                     var wanted = palette.state(underHatch ? DaedalusMaterial.HATCH.ordinal() : canvas.raw(x, y, z), y > 0 ? canvas.raw(x, y - 1, z) : 0, x, y, z);
                     var found = chunk.getBlockState(at.set(x, y, z));
+                    if (swept.contains(at))
+                        continue;
                     if (DaedalusPalette.isRail(canvas.raw(x, y, z)))
                     {
                         var reshaped = Block.updateFromNeighbourShapes(found, level, at);
@@ -267,6 +372,41 @@ public class DaedalusClientTest implements FabricClientGameTest
                     if (nests.contains(at))
                     {
                         expect(found.is(VoidHeartBlocks.BARNACLE_NEST), "At " + at + " a nest should have grown, the chunk has " + found);
+                        continue;
+                    }
+                    if (lintels.contains(at))
+                    {
+                        expect(found.is(VoidHeartBlocks.BULKHEAD_LINTEL), "At " + at + " a bulkhead's lintel should hang, the chunk has " + found);
+                        continue;
+                    }
+                    if (plates.contains(at) && found.is(VoidHeartBlocks.BULKHEAD_PLATE))
+                        continue;
+                    var stackPart = stacks.get(at);
+                    if (stackPart != null)
+                    {
+                        expect(found.is(stackPart), "At " + at + " the plan's hazard should have " + stackPart + ", the chunk has " + found);
+                        continue;
+                    }
+                    if (collars.contains(at))
+                    {
+                        expect(found.is(VoidHeartBlocks.ARC_COLLAR), "At " + at + " a column should be collared, the chunk has " + found);
+                        continue;
+                    }
+                    if (horns.contains(at))
+                    {
+                        expect(found.is(VoidHeartBlocks.SPEAKING_HORN), "At " + at + " a speaking horn should be set in the wall, the chunk has " + found);
+                        continue;
+                    }
+                    if (intakes.contains(at))
+                    {
+                        expect(found.is(VoidHeartBlocks.CISTERN_INTAKE), "At " + at + " an intake should be grated into the pool's floor, the chunk has " + found);
+                        continue;
+                    }
+                    // A garrison room's cache is its strongbox
+                    if (canvas.get(x, y, z) == DaedalusMaterial.CACHE && found.is(VoidHeartBlocks.DAEDALUS_STRONGBOX))
+                    {
+                        expect(DaedalusGarrisons.at(DistrictPlans.get(level.getSeed(), DistrictPos.at(minX, minZ)), x, y, z) >= 0,
+                                "At " + at + " a strongbox stands outside any garrison's room");
                         continue;
                     }
                     expect(wanted == found, "At " + at + " the plan has " + wanted + " but the chunk has " + found);

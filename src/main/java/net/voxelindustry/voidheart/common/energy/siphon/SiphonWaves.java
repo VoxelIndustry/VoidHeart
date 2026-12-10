@@ -23,11 +23,12 @@ public final class SiphonWaves
     }
 
     /**
-     * Mobs that can climb out of the chasm onto a deck: not the Dragoon, which guards its district, nor barnacles, which grow where nests are.
+     * Mobs that can climb out of the chasm onto a deck: not the Dragoon, which guards its district, nor barnacles, which grow where nests are,
+     * nor a Wraith Beast, which has no hands to climb with.
      */
     public static boolean climbs(DaedalusMob mob)
     {
-        return mob.isMob() && mob != DaedalusMob.KERNACIAN_DRAGOON && mob != DaedalusMob.BARNACLE;
+        return mob.isMob() && mob != DaedalusMob.KERNACIAN_DRAGOON && mob != DaedalusMob.BARNACLE && mob != DaedalusMob.WRAITH_BEAST;
     }
 
     /**

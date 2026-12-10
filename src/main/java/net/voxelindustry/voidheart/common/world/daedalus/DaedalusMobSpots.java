@@ -45,6 +45,8 @@ public final class DaedalusMobSpots
             case FLOOR -> onFloor(canvas, minX, floorY, minZ, placement, random, taken);
             case AIR -> inAir(canvas, minX, floorY, minZ, random, taken);
             case SURFACE -> onSurface(canvas, minX, floorY, minZ, random, taken);
+            // Hung where its plan says, over the walkway its tier names; its well then hangs it from its winch
+            case HUNG -> new Spot(minX + placement.localX(), floorY + 1, minZ + placement.localZ(), 1);
         };
     }
 
@@ -112,7 +114,7 @@ public final class DaedalusMobSpots
                 for (int up = 0; up < height; up++)
                 {
                     var body = canvas.get(x + dx, y + up, z + dz);
-                    if (body != AIR && !(up == 0 && body == CARPET))
+                    if (body != AIR && !(up == 0 && body == CARPET) || canvas.isKeptClear(x + dx, y + up, z + dz))
                         return false;
                 }
             }

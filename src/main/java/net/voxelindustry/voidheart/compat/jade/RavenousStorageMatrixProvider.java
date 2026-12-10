@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.compat.jade;
 
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.essence.RavenousStorageMatrixTile;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
@@ -66,7 +67,7 @@ public class RavenousStorageMatrixProvider implements IServerDataProvider<BlockA
 
                 shown = true;
                 tooltip.add(Component.literal(index + ": "));
-                tooltip.append(Component.translatable(accessor.getServerData().getStringOr("essenceTypeName" + index, "")));
+                tooltip.append(EssenceType.named(accessor.getServerData().getStringOr("essenceTypeName" + index, "")));
                 tooltip.append(Component.literal("  " + accessor.getServerData().getIntOr("essenceAmount" + index, 0) + " / " + accessor.getServerData().getIntOr("essenceMaxAmount", 0)));
             }
 

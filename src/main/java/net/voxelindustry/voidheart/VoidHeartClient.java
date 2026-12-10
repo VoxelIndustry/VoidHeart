@@ -62,8 +62,6 @@ import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.voxelindustry.voidheart.client.particle.RuneGlyphParticle;
 import net.voxelindustry.voidheart.common.content.rune.Litanies;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
-import net.voxelindustry.voidheart.common.content.rune.RunePedestalBlock;
-import net.voxelindustry.voidheart.common.content.rune.RunePedestalTile;
 import net.voxelindustry.voidheart.client.screen.VoidArmorScreen;
 import net.voxelindustry.voidheart.client.screen.HoardScreen;
 import net.voxelindustry.voidheart.common.content.hoard.HoardContent;
@@ -145,8 +143,8 @@ import net.voxelindustry.voidheart.client.particle.VoidFireParticle;
 import net.voxelindustry.voidheart.client.particle.FuneraryFlameParticle;
 import net.voxelindustry.voidheart.client.render.mausoleum.FuneraryOrbRender;
 import net.voxelindustry.voidheart.client.render.mausoleum.SarcophagusRender;
-import net.voxelindustry.voidheart.client.particle.AltarExperienceParticle;
 import net.voxelindustry.voidheart.client.particle.AltarItemParticle;
+import net.voxelindustry.voidheart.client.particle.OfferingStreamParticle;
 import net.voxelindustry.voidheart.client.particle.AltarVoidFillingParticle;
 import net.voxelindustry.voidheart.client.particle.EyeBeamParticle;
 import net.voxelindustry.voidheart.client.model.ShoulderEyeModel;
@@ -156,7 +154,6 @@ import net.voxelindustry.voidheart.common.content.shouldereye.ShoulderEyeEntity;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.client.particle.GeometryParticle;
 import net.voxelindustry.voidheart.client.particle.PortalFrameParticle;
-import net.voxelindustry.voidheart.client.particle.ShatterForgeExperienceParticle;
 import net.voxelindustry.voidheart.client.particle.KnowledgeGlyphParticle;
 import net.voxelindustry.voidheart.client.particle.KnowledgeMoteParticle;
 import net.voxelindustry.voidheart.client.particle.ShatterForgeItemParticle;
@@ -164,6 +161,7 @@ import net.voxelindustry.voidheart.client.particle.ShatterForgeRuneParticle;
 import net.voxelindustry.voidheart.client.render.ExperienceSkullRender;
 import net.voxelindustry.voidheart.client.render.EyeBottleRender;
 import net.voxelindustry.voidheart.client.render.FloatingItemRender;
+import net.voxelindustry.voidheart.client.render.RunePedestalRender;
 import net.voxelindustry.voidheart.client.render.AnchorGlintRender;
 import net.voxelindustry.voidheart.client.render.RiftGlintRender;
 import net.voxelindustry.voidheart.common.content.armillary.RiftGlints;
@@ -239,8 +237,7 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(VoidHeartTiles.VOID_PILLAR, ctx -> new FloatingItemRender<VoidPillarTile>(ctx, VoidPillarTile::getStack,
                 pillar -> pillar.isForgeSource() ? 1.2 : 1.1));
         BlockEntityRenderers.register(VoidHeartTiles.BLESSED_CRADLE, ctx -> new FloatingItemRender<BlessedCradleTile>(ctx, BlessedCradleTile::getContents, 0.85));
-        BlockEntityRenderers.register(RuneContent.RUNE_PEDESTAL_TILE,
-                ctx -> new FloatingItemRender<RunePedestalTile>(ctx, RunePedestalTile::getHeld, RunePedestalBlock.FLOAT_HEIGHT));
+        BlockEntityRenderers.register(RuneContent.RUNE_PEDESTAL_TILE, RunePedestalRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.SHROUD_ALTAR, ShroudAltarRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.recollection.RecollectionContent.BUILD_PROJECTOR_TILE, BuildProjectorRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.FUNERARY_ORB, FuneraryOrbRender::new);
@@ -368,6 +365,7 @@ public class VoidHeartClient implements ClientModInitializer
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.MonasteryFog::tick);
         net.voxelindustry.voidheart.client.SingingSway.register();
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.SingingSway::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.DeafHearing::tick);
         ClientTickEvents.END_CLIENT_TICK.register(InsightMemory::tick);
         ClientTickEvents.END_CLIENT_TICK.register(ArmorSight::tick);
         ArmorWings.register();
@@ -479,6 +477,9 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.foundry.FoundryContent.DROP_PRESS_TILE, net.voxelindustry.voidheart.client.render.foundry.DropPressRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.cathedral.CathedralContent.CENSER_TILE, net.voxelindustry.voidheart.client.render.cathedral.CenserRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.cathedral.CathedralContent.LIGHT_SHAFT_TILE, net.voxelindustry.voidheart.client.render.cathedral.LightShaftRender::new);
+        BlockEntityRenderers.register(VoidHeartTiles.ARC_COLLAR, net.voxelindustry.voidheart.client.render.daedalus.ArcCollarRender::new);
+        BlockEntityRenderers.register(VoidHeartTiles.SWINGING_FLIGHT, net.voxelindustry.voidheart.client.render.daedalus.SwingingFlightRender::new);
+        net.voxelindustry.voidheart.client.render.daedalus.WrithingFoldRender.register();
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.voidtemple.VoidTempleContent.WATCHING_MONOLITH_TILE, net.voxelindustry.voidheart.client.render.voidtemple.WatchingMonolithRender::new);
         EntityRenderers.register(TheatreContent.FALLING_CHANDELIER, net.voxelindustry.voidheart.client.render.theatre.FallingChandelierRender::new);
         HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath(VoidHeart.MODID, "limelight_glare"),
@@ -588,10 +589,10 @@ public class VoidHeartClient implements ClientModInitializer
                         new AltarItemParticle(level, x, y, z, xAux, yAux, zAux, options.getStack(), options.getFirstPointBezier(), options.getSecondPointBezier()));
 
         particles.register(
-                ALTAR_EXPERIENCE_PARTICLE,
+                MENDING_OFFERING_PARTICLE,
                 spriteSet ->
                         (options, level, x, y, z, xAux, yAux, zAux, random) ->
-                                new AltarExperienceParticle(level, x, y, z, xAux, yAux, zAux, options.firstPointBezier(), options.secondPointBezier(), spriteSet.get(random)));
+                                new OfferingStreamParticle(level, x, y, z, xAux, yAux, zAux, options.firstPointBezier(), options.secondPointBezier(), spriteSet.get(random)));
 
         particles.register(
                 PORTAL_FRAME_PARTICLE,
@@ -690,11 +691,5 @@ public class VoidHeartClient implements ClientModInitializer
                 new ShroudMoteParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
         particles.register(VoidHeart.FUNERARY_FLAME_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new FuneraryFlameParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
-
-        particles.register(
-                SHATTER_FORGE_EXPERIENCE_PARTICLE,
-                spriteSet ->
-                        (options, level, x, y, z, xAux, yAux, zAux, random) ->
-                                new ShatterForgeExperienceParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
     }
 }

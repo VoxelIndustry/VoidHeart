@@ -54,6 +54,12 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
     public void generate()
     {
         this.dropSelf(VoidHeartBlocks.VOID_SKELETON_HEAD);
+        this.dropSelf(VoidHeartBlocks.INGROWN_KNOT);
+        this.dropSelf(VoidHeartBlocks.CONDUCTOR_COIL);
+        this.dropSelf(VoidHeartBlocks.CRIER_BELL);
+        this.dropSelf(VoidHeartBlocks.DIVER_HELMET);
+        this.dropSelf(VoidHeartBlocks.REGISTRAR_LEDGER);
+        this.dropSelf(VoidHeartBlocks.PENDULUM_EYE);
         this.dropSelf(VoidHeartBlocks.MARIONETTE_SOLDIER_HEAD);
         this.dropSelf(VoidHeartBlocks.MARIONETTE_DANCER_HEAD);
         this.dropSelf(VoidHeartBlocks.MARIONETTE_JESTER_HEAD);
@@ -329,6 +335,13 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         // Like a vanilla bookshelf, only silk touch lifts it whole, and a ruined one has a single book left worth keeping
         add(VoidHeartBlocks.VOIDSTONE_BOOKSHELF, block -> createSingleItemTableWithSilkTouch(block, Items.BOOK, ContextIntProviders.exactly(3)));
         add(VoidHeartBlocks.RUINED_VOIDSTONE_BOOKSHELF, block -> createSingleItemTableWithSilkTouch(block, Items.BOOK, ContextIntProviders.exactly(1)));
+        // A cistern's intake only comes away whole under silk touch, and keeps drawing wherever it is set
+        dropWhenSilkTouch(VoidHeartBlocks.CISTERN_INTAKE);
+        dropWhenSilkTouch(VoidHeartBlocks.SPEAKING_HORN);
+        // A catalogue drawer only comes away whole under silk touch, and whatever it held falls out before it
+        dropWhenSilkTouch(VoidHeartBlocks.CATALOGUE_DRAWER);
+        dropWhenSilkTouch(VoidHeartBlocks.ARC_COLLAR);
+        dropWhenSilkTouch(VoidHeartBlocks.STACK_END);
     }
 
     /**

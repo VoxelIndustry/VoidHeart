@@ -6,6 +6,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceKey;
 
+import java.util.Objects;
+
 public class EssenceStorage implements IEssenceStorage
 {
     public static final Codec<EssenceStorage> CODEC = RecordCodecBuilder.create((instance) ->
@@ -96,6 +98,21 @@ public class EssenceStorage implements IEssenceStorage
     public EssenceStorage copy()
     {
         return new EssenceStorage(type, maximumAmount, amount);
+    }
+
+    /**
+     * Equal by content, since this is an item component: stacks and hoard kinds match on it after a save or a trip to the client.
+     */
+    @Override
+    public boolean equals(Object other)
+    {
+        return other instanceof EssenceStorage storage && storage.type == type && storage.maximumAmount == maximumAmount && storage.amount == amount;
+    }
+
+    @Override
+    public int hashCode()
+    {
+        return Objects.hash(type, maximumAmount, amount);
     }
 
     @Override

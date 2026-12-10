@@ -1,0 +1,79 @@
+{
+  "variants": {
+    "facing=east,part=label_left": {
+      "model": "voidheart:block/stack_end_label_left",
+      "y": 90
+    },
+    "facing=east,part=label_right": {
+      "model": "voidheart:block/stack_end_label_right",
+      "y": 90
+    },
+    "facing=east,part=plain": {
+      "model": "voidheart:block/stack_end",
+      "y": 90
+    },
+    "facing=east,part=wheel_left": {
+      "model": "voidheart:block/stack_end_wheel_left",
+      "y": 90
+    },
+    "facing=east,part=wheel_right": {
+      "model": "voidheart:block/stack_end_wheel_right",
+      "y": 90
+    },
+    "facing=north,part=label_left": {
+      "model": "voidheart:block/stack_end_label_left"
+    },
+    "facing=north,part=label_right": {
+      "model": "voidheart:block/stack_end_label_right"
+    },
+    "facing=north,part=plain": {
+      "model": "voidheart:block/stack_end"
+    },
+    "facing=north,part=wheel_left": {
+      "model": "voidheart:block/stack_end_wheel_left"
+    },
+    "facing=north,part=wheel_right": {
+      "model": "voidheart:block/stack_end_wheel_right"
+    },
+    "facing=south,part=label_left": {
+      "model": "voidheart:block/stack_end_label_left",
+      "y": 180
+    },
+    "facing=south,part=label_right": {
+      "model": "voidheart:block/stack_end_label_right",
+      "y": 180
+    },
+    "facing=south,part=plain": {
+      "model": "voidheart:block/stack_end",
+      "y": 180
+    },
+    "facing=south,part=wheel_left": {
+      "model": "voidheart:block/stack_end_wheel_left",
+      "y": 180
+    },
+    "facing=south,part=wheel_right": {
+      "model": "voidheart:block/stack_end_wheel_right",
+      "y": 180
+    },
+    "facing=west,part=label_left": {
+      "model": "voidheart:block/stack_end_label_left",
+      "y": 270
+    },
+    "facing=west,part=label_right": {
+      "model": "voidheart:block/stack_end_label_right",
+      "y": 270
+    },
+    "facing=west,part=plain": {
+      "model": "voidheart:block/stack_end",
+      "y": 270
+    },
+    "facing=west,part=wheel_left": {
+      "model": "voidheart:block/stack_end_wheel_left",
+      "y": 270
+    },
+    "facing=west,part=wheel_right": {
+      "model": "voidheart:block/stack_end_wheel_right",
+      "y": 270
+    }
+  }
+}

@@ -74,25 +74,25 @@ public class GravingMenu extends AbstractContainerMenu
     private static final int MAIN_END   = FIRST_INV + 27;
     private static final int ALL_END    = FIRST_INV + 36;
 
-    // Known glyphs as 16-bit masks, the bearable strain, the table's four tanks, then what the player's hoard holds toward each price: whether it is
+    // Known glyphs as 16-bit masks, the bearable strain, the table's six tanks, then what the player's hoard holds toward each price: whether it is
     // reached at all, its ink, its shard of each temper's habit, its reserve of each element's essence and its memoriam shards, capped to fit a synced short
     private static final int KNOWN_WORDS = (Glyph.values().length + 15) / 16;
     // The tempers paid in a shard of their habit: every one but the profane Teeth, paid in corruption
     private static final Glyph[] TEMPERS = Glyph.of(GlyphRole.TEMPER).stream().filter(temper -> temper.habit() != null).toArray(Glyph[]::new);
     private static final int STRAIN      = KNOWN_WORDS;
     private static final int TANKS       = STRAIN + 1;
-    private static final int LINKED      = TANKS + 4;
+    private static final Glyph[] TANK_ELEMENTS = {Glyph.FIERY, Glyph.STILLNESS, Glyph.SUFFERING, Glyph.CONTRAVOID, Glyph.VOID, Glyph.OFFERING};
+    private static final int LINKED      = TANKS + TANK_ELEMENTS.length;
     private static final int HOARD_INK   = LINKED + 1;
     private static final int HOARD_SHARD = HOARD_INK + 1;
     private static final int RESERVE     = HOARD_SHARD + TEMPERS.length;
-    private static final int HOARD_MEMORIAM = RESERVE + 4;
+    private static final int HOARD_MEMORIAM = RESERVE + TANK_ELEMENTS.length;
     /** The most runes a complex may hold for this player, from their research. */
     private static final int COMPLEX_NODES  = HOARD_MEMORIAM + 1;
     /** Whether the player has learned to set runes into weapons and armor. */
     private static final int ARMS        = COMPLEX_NODES + 1;
     private static final int DATA_SIZE   = ARMS + 1;
     private static final int SHORT_CAP   = Short.MAX_VALUE;
-    private static final Glyph[] TANK_ELEMENTS = {Glyph.FIERY, Glyph.STILLNESS, Glyph.SUFFERING, Glyph.CONTRAVOID};
 
     @Getter
     private final BlockPos        pos;
@@ -664,7 +664,7 @@ public class GravingMenu extends AbstractContainerMenu
     }
 
     /**
-     * Whether the table, the player's inventory or their experience holds the glyph's price. Both sides know: the tanks are synced, and so is the inventory.
+     * Whether the table, the player's hoard or their inventory holds the glyph's price. Both sides know: the tanks are synced, and so is the inventory.
      */
     public boolean canAfford(Glyph glyph)
     {
@@ -674,7 +674,6 @@ public class GravingMenu extends AbstractContainerMenu
         return switch (cost.payment())
         {
             case ESSENCE -> tank(glyph) + reserve(glyph) >= cost.amount();
-            case EXPERIENCE -> player.experienceLevel >= cost.amount();
             case INK -> countInInventory(player, stack -> stack.is(RuneContent.GRAVING_INK)) + data.get(HOARD_INK) >= cost.amount();
             case SHARD -> countInInventory(player, stack -> isShardOf(stack, glyph.habit())) + hoardShards(glyph) >= cost.amount();
             // Corruption can always be paid
@@ -949,13 +948,6 @@ public class GravingMenu extends AbstractContainerMenu
                 table.spend(essence, fromTank);
                 if (fromReserve > 0)
                     hoard.extractEssence(essence, fromReserve);
-                yield true;
-            }
-            case EXPERIENCE ->
-            {
-                if (player.experienceLevel < cost.amount())
-                    yield false;
-                player.giveExperienceLevels(-cost.amount());
                 yield true;
             }
             case INK -> take(player, stack -> stack.is(RuneContent.GRAVING_INK), cost.amount());

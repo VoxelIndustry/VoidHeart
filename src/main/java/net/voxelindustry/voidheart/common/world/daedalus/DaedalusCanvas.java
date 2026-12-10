@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.world.daedalus;
 
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+
 import java.util.Arrays;
 
 /**
@@ -21,6 +23,8 @@ public final class DaedalusCanvas
     private final byte[] cells;
     private int minX;
     private int minZ;
+    /** Open blocks a hazard sweeps, where nothing is set to stand. */
+    private final LongOpenHashSet keptClear = new LongOpenHashSet();
 
     public DaedalusCanvas(int width, int depth)
     {
@@ -33,6 +37,7 @@ public final class DaedalusCanvas
     {
         this.minX = minX;
         this.minZ = minZ;
+        keptClear.clear();
         Arrays.fill(cells, AIR);
         int layer = width * depth;
         Arrays.fill(cells, 0, layer, BOUND);
@@ -62,6 +67,33 @@ public final class DaedalusCanvas
     private int index(int x, int y, int z)
     {
         return (y * depth + (z - minZ)) * width + (x - minX);
+    }
+
+    /** Marks a box a hazard sweeps, so no mob is set to stand in it. */
+    public void keepClear(int x0, int y0, int z0, int x1, int y1, int z1)
+    {
+        // Only the part over this canvas, since a hazard's box may reach well past it
+        int fromX = Math.max(x0, minX), toX = Math.min(x1, maxX());
+        int fromZ = Math.max(z0, minZ), toZ = Math.min(z1, maxZ());
+        int fromY = Math.max(y0, 0), toY = Math.min(y1, DistrictPos.HEIGHT - 1);
+        for (int y = fromY; y <= toY; y++)
+        {
+            for (int z = fromZ; z <= toZ; z++)
+            {
+                for (int x = fromX; x <= toX; x++)
+                    keptClear.add(packClear(x, y, z));
+            }
+        }
+    }
+
+    public boolean isKeptClear(int x, int y, int z)
+    {
+        return !keptClear.isEmpty() && keptClear.contains(packClear(x, y, z));
+    }
+
+    private static long packClear(int x, int y, int z)
+    {
+        return ((long) x & 0x3FFFFFF) << 38 | ((long) y & 0xFFF) << 26 | ((long) z & 0x3FFFFFF);
     }
 
     public boolean overlaps(int x0, int z0, int x1, int z1)

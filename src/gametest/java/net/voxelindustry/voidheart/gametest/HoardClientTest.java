@@ -1,5 +1,9 @@
 package net.voxelindustry.voidheart.gametest;
 
+import net.voxelindustry.voidheart.common.content.essence.EssenceStorage;
+import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import io.netty.buffer.Unpooled;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -89,6 +93,7 @@ public class HoardClientTest implements FabricClientGameTest
                     .createPocket(minecraft.getLevel(VoidHeart.VOID_WORLD_KEY), player(minecraft).getUUID()));
 
             checkCofferRoom(server);
+            checkFilledStorageTaken(server);
             checkHoppersThroughFold(context, server);
             checkUnpoweredFoldRefuses(context, server);
             checkFoldsShareOnlyTheirField(context, server);
@@ -125,7 +130,7 @@ public class HoardClientTest implements FabricClientGameTest
     }
 
     /**
-     * The pocket's coffer, its hoard half full, shows a pool of rubrum in its lid's socket.
+     * The pocket's coffer, its hoard half full, shows a pool of memoriam in its lid's socket.
      */
     private static void checkCofferPool(ClientGameTestContext context, TestServerContext server)
     {
@@ -151,19 +156,45 @@ public class HoardClientTest implements FabricClientGameTest
         context.waitTicks(20);
     }
 
+    /**
+     * A filled storage keeps its essence as a component, and the client names the kind it takes from what the server sent it: that kind, back
+     * through the network, must still be the hoard's own.
+     */
+    private static void checkFilledStorageTaken(TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var hoard = hoard(minecraft);
+            var share = new EssenceStorage(EssenceRegistry.STILLNESS, 512_000);
+            share.fill(EssenceRegistry.STILLNESS, 512_000);
+            var stack = new ItemStack(VoidHeartBlocks.GREAT_RAVENOUS_STORAGE);
+            stack.set(VoidHeartDataComponents.ESSENCE_STORAGE, share);
+            var variant = ItemVariant.of(stack);
+            expect(hoard.insert(variant, 1) == 1, "the hoard refused a filled storage");
+
+            var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), minecraft.registryAccess());
+            ItemVariant.PACKET_CODEC.encode(buffer, variant);
+            var sentBack = ItemVariant.PACKET_CODEC.decode(buffer);
+            var taken = hoard.extract(sentBack, 1);
+            if (taken == 0)
+                hoard.extract(variant, 1);
+            expect(taken == 1, "a filled storage could not be taken back out of the hoard by the kind the client names");
+        });
+    }
+
     private static BlockPos pocketCoffer(MinecraftServer minecraft)
     {
         var pocket = VoidPocketState.getVoidPocketState(minecraft.overworld()).getHeartData(player(minecraft).getUUID()).pocketPos();
         return pocket.offset(3, 0, 3);
     }
 
-    private static ItemStack largeRubrum()
+    private static ItemStack largeMemoriam()
     {
-        return new ItemStack(CrystalBundles.bundle(CrystalKind.RUBRUM, BundleSize.LARGE));
+        return new ItemStack(CrystalBundles.bundle(CrystalKind.MEMORIAM, BundleSize.LARGE));
     }
 
     /**
-     * A coffer in the pocket gives the hoard a large bundle's room; one in the overworld gives none.
+     * A coffer refuses a rubrum bundle and takes a memoriam one; in the pocket it gives the hoard a large bundle's room, in the overworld none.
      */
     private static void checkCofferRoom(TestServerContext server)
     {
@@ -172,14 +203,20 @@ public class HoardClientTest implements FabricClientGameTest
             var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
             var inPocket = pocketCoffer(minecraft);
             voidLevel.setBlockAndUpdate(inPocket, HoardContent.HOARD_COFFER.defaultBlockState());
-            ((HoardCofferTile) voidLevel.getBlockEntity(inPocket)).setBundle(largeRubrum());
+            var player = player(minecraft);
+            var hit = new BlockHitResult(Vec3.atCenterOf(inPocket), Direction.UP, inPocket, false);
+            var rubrum = new ItemStack(CrystalBundles.bundle(CrystalKind.RUBRUM, BundleSize.LARGE));
+            voidLevel.getBlockState(inPocket).useItemOn(rubrum, voidLevel, player, InteractionHand.MAIN_HAND, hit);
+            expect(((HoardCofferTile) voidLevel.getBlockEntity(inPocket)).getBundle().isEmpty(), "a coffer took a rubrum bundle");
+            voidLevel.getBlockState(inPocket).useItemOn(largeMemoriam(), voidLevel, player, InteractionHand.MAIN_HAND, hit);
+            expect(!((HoardCofferTile) voidLevel.getBlockEntity(inPocket)).getBundle().isEmpty(), "a coffer refused a memoriam bundle");
             var room = HoardBalance.cofferCapacity(BundleSize.LARGE);
             expect(hoard(minecraft).capacity() == room, "a large bundle in the pocket gave " + hoard(minecraft).capacity() + " room, expected " + room);
 
             var overworld = minecraft.overworld();
             overworld.setBlockAndUpdate(OUTER_COFFER, HoardContent.HOARD_COFFER.defaultBlockState());
             var outer = (HoardCofferTile) overworld.getBlockEntity(OUTER_COFFER);
-            outer.setBundle(largeRubrum());
+            outer.setBundle(largeMemoriam());
             expect(outer.pocketOwner().isEmpty(), "a coffer in the overworld claims a pocket");
             expect(hoard(minecraft).capacity() == room, "a coffer outside the pocket added room: " + hoard(minecraft).capacity());
         });
@@ -339,13 +376,13 @@ public class HoardClientTest implements FabricClientGameTest
             pockets.createPocket(voidLevel, stranger);
             var coffer = pockets.getHeartData(stranger).pocketPos().offset(3, 0, 3);
             voidLevel.setBlockAndUpdate(coffer, HoardContent.HOARD_COFFER.defaultBlockState());
-            ((HoardCofferTile) voidLevel.getBlockEntity(coffer)).setBundle(largeRubrum());
+            ((HoardCofferTile) voidLevel.getBlockEntity(coffer)).setBundle(largeMemoriam());
 
             player.setShiftKeyDown(true);
             voidLevel.getBlockState(coffer).useWithoutItem(voidLevel, player, new BlockHitResult(Vec3.atCenterOf(coffer), Direction.UP, coffer, false));
             player.setShiftKeyDown(false);
             expect(!((HoardCofferTile) voidLevel.getBlockEntity(coffer)).getBundle().isEmpty(), "a coffer in someone else's pocket gave its bundle up");
-            expect(!player.getInventory().contains(stack -> stack.is(largeRubrum().getItem())), "the bundle from someone else's coffer ended up with the player");
+            expect(!player.getInventory().contains(stack -> stack.is(largeMemoriam().getItem())), "the bundle from someone else's coffer ended up with the player");
             voidLevel.removeBlock(coffer, false);
         });
 
@@ -373,12 +410,17 @@ public class HoardClientTest implements FabricClientGameTest
             var bound = new java.util.ArrayList<Boolean>();
             for (var door : doors)
             {
+                // A plain click, not sneaking, through the door's own use first, as a player's would
+                player.setShiftKeyDown(false);
                 player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartItems.VOID_KEY));
-                player.getMainHandItem().getItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(door), Direction.NORTH, door, false)));
+                player.gameMode.useItemOn(player, player.level(), player.getMainHandItem(), InteractionHand.MAIN_HAND,
+                        new BlockHitResult(Vec3.atCenterOf(door), Direction.NORTH, door, false));
                 bound.add(player.getMainHandItem().has(VoidHeartDataComponents.DOOR_LINK));
             }
             expect(!bound.get(0), "a blank Void Key bound to a door of someone else's pocket");
-            expect(bound.get(1), "a blank Void Key should bind to a door of the player's own pocket");
+            expect(bound.get(1), "a blank Void Key should bind to a door of the player's own pocket on a plain click");
+            expect(!minecraft.getLevel(VoidHeart.VOID_WORLD_KEY).getBlockState(doors.get(1)).getValue(DoorBlock.OPEN),
+                    "the key's click opened the door instead of binding to it");
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
             for (var door : doors)
@@ -446,6 +488,8 @@ public class HoardClientTest implements FabricClientGameTest
             expect(carried.is(Items.COBBLESTONE) && carried.getCount() == 64, "the first plate gave " + carried + ", expected 64 cobblestone");
             expect(hoard(minecraft).count(COBBLE) == held - 64, "the hoard still holds " + hoard(minecraft).count(COBBLE) + " cobblestone");
         });
+        checkPlatesHoldStill(context, server);
+        checkSortPlate(context);
 
         click(context, context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).plateCenter(8, 3)));
         context.waitTicks(5);
@@ -456,6 +500,83 @@ public class HoardClientTest implements FabricClientGameTest
         });
         context.runOnClient(minecraft -> minecraft.player.closeContainer());
         context.waitTicks(3);
+        checkSearchRemembered(context, server);
+    }
+
+    /**
+     * What was typed in the search is still there when the hoard is closed and opened again, and still filters its plates.
+     */
+    private static void checkSearchRemembered(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft -> HoardMenu.open(player(minecraft), player(minecraft).getUUID(), FOLD));
+        context.waitFor(minecraft -> minecraft.gui.screen() instanceof HoardScreen, 40);
+        context.waitTicks(5);
+        click(context, context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).searchCenter()));
+        context.getInput().typeChars("diam");
+        context.waitTicks(2);
+        context.runOnClient(minecraft -> minecraft.player.closeContainer());
+        context.waitTicks(3);
+
+        server.runOnServer(minecraft -> HoardMenu.open(player(minecraft), player(minecraft).getUUID(), FOLD));
+        context.waitFor(minecraft -> minecraft.gui.screen() instanceof HoardScreen, 40);
+        context.waitTicks(5);
+        var typed = context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).searchText());
+        expect(typed.equals("diam"), "reopened, the hoard's search holds '" + typed + "', expected 'diam'");
+        var names = context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).shownPlates().stream()
+                .map(entry -> entry.variant().toStack().getHoverName().getString()).toList());
+        expect(names.equals(List.of("Diamond")), "reopened with its search, the hoard shows " + names);
+
+        // Cleared, so later checks see every plate
+        click(context, context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).searchCenter()));
+        for (int i = 0; i < 4; i++)
+            context.getInput().pressKey(InputConstants.KEY_BACKSPACE);
+        context.waitTicks(2);
+        context.runOnClient(minecraft -> minecraft.player.closeContainer());
+        context.waitTicks(3);
+    }
+
+    /**
+     * Just after a take, the plates hold still: cobblestone, all but taken, keeps the first plate though it is no longer the most held, and only once the
+     * hold runs out does it move. Every cobblestone taken here is given back.
+     */
+    private static void checkPlatesHoldStill(ClientGameTestContext context, TestServerContext server)
+    {
+        // The hold from the take above may run out before the listing arrives, so the test holds the plates itself
+        context.runOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).holdPlates());
+        var drained = server.computeOnServer(minecraft ->
+        {
+            var hoard = hoard(minecraft);
+            return hoard.extract(COBBLE, hoard.count(COBBLE) - 1);
+        });
+        context.waitFor(minecraft -> minecraft.gui.screen() instanceof HoardScreen screen && screen.getMenu().getEntries().stream()
+                .anyMatch(entry -> entry.variant().equals(COBBLE) && entry.count() == 1), 100);
+        var first = context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).shownPlates().getFirst());
+        expect(first.variant().equals(COBBLE) && first.count() == 1, "while held, the first plate shows " + first + ", expected 1 cobblestone");
+
+        context.runOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).releaseHold());
+        context.waitTicks(2);
+        first = context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).shownPlates().getFirst());
+        expect(!first.variant().equals(COBBLE), "once the hold ran out, cobblestone with 1 left still shows first");
+
+        server.runOnServer(minecraft -> hoard(minecraft).insert(COBBLE, drained));
+        context.waitTicks(5);
+    }
+
+    /**
+     * The plate beside the search sorts the hoard by name once clicked, and the choice stays for the next hoard opened.
+     */
+    private static void checkSortPlate(ClientGameTestContext context)
+    {
+        click(context, context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).sortCenter()));
+        context.waitTicks(2);
+        var names = context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).shownPlates().stream()
+                .map(entry -> entry.variant().toStack().getHoverName().getString()).toList());
+        var sorted = names.stream().sorted(String.CASE_INSENSITIVE_ORDER).toList();
+        expect(names.equals(sorted), "sorted by name, the plates read " + names);
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        context.takeScreenshot("hoard-sorted-by-name");
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        context.runOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).sortBy(net.voxelindustry.voidheart.client.screen.HoardOrder.Sort.COUNT));
     }
 
     /**

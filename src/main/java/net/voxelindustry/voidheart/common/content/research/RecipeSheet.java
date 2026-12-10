@@ -10,11 +10,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.display.SlotDisplayContext;
+import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.recipe.AltarRecipe;
 import net.voxelindustry.voidheart.common.recipe.AthanorRecipe;
 import net.voxelindustry.voidheart.common.recipe.ShatterForgeRecipe;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,22 +32,22 @@ import java.util.stream.Collectors;
  * @param research   the research that locks it, if any
  * @param pattern      the cells of a shaped crafting recipe, row by row, empty for a recipe with no shape
  * @param patternWidth how many of those cells make a row, 0 for a recipe with no shape
- * @param aspects      essence of each aspect, by id, the athanor's intake gathers before the brew starts
+ * @param aspects      essence of each aspect, by id, the athanor's intake gathers before the brew starts or the altar drinks through its relays
  */
-public record RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, int experience, int monoliths, Optional<Identifier> research,
+public record RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, int monoliths, Optional<Identifier> research,
                           List<Optional<Identifier>> pattern, int patternWidth, Map<Identifier, Integer> aspects)
 {
     private static final int GRID = 3;
 
-    public RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, int experience, int monoliths, Optional<Identifier> research)
+    public RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, int monoliths, Optional<Identifier> research)
     {
-        this(kind, inputs, output, experience, monoliths, research, List.of(), 0);
+        this(kind, inputs, output, monoliths, research, List.of(), 0);
     }
 
-    public RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, int experience, int monoliths, Optional<Identifier> research,
+    public RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, int monoliths, Optional<Identifier> research,
                        List<Optional<Identifier>> pattern, int patternWidth)
     {
-        this(kind, inputs, output, experience, monoliths, research, pattern, patternWidth, Map.of());
+        this(kind, inputs, output, monoliths, research, pattern, patternWidth, Map.of());
     }
 
     public enum Kind
@@ -68,7 +70,6 @@ public record RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, i
             ByteBufCodecs.idMapper(index -> Kind.values()[index], Kind::ordinal), RecipeSheet::kind,
             Part.STREAM_CODEC.apply(ByteBufCodecs.list()), RecipeSheet::inputs,
             ByteBufCodecs.optional(Part.STREAM_CODEC), RecipeSheet::output,
-            ByteBufCodecs.VAR_INT, RecipeSheet::experience,
             ByteBufCodecs.VAR_INT, RecipeSheet::monoliths,
             ByteBufCodecs.optional(Identifier.STREAM_CODEC), RecipeSheet::research,
             ByteBufCodecs.optional(Identifier.STREAM_CODEC).apply(ByteBufCodecs.list()), RecipeSheet::pattern,
@@ -93,9 +94,9 @@ public record RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, i
         {
             var research = Knowledge.researchNaming(registries, holder.id().identifier());
             if (holder.value() instanceof AltarRecipe recipe)
-                sheets.add(steamLayerSheet(Kind.ALTAR, recipe, recipe.getExperience(), 0, research));
+                sheets.add(steamLayerSheet(Kind.ALTAR, recipe, 0, research).withAspects(recipe.getAspects()));
             else if (holder.value() instanceof ShatterForgeRecipe recipe)
-                sheets.add(steamLayerSheet(Kind.FORGE, recipe, recipe.getExperience(), recipe.getMonolithCount(), research));
+                sheets.add(steamLayerSheet(Kind.FORGE, recipe, recipe.getMonolithCount(), research));
             else if (holder.value() instanceof AthanorRecipe recipe)
                 sheets.add(athanorSheet(recipe, research));
             else if (holder.value() instanceof CraftingRecipe recipe)
@@ -104,14 +105,23 @@ public record RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, i
         return sheets;
     }
 
-    private static RecipeSheet steamLayerSheet(Kind kind, net.voxelindustry.steamlayer.recipe.RecipeBase recipe, int experience, int monoliths, Optional<Identifier> research)
+    private RecipeSheet withAspects(Map<EssenceType, Integer> drunk)
+    {
+        var byId = new LinkedHashMap<Identifier, Integer>();
+        drunk.entrySet().stream()
+                .sorted(Map.Entry.comparingByKey(Comparator.comparing(type -> type.identifier().toString())))
+                .forEach(entry -> byId.put(entry.getKey().identifier(), entry.getValue()));
+        return new RecipeSheet(kind, inputs, output, monoliths, research, pattern, patternWidth, byId);
+    }
+
+    private static RecipeSheet steamLayerSheet(Kind kind, net.voxelindustry.steamlayer.recipe.RecipeBase recipe, int monoliths, Optional<Identifier> research)
     {
         var rawInputs = recipe.getRecipeInputs(ItemStack.class).stream().map(ingredient -> ingredient.getRaw()).toList();
         var inputs = rawInputs.stream().map(RecipeSheet::partOf).toList();
         // An output made from the catalyst is shown made from the first catalyst the recipe takes
         var result = recipe.hasOutputType(ItemStack.class) ? recipe.getRecipeOutput(ItemStack.class, 0, rawInputs) : ItemStack.EMPTY;
         var output = result.isEmpty() ? Optional.<Part>empty() : Optional.of(partOf(result));
-        return new RecipeSheet(kind, merged(inputs, kind == Kind.ALTAR ? 1 : 0), output, experience, monoliths, research);
+        return new RecipeSheet(kind, merged(inputs, kind == Kind.ALTAR ? 1 : 0), output, monoliths, research);
     }
 
     /**
@@ -126,7 +136,7 @@ public record RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, i
         recipe.getAspects().entrySet().stream()
                 .sorted(Map.Entry.comparingByKey(java.util.Comparator.comparing(type -> type.identifier().toString())))
                 .forEach(entry -> aspects.put(entry.getKey().identifier(), entry.getValue()));
-        return new RecipeSheet(Kind.ATHANOR, inputs, output.isEmpty() ? Optional.empty() : Optional.of(partOf(output)), 0, 0, research, List.of(), 0, aspects);
+        return new RecipeSheet(Kind.ATHANOR, inputs, output.isEmpty() ? Optional.empty() : Optional.of(partOf(output)), 0, research, List.of(), 0, aspects);
     }
 
     private static Optional<RecipeSheet> craftingSheet(MinecraftServer server, CraftingRecipe recipe, Optional<Identifier> research)
@@ -148,7 +158,7 @@ public record RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, i
             for (var cell : shaped.getIngredients())
                 pattern.add(cell.flatMap(ingredient -> ingredient.items().findFirst()).map(item -> BuiltInRegistries.ITEM.getKey(item.value())));
         }
-        return Optional.of(new RecipeSheet(Kind.CRAFTING, merged(inputs, 0), result.isEmpty() ? Optional.empty() : Optional.of(partOf(result)), 0, 0, research, pattern, patternWidth));
+        return Optional.of(new RecipeSheet(Kind.CRAFTING, merged(inputs, 0), result.isEmpty() ? Optional.empty() : Optional.of(partOf(result)), 0, research, pattern, patternWidth));
     }
 
     /**

@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.world.daedalus;
 
+import net.minecraft.core.BlockPos;
 import net.voxelindustry.voidheart.common.world.atelier.Ateliers;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -272,7 +273,8 @@ class DaedalusDistrictTest
     }
 
     /**
-     * The rail round every upper walkway of a tiered room is whole: the flights climbing to it keep inside it, and nothing else takes its place.
+     * The rail round every upper walkway of a tiered room is whole: the flights climbing to it keep inside it, and nothing else takes its place, but
+     * for the gap a swinging flight lands in.
      */
     @Test
     void walkwayRailsAreUnbrokenBesideTheirFlights()
@@ -284,6 +286,16 @@ class DaedalusDistrictTest
             {
                 var plan = DistrictPlanner.generate(SEEDS[1], pos);
                 var canvas = painted(plan);
+                var landings = new java.util.HashSet<BlockPos>();
+                for (var flight : plan.flights())
+                {
+                    for (int across = 0; across < DaedalusFlights.WIDTH; across++)
+                    {
+                        int way = flight.initial();
+                        landings.add(new BlockPos(flight.x(way, -1, across), flight.floorY() + 1, flight.z(way, -1, across)));
+                        landings.add(new BlockPos(flight.x(way, flight.size(), across), flight.highY() + 1, flight.z(way, flight.size(), across)));
+                    }
+                }
                 for (var room : plan.rooms())
                 {
                     if (room.maxK() == room.minK() || room.shape() != RoomShape.ATRIUM && room.shape() != RoomShape.COLONNADE)
@@ -299,7 +311,8 @@ class DaedalusDistrictTest
                         {
                             for (int x = minX; x <= maxX; x++)
                             {
-                                if (Math.min(Math.min(x - minX, maxX - x), Math.min(z - minZ, maxZ - z)) != DistrictPainter.RING_WIDTH - 1)
+                                if (Math.min(Math.min(x - minX, maxX - x), Math.min(z - minZ, maxZ - z)) != DistrictPainter.RING_WIDTH - 1
+                                    || landings.contains(new BlockPos(x, y, z)))
                                     continue;
                                 assertTrue(DaedalusPalette.isRail(canvas.raw(x, y, z)),
                                         "The walkway rail of " + room + " is broken at " + x + " " + y + " " + z + " by " + canvas.get(x, y, z) + " in " + theme + " " + pos);

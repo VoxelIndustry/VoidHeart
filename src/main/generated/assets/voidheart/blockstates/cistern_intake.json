@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "phase=draw": {
+      "model": "voidheart:block/cistern_intake_draw"
+    },
+    "phase=rest": {
+      "model": "voidheart:block/cistern_intake"
+    },
+    "phase=stir": {
+      "model": "voidheart:block/cistern_intake_stir"
+    }
+  }
+}

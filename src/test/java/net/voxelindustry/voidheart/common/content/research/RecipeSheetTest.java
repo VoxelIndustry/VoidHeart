@@ -27,12 +27,12 @@ class RecipeSheetTest
 
     private static RecipeSheet sheet(List<Identifier> inputs, Identifier output, Optional<Identifier> research)
     {
-        return new RecipeSheet(Kind.ALTAR, inputs.stream().map(item -> new Part(item, 1)).toList(), Optional.of(new Part(output, 1)), 0, 0, research);
+        return new RecipeSheet(Kind.ALTAR, inputs.stream().map(item -> new Part(item, 1)).toList(), Optional.of(new Part(output, 1)), 0, research);
     }
 
     private static RecipeSheet shaped(int width, List<Optional<Identifier>> pattern)
     {
-        return new RecipeSheet(Kind.CRAFTING, List.of(), Optional.empty(), 0, 0, Optional.empty(), pattern, width);
+        return new RecipeSheet(Kind.CRAFTING, List.of(), Optional.empty(), 0, Optional.empty(), pattern, width);
     }
 
     @Test

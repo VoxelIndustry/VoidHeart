@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.content.secondheart.ventricle;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.UUIDUtil;
+import net.voxelindustry.voidheart.common.content.essence.OfferingHarvest;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -69,7 +70,7 @@ public final class VentricleCeremony
     private Phase                   phase = Phase.IDLE;
     private @Nullable UUID          celebrant;
     private final Map<Ingredient, Integer> offered = new EnumMap<>(Ingredient.class);
-    private int                     experience;
+    private int                     offering;
     private int                     kindling;
     private int                     beating;
     private int                     waves;
@@ -95,14 +96,14 @@ public final class VentricleCeremony
         return ingredient.needed - offered(ingredient);
     }
 
-    public int experience()
+    public int offeringDrunk()
     {
-        return experience;
+        return offering;
     }
 
-    public int experienceNeeded()
+    public int offeringNeeded()
     {
-        return EXPERIENCE - experience;
+        return RITE_OFFERING - offering;
     }
 
     public int kindling()
@@ -167,15 +168,15 @@ public final class VentricleCeremony
     }
 
     /**
-     * @return experience taken, once every item is in
+     * @return Offering taken, once every item is in
      */
-    public int takeExperience(int available)
+    public int takeOffering(int available)
     {
         if (phase != Phase.OFFERING || !itemsComplete())
             return 0;
-        int taken = Math.min(available, experienceNeeded());
-        experience += taken;
-        if (experience >= EXPERIENCE)
+        int taken = Math.max(0, Math.min(available, offeringNeeded()));
+        offering += taken;
+        if (offering >= RITE_OFFERING)
             phase = Phase.KINDLING;
         return taken;
     }
@@ -246,7 +247,7 @@ public final class VentricleCeremony
         phase = Phase.IDLE;
         celebrant = null;
         offered.clear();
-        experience = 0;
+        offering = 0;
         kindling = 0;
         beating = 0;
         waves = 0;
@@ -260,7 +261,7 @@ public final class VentricleCeremony
             return;
         for (var ingredient : Ingredient.values())
             offered.put(ingredient, ingredient.needed);
-        experience = EXPERIENCE;
+        offering = RITE_OFFERING;
         this.phase = phase;
         kindling = phase == Phase.KINDLING ? ticksIn : KINDLING_TICKS;
         beating = phase == Phase.BEATING ? ticksIn : 0;
@@ -272,7 +273,8 @@ public final class VentricleCeremony
         this.celebrant = celebrant;
     }
 
-    private record Saved(Phase phase, Optional<UUID> celebrant, Map<Ingredient, Integer> offered, int experience, int kindling, int beating,
+    /** A cradle saved before the rite drank Offering counted the experience it drank from skulls instead. */
+    private record Saved(Phase phase, Optional<UUID> celebrant, Map<Ingredient, Integer> offered, int experience, int offering, int kindling, int beating,
                          int waves)
     {
     }
@@ -291,6 +293,7 @@ public final class VentricleCeremony
             UUIDUtil.CODEC.optionalFieldOf("celebrant").forGetter(Saved::celebrant),
             Codec.unboundedMap(INGREDIENT_CODEC, Codec.INT).optionalFieldOf("offered", Map.of()).forGetter(Saved::offered),
             Codec.INT.optionalFieldOf("experience", 0).forGetter(Saved::experience),
+            Codec.INT.optionalFieldOf("offering", 0).forGetter(Saved::offering),
             Codec.INT.optionalFieldOf("kindling", 0).forGetter(Saved::kindling),
             Codec.INT.optionalFieldOf("beating", 0).forGetter(Saved::beating),
             Codec.INT.optionalFieldOf("waves", 0).forGetter(Saved::waves)
@@ -307,8 +310,9 @@ public final class VentricleCeremony
         ceremony.celebrant = saved.celebrant().get();
         for (var entry : saved.offered().entrySet())
             ceremony.offered.put(entry.getKey(), Math.clamp(entry.getValue(), 0, entry.getKey().needed));
-        ceremony.experience = Math.clamp(saved.experience(), 0, EXPERIENCE);
-        boolean paid = ceremony.itemsComplete() && ceremony.experience >= EXPERIENCE;
+        long drunk = (long) Math.max(0, saved.offering()) + OfferingHarvest.priceOf(Math.max(0, saved.experience()));
+        ceremony.offering = (int) Math.min(drunk, RITE_OFFERING);
+        boolean paid = ceremony.itemsComplete() && ceremony.offering >= RITE_OFFERING;
         ceremony.phase = paid ? saved.phase() : Phase.OFFERING;
         if (ceremony.phase == Phase.OFFERING && ceremony.offered.isEmpty())
             return new VentricleCeremony();
@@ -326,6 +330,6 @@ public final class VentricleCeremony
 
     private Saved toSaved()
     {
-        return new Saved(phase, Optional.ofNullable(celebrant), new EnumMap<>(offered), experience, kindling, beating, waves);
+        return new Saved(phase, Optional.ofNullable(celebrant), new EnumMap<>(offered), 0, offering, kindling, beating, waves);
     }
 }

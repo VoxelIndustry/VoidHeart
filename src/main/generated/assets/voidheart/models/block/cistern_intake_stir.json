@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "voidheart:block/cistern_intake_side",
+    "side": "voidheart:block/cistern_intake_side",
+    "top": "voidheart:block/cistern_intake_top_stir"
+  }
+}

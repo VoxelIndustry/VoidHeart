@@ -121,6 +121,64 @@ class DaedalusMobPlanTest
     }
 
     @Test
+    void eachDistrictHasOneWardenOfItsTheme_joiningAGarrisonUnlessItHangsInAnAtrium()
+    {
+        for (long seed : DRAGOON_SEEDS)
+        {
+            for (var theme : DaedalusTheme.values())
+            {
+                for (var pos : districtsOf(theme, PER_THEME))
+                {
+                    var plan = DistrictPlanner.generate(seed, pos);
+                    var placements = plan.mobs().placements();
+                    var wardens = placements.stream().filter(placement -> DaedalusWardens.isWarden(placement.mob())).toList();
+                    String where = theme + " " + pos + " seed " + seed;
+                    var expected = DaedalusWardens.of(theme);
+                    if (expected == null)
+                    {
+                        assertTrue(wardens.isEmpty(), "A warden in " + where);
+                        continue;
+                    }
+                    assertEquals(1, wardens.size(), "Wardens in " + where);
+                    var warden = wardens.getFirst();
+                    assertEquals(expected, warden.mob(), "The warden of " + where);
+                    assertNull(warden.elite(), "An elite warden in " + where);
+                    for (int wave = 0; wave < 3; wave++)
+                        assertTrue(plan.mobs().reinforcements(wave).stream().noneMatch(placement -> DaedalusWardens.isWarden(placement.mob())), "A warden among reinforcements in " + where);
+                    // The Pendulum hangs over its atrium's well and joins no garrison; DaedalusPendulumTest checks where
+                    if (expected == DaedalusMob.PENDULUM)
+                    {
+                        assertEquals(DaedalusMobPlan.NO_GARRISON, warden.garrison(), "The Pendulum keeps a garrison in " + where);
+                        continue;
+                    }
+                    assertNotEquals(DaedalusMobPlan.NO_GARRISON, warden.garrison(), "The warden keeps no garrison in " + where);
+                    var dragoon = placements.stream().filter(placement -> placement.mob() == DaedalusMob.KERNACIAN_DRAGOON).findFirst().orElseThrow();
+                    assertNotEquals(dragoon.garrison(), warden.garrison(), "The warden shares the Dragoon's room in " + where);
+                    var room = plan.garrisons().rooms().get(warden.garrison());
+                    assertTrue(room.minI() <= warden.i() && warden.i() <= room.maxI() && room.minJ() <= warden.j() && warden.j() <= room.maxJ() && warden.k() == room.minK(),
+                            "The warden stands outside its garrison room in " + where);
+                    assertTrue(plan.mobs().garrisonSize(warden.garrison()) > 1, "The warden stands alone in " + where);
+                    // A warden fighting through its hazard stands where some of it is, if any garrison room has some
+                    int best = plan.garrisons().rooms().stream()
+                            .filter(other -> !(other.minI() <= dragoon.i() && dragoon.i() <= other.maxI() && other.minJ() <= dragoon.j() && dragoon.j() <= other.maxJ()
+                                    && other.minK() <= dragoon.k() && dragoon.k() <= other.maxK()))
+                            .mapToInt(other -> DaedalusWardens.hazardIn(expected, plan, other)).max().orElse(0);
+                    if (best > 0)
+                        assertTrue(DaedalusWardens.hazardIn(expected, plan, room) > 0, "The " + expected + " stands in a room with none of its hazard, though one has " + best + ", in " + where);
+
+                    var canvas = painted(plan);
+                    var spot = spots(plan, canvas).get(warden);
+                    assertNotNull(spot, "No room to stand for the warden in " + where);
+                    var walker = new DaedalusWalker(canvas);
+                    int[] start = landingPosition(plan, plan.landings().getFirst());
+                    walker.walkFrom(start[0], start[1], start[2]);
+                    assertTrue(walker.hasReached(spot.x(), spot.y(), spot.z()), "Warden out of reach at " + spot + " in " + where);
+                }
+            }
+        }
+    }
+
+    @Test
     void mobsStandOnReachableGroundAwayFromTheBridges()
     {
         for (var theme : DaedalusTheme.values())
@@ -160,7 +218,7 @@ class DaedalusMobPlanTest
     }
 
     @Test
-    void aboutAThirdOfEachDistrictComesFromItsThemesFamily()
+    void aQuarterOfEachDistrictComesFromItsThemesFamily_orItsShareOfTheOpenAirWhenTheFamilyFlies()
     {
         for (var theme : DaedalusTheme.values())
         {
@@ -180,7 +238,8 @@ class DaedalusMobPlanTest
                         assertTrue(roster.hasNests(), "Nest in " + theme);
                         continue;
                     }
-                    if (mob != DaedalusMob.KERNACIAN_DRAGOON)
+                    // The Dragoon and the wardens keep districts of any theme, or of their own, whatever its roster
+                    if (mob != DaedalusMob.KERNACIAN_DRAGOON && !DaedalusWardens.isWarden(mob))
                         assertTrue(roster.holds(mob), mob + " does not live in " + theme);
                     counts.merge(mob, 1, Integer::sum);
                     inDistrict++;
@@ -188,11 +247,14 @@ class DaedalusMobPlanTest
                         family++;
                 }
                 mobs += inDistrict;
-                assertTrue(inDistrict >= DaedalusMobPlan.BUDGET * 0.8 && inDistrict <= DaedalusMobPlan.BUDGET + 8, inDistrict + " mobs in " + theme + " " + pos);
+                // Garrisons fill up whole, so the count runs a little over or under the budget
+                assertTrue(inDistrict >= DaedalusMobPlan.BUDGET * 0.85 && inDistrict <= DaedalusMobPlan.BUDGET * 1.1, inDistrict + " mobs in " + theme + " " + pos);
             }
             System.out.println(theme + " " + counts);
             double share = family / (double) mobs;
-            assertEquals(DaedalusRoster.FAMILY_SHARE, share, 0.05, theme + " family share");
+            // A family of flyers only keeps to the open air over the drops, never to a garrison
+            double wanted = roster.familyOnlyFlies() ? DaedalusBalance.OPEN_AIR_SHARE : DaedalusRoster.FAMILY_SHARE;
+            assertEquals(wanted, share, 0.05, theme + " family share");
         }
     }
 

@@ -12,7 +12,11 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
-import net.voxelindustry.voidheart.common.content.repair.ExperienceSkullTile;
+import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.essence.EssenceStorage;
+import net.voxelindustry.voidheart.common.content.essence.RavenousRelayTile;
+import net.voxelindustry.voidheart.common.content.essence.RavenousStorageTile;
+import net.voxelindustry.voidheart.common.content.secondheart.ventricle.VentricleBalance;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.secondheart.HeartRules;
 import net.voxelindustry.voidheart.common.content.secondheart.SecondHeart;
@@ -25,18 +29,20 @@ import net.voxelindustry.voidheart.common.content.secondheart.ventricle.Ventricl
 import net.voxelindustry.voidheart.common.content.secondheart.ventricle.VentricleTear;
 import net.voxelindustry.voidheart.common.energy.creative.CreativeEnergyContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
- * The Twin Ventricle runs its rite: the chamber is checked, the offering and experience taken, the basins kindle and the heart beats, calling
+ * The Twin Ventricle runs its rite: the chamber is checked, the offering and its Offering essence taken, the basins kindle and the heart beats, calling
  * creatures through tears; the celebrant's death starts the beat over, and when it stops the celebrant dies and reforms with a second heart.
  */
 public class TwinVentricleClientTest implements FabricClientGameTest
 {
     private static final BlockPos CRADLE = new BlockPos(0, FLAT_FEET, 14);
-    private static final BlockPos SKULL  = CRADLE.offset(0, 0, 3);
+    /** Where the store of Offering stands: the first open spot near the cradle that sees it, found once the chamber is built. */
+    private static BlockPos offeringStore = CRADLE.above(2);
     private static final VentricleLayout.Orientation ORIENTATION = new VentricleLayout.Orientation(Direction.Axis.X, true);
 
     @Override
@@ -63,8 +69,10 @@ public class TwinVentricleClientTest implements FabricClientGameTest
             try
             {
                 brokenCradleGivesBack(context, server);
+                brokenOfferingGoesToReserve(context, server);
                 build(server);
                 chamberIsChecked(context, server);
+                withdrawnOfferingGoesBack(context, server);
                 offeringIsTaken(context, server);
                 basinsKindle(context, server);
                 beatCallsWaves(context, server);
@@ -106,6 +114,87 @@ public class TwinVentricleClientTest implements FabricClientGameTest
         });
     }
 
+    /**
+     * A lone cradle broken with Offering drunk and no store in reach gives that Offering to its celebrant's pocket reserve.
+     */
+    private static void brokenOfferingGoesToReserve(ClientGameTestContext context, TestServerContext server)
+    {
+        var lone = new BlockPos(-10, FLAT_FEET, 6);
+        long before = server.computeOnServer(minecraft -> reserveOffering(minecraft));
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            level.setBlockAndUpdate(lone, TwinVentricleContent.HEART_CRADLE.defaultBlockState());
+            var cradle = (HeartCradleTile) level.getBlockEntity(lone);
+            offerAll(player(minecraft), cradle);
+            expect(cradle.receive(EssenceRegistry.OFFERING, 1_000) == 1_000, "Expected the lone cradle to drink 1000 Offering");
+            level.destroyBlock(lone, true);
+        });
+        context.waitTicks(5);
+        long after = server.computeOnServer(minecraft -> reserveOffering(minecraft));
+        expect(after - before == 1_000, "Expected the broken cradle's 1000 Offering in the celebrant's reserve, it gained " + (after - before));
+        server.runOnServer(minecraft -> minecraft.overworld().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(lone).inflate(2))
+                .forEach(net.minecraft.world.entity.Entity::discard));
+    }
+
+    /**
+     * An offering taken back after the cradle drank part of its Offering gives that Offering back to the store it drank from.
+     */
+    private static void withdrawnOfferingGoesBack(ClientGameTestContext context, TestServerContext server)
+    {
+        int partial = 5_000;
+        server.runOnServer(minecraft ->
+        {
+            setStored(minecraft, partial);
+            offerAll(player(minecraft), cradle(minecraft));
+        });
+        waitFor(context, server, 600, "Expected the cradle to drink the store's " + partial + " Offering", minecraft -> stored(minecraft) == 0);
+        server.runOnServer(minecraft ->
+        {
+            expect(cradle(minecraft).ceremony().offeringDrunk() == partial, "Expected the cradle to hold " + partial + " Offering, it holds "
+                    + cradle(minecraft).ceremony().offeringDrunk());
+            cradle(minecraft).withdraw(player(minecraft));
+        });
+        waitFor(context, server, 40, "Expected the withdrawn offering's Offering back in the store", minecraft -> stored(minecraft) == partial);
+        server.runOnServer(minecraft ->
+        {
+            expect(cradle(minecraft).ceremony().phase() == Phase.IDLE, "Expected the cradle idle after the withdrawal");
+            var inventory = player(minecraft).getInventory();
+            expect(inventory.countItem(VoidHeartItems.KERNACIAN_CORE) == 1 && inventory.countItem(VoidHeartItems.MEMORIAM_SHARD) == VentricleBalance.MEMORIAM_SHARDS,
+                    "Expected the offering's items back in the inventory");
+            inventory.clearContent();
+            setStored(minecraft, VentricleBalance.RITE_OFFERING + 100);
+        });
+    }
+
+    private static void offerAll(net.minecraft.server.level.ServerPlayer player, HeartCradleTile cradle)
+    {
+        cradle.offer(player, new ItemStack(VoidHeartItems.KERNACIAN_CORE));
+        cradle.offer(player, new ItemStack(VoidHeartItems.DARK_AMALGAM));
+        cradle.offer(player, new ItemStack(VoidHeartItems.MEMORIAM_SHARD, 12));
+        cradle.offer(player, new ItemStack(VoidHeartItems.WRAITH_INK, 4));
+        expect(cradle.ceremony().itemsComplete(), "Expected every item of the offering in");
+    }
+
+    private static long reserveOffering(MinecraftServer minecraft)
+    {
+        return net.voxelindustry.voidheart.common.content.hoard.PocketHoard.get(minecraft).of(player(minecraft).getUUID()).reserve()
+                .amountOf(EssenceRegistry.OFFERING);
+    }
+
+    private static int stored(MinecraftServer minecraft)
+    {
+        return ((RavenousStorageTile) minecraft.overworld().getBlockEntity(offeringStore)).amountOf(EssenceRegistry.OFFERING);
+    }
+
+    private static void setStored(MinecraftServer minecraft, int amount)
+    {
+        var store = (RavenousStorageTile) minecraft.overworld().getBlockEntity(offeringStore);
+        store.storage().drain(EssenceRegistry.OFFERING, store.storage().amount());
+        store.storage().fill(EssenceRegistry.OFFERING, amount);
+        store.setChanged();
+    }
+
     private static void build(TestServerContext server)
     {
         server.runOnServer(minecraft ->
@@ -127,8 +216,17 @@ public class TwinVentricleClientTest implements FabricClientGameTest
             // One wall left out at first
             level.setBlockAndUpdate(CRADLE.offset(ORIENTATION.along(-4, 1)), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
             level.setBlockAndUpdate(CRADLE.below(3), CreativeEnergyContent.CREATIVE_VOID_WELL.defaultBlockState());
-            level.setBlockAndUpdate(SKULL, VoidHeartBlocks.EXPERIENCE_SKULL.defaultBlockState());
-            ((ExperienceSkullTile) level.getBlockEntity(SKULL)).setExperience(ExperienceSkullTile.MAX_EXPERIENCE);
+            // A store beside the cradle feeds it straight, as relays would from farther
+            var stored = new EssenceStorage(EssenceRegistry.OFFERING, RavenousStorageTile.CAPACITY);
+            stored.fill(EssenceRegistry.OFFERING, VentricleBalance.RITE_OFFERING + 100);
+            var stack = new ItemStack(VoidHeartBlocks.RAVENOUS_STORAGE);
+            stack.set(VoidHeartDataComponents.ESSENCE_STORAGE, stored);
+            offeringStore = BlockPos.betweenClosedStream(CRADLE.offset(-3, 0, -3), CRADLE.offset(3, 3, 3)).map(BlockPos::immutable)
+                    .filter(pos -> level.getBlockState(pos).isAir() && !pos.equals(CRADLE.above()))
+                    .filter(pos -> RavenousRelayTile.scanLinks(level, pos).receivers().contains(CRADLE))
+                    .findFirst().orElseThrow(() -> new AssertionError("No open spot near the cradle sees it"));
+            level.setBlockAndUpdate(offeringStore, VoidHeartBlocks.RAVENOUS_STORAGE.defaultBlockState());
+            VoidHeartBlocks.RAVENOUS_STORAGE.setPlacedBy(level, offeringStore, VoidHeartBlocks.RAVENOUS_STORAGE.defaultBlockState(), null, stack);
         });
     }
 
@@ -163,9 +261,9 @@ public class TwinVentricleClientTest implements FabricClientGameTest
             cradle.offer(player, new ItemStack(VoidHeartItems.WRAITH_INK, 4));
             expect(cradle.ceremony().itemsComplete(), "Expected every item of the offering in");
         });
-        waitFor(context, server, 200, "Expected the cradle to drink the skull and kindle", minecraft -> cradle(minecraft).ceremony().phase() == Phase.KINDLING);
-        expect(server.computeOnServer(minecraft -> ((ExperienceSkullTile) minecraft.overworld().getBlockEntity(SKULL)).getExperience()) == 0,
-                "Expected the skull drained");
+        waitFor(context, server, 600, "Expected the cradle to drink its Offering and kindle", minecraft -> cradle(minecraft).ceremony().phase() == Phase.KINDLING);
+        int left = server.computeOnServer(minecraft -> ((RavenousStorageTile) minecraft.overworld().getBlockEntity(offeringStore)).amountOf(EssenceRegistry.OFFERING));
+        expect(left == 100, "Expected the cradle to drink " + VentricleBalance.RITE_OFFERING + " Offering, the store holds " + left);
     }
 
     private static void basinsKindle(ClientGameTestContext context, TestServerContext server)

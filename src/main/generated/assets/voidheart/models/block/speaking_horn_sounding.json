@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "voidheart:block/speaking_horn_front_sounding",
+    "side": "voidheart:block/voidstone",
+    "top": "voidheart:block/voidstone"
+  }
+}

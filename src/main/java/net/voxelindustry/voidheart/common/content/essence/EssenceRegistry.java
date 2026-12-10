@@ -9,15 +9,18 @@ import net.minecraft.core.WritableRegistry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 
+import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 
+import java.util.Arrays;
 import java.util.Map;
+import java.util.Objects;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -49,6 +52,8 @@ public class EssenceRegistry
     public static ResourceKey<EssenceType> KEY_FIERY;
     public static ResourceKey<EssenceType> KEY_SUFFERING;
     public static ResourceKey<EssenceType> KEY_CONTRAVOID;
+    public static ResourceKey<EssenceType> KEY_VOID;
+    public static ResourceKey<EssenceType> KEY_OFFERING;
 
     public static EssenceType EMPTY;
     public static EssenceType STILLNESS;
@@ -61,6 +66,16 @@ public class EssenceRegistry
      * Born where the void reacts with the world, such as a spike bleeding a tainted ley node. Collectors attune to it with an azurium shard.
      */
     public static EssenceType CONTRAVOID;
+    /**
+     * Drawn from where the void stands open in the world: a fissure, in a trickle, and an armillary holding a way open, more the deeper the way goes.
+     * Collectors attune to it with voidstone.
+     */
+    public static EssenceType VOID;
+    /**
+     * Experience given up: orbs that come to rest near a collector and Experience Skulls in its reach. Collectors attune to it with a bottle o' enchanting
+     * or an Experience Skull.
+     */
+    public static EssenceType OFFERING;
 
     public static void bootstrap()
     {
@@ -68,8 +83,7 @@ public class EssenceRegistry
 
         KEY_EMPTY = ESSENCE_REGISTRY.getResourceKey(EMPTY = createEssenceType("empty",
                 MODID + ".aspect.unattuned",
-                null,
-                Items.AIR)
+                null)
         ).get();
         KEY_STILLNESS = ESSENCE_REGISTRY.getResourceKey(STILLNESS = createEssenceType("stillness",
                 MODID + ".aspect.stillness",
@@ -91,18 +105,33 @@ public class EssenceRegistry
                 null,
                 VoidHeartItems.AZURIUM_SHARD)
         ).get();
+        KEY_VOID = ESSENCE_REGISTRY.getResourceKey(VOID = createEssenceType("void",
+                MODID + ".aspect.void",
+                null,
+                VoidHeartBlocks.VOIDSTONE)
+        ).get();
+        KEY_OFFERING = ESSENCE_REGISTRY.getResourceKey(OFFERING = createEssenceType("offering",
+                MODID + ".aspect.offering",
+                null,
+                Items.EXPERIENCE_BOTTLE,
+                VoidHeartBlocks.EXPERIENCE_SKULL)
+        ).get();
     }
 
-    private static EssenceType createEssenceType(String identifierPath, String translatableName, TagKey<Block> consumables, Item catalyst)
+    /**
+     * Catalysts left null, as mod items are in unit tests that bootstrap the essences without the mod's registries, are skipped.
+     */
+    private static EssenceType createEssenceType(String identifierPath, String translatableName, TagKey<Block> consumables, ItemLike... catalysts)
     {
         var key = ResourceKey.create(ESSENCE_REGISTRY_TYPE, Identifier.fromNamespaceAndPath(MODID, identifierPath));
-        var essenceType = new EssenceType(key.identifier(), translatableName, consumables, catalyst);
+        var items = Arrays.stream(catalysts).filter(Objects::nonNull).map(ItemLike::asItem).filter(item -> item != Items.AIR).toList();
+        var essenceType = new EssenceType(key.identifier(), translatableName, consumables, items);
         ESSENCE_REGISTRY.register(key, essenceType, RegistrationInfo.BUILT_IN);
         return essenceType;
     }
 
     public static EssenceType getTypeFromCatalyst(ItemStack stack)
     {
-        return ESSENCE_REGISTRY.stream().filter(type -> type.catalyst() != null && type != EMPTY && stack.is(type.catalyst())).findFirst().orElse(null);
+        return ESSENCE_REGISTRY.stream().filter(type -> type != EMPTY && type.catalysts().stream().anyMatch(stack::is)).findFirst().orElse(null);
     }
 }

@@ -16,6 +16,11 @@ public final class VoidHeartSounds
     {
     }
 
+    /** A place's air, as a biome's ambient sounds play it: the loop under everything, the mood out of the dark and the additions now and then. */
+    public record Ambience(SoundEvent loop, SoundEvent mood, SoundEvent additions)
+    {
+    }
+
     public static final MobSounds VOID_SKELETON = mob("void_skeleton");
     public static final MobSounds VOID_GHOUL    = mob("void_ghoul");
     public static final MobSounds WRAITH        = mob("wraith");
@@ -30,6 +35,12 @@ public final class VoidHeartSounds
     public static final MobSounds STALKING_WRAITH   = mob("stalking_wraith");
     public static final MobSounds FALLEN_BISHOP     = mob("fallen_bishop");
     public static final MobSounds MALIGNANT_BOULDER = mob("malignant_boulder");
+    public static final MobSounds INGROWN = mob("ingrown");
+    public static final MobSounds CONDUCTOR = mob("conductor");
+    public static final MobSounds CRIER = mob("crier");
+    public static final MobSounds DIVER = mob("diver");
+    public static final MobSounds REGISTRAR = mob("registrar");
+    public static final MobSounds PENDULUM = mob("pendulum");
     public static final MobSounds LEGIONARY         = mob("legionary");
     public static final MobSounds CENTURION         = mob("centurion");
     public static final MobSounds LESSER_SHOGGOTH   = mob("lesser_shoggoth");
@@ -86,6 +97,32 @@ public final class VoidHeartSounds
     public static final SoundEvent BOULDER_SLAM     = register("entity.malignant_boulder.slam");
     public static final SoundEvent BOULDER_WARD     = register("entity.malignant_boulder.ward");
     public static final SoundEvent BOULDER_BREAK    = register("entity.malignant_boulder.break");
+    public static final SoundEvent INGROWN_GATHER   = register("entity.ingrown.gather");
+    public static final SoundEvent INGROWN_SLAM     = register("entity.ingrown.slam");
+    public static final SoundEvent INGROWN_RIDGE_RISE = register("block.ingrown_ridge.rise");
+    public static final SoundEvent INGROWN_KNOT_STIR  = register("block.ingrown_knot.stir");
+    public static final SoundEvent CONDUCTOR_DRINK    = register("entity.conductor.drink");
+    public static final SoundEvent CONDUCTOR_GATHER   = register("entity.conductor.gather");
+    public static final SoundEvent CONDUCTOR_RING     = register("entity.conductor.ring");
+    public static final SoundEvent CONDUCTOR_COIL_CRACKLE = register("block.conductor_coil.crackle");
+    public static final SoundEvent CRIER_DRAW         = register("entity.crier.draw");
+    public static final SoundEvent CRIER_CRY          = register("entity.crier.cry");
+    public static final SoundEvent CRIER_BELL_MOAN    = register("block.crier_bell.moan");
+    public static final SoundEvent DEAFENED_RINGING   = register("effect.deafened.ringing");
+    public static final SoundEvent DIVER_HISS         = register("entity.diver.hiss");
+    public static final SoundEvent DIVER_GRAB         = register("entity.diver.grab");
+    public static final SoundEvent DIVER_DRAW         = register("entity.diver.draw");
+    public static final SoundEvent DIVER_SPUTTER      = register("entity.diver.sputter");
+    public static final SoundEvent DIVER_RELEASE      = register("entity.diver.release");
+    public static final SoundEvent DIVER_HELMET_WHEEZE = register("block.diver_helmet.wheeze");
+    public static final SoundEvent REGISTRAR_STAMP    = register("entity.registrar.stamp");
+    public static final SoundEvent REGISTRAR_RIFFLE   = register("entity.registrar.riffle");
+    public static final SoundEvent REGISTRAR_FILE     = register("entity.registrar.file");
+    public static final SoundEvent PENDULUM_SWING     = register("entity.pendulum.swing");
+    public static final SoundEvent PENDULUM_LASH      = register("entity.pendulum.lash");
+    public static final SoundEvent PENDULUM_WINCH     = register("entity.pendulum.winch");
+    public static final SoundEvent PENDULUM_TURN      = register("entity.pendulum.turn");
+    public static final SoundEvent CATALOGUE_DRAWER_SPRING = register("block.catalogue_drawer.spring");
     public static final SoundEvent LEGIONARY_FRENZY = register("entity.legionary.frenzy");
     public static final SoundEvent LEGIONARY_CHOP   = register("entity.legionary.chop");
     public static final SoundEvent MARIONETTE_SNAP        = register("entity.marionette.snap");
@@ -239,6 +276,41 @@ public final class VoidHeartSounds
     public static final SoundEvent CRUMBLE_TRICKLE       = register("block.crumbling_rock.trickle");
     public static final SoundEvent CRUMBLE_FALL          = register("block.crumbling_rock.fall");
 
+    // The Daedalus's bulkheads
+    public static final SoundEvent BULKHEAD_GRIND        = register("block.bulkhead.grind");
+    public static final SoundEvent BULKHEAD_CLANK        = register("block.bulkhead.clank");
+    public static final SoundEvent BULKHEAD_SLAM         = register("block.bulkhead.slam");
+    public static final SoundEvent BULKHEAD_RAISE        = register("block.bulkhead.raise");
+    public static final SoundEvent CISTERN_INTAKE_STIR   = register("block.cistern_intake.stir");
+    public static final SoundEvent CISTERN_INTAKE_DRAW   = register("block.cistern_intake.draw");
+    public static final SoundEvent CISTERN_INTAKE_THROB  = register("block.cistern_intake.throb");
+    public static final SoundEvent SPEAKING_HORN_SOUND   = register("block.speaking_horn.sound");
+    public static final SoundEvent ARC_COLLAR_CRACKLE    = register("block.arc_collar.crackle");
+    public static final SoundEvent ARC_COLLAR_ARC        = register("block.arc_collar.arc");
+    public static final SoundEvent ARC_COLLAR_STRIKE     = register("block.arc_collar.strike");
+    public static final SoundEvent ROLLING_STACKS_RATCHET = register("block.rolling_stacks.ratchet");
+    public static final SoundEvent ROLLING_STACKS_ROLL    = register("block.rolling_stacks.roll");
+    public static final SoundEvent ROLLING_STACKS_CRUSH   = register("block.rolling_stacks.crush");
+    public static final SoundEvent ROLLING_STACKS_JAM     = register("block.rolling_stacks.jam");
+    public static final SoundEvent SWINGING_FLIGHT_RATTLE = register("block.swinging_flight.rattle");
+    public static final SoundEvent SWINGING_FLIGHT_GRIND  = register("block.swinging_flight.grind");
+    public static final SoundEvent SWINGING_FLIGHT_SWING  = register("block.swinging_flight.swing");
+    public static final SoundEvent SWINGING_FLIGHT_LOCK   = register("block.swinging_flight.lock");
+    public static final SoundEvent WRITHING_WALL_RIPPLE  = register("block.writhing_wall.ripple");
+    public static final SoundEvent WRITHING_WALL_SWALLOW = register("block.writhing_wall.swallow");
+    public static final SoundEvent WRITHING_WALL_SQUEEZE = register("block.writhing_wall.squeeze");
+    public static final SoundEvent WRITHING_WALL_STRIKE  = register("block.writhing_wall.strike");
+    public static final SoundEvent WRITHING_WALL_SPIT    = register("block.writhing_wall.spit");
+
+    // The Daedalus's air, theme by theme, and the chasms between its districts. None borrows a hazard's or a warden's sound, so a warning stays a warning
+    public static final Ambience DAEDALUS_ARCHIVE        = ambience("daedalus.archive");
+    public static final Ambience DAEDALUS_WARREN         = ambience("daedalus.warren");
+    public static final Ambience DAEDALUS_GALLERY        = ambience("daedalus.gallery");
+    public static final Ambience DAEDALUS_CISTERN        = ambience("daedalus.cistern");
+    public static final Ambience DAEDALUS_STAIRWELL      = ambience("daedalus.stairwell");
+    public static final Ambience DAEDALUS_WRITHING       = ambience("daedalus.writhing");
+    public static final Ambience DAEDALUS_CHASM          = ambience("daedalus.chasm");
+
     // A rite at the Void Altar, low and breathing; the second of a pair is layered under the first and has no subtitle of its own
     public static final SoundEvent ALTAR_IGNITE          = register("block.void_altar.ignite");
     public static final SoundEvent ALTAR_HUM             = register("block.void_altar.hum");
@@ -285,6 +357,12 @@ public final class VoidHeartSounds
     public static void register()
     {
         // Touching the class is enough to register the sounds
+    }
+
+    private static Ambience ambience(String name)
+    {
+        var prefix = "ambient." + name + ".";
+        return new Ambience(register(prefix + "loop"), register(prefix + "mood"), register(prefix + "additions"));
     }
 
     private static MobSounds mob(String name)

@@ -5,10 +5,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.phys.Vec3;
-
-import java.util.ArrayList;
-import java.util.Comparator;
 
 /**
  * Suffering essence, drawn by collectors attuned to it from the mobs dying around them. A Malignant Tormenter feeds
@@ -46,26 +42,6 @@ public final class SufferingHarvest
      */
     public static int emit(ServerLevel level, BlockPos source, int amount)
     {
-        var collectors = new ArrayList<RavenousCollectorTile>();
-        RelayNetwork.forEachTileInRange(level, source, RANGE, tile ->
-        {
-            if (tile instanceof RavenousCollectorTile collector && collector.storage().type() == EssenceRegistry.SUFFERING
-                    && collector.storage().spaceLeft() > 0)
-                collectors.add(collector);
-        });
-        if (collectors.isEmpty())
-            return 0;
-
-        var center = Vec3.atCenterOf(source);
-        collectors.sort(Comparator.comparingDouble(collector -> Vec3.atCenterOf(collector.getBlockPos()).distanceToSqr(center)));
-
-        var given = 0;
-        for (var collector : collectors)
-        {
-            if (given >= amount)
-                break;
-            given += collector.draw(EssenceRegistry.SUFFERING, amount - given, source);
-        }
-        return given;
+        return CollectorDraw.emit(level, source, RANGE, EssenceRegistry.SUFFERING, amount);
     }
 }

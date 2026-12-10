@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=east,lead=false": {
+      "model": "voidheart:block/flight_turntable",
+      "y": 90
+    },
+    "facing=east,lead=true": {
+      "model": "voidheart:block/flight_turntable",
+      "y": 90
+    },
+    "facing=north,lead=false": {
+      "model": "voidheart:block/flight_turntable"
+    },
+    "facing=north,lead=true": {
+      "model": "voidheart:block/flight_turntable"
+    },
+    "facing=south,lead=false": {
+      "model": "voidheart:block/flight_turntable",
+      "y": 180
+    },
+    "facing=south,lead=true": {
+      "model": "voidheart:block/flight_turntable",
+      "y": 180
+    },
+    "facing=west,lead=false": {
+      "model": "voidheart:block/flight_turntable",
+      "y": 270
+    },
+    "facing=west,lead=true": {
+      "model": "voidheart:block/flight_turntable",
+      "y": 270
+    }
+  }
+}

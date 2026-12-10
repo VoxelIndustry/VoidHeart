@@ -6,7 +6,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.armor.ArmorDrain;
 import net.voxelindustry.voidheart.common.content.armor.ArmorGrids;
 import net.voxelindustry.voidheart.common.content.armor.ArmorGrids.Placement;
@@ -27,7 +26,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * The Void Armor's runes, each on a slate set in a Rune Mount in the frame's core. A Cast mount lets its rune go on its key after the racks', aimed where the
  * wearer looks as a staff casts; a Wound mount answers a creature that hurts the wearer, as an armor piece does. Each answer is paid in void energy from the
  * frame's battery, {@value net.voxelindustry.voidheart.common.content.armor.ArmorBalance#RUNE_DRAIN_PER_CHARGE} for each point of essence a staff would
- * spend, so every rune is sortie time given up. An Offering is still paid in experience, and a Void rune still answers only where the void reaches.
+ * spend, so every rune is sortie time given up. A Void rune still answers only where the void reaches.
  * <p>
  * Only a frame fully on answers, and it cuts its runes with the arc as it runs low. A rune heavier than its wearer bears doesn't answer them. Each mount
  * rests after answering: a Cast as long as a staff would, a Wound as long as an armor piece.
@@ -103,7 +102,7 @@ public final class FrameRunes
     }
 
     /**
-     * Takes the answer's price from the frame, or for an Offering from the wearer's experience, and the corruption a Fouled rune asks.
+     * Takes the answer's price from the frame, and the corruption a Fouled rune asks.
      *
      * @return null once paid, else the key of what the wearer is told, empty when they were already told
      */
@@ -114,8 +113,6 @@ public final class FrameRunes
         int cost = RuneBalance.castCost(rune);
         if (element == Glyph.VOID && !RunePayment.voidReaches(wearer.level(), wearer.blockPosition()))
             return "rune_staff.unfolded";
-        if (element == Glyph.OFFERING)
-            return RunePayment.pay(wearer, ItemStack.EMPTY, rune, element, cost) ? null : "rune_staff.ungiven";
         long drain = ArmorDrain.runeCost(cost);
         if (!wearer.hasInfiniteMaterials())
         {

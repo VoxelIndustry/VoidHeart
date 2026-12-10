@@ -115,30 +115,6 @@ class BeamResolverTest
     }
 
     @Test
-    void resolve_givenExperienceSkullsOnPairs_thenListsThemWithoutRetuning()
-    {
-        var focus = FORGE.north();
-        view.forge(FORGE);
-        view.track(FORGE, Direction.NORTH, 0);
-        view.focus(focus, Direction.SOUTH);
-
-        view.track(focus, Direction.NORTH, 2);
-        view.emitter(focus, Direction.NORTH, 7, BeamNodeKind.PILLAR);
-        var first = view.skullMid(focus, Direction.NORTH, 1);
-
-        view.track(focus, Direction.EAST, 1);
-        view.collectorEmitter(focus, Direction.EAST, 4, FIERY);
-        var second = view.skullMid(focus, Direction.EAST, 0);
-
-        var resolution = BeamResolver.resolve(view, FORGE);
-
-        assertThat(resolution.error()).isEmpty();
-        assertThat(resolution.experienceSources()).containsExactlyInAnyOrder(first, second);
-        assertThat(resolution.result().unattuned()).isEqualTo(2);
-        assertThat(resolution.result().amount(FIERY)).isEqualTo(1);
-    }
-
-    @Test
     void resolve_givenConduitsBothDirections_thenConduitBothDirection()
     {
         view.forge(FORGE);
@@ -295,22 +271,51 @@ class BeamResolverTest
     }
 
     @Test
-    void tracks_givenBrokenBranch_thenKeepsTheTracksWalkedBeforeIt()
+    void resolve_givenFocusBranchWithNothingAtItsEnd_thenLeavesItUnused()
     {
         var focus = FORGE.north(4);
         view.forge(FORGE);
         view.track(FORGE, Direction.NORTH, 1);
         view.focus(focus, Direction.SOUTH);
-        // The focus walks its east input before its west one
         view.track(focus, Direction.EAST, 1);
         view.emitter(focus, Direction.EAST, 4, BeamNodeKind.PILLAR);
-        // A branch with conduits but nothing at its end
-        view.track(focus, Direction.WEST, 1);
+        // A branch with conduits and monoliths but no pillar, focus or collector at its end
+        view.track(focus, Direction.WEST, 2);
 
         var resolution = BeamResolver.resolve(view, FORGE);
 
-        assertThat(resolution.isValid()).isFalse();
-        assertThat(resolution.tracks()).extracting(BeamTrack::direction).containsExactly(Direction.EAST);
+        assertThat(resolution.error()).isEmpty();
+        assertThat(resolution.result()).isEqualTo(BeamComposition.unattuned(2));
+        assertThat(resolution.totalPairs()).isEqualTo(2);
+        assertThat(resolution.collectorContributions()).isEmpty();
+        assertThat(resolution.tracks()).extracting(BeamTrack::direction).containsExactlyInAnyOrder(Direction.EAST, Direction.NORTH);
+    }
+
+    @Test
+    void resolve_givenFocusBranchEmitterOffItsPairs_thenStillNoPillarAtEnd()
+    {
+        var focus = FORGE.north(4);
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 1);
+        view.focus(focus, Direction.SOUTH);
+        view.track(focus, Direction.EAST, 1);
+        view.emitter(focus, Direction.EAST, 4, BeamNodeKind.PILLAR);
+        view.track(focus, Direction.WEST, 1);
+        view.collectorEmitter(focus, Direction.WEST, 5, FIERY);
+
+        assertError(FormationError.NO_PILLAR_AT_END);
+        // The focus walks its east input before its west one, and a failed resolution keeps the tracks walked before
+        // it for the slot hints
+        assertThat(BeamResolver.resolve(view, FORGE).tracks()).extracting(BeamTrack::direction).containsExactly(Direction.EAST);
+    }
+
+    @Test
+    void resolve_givenForgeTrackWithNothingAtItsEnd_thenNoPillarAtEnd()
+    {
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 1);
+
+        assertError(FormationError.NO_PILLAR_AT_END);
     }
 
     private void assertError(FormationError expected)
@@ -378,13 +383,6 @@ class BeamResolverTest
             var pos = at(origin, d, 3 * pairIndex + 3, 0, 3);
             kinds.put(pos, BeamNodeKind.COLLECTOR);
             aspects.put(pos, aspect);
-            return pos;
-        }
-
-        BlockPos skullMid(BlockPos origin, Direction d, int pairIndex)
-        {
-            var pos = at(origin, d, 3 * pairIndex + 3, 0, 3);
-            kinds.put(pos, BeamNodeKind.EXPERIENCE_SKULL);
             return pos;
         }
 

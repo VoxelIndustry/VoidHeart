@@ -6,6 +6,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.voxelindustry.voidheart.common.content.essence.EssenceStorage;
+import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.essence.RavenousCollectorTile;
 import org.jspecify.annotations.Nullable;
 import snownee.jade.api.BlockAccessor;
@@ -74,7 +75,7 @@ public class EssenceStorageProvider implements IServerDataProvider<BlockAccessor
             if (!data.contains(TYPE_NAME))
                 return;
 
-            tooltip.add(Component.translatable(data.getStringOr(TYPE_NAME, "")));
+            tooltip.add(EssenceType.named(data.getStringOr(TYPE_NAME, "")));
             tooltip.append(Component.literal("  " + data.getIntOr(AMOUNT, 0) + " / " + data.getIntOr(MAX_AMOUNT, 0)));
 
             if (!data.contains(STALL))

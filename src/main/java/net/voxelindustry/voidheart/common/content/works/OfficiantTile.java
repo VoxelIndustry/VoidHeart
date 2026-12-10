@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.content.works;
 
+import net.voxelindustry.voidheart.common.content.essence.RavenousStorageMatrixBlock;
+import net.voxelindustry.voidheart.common.content.essence.GreatRavenousStorageBlock;
 import lombok.Getter;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.core.BlockPos;
@@ -311,7 +313,7 @@ public class OfficiantTile extends TileBase
         var spoken = buildingHeld(level.getServer(), owner);
         var picked = new WorksRecipe[1];
         var queue = WorksState.get(level.getServer()).of(owner);
-        var batched = station.kind() == StationKind.FURNACE;
+        var batched = station.kind().isBatched();
         var claimed = queue.claimBatch(station.kind(), task ->
         {
             var source = catalogue.source(task.recipe());
@@ -392,7 +394,7 @@ public class OfficiantTile extends TileBase
             if (placed >= WorksBalance.REBUILD_PER_PASS || charge < WorksBalance.ITEM_COST)
                 break;
             var state = cell.state();
-            if (!state.canSurvive(level, cell.pos()))
+            if (!state.canSurvive(level, cell.pos()) || !hasRoomFor(level, cell.pos(), state))
                 continue;
             int items = BuildProjectorTile.itemsFor(state);
             var item = ItemVariant.of(state.getBlock().asItem());
@@ -403,6 +405,7 @@ public class OfficiantTile extends TileBase
                 continue;
             if (items > 0)
                 hoard.extract(item, items);
+            settle(level, cell.pos(), state, item);
             charge -= WorksBalance.ITEM_COST;
             var sound = state.getSoundType();
             level.playSound(null, cell.pos(), sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1) / 2, sound.getPitch() * 0.8F);
@@ -412,6 +415,31 @@ public class OfficiantTile extends TileBase
         }
         if (placed > 0)
             setChanged();
+    }
+
+    /**
+     * A storage matrix's core stands only with its six columns' spots free, as when a player places it.
+     */
+    private static boolean hasRoomFor(ServerLevel level, BlockPos pos, BlockState state)
+    {
+        if (!(state.getBlock() instanceof RavenousStorageMatrixBlock))
+            return true;
+        for (var face : RavenousStorageMatrixBlock.FACES)
+        {
+            var beside = pos.relative(face);
+            if (level.isOutsideBuildHeight(beside) || !level.getBlockState(beside).canBeReplaced())
+                return false;
+        }
+        return true;
+    }
+
+    /**
+     * What a player's placing would do beside setting the block: a matrix's core raises its columns, and a great storage's block joins its cube.
+     */
+    private static void settle(ServerLevel level, BlockPos pos, BlockState state, ItemVariant item)
+    {
+        if (state.getBlock() instanceof RavenousStorageMatrixBlock || state.getBlock() instanceof GreatRavenousStorageBlock)
+            state.getBlock().setPlacedBy(level, pos, state, null, item.toStack());
     }
 
     /**
@@ -528,7 +556,7 @@ public class OfficiantTile extends TileBase
             abortLaying(level, hoard, station);
             return;
         }
-        if (station.kind() == StationKind.TABLE)
+        if (station.kind().isInstant())
             fold(level, fold, laid.back().isEmpty() ? ItemStack.EMPTY : laid.back().getFirst(), OfficiantFolds.PASS, laid.grid());
         else
             fold(level, fold, ItemStack.EMPTY, OfficiantFolds.LAY);
@@ -567,7 +595,7 @@ public class OfficiantTile extends TileBase
     }
 
     /**
-     * Lets go of a craft whose station went away or was replaced once it was laid out. A table's craft was over when laid, and what still waits where
+     * Lets go of a craft whose station went away or was replaced once it was laid out. A table's or stonecutter's craft was over when laid, and what still waits where
      * the station's block stands is taken back, such as a forge's result whose source pillar was taken or a furnace's batch, the crafts it made counting
      * as done. Any other is lost with its station and counts again.
      */
@@ -576,7 +604,7 @@ public class OfficiantTile extends TileBase
         var works = WorksState.get(level.getServer()).edit(owner);
         var left = Stations.leftAt(level, workedAt, ticket);
         held.addAll(left.items());
-        if (claim.station() == StationKind.TABLE)
+        if (claim.station().isInstant())
             works.finish(claim);
         else
             works.finish(claim, left.done());

@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=east,sounding=false": {
+      "model": "voidheart:block/speaking_horn",
+      "y": 90
+    },
+    "facing=east,sounding=true": {
+      "model": "voidheart:block/speaking_horn_sounding",
+      "y": 90
+    },
+    "facing=north,sounding=false": {
+      "model": "voidheart:block/speaking_horn"
+    },
+    "facing=north,sounding=true": {
+      "model": "voidheart:block/speaking_horn_sounding"
+    },
+    "facing=south,sounding=false": {
+      "model": "voidheart:block/speaking_horn",
+      "y": 180
+    },
+    "facing=south,sounding=true": {
+      "model": "voidheart:block/speaking_horn_sounding",
+      "y": 180
+    },
+    "facing=west,sounding=false": {
+      "model": "voidheart:block/speaking_horn",
+      "y": 270
+    },
+    "facing=west,sounding=true": {
+      "model": "voidheart:block/speaking_horn_sounding",
+      "y": 270
+    }
+  }
+}

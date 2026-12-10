@@ -125,7 +125,7 @@ public class OfficiantClientTest implements FabricClientGameTest
         var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
         var coffer = pockets.getHeartData(owner).pocketPos().offset(3, 0, 3);
         voidLevel.setBlockAndUpdate(coffer, HoardContent.HOARD_COFFER.defaultBlockState());
-        ((HoardCofferTile) voidLevel.getBlockEntity(coffer)).setBundle(new ItemStack(CrystalBundles.bundle(CrystalKind.RUBRUM, BundleSize.LARGE)));
+        ((HoardCofferTile) voidLevel.getBlockEntity(coffer)).setBundle(new ItemStack(CrystalBundles.bundle(CrystalKind.MEMORIAM, BundleSize.LARGE)));
 
         var level = minecraft.overworld();
         level.setBlockAndUpdate(WELL, CreativeEnergyContent.CREATIVE_VOID_WELL.defaultBlockState());
@@ -797,7 +797,7 @@ public class OfficiantClientTest implements FabricClientGameTest
             pockets.createPocket(voidLevel, ABSENT_OWNER);
             var coffer = pockets.getHeartData(ABSENT_OWNER).pocketPos().offset(3, 0, 3);
             voidLevel.setBlockAndUpdate(coffer, HoardContent.HOARD_COFFER.defaultBlockState());
-            ((HoardCofferTile) voidLevel.getBlockEntity(coffer)).setBundle(new ItemStack(CrystalBundles.bundle(CrystalKind.RUBRUM, BundleSize.SMALL)));
+            ((HoardCofferTile) voidLevel.getBlockEntity(coffer)).setBundle(new ItemStack(CrystalBundles.bundle(CrystalKind.MEMORIAM, BundleSize.SMALL)));
 
             var level = minecraft.overworld();
             level.setBlockAndUpdate(ABSENT_TABLE, Blocks.CRAFTING_TABLE.defaultBlockState());

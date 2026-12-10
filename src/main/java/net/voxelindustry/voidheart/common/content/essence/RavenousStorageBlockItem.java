@@ -33,7 +33,7 @@ public class RavenousStorageBlockItem extends BlockItem
         var storage = stack.get(VoidHeartDataComponents.ESSENCE_STORAGE);
         if (storage != null)
         {
-            tooltip.accept(Component.translatable(storage.type().translatableName()));
+            tooltip.accept(storage.type().named());
             tooltip.accept(Component.literal(storage.amount() + " / " + storage.maximumAmount()));
         }
 
@@ -44,7 +44,7 @@ public class RavenousStorageBlockItem extends BlockItem
             {
                 var type = matrix.types()[index];
                 if (type != null && matrix.amounts()[index] > 0)
-                    tooltip.accept(Component.translatable(type.translatableName())
+                    tooltip.accept(type.named()
                             .append(Component.literal("  " + matrix.amounts()[index] + " / " + matrix.maximumAmount())));
             }
         }

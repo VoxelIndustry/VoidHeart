@@ -82,6 +82,15 @@ public final class VoidHeartEffects
             Identifier.fromNamespaceAndPath(MODID, "void_sickness"),
             new VoidSicknessEffect(VOID_SICKNESS_COLOR));
 
+    private static final int DEAFENED_COLOR = 0x8F78B8;
+
+    /**
+     * Deafened, by the Crier's cry: on the deafened player's client the world goes muffled under a ringing, and no creature can be heard at all.
+     */
+    public static final Holder<MobEffect> DEAFENED = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT,
+            Identifier.fromNamespaceAndPath(MODID, "deafened"),
+            new DisplayEffect(MobEffectCategory.HARMFUL, DEAFENED_COLOR));
+
     private VoidHeartEffects()
     {
     }

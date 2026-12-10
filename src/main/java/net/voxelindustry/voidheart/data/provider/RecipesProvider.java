@@ -110,10 +110,6 @@ public class RecipesProvider extends FabricRecipeProvider
          */
         private static final int ENDER_SHARD_TIME = ALTAR_TIME * 3;
         private static final int SIN_INFUSION_TIME = 40;
-        /**
-         * About fifteen levels, drawn from the experience skulls around the altar.
-         */
-        private static final int SIN_INFUSION_EXPERIENCE = 315;
 
         VoidHeartRecipeProvider(BootstrapContext<Recipe<?>> recipes, BootstrapContext<Advancement> advancements)
         {
@@ -842,8 +838,7 @@ public class RecipesProvider extends FabricRecipeProvider
                 var patch = DataComponentPatch.builder().set(VoidHeartDataComponents.SIN, sin).build();
                 var recipe = new AltarRecipe(altarRecipeId("sin_infusion_" + sin.getSerializedName()), ItemStackTransformIngredient.patching(patch),
                         new ItemTagRecipeIngredient(VoidHeartTags.SIN_INFUSABLE), SIN_INFUSION_TIME,
-                        ingredients(ingot, ingot, ingot, ingot, sinFlask(sin)))
-                        .withExperience(SIN_INFUSION_EXPERIENCE);
+                        ingredients(ingot, ingot, ingot, ingot, sinFlask(sin)));
                 saveAltarRecipe(recipe, ingot);
             }
 
@@ -852,8 +847,7 @@ public class RecipesProvider extends FabricRecipeProvider
             var gluttony = DataComponentPatch.builder().set(VoidHeartDataComponents.SIN, Sin.GLUTTONY).build();
             saveAltarRecipe(new AltarRecipe(altarRecipeId("ravenous_digging"), ItemStackTransformIngredient.patching(gluttony),
                     new ItemTagRecipeIngredient(VoidHeartTags.SIN_DIGGABLE), SIN_INFUSION_TIME,
-                    ingredients(ravenousGold, ravenousGold, ravenousGold, ravenousGold, sinFlask(Sin.GLUTTONY)))
-                    .withExperience(SIN_INFUSION_EXPERIENCE), ravenousGold);
+                    ingredients(ravenousGold, ravenousGold, ravenousGold, ravenousGold, sinFlask(Sin.GLUTTONY))), ravenousGold);
 
             var cleansing = DataComponentPatch.builder().remove(VoidHeartDataComponents.SIN).build();
             saveAltarRecipe(new AltarRecipe(altarRecipeId("sin_cleansing"), ItemStackTransformIngredient.patching(cleansing),
@@ -1030,16 +1024,9 @@ public class RecipesProvider extends FabricRecipeProvider
 
         private void offerShatterForgeRecipe(ItemLike input, ItemLike output, int outputCount, int time, int monolithCount, int draw, Map<EssenceType, Integer> aspects)
         {
-            offerShatterForgeRecipe(input, output, outputCount, time, monolithCount, draw, aspects, 0);
-        }
-
-        private void offerShatterForgeRecipe(ItemLike input, ItemLike output, int outputCount, int time, int monolithCount, int draw, Map<EssenceType, Integer> aspects,
-                                             int experience)
-        {
             var recipeId = Identifier.fromNamespaceAndPath(MODID, "shatterforge/" + getConversionRecipeName(output, input));
 
-            var recipe = new ShatterForgeRecipe(recipeId, new ItemStack(output, outputCount), new ItemStack(input), time, monolithCount, aspects, draw)
-                    .withExperience(experience);
+            var recipe = new ShatterForgeRecipe(recipeId, new ItemStack(output, outputCount), new ItemStack(input), time, monolithCount, aspects, draw);
 
             new RecipeBaseBuilder(recipe, RecipeCategory.MISC)
                     .unlockedBy(getHasName(input), has(input))

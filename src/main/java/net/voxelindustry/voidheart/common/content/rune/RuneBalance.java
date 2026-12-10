@@ -9,8 +9,6 @@ public final class RuneBalance
 
     /** Essence an element glyph draws from the Graving Table when laid. */
     public static final int ELEMENT_ESSENCE    = 250;
-    /** Experience levels a Void or Offering glyph takes when laid, since neither is an essence. */
-    public static final int ELEMENT_EXPERIENCE = 3;
     /** Essence each aspect's tank in the Graving Table holds. */
     public static final int TABLE_TANK         = 1_000;
 
@@ -187,18 +185,14 @@ public final class RuneBalance
     public static final int    OFFERING_SHIELD_TICKS = 200;
     public static final int    QUICKEN_TICKS         = 200;
     public static final int    SHRINE_TICKS          = 60;
-    /** An Offering Beam binds a tether: how long it holds, how often it gives, what each pulse mends and the charge a pulse would draw, paid in experience. */
+    /** An Offering Beam binds a tether: how long it holds, how often it gives and what each pulse mends, and the charge its cast draws more for them. */
     public static final int    TETHER_TICKS          = 100;
     public static final int    TETHER_PULSE_TICKS    = 10;
     public static final float  TETHER_HEAL           = 1.5F;
-    public static final int    TETHER_PULSE_COST     = 4;
+    public static final int    TETHER_COST           = 40;
     /** How long a Scoured rune slows the corruption rising in a player it reaches, and by how much. */
     public static final int    SCOUR_TAINT_TICKS     = 1200;
     public static final float  SCOUR_TAINT_SLOW      = 0.5F;
-    /** Experience points an Offering answer costs for each point of charge another element would draw. */
-    public static final float  OFFERING_POINTS_PER_CHARGE = 0.5F;
-    /** How far from its user, across, an Offering finds Experience Skulls to give from: as far as the altar reaches for them. */
-    public static final int    OFFERING_SKULL_RADIUS = 4;
 
     // How a rune's weight reads in its tooltip, in words: alone, light up to HEFT_LIGHT and heavy up to HEFT_HEAVY; against its holder, it weighs on them
     // from HEFT_ON_YOU_SHARE / HEFT_ON_YOU_DIVISOR of what they bear
@@ -279,7 +273,11 @@ public final class RuneBalance
 
     public static int castCost(Rune rune)
     {
-        return CAST_BASE + CAST_PER_WEIGHT * rune.weight();
+        int cost = CAST_BASE + CAST_PER_WEIGHT * rune.weight();
+        // An Offering Beam's tether mends pulse by pulse for its whole course, all paid by the cast
+        if (rune.has(Glyph.OFFERING) && rune.has(Glyph.BEAM))
+            cost += TETHER_COST;
+        return cost;
     }
 
     /**
@@ -306,7 +304,6 @@ public final class RuneBalance
     {
         /** The element's own essence, from the table's tanks */
         ESSENCE,
-        EXPERIENCE,
         /** Graving Ink from the inscriber's inventory, one per cell the glyph covers */
         INK,
         /** A crystal shard of the temper's habit, of any crystal */
@@ -325,9 +322,7 @@ public final class RuneBalance
             return new Cost(Payment.CORRUPTION, PROFANE_LAYING);
         return switch (glyph.role())
         {
-            case ELEMENT -> glyph == Glyph.VOID || glyph == Glyph.OFFERING
-                            ? new Cost(Payment.EXPERIENCE, ELEMENT_EXPERIENCE)
-                            : new Cost(Payment.ESSENCE, ELEMENT_ESSENCE);
+            case ELEMENT -> new Cost(Payment.ESSENCE, ELEMENT_ESSENCE);
             case TEMPER -> new Cost(Payment.SHARD, 1);
             case FORM, TRIGGER, TARGET -> new Cost(Payment.INK, glyph.shape().size());
         };

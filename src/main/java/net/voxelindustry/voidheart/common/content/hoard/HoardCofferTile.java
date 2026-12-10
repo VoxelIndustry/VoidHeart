@@ -21,7 +21,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * A coffer in a pocket, its rubrum bundle adding room to that pocket's hoard. It holds nothing itself: the hoard is kept as data, so the pocket can
+ * A coffer in a pocket, its memoriam bundle adding room to that pocket's hoard. It holds nothing itself: the hoard is kept as data, so the pocket can
  * stay unloaded. Its fill shows how full the hoard is.
  */
 public class HoardCofferTile extends TileBase
@@ -32,7 +32,7 @@ public class HoardCofferTile extends TileBase
     private ItemStack bundle = ItemStack.EMPTY;
     @Nullable
     private UUID owner;
-    /** How full the pocket's hoard is, from 0 to 1, as last sent to clients. */
+    /** How full the pocket's hoard is, from 0 to 1 and past 1 when it is kept over its room, as last sent to clients. */
     @Getter
     private float fill;
 
@@ -48,12 +48,22 @@ public class HoardCofferTile extends TileBase
     }
 
     /**
-     * @return whether the bundle is a rubrum bundle a coffer can hold
+     * @return whether the bundle is a memoriam bundle a coffer can take. Coffers set with a rubrum bundle before memoriam replaced it keep their
+     * room until that bundle is taken out, since {@link #capacity()} only reads the bundle's size.
      */
     public static boolean fits(ItemStack stack)
     {
+        return kindOf(stack) == CrystalKind.MEMORIAM;
+    }
+
+    /**
+     * @return the kind of crystal the bundle is, or null if it is no bundle
+     */
+    @Nullable
+    public static CrystalKind kindOf(ItemStack stack)
+    {
         var block = CrystalBundles.bundleOf(stack);
-        return block != null && CrystalBundles.kindOfBundle(block) == CrystalKind.RUBRUM;
+        return block == null ? null : CrystalBundles.kindOfBundle(block);
     }
 
     /**
@@ -116,7 +126,8 @@ public class HoardCofferTile extends TileBase
         if (owner != null && !bundle.isEmpty())
         {
             var hoard = PocketHoard.get(serverLevel.getServer()).of(owner);
-            next = hoard.capacity() == 0 ? 0 : Math.min(1, hoard.total() / (float) hoard.capacity());
+            // Not capped at 1, so a hoard kept over its room after a coffer breaks shows as over it
+            next = hoard.capacity() == 0 ? 0 : hoard.total() / (float) hoard.capacity();
         }
         if (Math.abs(next - fill) > 0.005F)
         {

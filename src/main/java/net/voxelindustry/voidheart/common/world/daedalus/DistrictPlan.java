@@ -1,6 +1,9 @@
 package net.voxelindustry.voidheart.common.world.daedalus;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.List;
+import java.util.Optional;
 
 /** What a district is made of, kept compact: a few kilobytes describing the lattice, drawn into blocks only when a chunk asks for it. */
 public final class DistrictPlan
@@ -31,6 +34,15 @@ public final class DistrictPlan
     private final Room[] voids;
     private final List<Landing> landings;
     private volatile DaedalusMobPlan mobs;
+    private volatile DaedalusGarrisons garrisons;
+    private volatile DaedalusBulkheads bulkheads;
+    private volatile List<DaedalusIntakes.Intake> intakes;
+    private volatile List<DaedalusHorns.Horn> horns;
+    private volatile List<DaedalusArcs.Pair> arcs;
+    private volatile List<DaedalusStacks.Bay> stacks;
+    private volatile List<DaedalusFlights.Flight> flights;
+    private volatile List<DaedalusDrawers.Drawer> drawers;
+    private volatile Optional<Room> pendulumAtrium;
     private final ShroudGate shroudGate;
 
     DistrictPlan(long worldSeed, DistrictPos pos, DaedalusTheme theme, byte[] kinds, byte[] faces, byte[] windows, short[] rooms, Room[] roomList, Room[] voids, List<Landing> landings)
@@ -144,6 +156,157 @@ public final class DistrictPlan
             if (mobs == null)
                 mobs = DaedalusMobPlan.of(this);
             return mobs;
+        }
+    }
+
+    /**
+     * Picked on first use, by the painter for strongboxes and by the mobs' plan for who stands where.
+     */
+    public DaedalusGarrisons garrisons()
+    {
+        var picked = garrisons;
+        if (picked != null)
+            return picked;
+        synchronized (this)
+        {
+            if (garrisons == null)
+                garrisons = DaedalusGarrisons.of(this);
+            return garrisons;
+        }
+    }
+
+    /**
+     * Picked on first use, by the chunk writer to set their lintels.
+     */
+    public DaedalusBulkheads bulkheads()
+    {
+        var picked = bulkheads;
+        if (picked != null)
+            return picked;
+        synchronized (this)
+        {
+            if (bulkheads == null)
+                bulkheads = DaedalusBulkheads.of(this);
+            return bulkheads;
+        }
+    }
+
+    /**
+     * The intakes grated into the floors of its flooded rooms, picked on first use.
+     */
+    public List<DaedalusIntakes.Intake> intakes()
+    {
+        var picked = intakes;
+        if (picked != null)
+            return picked;
+        synchronized (this)
+        {
+            if (intakes == null)
+                intakes = DaedalusIntakes.of(this);
+            return intakes;
+        }
+    }
+
+    /**
+     * The pairs of columns whose collars arc across a colonnade's aisles, picked on first use.
+     */
+    public List<DaedalusArcs.Pair> arcs()
+    {
+        var picked = arcs;
+        if (picked != null)
+            return picked;
+        synchronized (this)
+        {
+            if (arcs == null)
+                arcs = DaedalusArcs.of(this);
+            return arcs;
+        }
+    }
+
+    /**
+     * The bays of rolling stacks in its halls of shelves, picked on first use.
+     */
+    public List<DaedalusStacks.Bay> stacks()
+    {
+        var picked = stacks;
+        if (picked != null)
+            return picked;
+        synchronized (this)
+        {
+            if (stacks == null)
+                stacks = DaedalusStacks.of(this);
+            return stacks;
+        }
+    }
+
+    /**
+     * The swinging flights across its atriums, picked on first use.
+     */
+    public List<DaedalusFlights.Flight> flights()
+    {
+        var picked = flights;
+        if (picked != null)
+            return picked;
+        synchronized (this)
+        {
+            if (flights == null)
+                flights = DaedalusFlights.of(this);
+            return flights;
+        }
+    }
+
+    /**
+     * The atrium its Pendulum keeps, if it is a stairwell with one that suits it, picked on first use.
+     */
+    public @Nullable Room pendulumAtrium()
+    {
+        var picked = pendulumAtrium;
+        if (picked != null)
+            return picked.orElse(null);
+        synchronized (this)
+        {
+            if (pendulumAtrium == null)
+                pendulumAtrium = Optional.ofNullable(DaedalusPendulum.atrium(this));
+            return pendulumAtrium.orElse(null);
+        }
+    }
+
+    /** The well its Pendulum keeps, or null. */
+    public DaedalusPendulum.@Nullable Well pendulum()
+    {
+        var atrium = pendulumAtrium();
+        return atrium == null ? null : DaedalusPendulum.wellOf(this, atrium);
+    }
+
+    /**
+     * The catalogue drawers set into the walls of its Registrar's room, picked on first use, once the mobs' plan has placed the Registrar.
+     */
+    public List<DaedalusDrawers.Drawer> drawers()
+    {
+        var picked = drawers;
+        if (picked != null)
+            return picked;
+        synchronized (this)
+        {
+            if (drawers == null)
+                drawers = DaedalusDrawers.of(this);
+            return drawers;
+        }
+    }
+
+    /**
+     * The speaking horns set into its walls, picked on first use.
+     */
+    public List<DaedalusHorns.Horn> horns()
+    {
+        var picked = horns;
+        if (picked != null)
+            return picked;
+        synchronized (this)
+        {
+            if (horns == null)
+                horns = DaedalusHorns.of(this);
+            return horns;
         }
     }
 

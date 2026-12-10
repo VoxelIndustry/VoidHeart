@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -60,17 +61,17 @@ public final class FaceInscribing
     }
 
     /**
-     * What graving one face costs, all paid or none: ink, shards of each temper's habit, essence of each element, and experience levels. Profane glyphs are
+     * What graving one face costs, all paid or none: ink, shards of each temper's habit and essence of each element. Profane glyphs are
      * paid in the graver's own corruption, which can always be paid.
      */
-    record Price(int ink, Map<CrystalHabit, Integer> shards, Map<EssenceType, Integer> essences, int levels, int corruption)
+    record Price(int ink, Map<CrystalHabit, Integer> shards, Map<EssenceType, Integer> essences, int corruption)
     {
         static Price of(Rune rune)
         {
             return NOTHING.plus(rune).plusInk(RuneBalance.FACE_INK);
         }
 
-        static final Price NOTHING = new Price(0, Map.of(), Map.of(), 0, 0);
+        static final Price NOTHING = new Price(0, Map.of(), Map.of(), 0);
 
         /** This price and every glyph of the rune's. */
         Price plus(Rune rune)
@@ -79,7 +80,6 @@ public final class FaceInscribing
             var shards = new EnumMap<CrystalHabit, Integer>(CrystalHabit.class);
             shards.putAll(this.shards);
             var essences = new LinkedHashMap<>(this.essences);
-            int levels = this.levels;
             int corruption = this.corruption;
             for (var placement : rune.placements())
             {
@@ -89,17 +89,16 @@ public final class FaceInscribing
                 {
                     case INK -> ink += cost.amount();
                     case SHARD -> shards.merge(glyph.habit(), cost.amount(), Integer::sum);
-                    case EXPERIENCE -> levels += cost.amount();
                     case CORRUPTION -> corruption += cost.amount();
                     case ESSENCE -> essences.merge(GravingTableTile.essenceOf(glyph), cost.amount(), Integer::sum);
                 }
             }
-            return new Price(ink, shards, essences, levels, corruption);
+            return new Price(ink, shards, essences, corruption);
         }
 
         Price plusInk(int more)
         {
-            return new Price(ink + more, shards, essences, levels, corruption);
+            return new Price(ink + more, shards, essences, corruption);
         }
     }
 
@@ -178,8 +177,6 @@ public final class FaceInscribing
 
     static boolean affords(Player player, PocketHoard.@Nullable Hoard hoard, Price price)
     {
-        if (player.experienceLevel < price.levels())
-            return false;
         if (held(player, hoard, FaceInscribing::isInk) < price.ink())
             return false;
         for (var shard : price.shards().entrySet())
@@ -193,7 +190,6 @@ public final class FaceInscribing
 
     static void pay(ServerPlayer player, PocketHoard.@Nullable Hoard hoard, Price price)
     {
-        player.giveExperienceLevels(-price.levels());
         Corruption.raise(player, price.corruption());
         take(player, hoard, FaceInscribing::isInk, price.ink());
         for (var shard : price.shards().entrySet())
@@ -249,7 +245,7 @@ public final class FaceInscribing
             }
     }
 
-    /** Essence held by Ravenous Storages carried one to a stack, which keep it on the item. */
+    /** Essence held by Ravenous Storages carried, which keep it on the item. Storages holding the same stack together, each with its own. */
     private static long carriedEssence(Player player, EssenceType essence)
     {
         long found = 0;
@@ -257,13 +253,16 @@ public final class FaceInscribing
         for (int i = 0; i < inventory.getContainerSize(); i++)
         {
             var stack = inventory.getItem(i);
-            var storage = stack.getCount() == 1 ? stack.get(VoidHeartDataComponents.ESSENCE_STORAGE) : null;
+            var storage = stack.get(VoidHeartDataComponents.ESSENCE_STORAGE);
             if (storage != null && storage.type() == essence)
-                found += storage.amount();
+                found += (long) storage.amount() * stack.getCount();
         }
         return found;
     }
 
+    /**
+     * Drains carried storages one at a time: one drawn from a stack is split off it and put back apart, since it no longer holds what the rest do.
+     */
     private static int drainCarried(Player player, EssenceType essence, int amount)
     {
         int drained = 0;
@@ -271,12 +270,19 @@ public final class FaceInscribing
         for (int i = 0; i < inventory.getContainerSize() && drained < amount; i++)
         {
             var stack = inventory.getItem(i);
-            var storage = stack.getCount() == 1 ? stack.get(VoidHeartDataComponents.ESSENCE_STORAGE) : null;
+            var storage = stack.get(VoidHeartDataComponents.ESSENCE_STORAGE);
             if (storage == null || storage.type() != essence || storage.amount() <= 0)
                 continue;
-            var copy = storage.copy();
-            drained += copy.drain(essence, amount - drained);
-            stack.set(VoidHeartDataComponents.ESSENCE_STORAGE, copy);
+            while (drained < amount && !stack.isEmpty())
+            {
+                var one = stack.getCount() == 1 ? stack : stack.split(1);
+                var copy = storage.copy();
+                drained += copy.drain(essence, amount - drained);
+                one.set(VoidHeartDataComponents.ESSENCE_STORAGE, copy);
+                if (one == stack)
+                    break;
+                inventory.placeItemBackInInventory(one, Prediction.SERVER_ONLY);
+            }
         }
         return drained;
     }

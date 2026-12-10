@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "voidheart:block/diver_helmet",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "voidheart:block/diver_helmet"
+    },
+    "facing=south": {
+      "model": "voidheart:block/diver_helmet",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voidheart:block/diver_helmet",
+      "y": 270
+    }
+  }
+}

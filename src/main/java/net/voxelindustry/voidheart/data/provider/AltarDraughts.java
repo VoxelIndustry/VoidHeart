@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.data.provider;
 
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
+import net.voxelindustry.voidheart.common.content.essence.OfferingHarvest;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -11,7 +12,7 @@ import java.util.Set;
 /**
  * The essence each late altar rite drinks, by recipe name. Every rite a tier-3 research unlocks drinks one aspect by its family: Fiery for war and
  * furnaces, Stillness for wards and sight, Suffering for flesh, Contravoid for what the reactor's research brings. The early rites making ender
- * pearls and blaze rods drink too, so they wait for the relays.
+ * pearls and blaze rods drink too, so they wait for the relays. Rites that once drained experience skulls drink Offering beside their aspect.
  */
 final class AltarDraughts
 {
@@ -51,6 +52,9 @@ final class AltarDraughts
         contravoid(2_000, "contravoid_reactor_core", "tesseract");
         contravoid(3_000, "large_rubrum_cell");
         contravoid(3_000, "supreme_slate");
+
+        // Fifteen levels of experience, 315 points, priced as Offering
+        offering((int) OfferingHarvest.priceOf(315), "ravenous_digging", "sin_infusion_pride", "sin_infusion_wrath", "sin_infusion_gluttony", "sin_infusion_sloth", "sin_infusion_greed");
     }
 
     private void fiery(int amount, String... recipes)
@@ -73,12 +77,17 @@ final class AltarDraughts
         put(EssenceRegistry.CONTRAVOID, amount, recipes);
     }
 
+    private void offering(int amount, String... recipes)
+    {
+        put(EssenceRegistry.OFFERING, amount, recipes);
+    }
+
     private void put(EssenceType aspect, int amount, String... recipes)
     {
         for (var recipe : recipes)
         {
-            if (draughts.put(recipe, Map.of(aspect, amount)) != null)
-                throw new IllegalStateException("Altar recipe " + recipe + " is given two draughts");
+            if (draughts.computeIfAbsent(recipe, name -> new HashMap<>()).put(aspect, amount) != null)
+                throw new IllegalStateException("Altar recipe " + recipe + " is given two draughts of " + aspect.identifier());
         }
     }
 

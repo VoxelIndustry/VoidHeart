@@ -14,13 +14,14 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
 import net.voxelindustry.voidheart.common.content.hoard.HoardCofferTile;
 import org.jspecify.annotations.Nullable;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * A pool of rubrum in the socket of a coffer's lid, widening as its pocket's hoard fills, so a glance shows how much room is left. Over its room,
+ * A pool of memoriam in the socket of a coffer's lid, widening as its pocket's hoard fills, so a glance shows how much room is left. Over its room,
  * it fills the socket and burns brighter. One added quad, just above the lid.
  */
 public class HoardCofferRender implements BlockEntityRenderer<HoardCofferTile, HoardCofferRender.State>
@@ -28,8 +29,11 @@ public class HoardCofferRender implements BlockEntityRenderer<HoardCofferTile, H
     private static final Identifier POOL_TEXTURE = Identifier.fromNamespaceAndPath(MODID, "textures/misc/ley_sight_halo.png");
     private static final RenderType POOL_TYPE    = VoidHeartRenderTypes.radiant(POOL_TEXTURE);
 
-    private static final int   POOL_RGB   = 0xD0384E;
-    private static final int   OVER_RGB   = 0xFF5A6E;
+    private static final int   POOL_RGB   = 0xE89A2A;
+    private static final int   OVER_RGB   = 0xFFC860;
+    /** The pool of a coffer still holding a rubrum bundle from before memoriam replaced it. */
+    private static final int   RUBRUM_POOL_RGB = 0xD0384E;
+    private static final int   RUBRUM_OVER_RGB = 0xFF5A6E;
     private static final float POOL_ALPHA = 0.9F;
     /** The socket's half width, in blocks, which the pool reaches when the hoard is full. */
     private static final float SOCKET_HALF = 3 / 16F;
@@ -41,6 +45,7 @@ public class HoardCofferRender implements BlockEntityRenderer<HoardCofferTile, H
     {
         float fill;
         boolean socketed;
+        boolean rubrum;
     }
 
     public HoardCofferRender(BlockEntityRendererProvider.Context context)
@@ -59,6 +64,7 @@ public class HoardCofferRender implements BlockEntityRenderer<HoardCofferTile, H
         BlockEntityRenderer.super.extractRenderState(coffer, state, partialTicks, cameraPosition, breakProgress);
         state.fill = coffer.getFill();
         state.socketed = !coffer.getBundle().isEmpty();
+        state.rubrum = HoardCofferTile.kindOf(coffer.getBundle()) == CrystalKind.RUBRUM;
     }
 
     @Override
@@ -68,7 +74,8 @@ public class HoardCofferRender implements BlockEntityRenderer<HoardCofferTile, H
             return;
         // By area, so a quarter full hoard covers a quarter of the socket
         float half = Math.max(MIN_HALF, SOCKET_HALF * Mth.sqrt(Math.min(1, state.fill)));
-        int color = ARGB.color((int) (POOL_ALPHA * 255), state.fill > 1 ? OVER_RGB : POOL_RGB);
+        int rgb = state.fill > 1 ? (state.rubrum ? RUBRUM_OVER_RGB : OVER_RGB) : (state.rubrum ? RUBRUM_POOL_RGB : POOL_RGB);
+        int color = ARGB.color((int) (POOL_ALPHA * 255), rgb);
         float y = 1 + LIFT;
         collector.submitCustomGeometry(poseStack, POOL_TYPE, (pose, buffer) ->
         {

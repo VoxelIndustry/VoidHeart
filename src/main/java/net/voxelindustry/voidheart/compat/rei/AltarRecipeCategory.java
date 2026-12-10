@@ -13,7 +13,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
-import net.voxelindustry.voidheart.common.util.ExperienceUtil;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -25,7 +24,6 @@ public class AltarRecipeCategory implements DisplayCategory<AltarRecipeDisplay>
 {
     public static final CategoryIdentifier<AltarRecipeDisplay> IDENTIFIER = AltarRecipeDisplay.CATEGORY;
 
-    private static final int EXPERIENCE_COLOR = 0xFF5BA51F;
 
     @Override
     public Identifier getIdentifier()
@@ -74,17 +72,9 @@ public class AltarRecipeCategory implements DisplayCategory<AltarRecipeDisplay>
         {
             var color = ReiAspects.color(aspect.getKey());
             widgets.add(Widgets.createLabel(new Point(bounds.x + startX + 72 + 8, aspectY),
-                            Component.translatable(MODID + ".rei.shatter_forge.aspect", Component.translatable(aspect.getKey().translatableName()), aspect.getValue()))
+                            Component.translatable(MODID + ".rei.shatter_forge.aspect", aspect.getKey().named(), aspect.getValue()))
                     .centered().noShadow().color(color, color));
             aspectY += 10;
-        }
-
-        if (display.getExperience() > 0)
-        {
-            var experience = Component.translatable(MODID + ".rei.altar.experience", display.getExperience(), ExperienceUtil.getLevelsToGather(display.getExperience()));
-            // Centered below the ring
-            widgets.add(Widgets.createLabel(new Point(bounds.getCenterX(), bounds.getMaxY() - 11), experience)
-                    .centered().noShadow().color(EXPERIENCE_COLOR, EXPERIENCE_COLOR));
         }
 
         return widgets;
