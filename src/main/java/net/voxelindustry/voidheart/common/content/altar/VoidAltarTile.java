@@ -684,7 +684,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         if (consumingPillarIndex == -1)
             return;
 
-        if (!ItemStack.isSameItemSameComponents(cachedToConsume, pillars.get(consumingPillarIndex).getStack()))
+        if (!AltarIngredients.accepts(pillars.get(consumingPillarIndex).getStack(), cachedToConsume))
         {
             consumeProgress = 0;
             consumingPillarIndex = -1;
@@ -1048,7 +1048,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
             var found = false;
             for (int pillar = 0; pillar < pillarStacks.size() && !found; pillar++)
             {
-                if (!used[pillar] && ItemStack.isSameItemSameComponents(pillarStacks.get(pillar), wanted))
+                if (!used[pillar] && AltarIngredients.accepts(pillarStacks.get(pillar), wanted))
                 {
                     used[pillar] = true;
                     found = true;
@@ -1302,7 +1302,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
 
         for (VoidPillarTile pillar : pillars)
         {
-            if (ItemStack.isSameItemSameComponents(pillar.getStack(), toConsume))
+            if (AltarIngredients.accepts(pillar.getStack(), toConsume))
             {
                 consumingPillarIndex = pillars.indexOf(pillar);
                 consumingPillarPos = pillar.getBlockPos();
@@ -1334,7 +1334,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         var left = recipeState.getIngredientsLeft(ItemStack.class);
         for (int index = 1; index < left.size(); index++)
         {
-            if (!left.get(index).isEmpty() && ItemStack.isSameItemSameComponents(left.get(index), eaten))
+            if (!left.get(index).isEmpty() && AltarIngredients.accepts(eaten, left.get(index)))
                 return index;
         }
         return -1;
