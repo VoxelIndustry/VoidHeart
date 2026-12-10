@@ -92,6 +92,27 @@ class ShoresArmyTest
     }
 
     @Test
+    void eachCompanyHasANoviceBehindItsRearRank()
+    {
+        forEachArmy((seed, plan, dominion, army) ->
+        {
+            var muster = plan.muster(dominion);
+            var novices = army.posts().stream().filter(post -> post.kind() == ShoresArmy.Kind.NOVICE).toList();
+            assertThat(novices).hasSize(2);
+            var yard = army.posts().stream().filter(post -> post.kind() == ShoresArmy.Kind.YARD).toList();
+            for (var novice : novices)
+            {
+                int side = Integer.signum(novice.x() - muster.axis());
+                var company = yard.stream().filter(post -> Integer.signum(post.x() - muster.axis()) == side).toList();
+                int rear = company.stream().mapToInt(post -> -post.z()).min().orElseThrow();
+                assertThat(-novice.z()).isEqualTo(rear - ShoresArmy.NOVICE_BEHIND);
+                assertThat(novice.y()).isEqualTo(company.getFirst().y());
+                assertThat(Math.abs(novice.x() - muster.axis())).isEqualTo(ShoresArmy.COMPANY_U);
+            }
+        });
+    }
+
+    @Test
     void heraldsStandOnTheSeawardWallsWalkLookingOutToSea()
     {
         forEachArmy((seed, plan, dominion, army) ->

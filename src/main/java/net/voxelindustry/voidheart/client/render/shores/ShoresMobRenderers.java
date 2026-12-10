@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.voxelindustry.voidheart.client.model.mob.CaptiveModel;
 import net.voxelindustry.voidheart.client.model.mob.HeraldModel;
+import net.voxelindustry.voidheart.client.model.mob.NoviceModel;
 import net.voxelindustry.voidheart.client.model.mob.RuneBannerModel;
 import net.voxelindustry.voidheart.client.model.mob.StandardModel;
 import net.voxelindustry.voidheart.client.model.mob.TakenModel;
@@ -30,5 +31,8 @@ public final class ShoresMobRenderers
         EntityRenderers.register(VoidHeartEntities.STANDARD, StandardRender::new);
         ModelLayerRegistry.registerModelLayer(RuneBannerModel.LAYER, RuneBannerModel::createLayer);
         EntityRenderers.register(VoidHeartEntities.RUNE_BANNER, RuneBannerRender::new);
+        ModelLayerRegistry.registerModelLayer(NoviceModel.LAYER, NoviceModel::createLayer);
+        EntityRenderers.register(VoidHeartEntities.NOVICE, NoviceRender::new);
+        EntityRenderers.register(VoidHeartEntities.NOVICE_RUNE, NoviceRuneRender::new);
     }
 }

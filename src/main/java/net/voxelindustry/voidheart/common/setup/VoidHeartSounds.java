@@ -275,6 +275,10 @@ public final class VoidHeartSounds
     public static final SoundEvent RUNE_BANNER_HURT      = register("entity.rune_banner.hurt");
     public static final SoundEvent RUNE_BANNER_BREAK     = register("entity.rune_banner.break");
     public static final SoundEvent RUNE_BANNER_WARD      = register("entity.rune_banner.ward");
+    public static final MobSounds  NOVICE                = mob("novice");
+    public static final SoundEvent NOVICE_MEND           = register("entity.novice.mend");
+    public static final SoundEvent NOVICE_RUNE           = register("entity.novice.rune");
+    public static final SoundEvent NOVICE_RUNE_ERUPT     = register("entity.novice.rune_erupt");
     public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");
     public static final SoundEvent SALT_PITS_MOOD        = register("ambient.salt_pits.mood");
     public static final SoundEvent SALT_PITS_ADDITIONS   = register("ambient.salt_pits.additions");

@@ -163,6 +163,8 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.Herald> HERALD;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.Standard> STANDARD;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.RuneBanner> RUNE_BANNER;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.Novice> NOVICE;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.NoviceRune> NOVICE_RUNE;
 
     public static void registerEntities()
     {
@@ -283,6 +285,20 @@ public class VoidHeartEntities
                 .clientTrackingRange(10)
                 .noLootTable());
         FabricDefaultAttributeRegistry.register(RUNE_BANNER, net.voxelindustry.voidheart.common.content.shores.army.RuneBanner.createAttributes());
+        NOVICE = register("novice", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.army.Novice::new, MobCategory.MONSTER)
+                .sized(0.5F, 1.6F)
+                .eyeHeight(1.3F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(NOVICE, net.voxelindustry.voidheart.common.content.shores.army.Novice.createAttributes());
+        NOVICE_RUNE = register("novice_rune", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.army.NoviceRune>of(
+                        net.voxelindustry.voidheart.common.content.shores.army.NoviceRune::new, MobCategory.MISC)
+                .sized(0.5F, 0.1F)
+                .clientTrackingRange(8)
+                .updateInterval(20)
+                .fireImmune()
+                .noSave()
+                .noSummon()
+                .noLootTable());
 
         // Sized as the mob it was raised from, once it knows which
         HARVEST_WRAITH = register("harvest_wraith", EntityType.Builder.of(HarvestWraith::new, MobCategory.MISC)

@@ -59,6 +59,8 @@ public final class MusterWaves
     static final double     SPREAD_THERE = 3;
     /** How big a wave must be to march behind a standard bearer. */
     public static final int STANDARD_FROM = 6;
+    /** How big a wave must be to bring a novice at its tail. */
+    public static final int NOVICE_FROM = 9;
 
     public enum Phase
     {
@@ -313,9 +315,9 @@ public final class MusterWaves
         for (int member = 0; member < wave.size; member++)
         {
             var place = ShoresMarch.place(muster, member, wave.head);
-            // A wave big enough marches behind a standard bearer at its head
-            ArmyMob taken = member == 0 && wave.size >= STANDARD_FROM
-                    ? VoidHeartEntities.STANDARD.create(level, EntitySpawnReason.MOB_SUMMONED)
+            // A wave big enough marches behind a standard bearer at its head, and a bigger one with a novice at its tail
+            ArmyMob taken = member == 0 && wave.size >= STANDARD_FROM ? VoidHeartEntities.STANDARD.create(level, EntitySpawnReason.MOB_SUMMONED)
+                    : member == wave.size - 1 && wave.size >= NOVICE_FROM ? VoidHeartEntities.NOVICE.create(level, EntitySpawnReason.MOB_SUMMONED)
                     : VoidHeartEntities.TAKEN.create(level, EntitySpawnReason.MOB_SUMMONED);
             if (taken == null)
                 continue;

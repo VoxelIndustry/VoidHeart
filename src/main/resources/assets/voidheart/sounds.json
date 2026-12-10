@@ -4834,6 +4834,78 @@
       }
     ]
   },
+  "entity.novice.ambient": {
+    "subtitle": "subtitles.voidheart.entity.novice.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.vex.ambient",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.7
+      }
+    ]
+  },
+  "entity.novice.hurt": {
+    "subtitle": "subtitles.voidheart.entity.novice.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.vex.hurt",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.novice.death": {
+    "subtitle": "subtitles.voidheart.entity.novice.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.vex.death",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.novice.step": {
+    "subtitle": "subtitles.voidheart.entity.novice.step",
+    "sounds": [
+      {
+        "name": "minecraft:block.wool.step",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.3
+      }
+    ]
+  },
+  "entity.novice.mend": {
+    "subtitle": "subtitles.voidheart.entity.novice.mend",
+    "sounds": [
+      {
+        "name": "minecraft:entity.slime.squish_small",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.novice.rune": {
+    "subtitle": "subtitles.voidheart.entity.novice.rune",
+    "sounds": [
+      {
+        "name": "minecraft:block.enchantment_table.use",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.novice.rune_erupt": {
+    "subtitle": "subtitles.voidheart.entity.novice.rune_erupt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker_fangs.attack",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
   "block.void_altar.ignite": {
     "subtitle": "subtitles.voidheart.block.void_altar.ignite",
     "sounds": [

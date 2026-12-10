@@ -99,6 +99,14 @@ public class ShoresArmyClientTest implements FabricClientGameTest
         {
             if (Math.abs(post.x() - near.x()) > 24 || Math.abs(post.z() - near.z()) > 24 || post.kind() == ShoresArmy.Kind.WALL)
                 continue;
+            if (post.kind() == ShoresArmy.Kind.NOVICE)
+            {
+                var novices = level.getEntities(VoidHeartEntities.NOVICE, new AABB(new BlockPos(post.x(), post.y(), post.z())).inflate(AT_POST),
+                        novice -> novice.isAlive());
+                expect(!novices.isEmpty(), "A novice should stand at its post " + post);
+                checked++;
+                continue;
+            }
             if (post.kind() == ShoresArmy.Kind.STANDARD)
             {
                 // A standard bearer, its banner in hand

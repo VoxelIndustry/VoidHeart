@@ -114,6 +114,7 @@ class MobModelGeometryTest
             new Model("herald", HeraldModel::createLayer, "shores/herald"),
             new Model("standard", StandardModel::createLayer, "shores/standard"),
             new Model("rune_banner", RuneBannerModel::createLayer, "shores/standard"),
+            new Model("novice", NoviceModel::createLayer, "shores/novice"),
             new Model("void_ghoul", VoidGhoulModel::createBodyLayer, "void_ghoul"),
             new Model("void_skeleton", VoidSkeletonModel::createBodyLayer, "void_skeleton"),
             new Model("wraith", WraithModel::createBodyLayer, "wraith"),

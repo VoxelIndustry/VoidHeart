@@ -9,7 +9,8 @@ import java.util.SplittableRandom;
 
 /**
  * Where a muster stands its army when the camp generates: Taken before some of every barrack's niches, facing across the hall, two companies drawn up in
- * ranks on the drill yard either side of the road, facing the way to the citadel, each with a standard bearer a pace before its front rank, and heralds on
+ * ranks on the drill yard either side of the road, facing the way to the citadel, each with a standard bearer before its front rank and a novice behind
+ * its rear one, and heralds on
  * the seaward wall watching the strand; and the captives its kilns make them of, one to three in each pen. Each is
  * drawn an origin by weight. They are placed once and never come back, so a camp fought through stays thinned; the kilns' waves are what replaces them, and
  * each Taken a wave brings is a captive gone from the pens. Pure, so it can be tested without a world.
@@ -26,6 +27,8 @@ public final class ShoresArmy
     static final int RANK_SPACING   = 3;
     /** How far before its company's front rank a standard bearer stands. */
     static final int STANDARD_BEFORE = 2;
+    /** How far behind its company's rear rank a novice stands. */
+    static final int NOVICE_BEHIND = 3;
 
     /** Facing north, inland, toward the way and the citadel; vanilla's yaw 180 looks toward -z. */
     public static final float FACING_INLAND  = 180;
@@ -48,6 +51,8 @@ public final class ShoresArmy
         YARD,
         /** A company's standard bearer, before its front rank. */
         STANDARD,
+        /** A novice behind a company's rear rank, mending it. */
+        NOVICE,
         /** A herald on the seaward wall, watching the strand. */
         WALL
     }
@@ -102,6 +107,8 @@ public final class ShoresArmy
                 }
             }
             posts.add(post(random, muster.axis() + sign * COMPANY_U, yard.level(), -(front + STANDARD_BEFORE), FACING_INLAND, Kind.STANDARD));
+            int rear = front - (COMPANY_RANKS - 1) * RANK_SPACING;
+            posts.add(post(random, muster.axis() + sign * COMPANY_U, yard.level(), -(rear - NOVICE_BEHIND), FACING_INLAND, Kind.NOVICE));
         }
 
         // The heralds stand on the wall's inner row, behind its merlons, looking out to sea
