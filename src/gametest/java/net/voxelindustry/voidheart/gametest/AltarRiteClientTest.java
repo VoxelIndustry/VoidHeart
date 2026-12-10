@@ -11,8 +11,11 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.common.content.altar.AltarIngredients;
 import net.voxelindustry.voidheart.common.content.altar.AltarStreams;
 import net.voxelindustry.voidheart.common.content.altar.VoidAltarTile;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
 import net.voxelindustry.voidheart.common.content.pillar.VoidPillarTile;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
@@ -148,8 +151,27 @@ public class AltarRiteClientTest implements FabricClientGameTest
         });
         sounds.waitFor(VoidHeartSounds.ALTAR_FAIL, 40, "a rite stopped by taking its catalyst was never heard failing");
         catalystAlsoOnAPillar(context, server);
+        bundleGrownInACradle(server);
         server.runOnServer(minecraft -> minecraft.overworld().removeBlock(ALTAR, false));
         server.runCommand("kill @e[type=item]");
+    }
+
+    /**
+     * A bundle grown in a cradle carries its plain habit and what it soaked, and still is the bundle a rite names, while a rite that names a habit takes
+     * only that one.
+     */
+    private static void bundleGrownInACradle(TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var wanted = stack("voidheart:small_memoriam_bundle");
+            var grown = CrystalBundles.withSoak(CrystalBundles.withHabit(stack("voidheart:small_memoriam_bundle"), CrystalHabit.PLAIN), 3);
+            expect(AltarIngredients.accepts(grown, wanted), "a rite waiting on a small memoriam bundle refused one grown in a cradle");
+            var fouled = CrystalBundles.withHabit(stack("voidheart:small_memoriam_bundle"), CrystalHabit.FOULED);
+            expect(!AltarIngredients.accepts(fouled, wanted), "a rite waiting on a plain bundle took a Fouled one");
+            expect(AltarIngredients.accepts(fouled, fouled.copy()), "a rite waiting on a Fouled bundle refused one");
+            expect(!AltarIngredients.accepts(wanted, grown), "a rite waiting on a grown bundle took a bare one");
+        });
     }
 
     /**
