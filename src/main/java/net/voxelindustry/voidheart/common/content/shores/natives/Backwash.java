@@ -18,6 +18,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.mob.VoidMonster;
 import net.voxelindustry.voidheart.common.content.shores.ShoresClocks;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymansOar;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTide;
@@ -204,6 +205,12 @@ public class Backwash extends VoidMonster
                     return;
                 }
                 held.hurtServer(level, level.damageSources().mobAttack(this), (float) getAttributeValue(Attributes.ATTACK_DAMAGE));
+                // The Ferryman's Oar's carrier slips its grip
+                if (FerrymansOar.undrawn(held))
+                {
+                    sink(level);
+                    return;
+                }
                 struckWhileHolding = 0;
                 state(HOLDING);
                 level.playSound(null, held.getX(), held.getY(), held.getZ(), VoidHeartSounds.BACKWASH_SEIZE, SoundSource.HOSTILE, 1, 1);

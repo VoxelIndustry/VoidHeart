@@ -12,6 +12,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
@@ -80,6 +81,23 @@ public final class ShoresClocks extends SavedData
     {
         for (int i = 0; i < Math.min(from.size(), to.size()); i++)
             to.set(i, from.get(i));
+    }
+
+    /** The clocks as the client last had them sent, for common code running on the client's side. */
+    private static Times seenByClient = Times.NONE;
+
+    /** Keeps the clocks the client was sent. */
+    public static void seenByClient(Times times)
+    {
+        seenByClient = times;
+    }
+
+    /** The time the coast's tide reads in a level, on either side. */
+    public static double tideTime(Level level)
+    {
+        if (level instanceof ServerLevel server)
+            return level.getGameTime() + get(server.getServer()).tideShift();
+        return seenByClient.tide(level.getGameTime());
     }
 
     public static ShoresClocks get(MinecraftServer server)

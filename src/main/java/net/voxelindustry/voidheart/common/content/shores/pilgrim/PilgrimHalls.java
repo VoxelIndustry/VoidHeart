@@ -72,6 +72,7 @@ public final class PilgrimHalls
         return switch (kind)
         {
             case WEEPER -> new ItemStack(net.voxelindustry.voidheart.common.setup.VoidHeartItems.WEEPERS_VEIL);
+            case FERRYMAN -> new ItemStack(net.voxelindustry.voidheart.common.setup.VoidHeartItems.FERRYMANS_OAR);
             default -> ItemStack.EMPTY;
         };
     }

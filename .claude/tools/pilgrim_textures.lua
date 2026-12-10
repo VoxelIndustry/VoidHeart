@@ -335,6 +335,50 @@ local function slotIcon()
   return img
 end
 
+-- The Ferryman's Oar's icon, the oar laid corner to corner: a bone knob at the bottom left, the driftwood shaft lit along one side, the iron band, and the
+-- blade at the top right stained with the tide's dark inside a rim of bare wood. Worked out per pixel from where its middle falls along the oar and across
+-- it, with its own seed
+local function oarIcon()
+  local saved = seed
+  seed = 2027
+  local img = Image(16, 16, ColorMode.RGB)
+  local fromX, fromY, toX, toY = 1.5, 14.5, 14.6, 1.4
+  local length = math.sqrt((toX - fromX) ^ 2 + (toY - fromY) ^ 2)
+  local dx, dy = (toX - fromX) / length, (toY - fromY) / length
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local px, py = x + 0.5 - fromX, y + 0.5 - fromY
+      local along = px * dx + py * dy
+      local across = px * -dy + py * dx
+      local reach = math.abs(across)
+      local color
+      if along >= -0.4 and along < 1.6 and reach <= 1.15 then
+        color = reach > 0.6 and BONE[1] or BONE[randInt(2, 3)]
+      elseif along >= 1.6 and along < 9.4 and reach <= 0.8 then
+        local base = across < 0 and 4 or 2
+        if rand() < 0.25 then base = base + (rand() < 0.5 and -1 or 1) end
+        color = DRIFT[math.max(1, math.min(#DRIFT, base))]
+      elseif along >= 9.4 and along < 10.5 and reach <= 1.15 then
+        color = across < 0 and IRON[3] or IRON[2]
+      elseif along >= 10.5 and along <= length + 0.3 then
+        local half = math.min(2.6, 0.9 + (along - 10.5) * 1.1)
+        if along > length - 0.9 then half = half - (along - (length - 0.9)) * 1.2 end
+        if reach <= half then
+          if reach > half - 0.85 or along > length - 0.6 then
+            color = DRIFT[across < 0 and 4 or 2]
+          else
+            local r = rand()
+            color = r < 0.03 and STAR or (r < 0.11 and SPECK or TIDE[randInt(1, 3)])
+          end
+        end
+      end
+      if color then img:drawPixel(x, y, hex(color)) end
+    end
+  end
+  seed = saved
+  return img
+end
+
 local veil = bloodVeil()
 if blocks then veil:saveAs(blocks .. "/blood_veil.png") end
 if entity then
@@ -344,7 +388,10 @@ if entity then
   worn():saveAs(entity .. "/weepers_veil_worn.png")
   oar():saveAs(entity .. "/ferryman_oar.png")
 end
-if items then icon():saveAs(items .. "/weepers_veil.png") end
+if items then
+  icon():saveAs(items .. "/weepers_veil.png")
+  oarIcon():saveAs(items .. "/ferrymans_oar.png")
+end
 if slots then slotIcon():saveAs(slots .. "/relic.png") end
 if sample then
   local out = Image(160, 160, ColorMode.RGB)

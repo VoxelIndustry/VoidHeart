@@ -50,6 +50,8 @@
     "MixinLivingEntityWallPassage",
     "MixinPlayerGrafts",
     "MixinPlayerLevitationBelt",
+    "MixinEntityOarTide",
+    "MixinLivingEntityOarStride",
     "MixinPlayerBloodWading",
     "MixinPlayerShieldingApparatus",
     "ExperienceOrbAccessor",

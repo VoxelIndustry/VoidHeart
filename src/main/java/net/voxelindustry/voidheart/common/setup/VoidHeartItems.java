@@ -107,6 +107,7 @@ public class VoidHeartItems
     public static Item KERNACIAN_CORE;
     public static Item PORTOLAN;
     public static Item WEEPERS_VEIL;
+    public static Item FERRYMANS_OAR;
     public static Item DAEDALUS_CARVING_FRAGMENT;
     public static Item SHORES_MOSAIC_FRAGMENT;
     public static Item STUDY_LEAF;
@@ -198,6 +199,7 @@ public class VoidHeartItems
         PORTOLAN = registerItem("portolan", properties -> new net.voxelindustry.voidheart.common.content.trawler.PortolanItem(properties.stacksTo(1)
                 .rarity(net.minecraft.world.item.Rarity.EPIC)));
         WEEPERS_VEIL = registerItem("weepers_veil", net.voxelindustry.voidheart.common.content.shores.pilgrim.WeepersVeilItem::new);
+        FERRYMANS_OAR = registerItem("ferrymans_oar", net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymansOarItem::new);
         DAEDALUS_CARVING_FRAGMENT = registerItem("daedalus_carving_fragment", properties -> new net.voxelindustry.voidheart.common.content.carving.CarvingFragmentItem(
                 properties.rarity(net.minecraft.world.item.Rarity.RARE), net.voxelindustry.voidheart.common.content.carving.CarvingKind.DAEDALUS));
         SHORES_MOSAIC_FRAGMENT = registerItem("shores_mosaic_fragment", properties -> new net.voxelindustry.voidheart.common.content.carving.CarvingFragmentItem(

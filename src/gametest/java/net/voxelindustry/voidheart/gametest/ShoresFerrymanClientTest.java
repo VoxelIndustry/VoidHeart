@@ -15,6 +15,7 @@ import net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymanPattern
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimRunes;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimState;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.shores.ShoresCitadel;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
@@ -284,6 +285,9 @@ public class ShoresFerrymanClientTest implements FabricClientGameTest
                     && citadel.wayIn().stream().noneMatch(cell -> VoidShores.level(minecraft).getBlockState(new BlockPos(cell[0], cell[1], cell[2]))
                             .is(ShoresContent.BLOOD_VEIL)));
             server.runOnServer(minecraft -> expect(!PilgrimState.get(minecraft).stands(dominion), "The Ferryman's fall should be kept"));
+            waitFor(context, server, SETTLE_TICKS * 3, "The player who fought the Ferryman should be given its oar once", minecraft ->
+                    player(minecraft).getInventory().contains(stack -> stack.is(VoidHeartItems.FERRYMANS_OAR))
+                    && PilgrimState.get(minecraft).owed(player(minecraft).getUUID()) == 0);
             server.runCommand("execute as @a at @a run voidheart shores pilgrim reset");
             waitFor(context, server, RAISE_WAIT_TICKS, "The Ferryman should re-form before its throne", minecraft ->
             {

@@ -242,6 +242,7 @@
       "net.voxelindustry.voidheart.gametest.ShoresWeeperClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresVeilClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresFerrymanClientTest",
+      "net.voxelindustry.voidheart.gametest.ShoresOarClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresTideClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresWeepingClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresWreckClientTest",
