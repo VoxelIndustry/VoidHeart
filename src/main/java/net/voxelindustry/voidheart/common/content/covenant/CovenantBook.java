@@ -178,6 +178,55 @@ public final class CovenantBook
     }
 
     /**
+     * Who belonged to a covenant at one reading of the book.
+     */
+    public record Roll(UUID owner, Set<UUID> members)
+    {
+    }
+
+    /**
+     * What changed for a covenant between two readings of the book.
+     *
+     * @param left      who is no longer in it, everyone it had if it dissolved
+     * @param dissolved whether it is gone
+     */
+    public record Parting(UUID covenant, UUID owner, Set<UUID> left, boolean dissolved)
+    {
+    }
+
+    /**
+     * @return every covenant's owner and members as they stand, copied, to compare a later reading with
+     */
+    public Map<UUID, Roll> rolls()
+    {
+        var rolls = new HashMap<UUID, Roll>();
+        covenants.forEach((id, covenant) -> rolls.put(id, new Roll(covenant.owner(), Set.copyOf(covenant.members()))));
+        return rolls;
+    }
+
+    /**
+     * @return each covenant that lost members or dissolved since the book read as the rolls given
+     */
+    public List<Parting> partingsSince(Map<UUID, Roll> before)
+    {
+        var partings = new ArrayList<Parting>();
+        before.forEach((id, roll) ->
+        {
+            var now = covenants.get(id);
+            if (now == null)
+            {
+                partings.add(new Parting(id, roll.owner(), roll.members(), true));
+                return;
+            }
+            var left = new LinkedHashSet<>(roll.members());
+            left.removeAll(now.members());
+            if (!left.isEmpty())
+                partings.add(new Parting(id, roll.owner(), left, false));
+        });
+        return partings;
+    }
+
+    /**
      * Invites a player. Someone in no covenant may invite and founds one once it is accepted; in a covenant, only its owner and those they allowed.
      */
     public Outcome invite(UUID from, UUID to)

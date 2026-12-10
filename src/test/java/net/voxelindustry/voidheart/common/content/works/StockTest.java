@@ -86,4 +86,20 @@ class StockTest
         assertThat(own.count("planks")).isEqualTo(4);
         assertThat(covenant.count("planks")).isEqualTo(2);
     }
+
+    @Test
+    void recording_givenTheSecondOfTwoStocksRecorded_thenCountsOnlyWhatItGave()
+    {
+        var own = of(Map.of("planks", 3L));
+        var covenant = of(Map.of("planks", 5L, "shard", 2L));
+        var borrowed = new HashMap<String, Long>();
+        var drawing = Stock.firstThen(own, Stock.recording(covenant, borrowed));
+
+        assertThat(drawing.count("planks")).isEqualTo(8);
+        assertThat(borrowed).as("counting takes nothing").isEmpty();
+        drawing.extract("planks", 5);
+        drawing.extract("shard", 1);
+
+        assertThat(borrowed).containsExactlyInAnyOrderEntriesOf(Map.of("planks", 2L, "shard", 1L));
+    }
 }

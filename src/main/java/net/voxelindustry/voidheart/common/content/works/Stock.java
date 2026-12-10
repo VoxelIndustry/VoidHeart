@@ -57,6 +57,36 @@ public interface Stock<K>
     }
 
     /**
+     * @return the stock, counting into taken what is taken out of it
+     */
+    static <K> Stock<K> recording(Stock<K> stock, Map<K, Long> taken)
+    {
+        return new Stock<>()
+        {
+            @Override
+            public long count(K kind)
+            {
+                return stock.count(kind);
+            }
+
+            @Override
+            public long extract(K kind, long amount)
+            {
+                var out = stock.extract(kind, amount);
+                if (out > 0)
+                    taken.merge(kind, out, Long::sum);
+                return out;
+            }
+
+            @Override
+            public Map<K, Long> view()
+            {
+                return stock.view();
+            }
+        };
+    }
+
+    /**
      * @return the two stocks as one, taking from the first until it runs out
      */
     static <K> Stock<K> firstThen(Stock<K> first, Stock<K> then)

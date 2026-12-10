@@ -90,6 +90,7 @@ public final class HoardContent
         HoardPayloads.register();
         HoardLogPayloads.register();
         ReserveVessels.register();
+        Covenants.onParting(HoardPartings::parted);
     }
 
     /**

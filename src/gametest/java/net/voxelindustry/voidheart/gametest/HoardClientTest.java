@@ -58,6 +58,8 @@ import net.voxelindustry.voidheart.common.content.hoard.HoardMenu;
 import net.voxelindustry.voidheart.common.content.hoard.HoardReach;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
+import net.voxelindustry.voidheart.common.content.works.WorksState;
+import net.voxelindustry.voidheart.common.content.hoard.ReserveVessels;
 import net.voxelindustry.voidheart.common.energy.creative.CreativeEnergyContent;
 import net.voxelindustry.voidheart.common.world.VoidPocketState;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
@@ -146,7 +148,68 @@ public class HoardClientTest implements FabricClientGameTest
                         "the covenant's hoard holds " + covenant.count(DIAMOND) + " diamonds after reopening, expected " + COVENANT_DIAMONDS);
                 expect(covenant.capacity() == COVENANT_ROOM, "the covenant's hoard has " + covenant.capacity() + " room after reopening");
             });
+            checkCovenantParting(server, ownDiamonds);
         }
+    }
+
+    private static final long MATE_ROOM    = 640;
+    private static final long MATE_ESSENCE = 300;
+
+    /**
+     * A mate sent away stops lending room at once though their pocket stands unloaded, their storage's share waits for it, and their orders and kept
+     * levels for the covenant go while the owner's stay. The owner leaving dissolves it: its hoard, items and essence, passes to theirs, what comes
+     * back to it later goes there too, and its works and log are forgotten.
+     */
+    private static void checkCovenantParting(TestServerContext server, long ownDiamonds)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var self = player(minecraft).getUUID();
+            var id = covenantId(minecraft);
+            var key = HoardKey.covenant(id);
+            var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
+            var pockets = VoidPocketState.getVoidPocketState(minecraft.overworld());
+            pockets.createPocket(voidLevel, MATE);
+            var mateCoffer = pockets.getHeartData(MATE).pocketPos().offset(3, 0, 3);
+            expect(pockets.ownerAt(mateCoffer).filter(MATE::equals).isPresent(), "the mate's coffer spot lies outside their pocket");
+            var mateSlot = ReserveVessels.slot(mateCoffer.above(), 0);
+            var covenant = covenantHoard(minecraft);
+            covenant.setCoffer(mateCoffer, MATE_ROOM);
+            covenant.addVessel(mateSlot, EssenceRegistry.STILLNESS, MATE_ESSENCE, MATE_ESSENCE);
+
+            var works = WorksState.get(minecraft);
+            var pearl = ItemVariant.of(VoidHeartItems.VOID_PEARL);
+            int matesJob = works.edit(key).order("voidheart:void_pearl", 1, List.of(), MATE, 1);
+            int ownJob = works.edit(key).order("voidheart:void_pearl", 1, List.of(), self, 2);
+            works.works(key).keeps().put(pearl, 4L);
+            works.works(key).keepers().put(pearl, MATE);
+            works.works(key).keeps().put(DIRT, 8L);
+            works.works(key).keepers().put(DIRT, self);
+
+            expect(Covenants.get(minecraft).change(book -> book.eject(self, MATE)).done(), "the owner could not send the mate away");
+            expect(covenant.capacity() == COVENANT_ROOM, "the covenant's hoard kept " + (covenant.capacity() - COVENANT_ROOM) + " room of the mate sent away");
+            expect(!covenant.reserve().slots().containsKey(mateSlot), "the covenant's reserve kept the storage of the mate sent away");
+            expect(covenant.reserve().amountOf(EssenceRegistry.STILLNESS) == 0, "the covenant's reserve kept the essence of the mate's storage");
+            var jobs = works.of(key).jobs().stream().map(job -> job.id()).toList();
+            expect(!jobs.contains(matesJob) && jobs.contains(ownJob), "after the mate left, the covenant's orders were " + jobs);
+            expect(!works.works(key).keeps().containsKey(pearl) && works.works(key).keeps().containsKey(DIRT),
+                    "after the mate left, the covenant kept " + works.works(key).keeps());
+            // The storage takes back its share once its pocket loads
+            var share = covenant.removeVessel(mateSlot);
+            expect(share.aspect() == EssenceRegistry.STILLNESS && share.amount() == MATE_ESSENCE, "the mate's storage was owed " + share);
+
+            // The owner leaving dissolves the covenant
+            covenant.restoreEssence(EssenceRegistry.FIERY, MATE_ESSENCE);
+            long ownFiery = hoard(minecraft).reserve().amountOf(EssenceRegistry.FIERY);
+            expect(Covenants.get(minecraft).change(book -> book.leave(self)).done(), "the owner could not leave");
+            var own = hoard(minecraft);
+            expect(own.count(DIAMOND) == ownDiamonds + COVENANT_DIAMONDS, "the dissolved covenant's diamonds did not pass to its owner: " + own.count(DIAMOND));
+            expect(own.reserve().amountOf(EssenceRegistry.FIERY) == ownFiery + MATE_ESSENCE, "the dissolved covenant's essence did not pass to its owner");
+            expect(PocketHoard.get(minecraft).findCovenant(id).isEmpty(), "the dissolved covenant still has a hoard");
+            expect(PocketHoard.get(minecraft).of(key).key().equals(HoardKey.personal(self)), "what comes back to the dissolved covenant does not go to its owner");
+            expect(!works.covenants().containsKey(id), "the dissolved covenant's works are still kept");
+            expect(HoardLogs.get(minecraft).of(id).isEmpty(), "the dissolved covenant's log is still kept");
+        });
     }
 
     private static PocketHoard.Hoard hoard(MinecraftServer minecraft)

@@ -70,11 +70,38 @@ public final class Drawing
      */
     static @Nullable Stock<ItemVariant> stock(MinecraftServer server, HoardKey scope, UUID orderer)
     {
+        return stock(server, scope, orderer, null);
+    }
+
+    /**
+     * @param borrowed if not null, counts what is taken from the hoard other than the one the order crafts into, so it can go back there
+     */
+    static @Nullable Stock<ItemVariant> stock(MinecraftServer server, HoardKey scope, UUID orderer, @Nullable Map<ItemVariant, Long> borrowed)
+    {
         if (!mayOrderInto(server, scope, orderer))
             return null;
         var hoards = PocketHoard.get(server);
         // What the orderer's own rebuilds wait to lay is never crafted away
-        var own = Stock.holding(of(hoards.of(orderer)), OfficiantTile.buildingHeld(server, orderer));
-        return drawnBy(server, orderer).<Stock<ItemVariant>>map(covenant -> Stock.firstThen(own, of(hoards.ofCovenant(covenant)))).orElse(own);
+        Stock<ItemVariant> own = Stock.holding(of(hoards.of(orderer)), OfficiantTile.buildingHeld(server, orderer));
+        var covenant = drawnBy(server, orderer);
+        if (covenant.isEmpty())
+            return own;
+        Stock<ItemVariant> shared = of(hoards.ofCovenant(covenant.get()));
+        if (borrowed != null && scope.isCovenant())
+            own = Stock.recording(own, borrowed);
+        else if (borrowed != null)
+            shared = Stock.recording(shared, borrowed);
+        return Stock.firstThen(own, shared);
+    }
+
+    /**
+     * @return the hoard an order's crafts borrow from besides the one they craft into: the orderer's own for a covenant's order, the covenant's they
+     * may draw on for their own order, or none
+     */
+    static Optional<HoardKey> borrowedFrom(MinecraftServer server, HoardKey scope, UUID orderer)
+    {
+        if (scope.isCovenant())
+            return Optional.of(HoardKey.personal(orderer));
+        return drawnBy(server, orderer).map(HoardKey::covenant);
     }
 }

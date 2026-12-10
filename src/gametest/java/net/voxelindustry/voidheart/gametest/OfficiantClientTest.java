@@ -99,7 +99,52 @@ public class OfficiantClientTest implements FabricClientGameTest
             checkResumesOnceSupplied(context, server);
             checkOnPylonField(context, server);
             checkCovenantOrders(context, server);
+            checkCovenantCancelledMidLaying(context, server);
         }
+    }
+
+    /** Obsidian shards a Void Pearl takes from the player's own hoard before the covenant's. */
+    private static final int OWN_OBSIDIAN = 3;
+
+    /**
+     * A covenant's order cancelled while the altar's Officiant lays it out: what was laid comes off the pillars, and each ingredient goes back to the
+     * hoard it came from, the orderer's own first share to theirs and the rest to the covenant's.
+     */
+    private static void checkCovenantCancelledMidLaying(ClientGameTestContext context, TestServerContext server)
+    {
+        int[] job = new int[1];
+        server.runOnServer(minecraft ->
+        {
+            ((OfficiantTile) minecraft.overworld().getBlockEntity(ALTAR.below())).toggleWidening(player(minecraft));
+            hoard(minecraft).extract(ItemVariant.of(VoidHeartItems.VOID_PEARL), held(minecraft, VoidHeartItems.VOID_PEARL));
+            hoard(minecraft).insert(ItemVariant.of(VoidHeartItems.ENDER_SHARD), 1);
+            hoard(minecraft).insert(ItemVariant.of(VoidHeartItems.OBSIDIAN_SHARD), OWN_OBSIDIAN);
+            covenantHoard(minecraft).insert(ItemVariant.of(VoidHeartItems.OBSIDIAN_SHARD), 8 - OWN_OBSIDIAN);
+            var ordered = WorksContent.order(minecraft, covenantKey(minecraft), player(minecraft).getUUID(), ItemVariant.of(VoidHeartItems.VOID_PEARL), 1);
+            expect(ordered.job() != 0 && ordered.plan().tasks().size() == 1, "the covenant's Void Pearl from shards planned " + ordered.plan());
+            job[0] = ordered.job();
+        });
+        waitFor(context, server, 600, "the widened altar Officiant never got three pillars in for the covenant",
+                minecraft -> minecraft.overworld().getBlockEntity(ALTAR.below()) instanceof OfficiantTile tile && tile.isLaying() && tile.layingStep() >= 3);
+        server.runOnServer(minecraft -> expect(WorksContent.cancel(minecraft, covenantKey(minecraft), job[0], player(minecraft).getUUID()),
+                "the covenant's order being laid out could not be cancelled"));
+        waitFor(context, server, 200, "the cancelled craft's ingredients never all came back", minecraft ->
+                held(minecraft, VoidHeartItems.OBSIDIAN_SHARD) + covenantHoard(minecraft).count(ItemVariant.of(VoidHeartItems.OBSIDIAN_SHARD)) == 8
+                        && held(minecraft, VoidHeartItems.ENDER_SHARD) == 1);
+        server.runOnServer(minecraft ->
+        {
+            var tile = (OfficiantTile) minecraft.overworld().getBlockEntity(ALTAR.below());
+            expect(!tile.isLaying() && tile.getClaim() == null, "the Officiant still works the cancelled order");
+            expect(pillarsFilled(minecraft) == 0, pillarsFilled(minecraft) + " pillars still hold the cancelled craft's ingredients");
+            expect(held(minecraft, VoidHeartItems.OBSIDIAN_SHARD) == OWN_OBSIDIAN,
+                    "the player's own hoard got back " + held(minecraft, VoidHeartItems.OBSIDIAN_SHARD) + " obsidian shards, expected " + OWN_OBSIDIAN);
+            expect(covenantHoard(minecraft).count(ItemVariant.of(VoidHeartItems.OBSIDIAN_SHARD)) == 8 - OWN_OBSIDIAN,
+                    "the covenant's hoard got back " + covenantHoard(minecraft).count(ItemVariant.of(VoidHeartItems.OBSIDIAN_SHARD)) + " obsidian shards");
+            hoard(minecraft).extract(ItemVariant.of(VoidHeartItems.OBSIDIAN_SHARD), OWN_OBSIDIAN);
+            hoard(minecraft).extract(ItemVariant.of(VoidHeartItems.ENDER_SHARD), 1);
+            covenantHoard(minecraft).extract(ItemVariant.of(VoidHeartItems.OBSIDIAN_SHARD), 8 - OWN_OBSIDIAN);
+            tile.toggleWidening(player(minecraft));
+        });
     }
 
     private static PocketHoard.Hoard hoard(MinecraftServer minecraft)

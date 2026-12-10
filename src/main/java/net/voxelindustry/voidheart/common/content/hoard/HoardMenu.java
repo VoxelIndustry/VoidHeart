@@ -449,6 +449,11 @@ public class HoardMenu extends AbstractContainerMenu
     @Override
     public boolean stillValid(Player player)
     {
-        return player.isAlive() && !HoardReach.forbidden(player.level()) && player.distanceToSqr(Vec3.atCenterOf(source)) <= REACH_SQR;
+        if (!player.isAlive() || HoardReach.forbidden(player.level()) || player.distanceToSqr(Vec3.atCenterOf(source)) > REACH_SQR)
+            return false;
+        // A covenant's hoard closes on a viewer who leaves it
+        return key == null || !key.isCovenant() || !(player instanceof ServerPlayer serverPlayer)
+                || net.voxelindustry.voidheart.common.content.covenant.Covenants.of(serverPlayer.level().getServer(), player.getUUID())
+                .map(covenant -> covenant.id().equals(key.id())).orElse(false);
     }
 }

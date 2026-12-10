@@ -71,12 +71,25 @@ public class PocketHoard extends SavedData
         ).apply(instance, Saved::new));
     }
 
-    private record Root(Map<UUID, Saved> hoards, Map<UUID, Saved> covenants)
+    /** What a vessel's slot held as it was taken out of a covenant's reserve while its storage was away, waiting for the storage to take it back. */
+    private record Stranded(long pos, int index, EssenceType aspect, long amount)
+    {
+        static final Codec<Stranded> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.LONG.fieldOf("pos").forGetter(Stranded::pos),
+                Codec.INT.optionalFieldOf("index", 0).forGetter(Stranded::index),
+                EssenceRegistry.ASPECT_CODEC.fieldOf("aspect").forGetter(Stranded::aspect),
+                Codec.LONG.fieldOf("amount").forGetter(Stranded::amount)
+        ).apply(instance, Stranded::new));
+    }
+
+    private record Root(Map<UUID, Saved> hoards, Map<UUID, Saved> covenants, Map<UUID, UUID> heirs, List<Stranded> stranded)
     {
         static final Codec<Map<UUID, Saved>> BY_ID = Codec.unboundedMap(UUIDUtil.STRING_CODEC, Saved.CODEC);
         static final Codec<Root> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 BY_ID.fieldOf("hoards").forGetter(Root::hoards),
-                BY_ID.optionalFieldOf("covenants", Map.of()).forGetter(Root::covenants)
+                BY_ID.optionalFieldOf("covenants", Map.of()).forGetter(Root::covenants),
+                Codec.unboundedMap(UUIDUtil.STRING_CODEC, UUIDUtil.CODEC).optionalFieldOf("heirs", Map.of()).forGetter(Root::heirs),
+                Stranded.CODEC.listOf().optionalFieldOf("stranded", List.of()).forGetter(Root::stranded)
         ).apply(instance, Root::new));
     }
 
@@ -92,6 +105,10 @@ public class PocketHoard extends SavedData
     private final Map<UUID, Hoard> hoards = new HashMap<>();
     /** Covenants' hoards, by covenant id. */
     private final Map<UUID, Hoard> covenants = new HashMap<>();
+    /** The former owner of each dissolved covenant, whose own hoard takes whatever still comes back to the covenant's, such as a craft finishing. */
+    private final Map<UUID, UUID> heirs = new HashMap<>();
+    /** Shares of a covenant's reserve owed to storages that left it while away, by their slot. */
+    private final Map<PocketReserve.SlotId, PocketReserve.Share<EssenceType>> stranded = new HashMap<>();
 
     public PocketHoard()
     {
@@ -101,6 +118,9 @@ public class PocketHoard extends SavedData
     {
         saved.hoards().forEach((owner, data) -> load(of(owner), data));
         saved.covenants().forEach((covenant, data) -> load(ofCovenant(covenant), data));
+        heirs.putAll(saved.heirs());
+        saved.stranded().forEach(share -> stranded.put(new PocketReserve.SlotId(share.pos(), share.index()),
+                new PocketReserve.Share<>(share.aspect(), share.amount())));
     }
 
     private static void load(Hoard hoard, Saved data)
@@ -124,7 +144,9 @@ public class PocketHoard extends SavedData
         hoards.forEach((owner, hoard) -> saved.put(owner, saved(hoard)));
         var savedCovenants = new HashMap<UUID, Saved>();
         covenants.forEach((covenant, hoard) -> savedCovenants.put(covenant, saved(hoard)));
-        return new Root(saved, savedCovenants);
+        var savedStranded = stranded.entrySet().stream().filter(entry -> entry.getValue().aspect() != null && entry.getValue().amount() > 0)
+                .map(entry -> new Stranded(entry.getKey().pos(), entry.getKey().index(), entry.getValue().aspect(), entry.getValue().amount())).toList();
+        return new Root(saved, savedCovenants, heirs, savedStranded);
     }
 
     private static Saved saved(Hoard hoard)
@@ -155,7 +177,54 @@ public class PocketHoard extends SavedData
      */
     public Hoard ofCovenant(UUID covenant)
     {
+        // What comes back to a dissolved covenant's hoard goes to its former owner
+        var heir = heirs.get(covenant);
+        if (heir != null)
+            return of(heir);
         return covenants.computeIfAbsent(covenant, id -> new Hoard(HoardKey.covenant(id)));
+    }
+
+    /**
+     * Takes out of a covenant's hoard the room every coffer and storage not kept lends it, as their placer leaves. A storage's share of the reserve
+     * waits for it to take it back.
+     *
+     * @param kept whether a coffer or storage at a position still lends its room
+     */
+    public void withdrawRoom(UUID covenant, java.util.function.Predicate<BlockPos> kept)
+    {
+        var hoard = covenants.get(covenant);
+        if (hoard == null)
+            return;
+        for (var pos : List.copyOf(hoard.coffers.keySet()))
+        {
+            if (!kept.test(pos))
+                hoard.setCoffer(pos, 0);
+        }
+        for (var id : List.copyOf(hoard.reserve.slots().keySet()))
+        {
+            if (kept.test(BlockPos.of(id.pos())))
+                continue;
+            var share = hoard.removeVessel(id);
+            if (share.aspect() != null && share.amount() > 0)
+                stranded.merge(id, share, (held, more) -> new PocketReserve.Share<>(held.aspect(), held.amount() + more.amount()));
+        }
+        setDirty();
+    }
+
+    /**
+     * Passes a dissolved covenant's hoard, items and essence, to its former owner's own, whatever its room, and sends there whatever comes back to
+     * it later. The storages that lent it room take back nothing.
+     */
+    public void bequeath(UUID covenant, UUID heir)
+    {
+        var hoard = covenants.remove(covenant);
+        heirs.put(covenant, heir);
+        setDirty();
+        if (hoard == null)
+            return;
+        var to = of(heir);
+        hoard.counts.view().forEach(to::restore);
+        hoard.reserve.amounts().forEach(to::restoreEssence);
     }
 
     public Hoard of(HoardKey key)
@@ -255,7 +324,7 @@ public class PocketHoard extends SavedData
         /**
          * Puts back what an aborted move had taken out, even past the capacity.
          */
-        void restore(ItemVariant variant, long amount)
+        public void restore(ItemVariant variant, long amount)
         {
             counts.restore(variant, amount);
             changed();
@@ -315,11 +384,27 @@ public class PocketHoard extends SavedData
         public void addVessel(PocketReserve.SlotId id, EssenceType aspect, long capacity, long amount)
         {
             reserve.addSlot(id, aspect == EssenceRegistry.EMPTY ? null : aspect, capacity, amount);
+            // A storage that left a covenant while away, and joins again before it was ever loaded, brings back the share it left with
+            var owed = stranded.remove(id);
+            if (owed != null && owed.aspect() != null)
+                reserve.restore(owed.aspect(), owed.amount());
             changed();
         }
 
+        /**
+         * @return what the slot takes with it, or for a storage that left a covenant while away, the share it left with
+         */
         public PocketReserve.Share<EssenceType> removeVessel(PocketReserve.SlotId id)
         {
+            if (!reserve.slots().containsKey(id))
+            {
+                var owed = stranded.remove(id);
+                if (owed != null)
+                {
+                    setDirty();
+                    return owed;
+                }
+            }
             var share = reserve.removeSlot(id);
             changed();
             return share;
