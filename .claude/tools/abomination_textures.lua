@@ -14,6 +14,10 @@
 --   item/small_flesh_frame.png, small_earth_frame.png, small_metal_frame.png, listless_lead_nugget.png, hollow_femur.png,
 --        severed_chela.png, ghoul_jaw.png, alms_sac.png, clutching_hand.png, the medium and large frames, knitted_flesh.png,
 --        kneaded_earth.png, hooked_dactyl.png, fanned_cirrus.png, flitting_membrane.png, wraith_withers.png
+--   entity/abomination/<form>_quickened.png, <form>_ichor.png   each sheet with the bottled bloods' veins over HIDE and LIMB
+--   entity/abomination/ichor_glow.png   clear but for Ichor's veins, the glow pass laid over them
+--   item/quickened_blood.png, ichor.png (from item/stillwater.png), void_clot.png, gilded_clot.png
+--   block/font_quickened.png, font_ichor.png   the surface of the blood standing in the font
 --   gui/research.png   only the 9x9 sigil at (60,132); every other pixel is copied as it was
 --
 -- Run from the repository root:
@@ -858,6 +862,89 @@ local function moverRegions(img, name)
   end
 end
 
+-- The bottled bloods' veins, the same on every form's sheet: branching lines wrapping on HIDE's and LIMB's periods, so a box cut anywhere from either
+-- carries whole veins. A trunk is two pixels thick, its upper or left pixel the swollen crest lit from the top left, and a branch one pixel; each
+-- casts a shadow below or right of it. Returns the kind of each marked pixel by its index on the 128-wide sheet.
+local VEIN_REGIONS = {
+  { x = 0, y = 0, w = 128, h = 64, trunks = 9, along = 0 },
+  { x = 0, y = 64, w = 64, h = 32, trunks = 5, along = math.pi / 2 },
+}
+local VEIN_RANK = { shadow = 1, tip = 2, branch = 3, core = 4, crest = 5 }
+
+local function veinMask()
+  local mask = {}
+  local R = rng(611)
+  for _, r in ipairs(VEIN_REGIONS) do
+    local s = surface(r.w, r.h)
+    local function mark(x, y, kind)
+      local k = (r.y + y % r.h) * 128 + r.x + x % r.w
+      if not mask[k] or VEIN_RANK[mask[k]] < VEIN_RANK[kind] then mask[k] = kind end
+    end
+    for _ = 1, r.trunks do
+      local a = r.along + (R.next() - 0.5) * 1.2
+      if R.next() < 0.5 then a = a + math.pi end
+      local len = R.int(math.floor(r.h * 0.5), math.floor(r.h * 0.9))
+      local pts = wander(s, R, R.next() * r.w, R.next() * r.h, a, len, 0.45)
+      for i, p in ipairs(pts) do
+        local q, n = pts[math.max(1, i - 1)], pts[math.min(#pts, i + 1)]
+        -- Thick across its run: below a pixel running sideways, right of one running up or down
+        local upright = math.abs(n.y - q.y) > math.abs(n.x - q.x)
+        local ox, oy = upright and 1 or 0, upright and 0 or 1
+        if p.t >= len - 3 then
+          mark(p.x, p.y, "branch")
+          mark(p.x + ox, p.y + oy, "shadow")
+        else
+          mark(p.x, p.y, "crest")
+          mark(p.x + ox, p.y + oy, "core")
+          mark(p.x + ox * 2, p.y + oy * 2, "shadow")
+        end
+      end
+      for _ = 1, R.int(2, 3) do
+        local from = pts[R.int(2, math.max(2, #pts - 4))]
+        local blen = R.int(5, 12)
+        local bpts = wander(s, R, from.x, from.y, a + (R.next() < 0.5 and -1 or 1) * (0.6 + R.next() * 0.6), blen, 0.5)
+        for _, p in ipairs(bpts) do
+          mark(p.x, p.y, p.t >= blen - 2 and "tip" or "branch")
+          mark(p.x + 1, p.y + 1, "shadow")
+        end
+      end
+    end
+  end
+  return mask
+end
+
+-- Quickened Blood swells dark wine-violet veins; Ichor's are a saturated gold at a fixed shade, brightened by the glow laid over them
+local VEIN_QUICKENED = ramp("#120310", "#1E0618", "#300A24", "#682246", "#8A385C")
+local VEIN_ICHOR = ramp("#5A3A0E", "#7E5614", "#A8761E", "#CC9A2E", "#E8BE4E")
+-- What the glow pass lays over them: pale gold the renderer tints, whole on trunks and branches, half at a branch's tip
+local GLOW_ICHOR = { crest = pc.rgba(255, 246, 206, 255), core = pc.rgba(255, 230, 156, 255), branch = pc.rgba(255, 226, 144, 255),
+                     tip = pc.rgba(255, 226, 144, 128) }
+
+local function bloodSheet(base, mask, veins)
+  local img = base:clone()
+  for k, kind in pairs(mask) do
+    local x, y = k % 128, k // 128
+    local c = base:getPixel(x, y)
+    if pc.rgbaA(c) > 0 then
+      local v
+      if kind == "crest" then
+        v = veins[hash(x, y, 612) < 0.25 and 5 or 4]
+      elseif kind == "core" then
+        v = veins[hash(x, y, 613) < 0.3 and 3 or 2]
+      elseif kind == "branch" then
+        v = veins[3]
+      elseif kind == "tip" then
+        v = mix(c, veins[3], 0.5)
+      else
+        v = mix(c, pc.rgba(0, 0, 0, 255), 0.3)
+      end
+      img:drawPixel(x, y, v)
+    end
+  end
+  return img
+end
+
+local VEINS = veinMask()
 for name, paint in pairs({ flesh = fleshSheet, earth = earthSheet, metal = metalSheet }) do
   local img = Image(128, 160, ColorMode.RGB)
   img:clear(CLEAR)
@@ -865,6 +952,17 @@ for name, paint in pairs({ flesh = fleshSheet, earth = earthSheet, metal = metal
   sacRegion(img, name)
   moverRegions(img, name)
   save(img, "entity/abomination/" .. name .. ".png")
+  save(bloodSheet(img, VEINS, VEIN_QUICKENED), "entity/abomination/" .. name .. "_quickened.png")
+  save(bloodSheet(img, VEINS, VEIN_ICHOR), "entity/abomination/" .. name .. "_ichor.png")
+end
+
+do
+  local glow = Image(128, 160, ColorMode.RGB)
+  glow:clear(CLEAR)
+  for k, kind in pairs(VEINS) do
+    if GLOW_ICHOR[kind] then glow:drawPixel(k % 128, k // 128, GLOW_ICHOR[kind]) end
+  end
+  save(glow, "entity/abomination/ichor_glow.png")
 end
 
 ---------------------------------------------------------------------------------------------------------------------------------------
@@ -2025,3 +2123,80 @@ do
   s.blit(img, 0, 0, CLAY)
   save(img, "block/kneaded_earth_block.png")
 end
+
+---------------------------------------------------------------------------------------------------------------------------------------
+-- The bottled bloods, their clots and the font's surface
+---------------------------------------------------------------------------------------------------------------------------------------
+
+-- The bottles: Stillwater's flask, its water swapped for blood
+do
+  local src = app.open(res .. "/item/stillwater.png")
+  local base = Image(16, 16, ColorMode.RGB)
+  base:drawSprite(src, 1)
+  src:close()
+  local function bottle(map, rel)
+    local img = base:clone()
+    for y = 0, 15 do
+      for x = 0, 15 do
+        local c = img:getPixel(x, y)
+        local to = map[string.format("#%02X%02X%02X", pc.rgbaR(c), pc.rgbaG(c), pc.rgbaB(c))]
+        if pc.rgbaA(c) > 0 and to then img:drawPixel(x, y, hex(to)) end
+      end
+    end
+    save(img, rel)
+  end
+  -- Water: #7FB8FF body, #3A6FA8 shade, #2B537E bottom, #E8F4FF and #FFFFFF its glints
+  bottle({ ["#7FB8FF"] = "#5E0E1E", ["#3A6FA8"] = "#420816", ["#2B537E"] = "#28040C", ["#E8F4FF"] = "#9A3444", ["#FFFFFF"] = "#C8707A" },
+      "item/quickened_blood.png")
+  bottle({ ["#7FB8FF"] = "#D2A232", ["#3A6FA8"] = "#A07420", ["#2B537E"] = "#6E4C12", ["#E8F4FF"] = "#F6DE8A", ["#FFFFFF"] = "#FFF6D2" },
+      "item/ichor.png")
+end
+
+-- The clots: a lumpy knot of thickened blood. The void's is near black with violet light caught in it, the gilded one hardened gold with dark wine
+-- showing through its cracks
+local function clot(mats, o, deep, extra, rel)
+  local img = sdfItem({
+    { sd = function(x, y) return sdCircle(x, y, 7.6, 9.0, 4.0) end, mat = "clot" },
+    { sd = function(x, y) return sdCircle(x, y, 4.4, 10.8, 2.6) end, mat = "clot" },
+    { sd = function(x, y) return sdCircle(x, y, 10.8, 6.2, 2.5) end, mat = "clot" },
+    { sd = function(x, y) return sdCircle(x, y, 9.6, 12.2, 2.3) end, mat = "clot" },
+    { sd = function(x, y) return sdCircle(x, y, 6.0, 5.4, 1.6) end, mat = "clot" },
+  }, mats, o, deep, extra)
+  save(img, rel)
+end
+
+clot({ clot = ramp("#14060C", "#240A14", "#36101E", "#4E1A2C", "#6A2A3C") }, hex("#0A0306"), hex("#000000"), function(img)
+  img:drawPixel(6, 8, hex("#5B22A8"))
+  img:drawPixel(7, 7, hex("#8A3DF0"))
+  img:drawPixel(10, 5, hex("#5B22A8"))
+  img:drawPixel(5, 11, hex("#3A1A6E"))
+  img:drawPixel(9, 11, hex("#3A1A6E"))
+end, "item/void_clot.png")
+
+clot({ clot = ramp("#5A3A0E", "#7E5614", "#A8761E", "#CC9A2E", "#EEC85A") }, hex("#2A1A06"), hex("#140C02"), function(img)
+  for _, p in ipairs({ { 6, 9 }, { 7, 10 }, { 8, 10 }, { 9, 9 }, { 10, 7 }, { 5, 11 }, { 9, 12 } }) do
+    img:drawPixel(p[1], p[2], hex("#3E1220"))
+  end
+  img:drawPixel(6, 6, hex("#FFF2C0"))
+  img:drawPixel(10, 5, hex("#FFF2C0"))
+end, "item/gilded_clot.png")
+
+-- The font's surface: slow swirls of standing blood, a few glints on it. Ichor's model lights it.
+local function fontSurface(r, glint, salt, rel)
+  local img = block()
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local v = 3 + fbm(x + y * 0.5, y, 16, 16, salt, 8) * 1.2 + (bayer(x, y) - 0.5) * 0.8
+      local i = math.floor(v + 0.5)
+      if hash(x, y, salt + 3) < 0.15 then i = i + 1 end
+      img:drawPixel(x, y, r[clamp(i, 1, #r)])
+    end
+  end
+  for _, p in ipairs({ { 5, 5 }, { 6, 5 }, { 9, 8 }, { 7, 10 }, { 10, 6 } }) do
+    if hash(p[1], p[2], salt + 5) < 0.8 then img:drawPixel(p[1], p[2], glint) end
+  end
+  save(img, rel)
+end
+
+fontSurface(ramp("#22040C", "#320814", "#440C1C", "#581424", "#6E1E2E"), hex("#9A3A48"), 621, "block/font_quickened.png")
+fontSurface(ramp("#8A6016", "#A87A22", "#C4942E", "#DAAE40", "#ECC85A"), hex("#FFF2C0"), 631, "block/font_ichor.png")

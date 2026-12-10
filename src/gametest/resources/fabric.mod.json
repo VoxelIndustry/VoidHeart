@@ -20,6 +20,7 @@
       "net.voxelindustry.voidheart.gametest.OculusFigurineClientTest",
       "net.voxelindustry.voidheart.gametest.OculusPerformanceClientTest",
       "net.voxelindustry.voidheart.gametest.ShoulderEyeClientTest",
+      "net.voxelindustry.voidheart.gametest.AbominationBloodClientTest",
       "net.voxelindustry.voidheart.gametest.AbominationClientTest",
       "net.voxelindustry.voidheart.gametest.AbominationLabourClientTest",
       "net.voxelindustry.voidheart.gametest.AbominationMountClientTest",

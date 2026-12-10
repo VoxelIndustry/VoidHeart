@@ -13,6 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationBalance;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
+import net.voxelindustry.voidheart.common.content.abomination.BloodTier;
 import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
 import net.voxelindustry.voidheart.common.content.abomination.MakingRules;
 import net.voxelindustry.voidheart.common.content.abomination.OrganStop;
@@ -78,6 +79,11 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     private static final int HYMN_COLOR    = 0xFFB08CF5;
     private static final int BLOOD_COLOR   = 0xFFB0202E;
     private static final int BLOOD_DIM     = 0xFF3A1418;
+    /** Bottled bloods' pips: lit once drawn, at half while they stand in the font. */
+    private static final int QUICKENED_COLOR = 0xFF7E0C22;
+    private static final int QUICKENED_HELD  = 0xFF4E0A18;
+    private static final int ICHOR_COLOR     = 0xFFE0B040;
+    private static final int ICHOR_HELD      = 0xFF7A5E22;
     private static final int MOUTH_RGB     = 0x4A2A3E;
     private static final int SIGHT_RGB     = 0x5A1E2A;
 
@@ -219,16 +225,19 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
             graphics.fill(x0, hymnY + 4, x0 + held, hymnY + 5, LACK_COLOR);
         }
 
-        // The maker's blood, a pip per draught, lit once drawn
+        // The blood, a pip per draught, lit once drawn; a bottled blood's are half lit while they stand in the font
         int needed = draughtsNeeded();
+        var tier = bloodTier();
         int blood = Math.min(needed, menu.draughts());
+        int standing = tier == BloodTier.MAKER ? 0 : Math.min(needed, blood + menu.fontDraughts());
         int pipY = topPos + BLOOD_Y;
         for (int pip = 0; pip < needed; pip++)
         {
             int px = x0 + pip * 5;
             if (px + 3 > x1)
                 break;
-            graphics.fill(px, pipY, px + 3, pipY + 4, pip < blood ? BLOOD_COLOR : BLOOD_DIM);
+            int color = pip < blood ? pipColor(tier, false) : pip < standing ? pipColor(tier, true) : BLOOD_DIM;
+            graphics.fill(px, pipY, px + 3, pipY + 4, color);
         }
 
         // The essence drawn from relays
@@ -241,6 +250,22 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
             if (filled > 0)
                 graphics.fill(x0, essenceY, x0 + filled, essenceY + 2, essenceColor());
         }
+    }
+
+    /** The blood the making under way, or the one laid, is made with. */
+    private BloodTier bloodTier()
+    {
+        return menu.playing() ? menu.playingBlood() : menu.fontBlood().tier();
+    }
+
+    private static int pipColor(BloodTier tier, boolean standing)
+    {
+        return switch (tier)
+        {
+            case MAKER -> BLOOD_COLOR;
+            case QUICKENED -> standing ? QUICKENED_HELD : QUICKENED_COLOR;
+            case ICHOR -> standing ? ICHOR_HELD : ICHOR_COLOR;
+        };
     }
 
     private int draughtsNeeded()
@@ -295,7 +320,9 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         if (overBar(mouseX, mouseY, HYMN_Y, 5))
             graphics.setTooltipForNextFrame(font, Component.translatable(MODID + ".organ.hymn." + (menu.holding() ? "held" : "plays")), mouseX, mouseY);
         else if (overBar(mouseX, mouseY, BLOOD_Y, 4))
-            graphics.setTooltipForNextFrame(font, Component.translatable(MODID + ".organ.blood", menu.draughts(), draughtsNeeded()), mouseX, mouseY);
+            graphics.setTooltipForNextFrame(font, bloodTier() == BloodTier.MAKER ? Component.translatable(MODID + ".organ.blood", menu.draughts(), draughtsNeeded())
+                    : Component.translatable(MODID + ".organ.blood.font", Component.translatable(MODID + ".blood." + bloodTier().getSerializedName()), menu.draughts(),
+                    draughtsNeeded(), menu.fontDraughts()), mouseX, mouseY);
         else if (overBar(mouseX, mouseY, ESSENCE_Y, 2))
             graphics.setTooltipForNextFrame(font, Component.translatable(MODID + ".organ.essence", menu.essence(), menu.essenceNeeded()), mouseX, mouseY);
         else if (calling.visible && calling.isHovered())
@@ -371,7 +398,7 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         int refusals = menu.refusals();
         if (menu.playing())
         {
-            key = menu.holding() ? "held" : "plays";
+            key = menu.holding() ? "held" : menu.playingBlood() == BloodTier.MAKER ? "plays" : "plays_font";
             color = menu.holding() ? LACK_COLOR : ACTIVE_COLOR;
         }
         else if (refusals == 0)

@@ -23,8 +23,11 @@ import net.minecraft.client.data.models.model.TextureSlot;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.client.data.models.model.TexturedModel;
 import net.minecraft.client.renderer.item.properties.select.ComponentContents;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationBalance;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeBlock;
+import net.voxelindustry.voidheart.common.content.abomination.organ.FontBlood;
+import net.voxelindustry.voidheart.common.content.abomination.organ.OrganFontBlock;
 import net.voxelindustry.voidheart.common.content.abomination.organ.OrganPipeBlock;
 import net.voxelindustry.voidheart.client.render.abomination.JarredAbominationItemRender;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalDatagen;
@@ -55,6 +58,7 @@ import net.voxelindustry.voidheart.data.VoidHeartDataGenerator;
 import net.voxelindustry.voidheart.data.energy.EnergyDatagen;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -245,8 +249,7 @@ public class ModelsProvider extends FabricModelProvider
         generator.createTrivialCube(AbominationContent.KNITTED_FLESH_BLOCK);
         generator.createTrivialCube(AbominationContent.KNEADED_EARTH_BLOCK);
 
-        generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(AbominationContent.ORGAN_FONT,
-                plainVariant(ModelLocationUtils.getModelLocation(AbominationContent.ORGAN_FONT))));
+        registerOrganFont();
 
         // The wind chime's post and crook are hand-written, its ring and tubes drawn by its renderer; its item is a flat picture of the whole
         var chime = AbominationContent.WIND_CHIME;
@@ -427,6 +430,29 @@ public class ModelsProvider extends FabricModelProvider
     /**
      * The table base, with a border along each side no other table block stands against.
      */
+    /**
+     * The font's basin, and over it the surface of whatever blood stands in it, hand-written at four heights for each blood: a quarter full and
+     * under, then each further quarter.
+     */
+    private void registerOrganFont()
+    {
+        var font = AbominationContent.ORGAN_FONT;
+        var state = MultiPartGenerator.multiPart(font).with(plainVariant(ModelLocationUtils.getModelLocation(font)));
+        var perLevel = AbominationBalance.FONT_DRAUGHTS / OrganFontBlock.SURFACE_LEVELS;
+        for (var blood : new FontBlood[] { FontBlood.QUICKENED, FontBlood.ICHOR })
+            for (var level = 1; level <= OrganFontBlock.SURFACE_LEVELS; level++)
+            {
+                var draughts = new Integer[perLevel];
+                for (var i = 0; i < perLevel; i++)
+                    draughts[i] = (level - 1) * perLevel + 1 + i;
+                state.with(BlockModelGenerators.condition()
+                                .term(OrganFontBlock.BLOOD, blood)
+                                .term(OrganFontBlock.DRAUGHTS, draughts[0], Arrays.copyOfRange(draughts, 1, draughts.length)),
+                        plainVariant(Identifier.fromNamespaceAndPath(MODID, "block/organ_font_" + blood.getSerializedName() + "_" + level)));
+            }
+        generator.blockStateOutput.accept(state);
+    }
+
     private void registerOculusTable(Block table)
     {
         var textures = TextureMapping.cubeBottomTop(table).put(TextureSlot.BOTTOM, TextureMapping.getBlockTexture(VoidHeartBlocks.VOIDSTONE_POLISHED));
@@ -556,6 +582,10 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(AbominationContent.WRAITH_WITHERS, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.KNITTED_FLESH, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.KNEADED_EARTH, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.VOID_CLOT, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.GILDED_CLOT, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.QUICKENED_BLOOD, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.ICHOR, ModelTemplates.FLAT_ITEM);
         AbominationContent.FRAMES.values().forEach(forms -> forms.values().forEach(frame -> generator.generateFlatItem(frame, ModelTemplates.FLAT_ITEM)));
         generator.generateFlatItem(VoidHeartItems.TAINTED_BREAKTHROUGH, ModelTemplates.FLAT_ITEM);
         VoidHeartItems.SPAWN_EGGS.forEach(egg -> generator.generateFlatItem(egg, ModelTemplates.FLAT_ITEM));

@@ -1,0 +1,37 @@
+{
+  "type": "voidheart:athanor",
+  "aspects": {
+    "voidheart:offering": 400,
+    "voidheart:suffering": 600
+  },
+  "inputs": {
+    "minecraft:itemstack": [
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:quickened_blood"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:gilded_clot"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "minecraft:ghast_tear"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "minecraft:gold_ingot"
+      }
+    ]
+  },
+  "outputs": {
+    "minecraft:itemstack": [
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:ichor",
+        "quantity": 6
+      }
+    ]
+  },
+  "time": 400
+}

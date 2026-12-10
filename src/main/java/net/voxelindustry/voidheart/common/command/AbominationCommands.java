@@ -87,7 +87,8 @@ public final class AbominationCommands
 
     /**
      * Forms a creature for the caller, its parts and stops written joined by '+', such as {@code legs+maw}. A calling's name among the stops gives it that
-     * calling, and {@code jar} hands it over in a glass jar instead of setting it down.
+     * calling, a blood's name, {@code quickened} or {@code ichor}, makes it with that blood, and {@code jar} hands it over in a glass jar instead of setting
+     * it down.
      */
     private static int spawn(CommandContext<CommandSourceStack> context, String parts, String stops) throws CommandSyntaxException
     {
@@ -100,6 +101,7 @@ public final class AbominationCommands
                 partList.add(parse(AbominationPart.class, name));
         var stopSet = EnumSet.noneOf(OrganStop.class);
         var calling = Calling.COMPANION;
+        var blood = BloodTier.MAKER;
         boolean jar = false;
         for (var name : stops.split("\\+"))
         {
@@ -109,12 +111,14 @@ public final class AbominationCommands
                 jar = true;
             else if (Arrays.stream(Calling.values()).anyMatch(value -> value.getSerializedName().equals(name)))
                 calling = parse(Calling.class, name);
+            else if (Arrays.stream(BloodTier.values()).anyMatch(value -> value.getSerializedName().equals(name)))
+                blood = parse(BloodTier.class, name);
             else
                 stopSet.add(parse(OrganStop.class, name));
         }
 
         var level = context.getSource().getLevel();
-        var design = new AbominationDesign(size, form, BloodTier.MAKER, partList, stopSet, calling, level.getRandom().nextInt(1 << 30));
+        var design = new AbominationDesign(size, form, blood, partList, stopSet, calling, level.getRandom().nextInt(1 << 30));
         var body = Abomination.typeOf(size).create(level, EntitySpawnReason.COMMAND);
         if (body == null)
             return 0;

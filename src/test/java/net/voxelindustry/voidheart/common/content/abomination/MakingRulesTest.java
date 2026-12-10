@@ -12,6 +12,7 @@ import static net.voxelindustry.voidheart.common.content.abomination.MakingRules
 import static net.voxelindustry.voidheart.common.content.abomination.MakingRules.Refusal.OVER_BUDGET;
 import static net.voxelindustry.voidheart.common.content.abomination.MakingRules.Refusal.PLACE_TAKEN;
 import static net.voxelindustry.voidheart.common.content.abomination.MakingRules.Refusal.SADDLE_UNRIDDEN;
+import static net.voxelindustry.voidheart.common.content.abomination.MakingRules.Refusal.SHORT_OF_BLOOD;
 import static net.voxelindustry.voidheart.common.content.abomination.MakingRules.Refusal.TOO_FEW_RANKS;
 import static net.voxelindustry.voidheart.common.content.abomination.MakingRules.Refusal.TOO_MANY_PARTS;
 import static net.voxelindustry.voidheart.common.content.abomination.MakingRules.Refusal.TOO_SMALL_TO_RIDE;
@@ -151,8 +152,29 @@ class MakingRulesTest
         var design = design(FrameSize.LARGE, BloodTier.MAKER, List.of(AbominationPart.LEGS, AbominationPart.CLAWS, AbominationPart.MAW), Set.of(),
                 Calling.MOUNT);
 
-        assertThat(MakingRules.check(design, 0, Set.of(), true))
-                .containsExactly(OVER_BUDGET, MAKER_BLOOD_SMALL_ONLY, TOO_FEW_RANKS, UNKNOWN_PART, PLACE_TAKEN, NO_SADDLE);
+        assertThat(MakingRules.check(design, 0, Set.of(), true, 0))
+                .containsExactly(OVER_BUDGET, MAKER_BLOOD_SMALL_ONLY, TOO_FEW_RANKS, UNKNOWN_PART, SHORT_OF_BLOOD, PLACE_TAKEN, NO_SADDLE);
+    }
+
+    @Test
+    void check_givenFontShortOfTheMakingsBlood_thenRefusesShortOfBlood()
+    {
+        var design = design(FrameSize.MEDIUM, BloodTier.QUICKENED, List.of(AbominationPart.LEGS), Set.of(), Calling.COMPANION);
+        int needed = MakingRules.blood(design);
+
+        assertThat(MakingRules.check(design, 2, ALL_KNOWN, false, needed - 1)).containsExactly(SHORT_OF_BLOOD);
+        assertThat(MakingRules.check(design, 2, ALL_KNOWN, false, needed)).isEmpty();
+    }
+
+    @Test
+    void blood_givenTheHeaviestMakingOfEachBottledBlood_thenTheFontHoldsIt()
+    {
+        for (var size : FrameSize.values())
+            for (var blood : List.of(BloodTier.QUICKENED, BloodTier.ICHOR))
+            {
+                int most = AbominationBalance.baseBlood(size) + AbominationBalance.budget(blood) + AbominationBalance.BULK_BLOOD;
+                assertThat(most).as("%s of %s", size, blood).isLessThanOrEqualTo(AbominationBalance.FONT_DRAUGHTS);
+            }
     }
 
     @Test

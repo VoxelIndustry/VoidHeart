@@ -15,7 +15,6 @@ import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationPart;
-import net.voxelindustry.voidheart.common.content.abomination.BloodTier;
 import net.voxelindustry.voidheart.common.content.abomination.Calling;
 import net.voxelindustry.voidheart.common.content.abomination.FrameItem;
 import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
@@ -165,12 +164,19 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
 
     public boolean playing()
     {
-        return data.get(DATA_STATE) != 0;
+        return (data.get(DATA_STATE) & 3) != 0;
     }
 
     public boolean holding()
     {
-        return data.get(DATA_STATE) == 2;
+        return (data.get(DATA_STATE) & 3) == 2;
+    }
+
+    /** The blood the making under way is made with. */
+    public net.voxelindustry.voidheart.common.content.abomination.BloodTier playingBlood()
+    {
+        var tiers = net.voxelindustry.voidheart.common.content.abomination.BloodTier.values();
+        return tiers[Math.clamp(data.get(DATA_STATE) >> 2 & 3, 0, tiers.length - 1)];
     }
 
     public int ranks()
@@ -225,6 +231,17 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
         return callings[Math.clamp(data.get(DATA_CALLING), 0, callings.length - 1)];
     }
 
+    /** The bottled blood standing in the font, empty when it holds none. */
+    public FontBlood fontBlood()
+    {
+        return AmalgamationOrganTile.fontBloodOf(data.get(AmalgamationOrganTile.DATA_FONT));
+    }
+
+    public int fontDraughts()
+    {
+        return AmalgamationOrganTile.fontDraughtsOf(data.get(AmalgamationOrganTile.DATA_FONT));
+    }
+
     public ItemStack jar()
     {
         return organ.getItem(JAR);
@@ -254,7 +271,7 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
         for (var stop : OrganStop.values())
             if (hasStop(stop))
                 stops.add(stop);
-        return new AbominationDesign(frame.size(), frame.form(), BloodTier.MAKER, parts, stops, calling(), seed());
+        return new AbominationDesign(frame.size(), frame.form(), fontBlood().tier(), parts, stops, calling(), seed());
     }
 
     public ItemStack frame()

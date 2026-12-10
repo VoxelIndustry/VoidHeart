@@ -140,6 +140,17 @@ public final class AbominationBalance
     public static final int    HOLD_TICKS           = 10 * 20;
     /** How near the font its maker must stand for it to draw their blood. */
     public static final double FONT_REACH           = 2.5;
+    /** Draughts in a bottle of Quickened Blood or Ichor. */
+    public static final int    BOTTLE_DRAUGHTS      = 4;
+    /** Draughts of bottled blood a font holds, enough for the costliest Large making. */
+    public static final int    FONT_DRAUGHTS        = 28;
+
+    /** The share of kills by a player who knows Quickened Blood that leave a Void Clot, where clots form. */
+    public static final double VOID_CLOT_CHANCE     = 0.08;
+    /** The shallowest dungeon whose mobs carry Void Clots. */
+    public static final int    VOID_CLOT_DEPTH      = 4;
+    /** Gilded Clots a boss gives each player who fought it and knows Ichor. */
+    public static final int    GILDED_CLOTS         = 1;
 
     /** The first small making, the Shoulder Eye: a short hymn, a little blood and Suffering, and a little corruption. */
     public static final int    LESSON_TICKS         = 15 * 20;

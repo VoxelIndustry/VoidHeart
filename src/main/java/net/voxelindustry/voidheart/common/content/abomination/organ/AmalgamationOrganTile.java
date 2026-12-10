@@ -91,7 +91,9 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     public static final int DATA_STATE           = 11;
     public static final int DATA_HELD            = 12;
     public static final int DATA_CALLING         = 13;
-    public static final int DATA_COUNT           = 14;
+    /** The bottled blood standing in the font, its {@link FontBlood} ordinal over its draughts' eight bits. */
+    public static final int DATA_FONT            = 14;
+    public static final int DATA_COUNT           = 15;
 
     // Past the rules' ten refusals, filling the sixteen bits a menu's short data carries; a client reads the last one back sign-extended, which only
     // ever sets bits nothing tests
@@ -113,6 +115,8 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
 
     private static final Identifier MAKER_OF_LIFE = Identifier.fromNamespaceAndPath(MODID, "maker_of_life");
     private static final Identifier SHOULDER_EYE  = Identifier.fromNamespaceAndPath(MODID, "shoulder_eye");
+    private static final Identifier QUICKENED     = Identifier.fromNamespaceAndPath(MODID, "quickened_blood");
+    private static final Identifier ICHOR         = Identifier.fromNamespaceAndPath(MODID, "ichor");
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
 
@@ -134,9 +138,11 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     private           int                held;
 
     // Server only, refreshed now and then
-    private int     ranks;
-    private boolean font;
-    private boolean holding;
+    private int       ranks;
+    private boolean   font;
+    private FontBlood fontBlood = FontBlood.EMPTY;
+    private int       fontDraughts;
+    private boolean   holding;
 
     private final ContainerData data = new ContainerData()
     {
@@ -155,9 +161,10 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
                 case DATA_SEED_LOW -> seed & SEED_MASK;
                 case DATA_SEED_HIGH -> seed >>> SEED_BITS & SEED_MASK;
                 case DATA_STOPS -> stopBits();
-                case DATA_STATE -> isPlaying() ? (holding ? 2 : 1) : 0;
+                case DATA_STATE -> (isPlaying() ? (holding ? 2 : 1) : 0) | playingBlood().ordinal() << 2;
                 case DATA_HELD -> held;
                 case DATA_CALLING -> calling.ordinal();
+                case DATA_FONT -> packFont(fontBlood, fontDraughts);
                 default -> 0;
             };
         }
@@ -233,24 +240,50 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
         if (level == null)
             return;
         ranks = OrganLayout.ranks(worldPosition, facing(), place -> level.getBlockState(place).getBlock() instanceof OrganPipeBlock pipe ? pipe.grade() : 0);
-        font = level.getBlockState(fontPos()).getBlock() instanceof OrganFontBlock;
+        var fontState = level.getBlockState(fontPos());
+        font = fontState.getBlock() instanceof OrganFontBlock;
+        fontBlood = font ? OrganFontBlock.blood(fontState) : FontBlood.EMPTY;
+        fontDraughts = font ? OrganFontBlock.draughts(fontState) : 0;
+    }
+
+    /** The font's blood and draughts as one menu value. */
+    public static int packFont(FontBlood blood, int draughts)
+    {
+        return blood.ordinal() << 8 | draughts & 0xFF;
+    }
+
+    public static FontBlood fontBloodOf(int packed)
+    {
+        int ordinal = packed >> 8 & 0x3;
+        return ordinal < FontBlood.values().length ? FontBlood.values()[ordinal] : FontBlood.EMPTY;
+    }
+
+    public static int fontDraughtsOf(int packed)
+    {
+        return packed & 0xFF;
     }
 
     private void play(ServerLevel level)
     {
         var player = maker == null ? null : level.getServer().getPlayerList().getPlayer(maker);
         var fontCenter = Vec3.atBottomCenterOf(fontPos()).add(0, 0.8, 0);
-        boolean present = player != null && player.level() == level && player.isAlive()
-                && player.position().distanceTo(fontCenter.subtract(0, 0.8, 0)) <= AbominationBalance.FONT_REACH;
+        // Bottled blood stands in the font, so its maker may go about their business; their own is only bled standing by it
+        var blood = playingBlood();
+        boolean bottled = blood != BloodTier.MAKER;
+        boolean online = player != null && player.level() == level && player.isAlive();
+        boolean present = online && (bottled || player.position().distanceTo(fontCenter.subtract(0, 0.8, 0)) <= AbominationBalance.FONT_REACH);
         boolean standing = font && ranks >= (making == null ? 1 : making.size().ranks());
         boolean fed = essence >= (long) essenceNeeded * (tick + 1) / total;
 
         boolean draws = MakingRules.drawsOn(tick, draughtsNeeded, total) && draughts < draughtsNeeded;
-        boolean bled = !draws || present && player.getHealth() > AbominationBalance.MAKER_FLOOR_HEALTH + AbominationBalance.MAKER_DRAUGHT_HEALTH;
+        boolean bled = !draws || (bottled ? FontBlood.heldFor(blood, fontBlood, fontDraughts) > 0
+                : present && player.getHealth() > AbominationBalance.MAKER_FLOOR_HEALTH + AbominationBalance.MAKER_DRAUGHT_HEALTH);
 
         if (present && standing && fed && bled)
         {
-            if (draws)
+            if (draws && bottled)
+                pour(level, fontCenter, blood);
+            else if (draws)
                 bleed(level, player, fontCenter);
             for (var note : OrganHymn.at(tick, total, seed, ranks))
                 level.playSound(null, worldPosition, switch (note.voice())
@@ -289,6 +322,18 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
             var at = from.lerp(fontCenter, step / 8D);
             level.sendParticles(blood, at.x, at.y, at.z, 2, 0.05, 0.05, 0.05, 0);
         }
+    }
+
+    /** Draws a draught of the bottled blood standing in the font into the making. */
+    private void pour(ServerLevel level, Vec3 fontCenter, BloodTier blood)
+    {
+        if (!OrganFontBlock.draw(level, fontPos()))
+            return;
+        draughts++;
+        survey();
+        level.playSound(null, fontPos(), SoundEvents.HONEY_DRINK.value(), SoundSource.BLOCKS, 0.6F, 0.5F);
+        var dust = new DustParticleOptions(blood == BloodTier.ICHOR ? 0xD8A62A : 0x5A0610, 1.1F);
+        level.sendParticles(dust, fontCenter.x, fontCenter.y + 0.1, fontCenter.z, 4, 0.15, 0.2, 0.15, 0);
     }
 
     private void finish(ServerLevel level, @Nullable ServerPlayer player, Vec3 fontCenter)
@@ -446,7 +491,7 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
                 return null;
             parts.add(reagent.part());
         }
-        return new AbominationDesign(frame.size(), frame.form(), BloodTier.MAKER, parts, stops, calling, seed);
+        return new AbominationDesign(frame.size(), frame.form(), fontBlood.tier(), parts, stops, calling, seed);
     }
 
     /** Why this player can't play what is laid, as {@link #DATA_REFUSALS} bits, none when they can. */
@@ -461,6 +506,10 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
 
         if (!Knowledge.hasCompleted(server, player.getUUID(), MAKER_OF_LIFE))
             bits |= REFUSE_NOT_RESEARCHED;
+        // A bottled blood answers only a maker who knows how it is brewed
+        if (fontBlood == FontBlood.QUICKENED && !Knowledge.hasCompleted(server, player.getUUID(), QUICKENED)
+            || fontBlood == FontBlood.ICHOR && !Knowledge.hasCompleted(server, player.getUUID(), ICHOR))
+            bits |= REFUSE_NOT_RESEARCHED;
         if (items.get(FRAME).isEmpty())
             return bits | REFUSE_NO_FRAME;
         var design = laidDesign();
@@ -474,7 +523,7 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
             if (Knowledge.hasCompleted(server, player.getUUID(), Identifier.fromNamespaceAndPath(MODID, part.research())))
                 known.add(part);
         boolean taken = AbominationRoster.get(server).keptBy(player.getUUID(), design.size()).isPresent();
-        for (var refusal : MakingRules.check(design, ranks, known, taken))
+        for (var refusal : MakingRules.check(design, ranks, known, taken, FontBlood.heldFor(design.blood(), fontBlood, fontDraughts)))
             bits |= 1 << refusal.ordinal();
         return bits;
     }
@@ -512,6 +561,12 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
         }
         setChanged();
         sync();
+    }
+
+    /** The blood the making under way is made with, the maker's own for the Shoulder Eye or with nothing playing. */
+    public BloodTier playingBlood()
+    {
+        return lesson || making == null ? BloodTier.MAKER : making.blood();
     }
 
     /** The essence the making under way draws: its frame's form's, or Suffering for the Shoulder Eye. */

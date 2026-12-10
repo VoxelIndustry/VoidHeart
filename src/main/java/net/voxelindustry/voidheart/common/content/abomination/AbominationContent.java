@@ -66,6 +66,10 @@ public final class AbominationContent
     public static Item WRAITH_WITHERS;
     public static Item KNITTED_FLESH;
     public static Item KNEADED_EARTH;
+    public static Item VOID_CLOT;
+    public static Item GILDED_CLOT;
+    public static Item QUICKENED_BLOOD;
+    public static Item ICHOR;
     public static GlassJarItem GLASS_JAR;
 
     /** Every frame, by size then form. */
@@ -121,6 +125,7 @@ public final class AbominationContent
                 .requiresCorrectToolForDrops()
                 .strength(3.5F, 9F)
                 .sound(SoundType.STONE)
+                .lightLevel(OrganFontBlock::light)
                 .noOcclusion(), true);
 
         WIND_CHIME = VoidHeartBlocks.registerBlock("wind_chime", WindChimeBlock::new, BlockBehaviour.Properties.of()
@@ -148,6 +153,10 @@ public final class AbominationContent
         WRAITH_WITHERS = VoidHeartItems.registerItem("wraith_withers", properties -> new ReagentItem(properties, AbominationPart.SADDLE_BACK));
         KNITTED_FLESH = VoidHeartItems.registerItem("knitted_flesh", Item::new);
         KNEADED_EARTH = VoidHeartItems.registerItem("kneaded_earth", Item::new);
+        VOID_CLOT = VoidHeartItems.registerItem("void_clot", Item::new);
+        GILDED_CLOT = VoidHeartItems.registerItem("gilded_clot", properties -> new Item(properties.fireResistant()));
+        QUICKENED_BLOOD = VoidHeartItems.registerItem("quickened_blood", properties -> new BloodBottleItem(properties.stacksTo(16), BloodTier.QUICKENED));
+        ICHOR = VoidHeartItems.registerItem("ichor", properties -> new BloodBottleItem(properties.stacksTo(16), BloodTier.ICHOR));
         GLASS_JAR = VoidHeartItems.registerItem("glass_jar", GlassJarItem::new);
         for (var size : FrameSize.values())
             for (var form : FrameForm.values())
@@ -158,6 +167,7 @@ public final class AbominationContent
         LARGE_ABOMINATION = entity("large_abomination", 1.7F, 1.6F);
 
         LostJars.register();
+        BloodClots.register();
         Registry.register(BuiltInRegistries.LOOT_CONDITION_TYPE, Identifier.fromNamespaceAndPath(MODID, "knows_research"), KnowsResearchCondition.MAP_CODEC);
     }
 

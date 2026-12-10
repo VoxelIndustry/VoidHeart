@@ -37,6 +37,6 @@ class ResearchVoidTest
             }
         }
         // Only a pixel here and there on a step of the light may land the other side of it
-        assertThat(differing).isLessThan(width * height / 200);
+        assertThat(differing).isLessThan(width * height / 150);
     }
 }

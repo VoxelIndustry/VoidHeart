@@ -17,7 +17,8 @@ public final class MakingRules
         MAKER_BLOOD_SMALL_ONLY,
         TOO_FEW_RANKS,
         UNKNOWN_PART,
-        CALLING_NOT_OFFERED,
+        /** The font holds fewer draughts of the making's bottled blood than it takes. */
+        SHORT_OF_BLOOD,
         PLACE_TAKEN,
         /** A mount needs a saddle back. */
         NO_SADDLE,
@@ -40,6 +41,19 @@ public final class MakingRules
      */
     public static List<Refusal> check(AbominationDesign design, int ranks, Collection<AbominationPart> known, boolean placeTaken)
     {
+        return check(design, ranks, known, placeTaken, Integer.MAX_VALUE);
+    }
+
+    /**
+     * Everything that keeps this design from being made, none when it can be.
+     *
+     * @param ranks      the complete ranks of pipes behind the organ's console
+     * @param known      the parts its maker has learned
+     * @param placeTaken whether the maker already keeps a body of this size
+     * @param bloodHeld  the draughts of the design's blood the font holds, without limit for the maker's own
+     */
+    public static List<Refusal> check(AbominationDesign design, int ranks, Collection<AbominationPart> known, boolean placeTaken, int bloodHeld)
+    {
         var refusals = new ArrayList<Refusal>();
         if (design.parts().size() > design.size().slots())
             refusals.add(Refusal.TOO_MANY_PARTS);
@@ -51,8 +65,8 @@ public final class MakingRules
             refusals.add(Refusal.TOO_FEW_RANKS);
         if (!known.containsAll(design.parts()))
             refusals.add(Refusal.UNKNOWN_PART);
-        if (!design.calling().built())
-            refusals.add(Refusal.CALLING_NOT_OFFERED);
+        if (bloodHeld < blood(design))
+            refusals.add(Refusal.SHORT_OF_BLOOD);
         if (placeTaken)
             refusals.add(Refusal.PLACE_TAKEN);
         boolean mount = design.calling() == Calling.MOUNT;

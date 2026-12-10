@@ -1089,6 +1089,14 @@ public class RecipesProvider extends FabricRecipeProvider
                     Items.TURTLE_SCUTE, Items.TURTLE_SCUTE, Items.INK_SAC, Items.MAGMA_CREAM, Items.GHAST_TEAR);
             offerAltarRecipe("large_metal_frame", AbominationContent.frameItem(FrameSize.LARGE, FrameForm.METAL), VoidHeartBlocks.LISTLESS_LEAD_BLOCK,
                     Items.SHULKER_SHELL, Items.PHANTOM_MEMBRANE, Items.TURTLE_SCUTE, Items.MAGMA_CREAM, Items.GHAST_TEAR);
+
+            // The bottled bloods, rendered at the athanor from what clots in the deep void's dead and in what falls at the end of its halls
+            offerAthanorRecipe("quickened_blood", new ItemStack(AbominationContent.QUICKENED_BLOOD, 2), Items.GLASS_BOTTLE, 300,
+                    Map.of(EssenceRegistry.SUFFERING, 400, EssenceRegistry.OFFERING, 200),
+                    AbominationContent.VOID_CLOT, Items.ROTTEN_FLESH, Items.SPIDER_EYE);
+            offerAthanorRecipe("ichor", new ItemStack(AbominationContent.ICHOR, 6), AbominationContent.QUICKENED_BLOOD, 400,
+                    Map.of(EssenceRegistry.SUFFERING, 600, EssenceRegistry.OFFERING, 400),
+                    AbominationContent.GILDED_CLOT, Items.GHAST_TEAR, Items.GOLD_INGOT);
         }
 
         /** The nuggets a fallen chandelier leaves, nine to an ingot and back. */

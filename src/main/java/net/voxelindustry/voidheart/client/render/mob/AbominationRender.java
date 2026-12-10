@@ -6,8 +6,14 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
 import net.voxelindustry.voidheart.client.model.abomination.AbominationModel;
 import net.voxelindustry.voidheart.client.render.state.AbominationRenderState;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
@@ -27,17 +33,32 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * Draws a creature with the body its design and seed lay out, baked once per design and kept until the client changes level, each form painted on its
- * own sheet.
+ * own sheet and each bottled blood with its veins over it.
+ * <p>
+ * Ichor's veins glow: an {@code eyes} pass over the whole body whose texture is clear but for the veins. {@code eyes} blends translucent in 26.3, so the
+ * pulse goes in the alpha and the gold stays whole, over the sheet's own gold veins so a dim beat never greys them. One more model pass a creature of Ichor.
  */
 public class AbominationRender extends MobRenderer<Abomination, AbominationRenderState, AbominationModel>
 {
-    private static final Map<FrameForm, Identifier> TEXTURES = new EnumMap<>(FrameForm.class);
+    private static final Map<FrameForm, Map<BloodTier, Identifier>> TEXTURES = new EnumMap<>(FrameForm.class);
 
     static
     {
         for (var form : FrameForm.values())
-            TEXTURES.put(form, Identifier.fromNamespaceAndPath(MODID, "textures/entity/abomination/" + form.getSerializedName() + ".png"));
+        {
+            var byBlood = new EnumMap<BloodTier, Identifier>(BloodTier.class);
+            for (var blood : BloodTier.values())
+                byBlood.put(blood, Identifier.fromNamespaceAndPath(MODID, "textures/entity/abomination/" + form.getSerializedName()
+                        + (blood == BloodTier.MAKER ? "" : "_" + blood.getSerializedName()) + ".png"));
+            TEXTURES.put(form, byBlood);
+        }
     }
+
+    public static final RenderType ICHOR_GLOW = RenderTypes.eyes(Identifier.fromNamespaceAndPath(MODID, "textures/entity/abomination/ichor_glow.png"));
+    /** Ichor's gold, and how its veins pulse: ticks a beat, and the share of the glow left at its lowest. */
+    private static final int   ICHOR_COLOR = 0xF2C24E;
+    private static final float PULSE_TICKS = 70;
+    private static final float PULSE_FLOOR = 0.35F;
 
     /** Bodies baked so far, by packed design and seed. */
     private static final Map<Key, AbominationModel> MODELS = new HashMap<>();
@@ -60,6 +81,26 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
             case MEDIUM -> 0.6F;
             case LARGE -> 0.9F;
         });
+        addLayer(new RenderLayer<>(this)
+        {
+            @Override
+            public void submit(PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, AbominationRenderState state, float yRot, float xRot)
+            {
+                if (!state.isInvisible && state.design != null && state.design.blood() == BloodTier.ICHOR)
+                    submitGlow(getParentModel(), state, poseStack, collector, lightCoords, state.outlineColor);
+            }
+        });
+    }
+
+    /** Lays Ichor's glowing veins over a body already posed, pulsing on its own beat. */
+    public static void submitGlow(AbominationModel model, AbominationRenderState state, PoseStack poseStack, SubmitNodeCollector collector, int lightCoords,
+                                  int outlineColor)
+    {
+        float phase = state.design == null ? 0 : (state.design.seed() & 0xFF) / 255F;
+        float beat = 0.5F + 0.5F * Mth.sin((state.ageInTicks / PULSE_TICKS + phase) * Mth.TWO_PI);
+        float alpha = PULSE_FLOOR + (1 - PULSE_FLOOR) * beat * beat;
+        collector.order(1).submitModel(model, state, poseStack, ICHOR_GLOW, lightCoords, OverlayTexture.NO_OVERLAY,
+                ARGB.color(Math.round(alpha * 255), ICHOR_COLOR), null, outlineColor);
     }
 
     public static AbominationModel model(AbominationDesign design)
@@ -94,11 +135,11 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
     @Override
     public Identifier getTextureLocation(AbominationRenderState state)
     {
-        return texture(state.design == null ? FrameForm.FLESH : state.design.form());
+        return state.design == null ? texture(FrameForm.FLESH, BloodTier.MAKER) : texture(state.design.form(), state.design.blood());
     }
 
-    public static Identifier texture(FrameForm form)
+    public static Identifier texture(FrameForm form, BloodTier blood)
     {
-        return TEXTURES.get(form);
+        return TEXTURES.get(form).get(blood);
     }
 }

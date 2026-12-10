@@ -12,6 +12,7 @@ import net.voxelindustry.voidheart.client.render.mob.AbominationRender;
 import net.voxelindustry.voidheart.client.render.state.AbominationRenderState;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
+import net.voxelindustry.voidheart.common.content.abomination.BloodTier;
 import net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
@@ -70,8 +71,10 @@ public class JarredAbominationItemRender implements SpecialModelRenderer<Abomina
         // As a living thing's renderer stands its model, feet on the floor
         poseStack.scale(-1, -1, 1);
         poseStack.translate(0, -1.501F, 0);
-        collector.submitModel(model, state, poseStack, model.renderType(AbominationRender.texture(design.form())), lightCoords, overlayCoords, -1, null,
-                outlineColor);
+        collector.submitModel(model, state, poseStack, model.renderType(AbominationRender.texture(design.form(), design.blood())), lightCoords, overlayCoords,
+                -1, null, outlineColor);
+        if (design.blood() == BloodTier.ICHOR)
+            AbominationRender.submitGlow(model, state, poseStack, collector, lightCoords, outlineColor);
         poseStack.popPose();
     }
 
