@@ -10,6 +10,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.shores.ShoresClocks;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 import net.voxelindustry.voidheart.common.content.shores.army.Taken;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.BitingCoin;
@@ -27,6 +28,7 @@ import net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperSweep;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperTear;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
+import net.voxelindustry.voidheart.common.world.shores.ThroneVision;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 import org.jspecify.annotations.Nullable;
 
@@ -40,8 +42,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * The Precentor on real blocks: it hangs dormant before its throne, its staff in hand; a player who hasn't seen the six fall can't touch it, and is told
  * so; one who has wakes it with a blow; it lifts its staff and strikes it down to cue each of the others' moves, then works it itself with the gift of the
  * one it echoes pale in its hand: the Weeper's tears and veil, the Ferryman's oar and current, the Almoner's coins and the Thurifer's hymn, and two at once;
- * on its own it alternates the first two of its order, and grown to its last step it does two at once; and slain it falls, what its echoes left gone, and
- * re-forms when reset. Takes pictures of it dormant, a blow passing through it, its staff lifted to cue, each echo and a pair at once.
+ * on its own it alternates the first two of its order, and grown to its last step it does two at once; and slain it falls, what its echoes left gone, the
+ * vision over the sea opening, and re-forms when reset. Takes pictures of it dormant, a blow passing through it, its staff lifted to cue, each echo and a pair at once.
  */
 public class ShoresPrecentorClientTest implements FabricClientGameTest
 {
@@ -284,6 +286,9 @@ public class ShoresPrecentorClientTest implements FabricClientGameTest
                        && entities(minecraft, hall, WeeperSweep.class).isEmpty();
             });
             server.runOnServer(minecraft -> expect(!PilgrimState.get(minecraft).stands(dominion), "The Precentor's fall should be kept"));
+            server.runOnServer(minecraft -> expect(ThroneVision.showing(ShoresClocks.get(minecraft).times(minecraft).visionFrom(),
+                    VoidShores.level(minecraft).getGameTime()), "The Precentor's fall should open the vision over the sea"));
+            server.runCommand("voidheart shores vision stop");
             server.runCommand("execute as @a at @a run voidheart shores pilgrim reset");
             waitFor(context, server, RAISE_WAIT_TICKS, "The Precentor should re-form before its throne", minecraft ->
             {

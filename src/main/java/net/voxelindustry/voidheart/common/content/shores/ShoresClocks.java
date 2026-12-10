@@ -22,6 +22,7 @@ import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTide;
 import net.voxelindustry.voidheart.common.world.shores.ShoresWeeping;
 import net.voxelindustry.voidheart.common.world.shores.ThroneSight;
+import net.voxelindustry.voidheart.common.world.shores.ThroneVision;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 import org.jspecify.annotations.Nullable;
 
@@ -33,7 +34,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * What review has done to the Shores' clocks, which otherwise run from the game time alone: how far the coast's tide is shifted, a Weeping called over a
- * dominion out of turn, and how far each dominion's throne sight is shifted. Every client holds a copy, since they draw the tide, the rain and the light
+ * dominion out of turn, and how far each dominion's throne sight is shifted; and when the vision over the sea last opened. Every client holds a copy, since they draw the tide, the rain and the light
  * from the same clocks.
  */
 public final class ShoresClocks extends SavedData
@@ -44,7 +45,8 @@ public final class ShoresClocks extends SavedData
             Codec.LONG.listOf().optionalFieldOf("weep_until", List.of()).forGetter(clocks -> List.copyOf(clocks.weepUntil)),
             Codec.LONG.listOf().optionalFieldOf("sight_shift", List.of()).forGetter(clocks -> List.copyOf(clocks.sightShift)),
             Codec.LONG.optionalFieldOf("calm_until", 0L).forGetter(clocks -> clocks.calmUntil),
-            Codec.LONG.listOf().optionalFieldOf("sight_held", List.of()).forGetter(clocks -> List.copyOf(clocks.sightHeld))
+            Codec.LONG.listOf().optionalFieldOf("sight_held", List.of()).forGetter(clocks -> List.copyOf(clocks.sightHeld)),
+            Codec.LONG.optionalFieldOf("vision_from", ThroneVision.NONE).forGetter(clocks -> clocks.visionFrom)
     ).apply(instance, ShoresClocks::new));
 
     /** A throne sight that has never halted, and a dominion whose throne has no sight. */
@@ -60,6 +62,7 @@ public final class ShoresClocks extends SavedData
     private final List<Long> sightShift = new ArrayList<>(java.util.stream.IntStream.range(0, VoidShores.DOMINIONS).mapToObj(ThroneSight::stagger).toList());
     private long             calmUntil;
     private final List<Long> sightHeld  = new ArrayList<>(Collections.nCopies(VoidShores.DOMINIONS, NOT_HELD));
+    private long             visionFrom = ThroneVision.NONE;
     // Where each dominion's throne sight looks out from, worked out from the seed once
     private List<Long>       eyes;
 
@@ -67,10 +70,12 @@ public final class ShoresClocks extends SavedData
     {
     }
 
-    private ShoresClocks(long tideShift, List<Long> weepFrom, List<Long> weepUntil, List<Long> sightShift, long calmUntil, List<Long> sightHeld)
+    private ShoresClocks(long tideShift, List<Long> weepFrom, List<Long> weepUntil, List<Long> sightShift, long calmUntil, List<Long> sightHeld,
+                         long visionFrom)
     {
         this.tideShift = tideShift;
         this.calmUntil = calmUntil;
+        this.visionFrom = visionFrom;
         copy(sightHeld, this.sightHeld);
         copy(weepFrom, this.weepFrom);
         copy(weepUntil, this.weepUntil);
@@ -110,7 +115,7 @@ public final class ShoresClocks extends SavedData
         var level = VoidShores.level(server);
         long key = level == null ? 0 : ShoresWeeping.key(level.getSeed());
         return new Times(tideShift, key, List.copyOf(weepFrom), List.copyOf(weepUntil), List.copyOf(sightShift), calmUntil, List.copyOf(sightHeld),
-                eyes(level), PilgrimState.get(server).fallenMask());
+                eyes(level), PilgrimState.get(server).fallenMask(), visionFrom);
     }
 
     private List<Long> eyes(@Nullable ServerLevel level)
@@ -175,6 +180,13 @@ public final class ShoresClocks extends SavedData
         changed(server);
     }
 
+    /** Opens the vision over the sea from a game time, for everyone on the coast, or ends one with {@link ThroneVision#NONE}. */
+    public void showVision(MinecraftServer server, long from)
+    {
+        visionFrom = from;
+        changed(server);
+    }
+
     /** Sends every player the clocks again, after something they read from changed, such as a pilgrim falling or re-forming. */
     public void sync(MinecraftServer server)
     {
@@ -204,14 +216,15 @@ public final class ShoresClocks extends SavedData
      * @param calmUntil until when review holds the Weeping's clock off
      * @param sightHeld per dominion, the sight time its throne sight last halted at, see {@link ThroneSight#at}
      * @param eyes      per dominion, where its throne sight looks out from as a packed block position, or {@link #NO_EYE} for none
-     * @param fallen    a bit for each dominion whose pilgrim has fallen and not yet re-formed
+     * @param fallen     a bit for each dominion whose pilgrim has fallen and not yet re-formed
+     * @param visionFrom when the vision over the sea last opened, see {@link ThroneVision}
      */
     public record Times(long tideShift, long weepKey, List<Long> weepFrom, List<Long> weepUntil, List<Long> sightShift, long calmUntil,
-                        List<Long> sightHeld, List<Long> eyes, int fallen)
+                        List<Long> sightHeld, List<Long> eyes, int fallen, long visionFrom)
     {
         public static final Times NONE = new Times(0, 0, Collections.nCopies(VoidShores.DOMINIONS, 0L), Collections.nCopies(VoidShores.DOMINIONS, 0L),
                 Collections.nCopies(VoidShores.DOMINIONS, 0L), 0, Collections.nCopies(VoidShores.DOMINIONS, NOT_HELD),
-                Collections.nCopies(VoidShores.DOMINIONS, NO_EYE), 0);
+                Collections.nCopies(VoidShores.DOMINIONS, NO_EYE), 0, ThroneVision.NONE);
 
         static final StreamCodec<RegistryFriendlyByteBuf, Times> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_LONG, Times::tideShift,
@@ -223,6 +236,7 @@ public final class ShoresClocks extends SavedData
                 ByteBufCodecs.LONG.apply(ByteBufCodecs.list()), Times::sightHeld,
                 ByteBufCodecs.LONG.apply(ByteBufCodecs.list()), Times::eyes,
                 ByteBufCodecs.VAR_INT, Times::fallen,
+                ByteBufCodecs.LONG, Times::visionFrom,
                 Times::new);
 
         /** The time the tide reads, the coast's game time shifted. */

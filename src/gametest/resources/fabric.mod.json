@@ -253,6 +253,7 @@
       "net.voxelindustry.voidheart.gametest.ShoresCenserClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresGrilleClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresPrecentorClientTest",
+      "net.voxelindustry.voidheart.gametest.ShoresVisionClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresTideClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresWeepingClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresWreckClientTest",

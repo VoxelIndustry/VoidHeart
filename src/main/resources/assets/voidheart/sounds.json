@@ -8586,5 +8586,27 @@
         "volume": 1.0
       }
     ]
+  },
+  "ambient.shores.vision": {
+    "subtitle": "subtitles.voidheart.ambient.shores.vision",
+    "sounds": [
+      {
+        "name": "minecraft:block.end_portal.spawn",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.7
+      }
+    ]
+  },
+  "ambient.shores.vision_close": {
+    "subtitle": "subtitles.voidheart.ambient.shores.vision_close",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.deactivate",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.0
+      }
+    ]
   }
 }

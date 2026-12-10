@@ -40,6 +40,7 @@ import net.voxelindustry.voidheart.common.world.shores.ShoresTide;
 import net.voxelindustry.voidheart.common.world.shores.ShoresWeeping;
 import net.voxelindustry.voidheart.common.world.shores.ShoresWreck;
 import net.voxelindustry.voidheart.common.world.shores.ThroneSight;
+import net.voxelindustry.voidheart.common.world.shores.ThroneVision;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 
 import org.jspecify.annotations.Nullable;
@@ -105,6 +106,8 @@ final class ShoresCommands
                         .then(literal("stop").executes(context -> weep(context, false, -1))
                                 .then(argument("dominion", IntegerArgumentType.integer(0, VoidShores.DOMINIONS - 1))
                                         .executes(context -> weep(context, false, IntegerArgumentType.getInteger(context, "dominion"))))))
+                .then(literal("vision").executes(context -> vision(context, true))
+                        .then(literal("stop").executes(context -> vision(context, false))))
                 .then(pilgrim())
                 .then(literal("mosaic")
                         .then(literal("read").executes(ShoresCommands::read))
@@ -147,6 +150,21 @@ final class ShoresCommands
         context.getSource().sendSuccess(() -> Component.literal(size == 0 ? "Dominion " + dominion + "'s muster has nothing left to send"
                 : "Dominion " + dominion + "'s muster sends a wave of " + size), true);
         return size;
+    }
+
+    /** Opens the vision over the sea now, as the Precentor's fall does, or closes it at once. */
+    private static int vision(CommandContext<CommandSourceStack> context, boolean open)
+    {
+        var server = context.getSource().getServer();
+        var level = VoidShores.level(server);
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
+            return 0;
+        }
+        ShoresClocks.get(server).showVision(server, open ? level.getGameTime() : ThroneVision.NONE);
+        context.getSource().sendSuccess(() -> Component.literal(open ? "The haze over the sea parts" : "The haze over the sea closes"), true);
+        return 1;
     }
 
     private static int dominionOf(ServerPlayer player, ServerLevel level)

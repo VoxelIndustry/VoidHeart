@@ -475,6 +475,9 @@ public final class VoidHeartSounds
     public static final SoundEvent SHORES_GUST           = register("ambient.shores.gust");
     public static final SoundEvent SHORES_BELLS          = register("ambient.shores.bells");
     public static final SoundEvent SHORES_DRUMS          = register("ambient.shores.drums");
+    // The haze over the sea parting on the vision at the Precentor's fall, and closing again
+    public static final SoundEvent SHORES_VISION         = register("ambient.shores.vision");
+    public static final SoundEvent SHORES_VISION_CLOSE   = register("ambient.shores.vision_close");
 
     private VoidHeartSounds()
     {

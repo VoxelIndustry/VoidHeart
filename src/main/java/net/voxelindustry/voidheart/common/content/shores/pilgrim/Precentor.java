@@ -12,6 +12,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.voxelindustry.voidheart.common.content.shores.ShoresClocks;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PrecentorPattern.Echo;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
@@ -28,7 +29,7 @@ import java.util.UUID;
  * The Precentor, who led the pilgrims. It holds a tall staff, and it takes up the other pilgrims' moves, its echoes ({@link PrecentorPattern}): it lifts
  * its staff and strikes it down to cue one, then does it itself, the gift of the one it calls in its hand as a pale echo. Two alternate at first, more
  * join as its pattern grows, and at its last it does two at once. It answers only the blows of those its grille lifts for ({@link PrecentorGate}), so the
- * lancets of its hall are no way round the gate.
+ * lancets of its hall are no way round the gate. Its fall opens the vision over the sea ({@link net.voxelindustry.voidheart.common.world.shores.ThroneVision}).
  */
 public class Precentor extends Pilgrim
 {
@@ -202,6 +203,16 @@ public class Precentor extends Pilgrim
             lastMove = RESTING;
         }
         super.wake(level);
+    }
+
+    /** Its fall opens the vision over the sea, seen by everyone on the coast. */
+    @Override
+    public void die(DamageSource source)
+    {
+        boolean falls = !dead;
+        super.die(source);
+        if (falls && level() instanceof ServerLevel level)
+            ShoresClocks.get(level.getServer()).showVision(level.getServer(), level.getGameTime());
     }
 
     /** As the fight lays itself out or it falls, what its echoes left in its hall is gone. */
