@@ -628,6 +628,15 @@ public class ReckoningClientTest implements FabricClientGameTest
                 minecraft -> covenantHoard(minecraft).count(SHARD) >= 4);
         waitOnScreen(context, 100, "the covenant's finished order still shows", screen -> screen.getMenu().getJobs().isEmpty());
 
+        // The covenant's log shows the craft as what it made, under the player who ordered it
+        clickControl(context, "log");
+        waitOnScreen(context, 40, "the covenant's log does not show the shards the player had made", screen -> screen.logShown()
+                && screen.getMenu().getLogEvents().stream().anyMatch(event -> event.member().equals(net.minecraft.client.Minecraft.getInstance().player.getUUID())
+                && event.lines().stream().anyMatch(line -> line.kind() == net.voxelindustry.voidheart.common.content.hoard.HoardLedger.Kind.CRAFTED
+                && line.item().filter(item -> item.getItem() == SHARD.getItem()).isPresent())));
+        shot(context, "reckoning-covenant-log");
+        clickControl(context, "works");
+
         // Turned to the player's own works, and remembered so; their own plan now draws on the covenant's pearl
         clickControl(context, "scope");
         waitOnScreen(context, 40, "the Reckoning never turned to the player's own works", screen -> !screen.getMenu().isWorksForCovenant());

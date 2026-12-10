@@ -50,6 +50,8 @@ import net.voxelindustry.voidheart.common.content.hoard.HoardBalance;
 import net.voxelindustry.voidheart.common.content.hoard.HoardCofferTile;
 import net.voxelindustry.voidheart.common.content.hoard.HoardContent;
 import net.voxelindustry.voidheart.common.content.hoard.HoardLedger;
+import net.voxelindustry.voidheart.common.content.hoard.HoardLogSession;
+import net.voxelindustry.voidheart.common.content.hoard.HoardLogs;
 import net.voxelindustry.voidheart.common.content.hoard.HoardMenu;
 import net.voxelindustry.voidheart.common.content.hoard.HoardReach;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
@@ -121,6 +123,7 @@ public class HoardClientTest implements FabricClientGameTest
             checkOverCapacity(server);
             ownDiamonds = checkCovenantHoardApart(server);
             checkWidening(context, server);
+            checkCovenantLog(context, server);
         }
 
         try (var world = save.open())
@@ -832,6 +835,67 @@ public class HoardClientTest implements FabricClientGameTest
         });
         server.runCommand("execute in minecraft:overworld run tp @a " + (FOLD.getX() + 0.5) + " " + FLAT_FEET + " " + (FOLD.getZ() - 2.5));
         context.waitTicks(20);
+    }
+
+    /** Periods of a mate's moves laid in the covenant's log, more than a page. */
+    private static final int LOG_PERIODS = 40;
+
+    /**
+     * The covenant's hoard seen from a Fold has a log tab. It holds the newest page first and asks for older ones as the reader scrolls, shows the
+     * Void Pearl the player never researched as a veiled plate the server never names, and takes in a move made while it is open.
+     */
+    private static void checkCovenantLog(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var key = HoardKey.covenant(covenantId(minecraft));
+            long now = System.currentTimeMillis();
+            for (int period = 1; period <= LOG_PERIODS; period++)
+            {
+                long at = now - period * HoardLedger.PERIOD;
+                HoardLogs.clock = () -> at;
+                HoardLogs.item(minecraft, key, MATE, HoardLedger.Kind.PUT, DIRT, period);
+            }
+            HoardLogs.clock = () -> now - (LOG_PERIODS + 1) * HoardLedger.PERIOD;
+            HoardLogs.item(minecraft, key, MATE, HoardLedger.Kind.CRAFTED, ItemVariant.of(VoidHeartItems.VOID_PEARL), 2);
+            HoardLogs.clock = System::currentTimeMillis;
+            player(minecraft).teleportTo(FOLD.getX() + 0.5, FLAT_FEET, FOLD.getZ() - 2.5);
+            HoardMenu.open(player(minecraft), key, FOLD);
+        });
+        waitForClient(context, 40, "the covenant's hoard screen shows no log tab",
+                minecraft -> minecraft.gui.screen() instanceof HoardScreen screen && screen.logTabShown());
+        context.runOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).showLog());
+        waitForClient(context, 40, "the log holds no page", minecraft -> ((HoardScreen) minecraft.gui.screen()).logHeld() >= HoardLogSession.PAGE);
+        expectClient(context, "the log held more than its first page before the reader scrolled",
+                minecraft -> ((HoardScreen) minecraft.gui.screen()).logHeld() == HoardLogSession.PAGE);
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        context.takeScreenshot("hoard-covenant-log");
+        context.getInput().pressKey(InputConstants.KEY_F1);
+
+        // Scrolled down, it asks for older events until it holds them all, the veiled pearl last
+        for (int page = 0; page < LOG_PERIODS / HoardLogSession.PAGE + 2; page++)
+        {
+            context.runOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).scrollLogToEnd());
+            context.waitTicks(4);
+        }
+        // Earlier checks left moves of their own in it too
+        expectClient(context, "scrolling down did not bring every older event",
+                minecraft -> ((HoardScreen) minecraft.gui.screen()).logHeld() > LOG_PERIODS && !((HoardScreen) minecraft.gui.screen()).getMenu().isLogMore());
+        var pearl = context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).getMenu().getLogEvents().getLast().lines().getFirst());
+        expect(pearl.veiled() && pearl.count() == 2 && pearl.kind() == HoardLedger.Kind.CRAFTED,
+                "the Void Pearl the player never researched should come veiled, came " + pearl);
+        context.takeScreenshot("hoard-covenant-log-end");
+
+        // A move while it is open shows at the top
+        server.runOnServer(minecraft -> HoardLogs.item(minecraft, HoardKey.covenant(covenantId(minecraft)), player(minecraft).getUUID(), HoardLedger.Kind.TOOK,
+                COBBLE, 7));
+        waitForClient(context, 40, "a move made while the log was open did not show", minecraft ->
+        {
+            var events = ((HoardScreen) minecraft.gui.screen()).getMenu().getLogEvents();
+            return !events.isEmpty() && events.getFirst().lines().stream().anyMatch(line -> line.kind() == HoardLedger.Kind.TOOK && line.count() == 7);
+        });
+        context.runOnClient(minecraft -> minecraft.player.closeContainer());
+        context.waitTicks(3);
     }
 
     private static void checkOverCapacity(TestServerContext server)

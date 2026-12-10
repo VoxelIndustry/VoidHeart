@@ -88,6 +88,7 @@ public final class HoardContent
         HOARD_MENU = Registry.register(BuiltInRegistries.MENU, Identifier.fromNamespaceAndPath(MODID, "hoard"),
                 new ExtendedMenuType<>(HoardMenu::new, HoardMenu.Opening.STREAM_CODEC));
         HoardPayloads.register();
+        HoardLogPayloads.register();
         ReserveVessels.register();
     }
 

@@ -61,6 +61,9 @@ public class HoardMenu extends AbstractContainerMenu
     @Nullable
     private final WorksSession session;
     private boolean sessionStarted;
+    /** The covenant's log, server side. */
+    @Nullable
+    private final HoardLogSession log;
 
     // Client only
     private final List<HoardPayloads.Entry> pending = new ArrayList<>();
@@ -99,6 +102,25 @@ public class HoardMenu extends AbstractContainerMenu
     @Getter
     private boolean worksForCovenant;
 
+    // Client only, the covenant's log
+    /** Whether the viewer has a covenant's log to read here. */
+    @Getter
+    private boolean logAvailable;
+    @Getter
+    private List<HoardLogPayloads.Event> logEvents = List.of();
+    /** Whether older events are left to ask for. */
+    @Getter
+    private boolean logMore;
+    /** Whether events were asked for and have not arrived yet. */
+    @Getter
+    private boolean logAsked;
+    /** Counts up each time the events change. */
+    @Getter
+    private int logListing;
+    /** Whether the newest events came since the server last said whether there is a log, which starts it over. */
+    @Getter
+    private boolean logFetched;
+
     public HoardMenu(int containerId, Inventory inventory, Opening opening)
     {
         this(containerId, inventory, opening, null);
@@ -114,6 +136,7 @@ public class HoardMenu extends AbstractContainerMenu
         // Works are planned on a player's own hoard
         this.session = works && key != null && !key.isCovenant() && inventory.player instanceof ServerPlayer serverPlayer
                 ? new WorksSession(serverPlayer, key.id(), containerId) : null;
+        this.log = key != null && inventory.player instanceof ServerPlayer serverPlayer ? new HoardLogSession(serverPlayer, containerId, key, works) : null;
 
         for (int row = 0; row < 3; row++)
             for (int column = 0; column < 9; column++)
@@ -193,6 +216,45 @@ public class HoardMenu extends AbstractContainerMenu
         return session;
     }
 
+    /**
+     * @return the covenant's log for this screen, on the server
+     */
+    HoardLogSession log()
+    {
+        return java.util.Objects.requireNonNull(log);
+    }
+
+    /**
+     * Client side: the ask for the log's newest events, or for older ones past those held, to send; null while an ask is on its way or nothing older
+     * is left.
+     */
+    public HoardLogPayloads.@Nullable Ask askLog(boolean older)
+    {
+        if (logAsked || older && (!logMore || logEvents.isEmpty()))
+            return null;
+        logAsked = true;
+        return older ? HoardLogPayloads.Ask.after(containerId, logEvents.getLast().cursor()) : HoardLogPayloads.Ask.newest(containerId);
+    }
+
+    public void receive(HoardLogPayloads.Entries entries)
+    {
+        logAvailable = entries.available();
+        // Saying only whether there is a log, the server starts over and forgets what it sent: asked again, it sends the newest
+        boolean announced = entries.fresh() && entries.events().isEmpty() && !logAsked && !entries.more();
+        if (entries.fresh())
+            logEvents = List.copyOf(entries.events());
+        else
+        {
+            var all = new ArrayList<>(logEvents);
+            all.addAll(entries.events());
+            logEvents = List.copyOf(all);
+        }
+        logFetched = !announced;
+        logAsked = false;
+        logMore = entries.more();
+        logListing++;
+    }
+
     public void receive(WorksPayloads.Makeable page)
     {
         if (page.page() == 0)
@@ -249,6 +311,8 @@ public class HoardMenu extends AbstractContainerMenu
             session.broadcast(!sessionStarted);
             sessionStarted = true;
         }
+        if (log != null)
+            log.broadcast();
         var hoard = hoard();
         if (hoard == null || hoard.version() == sentVersion || !(player instanceof ServerPlayer serverPlayer))
             return;

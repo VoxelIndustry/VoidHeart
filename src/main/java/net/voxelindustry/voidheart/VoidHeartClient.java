@@ -402,6 +402,11 @@ public class VoidHeartClient implements ClientModInitializer
             if (context.player().containerMenu instanceof HoardMenu menu && menu.containerId == payload.containerId())
                 menu.receive(payload);
         });
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.hoard.HoardLogPayloads.Entries.TYPE, (payload, context) ->
+        {
+            if (context.player().containerMenu instanceof HoardMenu menu && menu.containerId == payload.containerId())
+                menu.receive(payload);
+        });
         ClientPlayNetworking.registerGlobalReceiver(WorksPayloads.Makeable.TYPE, (payload, context) ->
         {
             if (context.player().containerMenu instanceof HoardMenu menu && menu.containerId == payload.containerId())

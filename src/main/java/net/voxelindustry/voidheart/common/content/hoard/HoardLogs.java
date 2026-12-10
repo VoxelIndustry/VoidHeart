@@ -43,6 +43,8 @@ public class HoardLogs extends SavedData
     public static LongSupplier clock = System::currentTimeMillis;
 
     private final Map<UUID, HoardLedger<Either<ItemVariant, EssenceType>>> ledgers = new HashMap<>();
+    /** Counts up each time a covenant's ledger changes, so a log shown knows to send it again. Not saved. */
+    private final Map<UUID, Long> versions = new HashMap<>();
 
     public HoardLogs()
     {
@@ -65,8 +67,19 @@ public class HoardLogs extends SavedData
     {
         var ledger = ledgers.get(covenant);
         if (ledger != null && ledger.compact(clock.getAsLong()))
+        {
+            versions.merge(covenant, 1L, Long::sum);
             setDirty();
+        }
         return Optional.ofNullable(ledger);
+    }
+
+    /**
+     * @return a count that changes whenever the covenant's ledger does
+     */
+    public long version(UUID covenant)
+    {
+        return versions.getOrDefault(covenant, 0L);
     }
 
     /**
@@ -75,7 +88,10 @@ public class HoardLogs extends SavedData
     public void forget(UUID covenant)
     {
         if (ledgers.remove(covenant) != null)
+        {
+            versions.merge(covenant, 1L, Long::sum);
             setDirty();
+        }
     }
 
     /**
@@ -88,6 +104,7 @@ public class HoardLogs extends SavedData
             return;
         var logs = get(server);
         logs.ledgers.computeIfAbsent(hoard.id(), id -> new HoardLedger<>()).record(clock.getAsLong(), member, kind, moved, count);
+        logs.versions.merge(hoard.id(), 1L, Long::sum);
         logs.setDirty();
     }
 
