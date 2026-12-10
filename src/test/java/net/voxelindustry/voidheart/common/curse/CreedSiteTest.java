@@ -69,6 +69,8 @@ class CreedSiteTest
     void noneWhenEveryWallIsTooNearOrTooFar()
     {
         assertThat(CreedSite.find(new Room(3, false, 4), 0.5, 1, 0.5, 3)).isNull();
+        // Reached by the scan, about 14.5 blocks off, but past the farthest a doorway may be
+        assertThat(CreedSite.find(new Room(15, false, 4), 0.5, 1, 0.5, 3)).isNull();
         assertThat(CreedSite.find(new Room(30, false, 4), 0.5, 1, 0.5, 3)).isNull();
     }
 

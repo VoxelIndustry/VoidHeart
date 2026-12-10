@@ -23,6 +23,15 @@ class MatinsFigureTest
     }
 
     @Test
+    void itFitsEveryRoomItStandsInButNotOnTheBedOfATwoHighOne()
+    {
+        for (float ceiling : CEILINGS)
+            assertThat(fits(ceiling)).as("fits under %s", ceiling).isTrue();
+        // On the mattress of a room two blocks high, the ceiling is 1.4375 over its feet
+        assertThat(fits(1.4375F)).isFalse();
+    }
+
+    @Test
     void itIsTooTallForAnOrdinaryRoom()
     {
         // Upright, its head would go through a three block ceiling, so it has to bow under it

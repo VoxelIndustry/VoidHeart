@@ -120,8 +120,10 @@ public final class KnellCurse extends ClientCurse
             lastDirZ = dz / speed;
         }
 
+        // A step already due still sounds once the prints have begun
+        answer(minecraft, player);
         if (age < PRINTS_AT)
-            listen(minecraft, player, speed);
+            listen(player, speed);
         else if (!left)
             keepStep(minecraft, player, speed);
         else
@@ -131,20 +133,25 @@ public final class KnellCurse extends ClientCurse
     }
 
     /**
-     * Heard only: once the player has walked a little and stops, one more step sounds behind them.
+     * Sounds the step behind the player once it is due.
      */
-    private void listen(Minecraft minecraft, LocalPlayer player, double speed)
+    private void answer(Minecraft minecraft, LocalPlayer player)
     {
-        if (stepAt >= 0 && age >= stepAt)
-        {
-            stepAt = -1;
-            var ground = BlockPos.containing(stepFrom.x, stepFrom.y - 0.2, stepFrom.z);
-            var sound = player.level().getBlockState(ground).getSoundType();
-            minecraft.getSoundManager().play(new SimpleSoundInstance(sound.getStepSound(), SoundSource.HOSTILE, STEP_VOLUME, sound.getPitch() * 0.9F, random,
-                    stepFrom.x, stepFrom.y, stepFrom.z));
-            steps++;
-        }
+        if (stepAt < 0 || age < stepAt)
+            return;
+        stepAt = -1;
+        var ground = BlockPos.containing(stepFrom.x, stepFrom.y - 0.2, stepFrom.z);
+        var sound = player.level().getBlockState(ground).getSoundType();
+        minecraft.getSoundManager().play(new SimpleSoundInstance(sound.getStepSound(), SoundSource.HOSTILE, STEP_VOLUME, sound.getPitch() * 0.9F, random,
+                stepFrom.x, stepFrom.y, stepFrom.z));
+        steps++;
+    }
 
+    /**
+     * Heard only: once the player has walked a little and stops, one more step is due behind them.
+     */
+    private void listen(LocalPlayer player, double speed)
+    {
         if (speed > MOVING_SPEED)
             movingTicks++;
         else if (speed < STOPPED_SPEED)

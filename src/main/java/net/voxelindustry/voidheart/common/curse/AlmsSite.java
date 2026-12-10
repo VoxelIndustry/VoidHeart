@@ -98,10 +98,10 @@ public final class AlmsSite
                 return null;
             if (distance < NEAREST)
                 continue;
+            // Water or a drop here may give way to ground a step further on
             for (int y : new int[] { feet, feet - 1, feet + 1 })
                 if (terrain.open(x, y, z) && terrain.open(x, y + 1, z) && terrain.standsOn(x, y - 1, z))
                     return new Spot(x, y, z);
-            return null;
         }
         return null;
     }
