@@ -181,6 +181,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.TallyMark> TALLY_MARK;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.Almoner> ALMONER;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.BitingCoin> BITING_COIN;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.PurseCoin>  PURSE_COIN;
 
     public static void registerEntities()
     {
@@ -398,6 +399,13 @@ public class VoidHeartEntities
         FabricDefaultAttributeRegistry.register(ALMONER, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes());
         BITING_COIN = register("biting_coin", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.pilgrim.BitingCoin>of(
                         net.voxelindustry.voidheart.common.content.shores.pilgrim.BitingCoin::new, MobCategory.MISC)
+                .sized(0.75F, 0.15F)
+                .clientTrackingRange(8)
+                .updateInterval(20)
+                .noSave()
+                .noSummon());
+        PURSE_COIN = register("purse_coin", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.pilgrim.PurseCoin>of(
+                        net.voxelindustry.voidheart.common.content.shores.pilgrim.PurseCoin::new, MobCategory.MISC)
                 .sized(0.75F, 0.15F)
                 .clientTrackingRange(8)
                 .updateInterval(20)

@@ -118,6 +118,8 @@ public class BitingCoinRender extends EntityRenderer<BitingCoin, BitingCoinRende
     {
         float   age;
         int     flight;
+        int     snaps;
+        int     opens;
         float   fromX;
         float   fromY;
         float   fromZ;
@@ -145,6 +147,8 @@ public class BitingCoinRender extends EntityRenderer<BitingCoin, BitingCoinRende
         super.extractRenderState(coin, state, partialTicks);
         state.age = coin.age(partialTicks);
         state.flight = coin.flight();
+        state.snaps = coin.snaps();
+        state.opens = coin.opens();
         var from = coin.from();
         state.fromX = from.x();
         state.fromY = from.y();
@@ -171,7 +175,8 @@ public class BitingCoinRender extends EntityRenderer<BitingCoin, BitingCoinRende
         super.submit(state, poseStack, collector, camera);
         float age = state.age;
         int flight = state.flight;
-        int life = AlmonerPattern.life(flight, state.bit);
+        int snaps = state.snaps;
+        int life = AlmonerPattern.lifeFrom(snaps, state.bit);
         float size = Mth.clamp((life - age) / VANISH, 0, 1);
         if (size <= 0)
             return;
@@ -197,15 +202,15 @@ public class BitingCoinRender extends EntityRenderer<BitingCoin, BitingCoinRende
             return;
         }
 
-        int snaps = AlmonerPattern.snapsAt(flight);
+        float open = AlmonerPattern.open(age, snaps, state.opens);
         // In a drift it lies out of sight until it opens
-        if (state.hidden && age < snaps && AlmonerPattern.open(age, flight) <= 0)
+        if (state.hidden && age < snaps && open <= 0)
         {
             poseStack.popPose();
             return;
         }
         float chewing = state.bit && age > snaps + AlmonerPattern.SNAP ? age - snaps - AlmonerPattern.SNAP : -1;
-        float gape = AlmonerPattern.open(age, flight) * GAPE_DEGREES;
+        float gape = open * GAPE_DEGREES;
         if (chewing >= 0)
             gape = Math.abs(Mth.sin(chewing * CHEW_RATE)) * CHEW_DEGREES;
         poseStack.translate(chewing >= 0 ? Mth.sin(age * 2.3F) * SHAKE : 0, LIFT, 0);
@@ -221,7 +226,7 @@ public class BitingCoinRender extends EntityRenderer<BitingCoin, BitingCoinRende
         poseStack.popPose();
         poseStack.popPose();
 
-        float glint = state.hidden ? 0 : glint(age, flight, snaps - AlmonerPattern.OPENS, state.seed);
+        float glint = state.hidden ? 0 : glint(age, flight, snaps - state.opens, state.seed);
         if (glint > 0)
         {
             poseStack.pushPose();
@@ -238,13 +243,13 @@ public class BitingCoinRender extends EntityRenderer<BitingCoin, BitingCoinRende
 
     /**
      * How big its glint is now, 0 for none: once landed it glints in windows that shorten as its time runs out, at a turn of each window its own, growing
-     * and shrinking over a few ticks, and stops as it starts to open.
+     * and shrinking over a few ticks, and stops as it starts to open. A coin that lies until something steps on it glints slowly until near its end.
      */
     private static float glint(float age, int landed, int opens, int seed)
     {
         float start = landed;
         int window = 0;
-        while (start < opens)
+        while (start < opens && start <= age)
         {
             float through = (start - landed) / Math.max(1, opens - landed);
             float length = Mth.lerp(through, GLINT_SLOW, GLINT_FAST);

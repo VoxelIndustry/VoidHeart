@@ -10,6 +10,7 @@
 -- The Tallyman's Ledger, its relic, is a small book of the same leather slung at the small of the back, its icon the ledger hanging from its chain.
 -- The Almoner's purse hangs from a gold cord, coins heaped in its mouth and a sigil stitched on its belly that glows green; its biting coin is a
 -- gold coin struck with a hood, hiding a red mouth ringed with teeth; its hall's drifts are heaps of the same coins.
+-- The Almoner's Purse, its relic, is a small purse of the same leather hung at the hip, its icon the purse hanging from its cord.
 -- The Lamplighter's lantern is a cage of verdigrised bronze round a pale green-white flame, on a sheet of its own, and its nave lamps the same bronze over a
 -- wick, their flames tongues of the same fire in four heights, the least guttering; the dark of its hall is a smoky near-black sheet that tiles.
 -- The Weeper's Veil, its relic, is the same lace worn over a player's face with a track of blood under each eye, its icon the veil hanging from its band,
@@ -1085,6 +1086,75 @@ local function coinDriftSide()
   seed = saved
   return img
 end
+-- The Almoner's Purse as carried, on a sheet of its own: a gold cord, a drawstring wound round its neck, and a belly four wide, three tall and three deep
+-- of the purse's oxblood leather, lit along its top row and dark along its bottom one, gold stitches down its corners, a coin stitched on its front and
+-- coins showing gold at its mouth. Its own seed
+local PURSE_WORN_BOXES = { cord = { 0, 0, 1, 2, 1 }, neck = { 4, 0, 2, 1, 2 }, belly = { 0, 4, 4, 3, 3 } }
+local function purseWorn()
+  local saved = seed
+  seed = 2130
+  local img = Image(32, 32, ColorMode.RGB)
+  paintBox(img, PURSE_WORN_BOXES.cord, function(face, x, y) return (y % 2 == 0) and GOLD[4] or GOLD[2] end)
+  paintBox(img, PURSE_WORN_BOXES.neck, function(face, x, y, w, h)
+    if face == "up" then return GOLD[randInt(5, 6)] end
+    return (x % 2 == 0) and GOLD[5] or GOLD[3]
+  end)
+  paintBox(img, PURSE_WORN_BOXES.belly, function(face, x, y, w, h)
+    if face == "up" then return (x == 0 or y == 0 or x == w - 1 or y == h - 1) and PURSE_LEATHER[4] or GOLD[randInt(4, 6)] end
+    if face == "down" then return (rand() < 0.25) and PURSE_LEATHER[2] or PURSE_LEATHER[1] end
+    if face == "north" and y == 1 and (x == 1 or x == 2) then return (x == 1) and GOLD[6] or GOLD[4] end
+    if (x == 0 or x == w - 1) and y == 1 then return GOLD[3] end
+    if y == 0 then return PURSE_LEATHER[4] end
+    if y == h - 1 then return PURSE_LEATHER[1] end
+    local r = rand()
+    if r < 0.2 then return PURSE_LEATHER[3] elseif r < 0.32 then return PURSE_LEATHER[1] end
+    return PURSE_LEATHER[2]
+  end)
+  seed = saved
+  return img
+end
+-- Its icon: the purse hanging from a loop of gold cord, its frill ruffled over a drawstring, coins showing in its mouth, its belly round and lit along
+-- its upper left, gold stitches down its sides and the sigil on its front glowing green. Lighter than the worn one, so it reads on a slot
+local ICON_PURSE = { "#3A1D16", "#4E2A1F", "#653628", "#7E4632" }
+local function purseIcon()
+  local saved = seed
+  seed = 2131
+  local img = Image(16, 16, ColorMode.RGB)
+  for _, p in ipairs({ { 7, 0, 4 }, { 8, 0, 4 }, { 6, 1, 3 }, { 9, 1, 3 }, { 7, 2, 5 }, { 8, 2, 4 } }) do
+    img:drawPixel(p[1], p[2], hex(GOLD[p[3]]))
+  end
+  -- The frill, with coins in its mouth
+  for x = 5, 10 do
+    img:drawPixel(x, 3, hex((x == 5 or x == 10) and ICON_PURSE[4] or GOLD[(x % 2 == 0) and 6 or 5]))
+    img:drawPixel(x, 4, hex((x % 2 == 0) and ICON_PURSE[4] or ICON_PURSE[2]))
+  end
+  img:drawPixel(7, 3, hex(GOLD[7]))
+  -- The drawstring
+  for x = 6, 9 do img:drawPixel(x, 5, hex((x % 2 == 0) and GOLD[5] or GOLD[3])) end
+  -- The belly: rounded, lit at its upper left and dark at its lower right
+  local rows = { { 5, 10 }, { 4, 11 }, { 3, 12 }, { 3, 12 }, { 3, 12 }, { 3, 12 }, { 3, 12 }, { 4, 11 }, { 5, 10 } }
+  for i, row in ipairs(rows) do
+    local y = 5 + i
+    for x = row[1], row[2] do
+      local color
+      if x == row[1] or y == 6 then color = ICON_PURSE[4]
+      elseif x == row[2] or y == 14 then color = ICON_PURSE[1]
+      elseif (x == row[1] + 1 or x == row[2] - 1) and y % 2 == 0 then color = GOLD[4]
+      else
+        local r = rand()
+        color = r < 0.2 and ICON_PURSE[3] or r < 0.3 and ICON_PURSE[1] or ICON_PURSE[2]
+      end
+      img:drawPixel(x, y, hex(color))
+    end
+  end
+  -- The sigil, a coin's ring round a dot
+  for _, p in ipairs({ { 7, 8 }, { 8, 8 }, { 6, 9 }, { 9, 9 }, { 6, 10 }, { 9, 10 }, { 7, 11 }, { 8, 11 } }) do
+    img:drawPixel(p[1], p[2], hex(TALLY_GLOW[p[2] == 8 and 3 or 2]))
+  end
+  img:drawPixel(7, 10, hex(TALLY_GLOW[3]))
+  seed = saved
+  return img
+end
 local veil = bloodVeil()
 if blocks then
   veil:saveAs(blocks .. "/blood_veil.png")
@@ -1108,6 +1178,7 @@ if entity then
   tallyMark():saveAs(entity .. "/tally_mark.png")
   ledgerWorn():saveAs(entity .. "/tallymans_ledger.png")
   almonerPurse():saveAs(entity .. "/almoner_purse.png")
+  purseWorn():saveAs(entity .. "/almoners_purse.png")
   bitingCoin():saveAs(entity .. "/biting_coin.png")
 end
 if items then
@@ -1115,6 +1186,7 @@ if items then
   oarIcon():saveAs(items .. "/ferrymans_oar.png")
   snufferIcon():saveAs(items .. "/lamplighters_snuffer.png")
   ledgerIcon():saveAs(items .. "/tallymans_ledger.png")
+  purseIcon():saveAs(items .. "/almoners_purse.png")
 end
 if slots then slotIcon():saveAs(slots .. "/relic.png") end
 if sample then

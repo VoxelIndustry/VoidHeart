@@ -41,6 +41,9 @@ public class BitingCoin extends Entity
     private static final EntityDataAccessor<Boolean>   DATA_BIT    = SynchedEntityData.defineId(BitingCoin.class, EntityDataSerializers.BOOLEAN);
     /** Whether it landed in a drift of gold and lies hidden there until it opens. */
     private static final EntityDataAccessor<Boolean>   DATA_HIDDEN = SynchedEntityData.defineId(BitingCoin.class, EntityDataSerializers.BOOLEAN);
+    /** The tick it snaps shut on, and how many ticks before that it starts to open. */
+    private static final EntityDataAccessor<Integer>   DATA_SNAPS  = SynchedEntityData.defineId(BitingCoin.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer>   DATA_OPENS  = SynchedEntityData.defineId(BitingCoin.class, EntityDataSerializers.INT);
 
     /** Gold dust as it lands and goes. */
     public static final int  GOLD      = 0xE8B84A;
@@ -65,13 +68,21 @@ public class BitingCoin extends Entity
     {
         var coin = new BitingCoin(VoidHeartEntities.BITING_COIN, level);
         coin.keeper = keeper;
-        coin.setPos(lands);
-        coin.setYRot(level.getRandom().nextFloat() * 360);
-        coin.entityData.set(DATA_FROM, new Vector3f((float) (purse.x - lands.x), (float) (purse.y - lands.y), (float) (purse.z - lands.z)));
-        coin.entityData.set(DATA_FLIGHT, flight);
         coin.entityData.set(DATA_HIDDEN, hidden);
-        level.addFreshEntity(coin);
+        coin.launch(level, lands, purse, flight, AlmonerPattern.snapsAt(flight), AlmonerPattern.OPENS);
         return coin;
+    }
+
+    /** Sends it flying from a place to where it lands, to snap shut on a tick after opening over so many before. */
+    protected void launch(ServerLevel level, Vec3 lands, Vec3 from, int flight, int snaps, int opens)
+    {
+        setPos(lands);
+        setYRot(level.getRandom().nextFloat() * 360);
+        entityData.set(DATA_FROM, new Vector3f((float) (from.x - lands.x), (float) (from.y - lands.y), (float) (from.z - lands.z)));
+        entityData.set(DATA_FLIGHT, flight);
+        entityData.set(DATA_SNAPS, snaps);
+        entityData.set(DATA_OPENS, opens);
+        level.addFreshEntity(this);
     }
 
     /** Where it left the purse, from where it lands. */
@@ -83,6 +94,40 @@ public class BitingCoin extends Entity
     public int flight()
     {
         return entityData.get(DATA_FLIGHT);
+    }
+
+    /** The tick it snaps shut on. */
+    public int snaps()
+    {
+        return entityData.get(DATA_SNAPS);
+    }
+
+    /** How many ticks before it snaps it starts to open. */
+    public int opens()
+    {
+        return entityData.get(DATA_OPENS);
+    }
+
+    /** Brings its snap forward, never back, to open now and snap so many ticks on. */
+    protected void spring(int opens)
+    {
+        int snaps = tickCount + opens;
+        if (snaps >= snaps())
+            return;
+        entityData.set(DATA_OPENS, opens);
+        entityData.set(DATA_SNAPS, snaps);
+    }
+
+    /** How long it lasts in all, whether it bit or not. */
+    public int life()
+    {
+        return AlmonerPattern.lifeFrom(snaps(), bit());
+    }
+
+    /** How far open its mouth is at an age. */
+    public float open(float age)
+    {
+        return AlmonerPattern.open(age, snaps(), opens());
     }
 
     /** Whether its jaw took someone. */
@@ -113,7 +158,7 @@ public class BitingCoin extends Entity
     /** Whether it has landed and lies on the floor, open or shut, with its jaw yet to snap. */
     public boolean lying()
     {
-        return tickCount >= flight() && tickCount < AlmonerPattern.snapsAt(flight());
+        return tickCount >= flight() && tickCount < snaps();
     }
 
     @Override
@@ -123,6 +168,8 @@ public class BitingCoin extends Entity
         builder.define(DATA_FLIGHT, AlmonerPattern.FLIGHT);
         builder.define(DATA_BIT, false);
         builder.define(DATA_HIDDEN, false);
+        builder.define(DATA_SNAPS, AlmonerPattern.snapsAt(AlmonerPattern.FLIGHT));
+        builder.define(DATA_OPENS, AlmonerPattern.OPENS);
     }
 
     @Override
@@ -131,54 +178,88 @@ public class BitingCoin extends Entity
         super.tick();
         if (!(level() instanceof ServerLevel level))
             return;
-        if (keeper == null || !keeper.isAlive() || !keeper.isAwake())
+        if (!stays())
         {
             discard();
             return;
         }
-        int flight = flight();
-        int snaps = AlmonerPattern.snapsAt(flight);
-        if (tickCount == flight)
+        serverTick(level);
+    }
+
+    /** Whether it stays: the Almoner's coins go once it falls or sleeps. */
+    protected boolean stays()
+    {
+        return keeper != null && keeper.isAlive() && keeper.isAwake();
+    }
+
+    /** It lands, creaks open, snaps and goes, each on its tick. */
+    protected void serverTick(ServerLevel level)
+    {
+        int snaps = snaps();
+        if (tickCount == flight())
         {
             boolean hidden = hidden();
             level.sendParticles(new DustParticleOptions(GOLD, 0.6F), getX(), getY() + 0.05, getZ(), hidden ? SINKS : LANDED, 0.15, 0.02, 0.15, hidden ? 0.04 : 0.01);
-            level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.BITING_COIN_LAND, SoundSource.HOSTILE, hidden ? 0.4F : 0.6F,
+            level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.BITING_COIN_LAND, soundSource(), hidden ? 0.4F : 0.6F,
                     (hidden ? 0.9F : 1.3F) + random.nextFloat() * 0.4F);
         }
-        if (tickCount == snaps - AlmonerPattern.OPENS)
-            level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.BITING_COIN_OPEN, SoundSource.HOSTILE, 0.5F, 1.4F + random.nextFloat() * 0.3F);
+        if (tickCount == snaps - opens())
+            level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.BITING_COIN_OPEN, soundSource(), 0.5F, 1.4F + random.nextFloat() * 0.3F);
         if (tickCount == snaps)
             snap(level);
-        if (tickCount >= AlmonerPattern.life(flight, bit()))
+        if (tickCount >= life())
         {
             level.sendParticles(new DustParticleOptions(GOLD, 0.8F), getX(), getY() + 0.1, getZ(), GONE, 0.2, 0.05, 0.2, 0.02);
             discard();
         }
     }
 
-    /** It snaps shut on whoever stands on it, sparing its army and the pilgrims. */
+    protected SoundSource soundSource()
+    {
+        return SoundSource.HOSTILE;
+    }
+
+    /** How far its jaw reaches flat round it. */
+    protected double reach()
+    {
+        return AlmonerPattern.BITE_REACH;
+    }
+
+    /** Who its bite is from: the Almoner, or nobody once it is gone. */
+    protected DamageSource biteSource(ServerLevel level)
+    {
+        return keeper != null && keeper.isAlive() ? level.damageSources().mobAttack(keeper) : level.damageSources().magic();
+    }
+
+    protected @Nullable Entity biter()
+    {
+        return keeper;
+    }
+
+    /** It snaps shut on whoever it takes standing on it. */
     private void snap(ServerLevel level)
     {
-        double reach = AlmonerPattern.BITE_REACH + 0.5;
+        double reach = reach() + 0.5;
         var box = new AABB(getX() - reach, getY() - AlmonerPattern.BITE_BELOW, getZ() - reach, getX() + reach, getY() + AlmonerPattern.BITE_ABOVE + 0.1,
                 getZ() + reach);
-        DamageSource source = keeper != null && keeper.isAlive() ? level.damageSources().mobAttack(keeper) : level.damageSources().magic();
+        DamageSource source = biteSource(level);
         boolean bit = false;
-        for (var living : level.getEntitiesOfClass(LivingEntity.class, box, BitingCoin::biteable))
+        for (var living : level.getEntitiesOfClass(LivingEntity.class, box, this::biteable))
         {
-            if (!AlmonerPattern.bites(getX(), getY(), getZ(), living.getX(), living.getY(), living.getZ()))
+            if (!AlmonerPattern.bites(getX(), getY(), getZ(), living.getX(), living.getY(), living.getZ(), reach()))
                 continue;
             living.hurtServer(level, source, AlmonerPattern.BITE_DAMAGE);
-            living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, AlmonerPattern.HELD, AlmonerPattern.HELD_LEVEL), keeper);
+            living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, AlmonerPattern.HELD, AlmonerPattern.HELD_LEVEL), biter());
             bit = true;
         }
         entityData.set(DATA_BIT, bit);
         if (bit)
             level.sendParticles(ParticleTypes.CRIT, getX(), getY() + 0.3, getZ(), 8, 0.2, 0.15, 0.2, 0.15);
-        level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.BITING_COIN_SNAP, SoundSource.HOSTILE, 1, bit ? 1.0F : 1.3F);
+        level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.BITING_COIN_SNAP, soundSource(), 1, bit ? 1.0F : 1.3F);
     }
 
-    private static boolean biteable(LivingEntity living)
+    /** Whom it bites: the Almoner's spare its army and the pilgrims. */
+    protected boolean biteable(LivingEntity living)
     {
         return living.isAlive() && !living.isSpectator() && !(living instanceof ArmyMob) && !(living instanceof Pilgrim)
                && !(living instanceof Player player && player.isCreative());

@@ -17,6 +17,7 @@ import net.voxelindustry.voidheart.common.content.shores.pilgrim.CoinDriftBlock;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimRunes;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimState;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.shores.ShoresCitadel;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
@@ -34,7 +35,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * a handful of coins out over the floor round the player, one where they stand, the rest with room between; a coin lies, opens and snaps shut on the
  * player standing on it, hurting and holding them; stepping off the coins in time spares them; its handful grows as its pattern does; and slain it falls,
  * its coins gone, and re-forms when reset. At its runes drifts of gold heap over its floor, more at more runes, and a coin landing in one sinks out of
- * sight until it opens; slain, its drifts are gone. Takes pictures of it dormant, the coins in flight, lying round the player, one opening and one
+ * sight until it opens; slain, its drifts are gone and its purse is given. Takes pictures of it dormant, the coins in flight, lying round the player, one opening and one
  * chewing, the drifts at four runes and at ten, and a sunk coin opening.
  */
 public class ShoresAlmonerClientTest implements FabricClientGameTest
@@ -268,6 +269,9 @@ public class ShoresAlmonerClientTest implements FabricClientGameTest
                     && coins(minecraft, hall).isEmpty()
                     && drifts(minecraft, citadel, hall) == 0);
             server.runOnServer(minecraft -> expect(!PilgrimState.get(minecraft).stands(dominion), "The Almoner's fall should be kept"));
+            waitFor(context, server, SETTLE_TICKS * 3, "The player who fought the Almoner should be given its purse once", minecraft ->
+                    player(minecraft).getInventory().contains(stack -> stack.is(VoidHeartItems.ALMONERS_PURSE))
+                    && PilgrimState.get(minecraft).owed(player(minecraft).getUUID()) == 0);
             server.runCommand("execute as @a at @a run voidheart shores pilgrim reset");
             waitFor(context, server, RAISE_WAIT_TICKS, "The Almoner should re-form before its throne", minecraft ->
             {

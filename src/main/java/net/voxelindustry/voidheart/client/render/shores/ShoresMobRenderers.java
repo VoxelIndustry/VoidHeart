@@ -36,6 +36,9 @@ public final class ShoresMobRenderers
         ModelLayerRegistry.registerModelLayer(TallymansLedgerWornRender.LAYER, TallymansLedgerWornRender::createLayer);
         eu.pb4.trinkets.api.client.TrinketRendererRegistry.registerRenderer(net.voxelindustry.voidheart.common.setup.VoidHeartItems.TALLYMANS_LEDGER,
                 TallymansLedgerWornRender::new);
+        ModelLayerRegistry.registerModelLayer(AlmonersPurseWornRender.LAYER, AlmonersPurseWornRender::createLayer);
+        eu.pb4.trinkets.api.client.TrinketRendererRegistry.registerRenderer(net.voxelindustry.voidheart.common.setup.VoidHeartItems.ALMONERS_PURSE,
+                AlmonersPurseWornRender::new);
         for (var weapon : TakenOrigin.Weapon.values())
             ModelLayerRegistry.registerModelLayer(TakenModel.LAYERS[weapon.ordinal()], () -> TakenModel.createLayer(weapon));
         EntityRenderers.register(VoidHeartEntities.TAKEN, TakenRender::new);
@@ -70,5 +73,6 @@ public final class ShoresMobRenderers
         EntityRenderers.register(VoidHeartEntities.TALLY_MARK, TallyMarkRender::new);
         EntityRenderers.register(VoidHeartEntities.ALMONER, PilgrimRender::new);
         EntityRenderers.register(VoidHeartEntities.BITING_COIN, BitingCoinRender::new);
+        EntityRenderers.register(VoidHeartEntities.PURSE_COIN, BitingCoinRender::new);
     }
 }

@@ -78,6 +78,7 @@ public final class PilgrimHalls
             case FERRYMAN -> new ItemStack(net.voxelindustry.voidheart.common.setup.VoidHeartItems.FERRYMANS_OAR);
             case LAMPLIGHTER -> new ItemStack(net.voxelindustry.voidheart.common.setup.VoidHeartItems.LAMPLIGHTERS_SNUFFER);
             case TALLYMAN -> new ItemStack(net.voxelindustry.voidheart.common.setup.VoidHeartItems.TALLYMANS_LEDGER);
+            case ALMONER -> new ItemStack(net.voxelindustry.voidheart.common.setup.VoidHeartItems.ALMONERS_PURSE);
             default -> ItemStack.EMPTY;
         };
     }

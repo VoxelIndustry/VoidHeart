@@ -121,7 +121,13 @@ public final class AlmonerPattern
     /** How long a coin lasts in all, whether it bit or not. */
     public static int life(int flight, boolean bit)
     {
-        return snapsAt(flight) + SNAP + (bit ? CHEWS : SHUT);
+        return lifeFrom(snapsAt(flight), bit);
+    }
+
+    /** How long a coin that snaps shut on that tick lasts in all, whether it bit or not. */
+    public static int lifeFrom(int snaps, boolean bit)
+    {
+        return snaps + SNAP + (bit ? CHEWS : SHUT);
     }
 
     /**
@@ -130,10 +136,15 @@ public final class AlmonerPattern
      */
     public static float open(float age, int flight)
     {
-        int snaps = snapsAt(flight);
+        return open(age, snapsAt(flight), OPENS);
+    }
+
+    /** How far open the mouth of a coin that snaps on that tick, opening over so many ticks before, is at an age. */
+    public static float open(float age, int snaps, int opens)
+    {
         if (age >= snaps)
             return GAPE * Math.max(0, 1 - (age - snaps) / SNAP);
-        float opening = (age - (snaps - OPENS)) / OPENS;
+        float opening = (age - (snaps - opens)) / opens;
         if (opening <= 0)
             return 0;
         // Eased in, so it creaks open and gapes in its last ticks
@@ -149,7 +160,13 @@ public final class AlmonerPattern
     /** Whether its jaw takes someone whose feet stand at x, y, z when it snaps. */
     public static boolean bites(double coinX, double coinY, double coinZ, double x, double y, double z)
     {
+        return bites(coinX, coinY, coinZ, x, y, z, BITE_REACH);
+    }
+
+    /** Whether a jaw reaching so far flat takes someone whose feet stand at x, y, z when it snaps. */
+    public static boolean bites(double coinX, double coinY, double coinZ, double x, double y, double z, double reach)
+    {
         double dx = x - coinX, dz = z - coinZ;
-        return dx * dx + dz * dz <= BITE_REACH * BITE_REACH && y >= coinY - BITE_BELOW && y <= coinY + BITE_ABOVE;
+        return dx * dx + dz * dz <= reach * reach && y >= coinY - BITE_BELOW && y <= coinY + BITE_ABOVE;
     }
 }
