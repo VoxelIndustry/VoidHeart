@@ -20,19 +20,26 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.mob.VoidMonster;
+import net.voxelindustry.voidheart.common.content.shores.ShoresClocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
+import net.voxelindustry.voidheart.common.world.shores.ShoresMarch;
+import net.voxelindustry.voidheart.common.world.shores.ShoresTide;
+import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 import org.jspecify.annotations.Nullable;
 
 import java.util.EnumSet;
 
 /**
  * The musters' rank and file: one of the people of a taken world, hooded in pale cloth and still wearing its world's gear and arms. One placed at a post
- * stands there, turning only its head, until it sees someone; it fights them, and walks back to its post once it has lost them.
+ * stands there, turning only its head, until it sees someone; it fights them, and walks back to its post once it has lost them. One sent out in a wave
+ * goes where {@link MusterWaves} orders it, fighting whoever it sees on the way, and walks back to its camp's gate and in once its wave is over or lost.
+ * None of them go near the tide of nothing while it is in.
  */
 public class Taken extends VoidMonster
 {
@@ -53,8 +60,24 @@ public class Taken extends VoidMonster
     /** How far a turn toward its post's facing goes each tick, in degrees. */
     private static final float  FACE_TURN    = 12;
 
+    /** How long a wave's Taken goes without orders before it takes its wave for lost and makes for its camp's gate. */
+    private static final int    ORPHANED     = 20 * 20;
+    /** How near its gate a wave's Taken goes back in, once no player is near enough to see it. */
+    private static final double AT_GATE      = 2;
+    private static final double GATE_UNSEEN  = 20;
+    /** How far from the road's middle counts as on it, and how far seaward of its gate a Taken going back in first makes for the road. */
+    private static final double ON_ROAD      = 2.5;
+    private static final int    BEFORE_GATE  = 14;
+    /** How far it walks in one leg toward a place too far to find a path to at once. */
+    private static final double LEG          = 20;
+
     private @Nullable BlockPos post;
     private float              postYaw;
+    /** For one sent out in a wave, the place inside its camp's gate it goes back in at. */
+    private @Nullable BlockPos gate;
+    private @Nullable Vec3     order;
+    private double             orderSpeed   = 1;
+    private long               orderedAt;
 
     public Taken(EntityType<? extends Taken> type, Level level)
     {
@@ -82,14 +105,37 @@ public class Taken extends VoidMonster
     protected void registerGoals()
     {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(3, new MeleeAttackGoal(this, CHASE_SPEED, true));
+        goalSelector.addGoal(1, new KeepClearOfTideGoal());
+        goalSelector.addGoal(3, new MeleeAttackGoal(this, CHASE_SPEED, true)
+        {
+            @Override
+            public boolean canUse()
+            {
+                return super.canUse() && !targetNearTide();
+            }
+
+            @Override
+            public boolean canContinueToUse()
+            {
+                return super.canContinueToUse() && !targetNearTide();
+            }
+        });
         goalSelector.addGoal(4, new ReturnToPostGoal());
+        goalSelector.addGoal(4, new FollowOrderGoal());
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8)
         {
             @Override
             public boolean canUse()
             {
                 return post == null && super.canUse();
+            }
+
+            @Override
+            protected @Nullable Vec3 getPosition()
+            {
+                // Never a stroll into the tide's way
+                var to = super.getPosition();
+                return to == null || ShoresMarch.nearTide(-to.z, tideLine()) ? null : to;
             }
         });
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 10));
@@ -124,6 +170,31 @@ public class Taken extends VoidMonster
         return post;
     }
 
+    /** Sends it out in a wave, to come back in at a place inside its camp's gate. */
+    public void sendOut(BlockPos gate)
+    {
+        this.gate = gate.immutable();
+        orderedAt = level().getGameTime();
+    }
+
+    public @Nullable BlockPos gate()
+    {
+        return gate;
+    }
+
+    /** Orders it, as its wave goes, to a place at a pace, or to hunt where it stands with no place given. */
+    public void order(@Nullable Vec3 to, double speed)
+    {
+        order = to;
+        orderSpeed = speed;
+        orderedAt = level().getGameTime();
+    }
+
+    public @Nullable Vec3 ordered()
+    {
+        return order;
+    }
+
     /** Whether it stands at its post with nobody to fight, as the army stands to attention. */
     public boolean isAtPost()
     {
@@ -148,6 +219,99 @@ public class Taken extends VoidMonster
             setYRot(yaw);
             yBodyRot = yaw;
         }
+        if (gate != null && level.getGameTime() - orderedAt > ORPHANED)
+            goBackIn(level);
+    }
+
+    /** Sends it back in at its camp's gate now, its wave over. */
+    public void returnIn()
+    {
+        orderedAt = Long.MIN_VALUE / 2;
+        order = null;
+        if (hasHome())
+            clearHome();
+    }
+
+    /**
+     * With no wave left to order it, it walks back to its camp's gate and goes in once nobody is near to see: out on the land, first onto the road before
+     * the gatehouse, then up it.
+     */
+    private void goBackIn(ServerLevel level)
+    {
+        if (gate == null)
+            return;
+        if (hasHome())
+            clearHome();
+        orderSpeed = RETURN_SPEED;
+        double inland = -getZ();
+        double gateInland = -gate.getZ();
+        if (Math.abs(getX() - (gate.getX() + 0.5)) > ON_ROAD || inland < gateInland - BEFORE_GATE)
+        {
+            int z = gate.getZ() + BEFORE_GATE;
+            order = Math.abs(getX() - (gate.getX() + 0.5)) > ON_ROAD
+                    ? new Vec3(gate.getX() + 0.5, level.getHeight(Heightmap.Types.WORLD_SURFACE, gate.getX(), z), z + 0.5)
+                    : Vec3.atBottomCenterOf(gate);
+            return;
+        }
+        var at = Vec3.atBottomCenterOf(gate);
+        order = at;
+        if (distanceToSqr(at) < AT_GATE * AT_GATE && getTarget() == null && level.getNearestPlayer(this, GATE_UNSEEN) == null)
+            discard();
+    }
+
+    /** Whether it may go back in at its gate now: it stands there with nobody near to see it go. */
+    public boolean backAtGate(ServerLevel level)
+    {
+        return gate != null && distanceToSqr(Vec3.atBottomCenterOf(gate)) < AT_GATE * AT_GATE && level.getNearestPlayer(this, GATE_UNSEEN) == null;
+    }
+
+    @Override
+    protected boolean restsUnwatched()
+    {
+        // A wave marches whether or not anyone is near to see it
+        return gate == null && super.restsUnwatched();
+    }
+
+    /** How far in the tide of nothing has come, or 0 off the Shores or with the tide out. */
+    private double tideLine()
+    {
+        if (!(level() instanceof ServerLevel level) || level.dimension() != VoidShores.WORLD_KEY)
+            return 0;
+        return ShoresTide.line(level.getGameTime() + ShoresClocks.get(level.getServer()).tideShift());
+    }
+
+    private boolean targetNearTide()
+    {
+        var target = getTarget();
+        return target != null && ShoresMarch.nearTide(-target.getZ(), tideLine());
+    }
+
+    /** Walks toward a place, a leg at a time when it is too far to find a path to in one. */
+    private void travel(Vec3 to, double speed)
+    {
+        double dx = to.x - getX();
+        double dz = to.z - getZ();
+        double flat = Math.sqrt(dx * dx + dz * dz);
+        BlockPos target;
+        int accuracy;
+        if (flat > LEG)
+        {
+            double k = LEG / flat;
+            int x = Mth.floor(getX() + dx * k);
+            int z = Mth.floor(getZ() + dz * k);
+            target = new BlockPos(x, level().getHeight(Heightmap.Types.WORLD_SURFACE, x, z), z);
+            accuracy = 2;
+        }
+        else
+        {
+            target = BlockPos.containing(to);
+            accuracy = 0;
+        }
+        var path = getNavigation().createPath(target, accuracy);
+        if (path != null)
+            getNavigation().moveTo(path, speed);
+        else
+            getNavigation().moveTo(to.x, to.y, to.z, speed);
     }
 
     @Override
@@ -161,6 +325,8 @@ public class Taken extends VoidMonster
             output.store("post", BlockPos.CODEC, post);
             output.putFloat("post_yaw", postYaw);
         }
+        if (gate != null)
+            output.store("gate", BlockPos.CODEC, gate);
     }
 
     @Override
@@ -171,6 +337,7 @@ public class Taken extends VoidMonster
         entityData.set(DATA_SECOND, input.getBooleanOr("second_weapon", false));
         post = input.read("post", BlockPos.CODEC).orElse(null);
         postYaw = input.getFloatOr("post_yaw", 0);
+        gate = input.read("gate", BlockPos.CODEC).orElse(null);
     }
 
     @Override
@@ -226,6 +393,117 @@ public class Taken extends VoidMonster
                 return;
             repath = REPATH_TICKS;
             getNavigation().moveTo(getNavigation().createPath(post, 0), RETURN_SPEED);
+        }
+
+        @Override
+        public void stop()
+        {
+            getNavigation().stop();
+        }
+    }
+
+    /** Out of the tide's way while it is in, inland of its line, whatever else it was about. */
+    private final class KeepClearOfTideGoal extends Goal
+    {
+        private int repath;
+
+        KeepClearOfTideGoal()
+        {
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse()
+        {
+            return ShoresMarch.nearTide(-getZ(), tideLine());
+        }
+
+        @Override
+        public boolean canContinueToUse()
+        {
+            double line = tideLine();
+            return line > 0 && -getZ() < line + ShoresMarch.KEEP_CLEAR + 1;
+        }
+
+        @Override
+        public void start()
+        {
+            repath = 0;
+        }
+
+        @Override
+        public void tick()
+        {
+            if (--repath > 0 && !getNavigation().isDone())
+                return;
+            repath = 20;
+            double inland = tideLine() + ShoresMarch.KEEP_CLEAR + 2;
+            int x = getBlockX();
+            int z = Mth.floor(-inland);
+            travel(new Vec3(x + 0.5, level().getHeight(Heightmap.Types.WORLD_SURFACE, x, z), z + 0.5), CHASE_SPEED);
+        }
+
+        @Override
+        public void stop()
+        {
+            getNavigation().stop();
+        }
+    }
+
+    /** Where its wave orders it: its place in the column, then its place round a sighting, then back to the gate. */
+    private final class FollowOrderGoal extends Goal
+    {
+        private static final int    REPATH_TICKS = 10;
+        /** How near its place it walks straight to it, keeping its rank, and how near counts as there. */
+        private static final double CLOSE        = 2.5;
+        private static final double THERE        = 0.3;
+
+        private int repath;
+
+        FollowOrderGoal()
+        {
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse()
+        {
+            return order != null && getTarget() == null;
+        }
+
+        @Override
+        public boolean canContinueToUse()
+        {
+            return canUse();
+        }
+
+        @Override
+        public void start()
+        {
+            repath = 0;
+        }
+
+        @Override
+        public void tick()
+        {
+            var to = order;
+            if (to == null)
+                return;
+            double dx = to.x - getX();
+            double dz = to.z - getZ();
+            double flat = dx * dx + dz * dz;
+            if (flat < CLOSE * CLOSE && Math.abs(to.y - getY()) < 1.5)
+            {
+                if (!getNavigation().isDone())
+                    getNavigation().stop();
+                if (flat > THERE * THERE)
+                    getMoveControl().setWantedPosition(to.x, to.y, to.z, orderSpeed);
+                return;
+            }
+            if (--repath > 0 && !getNavigation().isDone())
+                return;
+            repath = REPATH_TICKS;
+            travel(to, orderSpeed);
         }
 
         @Override

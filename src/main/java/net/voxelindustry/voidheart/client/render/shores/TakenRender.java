@@ -67,6 +67,12 @@ public class TakenRender extends MobRenderer<Taken, TakenRenderState, TakenModel
     @Override
     public Identifier getTextureLocation(TakenRenderState state)
     {
-        return TEXTURES[state.origin.ordinal()];
+        return texture(state.origin);
+    }
+
+    /** An origin's texture, which its captives wear too. */
+    static Identifier texture(TakenOrigin origin)
+    {
+        return TEXTURES[origin.ordinal()];
     }
 }

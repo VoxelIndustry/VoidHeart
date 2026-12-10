@@ -166,6 +166,7 @@ final class ShoresChunkWriter
             case NICHE_BASE -> niche.defaultBlockState().setValue(PaleNicheBlock.PART, PaleNicheBlock.Part.BASE);
             case NICHE_SHAFT -> niche.defaultBlockState().setValue(PaleNicheBlock.PART, PaleNicheBlock.Part.SHAFT);
             case NICHE_ARCH -> niche.defaultBlockState().setValue(PaleNicheBlock.PART, PaleNicheBlock.Part.ARCH);
+            case KILN -> ShoresContent.KILN_CRUCIBLE.defaultBlockState();
         };
     }
 }

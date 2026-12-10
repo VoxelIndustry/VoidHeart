@@ -24,6 +24,8 @@ public enum ShoresBuild
     NICHE_BASE,
     NICHE_SHAFT,
     NICHE_ARCH,
+    /** The crucible on a kiln's hearth, where captives are made Taken. */
+    KILN,
     /** A block of a wreck, which the wreck itself says the block of. */
     WRECK;
 

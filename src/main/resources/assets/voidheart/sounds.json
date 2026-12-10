@@ -4639,6 +4639,48 @@
       }
     ]
   },
+  "entity.captive.ambient": {
+    "subtitle": "subtitles.voidheart.entity.captive.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.villager.ambient",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.5
+      }
+    ]
+  },
+  "entity.captive.hurt": {
+    "subtitle": "subtitles.voidheart.entity.captive.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.villager.hurt",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.captive.death": {
+    "subtitle": "subtitles.voidheart.entity.captive.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.villager.death",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.captive.step": {
+    "subtitle": "subtitles.voidheart.entity.captive.step",
+    "sounds": [
+      {
+        "name": "minecraft:block.gravel.step",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.4
+      }
+    ]
+  },
   "block.void_altar.ignite": {
     "subtitle": "subtitles.voidheart.block.void_altar.ignite",
     "sounds": [

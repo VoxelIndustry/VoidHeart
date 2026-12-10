@@ -104,6 +104,56 @@ class ShoresArmyTest
         assertThat(TakenOrigin.draw(1)).isEqualTo(TakenOrigin.MONASTERY);
     }
 
+    @Test
+    void everyCaptiveStandsOnItsPensFloorOffItsStair()
+    {
+        forEachArmy((seed, plan, dominion, army) ->
+        {
+            var world = new World(plan, dominion);
+            var muster = plan.muster(dominion);
+            var spots = new HashSet<Long>();
+            for (var captive : army.captives())
+            {
+                int[] pen = muster.pits().get(captive.pit());
+                int sign = Integer.signum(pen[0] - muster.axis());
+                int across = (captive.x() - pen[0]) * sign;
+                // Across the pen from -3, the stair's side, to 3; the stair itself left clear
+                assertThat(across).as("%s, seed %d", captive, seed).isBetween(-2, 3);
+                assertThat(Math.abs(captive.z() - pen[2])).isLessThanOrEqualTo(3);
+                assertThat(captive.y()).isEqualTo(pen[1]);
+                int inland = -captive.z();
+                assertThat(world.solid(captive.x(), captive.y() - 1, inland)).as("floor under %s, seed %d", captive, seed).isTrue();
+                for (int up = 0; up < HEADROOM; up++)
+                    assertThat(world.solid(captive.x(), captive.y() + up, inland)).as("room %d over %s, seed %d", up, captive, seed).isFalse();
+                assertThat(spots.add(((long) captive.x() << 32) ^ (captive.z() & 0xFFFF_FFFFL))).isTrue();
+            }
+        });
+    }
+
+    @Test
+    void everyPenHoldsOneToThreeCaptives()
+    {
+        forEachArmy((seed, plan, dominion, army) ->
+        {
+            int[] held = new int[plan.muster(dominion).pits().size()];
+            army.captives().forEach(captive -> held[captive.pit()]++);
+            for (int count : held)
+                assertThat(count).isBetween(ShoresArmy.CAPTIVES_LEAST, ShoresArmy.CAPTIVES_MOST);
+            assertThat(army.captives().size()).as("seed %d dominion %d", seed, dominion).isGreaterThanOrEqualTo(ShoresArmy.WAVE);
+        });
+    }
+
+    @Test
+    void wavesThinWithEveryBrokenKilnAndRunOutWithThePens()
+    {
+        assertThat(ShoresArmy.waveSize(3, 100)).isEqualTo(ShoresArmy.WAVE);
+        assertThat(ShoresArmy.waveSize(2, 100)).isEqualTo(ShoresArmy.WAVE * 2 / 3);
+        assertThat(ShoresArmy.waveSize(1, 100)).isEqualTo(ShoresArmy.WAVE / 3);
+        assertThat(ShoresArmy.waveSize(0, 100)).isZero();
+        assertThat(ShoresArmy.waveSize(3, 5)).isEqualTo(5);
+        assertThat(ShoresArmy.waveSize(3, 0)).isZero();
+    }
+
     private interface ArmyCheck
     {
         void check(long seed, ShoresPlan plan, int dominion, ShoresArmy army);
@@ -124,7 +174,7 @@ class ShoresArmyTest
     }
 
     /** The blocks of one dominion as the generator writes them, solid or not, with what the pilgrims built over its graded land. */
-    private static final class World
+    static final class World
     {
         private final ShoresPlan             plan;
         private final List<ShoresStructure> structures;

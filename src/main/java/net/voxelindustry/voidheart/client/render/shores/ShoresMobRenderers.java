@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.client.render.shores;
 
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.voxelindustry.voidheart.client.model.mob.CaptiveModel;
 import net.voxelindustry.voidheart.client.model.mob.TakenModel;
 import net.voxelindustry.voidheart.common.content.shores.army.TakenOrigin;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
@@ -18,5 +19,7 @@ public final class ShoresMobRenderers
         for (var weapon : TakenOrigin.Weapon.values())
             ModelLayerRegistry.registerModelLayer(TakenModel.LAYERS[weapon.ordinal()], () -> TakenModel.createLayer(weapon));
         EntityRenderers.register(VoidHeartEntities.TAKEN, TakenRender::new);
+        ModelLayerRegistry.registerModelLayer(CaptiveModel.LAYER, CaptiveModel::createLayer);
+        EntityRenderers.register(VoidHeartEntities.CAPTIVE, CaptiveRender::new);
     }
 }

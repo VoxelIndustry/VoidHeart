@@ -240,6 +240,7 @@ class ShoresPreview
             case STAIR, STAIR_SOUTH -> 0xB0A996;
             case NICHE_BASE, NICHE_SHAFT, NICHE_ARCH -> 0x4A443C;
             case FILL -> 0x3A2F44;
+            case KILN -> 0x5FD889;
             case WRECK -> 0x8E78B0;
             case EMPTY, AIR -> VOID;
         };

@@ -764,7 +764,7 @@ public final class ShoresMuster implements ShoresStructure
 
     /**
      * A walled yard with its gate on the street, and in it a kiln: a bottle of ashlar narrowing to a chimney over a hearth of bare rock, its mouth toward the
-     * gate and a band of runes round it. What it makes is made in it later; its place is kept in {@link #kilns()}.
+     * gate and a band of runes round it, and on the hearth's middle the crucible the Taken are made in, whose place is kept in {@link #kilns()}.
      */
     private void paintKiln(int sign, int mid, int level)
     {
@@ -811,6 +811,7 @@ public final class ShoresMuster implements ShoresStructure
                 if (get(sign * (centre + da), mid + db, DOME_RUNES) == RUNE)
                     bleed(sign * (centre + da), mid + db, DOME_RUNES);
         side(sign, centre - 1, centre + 1, mid - 1, mid + 1, -1, -1, FILL);
+        set(sign * centre, mid, 0, KILN);
         kilns.add(new int[] { axis + sign * centre, level, -mid });
     }
 

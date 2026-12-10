@@ -6,7 +6,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 
 /**
- * Stands a chunk's share of its muster's army at its posts, once, as the chunk first generates ({@link ShoresArmy}).
+ * Stands a chunk's share of its muster's army at its posts and its captives in its pens, once, as the chunk first generates ({@link ShoresArmy}).
  */
 public final class ShoresArmySpawner
 {
@@ -38,5 +38,29 @@ public final class ShoresArmySpawner
             taken.setPost(pos, post.yaw());
             region.addFreshEntity(taken);
         }
+
+        var captives = army.captives();
+        for (int number = 0; number < captives.size(); number++)
+        {
+            var held = captives.get(number);
+            if (!held.inChunk(chunk.x(), chunk.z()))
+                continue;
+            var captive = VoidHeartEntities.CAPTIVE.create(region.getLevel(), EntitySpawnReason.STRUCTURE);
+            if (captive == null)
+                continue;
+            int[] pen = muster(region, dominion).pits().get(held.pit());
+            captive.snapTo(held.x() + 0.5, held.y(), held.z() + 0.5, held.yaw(), 0);
+            captive.setYHeadRot(held.yaw());
+            captive.setYBodyRot(held.yaw());
+            captive.setPersistenceRequired();
+            captive.setOrigin(held.origin());
+            captive.hold(dominion, number, new BlockPos(pen[0], pen[1], pen[2]));
+            region.addFreshEntity(captive);
+        }
+    }
+
+    private static ShoresMuster muster(WorldGenRegion region, int dominion)
+    {
+        return ShoresPlan.of(region.getSeed()).muster(dominion);
     }
 }

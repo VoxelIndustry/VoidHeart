@@ -1,6 +1,7 @@
--- Draws the Taken: the same pale hood, mantle and tattered tabard over the gear of the world each was taken from, one texture per origin, and its spawn egg.
+-- Draws the Taken: the same pale hood, mantle and tattered tabard over the gear of the world each was taken from, one texture per origin, and its spawn egg;
+-- and in each origin's free corner the bare head and wrist cord of its captives, who wear the same gear under no hood, with their spawn egg.
 -- Run with Aseprite: --script-param "out=src/main/resources/assets/voidheart/textures" --script this file.
--- Writes entity/taken/<origin>.png for every TakenOrigin and item/taken_spawn_egg.png. Each box of TakenModel is painted where its texOffs unwraps it:
+-- Writes entity/taken/<origin>.png for every TakenOrigin, item/taken_spawn_egg.png and item/captive_spawn_egg.png. Each box of TakenModel is painted where its texOffs unwraps it:
 -- top and bottom side by side, then right, front, left and back in a row. Only the tabard, a flat plate, may hold clear texels.
 local out = app.params["out"]
 local pc = app.pixelColor
@@ -24,6 +25,10 @@ local SHADOW = hex("0C0A0D")
 local SHADOW_RIM = hex("1E1A20")
 local SKIN = hex("6E6C68")
 local BLOOD = hex("1A0E10")
+-- A captive's skin, pallid but not yet the Taken's grey, its hair one of a few, and the cord round its wrists
+local PALLID = hex("8E857A")
+local HAIRS = { hex("3A2A20"), hex("1E1A1C"), hex("7A766E"), hex("5A3020"), hex("8A7A5A") }
+local CORD = hex("4A3C2E")
 
 -- Sin metals, as their sins' colours run darker on a blade
 local ARROGANT = hex("A9B6C8")
@@ -254,50 +259,86 @@ local function paint(origin)
   for y = 3, 9 do put(104, y, shade(metal, 30)) end
   box(112, 0, 1, 1, 2, shade(metal, -10), 71)
 
+  -- A captive's bare head: hair over its crown, back and the top of its sides, a pallid face with hollow eyes, a mouth pressed shut
+  local hair = HAIRS[1 + math.floor(hash(seed0, 3, 81) * #HAIRS)]
+  box(64, 24, 8, 8, 8, PALLID, 82)
+  fill(72, 24, 8, 8, hair, 83, 10)
+  fill(80, 24, 8, 8, shade(PALLID, -26), 84)
+  for x = 0, 7 do
+    -- the sides' hair falls to a ragged edge, the back's to the nape
+    local side = 3 + math.floor(hash(x, 5, 85) * 2)
+    for y = 0, side - 1 do put(64 + x, 32 + y, shade(hair, -6)) put(80 + x, 32 + y, shade(hair, -6)) end
+    for y = 0, 6 - math.floor(hash(x, 6, 86) * 2) do put(88 + x, 32 + y, shade(hair, -10)) end
+    -- a fringe over the brow
+    put(72 + x, 32, hair)
+    if hash(x, 7, 87) < 0.5 then put(72 + x, 33, shade(hair, 8)) end
+  end
+  local fx2, fy2 = 72, 32
+  for _, ex in ipairs({ 1, 5 }) do
+    put(fx2 + ex, fy2 + 3, SHADOW_RIM) put(fx2 + ex + 1, fy2 + 3, SHADOW)
+    put(fx2 + ex, fy2 + 4, shade(PALLID, -24)) put(fx2 + ex + 1, fy2 + 4, shade(PALLID, -20))
+  end
+  put(fx2 + 3, fy2 + 4, shade(PALLID, 10)) put(fx2 + 4, fy2 + 4, shade(PALLID, 4))
+  put(fx2 + 3, fy2 + 5, shade(PALLID, -14)) put(fx2 + 4, fy2 + 5, shade(PALLID, -14))
+  for x = 2, 5 do put(fx2 + x, fy2 + 6, shade(PALLID, -36)) end
+  for _, cx in ipairs({ 0, 7 }) do put(fx2 + cx, fy2 + 4, shade(PALLID, -12)) put(fx2 + cx, fy2 + 5, shade(PALLID, -12)) end
+  -- The cord, twisted
+  box(96, 24, 6, 2, 3, CORD, 88)
+  for x = 96, 113 do
+    for y = 27, 28 do
+      if (x + y) % 3 == 0 then put(x, y, shade(CORD, -18)) elseif (x + y) % 3 == 1 then put(x, y, shade(CORD, 12)) end
+    end
+  end
+
   app.fs.makeAllDirectories(out .. "/entity/taken")
   img:saveAs(out .. "/entity/taken/" .. origin.id .. ".png")
 end
 
 for _, origin in ipairs(ORIGINS) do paint(origin) end
 
--- The egg keeps the shape and spots of the Legionary's, recoloured: its shades ranked onto the pale cloth, its outline into shadow and its spots into hollow hoods and grey skin
-local sprite = app.open(out .. "/item/legionary_spawn_egg.png")
-local src = Image(sprite.width, sprite.height, ColorMode.RGB)
-src:drawSprite(sprite, 1)
-sprite:close()
-
+-- The eggs keep the shape and spots of the Legionary's, recoloured: its shades ranked onto a ramp, its outline the ramp's first, its spots two colours
 local function lightOf(v) return (pc.rgbaR(v) + pc.rgbaG(v) + pc.rgbaB(v)) / 3 end
 local function isSpot(v) return math.max(pc.rgbaR(v), pc.rgbaG(v), pc.rgbaB(v)) - math.min(pc.rgbaR(v), pc.rgbaG(v), pc.rgbaB(v)) > 50 end
 
--- The source's plain shades, darkest first: the darkest is its outline, the rest rank onto the cloth
-local shades, seen = {}, {}
-for y = 0, src.height - 1 do
-  for x = 0, src.width - 1 do
-    local v = src:getPixel(x, y)
-    if pc.rgbaA(v) > 0 and not isSpot(v) and not seen[v] then
-      seen[v] = true
-      shades[#shades + 1] = v
-    end
-  end
-end
-table.sort(shades, function(a, b) return lightOf(a) < lightOf(b) end)
-local ramp = { SHADOW_RIM, CLOTH_DARK, shade(CLOTH, -8), shade(CLOTH, 10) }
-local rank = {}
-for i, v in ipairs(shades) do rank[v] = ramp[math.min(#ramp, i)] end
+local function egg(name, ramp, spot, spotOther)
+  local sprite = app.open(out .. "/item/legionary_spawn_egg.png")
+  local src = Image(sprite.width, sprite.height, ColorMode.RGB)
+  src:drawSprite(sprite, 1)
+  sprite:close()
 
-local egg = Image(src.width, src.height, ColorMode.RGB)
-for y = 0, src.height - 1 do
-  for x = 0, src.width - 1 do
-    local v = src:getPixel(x, y)
-    local a = pc.rgbaA(v)
-    if a == 0 then
-      egg:drawPixel(x, y, pc.rgba(0, 0, 0, 0))
-    else
-      local c
-      if isSpot(v) then c = (hash(x, y, 7) < 0.6) and SHADOW or SKIN
-      else c = rank[v] end
-      egg:drawPixel(x, y, pc.rgba(c[1], c[2], c[3], a))
+  -- The source's plain shades, darkest first: the darkest is its outline, the rest rank onto the ramp
+  local shades, seen = {}, {}
+  for y = 0, src.height - 1 do
+    for x = 0, src.width - 1 do
+      local v = src:getPixel(x, y)
+      if pc.rgbaA(v) > 0 and not isSpot(v) and not seen[v] then
+        seen[v] = true
+        shades[#shades + 1] = v
+      end
     end
   end
+  table.sort(shades, function(a, b) return lightOf(a) < lightOf(b) end)
+  local rank = {}
+  for i, v in ipairs(shades) do rank[v] = ramp[math.min(#ramp, i)] end
+
+  local image = Image(src.width, src.height, ColorMode.RGB)
+  for y = 0, src.height - 1 do
+    for x = 0, src.width - 1 do
+      local v = src:getPixel(x, y)
+      local a = pc.rgbaA(v)
+      if a == 0 then
+        image:drawPixel(x, y, pc.rgba(0, 0, 0, 0))
+      else
+        local c
+        if isSpot(v) then c = (hash(x, y, 7) < 0.6) and spot or spotOther
+        else c = rank[v] end
+        image:drawPixel(x, y, pc.rgba(c[1], c[2], c[3], a))
+      end
+    end
+  end
+  image:saveAs(out .. "/item/" .. name .. "_spawn_egg.png")
 end
-egg:saveAs(out .. "/item/taken_spawn_egg.png")
+
+-- The Taken's: its pale cloth, spotted with hollow hoods and grey skin; the captive's: pallid skin spotted with hair and cord
+egg("taken", { SHADOW_RIM, CLOTH_DARK, shade(CLOTH, -8), shade(CLOTH, 10) }, SHADOW, SKIN)
+egg("captive", { SHADOW_RIM, shade(PALLID, -28), shade(PALLID, -8), shade(PALLID, 8) }, HAIRS[1], CORD)

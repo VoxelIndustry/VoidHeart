@@ -9,8 +9,9 @@ import java.util.SplittableRandom;
 
 /**
  * Where a muster stands its army when the camp generates: Taken before some of every barrack's niches, facing across the hall, and two companies drawn up in
- * ranks on the drill yard either side of the road, facing the way to the citadel. Each is drawn an origin by weight. They are placed once and never come
- * back, so a camp fought through stays thinned; the kilns' waves are what replaces them. Pure, so it can be tested without a world.
+ * ranks on the drill yard either side of the road, facing the way to the citadel; and the captives its kilns make them of, one to three in each pen. Each is
+ * drawn an origin by weight. They are placed once and never come back, so a camp fought through stays thinned; the kilns' waves are what replaces them, and
+ * each Taken a wave brings is a captive gone from the pens. Pure, so it can be tested without a world.
  */
 public final class ShoresArmy
 {
@@ -27,7 +28,13 @@ public final class ShoresArmy
     public static final float FACING_INLAND  = 180;
     public static final float FACING_SEAWARD = 0;
 
-    private static final long ARMY_SALT = 0xA2_3170L;
+    /** How many captives a pen holds, at least and at most. */
+    static final int CAPTIVES_LEAST = 1, CAPTIVES_MOST = 3;
+    /** How many Taken a wave brings with every kiln standing; each broken kiln thins it by a third. */
+    public static final int WAVE = 12;
+
+    private static final long ARMY_SALT    = 0xA2_3170L;
+    private static final long CAPTIVE_SALT = 0xCA_9714L;
 
     public enum Kind
     {
@@ -44,7 +51,20 @@ public final class ShoresArmy
         }
     }
 
-    private final List<Post> posts = new ArrayList<>();
+    /**
+     * One of the people of a taken world held in a pen, in world coordinates, feet on the pit's floor. Its place in {@link #captives()} is its number, by
+     * which the muster's state remembers it once it is freed, killed or taken to a kiln.
+     */
+    public record Captive(int x, int y, int z, float yaw, TakenOrigin origin, int pit)
+    {
+        public boolean inChunk(int chunkX, int chunkZ)
+        {
+            return x >> 4 == chunkX && z >> 4 == chunkZ;
+        }
+    }
+
+    private final List<Post>    posts    = new ArrayList<>();
+    private final List<Captive> captives = new ArrayList<>();
 
     ShoresArmy(ShoresPlan plan, ShoresMuster muster)
     {
@@ -72,6 +92,38 @@ public final class ShoresArmy
                 }
             }
         }
+
+        var held = new SplittableRandom(plan.seed() ^ CAPTIVE_SALT ^ muster.dominion() * 0x9E37_79B9L);
+        var pits = muster.pits();
+        for (int pit = 0; pit < pits.size(); pit++)
+            pen(held, muster.axis(), pits.get(pit), pit);
+    }
+
+    /**
+     * One to three captives about a pen's floor, seven across, off the stair down its side nearest the road. Across the pen from the road is {@code d}
+     * 3, and the stair runs up {@code d} -3.
+     */
+    private void pen(SplittableRandom random, int axis, int[] middle, int pit)
+    {
+        int sign = Integer.signum(middle[0] - axis);
+        int count = CAPTIVES_LEAST + random.nextInt(CAPTIVES_MOST - CAPTIVES_LEAST + 1);
+        var taken = new java.util.HashSet<Integer>();
+        while (taken.size() < count)
+        {
+            int d = -2 + random.nextInt(6);
+            int dz = -3 + random.nextInt(7);
+            if (!taken.add(d * 16 + dz))
+                continue;
+            float yaw = random.nextInt(8) * 45;
+            captives.add(new Captive(middle[0] + sign * d, middle[1], middle[2] + dz, yaw, TakenOrigin.draw(random.nextDouble()), pit));
+        }
+    }
+
+    /** How many Taken a wave brings with so many kilns standing and so many captives left in the pens to make them of. */
+    public static int waveSize(int kilnsStanding, int captivesLeft)
+    {
+        int size = Math.round(WAVE * Math.clamp(kilnsStanding, 0, ShoresMuster.KILNS) / (float) ShoresMuster.KILNS);
+        return Math.max(0, Math.min(size, captivesLeft));
     }
 
     private static Post post(SplittableRandom random, int x, int y, int z, float yaw, Kind kind)
@@ -83,6 +135,12 @@ public final class ShoresArmy
     public List<Post> posts()
     {
         return Collections.unmodifiableList(posts);
+    }
+
+    /** Every captive in the pens, numbered by their place in the list. */
+    public List<Captive> captives()
+    {
+        return Collections.unmodifiableList(captives);
     }
 
     public List<Post> inChunk(int chunkX, int chunkZ)

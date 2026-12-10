@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "firing=false": {
+      "model": "voidheart:block/kiln_crucible"
+    },
+    "firing=true": {
+      "model": "voidheart:block/kiln_crucible"
+    }
+  }
+}

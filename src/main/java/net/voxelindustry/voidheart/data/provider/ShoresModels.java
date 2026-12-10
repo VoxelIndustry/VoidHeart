@@ -22,6 +22,7 @@ import net.voxelindustry.voidheart.common.content.shores.BledAshlarBlock;
 import net.voxelindustry.voidheart.common.content.shores.CoursedBlock;
 import net.voxelindustry.voidheart.common.content.shores.PaleNicheBlock;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
+import net.voxelindustry.voidheart.common.content.shores.army.KilnCrucibleBlock;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -60,6 +61,74 @@ final class ShoresModels
         generator.registerSimpleItemModel(ShoresContent.CITADEL_FLAGSTONE, ModelLocationUtils.getModelLocation(ShoresContent.PALE_FLAGSTONE, "_0"));
         niche(generator);
         bloodPool(generator);
+        kilnCrucible(generator);
+    }
+
+    /**
+     * A kiln's crucible: a squat box of dark rock under a pale rim, and over its sides and top the glowing slits and embers drawn by
+     * {@code .claude/tools/shores_kiln.lua}, lit as the runes are. It looks the same firing or not; its smoke tells the two apart.
+     */
+    private static void kilnCrucible(BlockModelGenerators generator)
+    {
+        var block = ShoresContent.KILN_CRUCIBLE;
+        var model = ModelLocationUtils.getModelLocation(block);
+        generator.modelOutput.accept(model, ShoresModels::crucibleModel);
+        var dispatch = PropertyDispatch.initial(KilnCrucibleBlock.FIRING)
+                .select(false, BlockModelGenerators.plainVariant(model))
+                .select(true, BlockModelGenerators.plainVariant(model));
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(dispatch));
+        generator.registerSimpleItemModel(block, model);
+    }
+
+    private static JsonObject crucibleModel()
+    {
+        var textures = new JsonObject();
+        for (var name : List.of("side", "side_glow", "top", "top_glow", "bottom"))
+            textures.addProperty(name, MODID + ":block/shores/kiln_crucible_" + name);
+        textures.addProperty("particle", MODID + ":block/shores/kiln_crucible_side");
+
+        var elements = new JsonArray();
+        elements.add(crucibleBox(false));
+        elements.add(crucibleBox(true));
+        var model = new JsonObject();
+        model.addProperty("parent", "minecraft:block/block");
+        model.addProperty("ambientocclusion", false);
+        model.add("textures", textures);
+        model.add("elements", elements);
+        return model;
+    }
+
+    /** The crucible's box, or its glow laid over the same faces, lit whatever the light round it and leaving out its underside. */
+    private static JsonObject crucibleBox(boolean glow)
+    {
+        var element = new JsonObject();
+        element.add("from", vector(1, 0, 1));
+        element.add("to", vector(15, 11, 15));
+        if (glow)
+        {
+            element.addProperty("shade", false);
+            element.addProperty("light_emission", RUNE_EMISSION);
+        }
+        var faces = new JsonObject();
+        for (var face : Direction.values())
+        {
+            if (glow && face == Direction.DOWN)
+                continue;
+            var json = new JsonObject();
+            String texture = switch (face)
+            {
+                case UP -> "#top";
+                case DOWN -> "#bottom";
+                default -> "#side";
+            };
+            json.addProperty("texture", glow ? texture + "_glow" : texture);
+            json.add("uv", face.getAxis().isHorizontal() ? vector(1, 5, 15, 16) : vector(1, 1, 15, 15));
+            if (face == Direction.DOWN)
+                json.addProperty("cullface", "down");
+            faces.add(face.getSerializedName(), json);
+        }
+        element.add("faces", faces);
+        return element;
     }
 
     /** A film of black blood over the ground, cut to its joinings with the pools beside it: north 1, east 2, south 4, west 8. */

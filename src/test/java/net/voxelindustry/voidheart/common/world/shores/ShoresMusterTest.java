@@ -144,7 +144,9 @@ class ShoresMusterTest
             var there = walk.reach(gate, false);
             var back = walk.reach(gate, true);
             var places = new ArrayList<int[]>();
-            places.addAll(muster.kilns());
+            // Beside each kiln's crucible, on its mouth's side
+            for (var kiln : muster.kilns())
+                places.add(new int[] { kiln[0] - 2 * Integer.signum(kiln[0] - muster.axis()), kiln[1], kiln[2] });
             places.addAll(muster.pits());
             places.addAll(muster.barracks());
             assertThat(muster.kilns()).hasSize(ShoresMuster.KILNS);
@@ -172,9 +174,10 @@ class ShoresMusterTest
             {
                 int inland = -kiln[2];
                 assertThat(world.build(kiln[0], kiln[1] - 1, inland)).as("the hearth is bare rock").isEqualTo(ShoresBuild.FILL);
-                assertThat(world.solid(kiln[0], kiln[1], inland)).isFalse();
+                assertThat(world.build(kiln[0], kiln[1], inland)).as("the crucible stands on it").isEqualTo(ShoresBuild.KILN);
+                assertThat(world.solid(kiln[0] + 1, kiln[1], inland)).isFalse();
                 assertThat(world.solid(kiln[0], kiln[1] + 2, inland)).isFalse();
-                for (int y = kiln[1]; y < kiln[1] + ShoresMuster.HIGH; y++)
+                for (int y = kiln[1] + 1; y < kiln[1] + ShoresMuster.HIGH; y++)
                     assertThat(world.solid(kiln[0], y, inland)).as("the kiln is open over its hearth up its chimney, at " + y).isFalse();
                 assertThat(world.solid(kiln[0] + 1, kiln[1] + ShoresMuster.KILN_HEIGHT - 1, inland)).as("its chimney stands round its flue").isTrue();
             }

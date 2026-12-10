@@ -265,6 +265,7 @@ public final class VoidHeartSounds
     public static final SoundEvent LAMMERGEIER_SEIZE     = register("entity.lammergeier.seize");
     public static final SoundEvent LAMMERGEIER_PECK      = register("entity.lammergeier.peck");
     public static final MobSounds  TAKEN                 = mob("taken");
+    public static final MobSounds  CAPTIVE               = mob("captive");
     public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");
     public static final SoundEvent SALT_PITS_MOOD        = register("ambient.salt_pits.mood");
     public static final SoundEvent SALT_PITS_ADDITIONS   = register("ambient.salt_pits.additions");

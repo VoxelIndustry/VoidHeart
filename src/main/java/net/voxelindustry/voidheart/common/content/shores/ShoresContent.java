@@ -39,10 +39,16 @@ public final class ShoresContent
     // What the Weeping leaves on open ground, drying once it stops
     public static Block BLACK_BLOOD_POOL;
 
+    // What stands on each muster kiln's hearth, where captives are made Taken
+    public static Block KILN_CRUCIBLE;
+
     /** The light a rune panel's lit lines give the hall around them. */
     public static final int RUNE_LIGHT = 7;
     /** How much a pool of black blood slows whoever wades through it, a little less than soul sand. */
     public static final float BLACK_BLOOD_SLOWING = 0.5F;
+    /** A kiln's crucible is tough, a pickaxe's work of seconds even at its best, and shrugs off all but the greatest blasts. */
+    public static final float KILN_HARDNESS = 30F;
+    public static final float KILN_BLAST    = 600F;
 
     private ShoresContent()
     {
@@ -98,6 +104,18 @@ public final class ShoresContent
                 .speedFactor(BLACK_BLOOD_SLOWING)
                 .noLootTable()
                 .pushReaction(PushReaction.POPPED), false);
+
+        KILN_CRUCIBLE = VoidHeartBlocks.registerBlock("kiln_crucible", net.voxelindustry.voidheart.common.content.shores.army.KilnCrucibleBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.TERRACOTTA_BLACK)
+                        .instrument(NoteBlockInstrument.BASEDRUM)
+                        .requiresCorrectToolForDrops()
+                        .sound(SoundType.DEEPSLATE)
+                        .strength(KILN_HARDNESS, KILN_BLAST)
+                        .lightLevel(state -> net.voxelindustry.voidheart.common.content.shores.army.KilnCrucibleBlock.LIGHT)
+                        .noOcclusion()
+                        .noLootTable()
+                        .pushReaction(PushReaction.IMMOVEABLE), true);
     }
 
     private static BlockBehaviour.Properties citadelStone()

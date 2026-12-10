@@ -11,7 +11,7 @@ import net.minecraft.resources.Identifier;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * The Shores' weather and watch: the tide, the Weeping and throne sight, each run from {@link ShoresClocks}.
+ * The Shores' weather and watch: the tide, the Weeping and throne sight, each run from {@link ShoresClocks}, and the musters' waves that answer it.
  */
 public final class ShoresEnvironment
 {
@@ -29,6 +29,7 @@ public final class ShoresEnvironment
         ServerTickEvents.END_SERVER_TICK.register(ShoresWeepingEffects::tickServer);
         ThroneWatch.register();
         ServerTickEvents.END_SERVER_TICK.register(ThroneWatch::tickServer);
+        net.voxelindustry.voidheart.common.content.shores.army.MusterWaves.register();
         WEEPING_SPLASH = Registry.register(BuiltInRegistries.PARTICLE_TYPE, Identifier.fromNamespaceAndPath(MODID, "weeping_splash"), FabricParticleTypes.simple(false));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ShoresClocks.sendTo(handler.getPlayer()));
     }

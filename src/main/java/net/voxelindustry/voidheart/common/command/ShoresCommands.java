@@ -13,9 +13,12 @@ import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeState;
 import net.voxelindustry.voidheart.common.content.shores.ShoresClocks;
 import net.voxelindustry.voidheart.common.content.shores.ThroneWatch;
+import net.voxelindustry.voidheart.common.content.shores.army.MusterMending;
+import net.voxelindustry.voidheart.common.content.shores.army.MusterWaves;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
 import net.voxelindustry.voidheart.common.world.shores.ShoresCitadel;
 import net.voxelindustry.voidheart.common.world.shores.ShoresLanding;
+import net.voxelindustry.voidheart.common.world.shores.ShoresMuster;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTerrain;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTide;
@@ -57,9 +60,16 @@ final class ShoresCommands
                                 .executes(context -> enter(context, IntegerArgumentType.getInteger(context, "dominion")))))
                 .then(literal("leave").executes(ShoresCommands::leave))
                 .then(literal("where").executes(ShoresCommands::where))
-                .then(place("muster", Place.MUSTER))
+                .then(place("muster", Place.MUSTER)
+                        .then(literal("mend").executes(context -> mend(context, -1))
+                                .then(argument("dominion", IntegerArgumentType.integer(0, ShoresLanding.DOMINIONS - 1))
+                                        .executes(context -> mend(context, IntegerArgumentType.getInteger(context, "dominion"))))))
                 .then(place("kiln", Place.KILN))
                 .then(place("army", Place.ARMY))
+                .then(place("pen", Place.PEN))
+                .then(literal("wave").executes(context -> wave(context, -1))
+                        .then(argument("dominion", IntegerArgumentType.integer(0, ShoresLanding.DOMINIONS - 1))
+                                .executes(context -> wave(context, IntegerArgumentType.getInteger(context, "dominion")))))
                 .then(place("way", Place.WAY))
                 .then(place("citadel", Place.CITADEL))
                 .then(place("throne", Place.THRONE))
@@ -84,12 +94,60 @@ final class ShoresCommands
     /** Where in a dominion's muster, processional way and citadel a review command stands the player, facing inland or a kiln. */
     /** How far seaward of the drill yard's north end the army command stands the player, between the companies and the way's gate. */
     private static final int ARMY_BEFORE = 6;
+    /** How far seaward of a pen's middle the pen command stands the player, on its rim's parapet, and how far down they look into it. */
+    private static final int   PEN_BEFORE = 4;
+    private static final float PEN_PITCH  = 55;
+
+    /** Sends a dominion's muster's wave toward the player now, rested or not. */
+    private static int wave(CommandContext<CommandSourceStack> context, int asked) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null || player.level() != level)
+        {
+            context.getSource().sendFailure(Component.literal("Not on the Shores"));
+            return 0;
+        }
+        int dominion = asked >= 0 ? asked : VoidShores.dominionAt(player.getBlockX());
+        int size = MusterWaves.send(level, dominion, player.position(), level.getGameTime());
+        if (size < 0)
+        {
+            context.getSource().sendFailure(Component.literal("Dominion " + dominion + " has no muster, or its wave is out"));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal(size == 0 ? "Dominion " + dominion + "'s muster has nothing left to send"
+                : "Dominion " + dominion + "'s muster sends a wave of " + size), true);
+        return size;
+    }
+
+    /** Mends a dominion's muster for review: its kilns stand again, its pens fill and its wave is called back in. */
+    private static int mend(CommandContext<CommandSourceStack> context, int asked) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
+            return 0;
+        }
+        int dominion = asked >= 0 ? asked : player.level() == level ? VoidShores.dominionAt(player.getBlockX()) : 0;
+        int placed = MusterMending.mend(level, dominion);
+        if (placed < 0)
+        {
+            context.getSource().sendFailure(Component.literal("Dominion " + dominion + " has no muster"));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal("Dominion " + dominion + "'s muster is mended, " + placed + " captives and crucibles put back"),
+                true);
+        return 1;
+    }
 
     private enum Place
     {
         MUSTER,
         KILN,
         ARMY,
+        PEN,
         WAY,
         CITADEL,
         THRONE
@@ -325,7 +383,7 @@ final class ShoresCommands
         var plan = ShoresPlan.of(level.getSeed());
         var citadel = plan.citadel(dominion);
         var muster = plan.muster(dominion);
-        if (muster == null && (place == Place.MUSTER || place == Place.KILN || place == Place.ARMY))
+        if (muster == null && (place == Place.MUSTER || place == Place.KILN || place == Place.ARMY || place == Place.PEN))
         {
             context.getSource().sendFailure(Component.literal("Dominion " + dominion + " has no muster"));
             return 0;
@@ -336,12 +394,14 @@ final class ShoresCommands
             case KILN -> muster.beforeKiln(0);
             // On the drill yard's road north of the companies, facing their ranks
             case ARMY -> new int[] { muster.axis(), muster.terraces().getLast().level(), -(muster.terraces().getLast().north() - ARMY_BEFORE) };
+            // On the parapet along the first pen's seaward rim, looking down into it
+            case PEN -> new int[] { muster.pits().getFirst()[0], muster.pits().getFirst()[1] + ShoresMuster.PIT_DEEP + 1, muster.pits().getFirst()[2] + PEN_BEFORE };
             case WAY -> new int[] { citadel.axis(), citadel.floorAt(ShoresCitadel.WAY_START), -ShoresCitadel.WAY_START + 2 };
             case CITADEL -> new int[] { citadel.axis(), citadel.level(), -(citadel.forecourt() + 2) };
             case THRONE -> citadel.beforeThrone();
         };
         float yaw = place == Place.KILN ? (at[3] > 0 ? FACING_EAST : FACING_WEST) : place == Place.ARMY ? FACING_SEAWARD : FACING_INLAND;
-        TeleportUtil.teleport(player, level, new Vec3(at[0] + 0.5, at[1], at[2] + 0.5), yaw, 0);
+        TeleportUtil.teleport(player, level, new Vec3(at[0] + 0.5, at[1], at[2] + 0.5), yaw, place == Place.PEN ? PEN_PITCH : 0);
         ShoresConnections.forget(player);
         return 1;
     }
