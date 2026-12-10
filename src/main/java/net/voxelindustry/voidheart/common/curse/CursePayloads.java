@@ -60,12 +60,14 @@ public final class CursePayloads
         }
     }
 
-    public record Bear(int entityId, long seed, int age) implements CustomPacketPayload
+    // To the players watching one who bears a curse others see, which one, so each is drawn by its own renderer
+    public record Bear(int entityId, CurseKind kind, long seed, int age) implements CustomPacketPayload
     {
         public static final Type<Bear> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "curse_bearer"));
 
         public static final StreamCodec<RegistryFriendlyByteBuf, Bear> CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Bear::entityId,
+                CurseKind.STREAM_CODEC, Bear::kind,
                 ByteBufCodecs.VAR_LONG, Bear::seed,
                 ByteBufCodecs.VAR_INT, Bear::age,
                 Bear::new);

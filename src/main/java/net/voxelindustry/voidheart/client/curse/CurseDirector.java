@@ -8,9 +8,11 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.state.level.SkyRenderState;
 import net.minecraft.resources.Identifier;
 import net.voxelindustry.voidheart.client.curse.sky.SkyFrame;
@@ -41,6 +43,19 @@ public final class CurseDirector
         ClientTickEvents.END_CLIENT_TICK.register(CurseDirector::tick);
         LevelRenderEvents.COLLECT_SUBMITS.register(CurseDirector::collectSubmits);
         HudElementRegistry.attachElementAfter(VanillaHudElements.TITLE_AND_SUBTITLE, Identifier.fromNamespaceAndPath(MODID, "curse"), CurseDirector::extractHud);
+        // Container screens are drawn over the HUD, so a curse that shows itself in one draws after it
+        ScreenEvents.AFTER_INIT.register((minecraft, screen, width, height) ->
+        {
+            if (!(screen instanceof AbstractContainerScreen<?> container))
+                return;
+            if (active != null)
+                active.onContainerOpened(minecraft, container);
+            ScreenEvents.afterExtract(screen).register((shown, graphics, mouseX, mouseY, partialTicks) ->
+            {
+                if (active != null)
+                    active.extractOverContainer(container, graphics, partialTicks);
+            });
+        });
     }
 
     private static void begin(CurseKind kind, long seed)
@@ -50,11 +65,20 @@ public final class CurseDirector
         active = switch (kind)
         {
             case ECHO -> new EchoCurse(seed, duration);
+            case KNELL -> new KnellCurse(seed, duration);
+            case HOMILY -> new HomilyCurse(seed, duration);
+            case REQUIEM -> new RequiemCurse(seed, duration);
+            case NOCTURN -> new NocturnCurse(seed, duration);
+            case TABERNACLE -> new TabernacleCurse(seed, duration);
+            case CREED -> new CreedCurse(seed, duration);
+            case ALMS -> new AlmsCurse(seed, duration);
             case OMEN -> new OmenCurse(seed, duration);
             case RAPTURE -> new RaptureCurse(seed, duration);
             case VIGIL -> new VigilCurse(seed, duration);
             case HYMN -> new HymnCurse(seed, duration);
+            case MATINS -> new MatinsCurse(seed, duration);
             case TITHE -> new TitheCurse(seed, duration);
+            case STIGMA -> new StigmaCurse(seed, duration);
             case PSALM -> new PsalmCurse(seed, duration);
         };
     }

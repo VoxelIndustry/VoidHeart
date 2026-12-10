@@ -129,15 +129,17 @@ public class CorruptionDepthClientTest implements FabricClientGameTest
      */
     private static void grades(ClientGameTestContext context, TestServerContext server)
     {
-        expectRolled(context, server, Corruption.MAX, EnumSet.of(CurseKind.TITHE), "the top of the gauge by day in the light");
-        expectRolled(context, server, 0, EnumSet.of(CurseKind.ECHO), "the bottom of the gauge");
+        expectRolled(context, server, Corruption.MAX, EnumSet.of(CurseKind.STIGMA), "the top of the gauge by day in the light");
+        expectRolled(context, server, 0, EnumSet.of(CurseKind.ECHO, CurseKind.KNELL, CurseKind.HOMILY), "the bottom of the gauge");
         for (int roll = 0; roll < 4; roll++)
-            expectRolled(context, server, 70, EnumSet.of(CurseKind.HYMN, CurseKind.VIGIL), "between two grades by day");
+            expectRolled(context, server, 70, EnumSet.of(CurseKind.ALMS, CurseKind.REQUIEM, CurseKind.HYMN, CurseKind.VIGIL, CurseKind.CREED),
+                    "between two grades by day");
 
         server.runCommand("execute as @a run voidheart corruption get");
         freezeTime(server, "midnight");
         context.waitTicks(3);
-        expectRolled(context, server, Corruption.MAX, EnumSet.of(CurseKind.RAPTURE), "the top of the gauge at night under the sky");
+        // The one graded just under it still weighs a little
+        expectRolled(context, server, Corruption.MAX, EnumSet.of(CurseKind.RAPTURE, CurseKind.STIGMA), "the top of the gauge at night under the sky");
         freezeTime(server, "noon");
         overworld(context, server);
     }

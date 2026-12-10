@@ -18,6 +18,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import net.voxelindustry.voidheart.client.curse.StigmaLayer;
 import net.minecraft.resources.Identifier;
 import net.voxelindustry.voidheart.client.model.mob.ArcaneEyeModel;
 import net.voxelindustry.voidheart.client.model.mob.BarnacleGrowthModel;
@@ -206,6 +207,7 @@ public final class VoidMobRenderers
             {
                 helper.register(new BarnacleGrowthLayer(avatar, context.bakeLayer(BarnacleGrowthModel.LAYER)));
                 helper.register(new VoidArmorLayer(avatar, context.getModelSet()));
+                helper.register(new StigmaLayer(avatar));
             }
             // Any mob can be remembered under Insight brewed with Memoriam, but wraiths show through walls anyway
             if (!InsightMemory.ignores(type))
