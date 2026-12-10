@@ -18,6 +18,9 @@ import net.voxelindustry.voidheart.common.content.crystal.CrystalCradleBlock;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalCradleTile;
 import net.voxelindustry.voidheart.common.content.essence.RavenousCollectorTile;
 import net.voxelindustry.voidheart.common.content.essence.RavenousRelayTile;
+import net.voxelindustry.voidheart.common.content.rune.GravingTableTile;
+import net.voxelindustry.voidheart.common.content.rune.RunePedestalBlock;
+import net.voxelindustry.voidheart.common.content.rune.RunePedestalTile;
 import net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceTile;
 import net.voxelindustry.voidheart.common.energy.pearl.HangingPearlTile;
 import org.jspecify.annotations.Nullable;
@@ -45,6 +48,12 @@ public class RavenousRelayRender implements BlockEntityRenderer<RavenousRelayTil
     private static final double CATALYST_HEIGHT  = 1.25;
     private static final float  CATALYST_REACH   = 0.22F;
     private static final int    CATALYST_THREADS = 4;
+    // A Rune Pedestal pours its tanks into the tool floating over it, and a Graving Table charges what lies on its top, so the beam sinks into those
+    private static final float  PEDESTAL_REACH   = 0.2F;
+    private static final int    PEDESTAL_THREADS = 4;
+    private static final double TABLE_HEIGHT     = 1.06;
+    private static final float  TABLE_REACH      = 0.3F;
+    private static final int    TABLE_THREADS    = 4;
 
     public static class State extends BlockEntityRenderState
     {
@@ -85,15 +94,21 @@ public class RavenousRelayRender implements BlockEntityRenderer<RavenousRelayTil
      */
     public static RelayBeamRender.Beam toward(Level level, BlockPos origin, float originInset, BlockPos target, RavenousRelayTile.Link link, int color)
     {
-        if (level.getBlockEntity(target) instanceof HangingPearlTile pearl)
+        var entity = level.getBlockEntity(target);
+        if (entity instanceof HangingPearlTile pearl)
             return intoPearl(pearl, origin, originInset, link, color);
-        if (level.getBlockEntity(target) instanceof VoidAltarTile)
+        if (entity instanceof VoidAltarTile)
             return intoCatalyst(target, origin, originInset, link, color);
+        if (entity instanceof RunePedestalTile pedestal && !pedestal.getHeld().isEmpty())
+            return intoItem(target, RunePedestalBlock.FLOAT_HEIGHT, PEDESTAL_REACH, PEDESTAL_THREADS, origin, originInset, link, color);
+        // Only into the slate painted in the table's middle: a bare staff or weapon lies along the back edge, leaving the middle empty
+        if (entity instanceof GravingTableTile table && GravingTableRender.shownRune(table.laid()) != null)
+            return intoItem(target, TABLE_HEIGHT, TABLE_REACH, TABLE_THREADS, origin, originInset, link, color);
         // A cradle is a low basin, so the beam sinks into its floor rather than stopping in the air above it
-        if (level.getBlockEntity(target) instanceof CrystalCradleTile)
+        if (entity instanceof CrystalCradleTile)
             return beam(CENTER, originInset, relative(target, origin).add(0, CRADLE_FLOOR - 0.5, 0), 0, link, color);
         // A furnace takes it in at the middle of the face turned toward the sender, not wherever the line to its center happens to cross the block
-        if (level.getBlockEntity(target) instanceof VoidFurnaceTile)
+        if (entity instanceof VoidFurnaceTile)
             return beam(CENTER, originInset, faceCenterToward(relative(target, origin)), 0, link, color);
         return beam(CENTER, originInset, relative(target, origin), inset(level, target), link, color);
     }
@@ -127,10 +142,20 @@ public class RavenousRelayRender implements BlockEntityRenderer<RavenousRelayTil
      */
     private static RelayBeamRender.Beam intoCatalyst(BlockPos altar, BlockPos origin, float originInset, RavenousRelayTile.Link link, int color)
     {
-        var center = new Vec3(altar.getX() - origin.getX() + 0.5, altar.getY() - origin.getY() + CATALYST_HEIGHT, altar.getZ() - origin.getZ() + 0.5);
+        return intoItem(altar, CATALYST_HEIGHT, CATALYST_REACH, CATALYST_THREADS, origin, originInset, link, color);
+    }
+
+    /**
+     * The beam splits into threads that sink into an item held over a block's middle, {@code height} above its floor: an altar's catalyst, the tool a
+     * Rune Pedestal charges, or the slate painted on a Graving Table.
+     */
+    private static RelayBeamRender.Beam intoItem(BlockPos block, double height, float reach, int threads, BlockPos origin, float originInset,
+                                                 RavenousRelayTile.Link link, int color)
+    {
+        var center = new Vec3(block.getX() - origin.getX() + 0.5, block.getY() - origin.getY() + height, block.getZ() - origin.getZ() + 0.5);
         var source = CENTER.add(center.subtract(CENTER).normalize().scale(originInset));
         return new RelayBeamRender.Beam(source, center, link.growth(), link.active(), color,
-                new RelayBeamRender.Intake(CATALYST_REACH, CATALYST_THREADS, altar.asLong() ^ origin.asLong()));
+                new RelayBeamRender.Intake(reach, threads, block.asLong() ^ origin.asLong()));
     }
 
     private static RelayBeamRender.Beam beam(Vec3 source, float sourceInset, Vec3 target, float targetInset, RavenousRelayTile.Link link, int color)
