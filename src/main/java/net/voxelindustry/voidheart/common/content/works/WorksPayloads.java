@@ -63,8 +63,10 @@ public final class WorksPayloads
 
     /**
      * @param reserve what the owner's essence reserve holds of each aspect the plan drinks, by aspect id
+     * @param choices the kinds of the plan with more than one way to make them, or a way set aside
      */
-    public record Plan(int containerId, ItemVariant item, long count, WorksGraph graph, Map<String, Long> reserve) implements CustomPacketPayload
+    public record Plan(int containerId, ItemVariant item, long count, WorksGraph graph, Map<String, Long> reserve, List<Choice> choices)
+            implements CustomPacketPayload
     {
         public static final Type<Plan> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "works_plan"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Plan> STREAM_CODEC = StreamCodec.composite(
@@ -74,7 +76,16 @@ public final class WorksPayloads
                 WorksGraph.STREAM_CODEC, Plan::graph,
                 ByteBufCodecs.<RegistryFriendlyByteBuf, String, Long, Map<String, Long>>map(LinkedHashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.VAR_LONG),
                 plan -> new LinkedHashMap<>(plan.reserve()),
+                Choice.STREAM_CODEC.apply(ByteBufCodecs.list()), Plan::choices,
                 Plan::new);
+
+        /**
+         * @return the choice of ways for a kind of the plan, or null when it has one way only
+         */
+        public @org.jetbrains.annotations.Nullable Choice choiceOf(ItemVariant item)
+        {
+            return choices.stream().filter(choice -> choice.item().equals(item)).findFirst().orElse(null);
+        }
 
         @Override
         public Type<? extends CustomPacketPayload> type()
@@ -106,6 +117,53 @@ public final class WorksPayloads
                 ByteBufCodecs.VAR_INT, Cancel::containerId,
                 ByteBufCodecs.VAR_INT, Cancel::job,
                 Cancel::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type()
+        {
+            return TYPE;
+        }
+    }
+
+    /**
+     * @param station the station kind's ordinal
+     */
+    public record Aside(String recipe, int station)
+    {
+        static final StreamCodec<RegistryFriendlyByteBuf, Aside> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.STRING_UTF8, Aside::recipe,
+                ByteBufCodecs.VAR_INT, Aside::station,
+                Aside::new);
+    }
+
+    /**
+     * @param ways     how many recipes make the kind
+     * @param setAside those of them the owner set aside, oldest first
+     */
+    public record Choice(ItemVariant item, int ways, List<Aside> setAside)
+    {
+        static final StreamCodec<RegistryFriendlyByteBuf, Choice> STREAM_CODEC = StreamCodec.composite(
+                ItemVariant.PACKET_CODEC, Choice::item,
+                ByteBufCodecs.VAR_INT, Choice::ways,
+                Aside.STREAM_CODEC.apply(ByteBufCodecs.list()), Choice::setAside,
+                Choice::new);
+    }
+
+    /**
+     * Sets aside the way a plan makes a kind, for every later plan, or brings back the kind's way set aside last.
+     *
+     * @param recipe    the recipe the plan uses for the kind, empty when it uses none
+     * @param bringBack whether to bring a way back rather than set one aside
+     */
+    public record SetWayAside(int containerId, ItemVariant item, String recipe, boolean bringBack) implements CustomPacketPayload
+    {
+        public static final Type<SetWayAside> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "works_set_way_aside"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, SetWayAside> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, SetWayAside::containerId,
+                ItemVariant.PACKET_CODEC, SetWayAside::item,
+                ByteBufCodecs.STRING_UTF8, SetWayAside::recipe,
+                ByteBufCodecs.BOOL, SetWayAside::bringBack,
+                SetWayAside::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type()
@@ -285,9 +343,12 @@ public final class WorksPayloads
         PayloadTypeRegistry.serverboundPlay().register(Begin.TYPE, Begin.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Cancel.TYPE, Cancel.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Keep.TYPE, Keep.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(SetWayAside.TYPE, SetWayAside.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(AskPlan.TYPE, (ask, context) -> session(context.player(), ask.containerId(), s -> s.plan(ask.item(), ask.count())));
         ServerPlayNetworking.registerGlobalReceiver(Begin.TYPE, (begin, context) -> session(context.player(), begin.containerId(), s -> s.begin(begin.item(), begin.count())));
         ServerPlayNetworking.registerGlobalReceiver(Cancel.TYPE, (cancel, context) -> session(context.player(), cancel.containerId(), s -> s.cancel(cancel.job())));
         ServerPlayNetworking.registerGlobalReceiver(Keep.TYPE, (keep, context) -> session(context.player(), keep.containerId(), s -> s.keep(keep.item(), keep.level())));
+        ServerPlayNetworking.registerGlobalReceiver(SetWayAside.TYPE, (aside, context) -> session(context.player(), aside.containerId(),
+                s -> s.setWayAside(aside.item(), aside.recipe(), aside.bringBack())));
     }
 }

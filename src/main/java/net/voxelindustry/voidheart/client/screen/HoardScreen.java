@@ -643,6 +643,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         {
             panning = event.button() == InputConstants.MOUSE_BUTTON_LEFT && works.graphAt(leftPos, topPos, event.x(), event.y());
             return event.button() == InputConstants.MOUSE_BUTTON_LEFT && works.clicked(query(), leftPos, topPos, event.x(), event.y())
+                    || event.button() == InputConstants.MOUSE_BUTTON_RIGHT && works.rightClicked(leftPos, topPos, event.x(), event.y())
                     || super.mouseClicked(event, doubleClick);
         }
         if (!overWell(event.x(), event.y()))

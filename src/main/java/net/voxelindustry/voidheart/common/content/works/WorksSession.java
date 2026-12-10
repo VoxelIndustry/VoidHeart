@@ -11,7 +11,7 @@ import java.util.UUID;
 
 /**
  * The server side of one open Reckoning: it sends what the owner's stations can make and their orders whenever these change, and answers plans asked
- * for, orders begun and cancelled, and levels to keep.
+ * for, orders begun and cancelled, levels to keep, and ways of making a kind set aside.
  */
 public final class WorksSession
 {
@@ -135,7 +135,32 @@ public final class WorksSession
             var type = key == null ? null : net.voxelindustry.voidheart.common.content.essence.EssenceRegistry.ESSENCE_REGISTRY.getValue(key);
             reserve.put(aspect, type == null ? 0 : hoard.reserve().amountOf(type));
         }
-        ServerPlayNetworking.send(player, new WorksPayloads.Plan(containerId, item, count, graph, reserve));
+        var choices = new ArrayList<WorksPayloads.Choice>();
+        for (var node : graph.nodes())
+        {
+            var ways = catalogue.waysFor(node.item());
+            if (ways.isChoice())
+                choices.add(new WorksPayloads.Choice(node.item(), ways.ids().size(),
+                        ways.setAside().stream().map(aside -> new WorksPayloads.Aside(aside.id(), aside.station().ordinal())).toList()));
+        }
+        ServerPlayNetworking.send(player, new WorksPayloads.Plan(containerId, item, count, graph, reserve, choices));
+    }
+
+    /**
+     * Sets aside the way a plan makes a kind, for good, or brings back the kind's way set aside last. The client asks for the plan again after.
+     */
+    void setWayAside(ItemVariant item, String recipe, boolean bringBack)
+    {
+        var server = player.level().getServer();
+        var ways = WorksCatalogues.of(server, owner, hoard()).waysFor(item);
+        if (ways.ids().isEmpty())
+            return;
+        var state = WorksState.get(server);
+        var setAside = state.owner(owner).setAside();
+        var turned = bringBack ? SetAside.bringBack(ways.ids(), setAside) : SetAside.setAside(ways.ids(), setAside, recipe);
+        setAside.clear();
+        setAside.addAll(turned);
+        state.setDirty();
     }
 
     void begin(ItemVariant item, long count)

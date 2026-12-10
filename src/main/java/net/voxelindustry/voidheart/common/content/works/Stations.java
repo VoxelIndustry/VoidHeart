@@ -5,7 +5,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
+import net.minecraft.world.item.crafting.StonecutterRecipe;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.voxelindustry.voidheart.common.content.altar.VoidAltarTile;
@@ -25,8 +27,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * The stations an Officiant can stand under: a Void Altar, the source pillar of a Shatter Forge, a crafting table, a Void Furnace, or an athanor's aspect
- * intake.
+ * The stations an Officiant can stand under: a Void Altar, the source pillar of a Shatter Forge, a crafting table, a stonecutter, a Void Furnace, or an
+ * athanor's aspect intake.
  */
 final class Stations
 {
@@ -42,6 +44,8 @@ final class Stations
     static final float FORGE_SOURCE_REST = 1.2F;
     static final float ALTAR_REST        = 1 + 2 / 16F;
     static final float TABLE_REST        = 1.25F;
+    /** Over the stonecutter's blade, which stands lower than a full block. */
+    static final float STONECUTTER_REST  = 0.95F;
     static final float FURNACE_REST      = 1.2F;
     static final float CRUCIBLE_REST     = 1.1F;
     /** Over the alembic standing on the core, where the brew rises out. */
@@ -75,6 +79,8 @@ final class Stations
             return new Forge(forge, pillar);
         if (level.getBlockState(top).is(Blocks.CRAFTING_TABLE))
             return new Table(level, top);
+        if (level.getBlockState(top).is(Blocks.STONECUTTER))
+            return new Stonecutter(level, top);
         if (level.getBlockEntity(top) instanceof VoidFurnaceTile furnace && level instanceof ServerLevel serverLevel)
             return new Furnace(serverLevel, furnace);
         if (level.getBlockState(top).is(VoidHeartBlocks.ASPECT_INTAKE) && level.getBlockEntity(top.above()) instanceof AthanorTile athanor)
@@ -681,6 +687,102 @@ final class Stations
                 if (!stack.isEmpty() && slot < 9)
                     grid.set(slot++, stack.copyWithCount(1));
             return grid;
+        }
+
+        @Override
+        public Outcome poll(Object source, int waited, @Nullable UUID ticket)
+        {
+            return waited < TABLE_REST_TICKS ? Outcome.RUNNING : Outcome.done(List.of());
+        }
+    }
+
+    /**
+     * A stonecutter cuts a batch of one stone at once: the batch is laid on its blade and the results go straight back. It then rests a moment, as a
+     * crafting table does, so the fold showing the result can close.
+     */
+    private record Stonecutter(Level level, BlockPos pos) implements OfficiantStation
+    {
+        @Override
+        public StationKind kind()
+        {
+            return StationKind.STONECUTTER;
+        }
+
+        @Override
+        public boolean canRun(Object source)
+        {
+            return source instanceof RecipeHolder<?> holder && holder.value() instanceof StonecutterRecipe;
+        }
+
+        @Override
+        public boolean isFree()
+        {
+            return true;
+        }
+
+        @Override
+        public boolean canSupply(Object source)
+        {
+            return true;
+        }
+
+        @Override
+        public List<ItemStack> clear()
+        {
+            return List.of();
+        }
+
+        @Override
+        public int steps(List<ItemStack> ingredients)
+        {
+            return 1;
+        }
+
+        @Override
+        public Fold foldOf(int step, int steps)
+        {
+            return resultFold();
+        }
+
+        @Override
+        public Fold resultFold()
+        {
+            return new Fold(pos, STONECUTTER_REST);
+        }
+
+        @Override
+        public boolean ready(int step, int steps)
+        {
+            return true;
+        }
+
+        /**
+         * Cuts every item of the batch by the recipe ordered. A batch the recipe doesn't take is not cut, and stays the Officiant's.
+         */
+        @Override
+        public Laid lay(int step, UUID owner, String recipeId, Object source, List<ItemStack> ingredients, @Nullable UUID ticket)
+        {
+            if (ingredients.isEmpty() || !(source instanceof RecipeHolder<?> holder) || !(holder.value() instanceof StonecutterRecipe recipe))
+                return new Laid(false, List.of());
+            var batch = ingredients.getFirst();
+            var input = new SingleRecipeInput(batch.copyWithCount(1));
+            if (batch.isEmpty() || !recipe.matches(input, level))
+                return new Laid(false, List.of());
+
+            var cut = recipe.assemble(input);
+            var back = new ArrayList<ItemStack>();
+            long total = (long) cut.getCount() * batch.getCount();
+            while (total > 0)
+            {
+                int count = (int) Math.min(total, cut.getMaxStackSize());
+                back.add(cut.copyWithCount(count));
+                total -= count;
+            }
+            ingredients.stream().skip(1).filter(stack -> !stack.isEmpty()).forEach(back::add);
+            // The blade shows the stone it cuts in the middle of the fold's grid
+            var grid = new ArrayList<ItemStack>(java.util.Collections.nCopies(9, ItemStack.EMPTY));
+            grid.set(4, batch.copyWithCount(1));
+            return new Laid(true, back, grid);
         }
 
         @Override

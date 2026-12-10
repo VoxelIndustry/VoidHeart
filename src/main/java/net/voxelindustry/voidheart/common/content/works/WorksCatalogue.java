@@ -14,6 +14,7 @@ import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
+import net.minecraft.world.item.crafting.StonecutterRecipe;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.recipe.AltarRecipe;
@@ -33,9 +34,11 @@ import java.util.function.Function;
 
 /**
  * What one owner's stations can make, as the planner sees it: the altar rites, athanor brews and crafting-table recipes the owner has researched, the
- * smelting recipes of a Void Furnace, and the forge recipes the builds their Officiants serve can run. A rite changing one item it is given is offered once for each such
- * item in the hoard. Rites, table and smelting recipes are known even while no Officiant serves their station, so a plan can show the station it is
- * waiting on; they come after every recipe a served station runs, and only what served stations make is offered to choose.
+ * smelting recipes of a Void Furnace, the stonecutter's cuts, and the forge recipes the builds their Officiants serve can run. A rite changing one item
+ * it is given is offered once for each such item in the hoard. Rites, table, stonecutter and smelting recipes are known even while no Officiant serves
+ * their station, so a plan can show the station it is waiting on; they come after every recipe a served station runs, and only what served stations
+ * make is offered to choose. The recipes the owner set aside, such as a wasteful way among several making one item, are never planned with, even
+ * when that leaves an item no way to be made, until the owner brings them back; a craft already ordered with one still finds it.
  */
 public final class WorksCatalogue
 {
@@ -44,6 +47,8 @@ public final class WorksCatalogue
     private final Map<Item, List<WorksRecipe<ItemVariant>>> byOutput = new HashMap<>();
     private final Map<String, Object> sources = new HashMap<>();
     private Set<StationKind> served = Set.of();
+    /** Ids of the recipes the owner set aside. */
+    private Set<String> setAside = Set.of();
     /** What the altar's rites turn the items held into, such as a sin infused into a weapon: VoidHeart's own work though the item is not. */
     private final Set<ItemVariant> riteResults = new java.util.HashSet<>();
     /** Every item some rite transforms, held or not. */
@@ -53,32 +58,76 @@ public final class WorksCatalogue
     {
     }
 
+    public static WorksCatalogue of(MinecraftServer server, UUID owner, Set<StationKind> stations, Set<ShatterForgeRecipe> forgeRecipes,
+                                    Map<ItemVariant, Long> hoard)
+    {
+        return of(server, owner, stations, forgeRecipes, hoard, Set.of());
+    }
+
     /**
      * @param stations     the kinds of station the owner's Officiants serve
      * @param forgeRecipes what the forges they serve can run
      * @param hoard        what the owner's hoard holds, for the rites that change an item given
+     * @param setAside     ids of the recipes the owner set aside
      */
     public static WorksCatalogue of(MinecraftServer server, UUID owner, Set<StationKind> stations, Set<ShatterForgeRecipe> forgeRecipes,
-                                    Map<ItemVariant, Long> hoard)
+                                    Map<ItemVariant, Long> hoard, Set<String> setAside)
     {
         var catalogue = new WorksCatalogue();
         catalogue.served = Set.copyOf(stations);
+        // Kept in the order set aside, which the works view names the way brought back by
+        catalogue.setAside = java.util.Collections.unmodifiableSequencedSet(new java.util.LinkedHashSet<>(setAside));
         catalogue.addAltar(server, owner, hoard);
         if (stations.contains(StationKind.FORGE))
             forgeRecipes.forEach(catalogue::addForge);
         catalogue.addTable(server, owner);
         catalogue.addFurnace(server, owner);
+        catalogue.addStonecutter(server, owner);
         catalogue.addAthanor(server, owner);
         return catalogue;
     }
 
     /**
-     * @return the recipes making the kind, those a served station runs first
+     * @return the recipes making the kind that the owner has not set aside, those a served station runs first
      */
     public List<WorksRecipe<ItemVariant>> recipesFor(ItemVariant item)
     {
+        return allRecipesFor(item).stream().filter(recipe -> !setAside.contains(recipe.id())).toList();
+    }
+
+    /**
+     * @return every recipe making the kind, set aside or not, those a served station runs first
+     */
+    public List<WorksRecipe<ItemVariant>> allRecipesFor(ItemVariant item)
+    {
         return byOutput.getOrDefault(item.getItem(), List.of()).stream().filter(recipe -> recipe.makes(item) > 0)
                 .sorted(java.util.Comparator.comparing(recipe -> !served.contains(recipe.station()))).toList();
+    }
+
+    /**
+     * @return the ids of the ways to make the kind, each once, and which of them the owner set aside, in the order set aside
+     */
+    public Ways waysFor(ItemVariant item)
+    {
+        var stations = new LinkedHashMap<String, StationKind>();
+        allRecipesFor(item).forEach(recipe -> stations.putIfAbsent(recipe.id(), recipe.station()));
+        var aside = setAside.stream().filter(stations::containsKey).map(id -> new Aside(id, stations.get(id))).toList();
+        return new Ways(List.copyOf(stations.keySet()), aside);
+    }
+
+    public record Aside(String id, StationKind station)
+    {
+    }
+
+    public record Ways(List<String> ids, List<Aside> setAside)
+    {
+        /**
+         * @return whether the kind has more than one way to make it, or one set aside, so the player has a choice to make
+         */
+        public boolean isChoice()
+        {
+            return ids.size() > 1 || !setAside.isEmpty();
+        }
     }
 
     /**
@@ -118,6 +167,7 @@ public final class WorksCatalogue
     public java.util.Set<ItemVariant> outputs()
     {
         var outputs = new java.util.LinkedHashSet<ItemVariant>();
+        // A kind whose every way is set aside is still offered, so its plan shows it lacking and its ways can be brought back
         byOutput.values().forEach(recipes -> recipes.stream().filter(recipe -> served.contains(recipe.station()))
                 .map(recipe -> recipe.outputs().getFirst().item()).filter(this::canOrder).forEach(outputs::add));
         return outputs;
@@ -137,7 +187,7 @@ public final class WorksCatalogue
     }
 
     /**
-     * @return the station's own recipe behind an id: an {@link AltarRecipe}, a {@link ShatterForgeRecipe}, or a crafting or smelting {@link RecipeHolder}
+     * @return the station's own recipe behind an id: an {@link AltarRecipe}, a {@link ShatterForgeRecipe}, or a crafting, smelting or stonecutting {@link RecipeHolder}
      */
     public @Nullable Object source(String id)
     {
@@ -274,6 +324,30 @@ public final class WorksCatalogue
             if (result.isEmpty())
                 continue;
             add(new WorksRecipe<>(id.toString(), StationKind.FURNACE, List.of(new WorksRecipe.Stack<>(ItemVariant.of(result), result.getCount())),
+                    List.of(new WorksRecipe.Ingredient<>(options, 1)), List.of(), Map.of()), holder);
+        }
+    }
+
+    /**
+     * Every stonecutting recipe, one input item for its cut, as a stonecutter runs them.
+     */
+    private void addStonecutter(MinecraftServer server, UUID owner)
+    {
+        for (var holder : server.getRecipeManager().getRecipes())
+        {
+            if (!(holder.value() instanceof StonecutterRecipe cutting))
+                continue;
+            var id = holder.id().identifier();
+            if (!Knowledge.canUse(server, owner, id))
+                continue;
+
+            var options = cutting.input().items().map(item -> ItemVariant.of(item.value())).distinct().toList();
+            if (options.isEmpty())
+                continue;
+            var result = cutting.assemble(new SingleRecipeInput(options.getFirst().toStack()));
+            if (result.isEmpty())
+                continue;
+            add(new WorksRecipe<>(id.toString(), StationKind.STONECUTTER, List.of(new WorksRecipe.Stack<>(ItemVariant.of(result), result.getCount())),
                     List.of(new WorksRecipe.Ingredient<>(options, 1)), List.of(), Map.of()), holder);
         }
     }
