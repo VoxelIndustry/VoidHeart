@@ -102,14 +102,15 @@ public final class InvasionContent
                 .isValidSpawn((state, level, pos, type) -> false)
                 .isRedstoneConductor((state, level, pos) -> false)
                 .isSuffocating((state, level, pos) -> false), true);
-        RIB_SINEW = VoidHeartBlocks.registerBlock("rib_sinew", Block::new, BlockBehaviour.Properties.of()
+        // Ribs can't be mined: blows harm the whole rib, which falls once broken
+        RIB_SINEW = VoidHeartBlocks.registerBlock("rib_sinew", BreachRibBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.CRIMSON_STEM)
                 .sound(SoundType.SCULK)
-                .strength(12F, 30F), true);
-        RIB_BONE = VoidHeartBlocks.registerBlock("rib_bone", Block::new, BlockBehaviour.Properties.of()
+                .strength(-1F, 30F), true);
+        RIB_BONE = VoidHeartBlocks.registerBlock("rib_bone", BreachRibBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.QUARTZ)
                 .sound(SoundType.BONE_BLOCK)
-                .strength(12F, 30F), true);
+                .strength(-1F, 30F), true);
 
         BREACH_TENTACLE = VoidHeartBlocks.registerBlock("breach_tentacle", RotatedPillarBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.CRIMSON_STEM)

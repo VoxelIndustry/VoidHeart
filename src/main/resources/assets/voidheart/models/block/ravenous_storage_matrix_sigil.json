@@ -1,0 +1,35 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "voidheart:block/ravenous_storage_matrix_sigil",
+    "sigil": "voidheart:block/ravenous_storage_matrix_sigil"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        1,
+        1
+      ],
+      "to": [
+        15,
+        15,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#sigil"
+        },
+        "east": {
+          "texture": "#sigil"
+        },
+        "south": {
+          "texture": "#sigil"
+        },
+        "west": {
+          "texture": "#sigil"
+        }
+      }
+    }
+  ]
+}

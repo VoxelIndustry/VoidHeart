@@ -13,6 +13,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Blocks;
+import net.voxelindustry.voidheart.common.content.rune.Glyph;
+import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
+import net.voxelindustry.voidheart.common.content.rune.RuneContent;
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.client.render.oculus.ReckoningHologram;
 import net.voxelindustry.voidheart.client.screen.HoardScreen;
@@ -79,7 +84,9 @@ public class ReckoningClientTest implements FabricClientGameTest
             checkPlan(context, server);
             checkOrder(context, server);
             checkKeep(context, server);
+            checkCovenantWorks(context, server);
             checkEssencePlan(context, server);
+            checkAwaitedRite(context, server);
             checkCraftLeftoversNotFromHoard(server);
             checkRoster(context, server);
             checkUnservedTable(context, server);
@@ -432,6 +439,34 @@ public class ReckoningClientTest implements FabricClientGameTest
     }
 
     /**
+     * With no inscribed slate held, the Graven Mark is still listed and its plan says what it awaits; one held lists the mark of its rune instead.
+     */
+    private static void checkAwaitedRite(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft -> Knowledge.lockOf(minecraft.registryAccess(), GravenMarks.RECIPE).ifPresent(knowledge(minecraft)::grant));
+        var mark = ItemVariant.of(RuneContent.GRAVEN_MARK);
+        waitOnScreen(context, 260, "the Graven Mark was not listed with no slate held", screen -> screen.getMenu().getMakeable().contains(mark));
+        click(context, onScreen(context, screen -> screen.makeableCenter(mark)));
+        waitOnScreen(context, 40, "no plan came for the Graven Mark", screen -> screen.getMenu().getPlan() != null && screen.getMenu().getPlan().item().equals(mark));
+        var whisper = onScreen(context, HoardScreen::worksWhisper);
+        expect(whisper.equals("Hoard a body-rune slate"), "the Graven Mark's plan says " + whisper);
+        hover(context, onScreen(context, screen -> screen.nodeCenter(0)));
+        shot(context, "reckoning-plan-awaiting");
+        clickControl(context, "begin");
+        context.waitTicks(10);
+        expect(onScreen(context, screen -> screen.getMenu().getJobs().isEmpty()), "an order began for a mark with no slate to take");
+
+        // A slate hoarded while the plan is open takes the view back to the list, where the mark of its rune stands instead
+        var slate = new ItemStack(RuneContent.LESSER_SLATE);
+        slate.set(VoidHeartDataComponents.RUNE, GearRuneClientTest.rune(RuneCarrier.BODY, Glyph.STILLNESS, Glyph.TOUCH, Glyph.WOUND));
+        server.runOnServer(minecraft -> hoard(minecraft).insert(ItemVariant.of(slate), 1));
+        waitOnScreen(context, 80, "the plan stayed awaiting a slate already hoarded",
+                screen -> screen.worksWhisper().equals("Choose what to make") && !screen.getMenu().getMakeable().contains(mark)
+                        && screen.getMenu().getMakeable().stream().anyMatch(item -> item.getItem() == RuneContent.GRAVEN_MARK));
+        server.runOnServer(minecraft -> hoard(minecraft).extract(ItemVariant.of(slate), 1));
+    }
+
+    /**
      * A Beam Focus asks for three Ravenous Gold, one per pillar. With none in the hoard, one block unpacked would give all three, but no block is held:
      * none of the three is counted as from the hoard, and the view shows all three as lacking.
      */
@@ -549,5 +584,113 @@ public class ReckoningClientTest implements FabricClientGameTest
             expect(tile != null && !tile.getView().reckoning(), "the table still holds the lens");
             expect(player.getInventory().countItem(WorksContent.MEMORIAM_LENS) == 1, "the lens did not come back");
         });
+    }
+
+    private static final java.util.UUID MATE = java.util.UUID.fromString("2b7d5e1a-8c4f-4f0e-b1a2-6d3c9e8f7a12");
+
+    private static net.voxelindustry.voidheart.common.content.hoard.HoardKey covenantKey(MinecraftServer minecraft)
+    {
+        return net.voxelindustry.voidheart.common.content.hoard.HoardKey.covenant(net.voxelindustry.voidheart.common.content.covenant.Covenants
+                .of(minecraft, player(minecraft).getUUID()).orElseThrow(() -> new AssertionError("the player is in no covenant")).id());
+    }
+
+    private static PocketHoard.Hoard covenantHoard(MinecraftServer minecraft)
+    {
+        return PocketHoard.get(minecraft).of(covenantKey(minecraft));
+    }
+
+    private static void shardPlan(ClientGameTestContext context)
+    {
+        click(context, onScreen(context, screen -> screen.makeableCenter(SHARD)));
+        waitOnScreen(context, 40, "no plan came for ender shards", screen -> screen.getMenu().getPlan() != null && screen.getMenu().getPlan().item().equals(SHARD));
+    }
+
+    private static long pearlsFromStock(ClientGameTestContext context)
+    {
+        return onScreen(context, screen -> screen.getMenu().getPlan().graph().nodes().stream()
+                .filter(node -> node.item().equals(ItemVariant.of(Items.ENDER_PEARL))).mapToLong(node -> node.fromStock()).sum());
+    }
+
+    /**
+     * Alone, the Reckoning has no switch. Joined to a mate's covenant, it is greyed out on the player's own works, which never take the covenant's pearl,
+     * until the mate lets them draw. Then it opens on the covenant's works: ender shards are planned from the covenant's hoard, ordered into the
+     * covenant's queue in the player's name and made there by the Officiant widened to it. Turned to the player's own works, it stays so, and their own
+     * orders now draw on the covenant's hoard where theirs falls short.
+     */
+    private static void checkCovenantWorks(ClientGameTestContext context, TestServerContext server)
+    {
+        expect(!onScreen(context, screen -> screen.getMenu().isWorksScopeAvailable()), "the switch to a covenant's works shows with no covenant");
+        server.runOnServer(minecraft ->
+        {
+            var self = player(minecraft).getUUID();
+            var covenants = net.voxelindustry.voidheart.common.content.covenant.Covenants.get(minecraft);
+            expect(covenants.change(book -> book.invite(MATE, self)).done() && covenants.change(book -> book.accept(self, MATE)).done(),
+                    "the player should join a mate's covenant");
+            // Room a member's coffer would lend, set straight on the covenant's hoard
+            covenantHoard(minecraft).setCoffer(new BlockPos(0, -60, 0), 256);
+            covenantHoard(minecraft).insert(ItemVariant.of(Items.ENDER_PEARL), 1);
+            hoard(minecraft).extract(ItemVariant.of(Items.ENDER_PEARL), hoard(minecraft).count(ItemVariant.of(Items.ENDER_PEARL)));
+            ((OfficiantTile) minecraft.overworld().getBlockEntity(TABLE.below())).toggleWidening(player(minecraft));
+        });
+        waitOnScreen(context, 60, "the switch never showed greyed out on the player's own works", screen -> screen.getMenu().isWorksScopeAvailable()
+                && screen.getMenu().isWorksScopeLocked() && !screen.getMenu().isWorksForCovenant());
+        context.waitTicks(5);
+        shot(context, "reckoning-covenant-locked");
+        shardPlan(context);
+        expect(pearlsFromStock(context) == 0, "the player's own works took the covenant's pearl without being let draw");
+        clickControl(context, "back");
+
+        server.runOnServer(minecraft -> expect(net.voxelindustry.voidheart.common.content.covenant.Covenants.get(minecraft)
+                .change(book -> book.allowDrawing(MATE, player(minecraft).getUUID(), true)).done(), "the mate could not let the player draw"));
+        waitOnScreen(context, 60, "the Reckoning never turned to the covenant's works", screen -> screen.getMenu().isWorksScopeAvailable()
+                && !screen.getMenu().isWorksScopeLocked() && screen.getMenu().isWorksForCovenant());
+        context.waitTicks(5);
+        shot(context, "reckoning-covenant-works");
+
+        shardPlan(context);
+        expect(pearlsFromStock(context) >= 1, "the covenant's plan does not take the ender pearl from the covenant's hoard");
+        clickControl(context, "begin");
+        waitOnScreen(context, 40, "the covenant's order never showed", screen -> screen.getMenu().getJobs().size() == 1);
+        server.runOnServer(minecraft ->
+        {
+            var covenantJobs = WorksState.get(minecraft).of(covenantKey(minecraft)).jobs();
+            expect(covenantJobs.size() == 1 && player(minecraft).getUUID().equals(covenantJobs.getFirst().orderer()),
+                    "the order was not queued for the covenant in the player's name: " + covenantJobs);
+            expect(WorksState.get(minecraft).of(player(minecraft).getUUID()).jobs().isEmpty(), "the covenant's order went into the player's own queue");
+        });
+        waitFor(context, server, 300, "the widened Officiant never made the covenant's ender shards",
+                minecraft -> covenantHoard(minecraft).count(SHARD) >= 4);
+        waitOnScreen(context, 100, "the covenant's finished order still shows", screen -> screen.getMenu().getJobs().isEmpty());
+
+        // The covenant's log shows the craft as what it made, under the player who ordered it
+        clickControl(context, "log");
+        waitOnScreen(context, 40, "the covenant's log does not show the shards the player had made", screen -> screen.logShown()
+                && screen.getMenu().getLogEvents().stream().anyMatch(event -> event.member().equals(net.minecraft.client.Minecraft.getInstance().player.getUUID())
+                && event.lines().stream().anyMatch(line -> line.kind() == net.voxelindustry.voidheart.common.content.hoard.HoardLedger.Kind.CRAFTED
+                && line.item().filter(item -> item.getItem() == SHARD.getItem()).isPresent())));
+        shot(context, "reckoning-covenant-log");
+        clickControl(context, "works");
+
+        // Turned to the player's own works, and remembered so; their own plan now draws on the covenant's pearl
+        clickControl(context, "scope");
+        waitOnScreen(context, 40, "the Reckoning never turned to the player's own works", screen -> !screen.getMenu().isWorksForCovenant());
+        server.runOnServer(minecraft ->
+        {
+            expect(!WorksState.get(minecraft).prefersCovenant(player(minecraft).getUUID()), "turning to the player's own works was not remembered");
+            covenantHoard(minecraft).insert(ItemVariant.of(Items.ENDER_PEARL), 1);
+        });
+        shardPlan(context);
+        expect(pearlsFromStock(context) >= 1, "the player's own plan does not draw on the covenant's pearl once let draw");
+        clickControl(context, "back");
+
+        server.runOnServer(minecraft ->
+        {
+            ((OfficiantTile) minecraft.overworld().getBlockEntity(TABLE.below())).toggleWidening(player(minecraft));
+            covenantHoard(minecraft).extract(SHARD, covenantHoard(minecraft).count(SHARD));
+            covenantHoard(minecraft).extract(ItemVariant.of(Items.ENDER_PEARL), 1);
+            expect(net.voxelindustry.voidheart.common.content.covenant.Covenants.get(minecraft).change(book -> book.leave(player(minecraft).getUUID())).done(),
+                    "the player could not leave");
+        });
+        waitOnScreen(context, 60, "the switch still shows out of the covenant", screen -> !screen.getMenu().isWorksScopeAvailable());
     }
 }

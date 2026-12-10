@@ -21,6 +21,8 @@ public final class BreachWarnings
 {
     public static final String STIRRING_KEY = "voidheart.breach.stirring";
     public static final String OPENED_KEY   = "voidheart.breach.opened";
+    public static final String BARED_KEY    = "voidheart.breach.bared";
+    public static final String CLOSED_KEY   = "voidheart.breach.closed";
 
     // Nodes each player has already been warned of, forgotten once the node heals under the line or breaks
     private static final Map<UUID, LongSet> WARNED = new HashMap<>();
@@ -87,6 +89,16 @@ public final class BreachWarnings
             if (!player.isSpectator() && Math.max(Math.abs(chunk.x() - coreX), Math.abs(chunk.z() - coreZ)) <= chunks)
                 VoidVoice.whisper(player, OPENED_KEY);
         }
+    }
+
+    /**
+     * Tells everyone within the opened warning's radius of a tear.
+     */
+    static void tellNear(ServerLevel level, BlockPos core, String key)
+    {
+        for (var player : level.players())
+            if (!player.isSpectator() && near(player, core.getX(), core.getZ(), InvasionBalance.OPENED_WARN_RADIUS))
+                VoidVoice.whisper(player, key);
     }
 
     private static boolean near(ServerPlayer player, int x, int z, int radius)

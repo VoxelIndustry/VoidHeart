@@ -487,7 +487,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     {
         if (!(menu.getCarried().getItem() instanceof RuneSlateItem))
             return false;
-        return menu.onTablet() || RuneHolders.carrierOf(menu.workStack()) != null && RuneHolders.rune(menu.workStack()) == null;
+        // An item already holding a slate counts: the click is refused with the reason rather than swapping the item for the slate
+        return menu.onTablet() || RuneHolders.carrierOf(menu.workStack()) != null;
     }
 
     @Override
@@ -717,7 +718,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             int x = leftPos + slot.x - 1;
             int y = topPos + slot.y - 1;
             graphics.fill(x, y, x + 18, y + 18, SLOT_BACK);
-            graphics.outline(x, y, 18, 18, slot.index == 0 && settingSlate() ? FITS_COLOR : CELL_LINE);
+            graphics.outline(x, y, 18, 18, slot.index == 0 && settingSlate() ? menu.setRefusal() == null ? FITS_COLOR : LACK_COLOR : CELL_LINE);
         }
         if (size() > 0)
             extractSlate(graphics);

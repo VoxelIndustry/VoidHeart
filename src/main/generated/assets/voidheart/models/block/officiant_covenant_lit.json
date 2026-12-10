@@ -1,0 +1,88 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#down"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#east"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#north"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#south"
+        },
+        "up": {
+          "cullface": "up",
+          "texture": "#up"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#west"
+        }
+      },
+      "from": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "to": [
+        16.0,
+        16.0,
+        16.0
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "cullface": "east",
+          "texture": "#glow_east"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#glow_north"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#glow_south"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#glow_west"
+        }
+      },
+      "from": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "light_emission": 15,
+      "shade": false,
+      "to": [
+        16.0,
+        16.0,
+        16.0
+      ]
+    }
+  ],
+  "textures": {
+    "down": "voidheart:block/voidstone_polished",
+    "east": "voidheart:block/officiant_side_covenant_lit",
+    "glow_east": "voidheart:block/officiant_side_covenant_glow",
+    "glow_north": "voidheart:block/officiant_side_covenant_glow",
+    "glow_south": "voidheart:block/officiant_side_covenant_glow",
+    "glow_west": "voidheart:block/officiant_side_covenant_glow",
+    "north": "voidheart:block/officiant_side_covenant_lit",
+    "particle": "voidheart:block/officiant_side_covenant_lit",
+    "south": "voidheart:block/officiant_side_covenant_lit",
+    "up": "voidheart:block/voidstone_chiseled",
+    "west": "voidheart:block/officiant_side_covenant_lit"
+  }
+}

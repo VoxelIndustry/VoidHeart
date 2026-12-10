@@ -41,12 +41,16 @@ public final class CovenantPayloads
                 Person::new);
     }
 
-    public record Member(Person person, boolean owner, boolean inviter)
+    /**
+     * @param drawer whether the owner let them draw from the covenant's hoard through the works
+     */
+    public record Member(Person person, boolean owner, boolean inviter, boolean drawer)
     {
         public static final StreamCodec<RegistryFriendlyByteBuf, Member> STREAM_CODEC = StreamCodec.composite(
                 Person.STREAM_CODEC, Member::person,
                 ByteBufCodecs.BOOL, Member::owner,
                 ByteBufCodecs.BOOL, Member::inviter,
+                ByteBufCodecs.BOOL, Member::drawer,
                 Member::new);
     }
 
@@ -147,6 +151,8 @@ public final class CovenantPayloads
             EJECT,
             ALLOW_INVITES,
             DENY_INVITES,
+            ALLOW_DRAWING,
+            DENY_DRAWING,
             RENAME,
             LEAVE
         }
@@ -195,6 +201,8 @@ public final class CovenantPayloads
             case EJECT -> target == null ? Outcome.NOT_MEMBER : covenants.change(book -> book.eject(self, target));
             case ALLOW_INVITES -> target == null ? Outcome.NOT_MEMBER : covenants.change(book -> book.allowInvites(self, target, true));
             case DENY_INVITES -> target == null ? Outcome.NOT_MEMBER : covenants.change(book -> book.allowInvites(self, target, false));
+            case ALLOW_DRAWING -> target == null ? Outcome.NOT_MEMBER : covenants.change(book -> book.allowDrawing(self, target, true));
+            case DENY_DRAWING -> target == null ? Outcome.NOT_MEMBER : covenants.change(book -> book.allowDrawing(self, target, false));
             case RENAME -> covenants.change(book -> book.rename(self, act.name()));
             case LEAVE -> covenants.change(book -> book.leave(self));
         };
@@ -220,6 +228,8 @@ public final class CovenantPayloads
                 case EJECT -> new Result(true, "ejected", List.of(name));
                 case ALLOW_INVITES -> new Result(true, "allowed", List.of(name));
                 case DENY_INVITES -> new Result(true, "revoked", List.of(name));
+                case ALLOW_DRAWING -> new Result(true, "draw_allowed", List.of(name));
+                case DENY_DRAWING -> new Result(true, "draw_revoked", List.of(name));
                 case RENAME -> act.name().isBlank() ? new Result(true, "unnamed", List.of()) : new Result(true, "renamed", List.of(act.name().strip()));
                 case LEAVE -> new Result(true, wasOwner ? "dissolved" : "left", List.of(covenantBefore));
             };
@@ -278,7 +288,7 @@ public final class CovenantPayloads
         {
             var covenant = book.of(self);
             var members = covenant.map(found -> found.members().stream()
-                    .map(id -> new Member(person(server, id), found.owner().equals(id), found.inviters().contains(id)))
+                    .map(id -> new Member(person(server, id), found.owner().equals(id), found.inviters().contains(id), found.mayDraw(id)))
                     .sorted(Comparator.comparing((Member member) -> !member.owner()).thenComparing(member -> member.person().name(), String.CASE_INSENSITIVE_ORDER))
                     .toList()).orElse(List.of());
             var received = book.invitationsTo(self).stream()
@@ -301,7 +311,7 @@ public final class CovenantPayloads
         return new Person(id, nameOf(server, id), server.getPlayerList().getPlayer(id) != null);
     }
 
-    static String nameOf(MinecraftServer server, UUID id)
+    public static String nameOf(MinecraftServer server, UUID id)
     {
         var online = server.getPlayerList().getPlayer(id);
         if (online != null)

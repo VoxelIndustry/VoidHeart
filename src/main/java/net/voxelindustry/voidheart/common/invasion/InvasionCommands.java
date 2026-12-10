@@ -23,10 +23,11 @@ import static net.minecraft.commands.Commands.literal;
 
 /**
  * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|gorger [full|spin]|cocoon [percent [spreader]]|spreader|nexus [grow]|tentacles|pustules [ripe]|
- * breaking on|off|reset|delete [all], for review:
+ * breaking on|off|ribs break [all]|suture [percent]|close|scar [heal]|reset|delete [all], for review:
  * they break a node at once, skip the gorgers' grazing and the slow growth, send out a gorger that spins a cocoon or lay one grown so far where the
- * caller stands, bud pus clusters on the veins round the caller and ripen them, hold off or let Breached nodes break, take a breach away again, and
- * delete the nearest invasion or every one, with all it grew and every creature of it.
+ * caller stands, bud pus clusters on the veins round the caller and ripen them, hold off or let Breached nodes break, break the rib nearest the caller
+ * or every rib, pay a share of the suture, close a breach as if sutured, show or heal the nearest node's scar, take a breach away again, and delete the
+ * nearest invasion or every one, with all it grew and every creature of it.
  */
 public final class InvasionCommands
 {
@@ -61,6 +62,14 @@ public final class InvasionCommands
                 .then(literal("breaking")
                         .then(literal("on").executes(context -> breaking(context, true)))
                         .then(literal("off").executes(context -> breaking(context, false))))
+                .then(literal("ribs").then(literal("break").executes(context -> breakRibs(context, false))
+                        .then(literal("all").executes(context -> breakRibs(context, true)))))
+                .then(literal("suture").executes(context -> suture(context, 100))
+                        .then(argument("percent", IntegerArgumentType.integer(0, 100))
+                                .executes(context -> suture(context, IntegerArgumentType.getInteger(context, "percent")))))
+                .then(literal("close").executes(InvasionCommands::close))
+                .then(literal("scar").executes(context -> scar(context, false))
+                        .then(literal("heal").executes(context -> scar(context, true))))
                 .then(literal("reset").executes(InvasionCommands::reset))
                 .then(literal("delete").executes(context -> delete(context, false))
                         .then(literal("all").executes(context -> delete(context, true)))));
@@ -125,9 +134,11 @@ public final class InvasionCommands
         {
             double distance = Math.sqrt((breach.x() - position.x) * (breach.x() - position.x) + (breach.z() - position.z) * (breach.z() - position.z));
             context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
-                    "%s at %d, %s, %d (%.0f blocks): mass %.1f, ribs %d/%d, reach %d, %d columns taken",
+                    "%s at %d, %s, %d (%.0f blocks): mass %.1f, ribs %d/%d (at most %d, %d broken), reach %d, %d columns taken, suture %d/%d%s",
                     breach.isFormed() ? "Breach" : "Unformed breach", breach.x(), breach.isFormed() ? String.valueOf(breach.y()) : "?", breach.z(),
-                    distance, breach.mass(), breach.ribs(), BreachGrowth.ribsDue(breach.mass()), BreachGrowth.reach(breach.ribs()), breach.front())), false);
+                    distance, breach.mass(), breach.ribs(), BreachGrowth.ribsDue(breach.mass()), breach.siege().maxRibs(),
+                    BreachClosing.broken(breach.ribs(), breach.siege().brokenMask()), BreachGrowth.reach(breach.ribs()), breach.front(),
+                    breach.siege().paid(), breach.sutureCost(), breach.siege().isClosing() ? ", drawing shut" : "")), false);
         }
         return state.all().size();
     }
@@ -189,6 +200,131 @@ public final class InvasionCommands
         }
         core.hurry();
         context.getSource().sendSuccess(() -> Component.literal("The breach grows all it is due at once"), true);
+        return 1;
+    }
+
+    /**
+     * Breaks the standing rib whose root lies nearest the caller, or every standing rib.
+     */
+    private static int breakRibs(CommandContext<CommandSourceStack> context, boolean all)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        if (!breach.isFormed())
+        {
+            context.getSource().sendFailure(Component.literal("The breach's tear isn't open yet"));
+            return 0;
+        }
+        var position = context.getSource().getPosition();
+        var core = breach.core();
+        int broken = 0;
+        int nearest = -1;
+        double nearestDistance = Double.MAX_VALUE;
+        for (int rib = 0; rib < breach.ribs(); rib++)
+        {
+            if (breach.siege().isBroken(rib))
+                continue;
+            if (all)
+            {
+                BreachRibs.collapse(level, breach, rib);
+                broken++;
+                continue;
+            }
+            var root = BreachShapes.rib(breach, rib).getFirst();
+            double distance = position.distanceToSqr(core.getX() + root.dx() + 0.5, core.getY() + root.dy() + 0.5, core.getZ() + root.dz() + 0.5);
+            if (distance < nearestDistance)
+            {
+                nearestDistance = distance;
+                nearest = rib;
+            }
+        }
+        if (nearest >= 0)
+        {
+            BreachRibs.collapse(level, breach, nearest);
+            broken++;
+        }
+        if (broken == 0)
+        {
+            context.getSource().sendFailure(Component.literal("No rib of the breach stands"));
+            return 0;
+        }
+        int count = broken;
+        context.getSource().sendSuccess(() -> Component.literal("Broke " + count + " rib" + (count == 1 ? "" : "s") + ", "
+                + breach.ribsUnbroken() + " of " + breach.ribs() + " still stand"), true);
+        return count;
+    }
+
+    /**
+     * Pays a share of the nearest breach's suture, as a relay of Contravoid would.
+     */
+    private static int suture(CommandContext<CommandSourceStack> context, int percent)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        if (!breach.isFormed() || !(level.getBlockEntity(breach.core()) instanceof BreachCoreTile core))
+        {
+            context.getSource().sendFailure(Component.literal("The breach's tear isn't loaded"));
+            return 0;
+        }
+        int paid = core.pay((int) Math.ceil(breach.sutureCost() * percent / 100D));
+        context.getSource().sendSuccess(() -> Component.literal("Paid " + paid + " Contravoid, " + breach.siege().paid() + " of " + breach.sutureCost()
+                + (BreachClosing.allDown(breach.ribs(), breach.siege().brokenMask()) ? "" : ", though " + breach.ribsUnbroken() + " ribs still stand")), true);
+        return 1;
+    }
+
+    private static int close(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        Breaches.close(level, breach.node());
+        context.getSource().sendSuccess(() -> Component.literal("Closed the breach at " + breach.x() + ", " + breach.z() + ", its flesh dying back"), true);
+        return 1;
+    }
+
+    /**
+     * Tells of the scar on the node nearest the caller, or heals it.
+     */
+    private static int scar(CommandContext<CommandSourceStack> context, boolean heal)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var position = context.getSource().getPosition();
+        var node = LeyLattice.get(level).flatMap(lattice -> lattice.nearestNode((int) Math.floor(position.x), (int) Math.floor(position.z)));
+        if (node.isEmpty())
+        {
+            context.getSource().sendFailure(Component.literal("No ley node near"));
+            return 0;
+        }
+        var state = BreachState.get(level);
+        var scar = state.scar(node.get().id());
+        if (scar == null)
+        {
+            context.getSource().sendSuccess(() -> Component.literal("The node at " + node.get().x() + ", " + node.get().z() + " bears no scar"), false);
+            return 0;
+        }
+        if (heal)
+        {
+            state.heal(node.get().id());
+            context.getSource().sendSuccess(() -> Component.literal("Healed the scar on the node at " + node.get().x() + ", " + node.get().z()), true);
+            return 1;
+        }
+        context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
+                "The node at %d, %d was closed %d time%s: its taint heals no lower than %.0f, it keeps %.0f%% of its flow, and broken again it starts with %.0f mass and grows at most %d ribs",
+                node.get().x(), node.get().z(), scar.closes(), scar.closes() == 1 ? "" : "s", InvasionBalance.SCAR_TAINT_FLOOR, InvasionBalance.SCAR_FLOW * 100,
+                BreachClosing.rebreakMass(scar.mass()), BreachClosing.rebreakRibs(scar.ribs()))), false);
         return 1;
     }
 

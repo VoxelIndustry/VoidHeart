@@ -168,7 +168,7 @@ public class CovenantClientTest implements FabricClientGameTest
             context.waitFor(client -> ResearchScreen.covenant.owner() && ResearchScreen.covenant.members().size() == CROWD + 1, 60);
             context.waitTicks(3);
             var visited = new java.util.ArrayList<String>();
-            for (int press = 0; press < CROWD * 2 + 8; press++)
+            for (int press = 0; press < CROWD * 3 + 8; press++)
             {
                 context.getInput().pressKey(InputConstants.KEY_DOWN);
                 context.waitTicks(2);
@@ -176,7 +176,7 @@ public class CovenantClientTest implements FabricClientGameTest
             }
             for (int index = 1; index < visited.size(); index++)
                 expect(!visited.get(index).equals(visited.get(index - 1)), "Down should always light another word, it stayed on " + visited.get(index) + " at press " + index);
-            expect(new java.util.HashSet<>(visited).size() >= CROWD * 2, "Down should reach the words scrolled into view, it lit " + new java.util.HashSet<>(visited).size());
+            expect(new java.util.HashSet<>(visited).size() >= CROWD * 3, "Down should reach the words scrolled into view, it lit " + new java.util.HashSet<>(visited).size());
             // Past the last word it comes round to the first, and goes on in the same order as the first time
             int wrapped = visited.subList(1, visited.size()).indexOf(visited.get(0)) + 1;
             expect(wrapped > 0 && wrapped + 1 < visited.size(), "Down should come round to the first word, it lit " + visited);

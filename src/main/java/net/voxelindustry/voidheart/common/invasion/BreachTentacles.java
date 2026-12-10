@@ -19,7 +19,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Each standing rib sends out one tentacle once the flesh has reached as far as its ribs allow. It crawls over the ground to the nearest hollow it can
+ * Each standing rib, not one struck down, sends out one tentacle once the flesh has reached as far as its ribs allow. It crawls over the ground to the nearest hollow it can
  * reach, or where the land is too flat to hold one, to a spot past its reach where it digs a bowl; then its tip fills the hollow with acid.
  */
 public final class BreachTentacles
@@ -48,7 +48,8 @@ public final class BreachTentacles
         {
             for (int rib = 0; rib < breach.ribs(); rib++)
             {
-                if (breach.tentacle(rib) == null && plan(level, core, breach, rib))
+                // A fallen rib sends none until it regrows
+                if (breach.tentacle(rib) == null && !breach.siege().isBroken(rib) && plan(level, core, breach, rib))
                     changed = true;
             }
         }
@@ -63,7 +64,8 @@ public final class BreachTentacles
                 case FILLING -> InvasionBalance.FILL_TICKS;
                 case DONE -> 0;
             };
-            if (pace == 0 || (!hurry && (now + tentacle.rib()) % pace != 0))
+            // One already at work when its rib falls stops where it is, and goes on once the rib regrows
+            if (pace == 0 || breach.siege().isBroken(tentacle.rib()) || (!hurry && (now + tentacle.rib()) % pace != 0))
                 continue;
             int steps = hurry ? Integer.MAX_VALUE : 1;
             for (int step = 0; step < steps && tentacle.stage() != Tentacle.Stage.DONE; step++)

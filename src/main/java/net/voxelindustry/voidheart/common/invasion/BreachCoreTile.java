@@ -11,6 +11,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.voxelindustry.steamlayer.tile.TileBase;
+import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.essence.EssenceType;
+import net.voxelindustry.voidheart.common.content.essence.IEssenceReceiver;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
@@ -20,8 +23,11 @@ import java.util.WeakHashMap;
 /**
  * A breach's presence in the world. While loaded it grows the breach kept in {@link BreachState}: raises the ribs its mass has paid for a block at a
  * time, spreads the flesh as far as they reach, takes back what was mined out of it, and sends out gorgers. Clients get only what the tear's look needs.
+ * <p>
+ * Relays link to it and pour Contravoid into its suture. While its ribs are being broken or the suture fed it grows no more; left alone a while, it
+ * mends its ribs and regrows the broken ones. With every rib down and the suture paid it draws shut, and {@link Breaches#close} closes it.
  */
-public class BreachCoreTile extends TileBase
+public class BreachCoreTile extends TileBase implements IEssenceReceiver
 {
     public static final Set<BreachCoreTile> CLIENT_LOADED = Collections.newSetFromMap(new WeakHashMap<>());
 
@@ -42,6 +48,8 @@ public class BreachCoreTile extends TileBase
     private float ribsStanding;
     private long  openedAt = Long.MIN_VALUE;
     private long  lastFed  = Long.MIN_VALUE;
+    private float sutured;
+    private long  closingSince = -1;
 
     // Server only
     private boolean hurry;
@@ -77,7 +85,23 @@ public class BreachCoreTile extends TileBase
             return;
         }
 
-        boolean changed = growRibs(level, breach);
+        var siege = breach.siege();
+        if (siege.isClosing())
+        {
+            if (level.getGameTime() - siege.closingSince() >= InvasionBalance.SUTURE_CLOSE_TICKS)
+                Breaches.close(level, node);
+            return;
+        }
+        if (BreachClosing.sutured(breach.ribs(), siege.brokenMask(), siege.paid()))
+        {
+            startClosing(level, breach);
+            state.changed();
+            return;
+        }
+
+        // Left alone long enough, it mends the harm on its ribs whether or not any broke
+        boolean changed = BreachClosing.quiet(level.getGameTime(), siege.stirredAt()) && siege.mend();
+        changed |= held(breach, level.getGameTime()) ? regrowRibs(level, breach) : growRibs(level, breach);
         changed |= spreadFlesh(level, breach);
         if (level.getGameTime() % RETAKE_TICKS == 0)
             retake(level, breach);
@@ -90,12 +114,128 @@ public class BreachCoreTile extends TileBase
         hurry = false;
 
         float standing = breach.ribsStanding(rib(breach, breach.ribs()).size());
-        if (Math.abs(standing - ribsStanding) >= SYNC_STEP || (standing != ribsStanding && standing == Math.round(standing)))
+        float paid = Math.min(1, siege.paid() / (float) breach.sutureCost());
+        if (Math.abs(standing - ribsStanding) >= SYNC_STEP || (standing != ribsStanding && standing == Math.round(standing))
+                || Math.abs(paid - sutured) >= SYNC_STEP || (paid != sutured && (paid == 0 || paid == 1)))
         {
             ribsStanding = standing;
+            sutured = paid;
             setChanged();
             sync();
         }
+    }
+
+    /**
+     * Whether it is under siege, a rib broken or a blow or Contravoid lately come, so it grows no new rib until it has been left alone and regrown
+     * the broken ones.
+     */
+    private static boolean held(Breach breach, long now)
+    {
+        return BreachClosing.broken(breach.ribs(), breach.siege().brokenMask()) != 0 || !BreachClosing.quiet(now, breach.siege().stirredAt());
+    }
+
+    /**
+     * Left alone long enough, it regrows the broken ribs, one at a time a block at a time.
+     */
+    private boolean regrowRibs(ServerLevel level, Breach breach)
+    {
+        var siege = breach.siege();
+        long now = level.getGameTime();
+        if (!BreachClosing.quiet(now, siege.stirredAt()))
+            return false;
+        int rib = BreachClosing.firstBroken(breach.ribs(), siege.brokenMask());
+        if (rib < 0)
+            return false;
+        if (!hurry && now % RIB_BLOCK_TICKS != 0)
+            return false;
+
+        var blocks = rib(breach, rib);
+        int rate = hurry ? Integer.MAX_VALUE : 1;
+        for (int laid = 0; laid < rate; laid++)
+        {
+            if (siege.regrowBlocks() >= blocks.size())
+            {
+                siege.regrown(rib);
+                ribRisen(level, breach);
+                return true;
+            }
+            var block = blocks.get(siege.regrowBlocks());
+            var pos = worldPosition.offset(block.dx(), block.dy(), block.dz());
+            if (!level.isLoaded(pos))
+                break;
+            layRibBlock(level, pos, block, laid == 0);
+            siege.setRegrowBlocks(siege.regrowBlocks() + 1);
+        }
+        return true;
+    }
+
+    private void startClosing(ServerLevel level, Breach breach)
+    {
+        breach.siege().startClosing(level.getGameTime());
+        closingSince = level.getGameTime();
+        sutured = 1;
+        level.playSound(null, worldPosition, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.HOSTILE, 2.5F, 0.6F);
+        level.playSound(null, worldPosition, SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.HOSTILE, 2F, 0.5F);
+        setChanged();
+        sync();
+    }
+
+    /**
+     * Contravoid paid into the suture, by a relay or a command. It holds the breach under siege as long as it keeps coming.
+     */
+    public int pay(int amount)
+    {
+        if (amount <= 0 || !(level instanceof ServerLevel server))
+            return 0;
+        var breach = breach();
+        if (breach == null || breach.siege().isClosing())
+            return 0;
+        int taken = Math.min(amount, breach.sutureCost() - breach.siege().paid());
+        if (taken <= 0)
+            return 0;
+        breach.siege().pay(taken);
+        breach.siege().stir(server.getGameTime());
+        BreachState.get(server).changed();
+        return taken;
+    }
+
+    @Override
+    public int spaceFor(EssenceType type)
+    {
+        if (type != EssenceRegistry.CONTRAVOID)
+            return 0;
+        var breach = breach();
+        return breach == null || breach.siege().isClosing() ? 0 : Math.max(0, breach.sutureCost() - breach.siege().paid());
+    }
+
+    @Override
+    public int receive(EssenceType type, int amount)
+    {
+        return type == EssenceRegistry.CONTRAVOID ? pay(amount) : 0;
+    }
+
+    /**
+     * Nothing paid can be drawn back out.
+     */
+    @Override
+    public int amountOf(EssenceType type)
+    {
+        return 0;
+    }
+
+    @Override
+    public int extract(EssenceType type, int amount)
+    {
+        return 0;
+    }
+
+    /**
+     * Suturing a breach is a choice: Contravoid only goes in through a relay, never from a store or collector that merely stands by.
+     */
+    @Override
+    public boolean directlyFed()
+    {
+        return false;
     }
 
     /**
@@ -103,7 +243,7 @@ public class BreachCoreTile extends TileBase
      */
     private boolean growRibs(ServerLevel level, Breach breach)
     {
-        int due = BreachGrowth.ribsDue(breach.mass());
+        int due = Math.min(BreachGrowth.ribsDue(breach.mass()), breach.siege().maxRibs());
         if (breach.ribs() >= due)
             return false;
 
@@ -268,6 +408,22 @@ public class BreachCoreTile extends TileBase
         return lastFed;
     }
 
+    /**
+     * Share of its suture paid, from 0 to 1.
+     */
+    public float sutured()
+    {
+        return sutured;
+    }
+
+    /**
+     * When it began drawing shut, or -1.
+     */
+    public long closingSince()
+    {
+        return closingSince;
+    }
+
     public @Nullable Breach breach()
     {
         return level instanceof ServerLevel server ? BreachState.get(server).breach(node) : null;
@@ -305,6 +461,9 @@ public class BreachCoreTile extends TileBase
         ribsStanding = Float.isFinite(standing) ? Math.clamp(standing, 0, InvasionBalance.RIBS) : 0;
         openedAt = input.getLongOr("openedAt", Long.MIN_VALUE);
         lastFed = input.getLongOr("lastFed", Long.MIN_VALUE);
+        float paid = input.getFloatOr("sutured", 0);
+        sutured = Float.isFinite(paid) ? Math.clamp(paid, 0, 1) : 0;
+        closingSince = Math.max(-1, input.getLongOr("closingSince", -1));
     }
 
     @Override
@@ -315,5 +474,7 @@ public class BreachCoreTile extends TileBase
         output.putFloat("ribsStanding", ribsStanding);
         output.putLong("openedAt", openedAt);
         output.putLong("lastFed", lastFed);
+        output.putFloat("sutured", sutured);
+        output.putLong("closingSince", closingSince);
     }
 }

@@ -159,6 +159,12 @@ final class CovenantPlate
                     actions.add(Action.guarded("eject", Act.on(Act.Kind.EJECT, member.person().id())));
                 }
                 rows.add(new Row(Kind.ENTRY, text, member.person().online() ? NAME_COLOR : AWAY_COLOR, actions));
+                // Whether their works may draw on the covenant's hoard, the owner's always, which the owner grants as they do invites
+                if (!member.owner())
+                    rows.add(new Row(Kind.SUB, Component.translatable(MODID + ".covenant.drawing." + (member.drawer() ? "on" : "off")), NOTE_COLOR,
+                            !view.owner() ? List.of() : List.of(member.drawer()
+                                    ? Action.send("deny_drawing", false, Act.on(Act.Kind.DENY_DRAWING, member.person().id()))
+                                    : Action.send("allow_drawing", false, Act.on(Act.Kind.ALLOW_DRAWING, member.person().id())))));
             }
         }
 

@@ -98,7 +98,7 @@ public class LatticeLeyFlow implements LeyFlowProvider
     }
 
     /**
-     * The node's raw power × the tide × the awakening bonus × the taint penalty.
+     * The node's raw power × the tide × the awakening bonus × the taint penalty, less a closed breach's scar.
      */
     public static double nodeFlow(ServerLevel level, long nodeId)
     {
@@ -106,8 +106,10 @@ public class LatticeLeyFlow implements LeyFlowProvider
         // A broken node is spent: its breach drinks everything that reached it
         if (topology.isEmpty() || net.voxelindustry.voidheart.common.invasion.Breaches.isBroken(level, nodeId))
             return 0;
+        double scar = net.voxelindustry.voidheart.common.invasion.Breaches.isScarred(level, nodeId)
+                ? net.voxelindustry.voidheart.common.invasion.InvasionBalance.SCAR_FLOW : 1;
         return topology.get().node(nodeId)
-                .map(node -> LeyFlowMath.nodeFlow(node.power(), moonPhase(level), isAwakened(level, nodeId), LeyTaint.taint(level, nodeId)))
+                .map(node -> LeyFlowMath.nodeFlow(node.power(), moonPhase(level), isAwakened(level, nodeId), LeyTaint.taint(level, nodeId)) * scar)
                 .orElse(0D);
     }
 

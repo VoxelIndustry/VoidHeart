@@ -2,20 +2,27 @@ package net.voxelindustry.voidheart.common.content.hoard;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.world.VoidPocketState;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.WeakHashMap;
 
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+
 /**
- * The essence storages standing in pockets, which pour what they hold into their pocket's reserve and then show its fill. Each loaded storage is
- * looked at once a second: one newly in a pocket joins, one already joined shows the reserve again.
+ * The essence storages standing in pockets, which pour what they hold into their pocket's reserve, or once widened into its owner's covenant's, and
+ * then show its fill. Each loaded storage is looked at once a second: one newly in a pocket joins, one already joined shows the reserve again, and one
+ * whose reserve has changed, widened or kept again or its covenant left, leaves the old one with its share first.
  */
 public final class ReserveVessels
 {
@@ -36,6 +43,30 @@ public final class ReserveVessels
         ServerLevel serverLevel();
 
         BlockPos vesselPos();
+
+        boolean isVessel();
+
+        /**
+         * @return the reserve it joined, or null if it has joined none, or joined its pocket owner's before covenants were kept
+         */
+        @Nullable
+        HoardKey joinedTo();
+
+        /**
+         * @return the covenant its pocket's owner widened it to, or null while it is kept for them
+         */
+        @Nullable
+        UUID widenedTo();
+
+        /**
+         * Leaves the reserve it joined, taking its share back into itself.
+         */
+        void leaveReserve();
+
+        /**
+         * Shows what it holds again once it left a reserve while still standing: its pillars or columns and the essence drawn in it.
+         */
+        void showHeld();
     }
 
     private static final Set<Vessel> LOADED = Collections.newSetFromMap(new WeakHashMap<>());
@@ -65,6 +96,49 @@ public final class ReserveVessels
     }
 
     /**
+     * @return the hoard whose reserve a vessel joined, reading a vessel from before covenants as having joined its pocket owner's
+     */
+    public static Optional<PocketHoard.Hoard> joinedHoard(ServerLevel level, BlockPos pos, @Nullable HoardKey joinedTo)
+    {
+        return joinedTo != null ? Optional.of(PocketHoard.get(level.getServer()).of(joinedTo)) : pocketAt(level, pos);
+    }
+
+    /**
+     * @return the hoard a storage at a position should pour into: its pocket owner's, their covenant's once widened, or none outside a pocket or once
+     * they have left that covenant
+     */
+    public static Optional<HoardKey> targetOf(ServerLevel level, BlockPos pos, @Nullable UUID widenedTo)
+    {
+        if (level.dimension() != VoidHeart.VOID_WORLD_KEY)
+            return Optional.empty();
+        return VoidPocketState.getVoidPocketState(level).ownerAt(pos).flatMap(owner -> Widening.keyOf(level.getServer(), owner, widenedTo));
+    }
+
+    /**
+     * Flips a storage between its pocket's owner and their covenant, for a player who sneak-clicked it.
+     *
+     * @return the covenant it is widened to after the click, or null if kept for its owner
+     */
+    @Nullable
+    public static UUID toggle(Vessel vessel, ServerPlayer player)
+    {
+        var level = vessel.serverLevel();
+        var owner = level.dimension() != VoidHeart.VOID_WORLD_KEY ? Optional.<UUID>empty() : VoidPocketState.getVoidPocketState(level).ownerAt(vessel.vesselPos());
+        if (owner.isEmpty())
+        {
+            player.sendOverlayMessage(Component.translatable(MODID + ".widening.outside"));
+            return vessel.widenedTo();
+        }
+        var outcome = Widening.toggle(player, owner.get(), vessel.widenedTo());
+        if (!outcome.changed())
+            return vessel.widenedTo();
+        // Its share goes back into it at once, and pours into the other reserve within a second
+        vessel.leaveReserve();
+        vessel.showHeld();
+        return outcome.widenedTo();
+    }
+
+    /**
      * @return the reserve slot of a storage's face, index 0 for a single storage
      */
     public static PocketReserve.SlotId slot(BlockPos pos, int index)
@@ -83,11 +157,24 @@ public final class ReserveVessels
                 LOADED.remove(vessel);
                 continue;
             }
-            var hoard = pocketAt(vessel.serverLevel(), vessel.vesselPos());
-            if (hoard.isEmpty())
+            var level = vessel.serverLevel();
+            if (pocketAt(level, vessel.vesselPos()).isEmpty())
+            {
                 LOADED.remove(vessel);
-            else
-                vessel.refreshVessel(vessel.serverLevel(), hoard.get());
+                continue;
+            }
+            CovenantLook.show(level, vessel.vesselPos(), vessel.widenedTo() != null, false);
+            var target = targetOf(level, vessel.vesselPos(), vessel.widenedTo());
+            if (vessel.isVessel())
+            {
+                var joined = joinedHoard(level, vessel.vesselPos(), vessel.joinedTo()).map(PocketHoard.Hoard::key);
+                if (!joined.equals(target))
+                {
+                    vessel.leaveReserve();
+                    vessel.showHeld();
+                }
+            }
+            target.ifPresent(key -> vessel.refreshVessel(level, PocketHoard.get(server).of(key)));
         }
     }
 }

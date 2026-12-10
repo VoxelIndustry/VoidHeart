@@ -72,6 +72,7 @@ public final class Breaches
 
     private static void tick(ServerLevel level)
     {
+        BreachState.get(level).tickWithering(level, InvasionBalance.WITHER_COLUMNS_PER_TICK);
         long now = level.getGameTime();
         if (now % WINDOW_TICKS != 0)
             return;
@@ -144,6 +145,13 @@ public final class Breaches
             return null;
 
         var breach = Breach.broken(node, found.get().x(), found.get().z(), level.getGameTime(), level.getRandom().nextLong());
+        // A scarred node breaks weaker: part of the last breach's mass at once, and a rib fewer at most
+        var scar = state.scar(node);
+        if (scar != null)
+        {
+            breach.addMass(BreachClosing.rebreakMass(scar.mass()));
+            breach.siege().setMaxRibs(BreachClosing.rebreakRibs(scar.ribs()));
+        }
         state.add(breach);
         LeyTaintState.get(level).set(node, FoundationBalance.MAX_TAINT);
         if (level.isPositionEntityTicking(new BlockPos(breach.x(), level.getSeaLevel(), breach.z())))
@@ -178,6 +186,66 @@ public final class Breaches
         FleshBlocks.replace(level, core, InvasionContent.BREACH_CORE.defaultBlockState());
         if (level.getBlockEntity(core) instanceof BreachCoreTile tile)
             tile.bind(level, breach);
+    }
+
+    /**
+     * Closes a sutured breach: the tear is gone, its node is left scarred at its scar's taint, and its flesh and its nexuses' flesh die back from their
+     * middles outward. Its creatures, bound to it, wither with it.
+     *
+     * @return whether a breach was there to close
+     */
+    public static boolean close(ServerLevel level, long node)
+    {
+        var state = BreachState.get(level);
+        var breach = state.remove(node);
+        if (breach == null)
+            return false;
+        var scar = state.scar(node);
+        state.scar(scar == null ? new BreachScar(node, 1, breach.mass(), breach.ribs()) : scar.closedAgain(breach.mass(), breach.ribs()));
+        LeyTaintState.get(level).set(node, InvasionBalance.SCAR_TAINT_FLOOR);
+
+        if (breach.isFormed())
+        {
+            var core = breach.core();
+            if (level.isLoaded(core) && level.getBlockState(core).is(InvasionContent.BREACH_CORE))
+                level.setBlock(core, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            // Out past the farthest column its front took, as its lobes stretch past its reach, and past its pools once it has ribs to send tentacles from
+            int radius = Math.max(farthest(BreachShapes.front(breach), breach.front(), BreachGrowth.reach(breach.ribs())),
+                    breach.ribs() > 0 ? InvasionBalance.POOL_REACH : FleshBlocks.DEPTH) + InvasionBalance.WITHER_MARGIN;
+            state.wither(new BreachWithering(breach.x(), breach.z(), radius, 0));
+            level.playSound(null, core, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.HOSTILE, 3, 0.5F);
+            level.playSound(null, core, SoundEvents.WARDEN_DEATH, SoundSource.HOSTILE, 3, 0.4F);
+            BreachWarnings.tellNear(level, core, BreachWarnings.CLOSED_KEY);
+        }
+        var infestations = InfestationState.get(level);
+        for (var infestation : java.util.List.copyOf(infestations.all()))
+        {
+            if (infestation.node() != node)
+                continue;
+            int radius = farthest(BreachShapes.nexusFront(infestation.nexus()), infestation.front(), InvasionBalance.NEXUS_RADIUS);
+            state.wither(new BreachWithering(infestation.nexus().getX(), infestation.nexus().getZ(), radius + InvasionBalance.WITHER_MARGIN, 0));
+            infestations.remove(infestation.nexus());
+        }
+        return true;
+    }
+
+    /**
+     * How far from its middle the farthest column a front took lies, and at least so far.
+     */
+    private static int farthest(FleshFront front, int taken, int atLeast)
+    {
+        double farthest = atLeast;
+        for (int index = 0; index < Math.min(taken, front.size()); index++)
+            farthest = Math.max(farthest, Math.sqrt(front.dx(index) * front.dx(index) + front.dz(index) * front.dz(index)));
+        return (int) Math.ceil(farthest);
+    }
+
+    /**
+     * Whether a closed breach left its scar on a node.
+     */
+    public static boolean isScarred(ServerLevel level, long node)
+    {
+        return BreachState.get(level).scar(node) != null;
     }
 
     /**
