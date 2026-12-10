@@ -12,6 +12,8 @@
 -- gold coin struck with a hood, hiding a red mouth ringed with teeth; its hall's drifts are heaps of the same coins.
 -- The Almoner's Purse, its relic, is a small purse of the same leather hung at the hip, its icon the purse hanging from its cord.
 -- The Thurifer's censer is tarnished gold on a chain, its lid pierced over glowing embers; its rings of false light are rays of pale gold over a band.
+-- The Precentor's Baton, its relic, is a short black rod like its staff, banded in iron inlaid with glowing green, thrust through the belt; its beat is
+-- a ring of four arcs closing on the crosshair.
 -- The Lamplighter's lantern is a cage of verdigrised bronze round a pale green-white flame, on a sheet of its own, and its nave lamps the same bronze over a
 -- wick, their flames tongues of the same fire in four heights, the least guttering; the dark of its hall is a smoky near-black sheet that tiles.
 -- The Weeper's Veil, its relic, is the same lace worn over a player's face with a track of blood under each eye, its icon the veil hanging from its band,
@@ -1366,6 +1368,91 @@ local function echoOf(src)
   end
   return out
 end
+-- The Precentor's Baton as worn, on a sheet of its own its model's boxes take their faces from: a short rod as black as the Precentor's staff with a dark
+-- green sheen down one side, a knob of the same tarnished iron as its two bands and its ferrule, each upright face lit along its top and darkened along its
+-- bottom; and, on a sheet of the same layout for the glowing pass, only the bands' green inlay. Its own seed
+local BATON = { "#090B0A", "#101412", "#171D1A", "#1F2A24" }
+local BATON_SHEEN = "#24402F"
+local BATON_BOXES = { rod = { 0, 0, 1, 8, 1 }, knob = { 6, 0, 2, 2, 2 }, band = { 6, 6, 2, 1, 2 }, ferrule = { 16, 0, 2, 2, 2 } }
+local function batonWorn(glow)
+  local saved = seed
+  seed = glow and 2181 or 2180
+  local img = Image(32, 32, ColorMode.RGBA)
+  local upright = { west = true, north = true, east = true, south = true }
+  if glow then
+    paintBox(img, BATON_BOXES.band, function(face, x) return upright[face] and TALLY_GLOW[(x % 2 == 0) and 2 or 1] or nil end)
+    seed = saved
+    return img
+  end
+  paintBox(img, BATON_BOXES.rod, function(face, x, y, w, h)
+    if not upright[face] then return BATON[2] end
+    if y == 0 then return BATON[4] end
+    if y == h - 1 then return BATON[1] end
+    if face == "west" and y % 3 ~= 2 then return BATON_SHEEN end
+    local r = rand()
+    return (r < 0.25) and BATON[3] or (r < 0.4) and BATON[1] or BATON[2]
+  end)
+  paintBox(img, BATON_BOXES.knob, function(face, x, y, w, h)
+    if face == "up" then return (x + y == 0) and IRON[3] or IRON[2] end
+    if face == "down" then return IRON[1] end
+    if y == 0 then return IRON[3] end
+    return (rand() < 0.3) and IRON[2] or IRON[1]
+  end)
+  paintBox(img, BATON_BOXES.band, function(face, x)
+    if upright[face] then return (x % 2 == 0) and IRON[3] or IRON[2] end
+    return IRON[1]
+  end)
+  paintBox(img, BATON_BOXES.ferrule, function(face, x, y, w, h)
+    if not upright[face] then return IRON[1] end
+    return (y == 0) and IRON[2] or IRON[1]
+  end)
+  seed = saved
+  return img
+end
+-- Its icon: the baton slanting up to the right, two pixels wide, lit along its upper left, its round knob at the top, two bands of green inlay across it
+-- and its ferrule at the foot. Lighter than the worn one, so it reads on a slot
+local BATON_ICON = { "#1E2622", "#2C3832", "#3E4E45", "#56695F" }
+local BATON_ICON_IRON = { "#4F5E57", "#6E8078", "#93A39B", "#B9C6BF" }
+local function batonIcon()
+  local img = Image(16, 16, ColorMode.RGBA)
+  local function put(x, y, color) img:drawPixel(x, y, hex(color)) end
+  for t = 0, 7 do
+    put(11 - t, 4 + t, BATON_ICON[(t % 3 == 1) and 4 or 3])
+    put(12 - t, 4 + t, BATON_ICON[(t % 2 == 0) and 1 or 2])
+  end
+  for _, t in ipairs({ 2, 5 }) do
+    put(10 - t, 3 + t, TALLY_GLOW[2]); put(11 - t, 4 + t, TALLY_GLOW[3]); put(12 - t, 4 + t, TALLY_GLOW[2]); put(13 - t, 5 + t, TALLY_GLOW[1])
+  end
+  -- The knob, round, lit to its upper left
+  for _, p in ipairs({ { 12, 1, 3 }, { 13, 1, 2 }, { 11, 2, 3 }, { 12, 2, 4 }, { 13, 2, 2 }, { 14, 2, 1 }, { 11, 3, 2 }, { 12, 3, 2 }, { 13, 3, 1 },
+    { 14, 3, 1 }, { 13, 4, 1 } }) do
+    put(p[1], p[2], BATON_ICON_IRON[p[3]])
+  end
+  -- The ferrule
+  for _, p in ipairs({ { 3, 12, 3 }, { 4, 12, 2 }, { 2, 13, 2 }, { 3, 13, 1 } }) do put(p[1], p[2], BATON_ICON_IRON[p[3]]) end
+  return img
+end
+-- The beat the baton keeps, closing on the crosshair: a row of square cells, in each four arcs of a ring between the crosshair's arms, a pixel wide and
+-- each cell's a pixel wider than the last from four across its middle to nine; then the flash on the beat, the nearest ring paler with a tick out from
+-- each arc's middle. Alpha carries how faint it is when drawn
+local BEAT_CELL = 20
+local function batonBeat()
+  local img = Image(BEAT_CELL * 7, BEAT_CELL, ColorMode.RGBA)
+  local function ring(cell, radius, color, ticks)
+    for y = 0, BEAT_CELL - 1 do
+      for x = 0, BEAT_CELL - 1 do
+        local dx, dy = x + 0.5 - BEAT_CELL / 2, y + 0.5 - BEAT_CELL / 2
+        local d = math.sqrt(dx * dx + dy * dy)
+        local arc = math.abs(d - radius) < 0.5 and math.min(math.abs(dx), math.abs(dy)) >= radius * 0.38
+        local tick = ticks and math.abs(math.abs(dx) - math.abs(dy)) < 0.6 and d > radius + 1 and d < radius + 3
+        if arc or tick then img:drawPixel(cell * BEAT_CELL + x, y, hex(color)) end
+      end
+    end
+  end
+  for cell = 0, 5 do ring(cell, 4 + cell, TALLY_GLOW[2], false) end
+  ring(6, 4, TALLY_GLOW[3], true)
+  return img
+end
 local veil = bloodVeil()
 if blocks then
   veil:saveAs(blocks .. "/blood_veil.png")
@@ -1399,6 +1486,9 @@ if entity then
   incensePuff():saveAs(entity .. "/incense_puff.png")
   censerWorn(false):saveAs(entity .. "/thurifers_censer.png")
   censerWorn(true):saveAs(entity .. "/thurifers_censer_glow.png")
+  batonWorn(false):saveAs(entity .. "/precentors_baton.png")
+  batonWorn(true):saveAs(entity .. "/precentors_baton_glow.png")
+  batonBeat():saveAs(entity .. "/baton_beat.png")
   bitingCoin():saveAs(entity .. "/biting_coin.png")
   echoOf(laced):saveAs(entity .. "/precentor_echo_veil.png")
   echoOf(oared):saveAs(entity .. "/precentor_echo_oar.png")
@@ -1412,6 +1502,7 @@ if items then
   snufferIcon():saveAs(items .. "/lamplighters_snuffer.png")
   ledgerIcon():saveAs(items .. "/tallymans_ledger.png")
   purseIcon():saveAs(items .. "/almoners_purse.png")
+  batonIcon():saveAs(items .. "/precentors_baton.png")
 end
 if slots then slotIcon():saveAs(slots .. "/relic.png") end
 if sample then

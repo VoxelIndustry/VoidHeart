@@ -251,6 +251,7 @@
       "net.voxelindustry.voidheart.gametest.ShoresPurseClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresThuriferClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresCenserClientTest",
+      "net.voxelindustry.voidheart.gametest.ShoresBatonClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresGrilleClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresPrecentorClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresVisionClientTest",

@@ -26,6 +26,7 @@ import net.voxelindustry.voidheart.common.content.shores.pilgrim.PrecentorPatter
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.ThuriferPattern;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperSweep;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperTear;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
 import net.voxelindustry.voidheart.common.world.shores.ThroneVision;
@@ -43,7 +44,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * so; one who has wakes it with a blow; it lifts its staff and strikes it down to cue each of the others' moves, then works it itself with the gift of the
  * one it echoes pale in its hand: the Weeper's tears and veil, the Ferryman's oar and current, the Almoner's coins and the Thurifer's hymn, and two at once;
  * on its own it alternates the first two of its order, and grown to its last step it does two at once; and slain it falls, what its echoes left gone, the
- * vision over the sea opening, and re-forms when reset. Takes pictures of it dormant, a blow passing through it, its staff lifted to cue, each echo and a pair at once.
+ * vision over the sea opening and its baton given, and re-forms when reset. Takes pictures of it dormant, a blow passing through it, its staff lifted to cue, each echo and a pair at once.
  */
 public class ShoresPrecentorClientTest implements FabricClientGameTest
 {
@@ -286,6 +287,9 @@ public class ShoresPrecentorClientTest implements FabricClientGameTest
                        && entities(minecraft, hall, WeeperSweep.class).isEmpty();
             });
             server.runOnServer(minecraft -> expect(!PilgrimState.get(minecraft).stands(dominion), "The Precentor's fall should be kept"));
+            waitFor(context, server, SETTLE_TICKS * 3, "The player who fought the Precentor should be given its baton once", minecraft ->
+                    player(minecraft).getInventory().contains(stack -> stack.is(VoidHeartItems.PRECENTORS_BATON))
+                    && PilgrimState.get(minecraft).owed(player(minecraft).getUUID()) == 0);
             server.runOnServer(minecraft -> expect(ThroneVision.showing(ShoresClocks.get(minecraft).times(minecraft).visionFrom(),
                     VoidShores.level(minecraft).getGameTime()), "The Precentor's fall should open the vision over the sea"));
             server.runCommand("voidheart shores vision stop");

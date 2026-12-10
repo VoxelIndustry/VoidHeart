@@ -79,6 +79,7 @@ public final class ShoresClient
         ShoresSkyRender.register();
         ShoresMobRenderers.register();
         TallyHud.register();
+        BatonHud.register();
     }
 
     public static ShoresClocks.Times times()

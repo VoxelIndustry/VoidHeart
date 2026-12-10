@@ -53,6 +53,7 @@
     "MixinEntityOarTide",
     "MixinLivingEntityOarStride",
     "MixinLivingEntitySnufferShade",
+    "MixinLivingEntityBatonBeat",
     "MixinPlayerBloodWading",
     "MixinPlayerShieldingApparatus",
     "ExperienceOrbAccessor",

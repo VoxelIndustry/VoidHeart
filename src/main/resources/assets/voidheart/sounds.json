@@ -8532,6 +8532,27 @@
       }
     ]
   },
+  "item.precentors_baton.beat": {
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.hat",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 1.0
+      }
+    ]
+  },
+  "item.precentors_baton.chime": {
+    "subtitle": "subtitles.voidheart.item.precentors_baton.chime",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.bell",
+        "type": "event",
+        "pitch": 1.0,
+        "volume": 1.0
+      }
+    ]
+  },
   "entity.hymn_ring.burn": {
     "subtitle": "subtitles.voidheart.entity.hymn_ring.burn",
     "sounds": [

@@ -42,6 +42,9 @@ public final class ShoresMobRenderers
         ModelLayerRegistry.registerModelLayer(ThurifersCenserWornRender.LAYER, ThurifersCenserWornRender::createLayer);
         eu.pb4.trinkets.api.client.TrinketRendererRegistry.registerRenderer(net.voxelindustry.voidheart.common.setup.VoidHeartItems.THURIFERS_CENSER,
                 ThurifersCenserWornRender::new);
+        ModelLayerRegistry.registerModelLayer(PrecentorsBatonWornRender.LAYER, PrecentorsBatonWornRender::createLayer);
+        eu.pb4.trinkets.api.client.TrinketRendererRegistry.registerRenderer(net.voxelindustry.voidheart.common.setup.VoidHeartItems.PRECENTORS_BATON,
+                PrecentorsBatonWornRender::new);
         for (var weapon : TakenOrigin.Weapon.values())
             ModelLayerRegistry.registerModelLayer(TakenModel.LAYERS[weapon.ordinal()], () -> TakenModel.createLayer(weapon));
         EntityRenderers.register(VoidHeartEntities.TAKEN, TakenRender::new);

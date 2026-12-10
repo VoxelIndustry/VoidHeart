@@ -112,6 +112,7 @@ public class VoidHeartItems
     public static Item TALLYMANS_LEDGER;
     public static Item ALMONERS_PURSE;
     public static Item THURIFERS_CENSER;
+    public static Item PRECENTORS_BATON;
     public static Item DAEDALUS_CARVING_FRAGMENT;
     public static Item SHORES_MOSAIC_FRAGMENT;
     public static Item STUDY_LEAF;
@@ -208,6 +209,7 @@ public class VoidHeartItems
         TALLYMANS_LEDGER = registerItem("tallymans_ledger", net.voxelindustry.voidheart.common.content.shores.pilgrim.TallymansLedgerItem::new);
         ALMONERS_PURSE = registerItem("almoners_purse", net.voxelindustry.voidheart.common.content.shores.pilgrim.AlmonersPurseItem::new);
         THURIFERS_CENSER = registerItem("thurifers_censer", net.voxelindustry.voidheart.common.content.shores.pilgrim.ThurifersCenserItem::new);
+        PRECENTORS_BATON = registerItem("precentors_baton", net.voxelindustry.voidheart.common.content.shores.pilgrim.PrecentorsBatonItem::new);
         DAEDALUS_CARVING_FRAGMENT = registerItem("daedalus_carving_fragment", properties -> new net.voxelindustry.voidheart.common.content.carving.CarvingFragmentItem(
                 properties.rarity(net.minecraft.world.item.Rarity.RARE), net.voxelindustry.voidheart.common.content.carving.CarvingKind.DAEDALUS));
         SHORES_MOSAIC_FRAGMENT = registerItem("shores_mosaic_fragment", properties -> new net.voxelindustry.voidheart.common.content.carving.CarvingFragmentItem(

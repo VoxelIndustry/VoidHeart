@@ -600,6 +600,7 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(VoidHeartItems.TALLYMANS_LEDGER, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.ALMONERS_PURSE, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.THURIFERS_CENSER, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(VoidHeartItems.PRECENTORS_BATON, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.STUDY_LEAF, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.DAEDALUS_CARVING_FRAGMENT, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.SHORES_MOSAIC_FRAGMENT, ModelTemplates.FLAT_ITEM);
