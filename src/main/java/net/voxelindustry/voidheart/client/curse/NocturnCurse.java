@@ -136,9 +136,9 @@ public final class NocturnCurse extends ClientCurse
 
         if (age == ALL_SHUT_AT)
         {
+            // A pair caught mid-blink stays shut too, or it would keep its place from the last pair forever
             for (var pair : pairs)
-                if (pair.closedAt < 0)
-                    pair.close(age, -1);
+                pair.close(pair.closedAt < 0 ? age : pair.closedAt, -1);
         }
         if (age == LAST_AT)
         {
