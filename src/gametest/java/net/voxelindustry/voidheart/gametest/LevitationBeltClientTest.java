@@ -63,6 +63,7 @@ public class LevitationBeltClientTest implements FabricClientGameTest
             {
                 equip(context, server);
                 jumps(context, server);
+                autoJumps(context, server);
                 noFlightWithoutField(context, server);
 
                 buildChain(context, server);
@@ -109,7 +110,9 @@ public class LevitationBeltClientTest implements FabricClientGameTest
         server.runOnServer(minecraft ->
         {
             var player = player(minecraft);
-            expectNear(player.getAttributeValue(Attributes.JUMP_STRENGTH), 0.42 + LevitationBalance.JUMP_BONUS, "jump strength");
+            // The jump is lifted only as it is made, so the attribute stays plain
+            expectNear(player.getAttributeValue(Attributes.JUMP_STRENGTH), 0.42, "jump strength");
+            expectNear(player.getAttributeValue(Attributes.MOVEMENT_SPEED), 0.1 * (1 + LevitationBalance.SPEED_BONUS), "movement speed");
             expectNear(player.getAttributeValue(Attributes.SAFE_FALL_DISTANCE), 3 + LevitationBalance.SAFE_FALL_BONUS, "safe fall distance");
             expectNear(player.getAttributeValue(Attributes.FALL_DAMAGE_MULTIPLIER), LevitationBalance.FALL_DAMAGE_KEPT, "fall damage multiplier");
         });
@@ -132,6 +135,70 @@ public class LevitationBeltClientTest implements FabricClientGameTest
         expect(height > 2.5 && height < 3.5, "A belted jump should rise about 2.9 blocks, rose " + height);
         context.waitTicks(10);
         server.runOnServer(minecraft -> expect(player(minecraft).getHealth() == player(minecraft).getMaxHealth(), "Landing a belted jump should not hurt"));
+    }
+
+    /**
+     * Auto-jump over a block and up a flight of stairs rises no higher than a plain jump: the belt lifts only the jumps the wearer makes.
+     */
+    private static void autoJumps(ClientGameTestContext context, TestServerContext server)
+    {
+        // A lone block in one lane and a flight of four stairs onto a landing in the next, both walked toward +z
+        server.runCommand("setblock 60 " + Y + " 44 stone");
+        for (int step = 0; step < 4; step++)
+        {
+            if (step > 0)
+                server.runCommand("fill 64 " + Y + " " + (44 + step) + " 64 " + (Y + step - 1) + " " + (44 + step) + " stone");
+            server.runCommand("setblock 64 " + (Y + step) + " " + (44 + step) + " oak_stairs[facing=south]");
+        }
+        server.runCommand("fill 64 " + Y + " 48 64 " + (Y + 3) + " 58 stone");
+
+        boolean autoJump = context.computeOnClient(minecraft -> minecraft.options.autoJump().get());
+        context.runOnClient(minecraft -> minecraft.options.autoJump().set(true));
+        try
+        {
+            var overBlock = walkUp(context, server, 60.5, 3);
+            expect(overBlock[0] < 1.6, "Auto-jump over a block should rise as a plain jump does, rose " + overBlock[0]);
+            expect(overBlock[1] >= Y + 1 - 1e-3, "Auto-jump should have climbed the block, got up to " + (overBlock[1] - Y));
+
+            var upStairs = walkUp(context, server, 64.5, 3);
+            expect(upStairs[0] < 1.6, "Walking up stairs should rise no more than a plain jump, rose " + upStairs[0]);
+            expect(upStairs[1] >= Y + 4 - 1e-3, "The walk should have reached the landing, got up to " + (upStairs[1] - Y));
+        }
+        finally
+        {
+            context.getInput().releaseKey(options -> options.keyUp);
+            context.runOnClient(minecraft -> minecraft.options.autoJump().set(autoJump));
+            server.runCommand("fill 60 " + Y + " 44 64 " + (Y + 3) + " 58 air");
+        }
+    }
+
+    /**
+     * Walks forward along +z from z 41.5 in a lane for a few seconds.
+     *
+     * @return the most the player rose above the last ground they stood on, and the highest they stood
+     */
+    private static double[] walkUp(ClientGameTestContext context, TestServerContext server, double x, int seconds)
+    {
+        server.runCommand("tp @a " + x + " " + Y + " 41.5 0 0");
+        context.waitTicks(5);
+        double ground = context.computeOnClient(minecraft -> minecraft.player.getY());
+        double rise = 0;
+        double peak = ground;
+        context.getInput().holdKey(options -> options.keyUp);
+        for (int tick = 0; tick < seconds * 20; tick++)
+        {
+            context.waitTick();
+            double y = context.computeOnClient(minecraft -> minecraft.player.getY());
+            if (context.computeOnClient(minecraft -> minecraft.player.onGround()))
+            {
+                ground = y;
+                peak = Math.max(peak, y);
+            }
+            rise = Math.max(rise, y - ground);
+        }
+        context.getInput().releaseKey(options -> options.keyUp);
+        context.waitTicks(5);
+        return new double[] { rise, peak };
     }
 
     private static void noFlightWithoutField(ClientGameTestContext context, TestServerContext server)

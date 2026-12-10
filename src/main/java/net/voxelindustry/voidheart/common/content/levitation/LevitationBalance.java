@@ -7,6 +7,8 @@ public final class LevitationBalance
 {
     // GUESS: added to the 0.42 jump strength, so a standing jump clears about 2.9 blocks instead of 1.25
     public static final double JUMP_BONUS          = 0.25;
+    // GUESS: share of the base walking speed added, a small stride to go with the jumps
+    public static final double SPEED_BONUS         = 0.1;
     // GUESS: added to the 3 blocks a player falls without harm, so the belt's own jumps never hurt
     public static final double SAFE_FALL_BONUS     = 2;
     // GUESS: share of the fall damage left past the safe distance

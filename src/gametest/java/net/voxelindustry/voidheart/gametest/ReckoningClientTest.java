@@ -138,7 +138,7 @@ public class ReckoningClientTest implements FabricClientGameTest
         var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
         var coffer = pockets.getHeartData(owner).pocketPos().offset(3, 0, 3);
         voidLevel.setBlockAndUpdate(coffer, HoardContent.HOARD_COFFER.defaultBlockState());
-        ((HoardCofferTile) voidLevel.getBlockEntity(coffer)).setBundle(new ItemStack(CrystalBundles.bundle(CrystalKind.RUBRUM, BundleSize.LARGE)));
+        ((HoardCofferTile) voidLevel.getBlockEntity(coffer)).setBundle(new ItemStack(CrystalBundles.bundle(CrystalKind.MEMORIAM, BundleSize.LARGE)));
 
         var level = minecraft.overworld();
         level.setBlockAndUpdate(WELL, CreativeEnergyContent.CREATIVE_VOID_WELL.defaultBlockState());

@@ -13,6 +13,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.voxelindustry.voidheart.common.content.armor.ArmorBalance;
 import net.voxelindustry.voidheart.common.content.armor.ArmorWear;
@@ -25,7 +28,8 @@ import static net.voxelindustry.voidheart.common.content.levitation.LevitationBa
 
 /**
  * Gives a belt wearer flight inside the field of an azurium pylon, paid from that field every tick they fly, and lets the lift fade when the field is lost
- * in flight. The jumps and the softer falls come from the belt's own attribute modifiers, worn or not near a pylon.
+ * in flight. The softer falls come from the belt's own attribute modifiers, worn or not near a pylon, the quicker stride from {@link #stride} and the
+ * higher jumps from {@link #jumpBonus}, both asleep under a Void Armor frame.
  * <p>
  * A Void Armor frame with wings fitted flies the same way anywhere, paying from its own charge, and its lift fades the same way when the frame cuts them.
  * <p>
@@ -45,6 +49,9 @@ public final class LevitationBelts
      * every tick of flight would leave a tick's worth waiting at each block left behind. Not saved.
      */
     private static final AttachmentType<BlockPos> ANCHOR = AttachmentRegistry.create(Identifier.fromNamespaceAndPath(MODID, "levitation_belt_anchor"));
+
+    /** The belt's quicker stride, kept on its wearer only while the belt works. */
+    private static final Identifier STRIDE_ID = Identifier.fromNamespaceAndPath(MODID, "levitation_belt/stride");
 
     /** Shed by a belt holding its wearer up, drawn only on the client. */
     public static SimpleParticleType MOTE;
@@ -74,14 +81,47 @@ public final class LevitationBelts
         return attachment != null && attachment.isEquipped(stack -> stack.getItem() instanceof LevitationBeltItem, true);
     }
 
+    /**
+     * @return what the belt adds to the jump strength of the jump the player is making: only one they make themselves, never one auto-jump sets off, and
+     * not off stairs, where a lifted jump would fling them up the flight. Only the local player knows a jump's intent, and it alone moves itself.
+     */
+    public static double jumpBonus(Player player, double strength)
+    {
+        if (strength <= 0 || !(player instanceof JumpIntent intent) || !intent.voidheart$jumpedOnPurpose() || !wearing(player))
+            return 0;
+        var level = player.level();
+        if (level.getBlockState(player.blockPosition()).is(BlockTags.STAIRS) || level.getBlockState(player.getOnPos()).is(BlockTags.STAIRS))
+            return 0;
+        return LevitationBalance.JUMP_BONUS;
+    }
+
     public static void tickServer(MinecraftServer server)
     {
         for (var player : server.getPlayerList().getPlayers())
             tickPlayer(player);
     }
 
+    /**
+     * Quickens the wearer's stride while the belt works, and takes it back under a Void Armor frame, where the belt sleeps. Kept here rather than among
+     * the belt's trinket modifiers, which can't follow the frame.
+     */
+    private static void stride(ServerPlayer player)
+    {
+        var speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed == null)
+            return;
+        boolean striding = player.isAlive() && wearing(player);
+        if (striding == speed.hasModifier(STRIDE_ID))
+            return;
+        if (striding)
+            speed.addTransientModifier(new AttributeModifier(STRIDE_ID, LevitationBalance.SPEED_BONUS, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        else
+            speed.removeModifier(STRIDE_ID);
+    }
+
     private static void tickPlayer(ServerPlayer player)
     {
+        stride(player);
         var state = state(player);
         var abilities = player.getAbilities();
 
