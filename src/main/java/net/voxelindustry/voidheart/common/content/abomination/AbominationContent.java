@@ -3,7 +3,9 @@ package net.voxelindustry.voidheart.common.content.abomination;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -78,6 +80,10 @@ public final class AbominationContent
     public static EntityType<Abomination> SMALL_ABOMINATION;
     public static EntityType<Abomination> MEDIUM_ABOMINATION;
     public static EntityType<Abomination> LARGE_ABOMINATION;
+
+    public static SimpleParticleType ORGAN_BREATH;
+    public static SimpleParticleType ORGAN_GLINT;
+    public static SimpleParticleType FONT_RIPPLE;
 
     private AbominationContent()
     {
@@ -166,10 +172,19 @@ public final class AbominationContent
         MEDIUM_ABOMINATION = entity("medium_abomination", 1.1F, 1.1F);
         LARGE_ABOMINATION = entity("large_abomination", 1.7F, 1.6F);
 
+        ORGAN_BREATH = particle("organ_breath");
+        ORGAN_GLINT = particle("organ_glint");
+        FONT_RIPPLE = particle("font_ripple");
+
         LostJars.register();
         BloodClots.register();
         AbominationTravel.register();
         Registry.register(BuiltInRegistries.LOOT_CONDITION_TYPE, Identifier.fromNamespaceAndPath(MODID, "knows_research"), KnowsResearchCondition.MAP_CODEC);
+    }
+
+    private static SimpleParticleType particle(String name)
+    {
+        return Registry.register(BuiltInRegistries.PARTICLE_TYPE, Identifier.fromNamespaceAndPath(MODID, name), FabricParticleTypes.simple(false));
     }
 
     private static void frame(FrameSize size, FrameForm form)

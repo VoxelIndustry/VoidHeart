@@ -1,0 +1,311 @@
+package net.voxelindustry.voidheart.client.render.abomination;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.render.mob.AbominationRender;
+import net.voxelindustry.voidheart.client.render.state.AbominationRenderState;
+import net.voxelindustry.voidheart.common.content.abomination.Abomination;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
+import net.voxelindustry.voidheart.common.content.abomination.BloodTier;
+import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganBlock;
+import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganTile;
+import net.voxelindustry.voidheart.common.content.abomination.organ.OrganHymn;
+import net.voxelindustry.voidheart.common.content.abomination.organ.OrganLayout;
+import org.jspecify.annotations.Nullable;
+
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+
+/**
+ * The body an organ knits, rising out of its font as the hymn plays: its own seeded body, raw muscle until the last bars hand it to its skin in patches,
+ * and at the close drawn into the console's jar as a streak of blood.
+ * <p>
+ * Raw and skin are two dissolve passes over complementary masks, so no texel is drawn twice. The basin's walls hide what is sunk, and a blood surface
+ * drawn over the font's own covers it from above. One body and a few dozen drops of streak per organ playing.
+ */
+public class KnittingRender implements BlockEntityRenderer<AmalgamationOrganTile, KnittingRender.State>
+{
+    private static final Identifier RAW       = Identifier.fromNamespaceAndPath(MODID, "textures/entity/abomination/raw.png");
+    private static final Identifier SKIN_MASK = Identifier.fromNamespaceAndPath(MODID, "textures/entity/abomination/knit_mask.png");
+    private static final Identifier RAW_MASK  = Identifier.fromNamespaceAndPath(MODID, "textures/entity/abomination/knit_mask_raw.png");
+    private static final RenderType RAW_TYPE  = RenderTypes.entityCutoutDissolve(RAW, RAW_MASK);
+
+    private static final Identifier SURFACE_MAKER     = Identifier.fromNamespaceAndPath(MODID, "textures/block/font_quickened.png");
+    private static final Identifier SURFACE_QUICKENED = SURFACE_MAKER;
+    private static final Identifier SURFACE_ICHOR     = Identifier.fromNamespaceAndPath(MODID, "textures/block/font_ichor.png");
+    /** The maker's own blood is brighter and thinner than what is bottled. */
+    private static final int        MAKER_TINT        = 0xFFE07070;
+
+    // The font's basin, in blocks
+    private static final float SURFACE_Y = OrganLayout.FONT_SURFACE;
+    private static final float BASIN_LOW = 4 / 16F;
+    private static final float BASIN_HIGH = 12 / 16F;
+
+    // The body is shrunk to stand inside the basin, so its blood shows round it
+    private static final float BODY_WIDTH  = 0.45F;
+    private static final float BODY_HEIGHT = 0.8F;
+    /** How much of the body shows when the hymn starts, and the share of the hymn after which it stands whole. */
+    private static final float FIRST_RISE  = 0.15F;
+    private static final float WHOLE_AT    = 0.9F;
+    private static final int   SKIN_TICKS  = 2 * OrganHymn.BAR * OrganHymn.BEAT;
+    private static final int   SKIN_STEPS  = 16;
+
+    // Stirring as it knits: slower and heavier than a jarred body
+    private static final float SHUFFLE_RATE  = 0.06F;
+    private static final float SHUFFLE_SPEED = 0.12F;
+    private static final float HEAD_TURN     = 18;
+    private static final float HEAD_RATE     = 0.04F;
+    private static final float HEAVE         = 0.6F / 16;
+    private static final float HEAVE_RATE    = 0.11F;
+
+    // The close: the body is drawn out of the font along an arc into the console's face
+    private static final int   SHRINK_TICKS = 5;
+    private static final int   HEAD_TICKS   = 10;
+    private static final int   TAIL_LAG     = 5;
+    private static final int   STREAK_TICKS = HEAD_TICKS + TAIL_LAG;
+    private static final float ARC_HEIGHT   = 0.45F;
+    private static final float DROP_STEP    = 1 / 16F;
+    private static final float DROP_SIZE    = 2.2F / 16;
+    private static final float TAIL_SIZE    = 0.8F / 16;
+
+    public static class State extends BlockEntityRenderState
+    {
+        public       Direction              facing   = Direction.NORTH;
+        public final AbominationRenderState body     = new AbominationRenderState();
+        public @Nullable AbominationDesign  design;
+        /** How far the body stands out of the blood, from 0 to 1, and how much of it wears its skin. */
+        public       float                  rise;
+        public       float                  skin;
+        /** Ticks into the close, or below 0 outside it. */
+        public       float                  closing  = -1;
+        public       boolean                surface;
+        public       BloodTier              blood    = BloodTier.MAKER;
+    }
+
+    public KnittingRender(BlockEntityRendererProvider.Context context)
+    {
+    }
+
+    @Override
+    public State createRenderState()
+    {
+        return new State();
+    }
+
+    @Override
+    public boolean shouldRenderOffScreen()
+    {
+        return true;
+    }
+
+    @Override
+    public void extractRenderState(AmalgamationOrganTile organ, State state, float partialTicks, Vec3 cameraPosition,
+                                   ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress)
+    {
+        BlockEntityRenderer.super.extractRenderState(organ, state, partialTicks, cameraPosition, breakProgress);
+        state.facing = organ.getBlockState().getValue(AmalgamationOrganBlock.FACING);
+        var level = organ.getLevel();
+        state.design = null;
+        state.closing = -1;
+        state.surface = false;
+        if (level == null)
+            return;
+        state.lightCoords = LightCoordsUtil.getLightCoords(level, OrganLayout.font(organ.getBlockPos(), state.facing).above());
+        float now = level.getGameTime() + partialTicks;
+
+        if (organ.isPlaying() && organ.total() > 0)
+        {
+            state.surface = true;
+            state.blood = organ.playingBlood();
+            if (organ.making() == null)
+                return;
+            // The tick only crosses at each beat, so the rise runs on from the last one until the next arrives
+            float since = organ.isHolding() ? 0 : Math.clamp(now - organ.syncedAt(), 0, OrganHymn.BEAT);
+            float played = Math.min(organ.total(), organ.tick() + since);
+            state.design = organ.making();
+            state.rise = Math.min(1, FIRST_RISE + (1 - FIRST_RISE) * played / (organ.total() * WHOLE_AT));
+            float skin = Math.clamp((played - (organ.total() - SKIN_TICKS)) / SKIN_TICKS, 0, 1);
+            state.skin = Mth.floor(skin * SKIN_STEPS) / (float) SKIN_STEPS;
+        }
+        else if (organ.closing() != null && now - organ.closedAt() < STREAK_TICKS)
+        {
+            state.design = organ.closing();
+            state.blood = organ.closing().blood();
+            state.closing = Math.max(0, now - organ.closedAt());
+            state.rise = 1;
+            state.skin = 1;
+        }
+        if (state.design != null)
+            pose(state.body, state.design, now);
+    }
+
+    private static void pose(AbominationRenderState body, AbominationDesign design, float age)
+    {
+        age += design.seed() & 0xFF;
+        body.design = design;
+        body.ageInTicks = age;
+        body.walkAnimationPos = age * SHUFFLE_RATE;
+        body.walkAnimationSpeed = SHUFFLE_SPEED;
+        body.yRot = Mth.sin(age * HEAD_RATE) * HEAD_TURN;
+        body.xRot = 0;
+        body.attackTime = 0;
+        body.wingSpread = 0;
+    }
+
+    @Override
+    public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera)
+    {
+        if (state.design == null && !state.surface)
+            return;
+        var font = Vec3.atLowerCornerOf(state.facing.getUnitVec3i()).scale(OrganLayout.FONT_OUT);
+        poseStack.pushPose();
+        poseStack.translate(font.x, font.y, font.z);
+        if (state.surface)
+            submitSurface(state, poseStack, collector);
+        if (state.design == null)
+        {
+            poseStack.popPose();
+            return;
+        }
+
+        var dimensions = Abomination.typeOf(state.design.size()).getDimensions();
+        float scale = Math.min(BODY_WIDTH / dimensions.width(), BODY_HEIGHT / dimensions.height());
+        float height = dimensions.height() * scale;
+        if (state.closing < 0)
+            submitBody(state, poseStack, collector, scale, SURFACE_Y - height * (1 - state.rise) + heave(state));
+        else
+        {
+            float shrink = 1 - Math.min(1, state.closing / SHRINK_TICKS);
+            if (shrink > 0)
+                submitBody(state, poseStack, collector, scale * shrink, SURFACE_Y + height * (1 - shrink) * 0.5F);
+            submitStreak(state, poseStack, collector, height);
+        }
+        poseStack.popPose();
+    }
+
+    private static float heave(State state)
+    {
+        return Mth.sin(state.body.ageInTicks * HEAVE_RATE) * HEAVE * state.rise;
+    }
+
+    private static void submitBody(State state, PoseStack poseStack, SubmitNodeCollector collector, float scale, float feet)
+    {
+        var design = state.design;
+        var model = AbominationRender.model(design);
+        var skin = AbominationRender.texture(design.form(), design.blood());
+        int shown = Math.round(state.skin * 255);
+
+        poseStack.pushPose();
+        poseStack.translate(0.5F, feet, 0.5F);
+        poseStack.scale(scale, scale, scale);
+        // Facing the console, where its maker plays
+        poseStack.rotate(Axis.YP.rotationDegrees(180 - state.facing.getOpposite().toYRot()));
+        poseStack.scale(-1, -1, 1);
+        poseStack.translate(0, -1.501F, 0);
+        if (shown < 255)
+            collector.submitModel(model, state.body, poseStack, RAW_TYPE, state.lightCoords, OverlayTexture.NO_OVERLAY, ARGB.white(255 - shown), null, 0);
+        if (shown > 0)
+            collector.submitModel(model, state.body, poseStack, RenderTypes.entityCutoutDissolve(skin, SKIN_MASK), state.lightCoords,
+                    OverlayTexture.NO_OVERLAY, ARGB.white(shown), null, 0);
+        if (shown == 255 && design.blood() == BloodTier.ICHOR)
+            AbominationRender.submitGlow(model, state.body, poseStack, collector, state.lightCoords, 0);
+        poseStack.popPose();
+    }
+
+    private static Identifier surfaceTexture(BloodTier blood)
+    {
+        return switch (blood)
+        {
+            case MAKER -> SURFACE_MAKER;
+            case QUICKENED -> SURFACE_QUICKENED;
+            case ICHOR -> SURFACE_ICHOR;
+        };
+    }
+
+    private static void submitSurface(State state, PoseStack poseStack, SubmitNodeCollector collector)
+    {
+        int tint = state.blood == BloodTier.MAKER ? MAKER_TINT : 0xFFFFFFFF;
+        int light = state.lightCoords;
+        collector.submitCustomGeometry(poseStack, RenderTypes.entitySolid(surfaceTexture(state.blood)), (pose, buffer) ->
+        {
+            vertex(pose, buffer, BASIN_LOW, SURFACE_Y, BASIN_LOW, BASIN_LOW, BASIN_LOW, tint, light, 0, 1, 0);
+            vertex(pose, buffer, BASIN_LOW, SURFACE_Y, BASIN_HIGH, BASIN_LOW, BASIN_HIGH, tint, light, 0, 1, 0);
+            vertex(pose, buffer, BASIN_HIGH, SURFACE_Y, BASIN_HIGH, BASIN_HIGH, BASIN_HIGH, tint, light, 0, 1, 0);
+            vertex(pose, buffer, BASIN_HIGH, SURFACE_Y, BASIN_LOW, BASIN_HIGH, BASIN_LOW, tint, light, 0, 1, 0);
+        });
+    }
+
+    /**
+     * Drops of blood strung along an arc from the font to the console's face, the head running ahead and the tail following it in, smaller toward
+     * the tail.
+     */
+    private static void submitStreak(State state, PoseStack poseStack, SubmitNodeCollector collector, float height)
+    {
+        float head = Math.min(1, state.closing / HEAD_TICKS);
+        float tail = Math.clamp((state.closing - TAIL_LAG) / HEAD_TICKS, 0, 1);
+        if (head <= tail)
+            return;
+        var from = new Vec3(0.5, SURFACE_Y + height * 0.5, 0.5);
+        var back = Vec3.atLowerCornerOf(state.facing.getOpposite().getUnitVec3i());
+        var to = new Vec3(0.5, 0.5, 0.5).add(back.scale(OrganLayout.FONT_OUT - 0.5));
+        double length = from.distanceTo(to) + ARC_HEIGHT;
+        int drops = Math.max(1, (int) ((head - tail) * length / DROP_STEP));
+        int tint = state.blood == BloodTier.MAKER ? MAKER_TINT : 0xFFFFFFFF;
+        int light = state.lightCoords;
+        collector.submitCustomGeometry(poseStack, RenderTypes.entitySolid(surfaceTexture(state.blood)), (pose, buffer) ->
+        {
+            for (int drop = 0; drop <= drops; drop++)
+            {
+                float along = drop / (float) drops;
+                float at = Mth.lerp(along, tail, head);
+                var point = from.lerp(to, at).add(0, Mth.sin(at * Mth.PI) * ARC_HEIGHT, 0);
+                float size = Mth.lerp(along, TAIL_SIZE, DROP_SIZE) * 0.5F;
+                float u = (drop * 5 % 14) / 16F;
+                cube(pose, buffer, (float) point.x, (float) point.y, (float) point.z, size, u, tint, light);
+            }
+        });
+    }
+
+    /** A drop as a cube, wound counter-clockwise seen from outside, textured from a small patch of the blood's surface. */
+    private static void cube(PoseStack.Pose pose, VertexConsumer buffer, float x, float y, float z, float r, float u, int tint, int light)
+    {
+        float u1 = u + 2 / 16F;
+        float x0 = x - r, x1 = x + r, y0 = y - r, y1 = y + r, z0 = z - r, z1 = z + r;
+        quad(pose, buffer, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, u, u1, tint, light, 0, 1, 0);
+        quad(pose, buffer, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1, u, u1, tint, light, 0, -1, 0);
+        quad(pose, buffer, x0, y1, z1, x0, y0, z1, x1, y0, z1, x1, y1, z1, u, u1, tint, light, 0, 0, 1);
+        quad(pose, buffer, x1, y1, z0, x1, y0, z0, x0, y0, z0, x0, y1, z0, u, u1, tint, light, 0, 0, -1);
+        quad(pose, buffer, x1, y1, z1, x1, y0, z1, x1, y0, z0, x1, y1, z0, u, u1, tint, light, 1, 0, 0);
+        quad(pose, buffer, x0, y1, z0, x0, y0, z0, x0, y0, z1, x0, y1, z1, u, u1, tint, light, -1, 0, 0);
+    }
+
+    private static void quad(PoseStack.Pose pose, VertexConsumer buffer, float ax, float ay, float az, float bx, float by, float bz, float cx, float cy,
+                             float cz, float dx, float dy, float dz, float u0, float u1, int tint, int light, float nx, float ny, float nz)
+    {
+        vertex(pose, buffer, ax, ay, az, u0, u0, tint, light, nx, ny, nz);
+        vertex(pose, buffer, bx, by, bz, u0, u1, tint, light, nx, ny, nz);
+        vertex(pose, buffer, cx, cy, cz, u1, u1, tint, light, nx, ny, nz);
+        vertex(pose, buffer, dx, dy, dz, u1, u0, tint, light, nx, ny, nz);
+    }
+
+    private static void vertex(PoseStack.Pose pose, VertexConsumer buffer, float x, float y, float z, float u, float v, int tint, int light, float nx,
+                               float ny, float nz)
+    {
+        buffer.addVertex(pose, x, y, z).setColor(tint).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, nx, ny, nz);
+    }
+}

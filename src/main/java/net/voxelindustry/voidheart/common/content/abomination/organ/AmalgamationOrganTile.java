@@ -22,6 +22,7 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -47,6 +48,7 @@ import net.voxelindustry.voidheart.common.content.essence.IEssenceReceiver;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.curse.Corruption;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
+import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -109,6 +111,17 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     public static final int BUTTON_CALLING = 20;
     public static final int BUTTON_PLAY   = 30;
 
+    /** Sent to clients as the hymn closes, so they draw the body into the jar. */
+    public static final int EVENT_CLOSE = 1;
+
+    // The breath out of a sounding pipe's mouth, in blocks a tick
+    private static final double BREATH_SPEED  = 0.075;
+    private static final double BREATH_SPREAD = 0.02;
+    private static final double BREATH_RISE   = 0.012;
+    private static final int    BREATH_PUFFS  = 2;
+    private static final float  BREATH_PITCH  = 0.8F;
+    private static final double RIPPLE_LIFT   = 0.005;
+
     /** Seeds are kept to 30 bits, so they cross to the screen in two halves of a menu's short data. */
     private static final int SEED_BITS = 15;
     private static final int SEED_MASK = (1 << SEED_BITS) - 1;
@@ -143,6 +156,12 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     private FontBlood fontBlood = FontBlood.EMPTY;
     private int       fontDraughts;
     private boolean   holding;
+
+    // Client only, for the renderer
+    private           long              syncedAt;
+    private @Nullable AbominationDesign lastMaking;
+    private @Nullable AbominationDesign closing;
+    private           long              closedAt = Long.MIN_VALUE;
 
     private final ContainerData data = new ContainerData()
     {
@@ -240,10 +259,28 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
         if (level == null)
             return;
         ranks = OrganLayout.ranks(worldPosition, facing(), place -> level.getBlockState(place).getBlock() instanceof OrganPipeBlock pipe ? pipe.grade() : 0);
+        if (!level.isClientSide())
+            spreadCreep(ranks);
         var fontState = level.getBlockState(fontPos());
         font = fontState.getBlock() instanceof OrganFontBlock;
         fontBlood = font ? OrganFontBlock.blood(fontState) : FontBlood.EMPTY;
         fontDraughts = font ? OrganFontBlock.draughts(fontState) : 0;
+    }
+
+    /** Lays the flesh the standing ranks spill over the blocks in front of them, the console's own included. */
+    private void spreadCreep(int standing)
+    {
+        setCreep(worldPosition, OrganLayout.creep(0, standing));
+        for (int rank = 1; rank <= OrganLayout.MAX_RANKS; rank++)
+            for (var place : OrganLayout.rank(worldPosition, facing(), rank))
+                setCreep(place, OrganLayout.creep(rank, standing));
+    }
+
+    private void setCreep(BlockPos place, int creep)
+    {
+        var state = level.getBlockState(place);
+        if (state.hasProperty(OrganPipeBlock.CREEP) && state.getValue(OrganPipeBlock.CREEP) != creep)
+            level.setBlock(place, state.setValue(OrganPipeBlock.CREEP, creep), Block.UPDATE_CLIENTS);
     }
 
     /** The font's blood and draughts as one menu value. */
@@ -279,6 +316,7 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
         boolean bled = !draws || (bottled ? FontBlood.heldFor(blood, fontBlood, fontDraughts) > 0
                 : present && player.getHealth() > AbominationBalance.MAKER_FLOOR_HEALTH + AbominationBalance.MAKER_DRAUGHT_HEALTH);
 
+        boolean wasHolding = holding;
         if (present && standing && fed && bled)
         {
             if (draws && bottled)
@@ -286,28 +324,71 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
             else if (draws)
                 bleed(level, player, fontCenter);
             for (var note : OrganHymn.at(tick, total, seed, ranks))
-                level.playSound(null, worldPosition, switch (note.voice())
-                {
-                    case PEDAL -> SoundEvents.NOTE_BLOCK_DIDGERIDOO.value();
-                    case BASS -> SoundEvents.NOTE_BLOCK_BASS.value();
-                    case FLUTE -> SoundEvents.NOTE_BLOCK_FLUTE.value();
-                }, SoundSource.BLOCKS, note.voice() == OrganHymn.Voice.FLUTE ? 1.2F : 1.6F, note.pitch());
+                sound(level, note);
             holding = false;
             held = 0;
             tick++;
             if (tick >= total)
                 finish(level, player, fontCenter);
+            else if (wasHolding || tick % OrganHymn.BEAT == 0)
+                sync();
             setChanged();
             return;
         }
 
         holding = true;
+        if (!wasHolding)
+            sync();
         held++;
         if (held % 40 == 1)
-            level.playSound(null, worldPosition, SoundEvents.NOTE_BLOCK_DIDGERIDOO.value(), SoundSource.BLOCKS, 1.4F, 0.5F);
+            level.playSound(null, worldPosition, VoidHeartSounds.ORGAN_PEDAL, SoundSource.BLOCKS, 1.4F, 0.5F);
         if (held >= AbominationBalance.HOLD_TICKS)
             spoil(level, player);
         setChanged();
+    }
+
+    /** Sounds a note through the rank that carries its voice, breathing out of the mouth of the pipe its pitch picks; a pedal note shivers the font. */
+    private void sound(ServerLevel level, OrganHymn.Note note)
+    {
+        var voice = note.voice();
+        float volume = voice == OrganHymn.Voice.FLUTE ? 1.2F : 1.6F;
+        var tone = switch (voice)
+        {
+            case PEDAL -> VoidHeartSounds.ORGAN_PEDAL;
+            case BASS -> VoidHeartSounds.ORGAN_BASS;
+            case FLUTE -> VoidHeartSounds.ORGAN_FLUTE;
+        };
+        var body = switch (voice)
+        {
+            case PEDAL -> VoidHeartSounds.ORGAN_PEDAL_BODY;
+            case BASS -> VoidHeartSounds.ORGAN_BASS_BODY;
+            case FLUTE -> VoidHeartSounds.ORGAN_FLUTE_BODY;
+        };
+        level.playSound(null, worldPosition, tone, SoundSource.BLOCKS, volume, note.pitch());
+        level.playSound(null, worldPosition, body, SoundSource.BLOCKS, volume, note.pitch());
+        level.playSound(null, worldPosition, VoidHeartSounds.ORGAN_BREATH, SoundSource.BLOCKS, voice == OrganHymn.Voice.PEDAL ? 0.5F : 0.25F,
+                Math.clamp(note.pitch() * BREATH_PITCH, 0.5F, 2F));
+
+        var facing = facing();
+        var mouth = OrganLayout.mouth(worldPosition, facing, OrganLayout.voiceRank(voice, ranks), OrganLayout.pipeFor(note.semitone()));
+        var out = Vec3.atLowerCornerOf(facing.getUnitVec3i());
+        var random = level.getRandom();
+        int puffs = voice == OrganHymn.Voice.PEDAL ? BREATH_PUFFS + 1 : BREATH_PUFFS;
+        for (int puff = 0; puff < puffs; puff++)
+        {
+            double speed = BREATH_SPEED * (0.75 + random.nextDouble() * 0.5);
+            level.sendParticles(AbominationContent.ORGAN_BREATH, mouth.x, mouth.y, mouth.z, 0, out.x * speed + (random.nextDouble() - 0.5) * BREATH_SPREAD,
+                    BREATH_RISE * (0.5 + random.nextDouble()), out.z * speed + (random.nextDouble() - 0.5) * BREATH_SPREAD, 1);
+        }
+        level.sendParticles(AbominationContent.ORGAN_GLINT, mouth.x, mouth.y, mouth.z, 1, 0, 0, 0, 0);
+
+        if (voice == OrganHymn.Voice.PEDAL)
+        {
+            var font = fontPos();
+            level.sendParticles(AbominationContent.FONT_RIPPLE, font.getX() + 0.5, font.getY() + OrganLayout.FONT_SURFACE + RIPPLE_LIFT, font.getZ() + 0.5,
+                    1, 0, 0, 0, 0);
+            level.playSound(null, font, VoidHeartSounds.ORGAN_WET, SoundSource.BLOCKS, 0.5F, 0.6F);
+        }
     }
 
     private void bleed(ServerLevel level, ServerPlayer player, Vec3 fontCenter)
@@ -376,7 +457,10 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
                 Corruption.raise(player, MakingRules.corruption(making));
         }
 
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, fontCenter.x, fontCenter.y + 0.4, fontCenter.z, 40, 0.3, 0.4, 0.3, 0.05);
+        if (lesson)
+            level.sendParticles(ParticleTypes.REVERSE_PORTAL, fontCenter.x, fontCenter.y + 0.4, fontCenter.z, 40, 0.3, 0.4, 0.3, 0.05);
+        else
+            level.blockEvent(worldPosition, getBlockState().getBlock(), EVENT_CLOSE, 0);
         level.playSound(null, fontPos(), SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.BLOCKS, 0.7F, 0.6F);
         seed = newSeed(level);
         reset();
@@ -710,13 +794,64 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
         return false;
     }
 
+    @Override
+    public boolean triggerEvent(int id, int param)
+    {
+        if (id != EVENT_CLOSE)
+            return super.triggerEvent(id, param);
+        if (level != null && level.isClientSide())
+        {
+            closing = making != null ? making : lastMaking;
+            closedAt = level.getGameTime();
+        }
+        return true;
+    }
+
+    public @Nullable AbominationDesign making()
+    {
+        return making;
+    }
+
+    public int tick()
+    {
+        return tick;
+    }
+
+    public int total()
+    {
+        return total;
+    }
+
+    /** Client only: the game time the last sync arrived, which the rise runs on from. */
+    public long syncedAt()
+    {
+        return syncedAt;
+    }
+
+    /** Client only: the body last drawn into the jar, if any. */
+    public @Nullable AbominationDesign closing()
+    {
+        return closing;
+    }
+
+    public long closedAt()
+    {
+        return closedAt;
+    }
+
     // Lifecycle -----------------------------------------------------------------------------------------------------------
 
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state)
     {
         if (level != null && !level.isClientSide())
+        {
             Containers.dropContents(level, pos, items);
+            // The flesh it spread dies back off the pipes left standing
+            for (int rank = 1; rank <= OrganLayout.MAX_RANKS; rank++)
+                for (var place : OrganLayout.rank(pos, state.getValue(AmalgamationOrganBlock.FACING), rank))
+                    setCreep(place, 0);
+        }
         super.preRemoveSideEffects(pos, state);
     }
 
@@ -747,11 +882,18 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
         essence = maker == null ? 0 : Math.max(0, tag.getIntOr("essence", 0));
         essenceNeeded = maker == null ? 0 : Math.max(0, tag.getIntOr("essence_needed", 0));
         held = maker == null ? 0 : Math.max(0, tag.getIntOr("held", 0));
+        holding = maker != null && tag.getBooleanOr("holding", false);
         if (maker == null)
         {
             making = null;
             lesson = false;
             total = 0;
+        }
+        if (level != null && level.isClientSide())
+        {
+            syncedAt = level.getGameTime();
+            if (making != null)
+                lastMaking = making;
         }
     }
 
@@ -776,7 +918,20 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
             tag.putInt("essence", essence);
             tag.putInt("essence_needed", essenceNeeded);
             tag.putInt("held", held);
+            tag.putBoolean("holding", holding);
         }
+    }
+
+    /** For review: skips the making under way to this share of its hymn, its blood and essence left as they were. */
+    public boolean skipTo(float share)
+    {
+        if (!isPlaying() || total <= 0)
+            return false;
+        tick = Math.clamp((int) (total * share), 0, total - 1);
+        held = 0;
+        setChanged();
+        sync();
+        return true;
     }
 
     /** For review: plays the making under way to its close at once. */

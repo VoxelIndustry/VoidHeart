@@ -117,4 +117,65 @@ class OrganLayoutTest
         assertThat(OrganLayout.hasFont(CONSOLE, Direction.NORTH, font::equals)).isTrue();
         assertThat(OrganLayout.hasFont(CONSOLE, Direction.SOUTH, font::equals)).isFalse();
     }
+
+    @Test
+    void creep_spillsFromTheFleshierRanks_fartherTheMoreStand()
+    {
+        // One plain rank spills nothing
+        assertThat(OrganLayout.creep(0, 1)).isZero();
+        assertThat(OrganLayout.creep(1, 1)).isZero();
+        // Two: over the first rank and the console
+        assertThat(OrganLayout.creep(0, 2)).isEqualTo(1);
+        assertThat(OrganLayout.creep(1, 2)).isEqualTo(1);
+        assertThat(OrganLayout.creep(2, 2)).isZero();
+        // Three: thickest nearest the console, none on the source
+        assertThat(OrganLayout.creep(0, 3)).isEqualTo(2);
+        assertThat(OrganLayout.creep(1, 3)).isEqualTo(2);
+        assertThat(OrganLayout.creep(2, 3)).isEqualTo(1);
+        assertThat(OrganLayout.creep(3, 3)).isZero();
+        // A rank not yet standing whole takes none
+        assertThat(OrganLayout.creep(3, 2)).isZero();
+    }
+
+    @Test
+    void voiceRank_pedalFromTheHindmost_bassTheSecond_melodyTheFirst()
+    {
+        for (var voice : OrganHymn.Voice.values())
+            assertThat(OrganLayout.voiceRank(voice, 1)).isEqualTo(1);
+        assertThat(OrganLayout.voiceRank(OrganHymn.Voice.PEDAL, 2)).isEqualTo(2);
+        assertThat(OrganLayout.voiceRank(OrganHymn.Voice.BASS, 2)).isEqualTo(2);
+        assertThat(OrganLayout.voiceRank(OrganHymn.Voice.FLUTE, 2)).isEqualTo(1);
+        assertThat(OrganLayout.voiceRank(OrganHymn.Voice.PEDAL, 3)).isEqualTo(3);
+        assertThat(OrganLayout.voiceRank(OrganHymn.Voice.BASS, 3)).isEqualTo(2);
+        assertThat(OrganLayout.voiceRank(OrganHymn.Voice.FLUTE, 3)).isEqualTo(1);
+    }
+
+    @Test
+    void pipeFor_spreadsTheNoteBlockRangeOverTheNinePipes_lowestFirst()
+    {
+        assertThat(OrganLayout.pipeFor(0)).isZero();
+        assertThat(OrganLayout.pipeFor(12)).isEqualTo(4);
+        assertThat(OrganLayout.pipeFor(24)).isEqualTo(OrganLayout.PIPES - 1);
+        for (int semitone = 1; semitone <= 24; semitone++)
+            assertThat(OrganLayout.pipeFor(semitone)).isGreaterThanOrEqualTo(OrganLayout.pipeFor(semitone - 1));
+    }
+
+    @Test
+    void mouth_givenEachPipe_thenOnItsTubeAtTheFootFacingTheConsole_lowestOnThePlayersLeft()
+    {
+        // Facing north, the player stands north looking south, so their left is east; the first rank stands a block south
+        double previousX = Double.MAX_VALUE;
+        for (int pipe = 0; pipe < OrganLayout.PIPES; pipe++)
+        {
+            var mouth = OrganLayout.mouth(CONSOLE, Direction.NORTH, 1, pipe);
+            double tubeX = 9 + pipe / 3 * -1 + 2 + (3 + 5 * (2 - pipe % 3)) / 16D;
+
+            assertThat(mouth.x).isCloseTo(tubeX, org.assertj.core.data.Offset.offset(1e-6));
+            assertThat(mouth.x).isLessThan(previousX);
+            assertThat(mouth.y).isCloseTo(64 + 5 / 16D, org.assertj.core.data.Offset.offset(1e-6));
+            // Out of the tube's face toward the console, which spans 6 to 10 pixels across its block
+            assertThat(mouth.z).isLessThan(-20 + 1 + 6 / 16D).isGreaterThan(-20 + 1 + 5 / 16D);
+            previousX = mouth.x;
+        }
+    }
 }

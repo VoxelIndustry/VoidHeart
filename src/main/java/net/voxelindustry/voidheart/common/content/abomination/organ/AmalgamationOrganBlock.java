@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
 import org.jspecify.annotations.Nullable;
@@ -35,17 +36,19 @@ import static net.minecraft.world.level.block.BaseEntityBlock.createTickerHelper
 public class AmalgamationOrganBlock extends Block implements EntityBlock
 {
     public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
+    /** How much flesh has spilled over it from the ranks behind. */
+    public static final IntegerProperty         CREEP  = OrganPipeBlock.CREEP;
 
     public AmalgamationOrganBlock(Properties properties)
     {
         super(properties);
-        registerDefaultState(getStateDefinition().any().setValue(FACING, Direction.NORTH));
+        registerDefaultState(getStateDefinition().any().setValue(FACING, Direction.NORTH).setValue(CREEP, 0));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
     {
-        builder.add(FACING);
+        builder.add(FACING, CREEP);
     }
 
     @Override
@@ -64,6 +67,13 @@ public class AmalgamationOrganBlock extends Block implements EntityBlock
     protected BlockState mirror(BlockState state, Mirror mirror)
     {
         return state.rotate(mirror.getRotation(state.getValue(FACING)));
+    }
+
+    @Override
+    protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int param)
+    {
+        super.triggerEvent(state, level, pos, id, param);
+        return level.getBlockEntity(pos) instanceof AmalgamationOrganTile organ && organ.triggerEvent(id, param);
     }
 
     @Override

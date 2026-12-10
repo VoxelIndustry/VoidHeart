@@ -1,19 +1,117 @@
 {
-  "variants": {
-    "facing=east": {
-      "model": "voidheart:block/amalgamation_organ",
-      "y": 90
+  "multipart": [
+    {
+      "apply": {
+        "model": "voidheart:block/amalgamation_organ"
+      },
+      "when": {
+        "facing": "north"
+      }
     },
-    "facing=north": {
-      "model": "voidheart:block/amalgamation_organ"
+    {
+      "apply": {
+        "model": "voidheart:block/amalgamation_organ",
+        "y": 90
+      },
+      "when": {
+        "facing": "east"
+      }
     },
-    "facing=south": {
-      "model": "voidheart:block/amalgamation_organ",
-      "y": 180
+    {
+      "apply": {
+        "model": "voidheart:block/amalgamation_organ",
+        "y": 180
+      },
+      "when": {
+        "facing": "south"
+      }
     },
-    "facing=west": {
-      "model": "voidheart:block/amalgamation_organ",
-      "y": 270
+    {
+      "apply": {
+        "model": "voidheart:block/amalgamation_organ",
+        "y": 270
+      },
+      "when": {
+        "facing": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/amalgamation_organ_creep_1"
+      },
+      "when": {
+        "creep": "1",
+        "facing": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/amalgamation_organ_creep_1",
+        "y": 90
+      },
+      "when": {
+        "creep": "1",
+        "facing": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/amalgamation_organ_creep_1",
+        "y": 180
+      },
+      "when": {
+        "creep": "1",
+        "facing": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/amalgamation_organ_creep_1",
+        "y": 270
+      },
+      "when": {
+        "creep": "1",
+        "facing": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/amalgamation_organ_creep_2"
+      },
+      "when": {
+        "creep": "2",
+        "facing": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/amalgamation_organ_creep_2",
+        "y": 90
+      },
+      "when": {
+        "creep": "2",
+        "facing": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/amalgamation_organ_creep_2",
+        "y": 180
+      },
+      "when": {
+        "creep": "2",
+        "facing": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/amalgamation_organ_creep_2",
+        "y": 270
+      },
+      "when": {
+        "creep": "2",
+        "facing": "west"
+      }
     }
-  }
+  ]
 }

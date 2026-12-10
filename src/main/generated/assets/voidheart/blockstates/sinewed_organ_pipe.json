@@ -1,18 +1,222 @@
 {
-  "variants": {
-    "axis=x,mouth=false": {
-      "model": "voidheart:block/sinewed_organ_pipe"
+  "multipart": [
+    {
+      "apply": {
+        "model": "voidheart:block/sinewed_organ_pipe"
+      },
+      "when": {
+        "axis": "x",
+        "mouth": "false"
+      }
     },
-    "axis=x,mouth=true": {
-      "model": "voidheart:block/sinewed_organ_pipe_mouth"
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/organ_pipe_creep_1_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/organ_pipe_creep_1_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/organ_pipe_creep_1_2",
+          "weight": 2
+        }
+      ],
+      "when": {
+        "axis": "x",
+        "creep": "1",
+        "mouth": "false"
+      }
     },
-    "axis=z,mouth=false": {
-      "model": "voidheart:block/sinewed_organ_pipe",
-      "y": 90
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/organ_pipe_creep_2_0",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/organ_pipe_creep_2_1",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/organ_pipe_creep_2_2",
+          "weight": 2
+        }
+      ],
+      "when": {
+        "axis": "x",
+        "creep": "2",
+        "mouth": "false"
+      }
     },
-    "axis=z,mouth=true": {
-      "model": "voidheart:block/sinewed_organ_pipe_mouth",
-      "y": 90
+    {
+      "apply": {
+        "model": "voidheart:block/sinewed_organ_pipe_mouth"
+      },
+      "when": {
+        "axis": "x",
+        "mouth": "true"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/organ_pipe_creep_1_0_mouth",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/organ_pipe_creep_1_1_mouth",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/organ_pipe_creep_1_2_mouth",
+          "weight": 2
+        }
+      ],
+      "when": {
+        "axis": "x",
+        "creep": "1",
+        "mouth": "true"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/organ_pipe_creep_2_0_mouth",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/organ_pipe_creep_2_1_mouth",
+          "weight": 3
+        },
+        {
+          "model": "voidheart:block/organ_pipe_creep_2_2_mouth",
+          "weight": 2
+        }
+      ],
+      "when": {
+        "axis": "x",
+        "creep": "2",
+        "mouth": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/sinewed_organ_pipe",
+        "y": 90
+      },
+      "when": {
+        "axis": "z",
+        "mouth": "false"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/organ_pipe_creep_1_0",
+          "weight": 3,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/organ_pipe_creep_1_1",
+          "weight": 3,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/organ_pipe_creep_1_2",
+          "weight": 2,
+          "y": 90
+        }
+      ],
+      "when": {
+        "axis": "z",
+        "creep": "1",
+        "mouth": "false"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/organ_pipe_creep_2_0",
+          "weight": 3,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/organ_pipe_creep_2_1",
+          "weight": 3,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/organ_pipe_creep_2_2",
+          "weight": 2,
+          "y": 90
+        }
+      ],
+      "when": {
+        "axis": "z",
+        "creep": "2",
+        "mouth": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/sinewed_organ_pipe_mouth",
+        "y": 90
+      },
+      "when": {
+        "axis": "z",
+        "mouth": "true"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/organ_pipe_creep_1_0_mouth",
+          "weight": 3,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/organ_pipe_creep_1_1_mouth",
+          "weight": 3,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/organ_pipe_creep_1_2_mouth",
+          "weight": 2,
+          "y": 90
+        }
+      ],
+      "when": {
+        "axis": "z",
+        "creep": "1",
+        "mouth": "true"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/organ_pipe_creep_2_0_mouth",
+          "weight": 3,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/organ_pipe_creep_2_1_mouth",
+          "weight": 3,
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/organ_pipe_creep_2_2_mouth",
+          "weight": 2,
+          "y": 90
+        }
+      ],
+      "when": {
+        "axis": "z",
+        "creep": "2",
+        "mouth": "true"
+      }
     }
-  }
+  ]
 }

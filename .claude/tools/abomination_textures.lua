@@ -10,14 +10,18 @@
 --   block/organ_pipe.png, organ_pipe_mouth.png, organ_pipe_end.png   one 4px pipe per 4 columns (u = 0, 4, 8, 12), tiling top to bottom
 --   block/organ_font.png, organ_font_inner.png   the font's carved voidstone basin with its bronze rim, and its stained bowl
 --   block/sinewed_organ_pipe*.png, marrowed_organ_pipe*.png   the later ranks' pipes, bound in sinew and swallowed by flesh
+--   block/organ_pipe_creep_*.png, amalgamation_organ_creep_*.png   the flesh the fleshier ranks spill over those before them and the console
 --   block/knitted_flesh_block.png, kneaded_earth_block.png
 --   item/small_flesh_frame.png, small_earth_frame.png, small_metal_frame.png, listless_lead_nugget.png, hollow_femur.png,
 --        severed_chela.png, ghoul_jaw.png, alms_sac.png, clutching_hand.png, the medium and large frames, knitted_flesh.png,
 --        kneaded_earth.png, hooked_dactyl.png, fanned_cirrus.png, flitting_membrane.png, wraith_withers.png
 --   entity/abomination/<form>_quickened.png, <form>_ichor.png   each sheet with the bottled bloods' veins over HIDE and LIMB
 --   entity/abomination/ichor_glow.png   clear but for Ichor's veins, the glow pass laid over them
+--   entity/abomination/raw.png   a body still knitting in the font, wet dark muscle over the sheets' painted shape
+--   entity/abomination/knit_mask.png, knit_mask_raw.png   dissolve masks handing the knitting body from raw muscle to its skin in patches
 --   item/quickened_blood.png, ichor.png (from item/stillwater.png), void_clot.png, gilded_clot.png
 --   block/font_quickened.png, font_ichor.png   the surface of the blood standing in the font
+--   particle/organ_breath_0-3.png, organ_glint.png, font_ripple_0-3.png   the hymn's breath and glint at a pipe's mouth, and the blood's shiver
 --   gui/research.png   only the 9x9 sigil at (60,132); every other pixel is copied as it was
 --
 -- Run from the repository root:
@@ -945,12 +949,14 @@ local function bloodSheet(base, mask, veins)
 end
 
 local VEINS = veinMask()
+local fleshShape
 for name, paint in pairs({ flesh = fleshSheet, earth = earthSheet, metal = metalSheet }) do
   local img = Image(128, 160, ColorMode.RGB)
   img:clear(CLEAR)
   paint(img)
   sacRegion(img, name)
   moverRegions(img, name)
+  if name == "flesh" then fleshShape = img end
   save(img, "entity/abomination/" .. name .. ".png")
   save(bloodSheet(img, VEINS, VEIN_QUICKENED), "entity/abomination/" .. name .. "_quickened.png")
   save(bloodSheet(img, VEINS, VEIN_ICHOR), "entity/abomination/" .. name .. "_ichor.png")
@@ -963,6 +969,58 @@ do
     if GLOW_ICHOR[kind] then glow:drawPixel(k % 128, k // 128, GLOW_ICHOR[kind]) end
   end
   save(glow, "entity/abomination/ichor_glow.png")
+end
+
+-- A body still knitting in the font, of any form: wet dark muscle in fibres wherever the sheets are painted, glistening here and there
+do
+  local RAW = ramp("#16060A", "#200A0E", "#2B0D13", "#361118", "#43161D", "#521B23", "#62222A", "#742B31")
+  local GLISTEN = ramp("#8E4248", "#B86E70", "#D8A2A0")
+  local raw = Image(128, 160, ColorMode.RGB)
+  raw:clear(CLEAR)
+  for y = 0, 159 do
+    for x = 0, 127 do
+      if pc.rgbaA(fleshShape:getPixel(x, y)) > 0 then
+        local fibre = vnoise(x, y, 16, 2, 128, 160, 811)
+        local v = 4 + (fibre - 0.5) * 4 + fbm(x, y, 128, 160, 813, 32) * 1.2 + (bayer(x, y) - 0.5) * 0.9
+        if fibre < 0.22 then v = 1.5 end
+        local i = clamp(math.floor(v + 0.5), 1, #RAW)
+        local c = RAW[i]
+        -- Sheen catches along a fibre's crest in short runs, not as lone sparks
+        local k = hash(x // 3, y, 817)
+        if fibre > 0.68 and k < 0.07 then c = GLISTEN[(x % 3 == 1 and k < 0.03) and 3 or 2]
+        elseif fibre > 0.6 and k > 0.985 then c = GLISTEN[1] end
+        raw:drawPixel(x, y, c)
+      end
+    end
+  end
+  save(raw, "entity/abomination/raw.png")
+
+  -- Dissolve masks for the skin taking over from the raw muscle in patches: a texel's alpha is the share of the hymn's close at which its skin shows.
+  -- The thresholds are ranked into sixteen even steps, so each step turns as much of the body, and the inverse mask keeps the raw texels exactly
+  -- where the skin's are not yet.
+  local STEPS = 16
+  local cells = {}
+  for y = 0, 159 do
+    for x = 0, 127 do
+      if pc.rgbaA(fleshShape:getPixel(x, y)) > 0 then
+        local v = fbm(x, y, 128, 160, 821, 16) + (hash(x, y, 823) - 0.5) * 0.35
+        cells[#cells + 1] = { x = x, y = y, v = v }
+      end
+    end
+  end
+  table.sort(cells, function(a, b) return a.v < b.v end)
+  local mask = Image(128, 160, ColorMode.RGB)
+  local inverse = Image(128, 160, ColorMode.RGB)
+  mask:clear(CLEAR)
+  inverse:clear(CLEAR)
+  for rank, c in ipairs(cells) do
+    local step = math.floor((rank - 1) * STEPS / #cells)
+    local a = math.floor((step + 0.5) / STEPS * 255 + 0.5)
+    mask:drawPixel(c.x, c.y, pc.rgba(255, 255, 255, a))
+    inverse:drawPixel(c.x, c.y, pc.rgba(255, 255, 255, 255 - a))
+  end
+  save(mask, "entity/abomination/knit_mask.png")
+  save(inverse, "entity/abomination/knit_mask_raw.png")
 end
 
 ---------------------------------------------------------------------------------------------------------------------------------------
@@ -1224,17 +1282,19 @@ do
       end
     end
   end
+  local MARROW_SWALLOW = -0.45
   local function marrowed(img, mouthed)
     sinewed(img, mouthed)
     for y = 0, 15 do
       for x = 0, 15 do
         if not (mouthed and mouthPixel(x, y)) then
           local f = fbm(x, y, 16, 16, 461, 8)
-          if f > 0.05 then
+          -- Most of each pipe swallowed, so the third rank reads apart from the second's bands at a glance
+          if f > MARROW_SWALLOW then
             local c = x % 4
             local i = (c == 0) and 7 or (c == 3 and 3 or 5)
             if hash(x, y, 462) < 0.2 then i = i - 1 end
-            if f < 0.2 and bayer(x, y) < 0.5 then i = i - 2 end
+            if f < MARROW_SWALLOW + 0.15 and bayer(x, y) < 0.5 then i = i - 2 end
             px(img, x, y, FLESH, i)
           end
         end
@@ -1273,6 +1333,122 @@ do
       end
     end
     save(bore, "block/" .. name .. "_organ_pipe_end.png")
+  end
+end
+
+-- Creep: the flesh spilled from the Sinewed and Marrowed ranks over the ranks before them and the console, cut out over the plain block. One pixel
+-- strands of stringy muscle hang from each block's top edge and end in a knot, longer and more of them at the second level, where sinew also
+-- wraps a pipe here and there. Pipes: block/organ_pipe_creep_<level>_<variant>[_mouth].png, laid on each 4-column pipe face as the pipes are,
+-- lit as the pipe turns beneath and keeping clear of the mouth's slit. Console: block/amalgamation_organ_creep_<level>_<face>.png, the strands
+-- coming from the back, which is the side texture's left edge and the top's bottom edge.
+do
+  local function strand(img, x, y, dx, dy, len, salt, lo, hi, shade)
+    -- Walks along (dx, dy), stepping a pixel aside now and then within [lo, hi] across it
+    for step = 0, len - 1 do
+      if x < 0 or x > 15 or y < 0 or y > 15 then return end
+      img:drawPixel(x, y, MUSCLE[clamp(shade(x, y) + ((hash(step, salt, 471) < 0.2) and -1 or 0), 1, #MUSCLE)])
+      x, y = x + dx, y + dy
+      if hash(step, salt, 472) < 0.22 then
+        local side = hash(step, salt, 473) < 0.5 and -1 or 1
+        if dx == 0 then x = clamp(x + side, lo, hi) else y = clamp(y + side, lo, hi) end
+      end
+    end
+    -- A knot where it ends
+    x, y = x - dx, y - dy
+    if x >= 0 and x <= 15 and y >= 0 and y <= 15 then
+      img:drawPixel(x, y, MUSCLE[2])
+      local kx, ky = x + (dx == 0 and 1 or 0), y + (dy == 0 and 1 or 0)
+      if hash(len, salt, 474) < 0.5 and kx >= lo and kx <= hi and ky <= 15 and kx <= 15 then img:drawPixel(kx, ky, MUSCLE[3]) end
+    end
+  end
+
+  -- On a pipe the strand takes the pipe's turn: the left half lit, the right falling into shadow
+  local TURN = { 6, 8, 5, 3 }
+  local function pipeShade(x) return TURN[x % 4 + 1] end
+  local function mouthPixel(x, y) local c = x % 4 return (c == 1 or c == 2) and y >= 5 and y <= 14 end
+
+  for level = 1, 2 do
+    for variant = 0, 2 do
+      local img = block()
+      for pipe = 0, 3 do
+        local salt = 480 + level * 100 + variant * 17 + pipe * 5
+        local count = level == 1 and (hash(pipe, variant, salt) < 0.7 and 1 or 0) or (hash(pipe, variant, salt) < 0.55 and 2 or 1)
+        for n = 1, count do
+          local x = pipe * 4 + math.floor(hash(n, salt, 475) * 4)
+          local len = level == 1 and 5 + math.floor(hash(n, salt, 476) * 5) or 9 + math.floor(hash(n, salt, 477) * 8)
+          strand(img, x, 0, 0, 1, len, salt + n, pipe * 4, pipe * 4 + 3, function(px_, py_) return pipeShade(px_) end)
+        end
+        -- Sinew wrapped round, at the second level
+        if level == 2 and hash(pipe, variant, salt + 1) < 0.6 then
+          local band = 3 + math.floor(hash(pipe, variant, salt + 2) * 10)
+          for c = 0, 3 do
+            img:drawPixel(pipe * 4 + c, band, MUSCLE[clamp(pipeShade(c) + 1, 1, #MUSCLE)])
+            img:drawPixel(pipe * 4 + c, band + 1, MUSCLE[clamp(pipeShade(c) - 1, 1, #MUSCLE)])
+          end
+        end
+      end
+      save(img, "block/organ_pipe_creep_" .. level .. "_" .. variant .. ".png")
+      local mouth = block()
+      mouth:drawImage(img)
+      for y = 0, 15 do
+        for x = 0, 15 do
+          if mouthPixel(x, y) then mouth:drawPixel(x, y, CLEAR) end
+        end
+      end
+      save(mouth, "block/organ_pipe_creep_" .. level .. "_" .. variant .. "_mouth.png")
+    end
+  end
+
+  local function flat() return 5 end
+  for level = 1, 2 do
+    local salt = 520 + level * 40
+    -- Back, against the first rank: hung from the top edge across the whole face
+    local back = block()
+    for n = 0, (level == 1 and 5 or 9) do
+      local x = math.floor(hash(n, salt, 481) * 16)
+      local len = level == 1 and 5 + math.floor(hash(n, salt, 482) * 7) or 9 + math.floor(hash(n, salt, 483) * 8)
+      strand(back, x, 0, 0, 1, len, salt + n, 0, 15, flat)
+    end
+    if level == 2 then
+      for _, band in ipairs({ 4, 11 }) do
+        for x = 0, 15 do
+          if hash(x, band, salt) < 0.7 then back:drawPixel(x, band, MUSCLE[x % 3 == 0 and 7 or 5]) end
+        end
+      end
+    end
+    save(back, "block/amalgamation_organ_creep_" .. level .. "_back.png")
+
+    -- Top: creeping toward the front from the back edge, the bottom of the texture
+    local top = block()
+    for n = 0, (level == 1 and 3 or 7) do
+      local x = 1 + math.floor(hash(n, salt, 484) * 14)
+      local len = level == 1 and 3 + math.floor(hash(n, salt, 485) * 4) or 6 + math.floor(hash(n, salt, 486) * 7)
+      strand(top, x, 15, 0, -1, len, salt + 20 + n, 0, 15, function() return 6 end)
+    end
+    save(top, "block/amalgamation_organ_creep_" .. level .. "_top.png")
+
+    -- Sides: creeping forward from the back edge, the left of the texture, and hung from the top near it
+    local side = block()
+    for n = 0, (level == 1 and 2 or 5) do
+      local y = 1 + math.floor(hash(n, salt, 487) * 13)
+      local len = level == 1 and 3 + math.floor(hash(n, salt, 488) * 4) or 6 + math.floor(hash(n, salt, 489) * 7)
+      strand(side, 0, y, 1, 0, len, salt + 40 + n, 0, 15, flat)
+    end
+    for n = 0, (level == 1 and 1 or 3) do
+      local x = math.floor(hash(n, salt, 490) * (level == 1 and 5 or 9))
+      local len = level == 1 and 3 + math.floor(hash(n, salt, 491) * 4) or 5 + math.floor(hash(n, salt, 492) * 7)
+      strand(side, x, 0, 0, 1, len, salt + 60 + n, 0, 15, flat)
+    end
+    save(side, "block/amalgamation_organ_creep_" .. level .. "_side.png")
+
+    -- Front: untouched at first, then a few short strands over the top edge's corners
+    local front = block()
+    if level == 2 then
+      for _, x in ipairs({ 1, 3, 13, 14 }) do
+        strand(front, x, 0, 0, 1, 2 + math.floor(hash(x, salt, 493) * 3), salt + 80 + x, 0, 15, flat)
+      end
+    end
+    save(front, "block/amalgamation_organ_creep_" .. level .. "_front.png")
   end
 end
 
@@ -2200,3 +2376,48 @@ end
 
 fontSurface(ramp("#22040C", "#320814", "#440C1C", "#581424", "#6E1E2E"), hex("#9A3A48"), 621, "block/font_quickened.png")
 fontSurface(ramp("#8A6016", "#A87A22", "#C4942E", "#DAAE40", "#ECC85A"), hex("#FFF2C0"), 631, "block/font_ichor.png")
+
+-- The hymn's breath out of a pipe's mouth, four frames from a tight puff to thin wisps, a texel to a world pixel on a half-block quad; never smoke's
+-- grey column, so pale and gone in a breath. Flat alpha steps only.
+do
+  local CORE, EDGE = pc.rgba(236, 230, 226, 0), pc.rgba(206, 200, 200, 0)
+  local frames = { { r = 1.3, core = 190, edge = 110, holes = 0 }, { r = 2.3, core = 160, edge = 90, holes = 0.12 },
+                   { r = 3.0, core = 115, edge = 70, holes = 0.3 }, { r = 3.6, core = 70, edge = 45, holes = 0.55 } }
+  for f, fr in ipairs(frames) do
+    local img = Image(8, 8, ColorMode.RGB)
+    img:clear(CLEAR)
+    for y = 0, 7 do
+      for x = 0, 7 do
+        local d = math.sqrt(((x - 3.5) * 0.9) ^ 2 + ((y - 3.5) * 1.1) ^ 2) + (hash(x, y, 900 + f) - 0.5) * (0.2 + 0.15 * f)
+        if d <= fr.r and hash(x, y, 910 + f) >= fr.holes then
+          local core = d <= fr.r - 1
+          local c = core and CORE or EDGE
+          img:drawPixel(x, y, pc.rgba(pc.rgbaR(c), pc.rgbaG(c), pc.rgbaB(c), core and fr.core or fr.edge))
+        end
+      end
+    end
+    save(img, "particle/organ_breath_" .. (f - 1) .. ".png")
+  end
+
+  local glint = Image(4, 4, ColorMode.RGB)
+  glint:clear(CLEAR)
+  for _, p in ipairs({ { 1, 1, "#B0303A" }, { 2, 1, "#8A1E28" }, { 1, 2, "#8A1E28" }, { 2, 2, "#5E1018" } }) do
+    glint:drawPixel(p[1], p[2], hex(p[3]))
+  end
+  save(glint, "particle/organ_glint.png")
+
+  -- A ring shivering out across the font's blood, a pixel wide, from the middle to the basin's edge; its far half fainter
+  for f, r in ipairs({ 1.5, 2.3, 3.0, 3.7 }) do
+    local img = Image(8, 8, ColorMode.RGB)
+    img:clear(CLEAR)
+    for y = 0, 7 do
+      for x = 0, 7 do
+        local d = math.sqrt((x - 3.5) ^ 2 + (y - 3.5) ^ 2)
+        if d >= r - 0.5 and d < r + 0.5 then
+          img:drawPixel(x, y, pc.rgba(240, 214, 204, (y < 4) and 150 or 100))
+        end
+      end
+    end
+    save(img, "particle/font_ripple_" .. (f - 1) .. ".png")
+  end
+end

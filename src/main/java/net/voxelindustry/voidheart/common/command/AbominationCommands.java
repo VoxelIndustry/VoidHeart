@@ -65,7 +65,9 @@ public final class AbominationCommands
                 .then(literal("organ").executes(context -> organ(context, 1))
                         .then(argument("ranks", IntegerArgumentType.integer(1, OrganLayout.MAX_RANKS))
                                 .executes(context -> organ(context, IntegerArgumentType.getInteger(context, "ranks")))))
-                .then(literal("finish").executes(AbominationCommands::finish)));
+                .then(literal("finish").executes(AbominationCommands::finish))
+                .then(literal("hymn").then(argument("percent", IntegerArgumentType.integer(0, 99))
+                        .executes(context -> hymn(context, IntegerArgumentType.getInteger(context, "percent"))))));
     }
 
     private static Stream<String> names(Enum<?>[] values)
@@ -199,6 +201,19 @@ public final class AbominationCommands
         return 1;
     }
 
+    private static int hymn(CommandContext<CommandSourceStack> context, int percent) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = context.getSource().getLevel();
+        for (var pos : BlockPos.betweenClosed(player.blockPosition().offset(-8, -4, -8), player.blockPosition().offset(8, 4, 8)))
+            if (level.getBlockEntity(pos) instanceof AmalgamationOrganTile organ && organ.skipTo(percent / 100F))
+            {
+                context.getSource().sendSuccess(() -> Component.literal("Skipped the hymn to " + percent + "%"), false);
+                return 1;
+            }
+        context.getSource().sendFailure(Component.literal("No organ playing nearby"));
+        return 0;
+    }
     private static int finish(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
     {
         var player = context.getSource().getPlayerOrException();

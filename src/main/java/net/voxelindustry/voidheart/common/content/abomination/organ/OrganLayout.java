@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.content.abomination.organ;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -9,16 +10,21 @@ import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 
 /**
- * Where an Amalgamation Organ's parts stand around its console. The console faces its player; behind it the ranks of pipes rise one row after another, each
- * three pipes wide and a block taller than the one before, the first two high. Each rank wants pipes of its own grade or better. The font stands two blocks
- * out from the console's face, leaving a block to stand on between them. Pure, so the layout is unit tested.
+ * Where an organ's parts stand: ranks of pipes behind the console, each three wide and a block taller than the last, and the font two blocks out from its face.
  */
 public final class OrganLayout
 {
     public static final int MAX_RANKS  = 3;
     public static final int RANK_WIDTH = 3;
-    /** How far out from the console's face the font stands. */
     public static final int FONT_OUT   = 2;
+    public static final int MAX_CREEP  = 2;
+    public static final int PIPES      = RANK_WIDTH * 3;
+
+    /** In blocks: the blood stands over the font's own and under its rim while a making knits. */
+    public static final float FONT_SURFACE = 13.5F / 16;
+    private static final float MOUTH_UP     = 5 / 16F;
+    private static final float MOUTH_OUT    = 2.2F / 16;
+    private static final float PIPE_SPACING = 5 / 16F;
 
     private OrganLayout()
     {
@@ -30,7 +36,6 @@ public final class OrganLayout
         return rank + 1;
     }
 
-    /** Every place a rank's pipes stand, behind a console facing this way. */
     public static List<BlockPos> rank(BlockPos console, Direction facing, int rank)
     {
         var back = facing.getOpposite();
@@ -42,16 +47,48 @@ public final class OrganLayout
         return places;
     }
 
+    /** Flesh spilled over a rank's blocks (0 for the console) by the fleshier ranks standing behind it. */
+    public static int creep(int rank, int ranks)
+    {
+        if (rank > ranks)
+            return 0;
+        return Math.clamp(ranks - Math.max(rank, 1), 0, MAX_CREEP);
+    }
+
+    /** The rank that sounds a voice: the pedal the hindmost standing, the bass the second, the melody the first. */
+    public static int voiceRank(OrganHymn.Voice voice, int ranks)
+    {
+        int rank = switch (voice)
+        {
+            case PEDAL -> ranks;
+            case BASS -> Math.min(2, ranks);
+            case FLUTE -> 1;
+        };
+        return Math.clamp(rank, 1, MAX_RANKS);
+    }
+
+    /** Which of a rank's pipes a note sounds from, counted from the player's left, low notes leftmost as on a keyboard. */
+    public static int pipeFor(int semitone)
+    {
+        return Math.clamp(Math.round(semitone * (PIPES - 1) / 24F), 0, PIPES - 1);
+    }
+
+    public static Vec3 mouth(BlockPos console, Direction facing, int rank, int pipe)
+    {
+        var left = facing.getClockWise();
+        double across = RANK_WIDTH / 2 - pipe / 3 + (1 - pipe % 3) * PIPE_SPACING;
+        return Vec3.atBottomCenterOf(console.relative(facing.getOpposite(), rank))
+                .add(Vec3.atLowerCornerOf(left.getUnitVec3i()).scale(across))
+                .add(Vec3.atLowerCornerOf(facing.getUnitVec3i()).scale(MOUTH_OUT))
+                .add(0, MOUTH_UP, 0);
+    }
+
     public static BlockPos font(BlockPos console, Direction facing)
     {
         return console.relative(facing, FONT_OUT);
     }
 
-    /**
-     * How many ranks stand whole, from the console back, stopping at the first that misses a pipe of its grade.
-     *
-     * @param pipeGrade the grade of the pipe at a place, 0 where none stands
-     */
+    /** How many ranks stand whole from the console back; {@code pipeGrade} is 0 where no pipe stands. */
     public static int ranks(BlockPos console, Direction facing, ToIntFunction<BlockPos> pipeGrade)
     {
         int ranks = 0;

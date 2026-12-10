@@ -3,6 +3,11 @@ package net.voxelindustry.voidheart.data.provider;
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.minecraft.client.data.models.BlockModelGenerators;
+import net.voxelindustry.voidheart.common.content.abomination.organ.OrganLayout;
+import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganBlock;
+import net.minecraft.util.random.WeightedList;
+import net.minecraft.util.random.Weighted;
+import net.minecraft.client.data.models.MultiVariant;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.client.data.models.model.ModelLocationUtils;
@@ -105,6 +110,14 @@ public class ModelsProvider extends FabricModelProvider
      * The skin a 3D flask model reads its liquid, glass and cork from, hand-written templates in assets/voidheart/models/item/flask.
      */
     private static final TextureSlot FLASK_SKIN = TextureSlot.create("skin");
+    private static final TextureSlot CREEP_STRANDS = TextureSlot.create("creep");
+    private static final TextureSlot CREEP_BACK    = TextureSlot.create("back");
+    /** The flesh spilled over a pipe block, laid a tenth of a pixel out from its three pipes. */
+    private static final ModelTemplate PIPE_CREEP    = new ModelTemplate(Optional.of(Identifier.fromNamespaceAndPath(MODID, "block/organ_pipe_creep")), Optional.empty(),
+            CREEP_STRANDS, TextureSlot.PARTICLE);
+    private static final ModelTemplate CONSOLE_CREEP = new ModelTemplate(Optional.of(Identifier.fromNamespaceAndPath(MODID, "block/amalgamation_organ_creep")), Optional.empty(),
+            TextureSlot.TOP, TextureSlot.SIDE, TextureSlot.FRONT, CREEP_BACK, TextureSlot.PARTICLE);
+    private static final int[] PIPE_CREEP_WEIGHTS = { 3, 3, 2 };
 
     private BlockModelGenerators generator;
 
@@ -231,20 +244,59 @@ public class ModelsProvider extends FabricModelProvider
     private void registerAbominations()
     {
         var organ = AbominationContent.AMALGAMATION_ORGAN;
-        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(organ, plainVariant(TexturedModel.ORIENTABLE_ONLY_TOP.create(organ, generator.modelOutput)))
-                .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+        var console = TexturedModel.ORIENTABLE_ONLY_TOP.create(organ, generator.modelOutput);
+        var consoleState = MultiPartGenerator.multiPart(organ);
+        for (var facing : net.minecraft.core.Direction.Plane.HORIZONTAL)
+            consoleState.with(BlockModelGenerators.condition().term(AmalgamationOrganBlock.FACING, facing), plainVariant(console).with(yRotation(facing)));
+        for (int creep = 1; creep <= OrganLayout.MAX_CREEP; creep++)
+        {
+            var textures = new TextureMapping()
+                    .put(TextureSlot.TOP, creepTexture("amalgamation_organ_creep_" + creep + "_top"))
+                    .put(TextureSlot.SIDE, creepTexture("amalgamation_organ_creep_" + creep + "_side"))
+                    .put(TextureSlot.FRONT, creepTexture("amalgamation_organ_creep_" + creep + "_front"))
+                    .put(CREEP_BACK, creepTexture("amalgamation_organ_creep_" + creep + "_back"))
+                    .put(TextureSlot.PARTICLE, creepTexture("amalgamation_organ_creep_" + creep + "_side"));
+            var overlay = CONSOLE_CREEP.createWithSuffix(organ, "_creep_" + creep, textures, generator.modelOutput);
+            for (var facing : net.minecraft.core.Direction.Plane.HORIZONTAL)
+                consoleState.with(BlockModelGenerators.condition().term(AmalgamationOrganBlock.FACING, facing).term(AmalgamationOrganBlock.CREEP, creep),
+                        plainVariant(overlay).with(yRotation(facing)));
+        }
+        generator.blockStateOutput.accept(consoleState);
+        generator.registerSimpleItemModel(organ, console);
 
-        // Each grade's pipe models are hand-written, the later ones as children of the first with their own textures
+        // Over each grade's hand-written pipe hangs one of a few strand layouts at random, its mouth's slit kept clear
+        var creepModels = new java.util.HashMap<String, Identifier>();
+        for (int creep = 1; creep <= OrganLayout.MAX_CREEP; creep++)
+            for (int variant = 0; variant < PIPE_CREEP_WEIGHTS.length; variant++)
+                for (var mouthed : new boolean[] { false, true })
+                {
+                    var name = "organ_pipe_creep_" + creep + "_" + variant + (mouthed ? "_mouth" : "");
+                    var textures = new TextureMapping().put(CREEP_STRANDS, creepTexture(name)).put(TextureSlot.PARTICLE, creepTexture(name));
+                    creepModels.put(name, PIPE_CREEP.create(Identifier.fromNamespaceAndPath(MODID, "block/" + name), textures, generator.modelOutput));
+                }
         for (var pipe : java.util.List.of(AbominationContent.ORGAN_PIPE, AbominationContent.SINEWED_ORGAN_PIPE, AbominationContent.MARROWED_ORGAN_PIPE))
         {
             var shaft = ModelLocationUtils.getModelLocation(pipe);
             var mouth = ModelLocationUtils.getModelLocation(pipe, "_mouth");
-            generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(pipe)
-                    .with(PropertyDispatch.initial(OrganPipeBlock.AXIS, OrganPipeBlock.MOUTH)
-                            .select(net.minecraft.core.Direction.Axis.X, false, plainVariant(shaft))
-                            .select(net.minecraft.core.Direction.Axis.X, true, plainVariant(mouth))
-                            .select(net.minecraft.core.Direction.Axis.Z, false, plainVariant(shaft).with(BlockModelGenerators.Y_ROT_90))
-                            .select(net.minecraft.core.Direction.Axis.Z, true, plainVariant(mouth).with(BlockModelGenerators.Y_ROT_90))));
+            var state = MultiPartGenerator.multiPart(pipe);
+            for (var axis : new net.minecraft.core.Direction.Axis[] { net.minecraft.core.Direction.Axis.X, net.minecraft.core.Direction.Axis.Z })
+                for (var mouthed : new boolean[] { false, true })
+                {
+                    var turn = axis == net.minecraft.core.Direction.Axis.Z ? BlockModelGenerators.Y_ROT_90 : BlockModelGenerators.NOP;
+                    state.with(BlockModelGenerators.condition().term(OrganPipeBlock.AXIS, axis).term(OrganPipeBlock.MOUTH, mouthed),
+                            plainVariant(mouthed ? mouth : shaft).with(turn));
+                    for (int creep = 1; creep <= OrganLayout.MAX_CREEP; creep++)
+                    {
+                        int level = creep;
+                        var strands = new ArrayList<Weighted<Variant>>();
+                        for (int variant = 0; variant < PIPE_CREEP_WEIGHTS.length; variant++)
+                            strands.add(new Weighted<>(new Variant(creepModels.get("organ_pipe_creep_" + level + "_" + variant + (mouthed ? "_mouth" : ""))),
+                                    PIPE_CREEP_WEIGHTS[variant]));
+                        state.with(BlockModelGenerators.condition().term(OrganPipeBlock.AXIS, axis).term(OrganPipeBlock.MOUTH, mouthed).term(OrganPipeBlock.CREEP, creep),
+                                new MultiVariant(WeightedList.of(strands)).with(turn));
+                    }
+                }
+            generator.blockStateOutput.accept(state);
         }
         generator.createTrivialCube(AbominationContent.KNITTED_FLESH_BLOCK);
         generator.createTrivialCube(AbominationContent.KNEADED_EARTH_BLOCK);
@@ -434,6 +486,22 @@ public class ModelsProvider extends FabricModelProvider
      * The font's basin, and over it the surface of whatever blood stands in it, hand-written at four heights for each blood: a quarter full and
      * under, then each further quarter.
      */
+    private static Material creepTexture(String name)
+    {
+        return new Material(Identifier.fromNamespaceAndPath(MODID, "block/" + name));
+    }
+
+    private static net.minecraft.client.renderer.block.dispatch.VariantMutator yRotation(net.minecraft.core.Direction facing)
+    {
+        return switch (facing)
+        {
+            case EAST -> BlockModelGenerators.Y_ROT_90;
+            case SOUTH -> BlockModelGenerators.Y_ROT_180;
+            case WEST -> BlockModelGenerators.Y_ROT_270;
+            default -> BlockModelGenerators.NOP;
+        };
+    }
+
     private void registerOrganFont()
     {
         var font = AbominationContent.ORGAN_FONT;

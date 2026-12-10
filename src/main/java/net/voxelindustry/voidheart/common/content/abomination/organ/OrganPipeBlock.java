@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -28,6 +29,8 @@ public class OrganPipeBlock extends Block
     public static final EnumProperty<Direction.Axis> AXIS  = BlockStateProperties.HORIZONTAL_AXIS;
     /** Whether no pipe stands under it, so it is the foot of its column and shows the mouth. */
     public static final BooleanProperty              MOUTH = BooleanProperty.create("mouth");
+    /** How much flesh has spilled over it from the ranks behind, set by the console it stands behind. */
+    public static final IntegerProperty              CREEP = IntegerProperty.create("creep", 0, OrganLayout.MAX_CREEP);
 
     private static final VoxelShape ALONG_X = Shapes.or(
             Block.box(1, 0, 6, 5, 16, 10),
@@ -45,7 +48,7 @@ public class OrganPipeBlock extends Block
     {
         super(properties);
         this.grade = grade;
-        registerDefaultState(getStateDefinition().any().setValue(AXIS, Direction.Axis.X).setValue(MOUTH, true));
+        registerDefaultState(getStateDefinition().any().setValue(AXIS, Direction.Axis.X).setValue(MOUTH, true).setValue(CREEP, 0));
     }
 
     public int grade()
@@ -56,7 +59,7 @@ public class OrganPipeBlock extends Block
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
     {
-        builder.add(AXIS, MOUTH);
+        builder.add(AXIS, MOUTH, CREEP);
     }
 
     @Override

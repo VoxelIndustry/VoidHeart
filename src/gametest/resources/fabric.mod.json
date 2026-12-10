@@ -25,6 +25,7 @@
       "net.voxelindustry.voidheart.gametest.AbominationClientTest",
       "net.voxelindustry.voidheart.gametest.AbominationLabourClientTest",
       "net.voxelindustry.voidheart.gametest.AbominationMountClientTest",
+      "net.voxelindustry.voidheart.gametest.AbominationOrganLooksClientTest",
       "net.voxelindustry.voidheart.gametest.LevitationBeltClientTest",
       "net.voxelindustry.voidheart.gametest.SecondHeartClientTest",
       "net.voxelindustry.voidheart.gametest.TwinVentricleClientTest",

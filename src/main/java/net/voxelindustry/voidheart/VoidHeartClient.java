@@ -282,6 +282,8 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(VoidHeartTiles.DORMANT_TREANT, DormantTreantRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.WIND_CHIME_TILE,
                 net.voxelindustry.voidheart.client.render.abomination.WindChimeRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.AMALGAMATION_ORGAN_TILE,
+                net.voxelindustry.voidheart.client.render.abomination.KnittingRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.SANDFALL_SOURCE, net.voxelindustry.voidheart.client.render.glassed.SandfallRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.CRAB_MOUND, net.voxelindustry.voidheart.client.render.glassed.CrabMoundRender::new);
         HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath(VoidHeart.MODID, "sandfall"),
@@ -589,6 +591,13 @@ public class VoidHeartClient implements ClientModInitializer
         KleinStarRender.register();
 
         var particles = ParticleProviderRegistry.getInstance();
+        particles.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.ORGAN_BREATH,
+                spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) -> new net.voxelindustry.voidheart.client.particle.OrganBreathParticle(level, x, y, z, xAux, yAux, zAux, spriteSet));
+        particles.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.ORGAN_GLINT,
+                spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) -> new net.voxelindustry.voidheart.client.particle.OrganGlintParticle(level, x, y, z, spriteSet.get(random)));
+        particles.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.FONT_RIPPLE,
+                spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) -> new net.voxelindustry.voidheart.client.particle.FontRippleParticle(level, x, y, z, spriteSet));
+
         particles.register(
                 ALTAR_VOID_PARTICLE,
                 spriteSet ->

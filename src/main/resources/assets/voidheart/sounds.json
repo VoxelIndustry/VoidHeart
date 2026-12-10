@@ -6216,5 +6216,101 @@
         "type": "event"
       }
     ]
+  },
+  "block.amalgamation_organ.pedal": {
+    "subtitle": "subtitles.voidheart.block.amalgamation_organ.hymn",
+    "sounds": [
+      {
+        "name": "minecraft:note/didgeridoo"
+      }
+    ]
+  },
+  "block.amalgamation_organ.pedal_body": {
+    "sounds": [
+      {
+        "name": "minecraft:note/bass",
+        "volume": 0.7
+      }
+    ]
+  },
+  "block.amalgamation_organ.bass": {
+    "subtitle": "subtitles.voidheart.block.amalgamation_organ.hymn",
+    "sounds": [
+      {
+        "name": "minecraft:note/trumpet_oxidized",
+        "volume": 0.7
+      }
+    ]
+  },
+  "block.amalgamation_organ.bass_body": {
+    "sounds": [
+      {
+        "name": "minecraft:note/didgeridoo",
+        "volume": 0.4,
+        "pitch": 1.01
+      }
+    ]
+  },
+  "block.amalgamation_organ.flute": {
+    "subtitle": "subtitles.voidheart.block.amalgamation_organ.hymn",
+    "sounds": [
+      {
+        "name": "minecraft:note/flute"
+      }
+    ]
+  },
+  "block.amalgamation_organ.flute_body": {
+    "sounds": [
+      {
+        "name": "minecraft:note/flute",
+        "volume": 0.45,
+        "pitch": 1.012
+      }
+    ]
+  },
+  "block.amalgamation_organ.breath": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/horse/breathe1"
+      },
+      {
+        "name": "minecraft:mob/horse/breathe2"
+      },
+      {
+        "name": "minecraft:mob/horse/breathe3"
+      }
+    ]
+  },
+  "block.amalgamation_organ.wet": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/sulfur_cube/squish1",
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/sulfur_cube/squish3",
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/sulfur_cube/squish5",
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/sulfur_cube/squish7",
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/slime/small1",
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:mob/slime/small2",
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:mob/slime/small3",
+        "volume": 0.6
+      }
+    ]
   }
 }
