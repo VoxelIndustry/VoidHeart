@@ -100,6 +100,7 @@
       "net.voxelindustry.voidheart.gametest.HoardClientTest",
       "net.voxelindustry.voidheart.gametest.OfficiantClientTest",
       "net.voxelindustry.voidheart.gametest.OfficiantAthanorClientTest",
+      "net.voxelindustry.voidheart.gametest.OfficiantStonecutterClientTest",
       "net.voxelindustry.voidheart.gametest.VoidFurnaceClientTest",
       "net.voxelindustry.voidheart.gametest.ReckoningClientTest",
       "net.voxelindustry.voidheart.gametest.AspectPassageClientTest",

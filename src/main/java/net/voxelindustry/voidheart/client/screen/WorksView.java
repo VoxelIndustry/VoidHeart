@@ -90,6 +90,7 @@ final class WorksView
     private static final int TABLE_PIP  = 0xFF36C5B0;
     private static final int FURNACE_PIP = 0xFFC46AD8;
     private static final int ATHANOR_PIP = 0xFF6FA0E0;
+    private static final int STONECUTTER_PIP = 0xFFB8B0A0;
 
     private final HoardMenu menu;
     /** Lays the slab's torn edge over what was drawn in the hole, set by the screen that baked it. */
@@ -215,6 +216,7 @@ final class WorksView
             case TABLE -> new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CRAFTING_TABLE);
             case FURNACE -> new net.minecraft.world.item.ItemStack(net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceContent.VOID_FURNACE);
             case ATHANOR -> new net.minecraft.world.item.ItemStack(net.voxelindustry.voidheart.common.setup.VoidHeartBlocks.ATHANOR);
+            case STONECUTTER -> new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONECUTTER);
         };
     }
 
@@ -301,6 +303,7 @@ final class WorksView
             case TABLE -> TABLE_PIP;
             case FURNACE -> FURNACE_PIP;
             case ATHANOR -> ATHANOR_PIP;
+            case STONECUTTER -> STONECUTTER_PIP;
         };
     }
 
@@ -500,6 +503,20 @@ final class WorksView
             var lines = tooltip(node, shown);
             if (waitsOnStation(node, shown))
                 lines.add(unservedLine(StationKind.values()[node.station()]));
+            var choice = shown == null ? choiceOf(node) : null;
+            if (choice != null)
+            {
+                lines.add(Component.translatable(MODID + ".works.node.ways", choice.ways(), choice.setAside().size()).withColor(MUTED_COLOR));
+                if (!node.isMade() && choice.setAside().size() >= choice.ways())
+                    lines.add(ResearchScreen.warned(Component.translatable(MODID + ".works.node.all_aside")));
+                for (var aside : choice.setAside())
+                    lines.add(Component.translatable(MODID + ".works.node.aside", stationName(aside.station()), aside.recipe()).withColor(MUTED_COLOR));
+                // The way a sneaking click brings back is named right under the ways set aside
+                if (!choice.setAside().isEmpty())
+                    lines.add(Component.translatable(MODID + ".works.node.bring_back", stationName(choice.setAside().getLast().station())).withColor(KNOWN_COLOR));
+                if (node.isMade())
+                    lines.add(Component.translatable(MODID + ".works.node.set_aside").withColor(KNOWN_COLOR));
+            }
             graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
         }
         else if (hovered instanceof WorksGraph.Drink drink)
@@ -820,6 +837,51 @@ final class WorksView
                 continue;
             int id = drawnRows.get(row);
             job = job != null && job == id ? null : id;
+            return true;
+        }
+        return false;
+    }
+
+    private static Component stationName(int station)
+    {
+        return Component.translatable(MODID + ".works.station." + StationKind.values()[station].name().toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * @return the ways of making a kind of the plan being chosen, when it has a choice of them
+     */
+    @Nullable
+    private WorksPayloads.Choice choiceOf(WorksGraph.Node node)
+    {
+        var plan = menu.getPlan();
+        return planCurrent() && plan != null ? plan.choiceOf(node.item()) : null;
+    }
+
+    /**
+     * A right click on a kind of the plan being chosen sets aside the way it is made, for every later plan; a sneaking one brings back its way set aside
+     * last. Either asks for the plan again.
+     *
+     * @return whether the click was on such a kind
+     */
+    boolean rightClicked(int left, int top, double mouseX, double mouseY)
+    {
+        var graph = shownGraph();
+        if (graph == null || shownJob() != null || !inRegion(left, top, mouseX, mouseY))
+            return false;
+        var spots = spots(graph, left, top);
+        var mouse = toGraph(left, top, mouseX, mouseY);
+        for (int index = 0; index < graph.nodes().size(); index++)
+        {
+            var spot = spots[index];
+            if (spot == null || mouse[0] < spot[0] || mouse[0] >= spot[0] + CELL || mouse[1] < spot[1] || mouse[1] >= spot[1] + CELL)
+                continue;
+            var node = graph.nodes().get(index);
+            var choice = choiceOf(node);
+            boolean bringBack = Minecraft.getInstance().hasShiftDown();
+            if (choice == null || (bringBack ? choice.setAside().isEmpty() : !node.isMade()))
+                return false;
+            ClientPlayNetworking.send(new WorksPayloads.SetWayAside(menu.containerId, node.item(), node.isMade() ? node.recipe() : "", bringBack));
+            ask();
             return true;
         }
         return false;

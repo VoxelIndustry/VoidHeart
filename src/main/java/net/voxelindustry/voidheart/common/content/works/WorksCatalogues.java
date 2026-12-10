@@ -11,14 +11,14 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Each owner's catalogue, kept while their hoard and stations stay as they were, since building one reads every crafting recipe.
+ * Each owner's catalogue, kept while their hoard, stations and recipes set aside stay as they were, since building one reads every crafting recipe.
  */
 public final class WorksCatalogues
 {
     /** Ticks a catalogue stays good for, so research done and forges rebuilt show up. */
     private static final long MAX_AGE = 200;
 
-    private record Cached(WorksCatalogue catalogue, long hoardVersion, int stations, long builtAt)
+    private record Cached(WorksCatalogue catalogue, long hoardVersion, int stations, java.util.List<String> setAside, long builtAt)
     {
     }
 
@@ -43,13 +43,14 @@ public final class WorksCatalogues
         }
         var stations = kinds.hashCode() * 31 + forgeRecipes.size();
         var now = server.overworld().getGameTime();
+        var setAside = java.util.List.copyOf(WorksState.get(server).owner(owner).setAside());
 
         var cached = CACHE.get(owner);
-        if (cached != null && cached.hoardVersion() == hoard.version() && cached.stations() == stations && now - cached.builtAt() < MAX_AGE)
+        if (cached != null && cached.hoardVersion() == hoard.version() && cached.stations() == stations && cached.setAside().equals(setAside) && now - cached.builtAt() < MAX_AGE)
             return cached.catalogue();
 
-        var catalogue = WorksCatalogue.of(server, owner, kinds, forgeRecipes, hoard.view());
-        CACHE.put(owner, new Cached(catalogue, hoard.version(), stations, now));
+        var catalogue = WorksCatalogue.of(server, owner, kinds, forgeRecipes, hoard.view(), new java.util.LinkedHashSet<>(setAside));
+        CACHE.put(owner, new Cached(catalogue, hoard.version(), stations, setAside, now));
         return catalogue;
     }
 }

@@ -11,5 +11,23 @@ public enum StationKind
     /** A Void Furnace, worked a batch at a time. */
     FURNACE,
     /** An athanor, its Officiant standing under the aspect intake. */
-    ATHANOR
+    ATHANOR,
+    /** A stonecutter, cutting a batch of one stone at once. */
+    STONECUTTER;
+
+    /**
+     * @return whether a craft is over once laid out, its result going straight back, as at a crafting table or a stonecutter
+     */
+    public boolean isInstant()
+    {
+        return this == TABLE || this == STONECUTTER;
+    }
+
+    /**
+     * @return whether the station takes as many crafts of one item as one stack holds at once, as a Void Furnace or a stonecutter does
+     */
+    public boolean isBatched()
+    {
+        return this == FURNACE || this == STONECUTTER;
+    }
 }

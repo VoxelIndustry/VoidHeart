@@ -311,7 +311,7 @@ public class OfficiantTile extends TileBase
         var spoken = buildingHeld(level.getServer(), owner);
         var picked = new WorksRecipe[1];
         var queue = WorksState.get(level.getServer()).of(owner);
-        var batched = station.kind() == StationKind.FURNACE;
+        var batched = station.kind().isBatched();
         var claimed = queue.claimBatch(station.kind(), task ->
         {
             var source = catalogue.source(task.recipe());
@@ -528,7 +528,7 @@ public class OfficiantTile extends TileBase
             abortLaying(level, hoard, station);
             return;
         }
-        if (station.kind() == StationKind.TABLE)
+        if (station.kind().isInstant())
             fold(level, fold, laid.back().isEmpty() ? ItemStack.EMPTY : laid.back().getFirst(), OfficiantFolds.PASS, laid.grid());
         else
             fold(level, fold, ItemStack.EMPTY, OfficiantFolds.LAY);
@@ -567,7 +567,7 @@ public class OfficiantTile extends TileBase
     }
 
     /**
-     * Lets go of a craft whose station went away or was replaced once it was laid out. A table's craft was over when laid, and what still waits where
+     * Lets go of a craft whose station went away or was replaced once it was laid out. A table's or stonecutter's craft was over when laid, and what still waits where
      * the station's block stands is taken back, such as a forge's result whose source pillar was taken or a furnace's batch, the crafts it made counting
      * as done. Any other is lost with its station and counts again.
      */
@@ -576,7 +576,7 @@ public class OfficiantTile extends TileBase
         var works = WorksState.get(level.getServer()).edit(owner);
         var left = Stations.leftAt(level, workedAt, ticket);
         held.addAll(left.items());
-        if (claim.station() == StationKind.TABLE)
+        if (claim.station().isInstant())
             works.finish(claim);
         else
             works.finish(claim, left.done());

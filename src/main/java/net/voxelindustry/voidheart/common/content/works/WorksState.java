@@ -18,17 +18,18 @@ import java.util.UUID;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * Every owner's works, kept with the overworld's data: the queue of orders, the plan drawn for each, and the levels to keep in the hoard. Changes go
- * through {@link #edit}, which marks it to be saved.
+ * Every owner's works, kept with the overworld's data: the queue of orders, the plan drawn for each, the levels to keep in the hoard, and the recipes
+ * set aside. Changes go through {@link #edit}, which marks it to be saved.
  */
 public class WorksState extends SavedData
 {
     /**
      * @param keepJobs the order placed for each kept item, so a level is not ordered again while one is running
      * @param holds    what each Officiant rebuilding a projector holds back from crafts
+     * @param setAside ids of the recipes the owner set aside, oldest first, which plans never use until brought back
      */
     public record Owner(WorksQueue queue, Map<Integer, WorksGraph> graphs, Map<ItemVariant, Long> keeps, Map<ItemVariant, Integer> keepJobs,
-                        BuildingHolds<ItemVariant> holds)
+                        BuildingHolds<ItemVariant> holds, java.util.Set<String> setAside)
     {
 
         private record Keep(ItemVariant item, long level, int job)
@@ -45,17 +46,20 @@ public class WorksState extends SavedData
                 Codec.unboundedMap(Codec.STRING.xmap(Integer::parseInt, String::valueOf), WorksGraph.CODEC).optionalFieldOf("graphs", Map.of()).forGetter(Owner::graphs),
                 Keep.CODEC.listOf().optionalFieldOf("keeps", List.of()).forGetter(Owner::keepList),
                 BuildingHolds.codec(ItemVariant.CODEC).optionalFieldOf("holds")
-                        .forGetter(owner -> owner.holds().isEmpty() ? java.util.Optional.empty() : java.util.Optional.of(owner.holds()))
+                        .forGetter(owner -> owner.holds().isEmpty() ? java.util.Optional.empty() : java.util.Optional.of(owner.holds())),
+                Codec.STRING.listOf().optionalFieldOf("set_aside", List.of()).forGetter(owner -> List.copyOf(owner.setAside()))
         ).apply(instance, Owner::of));
 
         static Owner empty()
         {
-            return new Owner(new WorksQueue(), new HashMap<>(), new LinkedHashMap<>(), new HashMap<>(), new BuildingHolds<>());
+            return new Owner(new WorksQueue(), new HashMap<>(), new LinkedHashMap<>(), new HashMap<>(), new BuildingHolds<>(), new java.util.LinkedHashSet<>());
         }
 
-        private static Owner of(WorksQueue queue, Map<Integer, WorksGraph> graphs, List<Keep> keeps, java.util.Optional<BuildingHolds<ItemVariant>> holds)
+        private static Owner of(WorksQueue queue, Map<Integer, WorksGraph> graphs, List<Keep> keeps, java.util.Optional<BuildingHolds<ItemVariant>> holds,
+                                List<String> setAside)
         {
-            var owner = new Owner(queue, new HashMap<>(graphs), new LinkedHashMap<>(), new HashMap<>(), holds.orElseGet(BuildingHolds::new));
+            var owner = new Owner(queue, new HashMap<>(graphs), new LinkedHashMap<>(), new HashMap<>(), holds.orElseGet(BuildingHolds::new),
+                    new java.util.LinkedHashSet<>(setAside));
             for (var keep : keeps)
             {
                 owner.keeps.put(keep.item(), keep.level());
